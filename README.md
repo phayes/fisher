@@ -1,6 +1,6 @@
 # Fisher
 
-Fisher is an experiment in creating a WESL standard toolkit / library
+Fisher is an experiment in creating a WESL basic toolkit / library
 
 ```sh
 cargo run --locked -- generate
