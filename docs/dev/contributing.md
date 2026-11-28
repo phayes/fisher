@@ -239,17 +239,3 @@ GPU primitives. Release CI must require suitable GPU hardware.
 Run `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings`,
 `cargo test --locked`, and `cargo run --locked -- check` before submitting changes.
 
-## Remaining architecture milestones
-
-- Implement Cargo staging and archives with exported WESL package integration;
-  compile an import in a clean downstream crate without tooling dependencies.
-- Verify JavaScript WESL packaging APIs and implement npm staging, tarballs and
-  a clean JavaScript import test. No cross-toolchain support is claimed yet.
-- Both packaging implementations must preserve the existing freshness and
-  validation gate, ship both licenses, share shader content and version metadata,
-  and only create local artifacts under `dist/`. Publishing is separate.
-- Add numerical and GPU correctness tests, then the compute and geometry modules
-  from the release plan. Audit licensing before importing MOPMesh code.
-
-Compiler API reference: https://docs.rs/wesl/0.6.0/wesl/struct.Compiler.html.
-Template API reference: https://docs.rs/minijinja/2.24.0/minijinja/struct.Environment.html.
