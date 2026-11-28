@@ -17,7 +17,7 @@ fn fixture() -> TempDir {
         "src/shaders/math/approx_eq.wesl.j2",
         "src/shaders/math/approx_eq.test.wesl.j2",
         "src/shaders/compute/reduce_sum.wesl.j2",
-        "tests/shaders/reduce_sum.wesl",
+        "src/shaders/compute/reduce_sum.test.wesl.j2",
     ] {
         let destination = temp.path().join(name);
         fs::create_dir_all(destination.parent().unwrap()).unwrap();
@@ -77,8 +77,16 @@ fn check_and_test_reject_unsupported_signatures_without_a_gpu() {
     success(run(repo.path(), &["generate"]));
     for (body, message) in [
         (
-            "fn test_args(x: u32) -> bool { return x == 1u; }",
-            "test functions must take no arguments",
+            "fn test_args(x: f32) -> bool { return x == 1.0; }",
+            "test functions take no arguments, or one `lane: u32` argument",
+        ),
+        (
+            "fn test_no_size(lane: u32) -> bool { return lane == 0u; }",
+            "workgroup test names must end in _N",
+        ),
+        (
+            "fn test_too_big_1024(lane: u32) -> bool { return lane == 0u; }",
+            "workgroup size 1024 must be between 1 and 256",
         ),
         (
             "struct S { x: u32 }\nfn test_struct() -> S { return S(1u); }",
@@ -121,7 +129,11 @@ fn test_runs_every_assertion_on_the_gpu() {
         "fn test_pass_matrix() -> mat2x2f { return mat2x2f(vec2f(1.0), vec2f(1.0)); }
          fn test_fail_mask() -> vec3<bool> { return vec3(true, false, true); }
          fn test_fail_truncated() -> vec2f { return vec2f(1.0, 1.5); }
-         fn test_fail_int() -> i32 { return 2i; }",
+         fn test_fail_int() -> i32 { return 2i; }
+         fn test_pass_every_lane_8(lane: u32) -> bool { return lane < 8u; }
+         fn test_fail_odd_lanes_8(lane: u32) -> vec2<bool> {
+             return vec2(true, lane % 2u == 0u);
+         }",
     )
     .unwrap();
     let output = run(repo.path(), &["test"]);
@@ -132,7 +144,9 @@ fn test_runs_every_assertion_on_the_gpu() {
         "FAIL test_fail_mask (failed assertions [1] of 3)",
         "FAIL test_fail_truncated (failed assertions [1] of 2)",
         "FAIL test_fail_int (failed assertions [0] of 1)",
-        " passed, 3 failed.",
+        "PASS test_pass_every_lane_8",
+        "FAIL test_fail_odd_lanes_8 (failed assertions [1] of 2 in 4 of 8 lanes: [1, 3, 5, 7])",
+        " passed, 4 failed.",
     ] {
         assert!(stdout.contains(line), "missing {line:?} in:\n{stdout}");
     }
@@ -227,6 +241,7 @@ fn invalid_and_duplicate_types_are_rejected() {
 fn invalid_shader_fails_validation() {
     let repo = fixture();
     success(run(repo.path(), &["generate"]));
+    fs::create_dir_all(repo.path().join("tests/shaders")).unwrap();
     fs::write(
         repo.path().join("tests/shaders/invalid.wesl"),
         "@compute @workgroup_size(1) fn main() { let x: u32 = vec2f(1.0); }",

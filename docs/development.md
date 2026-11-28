@@ -112,13 +112,12 @@ every `.test.wesl.j2` template and compiles and validates it together with its
 test harness, without running it (see [GPU tests](#gpu-tests)). This needs no
 GPU, so CI catches broken tests and broken library code that only tests use.
 
-Code is only validated if a fixture or a test calls it. Dead-code elimination
+Code is only validated if a test or a fixture calls it. Dead-code elimination
 removes anything unused before Naga sees it. So every new specialization needs
-a test that calls it, or, for code GPU tests can't reach yet, a fixture under
-`tests/shaders/`. Fixtures import the generated tree through the `fisher`
-namespace. The only fixture today covers reduction, which GPU tests can't reach
-yet: all 12 scalar/size combinations, including sequential calls to the same
-scratch storage and zero contributions from inactive logical lanes.
+a GPU test that calls it. Fixtures are optional: use a `.wesl` file under
+`tests/shaders/` only for code a GPU test can't reach, such as a shader that
+needs a resource binding. Fixtures import the generated tree through the
+`fisher` namespace. There are none today.
 
 ## GPU tests
 
@@ -131,7 +130,8 @@ tests the current templates; you don't need to run `fisher generate` first.
 
 A test module imports what it tests through the `fisher` namespace. Every
 function in it whose name starts with `test_` is a test. A test takes no
-arguments, and each component of its return value is one assertion:
+arguments (or one, for [workgroup tests](#workgroup-tests)), and each component
+of its return value is one assertion:
 
 | Return type | Passes when |
 |---|---|
@@ -168,13 +168,38 @@ fn test_inverse() -> mat4x4f {
 }
 ```
 
-All tests in one module run together in a single GPU invocation. `fisher test`
-prints `PASS` or `FAIL` for each test, listing the assertion numbers that
-failed, and exits nonzero if any test fails. Tests that need several
-invocations, such as workgroup collectives, aren't supported yet. If no GPU
-adapter is available, `fisher test` fails with "GPU tests NOT RUN", so CI
-doesn't run it; CI runs `fisher check`, which compiles the tests without
-running them.
+### Workgroup tests
+
+Functions such as `reduce_sum_u32_64` need every lane (invocation) of a
+workgroup to call them together. To test one, give the test one `u32`
+argument, the lane's `local_invocation_index`, and end its name in `_N`, the
+workgroup size:
+
+```wesl
+import fisher::compute::reduce_sum::reduce_sum_u32_64;
+
+fn test_reduce_sum_lane_indices_u32_64(lane: u32) -> bool {
+    // 0 + 1 + ... + 63, returned to every lane.
+    return reduce_sum_u32_64(lane, lane) == 2016u;
+}
+```
+
+The test runs on every lane of one workgroup of that size, and passes only if
+every lane's assertions pass. The size must be between 1 and 256, the WebGPU
+default limit. A test with a `u32` argument but no size suffix, any other
+argument, or more than one argument fails to compile. Workgroup tests
+must call collective functions in uniform control flow, as WGSL requires: every
+lane reaches the call, not just some of them.
+
+### Running tests
+
+`fisher test` runs each test module as one dispatch per workgroup size used in
+it: one invocation for the tests without arguments, plus one workgroup of each
+size for the workgroup tests. It prints `PASS` or `FAIL` for each test, listing
+the assertion numbers that failed and, for workgroup tests, which lanes failed.
+It exits nonzero if any test fails. If no GPU adapter is available,
+`fisher test` fails with "GPU tests NOT RUN", so CI doesn't run it; CI runs
+`fisher check`, which compiles the tests without running them.
 
 ## Workgroup-size specialization example
 

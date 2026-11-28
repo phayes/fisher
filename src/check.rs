@@ -1,4 +1,4 @@
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result};
 use std::path::Path;
 
 use crate::shader::{self, Keep, Linker};
@@ -18,7 +18,6 @@ pub fn run(root: &Path) -> Result<()> {
         shader::validate(&wgsl).with_context(|| format!("in {}", fixture.display()))?;
         count += 1;
     }
-    ensure!(count > 0, "no downstream shader fixtures found");
     let tests = crate::test::validate(root, &library)?;
     println!(
         "Generated sources are fresh. {count} downstream shader fixture(s) and {tests} GPU test(s) compiled and validated."

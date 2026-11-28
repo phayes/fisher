@@ -184,7 +184,7 @@ fisher/
 │   ├── spatial/
 │   ├── compute/
 │   └── collections/
-├── tests/                        # Shader fixtures and Rust integration tests
+├── tests/                        # Rust integration tests (and optional shader fixtures)
 ├── docs/
 ├── wesl.toml                     # WESL metadata; root = "shaders"
 └── dist/                         # Generated distribution artifacts (ignored)
