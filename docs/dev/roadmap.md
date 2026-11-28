@@ -100,11 +100,55 @@ Delete sections and revise roadmap as tasks are completed.
 9. Distribution — Finish Cargo and npm packaging of generated WESL
 without pulling in CLI dependencies. 
 
-10. Port shaders from bevy and other sources compatible licensed sources.
+10. Implement full lib, including porting shaders from bevy and other sources compatible licensed sources.
 
-11. Implement full lib
+    TODO: We need an alysis of the most helpful first set, likely this:
 
-    ## Lib
+    ## Phase 1 - fundemental basics
+
+    - math — Constants, integer division, rounding, interpolation, approximate equality, safe normalization, squared length, squared distance, reciprocal operations and stable arithmetic.
+    - bits — Bit masks, alignment, bit reversal, bit interleaving, power-of-two calculations, rotations and bit-field operations.
+    - memory — Multidimensional indexing, index flattening, index reconstruction, strides and offset calculations.
+    - hash — Integer mixing, hash combining, scalar and multidimensional hashing.
+
+    ## Phase 2 - GPU basics
+
+    - atomic — Compare-and-exchange utilities, atomic floating-point operations implemented through integer atomics, and synchronization contracts.
+    - compute — Dispatch indexing, reductions, inclusive and exclusive scans, broadcast, predicates, workgroup histograms, compaction and workgroup sorting.
+
+    ## Phase 3 - Math basics
+
+    - linalg — Matrix construction, determinants, inversion, decompositions, linear systems and eigenvalues.
+    - encoding — Quantization, normalized integers, ordered floating-point representations, octahedral encoding and compact numeric formats.
+    - rand — Pseudorandom generators, uniform distributions, Gaussian distributions and low-discrepancy sequences.
+    - stats — Mean, variance, covariance, moments and online statistics.
+    - diff — Finite differences, gradients, Jacobians, divergence, curl and Laplacians.
+
+    ## Phase 4 — Geometry and data structures
+    - geom — Lines, rays, triangles, planes, bounding volumes, barycentric coordinates, distances and intersections.
+    - trans — Quaternions, rotations, projections, affine transformations and coordinate systems.
+    - collections — Bitsets, hash maps, hash sets, queues, sparse arrays and CSR structures.
+    - spatial — Morton codes, spatial hashing, grids, bounding volume hierarchies and neighborhood queries.
+    
+    At this stage, Fisher should provide most of the foundational functionality required by MOPMesh.
+
+    ## Phase 5 — Advanced mathematical algorithms
+    - numerics — Root finding, numerical integration, optimization and differential equation solvers.
+    - signal — Fourier transforms, convolution, correlation and window functions.
+    - curve — Bézier, Hermite and Catmull–Rom curves, arc lengths and parametric surfaces.
+    - noise — Perlin, simplex, Worley and fractal noise.
+    - colour — Colour spaces, transfer functions, luminance, blending and tone mapping.
+
+    ## Phase 6 — Applied algorithms
+    - sampling — Texture interpolation, boundary handling, importance sampling and reconstruction.
+    - filter — Gaussian and bilateral filtering, edge detection and morphology.
+    - sdf — Signed distance primitives, composition, transformations and smooth unions.
+    - animation — Easing, spring dynamics, spline interpolation and skinning.
+    - light — BRDFs, Fresnel, attenuation and physically based shading.
+    - draw — Analytical shapes, strokes, fills and antialiasing.
+    - debug — Diagnostic colour maps, numerical visualization and buffer instrumentation. Basic numerical diagnostics can be introduced much earlier.
+
+    ## Full Lib
 
     # Module catalogue: shared foundations
 
