@@ -5,28 +5,27 @@ import fisher::compute::reduce_sum::reduce_sum_{{ t.name }}_{{ size }};
 {% endfor %}
 {% for t in types(lanes=1) %}
 {% for size in workgroup_sizes %}
-{% set reduce = "reduce_sum_" ~ t.name ~ "_" ~ size %}
 
 fn test_reduce_sum_lane_indices_{{ t.name }}_{{ size }}(lane: u32) -> bool {
     // 0 + 1 + ... + (size - 1), returned to every lane.
-    return {{ reduce }}({{ t.wgsl }}(lane), lane) == {{ literal(t, size * (size - 1) // 2) }};
+    return reduce_sum_{{ t.name }}_{{ size }}({{ t.wgsl }}(lane), lane) == {{ literal(t, size * (size - 1) // 2) }};
 }
 
 fn test_reduce_sum_inactive_lanes_add_zero_{{ t.name }}_{{ size }}(lane: u32) -> bool {
     // The last 3 lanes take part with zero, as inactive lanes must.
     let value = select({{ t.zero }}, {{ t.one }}, lane < {{ size - 3 }}u);
-    return {{ reduce }}(value, lane) == {{ literal(t, size - 3) }};
+    return reduce_sum_{{ t.name }}_{{ size }}(value, lane) == {{ literal(t, size - 3) }};
 }
 
 fn test_reduce_sum_sequential_calls_reuse_scratch_{{ t.name }}_{{ size }}(lane: u32) -> bool {
-    let first = {{ reduce }}(select({{ t.zero }}, {{ t.one }}, lane < {{ size - 3 }}u), lane);
-    let second = {{ reduce }}(first, lane);
+    let first = reduce_sum_{{ t.name }}_{{ size }}(select({{ t.zero }}, {{ t.one }}, lane < {{ size - 3 }}u), lane);
+    let second = reduce_sum_{{ t.name }}_{{ size }}(first, lane);
     return (first == {{ literal(t, size - 3) }}) & (second == {{ literal(t, (size - 3) * size) }});
 }
 {% if t.signed %}
 
 fn test_reduce_sum_negative_values_{{ t.name }}_{{ size }}(lane: u32) -> bool {
-    return {{ reduce }}(-{{ t.wgsl }}(lane), lane) == {{ literal(t, -(size * (size - 1) // 2)) }};
+    return reduce_sum_{{ t.name }}_{{ size }}(-{{ t.wgsl }}(lane), lane) == {{ literal(t, -(size * (size - 1) // 2)) }};
 }
 {% endif %}
 {% if t.kind == "integer" %}
@@ -34,7 +33,7 @@ fn test_reduce_sum_negative_values_{{ t.name }}_{{ size }}(lane: u32) -> bool {
 fn test_reduce_sum_integer_overflow_wraps_{{ t.name }}_{{ size }}(lane: u32) -> bool {
     // size * max wraps modulo 2^32, leaving -size (as i32) or 2^32 - size (as u32).
     let expected = {{ literal(t, -size) if t.signed else literal(t, t.max + 1 - size) }};
-    return {{ reduce }}({{ literal(t, t.max) }}, lane) == expected;
+    return reduce_sum_{{ t.name }}_{{ size }}({{ literal(t, t.max) }}, lane) == expected;
 }
 {% endif %}
 {% endfor %}
