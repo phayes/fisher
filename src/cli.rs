@@ -14,6 +14,9 @@ pub enum Command {
     /// Check that shaders/ matches the templates, then compile each shader in
     /// tests/shaders and check it with Naga (no GPU needed).
     Check,
+    /// Render the library and the .test.wesl.j2 templates, then run every
+    /// test_ function on the GPU (fails if no GPU is available).
+    Test,
     /// Package consumer libraries (reserved; not implemented yet).
     Package {
         #[command(subcommand)]

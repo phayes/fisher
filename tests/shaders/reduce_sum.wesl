@@ -1,18 +1,13 @@
 // Compile every scalar/size variant and sequential scratch reuse.
-// Runtime results are not checked until the GPU harness is implemented.
+// Runtime results are not checked: GPU tests run in a single invocation, and
+// these workgroup collectives need many.
 
-import fisher::compute::reduce::reduce_sum_f32_32;
-import fisher::compute::reduce::reduce_sum_i32_32;
-import fisher::compute::reduce::reduce_sum_u32_32;
-import fisher::compute::reduce::reduce_sum_f32_64;
-import fisher::compute::reduce::reduce_sum_i32_64;
-import fisher::compute::reduce::reduce_sum_u32_64;
-import fisher::compute::reduce::reduce_sum_f32_128;
-import fisher::compute::reduce::reduce_sum_i32_128;
-import fisher::compute::reduce::reduce_sum_u32_128;
-import fisher::compute::reduce::reduce_sum_f32_256;
-import fisher::compute::reduce::reduce_sum_i32_256;
-import fisher::compute::reduce::reduce_sum_u32_256;
+import fisher::compute::reduce_sum::{
+    reduce_sum_f32_32, reduce_sum_i32_32, reduce_sum_u32_32,
+    reduce_sum_f32_64, reduce_sum_i32_64, reduce_sum_u32_64,
+    reduce_sum_f32_128, reduce_sum_i32_128, reduce_sum_u32_128,
+    reduce_sum_f32_256, reduce_sum_i32_256, reduce_sum_u32_256,
+};
 
 @group(0) @binding(0) var<storage, read_write> results_f32: array<f32>;
 

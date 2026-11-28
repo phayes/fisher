@@ -12,10 +12,12 @@ fn fixture() -> TempDir {
         "Cargo.toml",
         "wesl.toml",
         "src/types.toml",
-        "src/shaders/math/integer.wesl.j2",
-        "src/shaders/compute/reduce.wesl.j2",
-        "tests/shaders/integer.wesl",
-        "tests/shaders/reduce.wesl",
+        "src/shaders/math/div_ceil.wesl.j2",
+        "src/shaders/math/div_ceil.test.wesl.j2",
+        "src/shaders/math/approx_eq.wesl.j2",
+        "src/shaders/math/approx_eq.test.wesl.j2",
+        "src/shaders/compute/reduce_sum.wesl.j2",
+        "tests/shaders/reduce_sum.wesl",
     ] {
         let destination = temp.path().join(name);
         fs::create_dir_all(destination.parent().unwrap()).unwrap();
@@ -45,7 +47,7 @@ fn success(output: Output) {
 fn generation_is_deterministic_and_removes_stale_files() {
     let repo = fixture();
     success(run(repo.path(), &["generate"]));
-    let generated = repo.path().join("shaders/math/integer.wesl");
+    let generated = repo.path().join("shaders/math/div_ceil.wesl");
     let content = fs::read(&generated).unwrap();
     let modified = fs::metadata(&generated).unwrap().modified().unwrap();
     fs::write(repo.path().join("shaders/obsolete.wesl"), "stale").unwrap();
@@ -56,7 +58,84 @@ fn generation_is_deterministic_and_removes_stale_files() {
         fs::metadata(&generated).unwrap().modified().unwrap()
     );
     assert!(!repo.path().join("shaders/obsolete.wesl").exists());
+    let mut math: Vec<_> = fs::read_dir(repo.path().join("shaders/math"))
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name())
+        .collect();
+    math.sort();
+    assert_eq!(
+        math,
+        ["approx_eq.wesl", "div_ceil.wesl"],
+        "test templates must not be generated into shaders/"
+    );
     success(run(repo.path(), &["check"]));
+}
+
+#[test]
+fn check_and_test_reject_unsupported_signatures_without_a_gpu() {
+    let repo = fixture();
+    success(run(repo.path(), &["generate"]));
+    for (body, message) in [
+        (
+            "fn test_args(x: u32) -> bool { return x == 1u; }",
+            "test functions must take no arguments",
+        ),
+        (
+            "struct S { x: u32 }\nfn test_struct() -> S { return S(1u); }",
+            "unsupported test return type",
+        ),
+        (
+            "fn helper() -> bool { return true; }",
+            "has no test_ functions",
+        ),
+    ] {
+        fs::write(repo.path().join("src/shaders/math/bad.test.wesl.j2"), body).unwrap();
+        for command in ["check", "test"] {
+            let output = run(repo.path(), &[command]);
+            assert!(!output.status.success(), "{command} accepted {body}");
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            assert!(stderr.contains(message), "{command} {body}: {stderr}");
+        }
+    }
+}
+
+#[test]
+fn check_validates_test_templates_without_running_them() {
+    let repo = fixture();
+    success(run(repo.path(), &["generate"]));
+    // A failing assertion still compiles, so check passes; a type error does not.
+    let failing = repo.path().join("src/shaders/math/failing.test.wesl.j2");
+    fs::write(&failing, "fn test_fails() -> bool { return false; }").unwrap();
+    success(run(repo.path(), &["check"]));
+    fs::write(&failing, "fn test_broken() -> bool { return 1u; }").unwrap();
+    assert!(!run(repo.path(), &["check"]).status.success());
+}
+
+#[test]
+#[ignore = "requires a GPU adapter"]
+fn test_runs_every_assertion_on_the_gpu() {
+    let repo = fixture();
+    success(run(repo.path(), &["test"]));
+    fs::write(
+        repo.path().join("src/shaders/math/mixed.test.wesl.j2"),
+        "fn test_pass_matrix() -> mat2x2f { return mat2x2f(vec2f(1.0), vec2f(1.0)); }
+         fn test_fail_mask() -> vec3<bool> { return vec3(true, false, true); }
+         fn test_fail_truncated() -> vec2f { return vec2f(1.0, 1.5); }
+         fn test_fail_int() -> i32 { return 2i; }",
+    )
+    .unwrap();
+    let output = run(repo.path(), &["test"]);
+    assert!(!output.status.success());
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    for line in [
+        "PASS test_pass_matrix",
+        "FAIL test_fail_mask (failed assertions [1] of 3)",
+        "FAIL test_fail_truncated (failed assertions [1] of 2)",
+        "FAIL test_fail_int (failed assertions [0] of 1)",
+        " passed, 3 failed.",
+    ] {
+        assert!(stdout.contains(line), "missing {line:?} in:\n{stdout}");
+    }
 }
 
 #[test]
@@ -69,7 +148,7 @@ fn freshness_checks_do_not_mutate_sources_and_packaging_fails_closed() {
         assert!(String::from_utf8_lossy(&output.stderr).contains("not implemented"));
         assert!(!repo.path().join("dist").exists());
     }
-    let generated = repo.path().join("shaders/math/integer.wesl");
+    let generated = repo.path().join("shaders/math/div_ceil.wesl");
     fs::write(&generated, "stale").unwrap();
     for args in [
         vec!["check"],
@@ -87,7 +166,7 @@ fn freshness_checks_do_not_mutate_sources_and_packaging_fails_closed() {
 fn undefined_template_variables_leave_outputs_intact() {
     let repo = fixture();
     success(run(repo.path(), &["generate"]));
-    let generated = repo.path().join("shaders/math/integer.wesl");
+    let generated = repo.path().join("shaders/math/div_ceil.wesl");
     let original = fs::read(&generated).unwrap();
     fs::write(
         repo.path().join("src/shaders/broken.wesl.j2"),

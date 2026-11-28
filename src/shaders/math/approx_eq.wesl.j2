@@ -1,0 +1,25 @@
+{% for t in types(kind="float") %}
+{% set tolerance = "epsilon" if t.lanes == 1 else t.wgsl ~ "(epsilon)" %}
+// Approximate equality: true where a and b differ by at most epsilon.
+// Equal values, including equal infinities, always match; NaN never matches.
+// Vectors compare each component separately.
+//
+// Type: {{ t.name }}
+public fn approx_eq_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}, epsilon: f32) -> {{ t.mask }} {
+    return (a == b) | (abs(a - b) <= {{ tolerance }});
+}
+{% endfor %}
+
+{% for m in matrices %}
+// Approximate equality for each matrix element, as a mask: 1.0 where a and b
+// differ by at most epsilon, 0.0 elsewhere. Same rules as approx_eq_{{ m.column.name }}.
+//
+// Type: {{ m.name }}
+public fn approx_eq_{{ m.name }}(a: {{ m.wgsl }}, b: {{ m.wgsl }}, epsilon: f32) -> {{ m.wgsl }} {
+    return {{ m.wgsl }}(
+{% for c in range(m.columns) %}
+        select({{ m.column.zero }}, {{ m.column.one }}, approx_eq_{{ m.column.name }}(a[{{ c }}], b[{{ c }}], epsilon)),
+{% endfor %}
+    );
+}
+{% endfor %}

@@ -29,7 +29,21 @@ pub fn files(root: &Path) -> Result<Vec<PathBuf>> {
     Ok(files)
 }
 
-pub fn render(root: &Path) -> Result<TempDir> {
+/// Which templates under `src/shaders/` [`render`] turns into modules.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Templates {
+    /// Library modules: every `.wesl.j2` template except `.test.wesl.j2` ones.
+    Library,
+    /// Test modules: every `.test.wesl.j2` template. The output drops the
+    /// `.test` part of the name, so `math/div_ceil.test.wesl.j2` renders to
+    /// `math/div_ceil.wesl`.
+    Tests,
+}
+
+/// Renders the selected templates into a new temporary directory and returns it.
+///
+/// Fails if a template fails to render or no template of the selected kind exists.
+pub fn render(root: &Path, templates: Templates) -> Result<TempDir> {
     let registry = Registry::load(&root.join("src/types.toml"))?;
     let source = root.join("src/shaders");
     let mut env = Environment::new();
@@ -48,7 +62,15 @@ pub fn render(root: &Path) -> Result<TempDir> {
                 .replace("\r\n", "\n")
                 .replace('\r', "\n");
             env.add_template_owned(name.clone(), text)?;
-            if let Some(output) = name.strip_suffix(".wesl.j2") {
+            if let Some(stem) = name.strip_suffix(".wesl.j2") {
+                // Keep only the selected kind; test outputs lose their `.test` marker.
+                let (is_test, output) = match stem.strip_suffix(".test") {
+                    Some(output) => (true, output),
+                    None => (false, stem),
+                };
+                if is_test != (templates == Templates::Tests) {
+                    continue;
+                }
                 ensure!(
                     outputs.insert(format!("{output}.wesl"), name).is_none(),
                     "duplicate output path"
@@ -56,11 +78,18 @@ pub fn render(root: &Path) -> Result<TempDir> {
             }
         }
     }
-    ensure!(!outputs.is_empty(), "no .wesl.j2 templates found");
+    ensure!(
+        !outputs.is_empty(),
+        match templates {
+            Templates::Library => "no .wesl.j2 templates found",
+            Templates::Tests => "no .test.wesl.j2 templates found",
+        }
+    );
     let stage = tempfile::tempdir()?;
     let context = context! {
-        named_types => registry.types,
+        named_types => registry.by_name(),
         workgroup_sizes => [32, 64, 128, 256],
+        matrices => registry.matrices(),
     };
     for (output, template) in outputs {
         let rendered = env
@@ -79,7 +108,7 @@ pub fn render(root: &Path) -> Result<TempDir> {
 }
 
 pub fn check(root: &Path) -> Result<()> {
-    let stage = render(root)?;
+    let stage = render(root, Templates::Library)?;
     let output = root.join("shaders");
     let expected = files(stage.path())?;
     ensure!(
@@ -98,7 +127,7 @@ pub fn check(root: &Path) -> Result<()> {
 
 pub fn run(root: &Path) -> Result<()> {
     // Finish all rendering and path validation before modifying the output.
-    let stage = render(root)?;
+    let stage = render(root, Templates::Library)?;
     let output = root.join("shaders");
     let existing = files(&output)?;
     let expected = files(stage.path())?;

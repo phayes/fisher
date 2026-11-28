@@ -1,4 +1,4 @@
-// Generated from src/shaders/compute/reduce.wesl.j2. Do not edit.
+// Generated from src/shaders/compute/reduce_sum.wesl.j2. Do not edit.
 
 
 var<workgroup> scratch_sum_f32_32:

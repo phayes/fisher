@@ -1,9 +1,16 @@
 use minijinja::{Environment, Error, ErrorKind, Value, value::ValueKind};
+use std::collections::BTreeMap;
 
 use crate::types::{Kind, Registry, ShaderType};
 
 pub fn register(env: &mut Environment<'_>, registry: &Registry) {
     let types = registry.types.clone();
+    // Each matrix name maps to its column count and its column vector type.
+    let matrices: BTreeMap<String, (usize, ShaderType)> = registry
+        .matrices()
+        .into_iter()
+        .map(|m| (m.name, (m.columns as usize, m.column.properties.clone())))
+        .collect();
     env.add_function("literal", move |ty: Value, value: Value| {
         let wgsl = if ty.as_str().is_some() {
             ty
@@ -16,29 +23,16 @@ pub fn register(env: &mut Environment<'_>, registry: &Registry) {
         if let Some(ty) = types.get(name) {
             return format_literal(ty, value);
         }
-        // WGSL's matrix aliases are matCxRf, with 2–4 columns and rows.
-        let dimensions = name
-            .strip_prefix("mat")
-            .and_then(|s| s.strip_suffix('f'))
-            .and_then(|s| s.split_once('x'));
-        if let Some((columns, rows)) = dimensions
-            && ["2", "3", "4"].contains(&columns)
-            && ["2", "3", "4"].contains(&rows)
-        {
-            let columns: usize = columns.parse().unwrap();
-            let rows: usize = rows.parse().unwrap();
-            let scalar = types
-                .get("f32")
-                .ok_or_else(|| invalid("matrix literals require f32 in the registry"))?;
-            let values = components(value, columns)?;
-            let columns = values
+        // Matrices take a list of columns, each a full list of components.
+        if let Some((columns, column)) = matrices.get(name) {
+            let columns = components(value, *columns)?
                 .into_iter()
-                .map(|column| {
-                    let values = components(column, rows)?
+                .map(|values| {
+                    let values = components(values, column.lanes as usize)?
                         .into_iter()
-                        .map(|v| format_scalar(scalar, v))
+                        .map(|v| format_scalar(column, v))
                         .collect::<Result<Vec<_>, _>>()?;
-                    Ok(format!("vec{rows}f({})", values.join(", ")))
+                    Ok(format!("{}({})", column.wgsl, values.join(", ")))
                 })
                 .collect::<Result<Vec<_>, Error>>()?;
             return Ok(format!("{name}({})", columns.join(", ")));
@@ -57,7 +51,7 @@ fn format_literal(ty: &ShaderType, value: Value) -> Result<String, Error> {
     if ty.lanes == 1 {
         return format_scalar(ty, value);
     }
-    let elements = if value.kind() == ValueKind::Seq {
+    let elements = if is_list(&value) {
         components(value, ty.lanes as usize)?
             .into_iter()
             .map(|v| format_scalar(ty, v))
@@ -70,12 +64,24 @@ fn format_literal(ty: &ShaderType, value: Value) -> Result<String, Error> {
 }
 
 fn components(value: Value, count: usize) -> Result<Vec<Value>, Error> {
-    if value.kind() != ValueKind::Seq || value.len() != Some(count) {
+    // Read at most one extra item, so an over-long iterable is rejected
+    // without being consumed in full.
+    let items: Vec<_> = if is_list(&value) {
+        value.try_iter()?.take(count + 1).collect()
+    } else {
+        Vec::new()
+    };
+    if items.len() != count {
         return Err(invalid(&format!(
             "expected a list of exactly {count} components (matrices use columns)"
         )));
     }
-    Ok(value.try_iter()?.collect())
+    Ok(items)
+}
+
+/// Whether `value` is a list, including lazy sequences such as slices and `range()`.
+fn is_list(value: &Value) -> bool {
+    matches!(value.kind(), ValueKind::Seq | ValueKind::Iterable)
 }
 
 fn format_scalar(ty: &ShaderType, value: Value) -> Result<String, Error> {
@@ -145,7 +151,10 @@ mod tests {
         env.set_undefined_behavior(minijinja::UndefinedBehavior::Strict);
         register(&mut env, &registry);
         crate::query::register(&mut env, &registry);
-        env.render_str(expression, context! { named_types => registry.types })
+        env.render_str(
+            expression,
+            context! { named_types => registry.by_name(), matrices => registry.matrices() },
+        )
     }
 
     #[test]
@@ -166,14 +175,7 @@ mod tests {
             let expression = format!("{{{{ literal(named_types.{ty}, {input}) }}}}");
             let result = render(&expression).unwrap();
             assert_eq!(result, expected);
-            let wgsl = format!("const value: {ty} = {result};");
-            let module = naga::front::wgsl::parse_str(&wgsl).unwrap();
-            naga::valid::Validator::new(
-                naga::valid::ValidationFlags::all(),
-                naga::valid::Capabilities::empty(),
-            )
-            .validate(&module)
-            .unwrap();
+            validate_literal(ty, &result);
         }
         assert_eq!(
             render("{% for t in types() %}{{ literal(t, 2) }};{% endfor %}")
@@ -210,6 +212,44 @@ mod tests {
             render("{{ literal(named_types.vec3u, [1, 2, 3]) }}").unwrap(),
             "vec3u(1u, 2u, 3u)"
         );
+        assert_eq!(
+            render("{{ named_types.u32.mask }} {{ named_types.vec3u.mask }}").unwrap(),
+            "bool vec3<bool>"
+        );
+        // Integer records carry their component range; float records don't.
+        assert_eq!(
+            render(
+                "{{ named_types.i32.min }} {{ named_types.vec2i.max }} \
+                 {{ named_types.u32.min }} {{ named_types.vec4u.max }} \
+                 {{ literal(named_types.i32, named_types.i32.min) }}"
+            )
+            .unwrap(),
+            "-2147483648 2147483647 0 4294967295 (-2147483647i - 1i)"
+        );
+        assert!(render("{{ named_types.f32.min }}").is_err());
+        // Matrix records list all nine shapes and work as literal() types.
+        assert_eq!(
+            render("{% for m in matrices %}{{ m.name }}/{{ m.column.name }} {% endfor %}").unwrap(),
+            "mat2x2f/vec2f mat2x3f/vec3f mat2x4f/vec4f mat3x2f/vec2f mat3x3f/vec3f \
+             mat3x4f/vec4f mat4x2f/vec2f mat4x3f/vec3f mat4x4f/vec4f "
+        );
+        assert_eq!(
+            render("{{ literal(matrices[1], [[1, 2, 3], [4, 5, 6]]) }}").unwrap(),
+            "mat2x3f(vec3f(1.0, 2.0, 3.0), vec3f(4.0, 5.0, 6.0))"
+        );
+        for (expression, expected) in [
+            ("literal('vec2f', [1, 2, 3, 4][:2])", "vec2f(1.0, 2.0)"),
+            ("literal('vec3u', range(3))", "vec3u(0u, 1u, 2u)"),
+            (
+                "literal('mat2x2f', [range(2), [3, 4, 5][1:]])",
+                "mat2x2f(vec2f(0.0, 1.0), vec2f(4.0, 5.0))",
+            ),
+        ] {
+            assert_eq!(
+                render(&format!("{{{{ {expression} }}}}")).unwrap(),
+                expected
+            );
+        }
         for columns in 2..=4 {
             for rows in 2..=4 {
                 let ty = format!("mat{columns}x{rows}f");
@@ -222,14 +262,7 @@ mod tests {
     }
 
     fn validate_literal(ty: &str, literal: &str) {
-        let module =
-            naga::front::wgsl::parse_str(&format!("const value: {ty} = {literal};")).unwrap();
-        naga::valid::Validator::new(
-            naga::valid::ValidationFlags::all(),
-            naga::valid::Capabilities::empty(),
-        )
-        .validate(&module)
-        .unwrap();
+        crate::shader::validate(&format!("const value: {ty} = {literal};")).unwrap();
     }
 
     #[test]
@@ -249,6 +282,9 @@ mod tests {
             "literal(named_types.u32, missing)",
             "literal('vec3u', [1, 2])",
             "literal('vec3u', [1, 2, 3, 4])",
+            "literal('vec3u', range(2))",
+            "literal('vec3u', range(4))",
+            "literal('vec2u', [1, 2, 3][1:2])",
             "literal('vec3u', [1, -2, 3])",
             "literal('u32', [1])",
             "literal('mat2x2f', [[1, 2]])",

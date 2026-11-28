@@ -1,0 +1,62 @@
+{% for t in types(kind="integer", signed=true) %}
+import fisher::math::div_euclid::{div_euclid_{{ t.name }}, rem_euclid_{{ t.name }}};
+{% endfor %}
+{% for t in types(kind="integer", signed=true) %}
+{% set cases = [
+    ("positive_by_positive", 7, 3, 2, 1),
+    ("negative_by_positive", -7, 3, -3, 2),
+    ("positive_by_negative", 7, -3, -2, 1),
+    ("negative_by_negative", -7, -3, 3, 2),
+    ("exact_negative", -6, 3, -2, 0),
+    ("min_by_two", t.min, 2, t.min // 2, 0),
+    ("minus_one_by_min", -1, t.min, 1, t.max),
+    ("max_by_min", t.max, t.min, 0, t.max),
+] %}
+{% for name, value, divisor, quotient, remainder in cases %}
+
+fn test_div_euclid_{{ name }}_{{ t.name }}() -> {{ t.mask }} {
+    return div_euclid_{{ t.name }}({{ literal(t, value) }}, {{ literal(t, divisor) }}) == {{ literal(t, quotient) }};
+}
+
+fn test_rem_euclid_{{ name }}_{{ t.name }}() -> {{ t.mask }} {
+    return rem_euclid_{{ t.name }}({{ literal(t, value) }}, {{ literal(t, divisor) }}) == {{ literal(t, remainder) }};
+}
+{% endfor %}
+
+fn test_div_euclid_min_by_minus_one_returns_min_{{ t.name }}() -> {{ t.mask }} {
+    let min = {{ literal(t, t.min) }};
+    return div_euclid_{{ t.name }}(min, {{ literal(t, -1) }}) == min;
+}
+
+fn test_rem_euclid_min_by_minus_one_is_zero_{{ t.name }}() -> {{ t.mask }} {
+    return rem_euclid_{{ t.name }}({{ literal(t, t.min) }}, {{ literal(t, -1) }}) == {{ t.zero }};
+}
+
+fn test_euclid_identity_and_range_{{ t.name }}() -> {{ t.mask }} {
+    // div * divisor + rem == value, with 0 <= rem < abs(divisor), across signs.
+    var ok = {{ t.mask }}(true);
+    for (var v = -9; v <= 9; v++) {
+        for (var d = -4; d <= 4; d++) {
+            if (d == 0) {
+                continue;
+            }
+            let value = {{ t.wgsl }}(v);
+            let divisor = {{ t.wgsl }}(d);
+            let q = div_euclid_{{ t.name }}(value, divisor);
+            let r = rem_euclid_{{ t.name }}(value, divisor);
+            ok = ok & (q * divisor + r == value) & (r >= {{ t.zero }}) & (r < abs(divisor));
+        }
+    }
+    return ok;
+}
+{% if t.lanes > 1 %}
+
+fn test_euclid_each_component_{{ t.name }}() -> {{ t.mask }} {
+    let value = {{ literal(t, [-7, 7, -7, 7][:t.lanes]) }};
+    let divisor = {{ literal(t, [3, -3, -3, 3][:t.lanes]) }};
+    let q = div_euclid_{{ t.name }}(value, divisor) == {{ literal(t, [-3, -2, 3, 2][:t.lanes]) }};
+    let r = rem_euclid_{{ t.name }}(value, divisor) == {{ literal(t, [2, 1, 2, 1][:t.lanes]) }};
+    return q & r;
+}
+{% endif %}
+{% endfor %}

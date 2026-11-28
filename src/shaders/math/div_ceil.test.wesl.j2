@@ -1,0 +1,58 @@
+{% for t in types(kind="integer") %}
+import fisher::math::div_ceil::div_ceil_{{ t.name }};
+{% endfor %}
+{% for t in types(kind="integer") %}
+fn test_div_ceil_rounds_up_{{ t.name }}() -> {{ t.mask }} {
+    return div_ceil_{{ t.name }}({{ literal(t, 10) }}, {{ literal(t, 3) }}) == {{ literal(t, 4) }};
+}
+
+fn test_div_ceil_exact_{{ t.name }}() -> {{ t.mask }} {
+    return div_ceil_{{ t.name }}({{ literal(t, 9) }}, {{ literal(t, 3) }}) == {{ literal(t, 3) }};
+}
+
+fn test_div_ceil_zero_{{ t.name }}() -> {{ t.mask }} {
+    return div_ceil_{{ t.name }}({{ literal(t, 0) }}, {{ literal(t, 7) }}) == {{ t.zero }};
+}
+{% if t.signed %}
+
+fn test_div_ceil_negative_value_{{ t.name }}() -> {{ t.mask }} {
+    return div_ceil_{{ t.name }}({{ literal(t, -10) }}, {{ literal(t, 3) }}) == {{ literal(t, -3) }};
+}
+
+fn test_div_ceil_negative_divisor_{{ t.name }}() -> {{ t.mask }} {
+    return div_ceil_{{ t.name }}({{ literal(t, 10) }}, {{ literal(t, -3) }}) == {{ literal(t, -3) }};
+}
+
+fn test_div_ceil_both_negative_{{ t.name }}() -> {{ t.mask }} {
+    return div_ceil_{{ t.name }}({{ literal(t, -10) }}, {{ literal(t, -3) }}) == {{ literal(t, 4) }};
+}
+
+fn test_div_ceil_exact_negative_{{ t.name }}() -> {{ t.mask }} {
+    return div_ceil_{{ t.name }}({{ literal(t, -9) }}, {{ literal(t, 3) }}) == {{ literal(t, -3) }};
+}
+
+fn test_div_ceil_extremes_do_not_overflow_{{ t.name }}() -> {{ t.mask }} {
+    let max = div_ceil_{{ t.name }}({{ literal(t, t.max) }}, {{ literal(t, 2) }}) == {{ literal(t, t.max // 2 + 1) }};
+    let min = div_ceil_{{ t.name }}({{ literal(t, t.min) }}, {{ literal(t, 2) }}) == {{ literal(t, t.min // 2) }};
+    let min_by_max = div_ceil_{{ t.name }}({{ literal(t, t.min) }}, {{ literal(t, t.max) }}) == {{ literal(t, -1) }};
+    return max & min & min_by_max;
+}
+
+fn test_div_ceil_min_by_minus_one_returns_min_{{ t.name }}() -> {{ t.mask }} {
+    return div_ceil_{{ t.name }}({{ literal(t, t.min) }}, {{ literal(t, -1) }}) == {{ literal(t, t.min) }};
+}
+{% if t.lanes > 1 %}
+
+fn test_div_ceil_each_component_{{ t.name }}() -> {{ t.mask }} {
+    let value = {{ literal(t, [-10, 10, -10, 7][:t.lanes]) }};
+    let divisor = {{ literal(t, [3, -3, -3, 7][:t.lanes]) }};
+    return div_ceil_{{ t.name }}(value, divisor) == {{ literal(t, [-3, -3, 4, 1][:t.lanes]) }};
+}
+{% endif %}
+{% else %}
+
+fn test_div_ceil_max_does_not_overflow_{{ t.name }}() -> {{ t.mask }} {
+    return div_ceil_{{ t.name }}({{ literal(t, t.max) }}, {{ literal(t, 2) }}) == {{ literal(t, t.max // 2 + 1) }};
+}
+{% endif %}
+{% endfor %}

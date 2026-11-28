@@ -28,11 +28,35 @@ pub enum Kind {
     Integer,
 }
 
-#[derive(Serialize)]
+/// A registered type as templates see it: its name, its registry fields, and
+/// `mask`, the WGSL type of a `==` comparison between two values of this type
+/// (`bool` for scalars, `vecN<bool>` for vectors).
+///
+/// Integer types also have `min` and `max`: the smallest and largest value of
+/// one component, as plain numbers. Pass them through `literal()` to get WGSL.
+/// Float types have neither field, so templates that read them fail to render.
+#[derive(Clone, Serialize)]
 pub struct NamedType<'a> {
     pub name: &'a str,
+    pub mask: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub min: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max: Option<i64>,
     #[serde(flatten)]
     pub properties: &'a ShaderType,
+}
+
+/// An f32 matrix type as templates see it, such as `mat2x3f`.
+#[derive(Serialize)]
+pub struct MatrixType<'a> {
+    /// The WGSL name, such as `mat2x3f`. Same as `wgsl`.
+    pub name: String,
+    pub wgsl: String,
+    pub columns: u8,
+    pub rows: u8,
+    /// The registered vector type of one column, such as `vec3f` for `mat2x3f`.
+    pub column: NamedType<'a>,
 }
 
 impl Registry {
@@ -93,10 +117,60 @@ impl Registry {
         Ok(())
     }
 
+    /// Every f32 matrix whose column type is a registered float vector, with
+    /// 2–4 columns, in the order 2×2, 2×3, …, 4×4.
+    pub fn matrices(&self) -> Vec<MatrixType<'_>> {
+        let mut matrices: Vec<_> = self
+            .ordered()
+            .into_iter()
+            .filter(|t| t.properties.kind == Kind::Float && t.properties.lanes > 1)
+            .flat_map(|column| {
+                (2..=4).map(move |columns| {
+                    let rows = column.properties.lanes;
+                    let name = format!("mat{columns}x{rows}f");
+                    MatrixType {
+                        wgsl: name.clone(),
+                        name,
+                        columns,
+                        rows,
+                        column: column.clone(),
+                    }
+                })
+            })
+            .collect();
+        matrices.sort_by_key(|m| (m.columns, m.rows));
+        matrices
+    }
+
+    /// The same records as [`Registry::ordered`], keyed by type name.
+    pub fn by_name(&self) -> BTreeMap<&str, NamedType<'_>> {
+        self.ordered().into_iter().map(|t| (t.name, t)).collect()
+    }
+
     pub fn ordered(&self) -> Vec<NamedType<'_>> {
         self.types
             .iter()
-            .map(|(name, properties)| NamedType { name, properties })
+            .map(|(name, properties)| {
+                // Integer range of one component, from its width and signedness.
+                let bits = u32::from(properties.bits);
+                let (min, max) = match (&properties.kind, properties.signed) {
+                    (Kind::Integer, true) => {
+                        (Some(-(1i64 << (bits - 1))), Some((1i64 << (bits - 1)) - 1))
+                    }
+                    (Kind::Integer, false) => (Some(0), Some((1i64 << bits) - 1)),
+                    (Kind::Float, _) => (None, None),
+                };
+                NamedType {
+                    name,
+                    mask: match properties.lanes {
+                        1 => "bool".to_owned(),
+                        lanes => format!("vec{lanes}<bool>"),
+                    },
+                    min,
+                    max,
+                    properties,
+                }
+            })
             .collect()
     }
 }
