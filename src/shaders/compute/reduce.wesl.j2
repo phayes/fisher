@@ -1,0 +1,41 @@
+{% for t in types(lanes=1) %}
+{% for size in workgroup_sizes %}
+var<workgroup> scratch_sum_{{ t.name }}_{{ size }}:
+    array<{{ t.wgsl }}, {{ size }}>;
+
+// Tree reduction returning the sum to every lane.
+{% if t.kind == "float" -%}
+// Floating-point sums are order-dependent and can overflow or lose precision.
+{% else -%}
+// Integer sums wrap modulo 2^32.
+{% endif -%}
+// Requires exactly {{ size }} invocations, all calling in uniform control flow.
+// lane must be the unique local_invocation_index in [0, {{ size }}).
+// Inactive logical lanes must participate with {{ t.zero }}.
+// Uses {{ size * 4 }} bytes of workgroup scratch.
+// The final barrier allows sequential reuse; overlapping calls are unsupported.
+//
+// Type: {{ t.name }}
+// Workgroup size: {{ size }}
+public fn reduce_sum_{{ t.name }}_{{ size }}(
+    value: {{ t.wgsl }}, lane: u32
+) -> {{ t.wgsl }} {
+    scratch_sum_{{ t.name }}_{{ size }}[lane] = value;
+    workgroupBarrier();
+
+    var stride = {{ literal(named_types.u32, size // 2) }};
+    while stride > 0u {
+        if lane < stride {
+            scratch_sum_{{ t.name }}_{{ size }}[lane] +=
+                scratch_sum_{{ t.name }}_{{ size }}[lane + stride];
+        }
+        workgroupBarrier();
+        stride /= 2u;
+    }
+
+    let result = scratch_sum_{{ t.name }}_{{ size }}[0];
+    workgroupBarrier();
+    return result;
+}
+{% endfor %}
+{% endfor %}

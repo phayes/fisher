@@ -1,0 +1,22 @@
+[package]
+name = "fisher-cli"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+description = "Offline tooling for the Fisher WESL shader library"
+publish = false
+
+[[bin]]
+name = "fisher"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1.0"
+clap = { version = "4.6", features = ["derive"] }
+minijinja = { version = "2.12", features = ["loader"] }
+naga = { version = "30.0", features = ["wgsl-in"] }
+serde = { version = "1.0", features = ["derive"] }
+tempfile = "3.27"
+toml = "1.1"
+walkdir = "2.5"
+wesl = "=0.6.0"

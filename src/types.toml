@@ -1,0 +1,118 @@
+# Scalar element widths; vectors do not describe memory layout.
+
+[types.f32]
+wgsl = "f32"
+kind = "float"
+bits = 32
+lanes = 1
+signed = true
+zero = "0.0"
+one = "1.0"
+
+[types.vec2f]
+wgsl = "vec2f"
+kind = "float"
+bits = 32
+lanes = 2
+signed = true
+scalar = "f32"
+zero = "vec2f(0.0)"
+one = "vec2f(1.0)"
+
+[types.vec3f]
+wgsl = "vec3f"
+kind = "float"
+bits = 32
+lanes = 3
+signed = true
+scalar = "f32"
+zero = "vec3f(0.0)"
+one = "vec3f(1.0)"
+
+[types.vec4f]
+wgsl = "vec4f"
+kind = "float"
+bits = 32
+lanes = 4
+signed = true
+scalar = "f32"
+zero = "vec4f(0.0)"
+one = "vec4f(1.0)"
+
+[types.i32]
+wgsl = "i32"
+kind = "integer"
+bits = 32
+lanes = 1
+signed = true
+zero = "0i"
+one = "1i"
+
+[types.vec2i]
+wgsl = "vec2i"
+kind = "integer"
+bits = 32
+lanes = 2
+signed = true
+scalar = "i32"
+zero = "vec2i(0i)"
+one = "vec2i(1i)"
+
+[types.vec3i]
+wgsl = "vec3i"
+kind = "integer"
+bits = 32
+lanes = 3
+signed = true
+scalar = "i32"
+zero = "vec3i(0i)"
+one = "vec3i(1i)"
+
+[types.vec4i]
+wgsl = "vec4i"
+kind = "integer"
+bits = 32
+lanes = 4
+signed = true
+scalar = "i32"
+zero = "vec4i(0i)"
+one = "vec4i(1i)"
+
+[types.u32]
+wgsl = "u32"
+kind = "integer"
+bits = 32
+lanes = 1
+signed = false
+zero = "0u"
+one = "1u"
+
+[types.vec2u]
+wgsl = "vec2u"
+kind = "integer"
+bits = 32
+lanes = 2
+signed = false
+scalar = "u32"
+zero = "vec2u(0u)"
+one = "vec2u(1u)"
+
+[types.vec3u]
+wgsl = "vec3u"
+kind = "integer"
+bits = 32
+lanes = 3
+signed = false
+scalar = "u32"
+zero = "vec3u(0u)"
+one = "vec3u(1u)"
+
+[types.vec4u]
+wgsl = "vec4u"
+kind = "integer"
+bits = 32
+lanes = 4
+signed = false
+scalar = "u32"
+zero = "vec4u(0u)"
+one = "vec4u(1u)"

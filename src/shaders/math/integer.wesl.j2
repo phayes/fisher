@@ -1,0 +1,9 @@
+{% for t in types(kind="integer", signed=false) %}
+// Ceiling division without overflowing the numerator.
+// Preconditions: every component of divisor must be nonzero.
+//
+// Type: {{ t.name }}
+public fn div_ceil_{{ t.name }}(value: {{ t.wgsl }}, divisor: {{ t.wgsl }}) -> {{ t.wgsl }} {
+    return value / divisor + select({{ t.zero }}, {{ t.one }}, value % divisor != {{ t.zero }});
+}
+{% endfor %}
