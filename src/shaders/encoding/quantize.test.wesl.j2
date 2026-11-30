@@ -366,6 +366,26 @@ fn test_snorm_value_round_trip_{{ name }}_f32() -> bool {
 }
 {% endfor %}
 
+// Check the module examples: store and recover `0.3` using 8 bits and
+// `vec4f(1.0, 0.0, 0.5, 1.0)` using the 10-10-10-2 colour layout. Check the
+// stored codes exactly; recovered values allow division error of up to 2.5 ULP
+// except at endpoints, where the results must be exact.
+@expects(vec4<bool>(true))
+fn test_quantize_module_example() -> vec4<bool> {
+    let code = quantize_unorm_f32(0.3, 8u);
+    let roughness = dequantize_unorm_f32(code, 8u);
+    let fields = vec4u(10u, 10u, 10u, 2u);
+    let packed = pack_unorm_vec4f(vec4f(1.0, 0.0, 0.5, 1.0), fields);
+    let colour = unpack_unorm_vec4f(packed, fields);
+    return vec4(
+        code == 77u,
+        bits_within(roughness, 0x3e9a9a99u, 0x3e9a9a9du),
+        packed == 0xE00003FFu,
+        colour.x == 1.0 && colour.y == 0.0 && colour.w == 1.0
+            && bits_within(colour.z, 0x3f002006u, 0x3f00200au),
+    );
+}
+
 // Check packed words against fixed bit patterns, with the first component in the
 // lowest bits.
 @expects(0xE00003FFu)

@@ -26,6 +26,31 @@
 //! without floating-point rounding error. Halfway cases round away from zero, as in
 //! the Direct3D conversion rules; Vulkan allows either neighbouring code. The
 //! resulting codes do not depend on the GPU or its compiler settings.
+//!
+//! These examples store and recover a roughness value using 8 bits, and an RGBA
+//! colour using 10 bits each for red, green and blue and 2 bits for alpha:
+//!
+//! ```wesl
+//! import fisher::encoding::quantize::{
+//!     dequantize_unorm_f32, pack_unorm_vec4f, quantize_unorm_f32, unpack_unorm_vec4f,
+//! };
+//!
+//! fn roughness_round_trip(roughness: f32) -> f32 {
+//!     // A roughness of 0.3 becomes code 77u and reads back as about 0.30196
+//!     // (77 / 255). The limited storage precision changes the value slightly.
+//!     let code = quantize_unorm_f32(roughness, 8u);
+//!     return dequantize_unorm_f32(code, 8u);
+//! }
+//!
+//! fn colour_round_trip(colour: vec4f) -> vec4f {
+//!     // The colour vec4f(1.0, 0.0, 0.5, 1.0) is stored as 0xE00003FFu.
+//!     // It reads back as red 1.0, green 0.0, blue about 0.50049
+//!     // (512 / 1023), and alpha 1.0.
+//!     let fields = vec4u(10u, 10u, 10u, 2u);
+//!     let packed = pack_unorm_vec4f(colour, fields);
+//!     return unpack_unorm_vec4f(packed, fields);
+//! }
+//! ```
 
 // Returns the exact integer result of `floor(magnitude * scale + 0.5)`. Each
 // component of `magnitude` must be in [0, 1], and each component of `scale` must be
@@ -364,8 +389,11 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// @family dequantize_unorm
 /// @variant type=f32
 @must_use public fn dequantize_unorm_f32(code: u32, bits: u32) -> f32 {
+    // Select exact results for zero and codes at or above the upper endpoint,
+    // so division rounding cannot affect those results.
     let scale = (1u << bits) - 1u;
-    return select(f32(code) / f32(scale), 1.0, code >= scale);
+    let quotient = select(f32(code) / f32(scale), 0.0, code == 0u);
+    return select(quotient, 1.0, code >= scale);
 }
 
 /// Returns the floating-point value represented by unsigned normalized `code`:
@@ -393,8 +421,11 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// @family dequantize_unorm
 /// @variant type=vec2f
 @must_use public fn dequantize_unorm_vec2f(code: vec2u, bits: vec2u) -> vec2f {
+    // Select exact results for zero and codes at or above the upper endpoint,
+    // so division rounding cannot affect those results.
     let scale = (vec2u(1u) << bits) - vec2u(1u);
-    return select(vec2f(code) / vec2f(scale), vec2f(1.0), code >= scale);
+    let quotient = select(vec2f(code) / vec2f(scale), vec2f(0.0), code == vec2u(0u));
+    return select(quotient, vec2f(1.0), code >= scale);
 }
 
 /// Returns the floating-point value represented by unsigned normalized `code`:
@@ -422,8 +453,11 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// @family dequantize_unorm
 /// @variant type=vec3f
 @must_use public fn dequantize_unorm_vec3f(code: vec3u, bits: vec3u) -> vec3f {
+    // Select exact results for zero and codes at or above the upper endpoint,
+    // so division rounding cannot affect those results.
     let scale = (vec3u(1u) << bits) - vec3u(1u);
-    return select(vec3f(code) / vec3f(scale), vec3f(1.0), code >= scale);
+    let quotient = select(vec3f(code) / vec3f(scale), vec3f(0.0), code == vec3u(0u));
+    return select(quotient, vec3f(1.0), code >= scale);
 }
 
 /// Returns the floating-point value represented by unsigned normalized `code`:
@@ -451,8 +485,11 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// @family dequantize_unorm
 /// @variant type=vec4f
 @must_use public fn dequantize_unorm_vec4f(code: vec4u, bits: vec4u) -> vec4f {
+    // Select exact results for zero and codes at or above the upper endpoint,
+    // so division rounding cannot affect those results.
     let scale = (vec4u(1u) << bits) - vec4u(1u);
-    return select(vec4f(code) / vec4f(scale), vec4f(1.0), code >= scale);
+    let quotient = select(vec4f(code) / vec4f(scale), vec4f(0.0), code == vec4u(0u));
+    return select(quotient, vec4f(1.0), code >= scale);
 }
 
 /// Returns the floating-point value represented by signed normalized `code`:
@@ -484,7 +521,10 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// @variant type=f32
 @must_use public fn dequantize_snorm_f32(code: i32, bits: u32) -> f32 {
     let scale = i32((1u << (bits - 1u)) - 1u);
-    let quotient = f32(code) / f32(scale);
+    // Select exact results for zero and codes at or beyond either endpoint,
+    // so division rounding cannot affect those results.
+    let divided = f32(code) / f32(scale);
+    let quotient = select(divided, 0.0, code == 0i);
     let upper = select(quotient, 1.0, code >= scale);
     return select(upper, -1.0, code <= -scale);
 }
@@ -518,7 +558,10 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// @variant type=vec2f
 @must_use public fn dequantize_snorm_vec2f(code: vec2i, bits: vec2u) -> vec2f {
     let scale = vec2i((vec2u(1u) << (bits - vec2u(1u))) - vec2u(1u));
-    let quotient = vec2f(code) / vec2f(scale);
+    // Select exact results for zero and codes at or beyond either endpoint,
+    // so division rounding cannot affect those results.
+    let divided = vec2f(code) / vec2f(scale);
+    let quotient = select(divided, vec2f(0.0), code == vec2i(0i));
     let upper = select(quotient, vec2f(1.0), code >= scale);
     return select(upper, -vec2f(1.0), code <= -scale);
 }
@@ -552,7 +595,10 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// @variant type=vec3f
 @must_use public fn dequantize_snorm_vec3f(code: vec3i, bits: vec3u) -> vec3f {
     let scale = vec3i((vec3u(1u) << (bits - vec3u(1u))) - vec3u(1u));
-    let quotient = vec3f(code) / vec3f(scale);
+    // Select exact results for zero and codes at or beyond either endpoint,
+    // so division rounding cannot affect those results.
+    let divided = vec3f(code) / vec3f(scale);
+    let quotient = select(divided, vec3f(0.0), code == vec3i(0i));
     let upper = select(quotient, vec3f(1.0), code >= scale);
     return select(upper, -vec3f(1.0), code <= -scale);
 }
@@ -586,7 +632,10 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// @variant type=vec4f
 @must_use public fn dequantize_snorm_vec4f(code: vec4i, bits: vec4u) -> vec4f {
     let scale = vec4i((vec4u(1u) << (bits - vec4u(1u))) - vec4u(1u));
-    let quotient = vec4f(code) / vec4f(scale);
+    // Select exact results for zero and codes at or beyond either endpoint,
+    // so division rounding cannot affect those results.
+    let divided = vec4f(code) / vec4f(scale);
+    let quotient = select(divided, vec4f(0.0), code == vec4i(0i));
     let upper = select(quotient, vec4f(1.0), code >= scale);
     return select(upper, -vec4f(1.0), code <= -scale);
 }

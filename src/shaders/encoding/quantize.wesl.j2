@@ -25,6 +25,31 @@
 //! without floating-point rounding error. Halfway cases round away from zero, as in
 //! the Direct3D conversion rules; Vulkan allows either neighbouring code. The
 //! resulting codes do not depend on the GPU or its compiler settings.
+//!
+//! These examples store and recover a roughness value using 8 bits, and an RGBA
+//! colour using 10 bits each for red, green and blue and 2 bits for alpha:
+//!
+//! ```wesl
+//! import fisher::encoding::quantize::{
+//!     dequantize_unorm_f32, pack_unorm_vec4f, quantize_unorm_f32, unpack_unorm_vec4f,
+//! };
+//!
+//! fn roughness_round_trip(roughness: f32) -> f32 {
+//!     // A roughness of 0.3 becomes code 77u and reads back as about 0.30196
+//!     // (77 / 255). The limited storage precision changes the value slightly.
+//!     let code = quantize_unorm_f32(roughness, 8u);
+//!     return dequantize_unorm_f32(code, 8u);
+//! }
+//!
+//! fn colour_round_trip(colour: vec4f) -> vec4f {
+//!     // The colour vec4f(1.0, 0.0, 0.5, 1.0) is stored as 0xE00003FFu.
+//!     // It reads back as red 1.0, green 0.0, blue about 0.50049
+//!     // (512 / 1023), and alpha 1.0.
+//!     let fields = vec4u(10u, 10u, 10u, 2u);
+//!     let packed = pack_unorm_vec4f(colour, fields);
+//!     return unpack_unorm_vec4f(packed, fields);
+//! }
+//! ```
 
 {% for t in types(kind="float") %}
 {% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
@@ -148,8 +173,11 @@ public fn quantize_snorm_{{ t.name }}(value: {{ t.wgsl }}, bits: {{ u.wgsl }}) -
 {{ variant("dequantize_unorm", type=t) }}
 @must_use
 public fn dequantize_unorm_{{ t.name }}(code: {{ u.wgsl }}, bits: {{ u.wgsl }}) -> {{ t.wgsl }} {
+    // Select exact results for zero and codes at or above the upper endpoint,
+    // so division rounding cannot affect those results.
     let scale = ({{ u.one }} << bits) - {{ u.one }};
-    return select({{ t.wgsl }}(code) / {{ t.wgsl }}(scale), {{ t.one }}, code >= scale);
+    let quotient = select({{ t.wgsl }}(code) / {{ t.wgsl }}(scale), {{ t.zero }}, code == {{ u.zero }});
+    return select(quotient, {{ t.one }}, code >= scale);
 }
 {% endfor %}
 {% for t in types(kind="float") %}
@@ -180,7 +208,10 @@ public fn dequantize_unorm_{{ t.name }}(code: {{ u.wgsl }}, bits: {{ u.wgsl }}) 
 @must_use
 public fn dequantize_snorm_{{ t.name }}(code: {{ i.wgsl }}, bits: {{ u.wgsl }}) -> {{ t.wgsl }} {
     let scale = {{ i.wgsl }}(({{ u.one }} << (bits - {{ u.one }})) - {{ u.one }});
-    let quotient = {{ t.wgsl }}(code) / {{ t.wgsl }}(scale);
+    // Select exact results for zero and codes at or beyond either endpoint,
+    // so division rounding cannot affect those results.
+    let divided = {{ t.wgsl }}(code) / {{ t.wgsl }}(scale);
+    let quotient = select(divided, {{ t.zero }}, code == {{ i.zero }});
     let upper = select(quotient, {{ t.one }}, code >= scale);
     return select(upper, -{{ t.one }}, code <= -scale);
 }

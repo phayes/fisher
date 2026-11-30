@@ -5,20 +5,19 @@ import fisher::encoding::octahedral::{
     octahedral_unpack,
 };
 
-// Expected points and directions are derived independently from the octahedral
-// mapping. Most checks allow a small absolute error for `f32` division and
-// normalization. Checks for exact zeros and the encoded corner `(1, 1)` use exact
-// equality where rounding cannot change the result.
+// Check points and directions against ranges of `f32` bit patterns that allow
+// for WGSL rounding error. The ranges account for correctly rounded addition,
+// subtraction and multiplication, division error of up to 2.5 ULP, and the
+// accuracy of `normalize` as defined by `x / sqrt(dot(x, x))`. They also allow
+// sums in any order. ULP measures error in units of floating-point spacing.
+// Components promised to be exactly zero are checked without a tolerance.
 
-// Checks that each component of `actual` differs from `expected` by at most
-// `tolerance`.
-fn near2(actual: vec2f, expected: vec2f, tolerance: f32) -> bool {
-    return all(abs(actual - expected) <= vec2f(tolerance));
-}
-
-// Checks the same per-component absolute error for three-component vectors.
-fn near3(actual: vec3f, expected: vec3f, tolerance: f32) -> bool {
-    return all(abs(actual - expected) <= vec3f(tolerance));
+// Check whether the bits of `value` lie between `lowest` and `highest`,
+// including both endpoints. Bounds must describe values of the same sign and
+// be ordered by bit pattern, not by their floating-point values.
+fn bits_within(value: f32, lowest: u32, highest: u32) -> bool {
+    let bits = bitcast<u32>(value);
+    return bits >= lowest && bits <= highest;
 }
 
 // Checks the documented 2^-20 radian round-trip bound using the distance between unit
@@ -29,63 +28,70 @@ fn within_round_trip_bound(direction: vec3f, decoded: vec3f) -> bool {
     return length(normalize(direction) - decoded) <= 9.5367432e-7;
 }
 
-// Encoding cases list `direction`, the independently expected point, and the allowed
-// absolute error per component.
+// Build a comparison for one component. Use `"zero"` to require exact zero,
+// or two bit patterns to allow any result between them, including the endpoints.
+{% macro component_check(value, expected) -%}
+{% if expected == "zero" %}{{ value }} == 0.0{% else %}bits_within({{ value }}, {{ expected[0] }}, {{ expected[1] }}){% endif %}
+{%- endmacro %}
+
+// Each encoding case gives the input `direction`, checks for the two output
+// components `x` and `y`, and the point expected without rounding error.
 {% set encode_cases = {
-    "north_pole": ["vec3f(0.0, 0.0, 1.0)", "vec2f(0.0, 0.0)", "0.0"],
-    "south_pole": ["vec3f(0.0, 0.0, -1.0)", "vec2f(1.0, 1.0)", "0.0"],
-    "positive_x": ["vec3f(1.0, 0.0, 0.0)", "vec2f(1.0, 0.0)", "2.4e-7"],
-    "negative_x": ["vec3f(-1.0, 0.0, 0.0)", "vec2f(-1.0, 0.0)", "2.4e-7"],
-    "positive_y": ["vec3f(0.0, 1.0, 0.0)", "vec2f(0.0, 1.0)", "2.4e-7"],
-    "negative_y": ["vec3f(0.0, -1.0, 0.0)", "vec2f(0.0, -1.0)", "2.4e-7"],
-    "upper_diagonal": ["vec3f(1.0, 1.0, 1.0)", "vec2f(0.33333333, 0.33333333)", "2.4e-7"],
-    "lower_diagonal": ["vec3f(1.0, 1.0, -1.0)", "vec2f(0.66666667, 0.66666667)", "2.4e-7"],
-    "lower_mixed_signs": ["vec3f(-1.0, 2.0, -3.0)", "vec2f(-0.66666667, 0.83333333)", "2.4e-7"],
-    "equator": ["vec3f(3.0, -4.0, 0.0)", "vec2f(0.42857143, -0.57142857)", "2.4e-7"],
-    "ignores_length": ["vec3f(0.0, 0.0, 1e-18)", "vec2f(0.0, 0.0)", "0.0"],
-    "scaled_lower_mixed_signs": ["vec3f(-1e15, 2e15, -3e15)", "vec2f(-0.66666667, 0.83333333)", "2.4e-7"],
+    "north_pole": ["vec3f(0.0, 0.0, 1.0)", "zero", "zero", "(0, 0)"],
+    "south_pole": ["vec3f(0.0, 0.0, -1.0)", ["0x3f800000u", "0x3f800000u"], ["0x3f800000u", "0x3f800000u"], "(1, 1)"],
+    "positive_x": ["vec3f(1.0, 0.0, 0.0)", ["0x3f7ffffau", "0x3f800000u"], "zero", "(1, 0)"],
+    "negative_x": ["vec3f(-1.0, 0.0, 0.0)", ["0xbf7ffffau", "0xbf800000u"], "zero", "(-1, 0)"],
+    "positive_y": ["vec3f(0.0, 1.0, 0.0)", "zero", ["0x3f7ffffau", "0x3f800000u"], "(0, 1)"],
+    "negative_y": ["vec3f(0.0, -1.0, 0.0)", "zero", ["0xbf7ffffau", "0xbf800000u"], "(0, -1)"],
+    "upper_diagonal": ["vec3f(1.0, 1.0, 1.0)", ["0x3eaaaaa7u", "0x3eaaaaafu"], ["0x3eaaaaa7u", "0x3eaaaaafu"], "(1/3, 1/3)"],
+    "lower_diagonal": ["vec3f(1.0, 1.0, -1.0)", ["0x3f2aaaa7u", "0x3f2aaaaeu"], ["0x3f2aaaa7u", "0x3f2aaaaeu"], "(2/3, 2/3)"],
+    "lower_mixed_signs": ["vec3f(-1.0, 2.0, -3.0)", ["0xbf2aaaa7u", "0xbf2aaaaeu"], ["0x3f555553u", "0x3f555558u"], "(-2/3, 5/6)"],
+    "equator": ["vec3f(3.0, -4.0, 0.0)", ["0x3edb6db1u", "0x3edb6dbcu"], ["0xbf124921u", "0xbf124928u"], "(3/7, -4/7)"],
+    "ignores_length": ["vec3f(0.0, 0.0, 1e-18)", "zero", "zero", "(0, 0)"],
+    "scaled_lower_mixed_signs": ["vec3f(-1e15, 2e15, -3e15)", ["0xbf2aaaa7u", "0xbf2aaaafu"], ["0x3f555553u", "0x3f555558u"], "(-2/3, 5/6)"],
 } %}
 {% for name, c in encode_cases | items %}
 
-@expects(true)
-fn test_octahedral_encode_{{ name }}() -> bool {
-    return near2(octahedral_encode({{ c[0] }}), {{ c[1] }}, {{ c[2] }});
+// Exact point: {{ c[3] }}.
+@expects(vec2<bool>(true))
+fn test_octahedral_encode_{{ name }}() -> vec2<bool> {
+    let point = octahedral_encode({{ c[0] }});
+    return vec2({{ component_check("point.x", c[1]) }}, {{ component_check("point.y", c[2]) }});
 }
 {% endfor %}
 
-// Decoding cases list `point`, the independently expected direction, and the allowed
-// absolute error per component.
+// Each decoding case gives the input `point`, checks for the three output
+// components `x`, `y` and `z`, and a readable approximation of the ideal direction.
+{% set unit_one = ["0x3f7ffff1u", "0x3f800007u"] %}
+{% set unit_minus_one = ["0xbf7ffff1u", "0xbf800007u"] %}
 {% set decode_cases = {
-    "centre": ["vec2f(0.0, 0.0)", "vec3f(0.0, 0.0, 1.0)", "2.4e-7"],
-    "corner_positive": ["vec2f(1.0, 1.0)", "vec3f(0.0, 0.0, -1.0)", "2.4e-7"],
-    "corner_negative": ["vec2f(-1.0, -1.0)", "vec3f(0.0, 0.0, -1.0)", "2.4e-7"],
-    "corner_mixed": ["vec2f(-1.0, 1.0)", "vec3f(0.0, 0.0, -1.0)", "2.4e-7"],
-    "corner_mixed_other": ["vec2f(1.0, -1.0)", "vec3f(0.0, 0.0, -1.0)", "2.4e-7"],
-    "positive_x": ["vec2f(1.0, 0.0)", "vec3f(1.0, 0.0, 0.0)", "2.4e-7"],
-    "negative_y": ["vec2f(0.0, -1.0)", "vec3f(0.0, -1.0, 0.0)", "2.4e-7"],
-    "equator_diagonal": ["vec2f(0.5, 0.5)", "vec3f(0.70710678, 0.70710678, 0.0)", "2.4e-7"],
-    "upper_diagonal": ["vec2f(0.33333333, 0.33333333)", "vec3f(0.57735027, 0.57735027, 0.57735027)", "2.4e-7"],
-    "edge": ["vec2f(1.0, 0.5)", "vec3f(0.70710678, 0.0, -0.70710678)", "2.4e-7"],
-    "mirrored_edge": ["vec2f(1.0, -0.5)", "vec3f(0.70710678, 0.0, -0.70710678)", "2.4e-7"],
-    "lower_mixed_signs": ["vec2f(-0.66666667, 0.83333333)", "vec3f(-0.26726124, 0.53452248, -0.80178373)", "4.8e-7"],
-    "clamps_outside": ["vec2f(2.0, -3.0)", "vec3f(0.0, 0.0, -1.0)", "2.4e-7"],
+    "centre": ["vec2f(0.0, 0.0)", "zero", "zero", unit_one, "(0, 0, 1)"],
+    "corner_positive": ["vec2f(1.0, 1.0)", "zero", "zero", unit_minus_one, "(0, 0, -1)"],
+    "corner_negative": ["vec2f(-1.0, -1.0)", "zero", "zero", unit_minus_one, "(0, 0, -1)"],
+    "corner_mixed": ["vec2f(-1.0, 1.0)", "zero", "zero", unit_minus_one, "(0, 0, -1)"],
+    "corner_mixed_other": ["vec2f(1.0, -1.0)", "zero", "zero", unit_minus_one, "(0, 0, -1)"],
+    "positive_x": ["vec2f(1.0, 0.0)", unit_one, "zero", "zero", "(1, 0, 0)"],
+    "negative_y": ["vec2f(0.0, -1.0)", "zero", unit_minus_one, "zero", "(0, -1, 0)"],
+    "equator_diagonal": ["vec2f(0.5, 0.5)", ["0x3f3504e9u", "0x3f3504fdu"], ["0x3f3504e9u", "0x3f3504fdu"], "zero", "(0.70710678, 0.70710678, 0)"],
+    "upper_diagonal": ["vec2f(0.25, 0.25)", ["0x3ed105e0u", "0x3ed105f7u"], ["0x3ed105e0u", "0x3ed105f7u"], ["0x3f5105e0u", "0x3f5105f7u"], "(0.40824829, 0.40824829, 0.81649658)"],
+    "edge": ["vec2f(1.0, 0.5)", ["0x3f3504e9u", "0x3f3504fdu"], "zero", ["0xbf3504e9u", "0xbf3504fdu"], "(0.70710678, 0, -0.70710678)"],
+    "mirrored_edge": ["vec2f(1.0, -0.5)", ["0x3f3504e9u", "0x3f3504fdu"], "zero", ["0xbf3504e9u", "0xbf3504fdu"], "(0.70710678, 0, -0.70710678)"],
+    "lower_mixed_signs": ["vec2f(-0.75, 0.875)", ["0xbe3af4b0u", "0xbe3af4c5u"], ["0x3ebaf4b0u", "0x3ebaf4c5u"], ["0xbf69b1dcu", "0xbf69b1f6u"], "(-0.18257419, 0.36514837, -0.91287093)"],
+    "clamps_outside": ["vec2f(2.0, -3.0)", "zero", "zero", unit_minus_one, "(0, 0, -1)"],
 } %}
 {% for name, c in decode_cases | items %}
 
-@expects(true)
-fn test_octahedral_decode_{{ name }}() -> bool {
-    return near3(octahedral_decode({{ c[0] }}), {{ c[1] }}, {{ c[2] }});
+// Exact direction: {{ c[4] }}.
+@expects(vec3<bool>(true))
+fn test_octahedral_decode_{{ name }}() -> vec3<bool> {
+    let direction = octahedral_decode({{ c[0] }});
+    return vec3(
+        {{ component_check("direction.x", c[1]) }},
+        {{ component_check("direction.y", c[2]) }},
+        {{ component_check("direction.z", c[3]) }},
+    );
 }
 {% endfor %}
-
-// Check that decoding the poles gives exactly zero for both `x` and `y`, without a
-// tolerance.
-@expects(vec4<bool>(true))
-fn test_octahedral_decode_pole_zeros() -> vec4<bool> {
-    let north = octahedral_decode(vec2f(0.0, 0.0));
-    let south = octahedral_decode(vec2f(-1.0, 1.0));
-    return vec4(north.x == 0.0, north.y == 0.0, south.x == 0.0, south.y == 0.0);
-}
 
 // Check round trips at the poles, on the axes, in all eight octants, and along the
 // boundaries between them. Lower-half boundary cases include a zero `x` or `y`, where
@@ -169,23 +175,53 @@ fn test_octahedral_pack_{{ name }}() -> u32 {
 }
 {% endfor %}
 
-// Each case lists `packed`, `bits`, the expected direction, and the allowed
-// absolute error per component. Include unused upper bits and the most negative
-// code, which the unpacker accepts even though the packer never writes it.
+// Check both module examples with `(0, 0.6, -0.8)`: storing two coordinates
+// and packing them into one word with 16 bits each. Check the encoded point,
+// the packed word, and both recovered directions against independent expected
+// values. The packed codes are `18724` (`0x4924`) and `32767`; this choice is
+// clearly more accurate than the next candidate, so the test requires it exactly.
+@expects(vec4<bool>(true))
+fn test_octahedral_module_example() -> vec4<bool> {
+    let normal = vec3f(0.0, 0.6, -0.8);
+    let point = octahedral_encode(normal);
+    let decoded = octahedral_decode(point);
+    let packed = octahedral_pack(normal, 16u);
+    let unpacked = octahedral_unpack(packed, 16u);
+    return vec4(
+        bits_within(point.x, 0x3f124920u, 0x3f124929u) && point.y == 1.0,
+        decoded.x == 0.0 && bits_within(decoded.y, 0x3f199980u, 0x3f1999b4u)
+            && bits_within(decoded.z, 0xbf4cccabu, 0xbf4ccceeu),
+        packed == 0x7FFF4924u,
+        unpacked.x == 0.0 && bits_within(unpacked.y, 0x3f199985u, 0x3f1999aeu)
+            && bits_within(unpacked.z, 0xbf4cccb2u, 0xbf4ccce8u),
+    );
+}
+
+// Each unpacking case gives `packed`, `bits`, checks for the output components
+// `x`, `y` and `z`, and a readable approximation of the ideal direction. Cases
+// check that unused upper bits are ignored and that the most negative code reads
+// as `-1.0`, even though `octahedral_pack` never writes it. The ranges also allow
+// division error of up to 2.5 ULP in `dequantize_snorm`.
 {% set unpack_cases = {
-    "north_pole_16_bits": ["0x00000000u", "16u", "vec3f(0.0, 0.0, 1.0)", "2.4e-7"],
-    "south_pole_16_bits": ["0x7FFF7FFFu", "16u", "vec3f(0.0, 0.0, -1.0)", "2.4e-7"],
-    "most_negative_codes_16_bits": ["0x80008000u", "16u", "vec3f(0.0, 0.0, -1.0)", "2.4e-7"],
-    "positive_x_8_bits": ["0x0000007Fu", "8u", "vec3f(1.0, 0.0, 0.0)", "2.4e-7"],
-    "ignores_upper_bits_8_bits": ["0xFFFF0081u", "8u", "vec3f(-1.0, 0.0, 0.0)", "2.4e-7"],
-    "negative_y_10_bits": ["0x00080400u", "10u", "vec3f(0.0, -1.0, 0.0)", "2.4e-7"],
-    "equator_4_bits": ["0x00000034u", "4u", "vec3f(0.8, 0.6, 0.0)", "2.4e-7"],
+    "north_pole_16_bits": ["0x00000000u", "16u", "zero", "zero", unit_one, "(0, 0, 1)"],
+    "south_pole_16_bits": ["0x7FFF7FFFu", "16u", "zero", "zero", unit_minus_one, "(0, 0, -1)"],
+    "most_negative_codes_16_bits": ["0x80008000u", "16u", "zero", "zero", unit_minus_one, "(0, 0, -1)"],
+    "positive_x_8_bits": ["0x0000007Fu", "8u", unit_one, "zero", "zero", "(1, 0, 0)"],
+    "ignores_upper_bits_8_bits": ["0xFFFF0081u", "8u", unit_minus_one, "zero", "zero", "(-1, 0, 0)"],
+    "negative_y_10_bits": ["0x00080400u", "10u", "zero", unit_minus_one, "zero", "(0, -1, 0)"],
+    "interior_4_bits": ["0x00000032u", "4u", ["0x3ef85b25u", "0x3ef85b60u"], ["0x3f3a445cu", "0x3f3a4488u"], ["0x3ef85b16u", "0x3ef85b6eu"], "(0.48507125, 0.72760688, 0.48507125)"],
 } %}
 {% for name, c in unpack_cases | items %}
 
-@expects(true)
-fn test_octahedral_unpack_{{ name }}() -> bool {
-    return near3(octahedral_unpack({{ c[0] }}, {{ c[1] }}), {{ c[2] }}, {{ c[3] }});
+// Exact direction: {{ c[5] }}.
+@expects(vec3<bool>(true))
+fn test_octahedral_unpack_{{ name }}() -> vec3<bool> {
+    let direction = octahedral_unpack({{ c[0] }}, {{ c[1] }});
+    return vec3(
+        {{ component_check("direction.x", c[2]) }},
+        {{ component_check("direction.y", c[3]) }},
+        {{ component_check("direction.z", c[4]) }},
+    );
 }
 {% endfor %}
 

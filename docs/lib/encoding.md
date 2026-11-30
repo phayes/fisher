@@ -19,6 +19,32 @@ Choose the number of bits per coordinate to control the storage precision.
 Rounding to the available codes adds error to the recovered direction. Nearby
 directions can map to opposite edges of the square where the mapping joins.
 
+These examples store and recover a surface normal, the direction a surface
+faces. The first uses two floats; the second uses one `u32` with 16 bits per
+coordinate:
+
+```wesl
+import fisher::encoding::octahedral::{
+    octahedral_decode, octahedral_encode, octahedral_pack, octahedral_unpack,
+};
+
+fn normal_round_trip(normal: vec3f) -> vec3f {
+    // A normal of vec3f(0.0, 0.6, -0.8) is stored as two coordinates,
+    // approximately vec2f(0.5714286, 1.0).
+    let point = octahedral_encode(normal);
+    return octahedral_decode(point);
+}
+
+fn packed_normal_round_trip(normal: vec3f) -> vec3f {
+    // A normal of vec3f(0.0, 0.6, -0.8) is stored as 0x7FFF4924u.
+    let packed = octahedral_pack(normal, 16u);
+    return octahedral_unpack(packed, 16u);
+}
+```
+
+For the example input, both functions recover approximately
+`vec3f(0.0, 0.6, -0.8)`; storing and recovering a direction can add rounding error.
+
 The mapping follows Meyer et al., "On Floating-Point Normal Vectors" (2010), and
 Cigolle et al., "A Survey of Efficient Representations for Independent Unit
 Vectors" (2014).
@@ -37,7 +63,8 @@ and `(1, -0.5)`, represent the same direction.
 
 The result is normalized with WGSL's `normalize`; its length is within a few ULP
 of `1.0`. ULP measures error in units of floating-point spacing. Components that
-are exactly zero in the mapping, such as `x` and `y` at the poles, remain zero.
+are exactly zero before normalization remain exactly zero in the result.
+This includes `x` and `y` at both poles.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
@@ -70,14 +97,20 @@ Module: `fisher::encoding::octahedral`
 Returns a two-coordinate representation of `direction` in the square [-1, 1] x
 [-1, 1]. Each result component stays in [-1, 1], including after rounding.
 
-Only orientation matters; `direction` need not have unit length. `(0, 0, 1)` maps
-to `(0, 0)`, and `(0, 0, -1)` maps to `(1, 1)`. Directions in the `z = 0` plane
-lie on the inner diamond's edge: for example, `(1, 0, 0)` maps to `(1, 0)`.
+Only orientation matters; `direction` need not have unit length. When
+`direction.z >= 0`, zero input components in `x` or `y` give exactly zero
+coordinates. For `direction.z < 0`, the mapping folds these coordinates toward
+the square's edges, so they need not remain zero. The poles map exactly:
+`(0, 0, 1)` to `(0, 0)`, and `(0, 0, -1)` to `(1, 1)`. Directions in the
+`z = 0` plane lie on the inner diamond's edge: for example, `(1, 0, 0)` maps
+to `(1, 0)`, up to rounding in the first coordinate.
 
-Decoding the result with `octahedral_decode` recovers the input direction within
-2^-20 radians (about 9.5e-7). This bound has been tested on axes, poles,
-boundaries between octants, and a grid over the sphere; it is not proven for every
-input. It holds for arithmetic evaluated in source order.
+In tests on an Apple M1 Max through Metal, decoding the result with
+`octahedral_decode` recovered the input direction with an angular error no
+greater than 2^-20 radians (about 9.5e-7). This is an observed bound, not a
+guarantee for every input or device. Tests covered the axes, the poles, the
+boundaries between the eight sign combinations, and a grid of 8,320 directions
+over the sphere.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
@@ -85,10 +118,12 @@ Requires finite components and a length from 2^-60 to 2^60. The zero vector has 
 direction, and its result is unspecified. NaN and infinity are outside the
 supported input domain.
 
-Known issue: wgpu enables fast math on Metal. The compiler may reorder arithmetic
-or replace division with multiplication by a reciprocal, so the error bound is not
-guaranteed. The encoded point still stays in the square. See [known
-issues](../known_issues.md#fast-math-on-metal).
+Known issue: wgpu enables fast math on Metal, allowing the compiler to reorder
+calculations or multiply by a reciprocal instead of dividing. Results may
+therefore differ in their last bits from calculations in source order. The
+observed bound above was measured with fast math enabled. The exact-zero
+behavior described above and the [-1, 1] coordinate range still hold. See
+[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="octahedral_encode" data-axes="">
 
@@ -124,12 +159,14 @@ around the encoded point and keeps the one whose decoded direction is closest
 to `direction`. That gives a smaller error than quantizing the result of
 `octahedral_encode` directly.
 
-Unpacking the result recovers the input orientation within
-`1.5 / (2^(bits - 1) - 1)` radians: about 0.0118 for `bits = 8` and 4.6e-5 for
-`bits = 16`. More bits give a smaller error bound. This bound has been tested
-on axes, poles, boundaries between octants, and grids over the whole sphere;
-it is not proven for every input. It holds for arithmetic evaluated in source
-order.
+In tests on an Apple M1 Max through Metal, unpacking the result recovered the
+input direction with an angular error no greater than
+`1.5 / (2^(bits - 1) - 1)` radians for every `bits` from `2` to `16`. For example,
+the error was within about 0.0118 radians for `bits = 8` and 4.6e-5 for `bits = 16`.
+This is an observed bound,
+not a guarantee for every input or device. Tests covered the axes, the poles,
+the boundaries between the eight sign combinations, and a grid of 8,320
+directions over the sphere.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
@@ -138,9 +175,11 @@ length from 2^-60 to 2^60. Other bit counts give an unspecified result. The zero
 vector has no direction, so its result is unspecified. NaN and infinity are
 outside the supported input domain.
 
-Known issue: wgpu enables fast math on Metal. The compiler may reorder
-arithmetic or replace division with multiplication by a reciprocal, so the
-error bound is not guaranteed. See
+Known issue: wgpu enables fast math on Metal, allowing the compiler to reorder
+calculations or multiply by a reciprocal instead of dividing. Small rounding
+differences can change the stored code when two choices recover nearly equally
+accurate directions. The observed bound above was measured with fast math
+enabled. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="octahedral_pack" data-axes="">
@@ -223,6 +262,31 @@ Quantization rounds the exact product of the clamped value and the largest code,
 without floating-point rounding error. Halfway cases round away from zero, as in
 the Direct3D conversion rules; Vulkan allows either neighbouring code. The
 resulting codes do not depend on the GPU or its compiler settings.
+
+These examples store and recover a roughness value using 8 bits, and an RGBA
+colour using 10 bits each for red, green and blue and 2 bits for alpha:
+
+```wesl
+import fisher::encoding::quantize::{
+    dequantize_unorm_f32, pack_unorm_vec4f, quantize_unorm_f32, unpack_unorm_vec4f,
+};
+
+fn roughness_round_trip(roughness: f32) -> f32 {
+    // A roughness of 0.3 becomes code 77u and reads back as about 0.30196
+    // (77 / 255). The limited storage precision changes the value slightly.
+    let code = quantize_unorm_f32(roughness, 8u);
+    return dequantize_unorm_f32(code, 8u);
+}
+
+fn colour_round_trip(colour: vec4f) -> vec4f {
+    // The colour vec4f(1.0, 0.0, 0.5, 1.0) is stored as 0xE00003FFu.
+    // It reads back as red 1.0, green 0.0, blue about 0.50049
+    // (512 / 1023), and alpha 1.0.
+    let fields = vec4u(10u, 10u, 10u, 2u);
+    let packed = pack_unorm_vec4f(colour, fields);
+    return unpack_unorm_vec4f(packed, fields);
+}
+```
 
 ### dequantize_snorm
 
