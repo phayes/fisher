@@ -1,7 +1,9 @@
 // Reference values were computed on the host with Python's arbitrary-precision integers:
 // for a product p = a * b (with a and b as signed values for the i32 functions), the low
 // word is p & 0xFFFFFFFF and the high word is (p >> 32) & 0xFFFFFFFF. Small cases were
-// also checked by hand. Unsigned inputs were chosen so that, between them, omitting any
+// also checked by hand. Carry and borrow references were computed the same way: for
+// t = a + b + c the result is (t mod 2^32, floor(t / 2^32)), and for t = a - b - c it is
+// (t mod 2^32, -floor(t / 2^32)). Unsigned inputs were chosen so that, between them, omitting any
 // term of the 16x16-bit decomposition (p0 >> 16, p1 >> 16, p2 >> 16, or a middle carry of
 // 1 or 2), confusing p1 with p2, or swapping lo and hi changes some expected value.
 {% for t in types(kind="integer") %}
