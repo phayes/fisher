@@ -34,7 +34,7 @@ Resolved. The original single absolute-tolerance family promised NaN and infinit
 
 A component matches when `abs(a - b) <= max(abs_tol, rel_tol * max(abs(a), abs(b)))`. This is the max form, not the sum form, and it is symmetric in `a` and `b`. A whole value matches when every component does, not by a norm. The contract requires finite inputs and finite `a - b`, a finite nonnegative `abs_tol`, and `rel_tol` in `[0, 1]` so the relative bound cannot overflow. NaNs and infinities are outside the input domain. Relative bounds may flush to zero near zero, which the documentation addresses by recommending a positive `abs_tol` floor.
 
-Deferred: ULP-distance comparison, which needs the ordered-float encoding planned for `bits`/`encoding`, and per-component tolerance vectors.
+Deferred: per-component tolerance vectors.
 
 ### 1.2 Integer division
 
