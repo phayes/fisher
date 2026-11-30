@@ -1,22 +1,18 @@
 // Generated from src/shaders/rand/sequence.wesl.j2. Do not edit.
-//! Repeatable sample points that fill [0, 1) with fewer clumps and gaps than random
-//! samples. These are called low-discrepancy sequences.
+//! Low-discrepancy sequences cover [0, 1) more evenly than random points, for sample
+//! patterns, jitter and numerical integration. Each sample index gives a repeatable point.
 //!
-//! Pass a sample index to get a point with every component in [0, 1). Consecutive
-//! indices spread points across the range, helping averages over the first `n`
-//! samples usually converge faster. Use them for sample patterns, stratified
-//! jitter, or numerical integration. The same index always gives the same point.
+//! - `van_der_corput`: one dimension, base 2 (`0`, `0.5`, `0.25`, `0.75`, ...).
+//! - `radical_inverse_base3`: one dimension, base 3.
+//! - `radical_inverse_base5`: one dimension, base 5.
+//! - `radical_inverse_base7`: one dimension, base 7.
+//! - `halton`: two to four dimensions, one prime base per component.
+//! - `kronecker`: a starting point plus a fixed step per index, wrapping at one.
+//! - `r1`: one-dimensional Kronecker sequence for any sample count.
+//! - `r2`: two-dimensional Kronecker sequence for any sample count.
 //!
-//! - `van_der_corput` produces the base 2 sequence `0`, `0.5`, `0.25`, `0.75`, and
-//!   so on. `radical_inverse_base3`, `radical_inverse_base5` and
-//!   `radical_inverse_base7` use the same construction in bases 3, 5 and 7.
-//! - `halton` combines bases 2, 3, 5 and 7 into points with two to four dimensions.
-//! - `kronecker` adds a fixed step for each index and wraps at one. `r1` and `r2`
-//!   use steps from Martin Roberts' R sequences, which spread points well for
-//!   every number of samples.
-//!
-//! Offset or scramble a sequence when using it for several independent purposes.
-//! For example, use a different `offset` with `kronecker` for each purpose.
+//! To use one sequence for several independent purposes, give each a different
+//! `kronecker` `offset`.
 
 // Provenance:
 //
@@ -34,13 +30,12 @@ import fisher::hash::float::{
     hash_to_unit_vec4f
 };
 
-/// Returns sample `index` of the base 2 van der Corput sequence. Reverse the binary
-/// digits of `index` and place them after the binary point: for example, `6`
-/// (binary `110`) becomes binary `0.011`, or `0.375`.
+/// Returns sample `index` of the base 2 van der Corput sequence: the binary digits of
+/// `index` mirrored after the binary point. For example, `6` (binary `110`) gives
+/// binary `0.011`, which is `0.375`.
 ///
-/// Returns an exact multiple of 2^-24 in [0, 1). Indices below 2^24 produce distinct,
-/// exact values. Only the low 24 bits of `index` are used, so the sequence repeats
-/// every 2^24 indices: `index` and `index + 2^24` produce the same value.
+/// - Only the low 24 bits of `index` are used, so the sequence repeats every 2^24
+///   indices. Indices below 2^24 give exact, distinct values in [0, 1).
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every `index`.
@@ -51,17 +46,13 @@ import fisher::hash::float::{
     return hash_to_unit_f32(reverseBits(index));
 }
 
-/// Returns sample `index` of the base 3 van der Corput sequence. Reverse
-/// the base 3 digits of `index` and place them after the point. For example,
-/// `index = 1` gives 1/3, and `index = 3` gives 1/9.
+/// Returns sample `index` of the base 3 van der Corput sequence: the base
+/// 3 digits of `index` mirrored after the point. For example, `index = 1`
+/// gives 1/3, and `index = 3` gives 1/9.
 ///
-/// Returns a value in [0, 1). Only the lowest 20 base 3 digits
-/// of `index` are used, so the sequence repeats every 3^20 =
-/// 3486784401 indices. If rounding would produce `1.0`, returns `0.99999994`,
-/// the largest `f32` below it.
-///
-/// The result is within 7 ULP of the exact reversed-digit value when operations
-/// are evaluated in source order.
+/// - The result is in [0, 1), within 7 ULP (float spacings) of the exact value
+///   when evaluated in source order.
+/// - The sequence repeats every 3^20 = 3486784401 indices.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every `index`.
@@ -86,17 +77,13 @@ import fisher::hash::float::{
     return min(f32(mirrored) / f32(denominator), 0.99999994);
 }
 
-/// Returns sample `index` of the base 5 van der Corput sequence. Reverse
-/// the base 5 digits of `index` and place them after the point. For example,
-/// `index = 1` gives 1/5, and `index = 5` gives 1/25.
+/// Returns sample `index` of the base 5 van der Corput sequence: the base
+/// 5 digits of `index` mirrored after the point. For example, `index = 1`
+/// gives 1/5, and `index = 5` gives 1/25.
 ///
-/// Returns a value in [0, 1). Only the lowest 13 base 5 digits
-/// of `index` are used, so the sequence repeats every 5^13 =
-/// 1220703125 indices. If rounding would produce `1.0`, returns `0.99999994`,
-/// the largest `f32` below it.
-///
-/// The result is within 7 ULP of the exact reversed-digit value when operations
-/// are evaluated in source order.
+/// - The result is in [0, 1), within 7 ULP (float spacings) of the exact value
+///   when evaluated in source order.
+/// - The sequence repeats every 5^13 = 1220703125 indices.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every `index`.
@@ -121,17 +108,13 @@ import fisher::hash::float::{
     return min(f32(mirrored) / f32(denominator), 0.99999994);
 }
 
-/// Returns sample `index` of the base 7 van der Corput sequence. Reverse
-/// the base 7 digits of `index` and place them after the point. For example,
-/// `index = 1` gives 1/7, and `index = 7` gives 1/49.
+/// Returns sample `index` of the base 7 van der Corput sequence: the base
+/// 7 digits of `index` mirrored after the point. For example, `index = 1`
+/// gives 1/7, and `index = 7` gives 1/49.
 ///
-/// Returns a value in [0, 1). Only the lowest 11 base 7 digits
-/// of `index` are used, so the sequence repeats every 7^11 =
-/// 1977326743 indices. If rounding would produce `1.0`, returns `0.99999994`,
-/// the largest `f32` below it.
-///
-/// The result is within 7 ULP of the exact reversed-digit value when operations
-/// are evaluated in source order.
+/// - The result is in [0, 1), within 7 ULP (float spacings) of the exact value
+///   when evaluated in source order.
+/// - The sequence repeats every 7^11 = 1977326743 indices.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every `index`.
@@ -156,14 +139,12 @@ import fisher::hash::float::{
     return min(f32(mirrored) / f32(denominator), 0.99999994);
 }
 
-/// Returns sample `index` of the 2-dimensional Halton sequence. Each
-/// component uses a van der Corput sequence with a different prime base:
-/// 2, 3, in component order.
+/// Returns sample `index` of the 2-dimensional Halton sequence, using bases
+/// 2, 3 for the components in order.
 ///
-/// Every component is in [0, 1). The `x` component uses `van_der_corput_f32(index)`;
-/// the others use the corresponding `radical_inverse_base*` functions. Each has
-/// its source function's period and accuracy. The `x` component repeats first,
-/// every 2^24 indices.
+/// Component `x` is `van_der_corput_f32(index)` and the others are the matching
+/// `radical_inverse_base*` results, with the same ranges, accuracy and periods.
+/// Component `x` repeats soonest, every 2^24 indices.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every `index`.
@@ -180,14 +161,12 @@ import fisher::hash::float::{
     return vec2f(van_der_corput_f32(index), radical_inverse_base3_f32(index));
 }
 
-/// Returns sample `index` of the 3-dimensional Halton sequence. Each
-/// component uses a van der Corput sequence with a different prime base:
-/// 2, 3, 5, in component order.
+/// Returns sample `index` of the 3-dimensional Halton sequence, using bases
+/// 2, 3, 5 for the components in order.
 ///
-/// Every component is in [0, 1). The `x` component uses `van_der_corput_f32(index)`;
-/// the others use the corresponding `radical_inverse_base*` functions. Each has
-/// its source function's period and accuracy. The `x` component repeats first,
-/// every 2^24 indices.
+/// Component `x` is `van_der_corput_f32(index)` and the others are the matching
+/// `radical_inverse_base*` results, with the same ranges, accuracy and periods.
+/// Component `x` repeats soonest, every 2^24 indices.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every `index`.
@@ -208,14 +187,12 @@ import fisher::hash::float::{
         );
 }
 
-/// Returns sample `index` of the 4-dimensional Halton sequence. Each
-/// component uses a van der Corput sequence with a different prime base:
-/// 2, 3, 5, 7, in component order.
+/// Returns sample `index` of the 4-dimensional Halton sequence, using bases
+/// 2, 3, 5, 7 for the components in order.
 ///
-/// Every component is in [0, 1). The `x` component uses `van_der_corput_f32(index)`;
-/// the others use the corresponding `radical_inverse_base*` functions. Each has
-/// its source function's period and accuracy. The `x` component repeats first,
-/// every 2^24 indices.
+/// Component `x` is `van_der_corput_f32(index)` and the others are the matching
+/// `radical_inverse_base*` results, with the same ranges, accuracy and periods.
+/// Component `x` repeats soonest, every 2^24 indices.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every `index`.
@@ -237,24 +214,21 @@ import fisher::hash::float::{
         );
 }
 
-/// Returns sample `index` of a sequence that starts at `offset`, adds `step` for
-/// each index, and wraps at one. This is a Kronecker sequence. Vectors compute
-/// each component separately.
+/// Returns the fractional part of `offset + index * step`: sample `index` of the
+/// Kronecker sequence that starts at `offset` and moves by `step` per index.
+/// Vectors compute each component separately.
 ///
-/// Pass `step` and `offset` as 32-bit fixed-point fractions: an integer `v` represents
-/// `v / 2^32`. The fractional part of `offset + index * step` is computed exactly
-/// with wrapping `u32` arithmetic, then converted with `hash_to_unit`. The result
-/// is an exact multiple of 2^-24 in [0, 1). The sequence repeats after at most
-/// 2^32 indices.
-///
-/// The choice of `step` controls how evenly points spread. Use a value close to an
-/// irrational number that is poorly approximated by fractions, such as the golden
-/// ratio's fractional part. Vector steps must not be related by simple fractions.
-/// `r1_f32` and `r2_vec2f` provide suitable steps. A random `offset` shifts the whole
-/// sequence to give independent-looking copies.
+/// - `step` and `offset` are fractions in 32-bit fixed point: `v` stands for
+///   `v / 2^32`.
+/// - The result is that fraction rounded down to a multiple of 2^-24, in [0, 1). The
+///   sequence repeats after at most 2^32 indices.
+/// - Points spread evenly only for a good `step`, such as the golden ratio's
+///   fractional part. Vector components need unrelated steps. `r1_f32` and
+///   `r2_vec2f` use good steps.
+/// - A random `offset` gives an independent-looking copy of the sequence.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts every `index`, `step` and `offset`. Arithmetic wraps modulo 2^32.
+/// Accepts every `index`, `step` and `offset`.
 ///
 /// @family kronecker
 /// @variant type=f32
@@ -262,24 +236,21 @@ import fisher::hash::float::{
     return hash_to_unit_f32(offset + index * step);
 }
 
-/// Returns sample `index` of a sequence that starts at `offset`, adds `step` for
-/// each index, and wraps at one. This is a Kronecker sequence. Vectors compute
-/// each component separately.
+/// Returns the fractional part of `offset + index * step`: sample `index` of the
+/// Kronecker sequence that starts at `offset` and moves by `step` per index.
+/// Vectors compute each component separately.
 ///
-/// Pass `step` and `offset` as 32-bit fixed-point fractions: an integer `v` represents
-/// `v / 2^32`. The fractional part of `offset + index * step` is computed exactly
-/// with wrapping `u32` arithmetic, then converted with `hash_to_unit`. The result
-/// is an exact multiple of 2^-24 in [0, 1). The sequence repeats after at most
-/// 2^32 indices.
-///
-/// The choice of `step` controls how evenly points spread. Use a value close to an
-/// irrational number that is poorly approximated by fractions, such as the golden
-/// ratio's fractional part. Vector steps must not be related by simple fractions.
-/// `r1_f32` and `r2_vec2f` provide suitable steps. A random `offset` shifts the whole
-/// sequence to give independent-looking copies.
+/// - `step` and `offset` are fractions in 32-bit fixed point: `v` stands for
+///   `v / 2^32`.
+/// - The result is that fraction rounded down to a multiple of 2^-24, in [0, 1). The
+///   sequence repeats after at most 2^32 indices.
+/// - Points spread evenly only for a good `step`, such as the golden ratio's
+///   fractional part. Vector components need unrelated steps. `r1_f32` and
+///   `r2_vec2f` use good steps.
+/// - A random `offset` gives an independent-looking copy of the sequence.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts every `index`, `step` and `offset`. Arithmetic wraps modulo 2^32.
+/// Accepts every `index`, `step` and `offset`.
 ///
 /// @family kronecker
 /// @variant type=vec2f
@@ -287,24 +258,21 @@ import fisher::hash::float::{
     return hash_to_unit_vec2f(offset + index * step);
 }
 
-/// Returns sample `index` of a sequence that starts at `offset`, adds `step` for
-/// each index, and wraps at one. This is a Kronecker sequence. Vectors compute
-/// each component separately.
+/// Returns the fractional part of `offset + index * step`: sample `index` of the
+/// Kronecker sequence that starts at `offset` and moves by `step` per index.
+/// Vectors compute each component separately.
 ///
-/// Pass `step` and `offset` as 32-bit fixed-point fractions: an integer `v` represents
-/// `v / 2^32`. The fractional part of `offset + index * step` is computed exactly
-/// with wrapping `u32` arithmetic, then converted with `hash_to_unit`. The result
-/// is an exact multiple of 2^-24 in [0, 1). The sequence repeats after at most
-/// 2^32 indices.
-///
-/// The choice of `step` controls how evenly points spread. Use a value close to an
-/// irrational number that is poorly approximated by fractions, such as the golden
-/// ratio's fractional part. Vector steps must not be related by simple fractions.
-/// `r1_f32` and `r2_vec2f` provide suitable steps. A random `offset` shifts the whole
-/// sequence to give independent-looking copies.
+/// - `step` and `offset` are fractions in 32-bit fixed point: `v` stands for
+///   `v / 2^32`.
+/// - The result is that fraction rounded down to a multiple of 2^-24, in [0, 1). The
+///   sequence repeats after at most 2^32 indices.
+/// - Points spread evenly only for a good `step`, such as the golden ratio's
+///   fractional part. Vector components need unrelated steps. `r1_f32` and
+///   `r2_vec2f` use good steps.
+/// - A random `offset` gives an independent-looking copy of the sequence.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts every `index`, `step` and `offset`. Arithmetic wraps modulo 2^32.
+/// Accepts every `index`, `step` and `offset`.
 ///
 /// @family kronecker
 /// @variant type=vec3f
@@ -312,24 +280,21 @@ import fisher::hash::float::{
     return hash_to_unit_vec3f(offset + index * step);
 }
 
-/// Returns sample `index` of a sequence that starts at `offset`, adds `step` for
-/// each index, and wraps at one. This is a Kronecker sequence. Vectors compute
-/// each component separately.
+/// Returns the fractional part of `offset + index * step`: sample `index` of the
+/// Kronecker sequence that starts at `offset` and moves by `step` per index.
+/// Vectors compute each component separately.
 ///
-/// Pass `step` and `offset` as 32-bit fixed-point fractions: an integer `v` represents
-/// `v / 2^32`. The fractional part of `offset + index * step` is computed exactly
-/// with wrapping `u32` arithmetic, then converted with `hash_to_unit`. The result
-/// is an exact multiple of 2^-24 in [0, 1). The sequence repeats after at most
-/// 2^32 indices.
-///
-/// The choice of `step` controls how evenly points spread. Use a value close to an
-/// irrational number that is poorly approximated by fractions, such as the golden
-/// ratio's fractional part. Vector steps must not be related by simple fractions.
-/// `r1_f32` and `r2_vec2f` provide suitable steps. A random `offset` shifts the whole
-/// sequence to give independent-looking copies.
+/// - `step` and `offset` are fractions in 32-bit fixed point: `v` stands for
+///   `v / 2^32`.
+/// - The result is that fraction rounded down to a multiple of 2^-24, in [0, 1). The
+///   sequence repeats after at most 2^32 indices.
+/// - Points spread evenly only for a good `step`, such as the golden ratio's
+///   fractional part. Vector components need unrelated steps. `r1_f32` and
+///   `r2_vec2f` use good steps.
+/// - A random `offset` gives an independent-looking copy of the sequence.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts every `index`, `step` and `offset`. Arithmetic wraps modulo 2^32.
+/// Accepts every `index`, `step` and `offset`.
 ///
 /// @family kronecker
 /// @variant type=vec4f
@@ -337,12 +302,8 @@ import fisher::hash::float::{
     return hash_to_unit_vec4f(offset + index * step);
 }
 
-/// Returns sample `index` of R1, a one-dimensional Kronecker sequence starting at
-/// `0.0`. Its step is the golden ratio's fractional part, about 0.618034, stored
-/// as `0x9e3779b9`.
-///
-/// Equivalent to `kronecker_f32(index, 0x9e3779b9u, 0u)`, with the same exact
-/// results and range.
+/// Returns sample `index` of the R1 sequence: `kronecker_f32(index, 0x9e3779b9u, 0u)`,
+/// whose step is the golden ratio's fractional part, about 0.618034.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every `index`.
@@ -353,14 +314,11 @@ import fisher::hash::float::{
     return kronecker_f32(index, 0x9e3779b9u, 0u);
 }
 
-/// Returns sample `index` of Martin Roberts' R2 sequence, a two-dimensional
-/// Kronecker sequence starting at `vec2f(0.0)`. Its steps, about 0.754878 and
-/// 0.569840, are the first two negative powers of the plastic number. They are
-/// stored as `vec2u(0xc13fa9a9u, 0x91e10da6u)`.
+/// Returns sample `index` of Martin Roberts' R2 sequence:
+/// `kronecker_vec2f(index, vec2u(0xc13fa9a9u, 0x91e10da6u), vec2u(0u))`.
 ///
-/// R2 spreads samples evenly across the unit square without requiring a sample
-/// count in advance. It is equivalent to `kronecker_vec2f(index, step, vec2u(0u))`
-/// with the steps above, and has the same exact results and range.
+/// R2 covers the unit square evenly for any number of samples, so you don't need to
+/// choose a sample count in advance. Its steps are about 0.754878 and 0.569840.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every `index`.

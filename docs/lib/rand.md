@@ -4,43 +4,31 @@
 
 ## Module `rand/distribution`
 
-Convert random bits into values in a chosen range or a bell-shaped distribution.
+Turn random bits into random values with a chosen distribution. The same bits always
+give the same result.
 
-These functions keep no generator state. Supply well-mixed `u32` values from a
-hash in `fisher::hash::integer` or a generator such as `fisher::rand::pcg`.
-Results depend on the supplied bits, so use hashed or generated bits rather than
-raw counters or coordinates. The same bits always give the same result.
+- `uniform_range`: a value spread evenly between two endpoints.
+- `normal_pair`: two standard normal (Gaussian) values.
 
-- `uniform_range` spreads values between two endpoints. For values in [0, 1),
-  use `fisher::hash::float::hash_to_unit` directly.
-- `normal_pair` produces two independent standard normal (Gaussian) values:
-  a bell-shaped distribution with mean zero and standard deviation one.
-  It uses the Box–Muller method to transform two random words into a pair.
+Pass well-mixed bits, such as a hash from `fisher::hash::integer`, not raw counters
+or coordinates. To draw from a `Pcg32` generator instead, use
+`pcg32_next_range_f32` and `pcg32_next_normal_pair_vec2f` in `fisher::rand::pcg`.
+For a value in [0, 1), use `fisher::hash::float::hash_to_unit`.
 
 ### normal_pair
 
 Module: `fisher::rand::distribution`
 
-Transforms the two words of `bits` into two independent standard normal values
-using the Box–Muller method. The distribution has mean zero and standard
-deviation one.
+Returns two independent standard normal values (mean `0.0`, standard deviation
+`1.0`) chosen by the two words of `bits`.
 
-`bits.x` chooses the pair's distance from zero, `sqrt(-2 * log(u))`, with
-`u = 1 - hash_to_unit_f32(bits.x)` in (0, 1]. This avoids taking the logarithm
-of zero and keeps the result finite. The exact distance is at most
-sqrt(48 * ln 2), about 5.768, so values farther from zero occur only through the
-rounding error described below. A true normal value exceeds this cutoff with
-probability about 8e-9. `bits.y` chooses the angle, giving
-`distance * vec2f(cos(angle), sin(angle))`.
-
-When the top 24 bits of `bits.x` are zero, `u` is `1.0` and the ideal distance
-is zero. WGSL allows an error of up to 2^-21 in `log(1.0)`, so either component
-can instead be up to about 0.001 from zero.
-
-Each component is within 0.003 of the exact Box–Muller value for the same bits
-when operations are evaluated in source order. Most of this allowance comes
-from WGSL's permitted absolute error of 2^-11 for `cos` and `sin`; actual
-implementations are often more accurate.
+- The result is always finite.
+- Each component is within 0.003 of the exact Box–Muller value for the same bits,
+  when operations are evaluated in source order.
+- Values are never farther than about 5.768 from zero, apart from that error. A
+  true normal value is farther with probability about 8e-9.
+- When the top 24 bits of `bits.x` are zero, both components are within about
+  0.001 of zero.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 Accepts every bit pattern.
@@ -70,32 +58,28 @@ public fn normal_pair_vec2f(bits: vec2u) -> vec2f
 
 Module: `fisher::rand::distribution`
 
-Maps random `bits` to a value between `low` and `high`. Well-mixed bits spread
-results across the range. Vectors use each component's own bits and endpoints.
+Returns a value chosen by `bits`, spread evenly from `low` to `high`.
+Vectors use each component's own bits and endpoints.
 
-Computes `low + (high - low) * hash_to_unit(bits)` and clamps the rounded result
-to the range, so it is never below `low` or above `high`. When the top 24 bits of
-`bits` are zero, the result is exactly `low`.
+Requires, per component:
 
-Rounding can produce `high` even when the unrounded value is below it. A value
-within half an `f32` step of `high` can round up to that endpoint, especially
-when the range contains few `f32` values. For example, with `low = 1.0` and
-`high = 2.0`, all-ones bits can give `2.0`. Use
-`select(result, low, result == high)` or reject such results if `high` must be
-excluded. There are only 2^24 possible positions, evenly spaced across the range,
-so results are not spread evenly over the range's `f32` values: in a wide range
-many of them are never returned, and in a narrow one some are returned more often
-than others.
+- `low <= high`.
+- `low`, `high` and `high - low` are finite.
 
-Subnormal endpoints (nonzero values smaller in magnitude than 2^-126) may be
-treated as zero, because WGSL lets an implementation flush them. The range and
-exact-`low` guarantees above then hold for the endpoints as the implementation
-treats them: a subnormal `low` can give `0.0` instead of `low`. A zero result may
-have either sign.
+Results:
+
+- The result is never below `low` or above `high`.
+- Bits whose top 24 bits are zero give exactly `low`.
+- Rounding can return `high` itself; for example, all-ones bits with `low = 1.0`
+  and `high = 2.0` can give `2.0`. To exclude `high`, use
+  `select(result, low, result == high)` or draw again.
+- The result is one of 2^24 evenly spaced positions, so not every `f32` in a wide
+  range can occur.
+- A subnormal endpoint (nonzero, smaller in magnitude than 2^-126) may be treated
+  as zero, and the guarantees above then apply to zero: a subnormal `low` can give
+  `0.0`. A zero result may have either sign.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
-Requires `low <= high`, with finite `low`, `high` and `high - low` in every
-component.
 
 <div class="fisher-variants" data-family="uniform_range" data-axes="type">
 
@@ -147,11 +131,12 @@ public fn uniform_range_vec4f(bits: vec4u, low: vec4f, high: vec4f) -> vec4f
 
 ## Module `rand/pcg`
 
-PCG32, a pseudo-random generator that produces a long, repeatable sequence of values.
+PCG32 produces a repeatable sequence of values, matching the reference C and C++
+`pcg32` generator, with a period of 2^64 draws. Keep a `Pcg32` in a function-scope
+`var` and pass `&rng` to draw or skip values:
 
-Create a `Pcg32` with `pcg32_from_seed`, or `pcg32_from_seed_stream` to also pick a
-stream, and keep it in a function-scope `var`. Then pass `&rng` to each function:
-
+- `pcg32_from_seed`: create a generator from a seed on the default stream.
+- `pcg32_from_seed_stream`: also choose a stream (a separate sequence).
 - `pcg32_next_u32`: any `u32`.
 - `pcg32_next_f32`: an `f32` in [0, 1).
 - `pcg32_next_bounded_u32`: a `u32` from `0` to `bound - 1`.
@@ -159,53 +144,26 @@ stream, and keep it in a function-scope `var`. Then pass `&rng` to each function
 - `pcg32_next_normal_pair_vec2f`: two normally distributed values.
 - `pcg32_advance`: skip ahead without drawing.
 
-The same seed and stream always give the same sequence, matching the reference
-PCG `pcg32` generator in C and C++. The sequence repeats only after 2^64 draws.
-
-Use `Pcg32` when you need many values, a reproducible sequence, or skip-ahead. For
-one or a few values derived from an index, the stateless hash `pcg_u32` in
-`fisher::hash::integer` is simpler. Neither is cryptographic.
-
-This example gives each invocation its own generator, seeded from a hash of its
-index and a caller-chosen seed, then draws a raw `u32`, a uniform value and a pair
-of normal values from it.
-
-```wesl
-import fisher::hash::integer::hash_combine_u32;
-import fisher::rand::pcg::{
-    pcg32_from_seed,
-    pcg32_next_normal_pair_vec2f,
-    pcg32_next_range_f32,
-    pcg32_next_u32,
-};
-
-fn sample(index: u32, user_seed: u32) -> vec4f {
-    var rng = pcg32_from_seed(vec2u(hash_combine_u32(user_seed, index), 0u));
-    let id = pcg32_next_u32(&rng);
-    let height = pcg32_next_range_f32(&rng, -1.0, 1.0);
-    let offset = pcg32_next_normal_pair_vec2f(&rng);
-    return vec4f(f32(id & 0xffu), height, offset);
-}
-```
-
-If you already have random bits, for example from a hash, use the functions in
-`fisher::rand::distribution` to turn them into these distributions directly.
+The same seed and stream always give the same sequence. For one or a few values
+derived from an index, use `pcg_u32` in `fisher::hash::integer`. Neither is
+cryptographic. To transform existing random bits into these distributions, use
+`fisher::rand::distribution`.
 
 ### pcg32_advance
 
 Module: `fisher::rand::pcg`
 
-Skips `steps` draws without producing their values. Leaves `rng` in the same
-state as calling `pcg32_next_u32` that many times.
-
-Takes at most 32 iterations, with cost proportional to the number of bits in
-`steps`. To give each invocation its own block of `count` values from
-one sequence, create the same generator in each and advance it by
-`index * count` steps, keeping that product below 2^32.
+Moves `rng` forward by `steps` steps, as if `pcg32_next_u32` had been called that
+many times, without computing the skipped values.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 `rng` must point to a generator created by `pcg32_from_seed` or
 `pcg32_from_seed_stream`. Accepts every `steps`; `0` leaves `rng` unchanged.
+
+The cost is at most 32 loop iterations, however large `steps` is. To give each
+invocation its own block of `count` values from one sequence, create the same
+generator in each and advance it by `index * count`, keeping that product below
+2^32.
 
 <div class="fisher-variants" data-family="pcg32_advance" data-axes="">
 
@@ -225,13 +183,13 @@ public fn pcg32_advance(rng: ptr<function, Pcg32>, steps: u32)
 
 Module: `fisher::rand::pcg`
 
-Creates a PCG32 generator on the default stream. Pass the 64-bit `seed` as
-`vec2u(lo, hi)`, or use `vec2u(value, 0u)` for a 32-bit seed.
+Returns a generator for `seed` on the default stream, matching the reference C++
+`pcg32(seed)`.
 
-This matches the reference C++ call `pcg32(seed)`. It is equivalent to
-`pcg32_from_seed_stream(seed, vec2u(0x7bb3c0a7u, 0x0a02bdbfu))`. Generators with
-different seeds on the same stream walk the same cycle from different starting
-points; for independent generators per invocation, use `pcg32_from_seed_stream`.
+`seed` is a 64-bit value passed as `vec2u(low_word, high_word)`; for a 32-bit
+value, pass `vec2u(value, 0u)`. Generators with different seeds share one
+sequence and only start at different points in it. For independent generators,
+use `pcg32_from_seed_stream`.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 Accepts every `seed`.
@@ -255,18 +213,17 @@ public fn pcg32_from_seed(seed: vec2u) -> Pcg32
 
 Module: `fisher::rand::pcg`
 
-Creates a PCG32 generator with a chosen starting point and sequence. Pass the
-64-bit `seed` and `stream` as `vec2u(lo, hi)`, or use `vec2u(value, 0u)` for a
-32-bit seed or stream.
+Returns a generator for `seed` on stream `stream`.
 
-`seed` selects the starting position; `stream` selects one of 2^63 sequences.
-Different streams give unrelated sequences, so giving each invocation its own
-`stream`, such as its global index, is a simple way to get independent generators.
-The top bit of `stream` (bit `31` of `stream.y`) is ignored, so two streams that
-differ only there give the same sequence.
+- `seed` picks the starting point and `stream` picks one of 2^63 independent
+  sequences. Both are 64-bit values passed as `vec2u(low_word, high_word)`; for a
+  32-bit value, pass `vec2u(value, 0u)`.
+- For independent generators per invocation, give each its own `stream`, such as
+  its global index.
+- The top bit of `stream` (bit `31` of `stream.y`) is ignored.
 
-For example, the first value drawn for `seed = vec2u(42u, 0u)` and `stream = vec2u(54u, 0u)` is
-`0xa15c02b7`, matching the reference `pcg32` demonstration program.
+Seed `vec2u(42u, 0u)` on stream `vec2u(54u, 0u)` first draws `0xa15c02b7`, as
+the reference `pcg32` demonstration program does.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 Accepts every `seed` and `stream`.
@@ -290,19 +247,20 @@ public fn pcg32_from_seed_stream(seed: vec2u, stream: vec2u) -> Pcg32
 
 Module: `fisher::rand::pcg`
 
-Draws an integer from `0` to `bound - 1`, with equal probability for each value.
-Advances `rng` once for each draw needed to produce the result.
+Returns a `u32` from `0` to `bound - 1` from `rng`, each value equally likely.
 
-Unlike `pcg32_next_u32(rng) % bound`, the result has no bias toward small values.
-Most calls use one step. A draw that would favour some results is discarded and
-replaced with another. The rejection probability is below `bound / 2^32`; even
-for the largest bounds, at most one call in two needs a second step. The number
-of steps varies, so different invocations may advance their sequences by
-different amounts.
+Preconditions:
+
+- `rng` points to a generator created by `pcg32_from_seed` or
+  `pcg32_from_seed_stream`.
+- `bound` is nonzero.
+
+Unlike `pcg32_next_u32(rng) % bound`, small values are not favoured. Most calls
+use one step, but a call can use more: each extra step happens with probability
+below `bound / 2^32`, and below one half for any `bound`. Invocations can
+therefore end up at different points in their sequences.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
-`rng` must point to a generator created by `pcg32_from_seed` or
-`pcg32_from_seed_stream`. Requires a nonzero `bound`.
 
 <div class="fisher-variants" data-family="pcg32_next_bounded_u32" data-axes="">
 
@@ -323,14 +281,13 @@ public fn pcg32_next_bounded_u32(rng: ptr<function, Pcg32>, bound: u32) -> u32
 
 Module: `fisher::rand::pcg`
 
-Draws an `f32` in [0, 1) and advances `rng` by one step.
-
-Uses `hash_to_unit_f32(pcg32_next_u32(rng))` to produce an exact multiple of 2^-24,
-with each of the 2^24 possible values equally likely. The largest result is
-`0.99999994`.
+Returns an `f32` in [0, 1) from `rng`, using one step.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 `rng` must point to a generator created by `pcg32_from_seed` or `pcg32_from_seed_stream`.
+
+The result is a multiple of 2^-24, and each of the 2^24 possible values is equally
+likely. The largest is `0.99999994`.
 
 <div class="fisher-variants" data-family="pcg32_next_f32" data-axes="">
 
@@ -351,16 +308,15 @@ public fn pcg32_next_f32(rng: ptr<function, Pcg32>) -> f32
 
 Module: `fisher::rand::pcg`
 
-Draws two independent standard normal values (mean `0.0`, standard deviation
-`1.0`) and advances `rng` by two steps.
-
-The first value drawn from `rng` becomes the `x` word and the second the `y` word
-of the bits passed to `normal_pair_vec2f`, so the result has that function's
-contract and error bound.
+Returns two independent standard normal values (mean `0.0`, standard deviation
+`1.0`) from `rng`, using two steps.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 `rng` must point to a generator created by `pcg32_from_seed` or
 `pcg32_from_seed_stream`.
+
+Same as `normal_pair_vec2f(vec2u(first, second))` with the next two draws in that
+order, with the same guarantees and error bound.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled, allowing the compiler to reorder this function's arithmetic or combine
@@ -387,15 +343,15 @@ public fn pcg32_next_normal_pair_vec2f(rng: ptr<function, Pcg32>) -> vec2f
 
 Module: `fisher::rand::pcg`
 
-Draws an `f32` from `low` to `high` and advances `rng` by one step.
-
-The result is `uniform_range_f32(pcg32_next_u32(rng), low, high)`, so it has that
-function's contract, including its preconditions on `low` and `high`: it never
-leaves [`low`, `high`], and rounding can make it equal `high`.
+Returns an `f32` between `low` and `high`, drawing one step from `rng`.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 `rng` must point to a generator created by `pcg32_from_seed` or
 `pcg32_from_seed_stream`.
+
+Same as `uniform_range_f32(pcg32_next_u32(rng), low, high)`, with the same
+preconditions and guarantees: the result never leaves [`low`, `high`], and
+rounding can make it equal `high`.
 
 <div class="fisher-variants" data-family="pcg32_next_range_f32" data-axes="">
 
@@ -416,9 +372,7 @@ public fn pcg32_next_range_f32(rng: ptr<function, Pcg32>, low: f32, high: f32) -
 
 Module: `fisher::rand::pcg`
 
-Draws the next 32-bit value and advances `rng` by one step.
-
-Every `u32` value occurs equally often over the generator's full period.
+Returns the next `u32` from `rng`, using one step. Every `u32` is equally likely.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 `rng` must point to a generator created by `pcg32_from_seed` or `pcg32_from_seed_stream`.
@@ -440,33 +394,28 @@ public fn pcg32_next_u32(rng: ptr<function, Pcg32>) -> u32
 
 ## Module `rand/sequence`
 
-Repeatable sample points that fill [0, 1) with fewer clumps and gaps than random
-samples. These are called low-discrepancy sequences.
+Low-discrepancy sequences cover [0, 1) more evenly than random points, for sample
+patterns, jitter and numerical integration. Each sample index gives a repeatable point.
 
-Pass a sample index to get a point with every component in [0, 1). Consecutive
-indices spread points across the range, helping averages over the first `n`
-samples usually converge faster. Use them for sample patterns, stratified
-jitter, or numerical integration. The same index always gives the same point.
+- `van_der_corput`: one dimension, base 2 (`0`, `0.5`, `0.25`, `0.75`, ...).
+- `radical_inverse_base3`: one dimension, base 3.
+- `radical_inverse_base5`: one dimension, base 5.
+- `radical_inverse_base7`: one dimension, base 7.
+- `halton`: two to four dimensions, one prime base per component.
+- `kronecker`: a starting point plus a fixed step per index, wrapping at one.
+- `r1`: one-dimensional Kronecker sequence for any sample count.
+- `r2`: two-dimensional Kronecker sequence for any sample count.
 
-- `van_der_corput` produces the base 2 sequence `0`, `0.5`, `0.25`, `0.75`, and
-  so on. `radical_inverse_base3`, `radical_inverse_base5` and
-  `radical_inverse_base7` use the same construction in bases 3, 5 and 7.
-- `halton` combines bases 2, 3, 5 and 7 into points with two to four dimensions.
-- `kronecker` adds a fixed step for each index and wraps at one. `r1` and `r2`
-  use steps from Martin Roberts' R sequences, which spread points well for
-  every number of samples.
-
-Offset or scramble a sequence when using it for several independent purposes.
-For example, use a different `offset` with `kronecker` for each purpose.
+To use one sequence for several independent purposes, give each a different
+`kronecker` `offset`.
 
 ### halton
 
 Module: `fisher::rand::sequence`
 
-Every component is in [0, 1). The `x` component uses `van_der_corput_f32(index)`;
-the others use the corresponding `radical_inverse_base*` functions. Each has
-its source function's period and accuracy. The `x` component repeats first,
-every 2^24 indices.
+Component `x` is `van_der_corput_f32(index)` and the others are the matching
+`radical_inverse_base*` results, with the same ranges, accuracy and periods.
+Component `x` repeats soonest, every 2^24 indices.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 Accepts every `index`.
@@ -488,9 +437,8 @@ that backend, but the error bound above is not guaranteed there. See
 public fn halton_vec2f(index: u32) -> vec2f
 ```
 
-Returns sample `index` of the 2-dimensional Halton sequence. Each
-component uses a van der Corput sequence with a different prime base:
-2, 3, in component order.
+Returns sample `index` of the 2-dimensional Halton sequence, using bases
+2, 3 for the components in order.
 
 </div>
 
@@ -503,9 +451,8 @@ component uses a van der Corput sequence with a different prime base:
 public fn halton_vec3f(index: u32) -> vec3f
 ```
 
-Returns sample `index` of the 3-dimensional Halton sequence. Each
-component uses a van der Corput sequence with a different prime base:
-2, 3, 5, in component order.
+Returns sample `index` of the 3-dimensional Halton sequence, using bases
+2, 3, 5 for the components in order.
 
 </div>
 
@@ -518,9 +465,8 @@ component uses a van der Corput sequence with a different prime base:
 public fn halton_vec4f(index: u32) -> vec4f
 ```
 
-Returns sample `index` of the 4-dimensional Halton sequence. Each
-component uses a van der Corput sequence with a different prime base:
-2, 3, 5, 7, in component order.
+Returns sample `index` of the 4-dimensional Halton sequence, using bases
+2, 3, 5, 7 for the components in order.
 
 </div>
 
@@ -530,24 +476,21 @@ component uses a van der Corput sequence with a different prime base:
 
 Module: `fisher::rand::sequence`
 
-Returns sample `index` of a sequence that starts at `offset`, adds `step` for
-each index, and wraps at one. This is a Kronecker sequence. Vectors compute
-each component separately.
+Returns the fractional part of `offset + index * step`: sample `index` of the
+Kronecker sequence that starts at `offset` and moves by `step` per index.
+Vectors compute each component separately.
 
-Pass `step` and `offset` as 32-bit fixed-point fractions: an integer `v` represents
-`v / 2^32`. The fractional part of `offset + index * step` is computed exactly
-with wrapping `u32` arithmetic, then converted with `hash_to_unit`. The result
-is an exact multiple of 2^-24 in [0, 1). The sequence repeats after at most
-2^32 indices.
-
-The choice of `step` controls how evenly points spread. Use a value close to an
-irrational number that is poorly approximated by fractions, such as the golden
-ratio's fractional part. Vector steps must not be related by simple fractions.
-`r1_f32` and `r2_vec2f` provide suitable steps. A random `offset` shifts the whole
-sequence to give independent-looking copies.
+- `step` and `offset` are fractions in 32-bit fixed point: `v` stands for
+  `v / 2^32`.
+- The result is that fraction rounded down to a multiple of 2^-24, in [0, 1). The
+  sequence repeats after at most 2^32 indices.
+- Points spread evenly only for a good `step`, such as the golden ratio's
+  fractional part. Vector components need unrelated steps. `r1_f32` and
+  `r2_vec2f` use good steps.
+- A random `offset` gives an independent-looking copy of the sequence.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
-Accepts every `index`, `step` and `offset`. Arithmetic wraps modulo 2^32.
+Accepts every `index`, `step` and `offset`.
 
 <div class="fisher-variants" data-family="kronecker" data-axes="type">
 
@@ -601,12 +544,8 @@ public fn kronecker_vec4f(index: u32, step: vec4u, offset: vec4u) -> vec4f
 
 Module: `fisher::rand::sequence`
 
-Returns sample `index` of R1, a one-dimensional Kronecker sequence starting at
-`0.0`. Its step is the golden ratio's fractional part, about 0.618034, stored
-as `0x9e3779b9`.
-
-Equivalent to `kronecker_f32(index, 0x9e3779b9u, 0u)`, with the same exact
-results and range.
+Returns sample `index` of the R1 sequence: `kronecker_f32(index, 0x9e3779b9u, 0u)`,
+whose step is the golden ratio's fractional part, about 0.618034.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 Accepts every `index`.
@@ -630,14 +569,11 @@ public fn r1_f32(index: u32) -> f32
 
 Module: `fisher::rand::sequence`
 
-Returns sample `index` of Martin Roberts' R2 sequence, a two-dimensional
-Kronecker sequence starting at `vec2f(0.0)`. Its steps, about 0.754878 and
-0.569840, are the first two negative powers of the plastic number. They are
-stored as `vec2u(0xc13fa9a9u, 0x91e10da6u)`.
+Returns sample `index` of Martin Roberts' R2 sequence:
+`kronecker_vec2f(index, vec2u(0xc13fa9a9u, 0x91e10da6u), vec2u(0u))`.
 
-R2 spreads samples evenly across the unit square without requiring a sample
-count in advance. It is equivalent to `kronecker_vec2f(index, step, vec2u(0u))`
-with the steps above, and has the same exact results and range.
+R2 covers the unit square evenly for any number of samples, so you don't need to
+choose a sample count in advance. Its steps are about 0.754878 and 0.569840.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 Accepts every `index`.
@@ -661,17 +597,13 @@ public fn r2_vec2f(index: u32) -> vec2f
 
 Module: `fisher::rand::sequence`
 
-Returns sample `index` of the base 3 van der Corput sequence. Reverse
-the base 3 digits of `index` and place them after the point. For example,
-`index = 1` gives 1/3, and `index = 3` gives 1/9.
+Returns sample `index` of the base 3 van der Corput sequence: the base
+3 digits of `index` mirrored after the point. For example, `index = 1`
+gives 1/3, and `index = 3` gives 1/9.
 
-Returns a value in [0, 1). Only the lowest 20 base 3 digits
-of `index` are used, so the sequence repeats every 3^20 =
-3486784401 indices. If rounding would produce `1.0`, returns `0.99999994`,
-the largest `f32` below it.
-
-The result is within 7 ULP of the exact reversed-digit value when operations
-are evaluated in source order.
+- The result is in [0, 1), within 7 ULP (float spacings) of the exact value
+  when evaluated in source order.
+- The sequence repeats every 3^20 = 3486784401 indices.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 Accepts every `index`.
@@ -701,17 +633,13 @@ public fn radical_inverse_base3_f32(index: u32) -> f32
 
 Module: `fisher::rand::sequence`
 
-Returns sample `index` of the base 5 van der Corput sequence. Reverse
-the base 5 digits of `index` and place them after the point. For example,
-`index = 1` gives 1/5, and `index = 5` gives 1/25.
+Returns sample `index` of the base 5 van der Corput sequence: the base
+5 digits of `index` mirrored after the point. For example, `index = 1`
+gives 1/5, and `index = 5` gives 1/25.
 
-Returns a value in [0, 1). Only the lowest 13 base 5 digits
-of `index` are used, so the sequence repeats every 5^13 =
-1220703125 indices. If rounding would produce `1.0`, returns `0.99999994`,
-the largest `f32` below it.
-
-The result is within 7 ULP of the exact reversed-digit value when operations
-are evaluated in source order.
+- The result is in [0, 1), within 7 ULP (float spacings) of the exact value
+  when evaluated in source order.
+- The sequence repeats every 5^13 = 1220703125 indices.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 Accepts every `index`.
@@ -741,17 +669,13 @@ public fn radical_inverse_base5_f32(index: u32) -> f32
 
 Module: `fisher::rand::sequence`
 
-Returns sample `index` of the base 7 van der Corput sequence. Reverse
-the base 7 digits of `index` and place them after the point. For example,
-`index = 1` gives 1/7, and `index = 7` gives 1/49.
+Returns sample `index` of the base 7 van der Corput sequence: the base
+7 digits of `index` mirrored after the point. For example, `index = 1`
+gives 1/7, and `index = 7` gives 1/49.
 
-Returns a value in [0, 1). Only the lowest 11 base 7 digits
-of `index` are used, so the sequence repeats every 7^11 =
-1977326743 indices. If rounding would produce `1.0`, returns `0.99999994`,
-the largest `f32` below it.
-
-The result is within 7 ULP of the exact reversed-digit value when operations
-are evaluated in source order.
+- The result is in [0, 1), within 7 ULP (float spacings) of the exact value
+  when evaluated in source order.
+- The sequence repeats every 7^11 = 1977326743 indices.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 Accepts every `index`.
@@ -781,13 +705,12 @@ public fn radical_inverse_base7_f32(index: u32) -> f32
 
 Module: `fisher::rand::sequence`
 
-Returns sample `index` of the base 2 van der Corput sequence. Reverse the binary
-digits of `index` and place them after the binary point: for example, `6`
-(binary `110`) becomes binary `0.011`, or `0.375`.
+Returns sample `index` of the base 2 van der Corput sequence: the binary digits of
+`index` mirrored after the binary point. For example, `6` (binary `110`) gives
+binary `0.011`, which is `0.375`.
 
-Returns an exact multiple of 2^-24 in [0, 1). Indices below 2^24 produce distinct,
-exact values. Only the low 24 bits of `index` are used, so the sequence repeats
-every 2^24 indices: `index` and `index + 2^24` produce the same value.
+- Only the low 24 bits of `index` are used, so the sequence repeats every 2^24
+  indices. Indices below 2^24 give exact, distinct values in [0, 1).
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 Accepts every `index`.
