@@ -1,20 +1,39 @@
 {% for t in types(kind="float") %}
 {% set tolerance = "epsilon" if t.lanes == 1 else t.wgsl ~ "(epsilon)" %}
-// Approximate equality: true where a and b differ by at most epsilon.
-// Equal values, including equal infinities, always match; NaN never matches.
-// Vectors compare each component separately.
-//
-// Type: {{ t.name }}
+/// Returns true where a and b compare equal or their computed absolute difference
+/// is at most epsilon. Vectors compare each component separately.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+///
+/// Requires finite a and b, a finite nonnegative epsilon, and finite a - b in
+/// every component. NaNs and infinities are outside the supported input domain.
+///
+/// Comparisons follow WGSL f32 evaluation; subnormal inputs and differences may
+/// flush to zero. Positive and negative zero compare equal. This is an absolute
+/// tolerance comparison, not a relative-error or ULP comparison.
+///
+{{ variant("approx_eq", type=t) }}
+@must_use
 public fn approx_eq_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}, epsilon: f32) -> {{ t.mask }} {
     return (a == b) | (abs(a - b) <= {{ tolerance }});
 }
 {% endfor %}
 
 {% for m in matrices %}
-// Approximate equality for each matrix element, as a mask: 1.0 where a and b
-// differ by at most epsilon, 0.0 elsewhere. Same rules as approx_eq_{{ m.column.name }}.
-//
-// Type: {{ m.name }}
+/// Returns an elementwise numeric mask: 1.0 where a and b compare equal or their
+/// computed absolute difference is at most epsilon, and 0.0 elsewhere.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+///
+/// Requires finite a and b, a finite nonnegative epsilon, and finite a - b in
+/// every component. NaNs and infinities are outside the supported input domain.
+///
+/// Comparisons follow WGSL f32 evaluation; subnormal inputs and differences may
+/// flush to zero. Positive and negative zero compare equal. This is an absolute
+/// tolerance comparison, not a relative-error or ULP comparison.
+///
+{{ variant("approx_eq", type=m) }}
+@must_use
 public fn approx_eq_{{ m.name }}(a: {{ m.wgsl }}, b: {{ m.wgsl }}, epsilon: f32) -> {{ m.wgsl }} {
     return {{ m.wgsl }}(
 {% for c in range(m.columns) %}

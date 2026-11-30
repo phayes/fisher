@@ -1,23 +1,27 @@
 // Generated from src/shaders/math/div_euclid.wesl.j2. Do not edit.
-// Euclidean division for signed integers: div_euclid and rem_euclid.
-//
-// rem_euclid is never negative, unlike WGSL's `%`, whose result takes the
-// sign of the value. That makes it the right choice for wrapping indices that
-// can go negative, such as grid cells, ring buffers or tiled coordinates.
-// For every value and nonzero divisor:
-//     div_euclid(value, divisor) * divisor + rem_euclid(value, divisor) == value
-//     0 <= rem_euclid(value, divisor) < abs(divisor)
-// For unsigned integers, `/` and `%` already behave this way.
+//! Euclidean division for signed integers: div_euclid and rem_euclid.
+//!
+//! The nonnegative remainder is useful for wrapping indices that can go negative.
+//! Mathematically, value = quotient * divisor + remainder, except for the
+//! unrepresentable signed-minimum / -1 quotient. The identity still holds with
+//! wrapping integer arithmetic in that case. Remainder bounds use the mathematical
+//! magnitude of divisor, which can exceed the signed integer range.
+//! For unsigned integers, `/` and `%` already give Euclidean division.
 
 
-// Euclidean quotient: value / divisor, rounded so that the matching
-// rem_euclid is never negative. For a positive divisor this rounds down.
-// Vectors divide each component separately.
-// Preconditions: every component of divisor must be nonzero.
-// The one quotient that doesn't fit in i32, -2147483648 / -1, returns
-// -2147483648, following WGSL's rule for that division.
-//
-// Type: i32
+/// Euclidean quotient: value / divisor, rounded so that the matching
+/// rem_euclid is never negative. For a positive divisor this rounds down.
+/// Vectors divide each component separately.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Preconditions: every component of divisor must be nonzero.
+///
+/// The one quotient that doesn't fit in i32, -2147483648 / -1, returns
+/// -2147483648, following WGSL's rule for that division.
+///
+/// @family div_euclid
+/// @variant type=i32
+@must_use
 public fn div_euclid_i32(value: i32, divisor: i32) -> i32 {
     // `/` rounds toward zero, which leaves a negative remainder when value is
     // negative and the division is inexact. Step the quotient one unit away
@@ -26,11 +30,16 @@ public fn div_euclid_i32(value: i32, divisor: i32) -> i32 {
     return quotient - select(0i, sign(divisor), value % divisor < 0i);
 }
 
-// Euclidean remainder: the part of value left after div_euclid, always in
-// 0 <= result < abs(divisor). Vectors work on each component separately.
-// Preconditions: every component of divisor must be nonzero.
-//
-// Type: i32
+/// Euclidean remainder: the part of value left after div_euclid, always in
+/// 0 <= result < the mathematical magnitude of divisor, including a minimum
+/// signed divisor. Vectors work on each component separately.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Preconditions: every component of divisor must be nonzero.
+///
+/// @family rem_euclid
+/// @variant type=i32
+@must_use
 public fn rem_euclid_i32(value: i32, divisor: i32) -> i32 {
     // Shift a negative `%` result up by abs(divisor). For a divisor of
     // -2147483648, abs() returns the divisor unchanged, and the wrapping add
@@ -40,14 +49,19 @@ public fn rem_euclid_i32(value: i32, divisor: i32) -> i32 {
 }
 
 
-// Euclidean quotient: value / divisor, rounded so that the matching
-// rem_euclid is never negative. For a positive divisor this rounds down.
-// Vectors divide each component separately.
-// Preconditions: every component of divisor must be nonzero.
-// The one quotient that doesn't fit in i32, -2147483648 / -1, returns
-// -2147483648, following WGSL's rule for that division.
-//
-// Type: vec2i
+/// Euclidean quotient: value / divisor, rounded so that the matching
+/// rem_euclid is never negative. For a positive divisor this rounds down.
+/// Vectors divide each component separately.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Preconditions: every component of divisor must be nonzero.
+///
+/// The one quotient that doesn't fit in i32, -2147483648 / -1, returns
+/// -2147483648, following WGSL's rule for that division.
+///
+/// @family div_euclid
+/// @variant type=vec2i
+@must_use
 public fn div_euclid_vec2i(value: vec2i, divisor: vec2i) -> vec2i {
     // `/` rounds toward zero, which leaves a negative remainder when value is
     // negative and the division is inexact. Step the quotient one unit away
@@ -56,11 +70,16 @@ public fn div_euclid_vec2i(value: vec2i, divisor: vec2i) -> vec2i {
     return quotient - select(vec2i(0i), sign(divisor), value % divisor < vec2i(0i));
 }
 
-// Euclidean remainder: the part of value left after div_euclid, always in
-// 0 <= result < abs(divisor). Vectors work on each component separately.
-// Preconditions: every component of divisor must be nonzero.
-//
-// Type: vec2i
+/// Euclidean remainder: the part of value left after div_euclid, always in
+/// 0 <= result < the mathematical magnitude of divisor, including a minimum
+/// signed divisor. Vectors work on each component separately.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Preconditions: every component of divisor must be nonzero.
+///
+/// @family rem_euclid
+/// @variant type=vec2i
+@must_use
 public fn rem_euclid_vec2i(value: vec2i, divisor: vec2i) -> vec2i {
     // Shift a negative `%` result up by abs(divisor). For a divisor of
     // -2147483648, abs() returns the divisor unchanged, and the wrapping add
@@ -70,14 +89,19 @@ public fn rem_euclid_vec2i(value: vec2i, divisor: vec2i) -> vec2i {
 }
 
 
-// Euclidean quotient: value / divisor, rounded so that the matching
-// rem_euclid is never negative. For a positive divisor this rounds down.
-// Vectors divide each component separately.
-// Preconditions: every component of divisor must be nonzero.
-// The one quotient that doesn't fit in i32, -2147483648 / -1, returns
-// -2147483648, following WGSL's rule for that division.
-//
-// Type: vec3i
+/// Euclidean quotient: value / divisor, rounded so that the matching
+/// rem_euclid is never negative. For a positive divisor this rounds down.
+/// Vectors divide each component separately.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Preconditions: every component of divisor must be nonzero.
+///
+/// The one quotient that doesn't fit in i32, -2147483648 / -1, returns
+/// -2147483648, following WGSL's rule for that division.
+///
+/// @family div_euclid
+/// @variant type=vec3i
+@must_use
 public fn div_euclid_vec3i(value: vec3i, divisor: vec3i) -> vec3i {
     // `/` rounds toward zero, which leaves a negative remainder when value is
     // negative and the division is inexact. Step the quotient one unit away
@@ -86,11 +110,16 @@ public fn div_euclid_vec3i(value: vec3i, divisor: vec3i) -> vec3i {
     return quotient - select(vec3i(0i), sign(divisor), value % divisor < vec3i(0i));
 }
 
-// Euclidean remainder: the part of value left after div_euclid, always in
-// 0 <= result < abs(divisor). Vectors work on each component separately.
-// Preconditions: every component of divisor must be nonzero.
-//
-// Type: vec3i
+/// Euclidean remainder: the part of value left after div_euclid, always in
+/// 0 <= result < the mathematical magnitude of divisor, including a minimum
+/// signed divisor. Vectors work on each component separately.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Preconditions: every component of divisor must be nonzero.
+///
+/// @family rem_euclid
+/// @variant type=vec3i
+@must_use
 public fn rem_euclid_vec3i(value: vec3i, divisor: vec3i) -> vec3i {
     // Shift a negative `%` result up by abs(divisor). For a divisor of
     // -2147483648, abs() returns the divisor unchanged, and the wrapping add
@@ -100,14 +129,19 @@ public fn rem_euclid_vec3i(value: vec3i, divisor: vec3i) -> vec3i {
 }
 
 
-// Euclidean quotient: value / divisor, rounded so that the matching
-// rem_euclid is never negative. For a positive divisor this rounds down.
-// Vectors divide each component separately.
-// Preconditions: every component of divisor must be nonzero.
-// The one quotient that doesn't fit in i32, -2147483648 / -1, returns
-// -2147483648, following WGSL's rule for that division.
-//
-// Type: vec4i
+/// Euclidean quotient: value / divisor, rounded so that the matching
+/// rem_euclid is never negative. For a positive divisor this rounds down.
+/// Vectors divide each component separately.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Preconditions: every component of divisor must be nonzero.
+///
+/// The one quotient that doesn't fit in i32, -2147483648 / -1, returns
+/// -2147483648, following WGSL's rule for that division.
+///
+/// @family div_euclid
+/// @variant type=vec4i
+@must_use
 public fn div_euclid_vec4i(value: vec4i, divisor: vec4i) -> vec4i {
     // `/` rounds toward zero, which leaves a negative remainder when value is
     // negative and the division is inexact. Step the quotient one unit away
@@ -116,11 +150,16 @@ public fn div_euclid_vec4i(value: vec4i, divisor: vec4i) -> vec4i {
     return quotient - select(vec4i(0i), sign(divisor), value % divisor < vec4i(0i));
 }
 
-// Euclidean remainder: the part of value left after div_euclid, always in
-// 0 <= result < abs(divisor). Vectors work on each component separately.
-// Preconditions: every component of divisor must be nonzero.
-//
-// Type: vec4i
+/// Euclidean remainder: the part of value left after div_euclid, always in
+/// 0 <= result < the mathematical magnitude of divisor, including a minimum
+/// signed divisor. Vectors work on each component separately.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Preconditions: every component of divisor must be nonzero.
+///
+/// @family rem_euclid
+/// @variant type=vec4i
+@must_use
 public fn rem_euclid_vec4i(value: vec4i, divisor: vec4i) -> vec4i {
     // Shift a negative `%` result up by abs(divisor). For a divisor of
     // -2147483648, abs() returns the divisor unchanged, and the wrapping add

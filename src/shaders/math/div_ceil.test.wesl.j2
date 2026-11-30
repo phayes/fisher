@@ -14,7 +14,7 @@ fn test_div_ceil_exact_{{ t.name }}() -> {{ t.mask }} {
 
 @expects({% if t.lanes == 1 %}true{% else %}{{ t.mask }}(true){% endif %})
 fn test_div_ceil_zero_{{ t.name }}() -> {{ t.mask }} {
-    return div_ceil_{{ t.name }}({{ literal(t, 0) }}, {{ literal(t, 7) }}) == {{ t.zero }};
+    return div_ceil_{{ t.name }}({{ t.zero }}, {{ literal(t, 7) }}) == {{ t.zero }};
 }
 {% if t.signed %}
 

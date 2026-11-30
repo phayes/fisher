@@ -1,14 +1,18 @@
 {% for t in types(kind="integer") %}
-// Ceiling division: value / divisor, rounded up toward positive infinity,
-// without the overflow of the usual (value + divisor - 1) / divisor trick.
-// Vectors divide each component separately.
-// Preconditions: every component of divisor must be nonzero.
+/// Ceiling division: value / divisor, rounded up toward positive infinity,
+/// without the overflow of the usual (value + divisor - 1) / divisor trick.
+/// Vectors divide each component separately.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Preconditions: every component of divisor must be nonzero.
 {%- if t.signed %}
-// The one quotient that doesn't fit in {{ t.scalar or t.name }}, {{ t.min }} / -1, returns
-// {{ t.min }}, following WGSL's rule for that division.
+///
+/// The one quotient that doesn't fit in {{ t.scalar or t.name }}, {{ t.min }} / -1, returns
+/// {{ t.min }}, following WGSL's rule for that division.
 {%- endif %}
-//
-// Type: {{ t.name }}
+///
+{{ variant("div_ceil", type=t) }}
+@must_use
 public fn div_ceil_{{ t.name }}(value: {{ t.wgsl }}, divisor: {{ t.wgsl }}) -> {{ t.wgsl }} {
 {%- if t.signed %}
     // `/` rounds toward zero, so only a positive, inexact quotient needs one

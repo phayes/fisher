@@ -1,0 +1,56 @@
+{% for t in types(kind="integer") %}
+import fisher::math::div_floor::div_floor_{{ t.name }};
+{% endfor %}
+{% for t in types(kind="integer") %}
+{% set cases = [
+    ("positive_inexact", 10, 3, 3),
+    ("positive_exact", 9, 3, 3),
+    ("zero", 0, 7, 0),
+    ("one", 1, 1, 1),
+    ("less_than_divisor", 1, 3, 0),
+    ("max_by_one", t.max, 1, t.max),
+    ("max_by_two", t.max, 2, t.max // 2),
+    ("max_by_three", t.max, 3, t.max // 3),
+    ("max_by_max", t.max, t.max, 1),
+] %}
+{% if t.signed %}
+{% set cases = cases + [
+    ("negative_value", -10, 3, -4),
+    ("negative_divisor", 10, -3, -4),
+    ("both_negative", -10, -3, 3),
+    ("exact_negative_value", -9, 3, -3),
+    ("exact_negative_divisor", 9, -3, -3),
+    ("exact_both_negative", -9, -3, 3),
+    ("zero_by_negative", 0, -7, 0),
+    ("min_by_one", t.min, 1, t.min),
+    ("min_by_minus_one", t.min, -1, t.min),
+    ("min_by_two", t.min, 2, -1073741824),
+    ("min_by_three", t.min, 3, -715827883),
+    ("min_by_negative_three", t.min, -3, 715827882),
+    ("min_by_max", t.min, t.max, -2),
+    ("min_by_min", t.min, t.min, 1),
+    ("max_by_min", t.max, t.min, -1),
+    ("minus_one_by_min", -1, t.min, 0),
+    ("one_by_min", 1, t.min, -1),
+] %}
+{% endif %}
+{% for name, value, divisor, expected in cases %}
+
+@expects({% if t.lanes == 1 %}true{% else %}{{ t.mask }}(true){% endif %})
+fn test_div_floor_{{ name }}_{{ t.name }}() -> {{ t.mask }} {
+    return div_floor_{{ t.name }}({{ literal(t, value) }}, {{ literal(t, divisor) }}) == {{ literal(t, expected) }};
+}
+{% endfor %}
+{% if t.lanes > 1 %}
+{% set values = [-10, 10, -10, 9] if t.signed else [10, 9, 0, t.max] %}
+{% set divisors = [3, -3, -3, 3] if t.signed else [3, 3, 7, 2] %}
+{% set expected = [-4, -4, 3, 3] if t.signed else [3, 3, 0, t.max // 2] %}
+
+@expects({{ t.mask }}(true))
+fn test_div_floor_each_component_{{ t.name }}() -> {{ t.mask }} {
+    let value = {{ literal(t, values[:t.lanes]) }};
+    let divisor = {{ literal(t, divisors[:t.lanes]) }};
+    return div_floor_{{ t.name }}(value, divisor) == {{ literal(t, expected[:t.lanes]) }};
+}
+{% endif %}
+{% endfor %}

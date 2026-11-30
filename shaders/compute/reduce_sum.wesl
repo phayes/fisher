@@ -5,15 +5,26 @@ import fisher::compute_config::{WORKGROUP_SIZE, require_workgroup_config};
 var<workgroup> scratch_sum_f32: array<f32, WORKGROUP_SIZE>;
 
 /// Tree reduction returning the sum to every lane.
-/// Floating-point sums are order-dependent and can overflow or lose precision.
+/// Workgroup collective; compute stage only.
+///
+/// Requires finite inputs and finite intermediate sums. Floating-point sums
+/// are order-dependent and may lose precision; no fixed error bound is promised.
+/// Subnormal values may be flushed to zero.
+///
 /// Requires a positive WORKGROUP_SIZE matching the entry point's total invocations.
 /// Supports arbitrary sizes, including one and non-powers of two.
-/// All lanes must call in uniform control flow, using their local_invocation_index.
+/// All lanes must call in workgroup-uniform control flow and in the same order,
+/// using their local_invocation_index as lane.
+///
 /// Inactive logical lanes must participate with 0.0.
-/// Uses 4 * WORKGROUP_SIZE bytes of scratch for this type.
+///
+/// Uses 4 * WORKGROUP_SIZE bytes of module-owned workgroup scratch for this type.
+/// Device limits must cover all retained types plus other workgroup allocations.
+/// Internal workgroup barriers synchronize scratch reads and writes.
 /// The final barrier allows sequential reuse; overlapping calls are unsupported.
 ///
-/// Type: f32
+/// @family reduce_sum
+/// @variant type=f32
 public fn reduce_sum_f32(value: f32, lane: u32) -> f32 {
     require_workgroup_config();
     scratch_sum_f32[lane] = value;
@@ -40,15 +51,24 @@ public fn reduce_sum_f32(value: f32, lane: u32) -> f32 {
 var<workgroup> scratch_sum_i32: array<i32, WORKGROUP_SIZE>;
 
 /// Tree reduction returning the sum to every lane.
+/// Workgroup collective; compute stage only.
+///
 /// Integer sums wrap modulo 2^32.
+///
 /// Requires a positive WORKGROUP_SIZE matching the entry point's total invocations.
 /// Supports arbitrary sizes, including one and non-powers of two.
-/// All lanes must call in uniform control flow, using their local_invocation_index.
+/// All lanes must call in workgroup-uniform control flow and in the same order,
+/// using their local_invocation_index as lane.
+///
 /// Inactive logical lanes must participate with 0i.
-/// Uses 4 * WORKGROUP_SIZE bytes of scratch for this type.
+///
+/// Uses 4 * WORKGROUP_SIZE bytes of module-owned workgroup scratch for this type.
+/// Device limits must cover all retained types plus other workgroup allocations.
+/// Internal workgroup barriers synchronize scratch reads and writes.
 /// The final barrier allows sequential reuse; overlapping calls are unsupported.
 ///
-/// Type: i32
+/// @family reduce_sum
+/// @variant type=i32
 public fn reduce_sum_i32(value: i32, lane: u32) -> i32 {
     require_workgroup_config();
     scratch_sum_i32[lane] = value;
@@ -75,15 +95,24 @@ public fn reduce_sum_i32(value: i32, lane: u32) -> i32 {
 var<workgroup> scratch_sum_u32: array<u32, WORKGROUP_SIZE>;
 
 /// Tree reduction returning the sum to every lane.
+/// Workgroup collective; compute stage only.
+///
 /// Integer sums wrap modulo 2^32.
+///
 /// Requires a positive WORKGROUP_SIZE matching the entry point's total invocations.
 /// Supports arbitrary sizes, including one and non-powers of two.
-/// All lanes must call in uniform control flow, using their local_invocation_index.
+/// All lanes must call in workgroup-uniform control flow and in the same order,
+/// using their local_invocation_index as lane.
+///
 /// Inactive logical lanes must participate with 0u.
-/// Uses 4 * WORKGROUP_SIZE bytes of scratch for this type.
+///
+/// Uses 4 * WORKGROUP_SIZE bytes of module-owned workgroup scratch for this type.
+/// Device limits must cover all retained types plus other workgroup allocations.
+/// Internal workgroup barriers synchronize scratch reads and writes.
 /// The final barrier allows sequential reuse; overlapping calls are unsupported.
 ///
-/// Type: u32
+/// @family reduce_sum
+/// @variant type=u32
 public fn reduce_sum_u32(value: u32, lane: u32) -> u32 {
     require_workgroup_config();
     scratch_sum_u32[lane] = value;

@@ -45,11 +45,12 @@ fn test_approx_eq_each_component_{{ t.name }}() -> {{ t.mask }} {
 {% for m in matrices %}
 {% set last = m.rows - 1 %}
 
+@must_use
 fn {{ m.name }}_ramp() -> {{ m.wgsl }} {
     return {{ m.wgsl }}({% for c in range(m.columns) %}{{ literal(m.column, c + 1) }}{{ ", " if not loop.last }}{% endfor %});
 }
 
-@expects({{ m.wgsl }}({% for c in range(m.columns) %}{{ literal(m.column, 1) }}{{ ", " if not loop.last }}{% endfor %}))
+@expects({{ m.wgsl }}({% for c in range(m.columns) %}{{ m.column.one }}{{ ", " if not loop.last }}{% endfor %}))
 fn test_approx_eq_within_epsilon_{{ m.name }}() -> {{ m.wgsl }} {
     let a = {{ m.name }}_ramp();
     let b = a + {{ m.wgsl }}({% for c in range(m.columns) %}{{ literal(m.column, 0.0005) }}{{ ", " if not loop.last }}{% endfor %});
@@ -63,5 +64,28 @@ fn test_approx_eq_each_element_{{ m.name }}() -> {{ m.wgsl }} {
     var b = a;
     b[0][{{ last }}] += 0.5;
     return approx_eq_{{ m.name }}(a, b, 0.001);
+}
+{% endfor %}
+
+{% for t in types(kind="float") %}
+@expects({% if t.lanes == 1 %}true{% else %}{{ t.mask }}(true){% endif %})
+fn test_approx_eq_signed_zero_{{ t.name }}() -> {{ t.mask }} {
+    return approx_eq_{{ t.name }}({{ t.zero }}, -{{ t.zero }}, 0.0);
+}
+
+@expects({% if t.lanes == 1 %}true{% else %}{{ t.mask }}(true){% endif %})
+fn test_approx_eq_absolute_boundary_{{ t.name }}() -> {{ t.mask }} {
+    // Binary fractions make these differences exact, isolating the inclusive boundary.
+    let at_boundary = approx_eq_{{ t.name }}({{ literal(t, -0.25) }}, {{ literal(t, 0.25) }}, 0.5);
+    let outside = approx_eq_{{ t.name }}({{ literal(t, -0.25) }}, {{ literal(t, 0.5) }}, 0.5);
+    return at_boundary & !outside;
+}
+{% endfor %}
+{% for m in matrices %}
+
+@expects({{ m.wgsl }}({% for c in range(m.columns) %}{{ m.column.one }}{{ ", " if not loop.last }}{% endfor %}))
+fn test_approx_eq_zero_epsilon_{{ m.name }}() -> {{ m.wgsl }} {
+    let a = {{ m.name }}_ramp();
+    return approx_eq_{{ m.name }}(a, a, 0.0);
 }
 {% endfor %}
