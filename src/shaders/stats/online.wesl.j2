@@ -1,38 +1,29 @@
-//! Summarize samples as they arrive, without storing the full dataset.
+//! Running mean, variance and covariance, updated one sample at a time without storing the samples.
 //!
-//! The mean is the average value, variance measures how far values spread
-//! around that average, and covariance measures how two values vary together.
-//! These accumulators keep the information needed to calculate those statistics.
-//! Add samples with the push functions, or summarize separate parts of a dataset
-//! and combine them with the merge functions. Different orders of pushing and
-//! merging can produce different rounded results.
+//! Create an accumulator with `online_stats_init` for single values or `online_covariance_init`
+//! for pairs, then use:
 //!
-//! `OnlineStats_f32`, `OnlineStats_vec2f`, `OnlineStats_vec3f` and
-//! `OnlineStats_vec4f` summarize a stream of samples in three fields:
+//! - `online_stats_push`: add one sample.
+//! - `online_stats_merge`: combine two accumulators, for example one per invocation.
+//! - `online_stats_population_variance`: the spread of the samples themselves.
+//! - `online_stats_sample_variance`: an estimate of the spread of the population they came from.
+//! - `online_covariance_push`, `online_covariance_merge`: the same for pairs `x`, `y`.
+//! - `online_covariance_population`, `online_covariance_sample`: population and sample covariance.
 //!
-//! - `count` is the number of samples, stored as a `u32`.
-//! - `mean` is their average. It starts at zero and has no statistical meaning
-//!   while `count` is zero.
-//! - `m2` is the sum of squared differences from the mean, up to rounding.
-//!   Use the variance functions to divide this sum by the appropriate count.
-//!   They also return zero for fewer than two samples.
+//! Each name ends in its type: `_f32`, `_vec2f`, `_vec3f` or `_vec4f`. Vector variants treat
+//! each component as a separate statistic and share one `count`.
 //!
-//! `OnlineCovariance_f32`, `OnlineCovariance_vec2f`, `OnlineCovariance_vec3f`
-//! and `OnlineCovariance_vec4f` summarize pairs of samples, `x` and `y`.
-//! They store the number of pairs in `count`, their averages in `mean_x` and
-//! `mean_y`, and the sum of `(x - mean_x) * (y - mean_y)` in `comoment`,
-//! up to rounding. Use the covariance functions to divide this sum by the
-//! appropriate count.
+//! The fields can be read directly:
 //!
-//! Start with an initialization function, which returns a struct with all
-//! fields zero. Fields can be read directly, and callers can also construct
-//! accumulators from their own summaries. A zero `count` marks an empty
-//! accumulator; operations ignore its other fields. Vector variants summarize
-//! each component separately, with one shared `count`. Each push adds one
-//! sample or pair to every component.
+//! - `OnlineStats_*`: `count`, the number of samples; `mean`; and `m2`, the sum of squared
+//!   differences from the mean.
+//! - `OnlineCovariance_*`: `count`; `mean_x` and `mean_y`; and `comoment`, the sum of
+//!   `(x - mean_x) * (y - mean_y)`.
 //!
-//! This example summarizes two halves of a dataset, merges them, and returns
-//! the mean and population variance of all four samples:
+//! A `count` of zero marks an empty accumulator, and every function ignores its other fields.
+//!
+//! This example summarizes two halves of a dataset, merges them, and returns the mean and
+//! population variance of all four samples:
 //!
 //! ```wesl
 //! import fisher::stats::online::{
@@ -57,50 +48,45 @@
 //! }
 //! ```
 //!
-//! Updates use Welford's method; merges use the combination method of Chan,
-//! Golub and LeVeque. Both calculate statistics from differences between values.
-//! When the mean is large compared with the spread, rounding the mean to `f32`
-//! can lose those small differences and reduce accuracy. A large common offset
-//! can therefore affect the result even though it does not change the true
-//! variance or covariance. No error bound is promised.
+//! Notes:
+//!
+//! - Accuracy drops when the mean is large compared with the spread of the data. No error
+//!   bound is promised.
+//! - Pushing or merging the same samples in a different order can round differently.
+//! - Pushes use Welford's method; merges use the method of Chan, Golub and LeVeque.
 
 {% macro scope() -%}
-/// Each invocation can call this independently in any shader stage.
-/// No shared resources are used.
+/// Invocation-local; available in all shader stages. Uses no shared resources.
 {%- endmacro %}
 {% macro component_note() -%}
-/// Vector components are summarized independently and share one `count`.
+/// Vector components are separate statistics that share one `count`.
 {%- endmacro %}
-{% macro count_limit() -%}
-/// Keep the total sample count at or below `4294967295`. A larger count wraps
-/// around and makes the statistics invalid. Above 2^24 = `16777216`, converting
-/// a count to `f32` may round it, with relative error below 2^-23 (about 1.2e-7). This
-/// rounding also affects the weights used to update the statistics.
-{%- endmacro %}
-{% macro finite_inputs() -%}
-/// Samples must be finite. Their differences, the products of those
-/// differences, and the running sums kept in `m2` or `comoment` must all fit in
-/// the finite `f32` range. NaNs and infinities are unsupported.
+{% macro requirements() -%}
+/// Requires:
+///
+/// - finite samples, with their differences, products of differences and the running `m2` or
+///   `comoment` sums all within the finite `f32` range. NaNs and infinities are not supported.
+/// - a total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
+///
+/// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
+/// below 2^-23.
 {%- endmacro %}
 {% macro known_issue() -%}
-/// Known issue: wgpu enables fast math when compiling shaders for Metal.
-/// The compiler may reorder calculations or combine them with the caller's
-/// arithmetic, changing the last bits of the result compared with evaluating
-/// operations in source order. The exact results described above for empty
-/// accumulators and accumulators with one sample are unaffected. See
+/// Known issue: on Metal through wgpu, fast math lets the compiler reorder this arithmetic, so
+/// results can differ in the last bits. The exact results described above are unaffected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 {%- endmacro %}
 {% for t in types(kind="float") %}
 
-/// A summary of `{{ t.wgsl }}` samples for calculating their mean and variance.
-/// The module introduction explains `count`, `mean` and `m2`.
+/// Running mean and variance of `{{ t.wgsl }}` samples. Create it with
+/// `online_stats_init_{{ t.name }}`. The module introduction describes the fields.
 public struct OnlineStats_{{ t.name }} {
     count: u32,
     mean: {{ t.wgsl }},
     m2: {{ t.wgsl }},
 }
 
-/// Starts a new summary with `count`, `mean` and `m2` set to zero.
+/// Returns an empty accumulator, with every field zero.
 ///
 {{ scope() }}
 ///
@@ -110,16 +96,13 @@ public fn online_stats_init_{{ t.name }}() -> OnlineStats_{{ t.name }} {
     return OnlineStats_{{ t.name }}(0u, {{ t.zero }}, {{ t.zero }});
 }
 
-/// Adds `value` to the summary in `stats` and returns the updated summary.
+/// Returns `stats` with `value` added.
 ///
-/// For an empty accumulator, sets `count` to one, copies `value` into `mean`,
-/// and sets `m2` to zero.
+/// Pushing into an empty accumulator gives `count` one, `mean` exactly `value`, and `m2` zero.
 ///
 {{ scope() }}
 ///
-{{ finite_inputs() }}
-///
-{{ count_limit() }}
+{{ requirements() }}
 ///
 {% if t.lanes > 1 -%}
 {{ component_note() }}
@@ -144,18 +127,14 @@ public fn online_stats_push_{{ t.name }}(stats: OnlineStats_{{ t.name }}, value:
     return OnlineStats_{{ t.name }}(count, mean, m2);
 }
 
-/// Combines the summaries `a` and `b` into one summary of all their samples.
+/// Returns one accumulator holding the samples of both `a` and `b`.
 ///
-/// Use this to combine summaries of separate parts of a dataset. The result
-/// describes the same data as pushing all samples into one accumulator, but
-/// rounding depends on the order of operations. If either summary is empty,
-/// returns the other unchanged.
+/// If either is empty, returns the other unchanged. Otherwise the result matches pushing all
+/// the samples into one accumulator, up to rounding.
 ///
 {{ scope() }}
 ///
-{{ finite_inputs() }}
-///
-{{ count_limit() }}
+{{ requirements() }}
 ///
 {% if t.lanes > 1 -%}
 {{ component_note() }}
@@ -184,8 +163,7 @@ public fn online_stats_merge_{{ t.name }}(a: OnlineStats_{{ t.name }}, b: Online
     return OnlineStats_{{ t.name }}(count, mean, m2);
 }
 
-/// Returns `stats.m2 / stats.count`, the average squared distance from the mean.
-/// Use this population variance to describe the samples themselves.
+/// Returns the population variance, `m2 / count`: how far the samples spread around their mean.
 ///
 /// Returns exactly zero for fewer than two samples.
 ///
@@ -206,11 +184,10 @@ public fn online_stats_population_variance_{{ t.name }}(stats: OnlineStats_{{ t.
     return select(variance, {{ t.zero }}, stats.count < 2u);
 }
 
-/// Returns `stats.m2 / (stats.count - 1)`. Use this sample variance to estimate
-/// the variance of a larger population from independent samples drawn from it.
-/// Dividing by one less than the count corrects the bias from using a sample mean.
+/// Returns the sample variance, `m2 / (count - 1)`: an estimate of the variance of the
+/// population the samples were drawn from.
 ///
-/// Returns exactly zero for fewer than two samples, when this estimate is undefined.
+/// Returns exactly zero for fewer than two samples.
 ///
 {{ scope() }}
 ///
@@ -231,8 +208,8 @@ public fn online_stats_sample_variance_{{ t.name }}(stats: OnlineStats_{{ t.name
 {% endfor %}
 {% for t in types(kind="float") %}
 
-/// A summary of paired `{{ t.wgsl }}` samples for calculating their covariance.
-/// The module introduction explains `count`, `mean_x`, `mean_y` and `comoment`.
+/// Running covariance of paired `{{ t.wgsl }}` samples. Create it with
+/// `online_covariance_init_{{ t.name }}`. The module introduction describes the fields.
 public struct OnlineCovariance_{{ t.name }} {
     count: u32,
     mean_x: {{ t.wgsl }},
@@ -240,8 +217,7 @@ public struct OnlineCovariance_{{ t.name }} {
     comoment: {{ t.wgsl }},
 }
 
-/// Starts a new summary with `count`, `mean_x`, `mean_y` and `comoment`
-/// set to zero.
+/// Returns an empty accumulator, with every field zero.
 ///
 {{ scope() }}
 ///
@@ -251,16 +227,14 @@ public fn online_covariance_init_{{ t.name }}() -> OnlineCovariance_{{ t.name }}
     return OnlineCovariance_{{ t.name }}(0u, {{ t.zero }}, {{ t.zero }}, {{ t.zero }});
 }
 
-/// Adds the pair `x`, `y` to the summary in `cov` and returns the updated summary.
+/// Returns `cov` with the pair `x`, `y` added.
 ///
-/// For an empty accumulator, sets `count` to one, copies `x` and `y` into
-/// `mean_x` and `mean_y`, and sets `comoment` to zero.
+/// Pushing into an empty accumulator gives `count` one, `mean_x` and `mean_y` exactly `x` and
+/// `y`, and `comoment` zero.
 ///
 {{ scope() }}
 ///
-{{ finite_inputs() }}
-///
-{{ count_limit() }}
+{{ requirements() }}
 ///
 {% if t.lanes > 1 -%}
 {{ component_note() }}
@@ -287,18 +261,14 @@ public fn online_covariance_push_{{ t.name }}(cov: OnlineCovariance_{{ t.name }}
     return OnlineCovariance_{{ t.name }}(count, mean_x, mean_y, comoment);
 }
 
-/// Combines the summaries `a` and `b` into one summary of all their sample pairs.
+/// Returns one accumulator holding the pairs of both `a` and `b`.
 ///
-/// Use this to combine summaries of separate parts of a dataset. The result
-/// describes the same data as pushing all samples into one accumulator, but
-/// rounding depends on the order of operations. If either summary is empty,
-/// returns the other unchanged.
+/// If either is empty, returns the other unchanged. Otherwise the result matches pushing all
+/// the pairs into one accumulator, up to rounding.
 ///
 {{ scope() }}
 ///
-{{ finite_inputs() }}
-///
-{{ count_limit() }}
+{{ requirements() }}
 ///
 {% if t.lanes > 1 -%}
 {{ component_note() }}
@@ -329,11 +299,10 @@ public fn online_covariance_merge_{{ t.name }}(a: OnlineCovariance_{{ t.name }},
     return OnlineCovariance_{{ t.name }}(count, mean_x, mean_y, comoment);
 }
 
-/// Returns `cov.comoment / cov.count`, the population covariance of the pairs.
-/// Positive covariance indicates that the values tend to rise together; negative
-/// covariance indicates that one tends to fall as the other rises.
+/// Returns the population covariance, `comoment / count`. It is positive when `x` and `y` tend to
+/// rise together and negative when one tends to fall as the other rises.
 ///
-/// Returns exactly zero for fewer than two samples.
+/// Returns exactly zero for fewer than two pairs.
 ///
 {{ scope() }}
 ///
@@ -352,11 +321,10 @@ public fn online_covariance_population_{{ t.name }}(cov: OnlineCovariance_{{ t.n
     return select(covariance, {{ t.zero }}, cov.count < 2u);
 }
 
-/// Returns `cov.comoment / (cov.count - 1)`. Use this sample covariance to
-/// estimate covariance in a larger population from independent pairs drawn from
-/// it. Dividing by one less than the count corrects the bias from using sample means.
+/// Returns the sample covariance, `comoment / (count - 1)`: an estimate of the covariance of the
+/// population the pairs were drawn from.
 ///
-/// Returns exactly zero for fewer than two samples, when this estimate is undefined.
+/// Returns exactly zero for fewer than two pairs.
 ///
 {{ scope() }}
 ///
