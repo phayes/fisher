@@ -45,6 +45,19 @@ library files and removes obsolete ones. Output is deterministic and contains
 no timestamps or machine-specific paths. The [template guide](templates.md#generate-and-inspect-the-result)
 describes output ownership and the limits of that update process.
 
+## Library documentation
+
+`fisher doc` renders the current library templates and parses the WESL to
+extract public function signatures. It combines source `///` and `//!` comments
+with family/type metadata emitted by the `variant()` template helper, then
+writes a deterministic Markdown reference under `docs/lib/`. Common paragraphs
+appear once per family; type-specific paragraphs remain with their variants.
+See [documenting function families](templates.md#document-function-families)
+for authoring guidance. `book.toml` and `docs/SUMMARY.md` configure mdBook
+rendering into `target/book/`. The assets in `docs/assets/` add progressive type
+tabs without changing the Markdown output. GitHub Pages publishing remains
+planned.
+
 ## Validation and GPU execution
 
 [`src/check.rs`](../../src/check.rs) compares generated output with the

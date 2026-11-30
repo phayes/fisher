@@ -99,6 +99,52 @@ types, and mismatched dimensions. It preserves floating-point signed zero and
 spells the i32 minimum as `(-2147483647i - 1i)` to avoid an invalid positive
 literal token.
 
+## Document function families
+
+Write public function contracts with `///` and module introductions with `//!`.
+Use a blank `///` line between paragraphs. `fisher doc` extracts signatures
+from parsed WESL and uses these comments to generate Markdown under `docs/lib/`.
+
+Add family metadata at the end of each specialized function's doc comment:
+
+```jinja2
+/// Returns the component-wise square of value.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Requires finite inputs whose squares remain in the finite f32 range.
+{{ variant("square", type=t) }}
+@must_use
+public fn square_{{ t.name }}(value: {{ t.wgsl }}) -> {{ t.wgsl }} {
+    return value * value;
+}
+```
+
+The helper accepts numeric type records, matrix records, or registered type
+names. It emits `@family` and `@variant type=...` doc tags; write these through
+the helper so invalid axes and type names are rejected. Each family/type pair
+must be unique. Workgroup sizes are pipeline configuration, not variant axes.
+A module may contain several families, such as `div_euclid` and `rem_euclid`.
+Public functions without tags are documented as standalone families.
+
+Paragraphs identical across every variant appear once in the family overview;
+other paragraphs stay with their variant. Keep shared wording identical and
+separate type-specific requirements into their own paragraphs. Avoid putting a
+changing type name into an otherwise shared paragraph.
+
+Run `cargo run --locked -- doc` after changing public contracts or metadata,
+and include the generated Markdown with the source changes. Plain Markdown
+shows every variant. Run `mdbook build` from the repository root to render the
+HTML book with type tabs; output goes to the ignored `target/book/` directory.
+Install the version shown in the repository README first. The book contents
+live in `docs/SUMMARY.md`, outside the generated directory. Add new sections
+there when adding top-level shader modules.
+
+The type tabs preserve generated order, support arrow keys and Home/End, and
+reveal variants targeted by URL fragments. All variants remain visible without
+JavaScript and when printing. CSS/JS live in `docs/assets/`; changes to them
+should be checked in a browser, including keyboard and no-JavaScript behavior.
+GitHub Pages publishing remains planned.
+
 ## Work with matrices
 
 `matrices` contains the nine f32 matrix shapes, ordered by columns and then

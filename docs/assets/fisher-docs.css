@@ -1,0 +1,61 @@
+/* Keep library family links; type variants are selected in the content. */
+body:has(main .fisher-variants) #mdbook-sidebar .header-item .header-item {
+    display: none;
+}
+
+.fisher-type-controls {
+    margin: 1.5em 0 1em;
+}
+
+.fisher-type-label {
+    display: block;
+    margin-bottom: 0.5em;
+    font-weight: 600;
+}
+
+.fisher-type-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4em;
+}
+
+.fisher-type-tabs [role="tab"] {
+    padding: 0.4em 0.8em;
+    border: 1px solid var(--table-border-color, #888);
+    border-radius: 0.3em;
+    background: var(--bg, white);
+    color: var(--fg, #222);
+    font: inherit;
+    font-family: var(--mono-font, monospace);
+    cursor: pointer;
+}
+
+.fisher-type-tabs [aria-selected="true"] {
+    border-color: var(--links, #20609f);
+    box-shadow: inset 0 -3px var(--links, #20609f);
+    font-weight: 700;
+}
+
+.fisher-type-tabs [role="tab"]:hover {
+    background: var(--theme-hover, #eee);
+}
+
+.fisher-type-tabs [role="tab"]:focus-visible,
+.fisher-variant[role="tabpanel"]:focus-visible {
+    outline: 2px solid var(--links, #20609f);
+    outline-offset: 3px;
+}
+
+.fisher-tabs-ready > .fisher-variant[data-active="false"] {
+    display: none;
+}
+
+@media print {
+    .fisher-type-controls {
+        display: none;
+    }
+
+    .fisher-tabs-ready > .fisher-variant[data-active="false"] {
+        display: block;
+    }
+}

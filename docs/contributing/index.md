@@ -36,12 +36,15 @@ are pinned in `Cargo.lock`, and generation does not require Python.
 ```sh
 cargo run --locked -- generate
 cargo run --locked -- check
+cargo run --locked -- doc
 cargo run --locked -- test
 ```
 
 `generate` updates the committed shaders. `check` rejects stale output and
-compiles shader tests and consumer fixtures without a GPU. `test` executes the
-shader tests and requires a GPU. It renders the current templates itself, so
+compiles shader tests and consumer fixtures without a GPU. `doc` renders the
+current library templates into the Markdown reference under
+`docs/lib/`. Regenerate that reference when public contracts or variants change.
+`test` executes the shader tests and requires a GPU. It renders the current templates itself, so
 it can run before generation. See [writing tests](testing.md) for interpreting
 results, including a run where no GPU is available.
 

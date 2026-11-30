@@ -1,0 +1,14 @@
+[book]
+title = "Fisher documentation"
+src = "docs"
+
+[build]
+build-dir = "target/book"
+create-missing = false
+
+[output.html]
+additional-css = ["docs/assets/fisher-docs.css"]
+additional-js = ["docs/assets/fisher-docs.js"]
+
+[output.html.redirect]
+"lib/README.html" = "index.html"
