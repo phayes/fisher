@@ -2,7 +2,8 @@
 //! Order-preserving integer encoding of f32 values: encode_ordered and decode_ordered.
 //!
 //! encode_ordered turns a float into a u32 key whose unsigned integer order follows the
-//! float's numeric order: if a < b, then encode(a) < encode(b). Keys like this let
+//! float's numeric order: for normal values, or any inputs that keep their bits, a < b
+//! implies encode(a) < encode(b). Keys like this let
 //! integer-only tools work on floats: atomicMin and atomicMax on u32 storage, or a radix
 //! sort over the key's bits. decode_ordered turns a key back into the original float.
 //!
@@ -19,8 +20,8 @@
 /// for b, and equal keys mean identical bits. Negative zero and positive zero get two
 /// different, adjacent keys: -0.0 encodes to 0x7fffffff, just below +0.0 at 0x80000000.
 /// Sorting keys therefore puts -0.0 before +0.0, even though the two compare equal as
-/// floats. Negative values encode below 0x80000000 and positive values at or above it.
-/// Keys of finite values lie in 0x00800000 through 0xff7fffff inclusive.
+/// floats. Negative values that keep their bits encode below 0x80000000, and positive
+/// values at or above it. Keys of finite values lie in 0x00800000 through 0xff7fffff inclusive.
 ///
 /// Normal values always keep their bits, so their keys are exact and strictly ordered.
 /// WGSL lets an implementation flush a subnormal to zero and ignore the sign of a zero.
@@ -55,8 +56,8 @@
 /// for b, and equal keys mean identical bits. Negative zero and positive zero get two
 /// different, adjacent keys: -0.0 encodes to 0x7fffffff, just below +0.0 at 0x80000000.
 /// Sorting keys therefore puts -0.0 before +0.0, even though the two compare equal as
-/// floats. Negative values encode below 0x80000000 and positive values at or above it.
-/// Keys of finite values lie in 0x00800000 through 0xff7fffff inclusive.
+/// floats. Negative values that keep their bits encode below 0x80000000, and positive
+/// values at or above it. Keys of finite values lie in 0x00800000 through 0xff7fffff inclusive.
 ///
 /// Normal values always keep their bits, so their keys are exact and strictly ordered.
 /// WGSL lets an implementation flush a subnormal to zero and ignore the sign of a zero.
@@ -91,8 +92,8 @@
 /// for b, and equal keys mean identical bits. Negative zero and positive zero get two
 /// different, adjacent keys: -0.0 encodes to 0x7fffffff, just below +0.0 at 0x80000000.
 /// Sorting keys therefore puts -0.0 before +0.0, even though the two compare equal as
-/// floats. Negative values encode below 0x80000000 and positive values at or above it.
-/// Keys of finite values lie in 0x00800000 through 0xff7fffff inclusive.
+/// floats. Negative values that keep their bits encode below 0x80000000, and positive
+/// values at or above it. Keys of finite values lie in 0x00800000 through 0xff7fffff inclusive.
 ///
 /// Normal values always keep their bits, so their keys are exact and strictly ordered.
 /// WGSL lets an implementation flush a subnormal to zero and ignore the sign of a zero.
@@ -127,8 +128,8 @@
 /// for b, and equal keys mean identical bits. Negative zero and positive zero get two
 /// different, adjacent keys: -0.0 encodes to 0x7fffffff, just below +0.0 at 0x80000000.
 /// Sorting keys therefore puts -0.0 before +0.0, even though the two compare equal as
-/// floats. Negative values encode below 0x80000000 and positive values at or above it.
-/// Keys of finite values lie in 0x00800000 through 0xff7fffff inclusive.
+/// floats. Negative values that keep their bits encode below 0x80000000, and positive
+/// values at or above it. Keys of finite values lie in 0x00800000 through 0xff7fffff inclusive.
 ///
 /// Normal values always keep their bits, so their keys are exact and strictly ordered.
 /// WGSL lets an implementation flush a subnormal to zero and ignore the sign of a zero.
@@ -160,8 +161,8 @@
 /// Vectors decode each component separately.
 ///
 /// For a normal value, decode_ordered(encode_ordered(value)) returns the exact bits of
-/// value. Keys below 0x80000000 decode to negative values, and keys at or above it decode
-/// to nonnegative values.
+/// value. Keys of negative normal values lie below 0x80000000 and keys of positive normal
+/// values above it, so the sign of a decoded normal value follows its key.
 ///
 /// WGSL lets an implementation flush a subnormal to zero and ignore the sign of a zero. A
 /// key for a subnormal therefore decodes either to that subnormal or to a zero of either
@@ -186,8 +187,8 @@
 /// Vectors decode each component separately.
 ///
 /// For a normal value, decode_ordered(encode_ordered(value)) returns the exact bits of
-/// value. Keys below 0x80000000 decode to negative values, and keys at or above it decode
-/// to nonnegative values.
+/// value. Keys of negative normal values lie below 0x80000000 and keys of positive normal
+/// values above it, so the sign of a decoded normal value follows its key.
 ///
 /// WGSL lets an implementation flush a subnormal to zero and ignore the sign of a zero. A
 /// key for a subnormal therefore decodes either to that subnormal or to a zero of either
@@ -212,8 +213,8 @@
 /// Vectors decode each component separately.
 ///
 /// For a normal value, decode_ordered(encode_ordered(value)) returns the exact bits of
-/// value. Keys below 0x80000000 decode to negative values, and keys at or above it decode
-/// to nonnegative values.
+/// value. Keys of negative normal values lie below 0x80000000 and keys of positive normal
+/// values above it, so the sign of a decoded normal value follows its key.
 ///
 /// WGSL lets an implementation flush a subnormal to zero and ignore the sign of a zero. A
 /// key for a subnormal therefore decodes either to that subnormal or to a zero of either
@@ -238,8 +239,8 @@
 /// Vectors decode each component separately.
 ///
 /// For a normal value, decode_ordered(encode_ordered(value)) returns the exact bits of
-/// value. Keys below 0x80000000 decode to negative values, and keys at or above it decode
-/// to nonnegative values.
+/// value. Keys of negative normal values lie below 0x80000000 and keys of positive normal
+/// values above it, so the sign of a decoded normal value follows its key.
 ///
 /// WGSL lets an implementation flush a subnormal to zero and ignore the sign of a zero. A
 /// key for a subnormal therefore decodes either to that subnormal or to a zero of either

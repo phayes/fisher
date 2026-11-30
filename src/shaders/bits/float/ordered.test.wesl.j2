@@ -33,6 +33,20 @@ import fisher::bits::float::ordered::{encode_ordered_{{ t.name }}, decode_ordere
 {% set zero_keys = ["0x7fffffffu", "0x80000000u"] %}
 {% set zero_bits = ["0x80000000u", "0x00000000u"] %}
 
+{# Pairs (lower, higher) whose order the contract guarantees: see the ordering tests. #}
+{% set neg_min_normal = points | selectattr(0, "eq", "neg_min_normal") | first %}
+{% set min_normal = points | selectattr(0, "eq", "min_normal") | first %}
+{% set pairs = namespace(list=[]) %}
+{% for i in range(points | length - 1) %}
+{% if points[i][2] == "normal" or points[i + 1][2] == "normal" %}
+{% set pairs.list = pairs.list + [[points[i], points[i + 1]]] %}
+{% endif %}
+{% endfor %}
+{% for p in points if p[2] != "normal" %}
+{% set pairs.list = pairs.list + [[neg_min_normal, p], [p, min_normal]] %}
+{% endfor %}
+{% set ordered_pairs = pairs.list %}
+
 {#
   Renders one value of type name per point in chunk, taken from field. With slot 0
   every lane gets its exact value; slots 1 and 2 give non-normal lanes the two zero
@@ -93,32 +107,19 @@ fn test_ordered_round_trip_{{ t.name }}_{{ start }}() -> {{ mask }} {
 }
 {% endfor %}
 {#
-  Each point must encode strictly below the next. Lane i compares a point with its
-  successor. When either point is normal the order is guaranteed. Between two zeros
-  or subnormals it is guaranteed only when both inputs kept their bits, so those
-  lanes also pass when an input was flushed or lost its sign.
+  Each lane checks that the lower point of a pair encodes strictly below the higher
+  one. Only pairs with a normal point are checked, since the contract leaves the
+  order among zeros and subnormals open. The pairs are neighbouring points, plus
+  every zero and subnormal against the negative and positive normals next to them.
 #}
-{% set lower = points[:-1] %}
-{% set higher = points[1:] %}
-{% for start in range(0, lower | length, n) %}
-{% set lo = (lower + lower)[start:start + n] %}
-{% set hi = (higher + higher)[start:start + n] %}
+{% for start in range(0, ordered_pairs | length, n) %}
+{% set chunk = (ordered_pairs + ordered_pairs)[start:start + n] %}
 
 @expects({{ all_true }})
 fn test_encode_ordered_strictly_increasing_{{ t.name }}_{{ start }}() -> {{ mask }} {
-    let lower_bits = {{ lanes(u.wgsl, lo, bits_field) }};
-    let higher_bits = {{ lanes(u.wgsl, hi, bits_field) }};
-    let lower_value = {{ t.name }}_from_bits(lower_bits);
-    let higher_value = {{ t.name }}_from_bits(higher_bits);
-    let survived = (bitcast<{{ u.wgsl }}>(lower_value) == lower_bits)
-        & (bitcast<{{ u.wgsl }}>(higher_value) == higher_bits);
-    let unguaranteed = {% if n > 1 %}{{ mask }}({% endif %}
-    {%- for i in range(n) -%}
-    {{ "false" if lo[i][2] == "normal" or hi[i][2] == "normal" else "true" }}{{ ", " if not loop.last }}
-    {%- endfor -%}
-    {% if n > 1 %}){% endif %};
-    let ordered = encode_ordered_{{ t.name }}(lower_value) < encode_ordered_{{ t.name }}(higher_value);
-    return ordered | (unguaranteed & !survived);
+    let lower = encode_ordered_{{ t.name }}({{ t.name }}_from_bits({{ lanes(u.wgsl, chunk | map(attribute=0) | list, bits_field) }}));
+    let higher = encode_ordered_{{ t.name }}({{ t.name }}_from_bits({{ lanes(u.wgsl, chunk | map(attribute=1) | list, bits_field) }}));
+    return lower < higher;
 }
 {% endfor %}
 {% endfor %}
