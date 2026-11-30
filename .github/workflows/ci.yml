@@ -20,7 +20,7 @@ jobs:
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked
       - run: cargo run --locked -- check
-      - name: Shader tests on lavapipe
+      - name: Run cargo run --locked -- test
         run: |
           cargo run --locked -- test | tee fisher-test.log
           grep -E '^GPU: llvmpipe.*\(Vulkan\)$' fisher-test.log
