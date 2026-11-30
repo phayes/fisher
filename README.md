@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="misc/logo_256.png" alt="Fisher logo" width="256" height="256">
+  <img src="misc/logo_256.png" alt="Fisher logo" width="128" height="128">
 </p>
 
 # Fisher
