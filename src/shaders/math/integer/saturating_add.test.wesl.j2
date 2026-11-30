@@ -1,0 +1,66 @@
+{% for t in types(kind="integer") %}
+import fisher::math::integer::arith::saturating_add_{{ t.name }};
+{% endfor %}
+{% for t in types(kind="integer") %}
+{% set all_true = "true" if t.lanes == 1 else t.mask ~ "(true)" %}
+{% if t.signed %}
+{% set cases = [
+    ("zeros", 0, 0, 0),
+    ("ones", 1, 1, 2),
+    ("mixed_signs", 5, -7, -2),
+    ("both_negative", -1, -1, -2),
+    ("max_zero", 2147483647, 0, 2147483647),
+    ("below_max", 2147483645, 1, 2147483646),
+    ("exactly_max", 2147483646, 1, 2147483647),
+    ("one_past_max", 2147483647, 1, 2147483647),
+    ("halves_exactly_max", 1073741824, 1073741823, 2147483647),
+    ("halves_one_past_max", 1073741824, 1073741824, 2147483647),
+    ("max_max", 2147483647, 2147483647, 2147483647),
+    ("min_zero", t.min, 0, t.min),
+    ("above_min", -2147483646, -1, -2147483647),
+    ("exactly_min", -2147483647, -1, t.min),
+    ("one_past_min", t.min, -1, t.min),
+    ("halves_exactly_min", -1073741824, -1073741824, t.min),
+    ("halves_one_past_min", -1073741824, -1073741825, t.min),
+    ("min_min", t.min, t.min, t.min),
+    ("max_min", 2147483647, t.min, -1),
+    ("min_max", t.min, 2147483647, -1),
+    ("max_minus_one", 2147483647, -1, 2147483646),
+    ("min_one", t.min, 1, -2147483647),
+] %}
+{% else %}
+{% set cases = [
+    ("zeros", 0, 0, 0),
+    ("ones", 1, 1, 2),
+    ("max_zero", 4294967295, 0, 4294967295),
+    ("zero_max", 0, 4294967295, 4294967295),
+    ("below_max", 4294967293, 1, 4294967294),
+    ("exactly_max", 4294967294, 1, 4294967295),
+    ("one_past_max", 4294967294, 2, 4294967295),
+    ("max_one", 4294967295, 1, 4294967295),
+    ("one_max", 1, 4294967295, 4294967295),
+    ("halves_exactly_max", 2147483648, 2147483647, 4294967295),
+    ("halves_one_past_max", 2147483648, 2147483648, 4294967295),
+    ("max_max", 4294967295, 4294967295, 4294967295),
+] %}
+{% endif %}
+{% for name, a, b, expected in cases %}
+
+@expects({{ all_true }})
+fn test_saturating_add_{{ name }}_{{ t.name }}() -> {{ t.mask }} {
+    return saturating_add_{{ t.name }}({{ literal(t, a) }}, {{ literal(t, b) }}) == {{ literal(t, expected) }};
+}
+{% endfor %}
+{% if t.lanes > 1 %}
+{% set a = [2147483647, t.min, 5, 2147483647] if t.signed else [4294967295, 3, 4294967294, 0] %}
+{% set b = [1, -1, -7, t.min] if t.signed else [2, 4, 1, 0] %}
+{% set expected = [2147483647, t.min, -2, -1] if t.signed else [4294967295, 7, 4294967295, 0] %}
+
+@expects({{ all_true }})
+fn test_saturating_add_each_component_{{ t.name }}() -> {{ t.mask }} {
+    let a = {{ literal(t, a[:t.lanes]) }};
+    let b = {{ literal(t, b[:t.lanes]) }};
+    return saturating_add_{{ t.name }}(a, b) == {{ literal(t, expected[:t.lanes]) }};
+}
+{% endif %}
+{% endfor %}

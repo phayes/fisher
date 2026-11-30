@@ -1,0 +1,70 @@
+{% for t in types(kind="integer") %}
+import fisher::math::integer::arith::midpoint_{{ t.name }};
+{% endfor %}
+{% for t in types(kind="integer") %}
+{% set all_true = "true" if t.lanes == 1 else t.mask ~ "(true)" %}
+{% if t.signed %}
+{% set cases = [
+    ("zeros", 0, 0, 0),
+    ("ones", 1, 1, 1),
+    ("zero_one", 0, 1, 0),
+    ("one_zero", 1, 0, 0),
+    ("exact", 2, 8, 5),
+    ("inexact", 2, 7, 4),
+    ("minus_one_zero", -1, 0, -1),
+    ("zero_minus_one", 0, -1, -1),
+    ("minus_three_zero", -3, 0, -2),
+    ("minus_one_minus_two", -1, -2, -2),
+    ("mixed_signs_inexact", -5, 2, -2),
+    ("mixed_signs_positive_inexact", 5, -2, 1),
+    ("opposites", -7, 7, 0),
+    ("max_max", 2147483647, 2147483647, 2147483647),
+    ("max_max_minus_one", 2147483647, 2147483646, 2147483646),
+    ("min_min", t.min, t.min, t.min),
+    ("min_min_plus_one", t.min, -2147483647, t.min),
+    ("min_max", t.min, 2147483647, -1),
+    ("max_min", 2147483647, t.min, -1),
+    ("max_zero", 2147483647, 0, 1073741823),
+    ("min_zero", t.min, 0, -1073741824),
+    ("max_one", 2147483647, 1, 1073741824),
+    ("min_minus_one", t.min, -1, -1073741825),
+    ("min_one", t.min, 1, -1073741824),
+] %}
+{% else %}
+{% set cases = [
+    ("zeros", 0, 0, 0),
+    ("ones", 1, 1, 1),
+    ("zero_one", 0, 1, 0),
+    ("one_zero", 1, 0, 0),
+    ("exact", 2, 8, 5),
+    ("inexact", 2, 7, 4),
+    ("inexact_reversed", 7, 2, 4),
+    ("max_max", 4294967295, 4294967295, 4294967295),
+    ("max_max_minus_one", 4294967295, 4294967294, 4294967294),
+    ("zero_max", 0, 4294967295, 2147483647),
+    ("max_zero", 4294967295, 0, 2147483647),
+    ("max_one", 4294967295, 1, 2147483648),
+    ("high_halves", 2147483648, 2147483648, 2147483648),
+    ("across_high_bit", 2147483647, 2147483649, 2147483648),
+] %}
+{% endif %}
+{% for name, a, b, expected in cases %}
+
+@expects({{ all_true }})
+fn test_midpoint_{{ name }}_{{ t.name }}() -> {{ t.mask }} {
+    return midpoint_{{ t.name }}({{ literal(t, a) }}, {{ literal(t, b) }}) == {{ literal(t, expected) }};
+}
+{% endfor %}
+{% if t.lanes > 1 %}
+{% set a = [-1, 2147483647, t.min, 6] if t.signed else [4294967295, 0, 1, 6] %}
+{% set b = [0, 2147483647, 2147483647, -9] if t.signed else [4294967295, 4294967295, 0, 9] %}
+{% set expected = [-1, 2147483647, -1, -2] if t.signed else [4294967295, 2147483647, 0, 7] %}
+
+@expects({{ all_true }})
+fn test_midpoint_each_component_{{ t.name }}() -> {{ t.mask }} {
+    let a = {{ literal(t, a[:t.lanes]) }};
+    let b = {{ literal(t, b[:t.lanes]) }};
+    return midpoint_{{ t.name }}(a, b) == {{ literal(t, expected[:t.lanes]) }};
+}
+{% endif %}
+{% endfor %}

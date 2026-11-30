@@ -1,0 +1,150 @@
+//! Overflow-safe integer arithmetic: midpoint, abs_diff, unsigned_abs,
+//! saturating_add, and saturating_sub.
+//!
+//! WGSL's `+`, `-`, and `abs` wrap around silently when a result doesn't fit in
+//! the integer type, so expressions such as (a + b) / 2 or abs(a - b) give wrong
+//! answers near the ends of the range. These functions return the mathematically
+//! correct result for every input, or clamp it to the type's range where the
+//! function name says so.
+//!
+//! Functions whose result can exceed the signed range, abs_diff and unsigned_abs,
+//! return the unsigned type of the same shape for signed inputs. Function names
+//! carry the input type, so abs_diff_i32 returns u32 and unsigned_abs_vec3i
+//! returns vec3u.
+
+{% for t in types(kind="integer") %}
+{% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
+/// Returns the average of a and b, rounded down toward negative infinity,
+/// without overflowing for any inputs. Signed and unsigned types round the same
+/// way, so a midpoint of -1 and 0 is -1. Vectors work on each component separately.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Accepts every input value.
+///
+{{ variant("midpoint", type=t) }}
+@must_use
+public fn midpoint_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}) -> {{ t.wgsl }} {
+    // a + b == 2 * (a & b) + (a ^ b): the shared bits count twice and the
+    // differing bits once. Halving the second term by a shift rounds toward
+    // negative infinity for both types, because `>>` is arithmetic for
+    // signed integers. The sum of the two terms always fits.
+    return (a & b) + ((a ^ b) >> {{ literal(u, 1) }});
+}
+{% endfor %}
+
+{% for t in types(kind="integer") %}
+{% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
+/// Returns the distance between a and b, |a - b|, without overflow.
+/// Vectors work on each component separately.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Accepts every input value.
+{%- if t.signed %}
+///
+/// Returns {{ u.name }}, because the distance can exceed {{ t.max }}: the distance from
+/// {{ t.min }} to {{ t.max }} is {{ u.max }}.
+{%- endif %}
+///
+{{ variant("abs_diff", type=t) }}
+@must_use
+public fn abs_diff_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}) -> {{ u.wgsl }} {
+    {% if t.signed %}
+    // The true distance lies in 0..={{ u.max }}, so the wrapping unsigned
+    // difference of the two bit patterns is exact.
+    return bitcast<{{ u.wgsl }}>(max(a, b)) - bitcast<{{ u.wgsl }}>(min(a, b));
+    {% else %}
+    return max(a, b) - min(a, b);
+    {% endif %}
+}
+{% endfor %}
+
+{% for t in types(kind="integer", signed=true) %}
+{% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
+/// Returns the magnitude of value, |value|, as the unsigned type of the same shape.
+/// Unlike abs, it is correct for the most negative value.
+/// Vectors work on each component separately.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Accepts every input value.
+///
+/// Returns {{ u.name }}. The magnitude of {{ t.min }} is {{ t.max + 1 }}, which
+/// doesn't fit in {{ t.scalar or t.name }}.
+///
+{{ variant("unsigned_abs", type=t) }}
+@must_use
+public fn unsigned_abs_{{ t.name }}(value: {{ t.wgsl }}) -> {{ u.wgsl }} {
+    // Negate in unsigned arithmetic, where the wrap-around of 0 - bits gives
+    // the magnitude of every negative value, including the minimum.
+    let bits = bitcast<{{ u.wgsl }}>(value);
+    return select(bits, {{ u.zero }} - bits, value < {{ t.zero }});
+}
+{% endfor %}
+
+{% for t in types(kind="integer") %}
+{% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
+/// Returns a + b, clamped to the type's range instead of wrapping around.
+/// Vectors work on each component separately.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Accepts every input value.
+///
+{%- if t.signed %}
+/// Sums above {{ t.max }} return {{ t.max }}, and sums
+/// below {{ t.min }} return {{ t.min }}.
+{%- else %}
+/// Sums above {{ t.max }} return {{ t.max }}.
+{%- endif %}
+///
+{{ variant("saturating_add", type=t) }}
+@must_use
+public fn saturating_add_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}) -> {{ t.wgsl }} {
+    {% if t.signed %}
+    // Add in unsigned arithmetic so the wrapped sum is well defined.
+    let sum = bitcast<{{ t.wgsl }}>(bitcast<{{ u.wgsl }}>(a) + bitcast<{{ u.wgsl }}>(b));
+
+    // The sum overflowed when a and b share a sign and the wrapped sum has the
+    // other sign. It then lies past the end on the side of a's sign.
+    let overflowed = ((a ^ sum) & (b ^ sum)) < {{ t.zero }};
+    let limit = select({{ literal(t, t.max) }}, {{ literal(t, t.min) }}, a < {{ t.zero }});
+    return select(sum, limit, overflowed);
+    {% else %}
+    // ~a is the room left above a, so limiting b to it stops the sum at the maximum.
+    return a + min(b, ~a);
+    {% endif %}
+}
+{% endfor %}
+
+{% for t in types(kind="integer") %}
+{% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
+/// Returns a - b, clamped to the type's range instead of wrapping around.
+/// Vectors work on each component separately.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Accepts every input value.
+///
+{%- if t.signed %}
+/// Differences above {{ t.max }} return {{ t.max }}, and differences
+/// below {{ t.min }} return {{ t.min }}.
+{%- else %}
+/// Differences below 0 return 0.
+{%- endif %}
+///
+{{ variant("saturating_sub", type=t) }}
+@must_use
+public fn saturating_sub_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}) -> {{ t.wgsl }} {
+    {% if t.signed %}
+    // Subtract in unsigned arithmetic so the wrapped difference is well defined.
+    let difference = bitcast<{{ t.wgsl }}>(bitcast<{{ u.wgsl }}>(a) - bitcast<{{ u.wgsl }}>(b));
+
+    // The difference overflowed when a and b have different signs and the
+    // wrapped difference doesn't have a's sign. It then lies past the end on
+    // the side of a's sign.
+    let overflowed = ((a ^ b) & (a ^ difference)) < {{ t.zero }};
+    let limit = select({{ literal(t, t.max) }}, {{ literal(t, t.min) }}, a < {{ t.zero }});
+    return select(difference, limit, overflowed);
+    {% else %}
+    // Never subtract more than a, so the difference stops at zero.
+    return a - min(a, b);
+    {% endif %}
+}
+{% endfor %}
