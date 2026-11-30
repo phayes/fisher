@@ -901,11 +901,12 @@ tiny values. `log1p` computes `log(1 + x)` and `expm1` computes `exp(x) - 1`.
 Both preserve accuracy near zero, where the direct formulas can lose most
 or all meaningful digits. Vector variants process each component separately.
 
-The error bounds account for the rounding allowed by WGSL's `f32` rules.
-They assume operations are not reordered across separate `let` declarations
-or function calls. Fast-math compiler optimizations can violate this
-assumption by combining operations inside a function with arithmetic in its
-caller. In that case, calculations using a result may exceed its error bound.
+The error bounds account for the rounding allowed by WGSL's `f32` rules and
+hold when the implementation evaluates operations in the order written in the
+source. WGSL allows implementations to reassociate (reorder) operations, even
+across `let` declarations and function calls, so a backend using fast math
+optimizations may not meet these bounds. Metal through wgpu is a known case; see
+[known issues](../known_issues.md#fast-math-on-metal).
 
 ### expm1
 
@@ -925,9 +926,17 @@ range. NaNs and infinities are not supported.
 For normal `x` with `|x| <= 0.5`, the relative error is at most `2^-20`, about
 8 ULP (steps between nearby representable values). For `|x| > 0.5`, the result
 uses WGSL's `exp(x)` minus one. Its absolute error is at most `3 + 2 * |x|` ULP
-of `exp(x)` plus one ULP of the result. Zero input returns exactly zero.
+of `exp(x)` plus one ULP of the result. Both bounds hold when the implementation
+evaluates the operations in the order written in the source. Zero input returns
+exactly zero.
 WGSL may flush subnormals, values below the normal `f32` range, to zero.
 For subnormal `x`, the result is either within the relative error bound or zero.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled, allowing the compiler to reorder this function's arithmetic or combine
+it with arithmetic in the code that calls it. This function's tests pass on
+that backend, but the error bound above is not guaranteed there. See
+[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="expm1" data-axes="type">
 
@@ -993,7 +1002,8 @@ Requires finite inputs whose true result is at most `3.4e38`, slightly below
 the largest `f32` value. NaNs and infinities are not supported.
 
 When each input is zero or a normal `f32`, the relative error is at most
-`2^-20` (about one part in a million). Two zero inputs return exactly zero.
+`2^-20` (about one part in a million) when the implementation evaluates the
+operations in the order written in the source. Two zero inputs return exactly zero.
 The result is never smaller than the larger of `|x|` and `|y|` when that
 value is normal.
 
@@ -1002,6 +1012,12 @@ subnormals. A subnormal input may be used as given or treated as zero. If
 the other input is normal, the error bound applies to the calculation with
 whichever value was used. If both inputs are subnormal or zero, there is no
 error bound and the result may be zero.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled, allowing the compiler to reorder this function's arithmetic or combine
+it with arithmetic in the code that calls it. This function's tests pass on
+that backend, but the error bound above is not guaranteed there. See
+[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="hypot" data-axes="type">
 
@@ -1065,9 +1081,16 @@ Invocation-local; available in all shader stages. Uses no shared resources.
 Requires finite `x` with `x > -1`. NaNs and infinities are not supported.
 
 For normal `x`, the relative error is at most `2^-20`, about 8 ULP (steps
-between nearby representable values). The result is exactly zero for zero
+between nearby representable values), when the implementation evaluates the
+operations in the order written in the source. The result is exactly zero for zero
 input. WGSL may flush subnormals, values below the normal `f32` range, to zero.
 For subnormal `x`, the result is either within the same error bound or zero.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled, allowing the compiler to reorder this function's arithmetic or combine
+it with arithmetic in the code that calls it. This function's tests pass on
+that backend, but the error bound above is not guaranteed there. See
+[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="log1p" data-axes="type">
 
