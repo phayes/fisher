@@ -1,20 +1,41 @@
-use super::{RunError, TestPlan, TestReport};
+use super::{PlannedTest, RunError, TestPlan, TestReport};
 use anyhow::{Context, Result, bail, ensure};
 
 /// A GPU device used to run test harnesses.
 pub struct Runner {
     device: wgpu::Device,
     queue: wgpu::Queue,
+    adapter_info: Option<wgpu::AdapterInfo>,
 }
 
 impl Runner {
     /// Use a caller-owned device and its queue (they must belong together).
     pub fn from_device(device: wgpu::Device, queue: wgpu::Queue) -> Self {
-        Self { device, queue }
+        Self {
+            device,
+            queue,
+            adapter_info: None,
+        }
     }
 
-    /// Request the default adapter/device. Callers needing adapter selection or
-    /// custom limits can use `from_device` instead.
+    /// Limits enabled on this device, including caller-owned devices.
+    pub fn limits(&self) -> wgpu::Limits {
+        self.device.limits()
+    }
+
+    /// Adapter details when the runner created the device itself.
+    pub fn adapter_info(&self) -> Option<&wgpu::AdapterInfo> {
+        self.adapter_info.as_ref()
+    }
+
+    /// Check dispatch, workgroup storage and result-buffer requirements without
+    /// submitting GPU work. Pipeline validation still checks other constraints.
+    pub fn check_limits(&self, test: &PlannedTest) -> Result<()> {
+        check_test_limits(test, &self.device.limits())
+    }
+
+    /// Request the default adapter with its supported compute and buffer limits.
+    /// Callers needing adapter selection or custom limits can use `from_device`.
     pub async fn new() -> std::result::Result<Self, RunError> {
         Self::open().await.map_err(|e| RunError {
             test: None,
@@ -29,11 +50,19 @@ impl Runner {
             .request_adapter(&wgpu::RequestAdapterOptions::default())
             .await
             .context("GPU tests NOT RUN: no GPU adapter available")?;
+        let info = adapter.get_info();
         let (device, queue) = adapter
-            .request_device(&wgpu::DeviceDescriptor::default())
+            .request_device(&wgpu::DeviceDescriptor {
+                required_limits: compute_limits(&adapter.limits()),
+                ..Default::default()
+            })
             .await
             .context("GPU tests NOT RUN: could not open the GPU device")?;
-        Ok(Self::from_device(device, queue))
+        Ok(Self {
+            device,
+            queue,
+            adapter_info: Some(info),
+        })
     }
 
     /// Execute sequentially, retaining typed values and every failed component.
@@ -45,14 +74,18 @@ impl Runner {
     pub async fn run(&self, plan: &TestPlan) -> std::result::Result<TestReport, RunError> {
         let mut report = TestReport::default();
         for test in plan.tests() {
-            let result = self
-                .execute(
-                    test.wgsl(),
-                    &[(test.entry_point().to_owned(), test.workgroup_size())],
-                    test.constants(),
-                    test.slots(),
-                )
-                .await;
+            let result = match self.check_limits(test) {
+                Err(error) => Err(error),
+                Ok(()) => {
+                    self.execute(
+                        test.wgsl(),
+                        &[(test.entry_point().to_owned(), test.workgroup_size())],
+                        test.constants(),
+                        test.slots(),
+                    )
+                    .await
+                }
+            };
             match result {
                 Ok(slots) => report.outcomes.push(super::report::evaluate(test, &slots)),
                 Err(error) => {
@@ -185,6 +218,41 @@ impl Runner {
     }
 }
 
+// Request only the capabilities the runner uses, preserving defaults elsewhere.
+fn compute_limits(adapter: &wgpu::Limits) -> wgpu::Limits {
+    wgpu::Limits {
+        max_compute_invocations_per_workgroup: adapter.max_compute_invocations_per_workgroup,
+        max_compute_workgroup_size_x: adapter.max_compute_workgroup_size_x,
+        max_compute_workgroup_storage_size: adapter.max_compute_workgroup_storage_size,
+        max_buffer_size: adapter.max_buffer_size,
+        max_storage_buffer_binding_size: adapter.max_storage_buffer_binding_size,
+        ..Default::default()
+    }
+}
+
+fn check_test_limits(test: &PlannedTest, limits: &wgpu::Limits) -> Result<()> {
+    ensure!(
+        test.workgroup_size() <= limits.max_compute_invocations_per_workgroup
+            && test.workgroup_size() <= limits.max_compute_workgroup_size_x,
+        "workgroup size {} exceeds device limits",
+        test.workgroup_size()
+    );
+    ensure!(
+        test.workgroup_storage_bytes() <= u64::from(limits.max_compute_workgroup_storage_size),
+        "workgroup storage requires {} bytes, device supports {}",
+        test.workgroup_storage_bytes(),
+        limits.max_compute_workgroup_storage_size
+    );
+    let bytes = u64::try_from(test.slots())?
+        .checked_mul(4)
+        .context("test result buffer size overflow")?;
+    ensure!(
+        bytes <= limits.max_buffer_size && bytes <= limits.max_storage_buffer_binding_size,
+        "test result buffer requires {bytes} bytes, exceeding device limits"
+    );
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -192,6 +260,119 @@ mod tests {
         Mangler,
         resolver::{FileResolver, Router},
     };
+
+    fn resource_test() -> PlannedTest {
+        use super::super::{CompileOptions, Configuration, TestInput};
+        let mut resolver = wesl::resolver::VirtualResolver::new();
+        let path = "package::resources".parse().unwrap();
+        resolver.add_module(
+            path,
+            r#"
+            override count: u32 = 1u;
+            var<workgroup> first: array<u32, count>;
+            var<workgroup> second: array<u32, count>;
+            var<workgroup> unused: array<u32, 100000>;
+            @expects(vec2u(1u, 2u))
+            fn test_scratch(lane: u32) -> vec2u {
+                first[lane] = 1u;
+                second[lane] = 2u;
+                workgroupBarrier();
+                return vec2u(first[lane], second[lane]);
+            }
+        "#
+            .to_owned()
+            .into(),
+        );
+        let mut config = Configuration::new("large", 257);
+        config.constants.insert("count".into(), 257.0);
+        let plan = super::super::compile(
+            &TestInput {
+                resolver: &resolver,
+                modules: vec!["package::resources".parse().unwrap()],
+            },
+            &CompileOptions {
+                workgroups: vec![config],
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        plan.tests()[0].clone()
+    }
+
+    #[test]
+    fn specialized_scratch_and_result_limits_are_checked_without_a_gpu() {
+        let test = resource_test();
+        // Each live array is independently rounded to the WebGPU 16-byte unit;
+        // dead globals do not contribute, and override sizes are resolved.
+        assert_eq!(test.workgroup_storage_bytes(), 2080);
+        let mut limits = wgpu::Limits {
+            max_compute_invocations_per_workgroup: 257,
+            max_compute_workgroup_size_x: 257,
+            max_compute_workgroup_storage_size: 2080,
+            max_buffer_size: 2056,
+            max_storage_buffer_binding_size: 2056,
+            ..Default::default()
+        };
+        check_test_limits(&test, &limits).unwrap();
+        limits.max_compute_workgroup_storage_size = 2079;
+        assert!(
+            check_test_limits(&test, &limits)
+                .unwrap_err()
+                .to_string()
+                .contains("workgroup storage")
+        );
+        limits.max_compute_workgroup_storage_size = 2080;
+        limits.max_buffer_size = 2055;
+        assert!(
+            check_test_limits(&test, &limits)
+                .unwrap_err()
+                .to_string()
+                .contains("result buffer")
+        );
+        limits.max_buffer_size = 2056;
+        limits.max_storage_buffer_binding_size = 2055;
+        assert!(
+            check_test_limits(&test, &limits)
+                .unwrap_err()
+                .to_string()
+                .contains("result buffer")
+        );
+        limits.max_storage_buffer_binding_size = 2056;
+        limits.max_compute_workgroup_size_x = 256;
+        assert!(
+            check_test_limits(&test, &limits)
+                .unwrap_err()
+                .to_string()
+                .contains("workgroup size")
+        );
+        limits.max_compute_workgroup_size_x = 257;
+        limits.max_compute_invocations_per_workgroup = 256;
+        assert!(
+            check_test_limits(&test, &limits)
+                .unwrap_err()
+                .to_string()
+                .contains("workgroup size")
+        );
+    }
+
+    #[test]
+    fn device_request_enables_adapter_compute_resources() {
+        let adapter = wgpu::Limits {
+            max_compute_invocations_per_workgroup: 1024,
+            max_compute_workgroup_size_x: 1024,
+            max_compute_workgroup_storage_size: 32768,
+            ..Default::default()
+        };
+        let requested = compute_limits(&adapter);
+        assert_eq!(requested.max_compute_invocations_per_workgroup, 1024);
+        assert_eq!(requested.max_compute_workgroup_size_x, 1024);
+        assert_eq!(requested.max_compute_workgroup_storage_size, 32768);
+        assert_eq!(requested.max_buffer_size, adapter.max_buffer_size);
+        assert_eq!(
+            requested.max_storage_buffer_binding_size,
+            adapter.max_storage_buffer_binding_size
+        );
+    }
 
     // Keep coverage of real 2D/3D dispatches alongside the public API's current
     // one-dimensional lane tests. This exercises the same readback backend.

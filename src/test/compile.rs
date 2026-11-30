@@ -225,18 +225,36 @@ fn compile_module(
         let values = constants.iter().cloned().collect();
         for (index, case) in selected.iter().enumerate() {
             let entry_point = entry_point(index, &linked);
-            naga::back::pipeline_constants::process_overrides(
-                &module,
-                &info,
-                Some((naga::ShaderStage::Compute, &entry_point)),
-                &values,
-            )
-            .with_context(|| {
-                format!(
-                    "specializing {module_name}::{} [{}]",
-                    case.name, config.name
+            let (specialized, specialized_info) =
+                naga::back::pipeline_constants::process_overrides(
+                    &module,
+                    &info,
+                    Some((naga::ShaderStage::Compute, &entry_point)),
+                    &values,
                 )
-            })?;
+                .with_context(|| {
+                    format!(
+                        "specializing {module_name}::{} [{}]",
+                        case.name, config.name
+                    )
+                })?;
+            let entry_index = specialized
+                .entry_points
+                .iter()
+                .position(|entry| entry.name == entry_point)
+                .context("missing specialized entry point")?;
+            let usage = specialized_info.get_entry_point(entry_index);
+            let mut layouter = naga::proc::Layouter::default();
+            layouter.update(specialized.to_ctx())?;
+            let workgroup_storage_bytes = specialized
+                .global_variables
+                .iter()
+                .filter(|(handle, variable)| {
+                    variable.space == naga::AddressSpace::WorkGroup && !usage[*handle].is_empty()
+                })
+                // WebGPU accounts for each variable rounded up to 16 bytes.
+                .map(|(_, variable)| u64::from(layouter[variable.ty].size).div_ceil(16) * 16)
+                .sum();
             tests.push(PlannedTest {
                 id: TestId {
                     module: module_name.into(),
@@ -245,6 +263,7 @@ fn compile_module(
                 },
                 source_range: roots[&case.name].clone(),
                 workgroup_size: config.workgroup_size,
+                workgroup_storage_bytes,
                 expected: case.expected.clone(),
                 wgsl: wgsl.clone(),
                 entry_point,

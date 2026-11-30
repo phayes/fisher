@@ -142,14 +142,15 @@ fn test_runs_every_assertion_on_the_gpu() {
     success(run(repo.path(), &["test"]));
     fs::write(
         repo.path().join("src/shaders/math/mixed.test.wesl.j2"),
-        "@expects(mat2x2f(vec2f(1.0), vec2f(1.0)))
+        "import fisher::compute_config::WORKGROUP_SIZE;
+         @expects(mat2x2f(vec2f(1.0), vec2f(1.0)))
          fn test_pass_matrix() -> mat2x2f { return mat2x2f(vec2f(1.0), vec2f(1.0)); }
          @expects(vec3<bool>(true)) fn test_fail_mask() -> vec3<bool> { return vec3(true, false, true); }
          @expects(vec2f(1.0))
          fn test_fail_truncated() -> vec2f { return vec2f(1.0, 1.5); }
          @expects(1i)
          fn test_fail_int() -> i32 { return 2i; }
-         @expects(true) fn test_pass_every_lane(lane: u32) -> bool { return lane < 256u; }
+         @expects(true) fn test_pass_every_lane(lane: u32) -> bool { return lane < WORKGROUP_SIZE; }
          @expects(vec2<bool>(true)) fn test_fail_odd_lanes(lane: u32) -> vec2<bool> {
              return vec2(true, lane % 2u == 0u);
          }",
@@ -165,10 +166,26 @@ fn test_runs_every_assertion_on_the_gpu() {
         "FAIL test_fail_int (failed assertions [0] of 1)",
         "PASS test_pass_every_lane",
         "FAIL test_fail_odd_lanes (failed assertions [1] of 2 in 4 of 8 lanes: [1, 3, 5, 7])",
-        " passed, 14 failed.",
     ] {
         assert!(stdout.contains(line), "missing {line:?} in:\n{stdout}");
     }
+    let sizes: Vec<u32> = stdout
+        .lines()
+        .filter_map(|line| line.strip_prefix("package::math::mixed [workgroup_size="))
+        .map(|size| size.strip_suffix(']').unwrap().parse().unwrap())
+        .collect();
+    assert!(sizes.contains(&1) && sizes.contains(&256), "{stdout}");
+    assert_eq!(
+        stdout.matches("PASS test_pass_every_lane").count(),
+        sizes.len(),
+        "every lane must pass at every selected size: {stdout}"
+    );
+    // Three invocation-local failures, plus one odd-lane failure at each size > 1.
+    let failures = 3 + sizes.iter().filter(|&&size| size > 1).count();
+    assert!(
+        stdout.contains(&format!(" passed, {failures} failed.")),
+        "{stdout}"
+    );
 }
 
 #[test]

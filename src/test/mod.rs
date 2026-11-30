@@ -81,6 +81,7 @@ pub struct PlannedTest {
     id: TestId,
     source_range: std::ops::Range<usize>,
     workgroup_size: u32,
+    workgroup_storage_bytes: u64,
     expected: Value,
     wgsl: Arc<str>,
     entry_point: String,
@@ -97,6 +98,10 @@ impl PlannedTest {
     }
     pub fn workgroup_size(&self) -> u32 {
         self.workgroup_size
+    }
+    /// Workgroup storage used by this entry point after override specialization.
+    pub fn workgroup_storage_bytes(&self) -> u64 {
+        self.workgroup_storage_bytes
     }
     pub fn expected(&self) -> &Value {
         &self.expected
@@ -122,6 +127,12 @@ pub struct TestPlan {
 }
 
 impl TestPlan {
+    /// Retain selected tests, preserving their order. Callers that omit optional
+    /// configurations should report the omitted coverage separately.
+    pub fn retain(&mut self, predicate: impl FnMut(&PlannedTest) -> bool) {
+        self.tests.retain(predicate);
+    }
+
     pub fn tests(&self) -> &[PlannedTest] {
         &self.tests
     }

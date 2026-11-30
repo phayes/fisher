@@ -143,7 +143,17 @@ fn test_matrix_product() -> mat2x2f {
 Tests with no arguments run once. To test a cooperative workgroup operation,
 give the test one `lane: u32` argument. Fisher calls it on every lane at
 workgroup sizes **1, 2, 3, 7, 8, 31, 32, 64, 127, 128, 255, and 256**.
-Every lane must pass at every size.
+Every lane must pass at every baseline size. `fisher check` compiles these
+baseline configurations without a GPU.
+
+On a capable adapter, `fisher test` also selects **257, 511, 512, 1023, and
+1024** invocations, subject to the device's invocation and X-dimension limits.
+The runner requests the adapter's compute and buffer limits, then checks each
+specialized test's workgroup storage and result-buffer requirements. Optional
+configurations that exceed those limits are reported as `SKIP`; baseline
+configurations remain mandatory and resource failures are errors. The output
+identifies the adapter/backend and the workgroup sizes actually executed.
+Skipped configurations do not establish correctness at those sizes.
 
 ```wesl
 import fisher::compute_config::WORKGROUP_SIZE;
@@ -168,7 +178,7 @@ an operation can safely reuse scratch storage, call it more than once inside
 the same test. Do not rely on a previous test having run first.
 
 Write ordinary functions, not `@compute` entry points. Test modules cannot
-declare resource bindings. See the [compute configuration guide](compute_config.md)
+declare resource bindings. See the [compute configuration guide](../compute_config.md)
 for more about workgroup configuration.
 
 ## Testing several types
@@ -191,7 +201,7 @@ fn test_div_ceil_rounds_up_{{ t.name }}() -> {{ t.wgsl }} {
 
 Include the type name in each generated test name to keep names unique and
 failures recognizable. `literal` formats scalars and vectors for the selected
-type. The [contributing guide](dev/contributing.md) describes the available
+type. The [template guide](templates.md) describes the available
 template helpers.
 
 ## Reading failures

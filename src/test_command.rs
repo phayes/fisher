@@ -13,6 +13,23 @@ use wesl::{
 const WORKGROUP_SIZES: &[u32] = &[1, 2, 3, 7, 8, 31, 32, 64, 127, 128, 255, 256];
 
 pub fn compile(root: &Path, library: &Path) -> Result<TestPlan> {
+    compile_sizes(root, library, WORKGROUP_SIZES)
+}
+
+const OPTIONAL_WORKGROUP_SIZES: &[u32] = &[257, 511, 512, 1023, 1024];
+
+fn workgroup_sizes(limits: &wgpu::Limits) -> Vec<u32> {
+    WORKGROUP_SIZES
+        .iter()
+        .copied()
+        .chain(OPTIONAL_WORKGROUP_SIZES.iter().copied().filter(|&size| {
+            size <= limits.max_compute_invocations_per_workgroup
+                && size <= limits.max_compute_workgroup_size_x
+        }))
+        .collect()
+}
+
+fn compile_sizes(root: &Path, library: &Path, sizes: &[u32]) -> Result<TestPlan> {
     let tests = generate::render(root, Templates::Tests)?;
     let mut resolver = Router::new();
     resolver.mount_resolver("fisher".parse()?, FileResolver::new(library));
@@ -38,7 +55,7 @@ pub fn compile(root: &Path, library: &Path) -> Result<TestPlan> {
     };
     let options = CompileOptions {
         invocation: configuration("invocation".into(), 1),
-        workgroups: WORKGROUP_SIZES
+        workgroups: sizes
             .iter()
             .map(|&size| configuration(format!("workgroup_size={size}"), size))
             .collect(),
@@ -56,10 +73,37 @@ pub fn compile(root: &Path, library: &Path) -> Result<TestPlan> {
 pub fn run(root: &Path) -> Result<()> {
     let library = generate::render(root, Templates::Library)?;
     let plan = compile(root, library.path())?;
-    let report = pollster::block_on(async {
-        let runner = test::Runner::new().await?;
-        runner.run(&plan).await
-    });
+    // Compile the portable suite before adapter discovery, so missing hardware
+    // cannot hide source errors. Larger configurations are adapter-dependent.
+    let runner = pollster::block_on(test::Runner::new())?;
+    if let Some(info) = runner.adapter_info() {
+        println!("GPU: {} ({:?})", info.name, info.backend);
+    }
+    let sizes = workgroup_sizes(&runner.limits());
+    for size in OPTIONAL_WORKGROUP_SIZES {
+        if !sizes.contains(size) {
+            println!("SKIP workgroup_size={size}: exceeds device invocation or X-dimension limit");
+        }
+    }
+    let mut plan = if sizes.as_slice() == WORKGROUP_SIZES {
+        plan
+    } else {
+        compile_sizes(root, library.path(), &sizes)?
+    };
+    let omitted = omit_unsupported_optional(&mut plan, |test| runner.check_limits(test));
+    for (id, diagnostic) in &omitted {
+        println!(
+            "SKIP {}::{} [{}]: {diagnostic}",
+            id.module, id.function, id.configuration
+        );
+    }
+    if !omitted.is_empty() {
+        println!(
+            "{} optional test/configuration(s) omitted due to device resource limits.",
+            omitted.len()
+        );
+    }
+    let report = pollster::block_on(runner.run(&plan));
     let report = match report {
         Ok(report) => report,
         Err(error) => {
@@ -68,8 +112,33 @@ pub fn run(root: &Path) -> Result<()> {
         }
     };
     print_report(&report);
+    let executed: BTreeSet<_> = report
+        .outcomes
+        .iter()
+        .filter_map(|outcome| outcome.id.configuration.strip_prefix("workgroup_size="))
+        .filter_map(|size| size.parse::<u32>().ok())
+        .collect();
+    println!("Executed workgroup sizes: {executed:?}");
     ensure!(report.is_success(), "{} test(s) failed", report.failed());
     Ok(())
+}
+
+fn omit_unsupported_optional(
+    plan: &mut TestPlan,
+    mut check: impl FnMut(&test::PlannedTest) -> Result<()>,
+) -> Vec<(test::TestId, String)> {
+    let mut omitted = Vec::new();
+    plan.retain(|test| {
+        if test.workgroup_size() > 256
+            && let Err(error) = check(test)
+        {
+            omitted.push((test.id().clone(), format!("{error:#}")));
+            return false;
+        }
+        // Mandatory cases remain in the plan so execution reports their errors.
+        true
+    });
+    omitted
 }
 
 fn print_report(report: &TestReport) {
@@ -128,4 +197,62 @@ fn print_report(report: &TestReport) {
         }
     }
     println!("{} passed, {} failed.", report.passed(), report.failed());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unsupported_optional_cases_are_reported_but_baseline_remains_mandatory() {
+        let mut resolver = wesl::resolver::VirtualResolver::new();
+        resolver.add_module(
+            "package::tests".parse().unwrap(),
+            "@expects(true) fn test_lane(lane: u32) -> bool { return lane >= 0u; }"
+                .to_owned()
+                .into(),
+        );
+        let mut plan = test::compile(
+            &TestInput {
+                resolver: &resolver,
+                modules: vec!["package::tests".parse().unwrap()],
+            },
+            &CompileOptions {
+                workgroups: vec![
+                    Configuration::new("baseline", 256),
+                    Configuration::new("optional", 257),
+                ],
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let omitted = omit_unsupported_optional(&mut plan, |_| anyhow::bail!("scratch limit"));
+        assert_eq!(plan.tests().len(), 1);
+        assert_eq!(plan.tests()[0].id().configuration, "baseline");
+        assert_eq!(omitted.len(), 1);
+        assert_eq!(omitted[0].0.configuration, "optional");
+        assert_eq!(omitted[0].1, "scratch limit");
+    }
+
+    #[test]
+    fn optional_sizes_follow_both_device_limits() {
+        let mut limits = wgpu::Limits::default();
+        assert_eq!(workgroup_sizes(&limits), WORKGROUP_SIZES);
+        limits.max_compute_invocations_per_workgroup = 1024;
+        limits.max_compute_workgroup_size_x = 512;
+        assert_eq!(
+            &workgroup_sizes(&limits)[WORKGROUP_SIZES.len()..],
+            &[257, 511, 512]
+        );
+        limits.max_compute_workgroup_size_x = 1024;
+        assert_eq!(
+            &workgroup_sizes(&limits)[WORKGROUP_SIZES.len()..],
+            OPTIONAL_WORKGROUP_SIZES
+        );
+        limits.max_compute_invocations_per_workgroup = 300;
+        assert_eq!(&workgroup_sizes(&limits)[WORKGROUP_SIZES.len()..], &[257]);
+        limits.max_compute_invocations_per_workgroup = 128;
+        // Baseline requirements remain mandatory, never silently dropped.
+        assert_eq!(workgroup_sizes(&limits), WORKGROUP_SIZES);
+    }
 }
