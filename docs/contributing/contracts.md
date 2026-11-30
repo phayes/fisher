@@ -49,8 +49,10 @@ A reader should find the answer by scanning, not by reading paragraphs.
 - **Show functions that work together.** When a module's functions only make
   sense in combination, such as creating a generator and drawing from it, or
   encoding and decoding, give the module introduction a short example in a
-  fenced `wesl` block. Add a test that runs the same sequence, so the example
-  cannot drift from the API.
+  fenced `wesl` block. Add a test that runs the same sequence, or keep the
+  example as a consumer fixture under `tests/shaders/` when it needs bindings
+  or a dispatch the test format cannot express, so the example cannot drift
+  from the API.
 
 For example, this introduction describes the generator's internals before the
 reader knows how to use it:
