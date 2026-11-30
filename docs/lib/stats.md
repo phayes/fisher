@@ -38,7 +38,7 @@ fn summarize() -> vec2f {
     second = online_stats_push_f32(second, 5.0);
     second = online_stats_push_f32(second, 7.0);
 
-    // Mean 4 and population variance 5, up to rounding.
+    // Mean `4` and population variance `5`, up to rounding.
     let total = online_stats_merge_f32(first, second);
     return vec2f(total.mean, online_stats_population_variance_f32(total));
 }
@@ -48,27 +48,25 @@ Notes:
 
 - Names end in `_f32`, `_vec2f`, `_vec3f` or `_vec4f`; vector components are separate
   statistics sharing one `count`.
-- Read `OnlineStats_*` fields directly: `count` is the sample count, `mean` the mean,
-  and `m2` the sum of squared differences from the mean.
-- `OnlineCovariance_*` has pair count `count`, means `mean_x` and `mean_y`, and
-  `comoment`, the sum of `(x - mean_x) * (y - mean_y)`.
-- A zero `count` marks an empty accumulator; every function ignores its other fields.
+- The fields of `OnlineStats` and `OnlineCovariance` are public; see their struct docs.
 - Accuracy drops when the mean is large compared with the spread. No error bound is promised.
 - Different push and merge orders can round differently.
 - For a plain sum or mean across a workgroup, use `reduce_sum` in
   `fisher::math::reduction::workgroup`.
 - Credits: Welford for pushes; Chan, Golub and LeVeque for merges.
 
-### OnlineCovariance_f32
+### OnlineCovariance
 
 Module: `fisher::stats::online`
 
-A summary of paired `f32` samples for calculating their covariance.
-The module introduction explains `count`, `mean_x`, `mean_y` and `comoment`.
+Running covariance of a stream of paired samples `x` and `y`.
 
-<div class="fisher-variants" data-family="OnlineCovariance_f32" data-axes="">
+Create one with `online_covariance_init`, or build one from your own summary values: the
+fields are public and can be read or set directly.
 
-<div class="fisher-variant" data-qualified-name="fisher::stats::online::OnlineCovariance_f32">
+<div class="fisher-variants" data-family="OnlineCovariance" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::stats::online::OnlineCovariance_f32">
 
 #### `OnlineCovariance_f32`
 
@@ -81,20 +79,28 @@ public struct OnlineCovariance_f32 {
 }
 ```
 
-</div>
+Fields:
+
+- `count: u32`
+
+  Number of pairs. Zero marks an empty accumulator, whose other fields every function
+  ignores.
+
+- `mean_x: f32`
+
+  Mean of the `x` samples. It has no statistical meaning while `count` is zero.
+
+- `mean_y: f32`
+
+  Mean of the `y` samples. It has no statistical meaning while `count` is zero.
+
+- `comoment: f32`
+
+  Sum over all pairs of `(x - mean_x) * (y - mean_y)`, up to rounding.
 
 </div>
 
-### OnlineCovariance_vec2f
-
-Module: `fisher::stats::online`
-
-A summary of paired `vec2f` samples for calculating their covariance.
-The module introduction explains `count`, `mean_x`, `mean_y` and `comoment`.
-
-<div class="fisher-variants" data-family="OnlineCovariance_vec2f" data-axes="">
-
-<div class="fisher-variant" data-qualified-name="fisher::stats::online::OnlineCovariance_vec2f">
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::stats::online::OnlineCovariance_vec2f">
 
 #### `OnlineCovariance_vec2f`
 
@@ -107,20 +113,30 @@ public struct OnlineCovariance_vec2f {
 }
 ```
 
-</div>
+Vector components are separate statistics that share one `count`.
+
+Fields:
+
+- `count: u32`
+
+  Number of pairs. Zero marks an empty accumulator, whose other fields every function
+  ignores.
+
+- `mean_x: vec2f`
+
+  Mean of the `x` samples. It has no statistical meaning while `count` is zero.
+
+- `mean_y: vec2f`
+
+  Mean of the `y` samples. It has no statistical meaning while `count` is zero.
+
+- `comoment: vec2f`
+
+  Sum over all pairs of `(x - mean_x) * (y - mean_y)`, up to rounding.
 
 </div>
 
-### OnlineCovariance_vec3f
-
-Module: `fisher::stats::online`
-
-A summary of paired `vec3f` samples for calculating their covariance.
-The module introduction explains `count`, `mean_x`, `mean_y` and `comoment`.
-
-<div class="fisher-variants" data-family="OnlineCovariance_vec3f" data-axes="">
-
-<div class="fisher-variant" data-qualified-name="fisher::stats::online::OnlineCovariance_vec3f">
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::stats::online::OnlineCovariance_vec3f">
 
 #### `OnlineCovariance_vec3f`
 
@@ -133,20 +149,30 @@ public struct OnlineCovariance_vec3f {
 }
 ```
 
-</div>
+Vector components are separate statistics that share one `count`.
+
+Fields:
+
+- `count: u32`
+
+  Number of pairs. Zero marks an empty accumulator, whose other fields every function
+  ignores.
+
+- `mean_x: vec3f`
+
+  Mean of the `x` samples. It has no statistical meaning while `count` is zero.
+
+- `mean_y: vec3f`
+
+  Mean of the `y` samples. It has no statistical meaning while `count` is zero.
+
+- `comoment: vec3f`
+
+  Sum over all pairs of `(x - mean_x) * (y - mean_y)`, up to rounding.
 
 </div>
 
-### OnlineCovariance_vec4f
-
-Module: `fisher::stats::online`
-
-A summary of paired `vec4f` samples for calculating their covariance.
-The module introduction explains `count`, `mean_x`, `mean_y` and `comoment`.
-
-<div class="fisher-variants" data-family="OnlineCovariance_vec4f" data-axes="">
-
-<div class="fisher-variant" data-qualified-name="fisher::stats::online::OnlineCovariance_vec4f">
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::stats::online::OnlineCovariance_vec4f">
 
 #### `OnlineCovariance_vec4f`
 
@@ -159,20 +185,43 @@ public struct OnlineCovariance_vec4f {
 }
 ```
 
-</div>
+Vector components are separate statistics that share one `count`.
+
+Fields:
+
+- `count: u32`
+
+  Number of pairs. Zero marks an empty accumulator, whose other fields every function
+  ignores.
+
+- `mean_x: vec4f`
+
+  Mean of the `x` samples. It has no statistical meaning while `count` is zero.
+
+- `mean_y: vec4f`
+
+  Mean of the `y` samples. It has no statistical meaning while `count` is zero.
+
+- `comoment: vec4f`
+
+  Sum over all pairs of `(x - mean_x) * (y - mean_y)`, up to rounding.
 
 </div>
 
-### OnlineStats_f32
+</div>
+
+### OnlineStats
 
 Module: `fisher::stats::online`
 
-A summary of `f32` samples for calculating their mean and variance.
-The module introduction explains `count`, `mean` and `m2`.
+Running mean and variance of a stream of samples.
 
-<div class="fisher-variants" data-family="OnlineStats_f32" data-axes="">
+Create one with `online_stats_init`, or build one from your own summary values: the fields
+are public and can be read or set directly.
 
-<div class="fisher-variant" data-qualified-name="fisher::stats::online::OnlineStats_f32">
+<div class="fisher-variants" data-family="OnlineStats" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::stats::online::OnlineStats_f32">
 
 #### `OnlineStats_f32`
 
@@ -184,20 +233,24 @@ public struct OnlineStats_f32 {
 }
 ```
 
-</div>
+Fields:
+
+- `count: u32`
+
+  Number of samples. Zero marks an empty accumulator, whose other fields every function
+  ignores.
+
+- `mean: f32`
+
+  Mean of the samples. It has no statistical meaning while `count` is zero.
+
+- `m2: f32`
+
+  Sum of squared differences between each sample and `mean`, up to rounding.
 
 </div>
 
-### OnlineStats_vec2f
-
-Module: `fisher::stats::online`
-
-A summary of `vec2f` samples for calculating their mean and variance.
-The module introduction explains `count`, `mean` and `m2`.
-
-<div class="fisher-variants" data-family="OnlineStats_vec2f" data-axes="">
-
-<div class="fisher-variant" data-qualified-name="fisher::stats::online::OnlineStats_vec2f">
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::stats::online::OnlineStats_vec2f">
 
 #### `OnlineStats_vec2f`
 
@@ -209,20 +262,26 @@ public struct OnlineStats_vec2f {
 }
 ```
 
-</div>
+Vector components are separate statistics that share one `count`.
+
+Fields:
+
+- `count: u32`
+
+  Number of samples. Zero marks an empty accumulator, whose other fields every function
+  ignores.
+
+- `mean: vec2f`
+
+  Mean of the samples. It has no statistical meaning while `count` is zero.
+
+- `m2: vec2f`
+
+  Sum of squared differences between each sample and `mean`, up to rounding.
 
 </div>
 
-### OnlineStats_vec3f
-
-Module: `fisher::stats::online`
-
-A summary of `vec3f` samples for calculating their mean and variance.
-The module introduction explains `count`, `mean` and `m2`.
-
-<div class="fisher-variants" data-family="OnlineStats_vec3f" data-axes="">
-
-<div class="fisher-variant" data-qualified-name="fisher::stats::online::OnlineStats_vec3f">
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::stats::online::OnlineStats_vec3f">
 
 #### `OnlineStats_vec3f`
 
@@ -234,20 +293,26 @@ public struct OnlineStats_vec3f {
 }
 ```
 
-</div>
+Vector components are separate statistics that share one `count`.
+
+Fields:
+
+- `count: u32`
+
+  Number of samples. Zero marks an empty accumulator, whose other fields every function
+  ignores.
+
+- `mean: vec3f`
+
+  Mean of the samples. It has no statistical meaning while `count` is zero.
+
+- `m2: vec3f`
+
+  Sum of squared differences between each sample and `mean`, up to rounding.
 
 </div>
 
-### OnlineStats_vec4f
-
-Module: `fisher::stats::online`
-
-A summary of `vec4f` samples for calculating their mean and variance.
-The module introduction explains `count`, `mean` and `m2`.
-
-<div class="fisher-variants" data-family="OnlineStats_vec4f" data-axes="">
-
-<div class="fisher-variant" data-qualified-name="fisher::stats::online::OnlineStats_vec4f">
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::stats::online::OnlineStats_vec4f">
 
 #### `OnlineStats_vec4f`
 
@@ -258,6 +323,23 @@ public struct OnlineStats_vec4f {
     m2: vec4f,
 }
 ```
+
+Vector components are separate statistics that share one `count`.
+
+Fields:
+
+- `count: u32`
+
+  Number of samples. Zero marks an empty accumulator, whose other fields every function
+  ignores.
+
+- `mean: vec4f`
+
+  Mean of the samples. It has no statistical meaning while `count` is zero.
+
+- `m2: vec4f`
+
+  Sum of squared differences between each sample and `mean`, up to rounding.
 
 </div>
 
@@ -339,7 +421,8 @@ below 2^-23.
 If either side is empty, returns the other unchanged. Otherwise, matches pushing all pairs
 into one accumulator, up to rounding.
 
-Known issue: on Metal through wgpu, fast math can change the last bits of results.
+Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+or combine them with the caller's own arithmetic, which can change the last bits of results.
 The exact results described above are unaffected. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
@@ -408,7 +491,8 @@ Returns exactly zero for fewer than two pairs.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
-Known issue: on Metal through wgpu, fast math can change the last bits of results.
+Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+or combine them with the caller's own arithmetic, which can change the last bits of results.
 The exact results described above are unaffected. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
@@ -485,7 +569,8 @@ below 2^-23.
 
 For an empty accumulator, returns `count` one, means exactly `x` and `y`, and `comoment` zero.
 
-Known issue: on Metal through wgpu, fast math can change the last bits of results.
+Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+or combine them with the caller's own arithmetic, which can change the last bits of results.
 The exact results described above are unaffected. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
@@ -547,13 +632,15 @@ Vector components are separate statistics that share one `count`.
 
 Module: `fisher::stats::online`
 
-Returns the sample covariance, `comoment / (count - 1)`, estimating population covariance.
+Returns the sample covariance, `comoment / (count - 1)`: an estimate of the population
+covariance from independent pairs drawn from it.
 
-Returns exactly zero for fewer than two pairs.
+Returns exactly zero for fewer than two pairs, where the estimate is undefined.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
-Known issue: on Metal through wgpu, fast math can change the last bits of results.
+Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+or combine them with the caller's own arithmetic, which can change the last bits of results.
 The exact results described above are unaffected. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
@@ -687,7 +774,8 @@ below 2^-23.
 If either side is empty, returns the other unchanged. Otherwise, matches pushing all samples
 into one accumulator, up to rounding.
 
-Known issue: on Metal through wgpu, fast math can change the last bits of results.
+Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+or combine them with the caller's own arithmetic, which can change the last bits of results.
 The exact results described above are unaffected. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
@@ -755,7 +843,8 @@ Returns exactly zero for fewer than two samples.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
-Known issue: on Metal through wgpu, fast math can change the last bits of results.
+Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+or combine them with the caller's own arithmetic, which can change the last bits of results.
 The exact results described above are unaffected. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
@@ -832,7 +921,8 @@ below 2^-23.
 
 For an empty accumulator, returns `count` one, `mean` exactly `value`, and `m2` zero.
 
-Known issue: on Metal through wgpu, fast math can change the last bits of results.
+Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+or combine them with the caller's own arithmetic, which can change the last bits of results.
 The exact results described above are unaffected. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
@@ -894,13 +984,15 @@ Vector components are separate statistics that share one `count`.
 
 Module: `fisher::stats::online`
 
-Returns the sample variance, `m2 / (count - 1)`, estimating the population variance.
+Returns the sample variance, `m2 / (count - 1)`: an estimate of the population variance
+from independent samples drawn from it.
 
-Returns exactly zero for fewer than two samples.
+Returns exactly zero for fewer than two samples, where the estimate is undefined.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
-Known issue: on Metal through wgpu, fast math can change the last bits of results.
+Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+or combine them with the caller's own arithmetic, which can change the last bits of results.
 The exact results described above are unaffected. See
 [known issues](../known_issues.md#fast-math-on-metal).
 

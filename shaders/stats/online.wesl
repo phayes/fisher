@@ -33,7 +33,7 @@
 //!     second = online_stats_push_f32(second, 5.0);
 //!     second = online_stats_push_f32(second, 7.0);
 //!
-//!     // Mean 4 and population variance 5, up to rounding.
+//!     // Mean `4` and population variance `5`, up to rounding.
 //!     let total = online_stats_merge_f32(first, second);
 //!     return vec2f(total.mean, online_stats_population_variance_f32(total));
 //! }
@@ -43,22 +43,29 @@
 //!
 //! - Names end in `_f32`, `_vec2f`, `_vec3f` or `_vec4f`; vector components are separate
 //!   statistics sharing one `count`.
-//! - Read `OnlineStats_*` fields directly: `count` is the sample count, `mean` the mean,
-//!   and `m2` the sum of squared differences from the mean.
-//! - `OnlineCovariance_*` has pair count `count`, means `mean_x` and `mean_y`, and
-//!   `comoment`, the sum of `(x - mean_x) * (y - mean_y)`.
-//! - A zero `count` marks an empty accumulator; every function ignores its other fields.
+//! - The fields of `OnlineStats` and `OnlineCovariance` are public; see their struct docs.
 //! - Accuracy drops when the mean is large compared with the spread. No error bound is promised.
 //! - Different push and merge orders can round differently.
 //! - For a plain sum or mean across a workgroup, use `reduce_sum` in
 //!   `fisher::math::reduction::workgroup`.
 //! - Credits: Welford for pushes; Chan, Golub and LeVeque for merges.
 
-/// Running mean and variance of `f32` samples. Create it with
-/// `online_stats_init_f32`; read its fields directly.
+/// Running mean and variance of a stream of samples.
+///
+/// Create one with `online_stats_init`, or build one from your own summary values: the fields
+/// are public and can be read or set directly.
+///
+/// @family OnlineStats
+/// @variant type=f32
 public struct OnlineStats_f32 {
+    /// Number of samples. Zero marks an empty accumulator, whose other fields every function
+    /// ignores.
     count: u32,
+
+    /// Mean of the samples. It has no statistical meaning while `count` is zero.
     mean: f32,
+
+    /// Sum of squared differences between each sample and `mean`, up to rounding.
     m2: f32,
 }
 
@@ -87,7 +94,8 @@ public struct OnlineStats_f32 {
 ///
 /// For an empty accumulator, returns `count` one, `mean` exactly `value`, and `m2` zero.
 ///
-/// Known issue: on Metal through wgpu, fast math can change the last bits of results.
+/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+/// or combine them with the caller's own arithmetic, which can change the last bits of results.
 /// The exact results described above are unaffected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
@@ -124,7 +132,8 @@ public struct OnlineStats_f32 {
 /// If either side is empty, returns the other unchanged. Otherwise, matches pushing all samples
 /// into one accumulator, up to rounding.
 ///
-/// Known issue: on Metal through wgpu, fast math can change the last bits of results.
+/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+/// or combine them with the caller's own arithmetic, which can change the last bits of results.
 /// The exact results described above are unaffected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
@@ -156,7 +165,8 @@ public fn online_stats_merge_f32(a: OnlineStats_f32, b: OnlineStats_f32) -> Onli
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
-/// Known issue: on Metal through wgpu, fast math can change the last bits of results.
+/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+/// or combine them with the caller's own arithmetic, which can change the last bits of results.
 /// The exact results described above are unaffected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
@@ -169,13 +179,15 @@ public fn online_stats_merge_f32(a: OnlineStats_f32, b: OnlineStats_f32) -> Onli
     return select(variance, 0.0, stats.count < 2u);
 }
 
-/// Returns the sample variance, `m2 / (count - 1)`, estimating the population variance.
+/// Returns the sample variance, `m2 / (count - 1)`: an estimate of the population variance
+/// from independent samples drawn from it.
 ///
-/// Returns exactly zero for fewer than two samples.
+/// Returns exactly zero for fewer than two samples, where the estimate is undefined.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
-/// Known issue: on Metal through wgpu, fast math can change the last bits of results.
+/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+/// or combine them with the caller's own arithmetic, which can change the last bits of results.
 /// The exact results described above are unaffected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
@@ -188,11 +200,24 @@ public fn online_stats_merge_f32(a: OnlineStats_f32, b: OnlineStats_f32) -> Onli
     return select(variance, 0.0, stats.count < 2u);
 }
 
-/// Running mean and variance of `vec2f` samples. Create it with
-/// `online_stats_init_vec2f`; read its fields directly.
+/// Running mean and variance of a stream of samples.
+///
+/// Create one with `online_stats_init`, or build one from your own summary values: the fields
+/// are public and can be read or set directly.
+///
+/// Vector components are separate statistics that share one `count`.
+///
+/// @family OnlineStats
+/// @variant type=vec2f
 public struct OnlineStats_vec2f {
+    /// Number of samples. Zero marks an empty accumulator, whose other fields every function
+    /// ignores.
     count: u32,
+
+    /// Mean of the samples. It has no statistical meaning while `count` is zero.
     mean: vec2f,
+
+    /// Sum of squared differences between each sample and `mean`, up to rounding.
     m2: vec2f,
 }
 
@@ -223,7 +248,8 @@ public struct OnlineStats_vec2f {
 ///
 /// Vector components are separate statistics that share one `count`.
 ///
-/// Known issue: on Metal through wgpu, fast math can change the last bits of results.
+/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+/// or combine them with the caller's own arithmetic, which can change the last bits of results.
 /// The exact results described above are unaffected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
@@ -263,7 +289,8 @@ public fn online_stats_push_vec2f(stats: OnlineStats_vec2f, value: vec2f) -> Onl
 ///
 /// Vector components are separate statistics that share one `count`.
 ///
-/// Known issue: on Metal through wgpu, fast math can change the last bits of results.
+/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+/// or combine them with the caller's own arithmetic, which can change the last bits of results.
 /// The exact results described above are unaffected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
@@ -300,7 +327,8 @@ public fn online_stats_merge_vec2f(
 ///
 /// Vector components are separate statistics that share one `count`.
 ///
-/// Known issue: on Metal through wgpu, fast math can change the last bits of results.
+/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+/// or combine them with the caller's own arithmetic, which can change the last bits of results.
 /// The exact results described above are unaffected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
@@ -313,15 +341,17 @@ public fn online_stats_merge_vec2f(
     return select(variance, vec2f(0.0), stats.count < 2u);
 }
 
-/// Returns the sample variance, `m2 / (count - 1)`, estimating the population variance.
+/// Returns the sample variance, `m2 / (count - 1)`: an estimate of the population variance
+/// from independent samples drawn from it.
 ///
-/// Returns exactly zero for fewer than two samples.
+/// Returns exactly zero for fewer than two samples, where the estimate is undefined.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Vector components are separate statistics that share one `count`.
 ///
-/// Known issue: on Metal through wgpu, fast math can change the last bits of results.
+/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+/// or combine them with the caller's own arithmetic, which can change the last bits of results.
 /// The exact results described above are unaffected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
@@ -334,11 +364,24 @@ public fn online_stats_merge_vec2f(
     return select(variance, vec2f(0.0), stats.count < 2u);
 }
 
-/// Running mean and variance of `vec3f` samples. Create it with
-/// `online_stats_init_vec3f`; read its fields directly.
+/// Running mean and variance of a stream of samples.
+///
+/// Create one with `online_stats_init`, or build one from your own summary values: the fields
+/// are public and can be read or set directly.
+///
+/// Vector components are separate statistics that share one `count`.
+///
+/// @family OnlineStats
+/// @variant type=vec3f
 public struct OnlineStats_vec3f {
+    /// Number of samples. Zero marks an empty accumulator, whose other fields every function
+    /// ignores.
     count: u32,
+
+    /// Mean of the samples. It has no statistical meaning while `count` is zero.
     mean: vec3f,
+
+    /// Sum of squared differences between each sample and `mean`, up to rounding.
     m2: vec3f,
 }
 
@@ -369,7 +412,8 @@ public struct OnlineStats_vec3f {
 ///
 /// Vector components are separate statistics that share one `count`.
 ///
-/// Known issue: on Metal through wgpu, fast math can change the last bits of results.
+/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+/// or combine them with the caller's own arithmetic, which can change the last bits of results.
 /// The exact results described above are unaffected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
@@ -409,7 +453,8 @@ public fn online_stats_push_vec3f(stats: OnlineStats_vec3f, value: vec3f) -> Onl
 ///
 /// Vector components are separate statistics that share one `count`.
 ///
-/// Known issue: on Metal through wgpu, fast math can change the last bits of results.
+/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+/// or combine them with the caller's own arithmetic, which can change the last bits of results.
 /// The exact results described above are unaffected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
@@ -446,7 +491,8 @@ public fn online_stats_merge_vec3f(
 ///
 /// Vector components are separate statistics that share one `count`.
 ///
-/// Known issue: on Metal through wgpu, fast math can change the last bits of results.
+/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+/// or combine them with the caller's own arithmetic, which can change the last bits of results.
 /// The exact results described above are unaffected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
@@ -459,15 +505,17 @@ public fn online_stats_merge_vec3f(
     return select(variance, vec3f(0.0), stats.count < 2u);
 }
 
-/// Returns the sample variance, `m2 / (count - 1)`, estimating the population variance.
+/// Returns the sample variance, `m2 / (count - 1)`: an estimate of the population variance
+/// from independent samples drawn from it.
 ///
-/// Returns exactly zero for fewer than two samples.
+/// Returns exactly zero for fewer than two samples, where the estimate is undefined.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Vector components are separate statistics that share one `count`.
 ///
-/// Known issue: on Metal through wgpu, fast math can change the last bits of results.
+/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+/// or combine them with the caller's own arithmetic, which can change the last bits of results.
 /// The exact results described above are unaffected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
@@ -480,11 +528,24 @@ public fn online_stats_merge_vec3f(
     return select(variance, vec3f(0.0), stats.count < 2u);
 }
 
-/// Running mean and variance of `vec4f` samples. Create it with
-/// `online_stats_init_vec4f`; read its fields directly.
+/// Running mean and variance of a stream of samples.
+///
+/// Create one with `online_stats_init`, or build one from your own summary values: the fields
+/// are public and can be read or set directly.
+///
+/// Vector components are separate statistics that share one `count`.
+///
+/// @family OnlineStats
+/// @variant type=vec4f
 public struct OnlineStats_vec4f {
+    /// Number of samples. Zero marks an empty accumulator, whose other fields every function
+    /// ignores.
     count: u32,
+
+    /// Mean of the samples. It has no statistical meaning while `count` is zero.
     mean: vec4f,
+
+    /// Sum of squared differences between each sample and `mean`, up to rounding.
     m2: vec4f,
 }
 
@@ -515,7 +576,8 @@ public struct OnlineStats_vec4f {
 ///
 /// Vector components are separate statistics that share one `count`.
 ///
-/// Known issue: on Metal through wgpu, fast math can change the last bits of results.
+/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+/// or combine them with the caller's own arithmetic, which can change the last bits of results.
 /// The exact results described above are unaffected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
@@ -555,7 +617,8 @@ public fn online_stats_push_vec4f(stats: OnlineStats_vec4f, value: vec4f) -> Onl
 ///
 /// Vector components are separate statistics that share one `count`.
 ///
-/// Known issue: on Metal through wgpu, fast math can change the last bits of results.
+/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+/// or combine them with the caller's own arithmetic, which can change the last bits of results.
 /// The exact results described above are unaffected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
@@ -592,7 +655,8 @@ public fn online_stats_merge_vec4f(
 ///
 /// Vector components are separate statistics that share one `count`.
 ///
-/// Known issue: on Metal through wgpu, fast math can change the last bits of results.
+/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+/// or combine them with the caller's own arithmetic, which can change the last bits of results.
 /// The exact results described above are unaffected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
@@ -605,15 +669,17 @@ public fn online_stats_merge_vec4f(
     return select(variance, vec4f(0.0), stats.count < 2u);
 }
 
-/// Returns the sample variance, `m2 / (count - 1)`, estimating the population variance.
+/// Returns the sample variance, `m2 / (count - 1)`: an estimate of the population variance
+/// from independent samples drawn from it.
 ///
-/// Returns exactly zero for fewer than two samples.
+/// Returns exactly zero for fewer than two samples, where the estimate is undefined.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Vector components are separate statistics that share one `count`.
 ///
-/// Known issue: on Metal through wgpu, fast math can change the last bits of results.
+/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+/// or combine them with the caller's own arithmetic, which can change the last bits of results.
 /// The exact results described above are unaffected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
@@ -626,12 +692,25 @@ public fn online_stats_merge_vec4f(
     return select(variance, vec4f(0.0), stats.count < 2u);
 }
 
-/// Running covariance of paired `f32` samples. Create it with
-/// `online_covariance_init_f32`; read its fields directly.
+/// Running covariance of a stream of paired samples `x` and `y`.
+///
+/// Create one with `online_covariance_init`, or build one from your own summary values: the
+/// fields are public and can be read or set directly.
+///
+/// @family OnlineCovariance
+/// @variant type=f32
 public struct OnlineCovariance_f32 {
+    /// Number of pairs. Zero marks an empty accumulator, whose other fields every function
+    /// ignores.
     count: u32,
+
+    /// Mean of the `x` samples. It has no statistical meaning while `count` is zero.
     mean_x: f32,
+
+    /// Mean of the `y` samples. It has no statistical meaning while `count` is zero.
     mean_y: f32,
+
+    /// Sum over all pairs of `(x - mean_x) * (y - mean_y)`, up to rounding.
     comoment: f32,
 }
 
@@ -660,7 +739,8 @@ public struct OnlineCovariance_f32 {
 ///
 /// For an empty accumulator, returns `count` one, means exactly `x` and `y`, and `comoment` zero.
 ///
-/// Known issue: on Metal through wgpu, fast math can change the last bits of results.
+/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+/// or combine them with the caller's own arithmetic, which can change the last bits of results.
 /// The exact results described above are unaffected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
@@ -704,7 +784,8 @@ public fn online_covariance_push_f32(
 /// If either side is empty, returns the other unchanged. Otherwise, matches pushing all pairs
 /// into one accumulator, up to rounding.
 ///
-/// Known issue: on Metal through wgpu, fast math can change the last bits of results.
+/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+/// or combine them with the caller's own arithmetic, which can change the last bits of results.
 /// The exact results described above are unaffected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
@@ -742,7 +823,8 @@ public fn online_covariance_merge_f32(
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
-/// Known issue: on Metal through wgpu, fast math can change the last bits of results.
+/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+/// or combine them with the caller's own arithmetic, which can change the last bits of results.
 /// The exact results described above are unaffected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
@@ -755,13 +837,15 @@ public fn online_covariance_merge_f32(
     return select(covariance, 0.0, cov.count < 2u);
 }
 
-/// Returns the sample covariance, `comoment / (count - 1)`, estimating population covariance.
+/// Returns the sample covariance, `comoment / (count - 1)`: an estimate of the population
+/// covariance from independent pairs drawn from it.
 ///
-/// Returns exactly zero for fewer than two pairs.
+/// Returns exactly zero for fewer than two pairs, where the estimate is undefined.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
-/// Known issue: on Metal through wgpu, fast math can change the last bits of results.
+/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+/// or combine them with the caller's own arithmetic, which can change the last bits of results.
 /// The exact results described above are unaffected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
@@ -774,12 +858,27 @@ public fn online_covariance_merge_f32(
     return select(covariance, 0.0, cov.count < 2u);
 }
 
-/// Running covariance of paired `vec2f` samples. Create it with
-/// `online_covariance_init_vec2f`; read its fields directly.
+/// Running covariance of a stream of paired samples `x` and `y`.
+///
+/// Create one with `online_covariance_init`, or build one from your own summary values: the
+/// fields are public and can be read or set directly.
+///
+/// Vector components are separate statistics that share one `count`.
+///
+/// @family OnlineCovariance
+/// @variant type=vec2f
 public struct OnlineCovariance_vec2f {
+    /// Number of pairs. Zero marks an empty accumulator, whose other fields every function
+    /// ignores.
     count: u32,
+
+    /// Mean of the `x` samples. It has no statistical meaning while `count` is zero.
     mean_x: vec2f,
+
+    /// Mean of the `y` samples. It has no statistical meaning while `count` is zero.
     mean_y: vec2f,
+
+    /// Sum over all pairs of `(x - mean_x) * (y - mean_y)`, up to rounding.
     comoment: vec2f,
 }
 
@@ -810,7 +909,8 @@ public struct OnlineCovariance_vec2f {
 ///
 /// Vector components are separate statistics that share one `count`.
 ///
-/// Known issue: on Metal through wgpu, fast math can change the last bits of results.
+/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+/// or combine them with the caller's own arithmetic, which can change the last bits of results.
 /// The exact results described above are unaffected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
@@ -856,7 +956,8 @@ public fn online_covariance_push_vec2f(
 ///
 /// Vector components are separate statistics that share one `count`.
 ///
-/// Known issue: on Metal through wgpu, fast math can change the last bits of results.
+/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+/// or combine them with the caller's own arithmetic, which can change the last bits of results.
 /// The exact results described above are unaffected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
@@ -896,7 +997,8 @@ public fn online_covariance_merge_vec2f(
 ///
 /// Vector components are separate statistics that share one `count`.
 ///
-/// Known issue: on Metal through wgpu, fast math can change the last bits of results.
+/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+/// or combine them with the caller's own arithmetic, which can change the last bits of results.
 /// The exact results described above are unaffected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
@@ -909,15 +1011,17 @@ public fn online_covariance_merge_vec2f(
     return select(covariance, vec2f(0.0), cov.count < 2u);
 }
 
-/// Returns the sample covariance, `comoment / (count - 1)`, estimating population covariance.
+/// Returns the sample covariance, `comoment / (count - 1)`: an estimate of the population
+/// covariance from independent pairs drawn from it.
 ///
-/// Returns exactly zero for fewer than two pairs.
+/// Returns exactly zero for fewer than two pairs, where the estimate is undefined.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Vector components are separate statistics that share one `count`.
 ///
-/// Known issue: on Metal through wgpu, fast math can change the last bits of results.
+/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+/// or combine them with the caller's own arithmetic, which can change the last bits of results.
 /// The exact results described above are unaffected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
@@ -930,12 +1034,27 @@ public fn online_covariance_merge_vec2f(
     return select(covariance, vec2f(0.0), cov.count < 2u);
 }
 
-/// Running covariance of paired `vec3f` samples. Create it with
-/// `online_covariance_init_vec3f`; read its fields directly.
+/// Running covariance of a stream of paired samples `x` and `y`.
+///
+/// Create one with `online_covariance_init`, or build one from your own summary values: the
+/// fields are public and can be read or set directly.
+///
+/// Vector components are separate statistics that share one `count`.
+///
+/// @family OnlineCovariance
+/// @variant type=vec3f
 public struct OnlineCovariance_vec3f {
+    /// Number of pairs. Zero marks an empty accumulator, whose other fields every function
+    /// ignores.
     count: u32,
+
+    /// Mean of the `x` samples. It has no statistical meaning while `count` is zero.
     mean_x: vec3f,
+
+    /// Mean of the `y` samples. It has no statistical meaning while `count` is zero.
     mean_y: vec3f,
+
+    /// Sum over all pairs of `(x - mean_x) * (y - mean_y)`, up to rounding.
     comoment: vec3f,
 }
 
@@ -966,7 +1085,8 @@ public struct OnlineCovariance_vec3f {
 ///
 /// Vector components are separate statistics that share one `count`.
 ///
-/// Known issue: on Metal through wgpu, fast math can change the last bits of results.
+/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+/// or combine them with the caller's own arithmetic, which can change the last bits of results.
 /// The exact results described above are unaffected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
@@ -1012,7 +1132,8 @@ public fn online_covariance_push_vec3f(
 ///
 /// Vector components are separate statistics that share one `count`.
 ///
-/// Known issue: on Metal through wgpu, fast math can change the last bits of results.
+/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+/// or combine them with the caller's own arithmetic, which can change the last bits of results.
 /// The exact results described above are unaffected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
@@ -1052,7 +1173,8 @@ public fn online_covariance_merge_vec3f(
 ///
 /// Vector components are separate statistics that share one `count`.
 ///
-/// Known issue: on Metal through wgpu, fast math can change the last bits of results.
+/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+/// or combine them with the caller's own arithmetic, which can change the last bits of results.
 /// The exact results described above are unaffected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
@@ -1065,15 +1187,17 @@ public fn online_covariance_merge_vec3f(
     return select(covariance, vec3f(0.0), cov.count < 2u);
 }
 
-/// Returns the sample covariance, `comoment / (count - 1)`, estimating population covariance.
+/// Returns the sample covariance, `comoment / (count - 1)`: an estimate of the population
+/// covariance from independent pairs drawn from it.
 ///
-/// Returns exactly zero for fewer than two pairs.
+/// Returns exactly zero for fewer than two pairs, where the estimate is undefined.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Vector components are separate statistics that share one `count`.
 ///
-/// Known issue: on Metal through wgpu, fast math can change the last bits of results.
+/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+/// or combine them with the caller's own arithmetic, which can change the last bits of results.
 /// The exact results described above are unaffected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
@@ -1086,12 +1210,27 @@ public fn online_covariance_merge_vec3f(
     return select(covariance, vec3f(0.0), cov.count < 2u);
 }
 
-/// Running covariance of paired `vec4f` samples. Create it with
-/// `online_covariance_init_vec4f`; read its fields directly.
+/// Running covariance of a stream of paired samples `x` and `y`.
+///
+/// Create one with `online_covariance_init`, or build one from your own summary values: the
+/// fields are public and can be read or set directly.
+///
+/// Vector components are separate statistics that share one `count`.
+///
+/// @family OnlineCovariance
+/// @variant type=vec4f
 public struct OnlineCovariance_vec4f {
+    /// Number of pairs. Zero marks an empty accumulator, whose other fields every function
+    /// ignores.
     count: u32,
+
+    /// Mean of the `x` samples. It has no statistical meaning while `count` is zero.
     mean_x: vec4f,
+
+    /// Mean of the `y` samples. It has no statistical meaning while `count` is zero.
     mean_y: vec4f,
+
+    /// Sum over all pairs of `(x - mean_x) * (y - mean_y)`, up to rounding.
     comoment: vec4f,
 }
 
@@ -1122,7 +1261,8 @@ public struct OnlineCovariance_vec4f {
 ///
 /// Vector components are separate statistics that share one `count`.
 ///
-/// Known issue: on Metal through wgpu, fast math can change the last bits of results.
+/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+/// or combine them with the caller's own arithmetic, which can change the last bits of results.
 /// The exact results described above are unaffected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
@@ -1168,7 +1308,8 @@ public fn online_covariance_push_vec4f(
 ///
 /// Vector components are separate statistics that share one `count`.
 ///
-/// Known issue: on Metal through wgpu, fast math can change the last bits of results.
+/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+/// or combine them with the caller's own arithmetic, which can change the last bits of results.
 /// The exact results described above are unaffected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
@@ -1208,7 +1349,8 @@ public fn online_covariance_merge_vec4f(
 ///
 /// Vector components are separate statistics that share one `count`.
 ///
-/// Known issue: on Metal through wgpu, fast math can change the last bits of results.
+/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+/// or combine them with the caller's own arithmetic, which can change the last bits of results.
 /// The exact results described above are unaffected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
@@ -1221,15 +1363,17 @@ public fn online_covariance_merge_vec4f(
     return select(covariance, vec4f(0.0), cov.count < 2u);
 }
 
-/// Returns the sample covariance, `comoment / (count - 1)`, estimating population covariance.
+/// Returns the sample covariance, `comoment / (count - 1)`: an estimate of the population
+/// covariance from independent pairs drawn from it.
 ///
-/// Returns exactly zero for fewer than two pairs.
+/// Returns exactly zero for fewer than two pairs, where the estimate is undefined.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Vector components are separate statistics that share one `count`.
 ///
-/// Known issue: on Metal through wgpu, fast math can change the last bits of results.
+/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+/// or combine them with the caller's own arithmetic, which can change the last bits of results.
 /// The exact results described above are unaffected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
