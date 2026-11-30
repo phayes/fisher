@@ -61,6 +61,35 @@ fn test_unflatten_3d_{{ name }}() -> vec3u {
 }
 {% endfor %}
 
+// Unflatten only requires index < product of dims, so it also supports grids
+// whose product is 2^32 or more. Flatten cannot index those, so these cases
+// are separate from the shared ones above.
+{% set wide_2d = [
+    ("product_2_32", 4294967295, [65536, 65536], [65535, 65535]),
+    ("non_pow2", 4294967295, [100000, 50000], [67295, 42949]),
+] %}
+{% set wide_3d = [
+    ("product_2_33", 4294967295, [65536, 65536, 2], [65535, 65535, 0]),
+    ("z_nonzero", 4294967295, [65536, 256, 1000], [65535, 255, 255]),
+    ("non_pow2", 4000000123, [100000, 300, 200], [123, 100, 133]),
+] %}
+
+{% for name, index, dims, coord in wide_2d %}
+
+@expects({{ literal("vec2u", coord) }})
+fn test_unflatten_2d_wide_{{ name }}() -> vec2u {
+    return unflatten_2d({{ index }}u, {{ literal("vec2u", dims) }});
+}
+{% endfor %}
+
+{% for name, index, dims, coord in wide_3d %}
+
+@expects({{ literal("vec3u", coord) }})
+fn test_unflatten_3d_wide_{{ name }}() -> vec3u {
+    return unflatten_3d({{ index }}u, {{ literal("vec3u", dims) }});
+}
+{% endfor %}
+
 // Unflattens every lane index for fixed shapes whose products cover the
 // largest workgroup size, 1024. A coordinate that lies inside the shape and
 // satisfies the row-major formula, written here with literal strides, is the

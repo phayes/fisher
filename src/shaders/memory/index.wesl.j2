@@ -12,8 +12,7 @@
 //! (https://www.w3.org/TR/WGSL/#compute-shader-workgroups).
 //!
 //! These functions do not check their inputs. Each function lists the inputs it
-//! supports; outside them it still returns a value without trapping, but that
-//! value is unspecified.
+//! supports; outside them the result is unspecified.
 //!
 //! For layouts with padding or custom strides, use WGSL's built-in
 //! dot(coord, strides) to compute the element offset directly.
@@ -57,8 +56,8 @@ public fn flatten_3d(coord: vec3u, dims: vec3u) -> u32 {
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires every component of dims to be positive and index to be less than
-/// the product of all components of dims. The result is then less than dims in
-/// every component.
+/// the product of all components of dims. That product may exceed the u32
+/// range. The result is then less than dims in every component.
 ///
 {{ variant("unflatten", type="vec2u") }}
 @must_use
@@ -73,8 +72,8 @@ public fn unflatten_2d(index: u32, dims: vec2u) -> vec2u {
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires every component of dims to be positive and index to be less than
-/// the product of all components of dims. The result is then less than dims in
-/// every component.
+/// the product of all components of dims. That product may exceed the u32
+/// range. The result is then less than dims in every component.
 ///
 {{ variant("unflatten", type="vec3u") }}
 @must_use

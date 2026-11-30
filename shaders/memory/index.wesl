@@ -13,8 +13,7 @@
 //! (https://www.w3.org/TR/WGSL/#compute-shader-workgroups).
 //!
 //! These functions do not check their inputs. Each function lists the inputs it
-//! supports; outside them it still returns a value without trapping, but that
-//! value is unspecified.
+//! supports; outside them the result is unspecified.
 //!
 //! For layouts with padding or custom strides, use WGSL's built-in
 //! dot(coord, strides) to compute the element offset directly.
@@ -58,8 +57,8 @@
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires every component of dims to be positive and index to be less than
-/// the product of all components of dims. The result is then less than dims in
-/// every component.
+/// the product of all components of dims. That product may exceed the u32
+/// range. The result is then less than dims in every component.
 ///
 /// @family unflatten
 /// @variant type=vec2u
@@ -74,8 +73,8 @@
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires every component of dims to be positive and index to be less than
-/// the product of all components of dims. The result is then less than dims in
-/// every component.
+/// the product of all components of dims. That product may exceed the u32
+/// range. The result is then less than dims in every component.
 ///
 /// @family unflatten
 /// @variant type=vec3u
