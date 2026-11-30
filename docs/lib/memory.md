@@ -174,17 +174,16 @@ public fn clamp_index_3d(coord: vec3i, dims: vec3u) -> vec3u
 
 Module: `fisher::memory::stride`
 
-Returns the position of `coord` in a densely packed four-dimensional grid
-of size `dims`. Positions start at zero, with `x` changing fastest, followed
-by `y`, `z`, then `w`.
+Returns the linear index of `coord` in a grid of size `dims`, with `x` varying
+fastest: `coord.x + coord.y * dims.x + coord.z * dims.x * dims.y +
+coord.w * dims.x * dims.y * dims.z`.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
-Every component of `dims` must be positive, `coord < dims` must hold on every
-axis, and the product of all components of `dims` must fit in `u32`. The
-result is then less than that product.
+Requires `coord < dims` in every component, and the product of all components
+of `dims` to fit in `u32`. The result is then less than that product.
 
-`dims.w` sets the valid range of `coord.w` but does not enter the calculation.
+`dims.w` does not affect the result.
 
 <div class="fisher-variants" data-family="flatten_4d" data-axes="">
 
@@ -311,16 +310,14 @@ public fn strides_4d(dims: vec4u) -> vec4u
 
 Module: `fisher::memory::stride`
 
-Returns the grid coordinate at linear `index` in a densely packed
-four-dimensional grid of size `dims`. This reverses `flatten_4d`, using the
-same axis order: `x` changes fastest, followed by `y`, `z`, then `w`.
+Returns the coordinate of linear `index` in a grid of size `dims`, with `x`
+varying fastest. This is the inverse of `flatten_4d`.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
-Every component of `dims` must be positive, and `index` must be less than
-their product. The product may exceed the `u32` range, although `index`
-itself must fit in `u32`. Each returned component is less than the matching
-component of `dims`.
+Requires every component of `dims` to be positive and `index` to be less than
+the product of all components of `dims`. That product may exceed the `u32`
+range. The result is then less than `dims` in every component.
 
 <div class="fisher-variants" data-family="unflatten_4d" data-axes="">
 

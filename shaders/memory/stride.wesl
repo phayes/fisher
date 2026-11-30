@@ -126,33 +126,30 @@
     return dot(coord, strides);
 }
 
-/// Returns the position of `coord` in a densely packed four-dimensional grid
-/// of size `dims`. Positions start at zero, with `x` changing fastest, followed
-/// by `y`, `z`, then `w`.
+/// Returns the linear index of `coord` in a grid of size `dims`, with `x` varying
+/// fastest: `coord.x + coord.y * dims.x + coord.z * dims.x * dims.y +
+/// coord.w * dims.x * dims.y * dims.z`.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
-/// Every component of `dims` must be positive, `coord < dims` must hold on every
-/// axis, and the product of all components of `dims` must fit in `u32`. The
-/// result is then less than that product.
+/// Requires `coord < dims` in every component, and the product of all components
+/// of `dims` to fit in `u32`. The result is then less than that product.
 ///
-/// `dims.w` sets the valid range of `coord.w` but does not enter the calculation.
+/// `dims.w` does not affect the result.
 @must_use public fn flatten_4d(coord: vec4u, dims: vec4u) -> u32 {
     // Build the index from the slowest axis to the fastest. Under the input
     // requirements, all intermediate values fit in `u32`.
     return coord.x + dims.x * (coord.y + dims.y * (coord.z + dims.z * coord.w));
 }
 
-/// Returns the grid coordinate at linear `index` in a densely packed
-/// four-dimensional grid of size `dims`. This reverses `flatten_4d`, using the
-/// same axis order: `x` changes fastest, followed by `y`, `z`, then `w`.
+/// Returns the coordinate of linear `index` in a grid of size `dims`, with `x`
+/// varying fastest. This is the inverse of `flatten_4d`.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
-/// Every component of `dims` must be positive, and `index` must be less than
-/// their product. The product may exceed the `u32` range, although `index`
-/// itself must fit in `u32`. Each returned component is less than the matching
-/// component of `dims`.
+/// Requires every component of `dims` to be positive and `index` to be less than
+/// the product of all components of `dims`. That product may exceed the `u32`
+/// range. The result is then less than `dims` in every component.
 @must_use public fn unflatten_4d(index: u32, dims: vec4u) -> vec4u {
     // Divide out one axis at a time to avoid multiplying grid sizes, whose
     // product may be too large for `u32`.
