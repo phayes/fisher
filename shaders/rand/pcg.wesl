@@ -1,29 +1,22 @@
 // Generated from src/shaders/rand/pcg.wesl.j2. Do not edit.
-//! PCG32 generates a repeatable sequence of pseudo-random values using 64-bit state
-//! and 32-bit output.
+//! PCG32, a pseudo-random generator that produces a long, repeatable sequence of values.
 //!
-//! Create a `Pcg32` with `pcg32_from_seed` or `pcg32_from_seed_stream` and store it in
-//! a function-scope `var`. Draw integers with `pcg32_next_u32`, values in [0, 1) with
-//! `pcg32_next_f32`, integers below a chosen bound with `pcg32_next_bounded_u32`,
-//! values in a chosen range with `pcg32_next_range_f32`, or normally distributed pairs
-//! with `pcg32_next_normal_pair_vec2f`.
-//! Pass `&rng` to each draw: its `ptr<function, Pcg32>` argument lets it update the
-//! generator. Use `pcg32_advance` to skip ahead, for example to assign each invocation
-//! a block of a shared sequence.
+//! Create a `Pcg32` with `pcg32_from_seed`, or `pcg32_from_seed_stream` to also pick a
+//! stream, and keep it in a function-scope `var`. Then pass `&rng` to each function:
 //!
-//! Each member of `Pcg32` stores a 64-bit number as `vec2u(lo, hi)`: the low 32 bits
-//! are in `x` and the high 32 bits in `y`. The `state` member tracks the position in
-//! the sequence; the odd `increment` selects one of 2^63 independent streams.
-//! Use the creation functions to ensure that `increment` is odd.
+//! - `pcg32_next_u32`: any `u32`.
+//! - `pcg32_next_f32`: an `f32` in [0, 1).
+//! - `pcg32_next_bounded_u32`: a `u32` from `0` to `bound - 1`.
+//! - `pcg32_next_range_f32`: an `f32` from `low` to `high`.
+//! - `pcg32_next_normal_pair_vec2f`: two normally distributed values.
+//! - `pcg32_advance`: skip ahead without drawing.
 //!
-//! The sequence repeats after 2^64 draws. For the same seed and stream, results match
-//! the reference PCG `pcg32` generator and can be reproduced with its C or C++ code.
+//! The same seed and stream always give the same sequence, matching the reference
+//! PCG `pcg32` generator in C and C++. The sequence repeats only after 2^64 draws.
 //!
-//! Use `Pcg32` for a long run of values, repeatable sequences, or skipping ahead.
-//! For one or a few values derived from an index, consider the stateless `pcg_u32`
-//! hash in `fisher::hash::integer`. Despite the shared PCG name, that hash uses
-//! 32-bit state and returns one value per input. Neither is cryptographic: do not
-//! use them where predictable output could be exploited.
+//! Use `Pcg32` when you need many values, a reproducible sequence, or skip-ahead. For
+//! one or a few values derived from an index, the stateless hash `pcg_u32` in
+//! `fisher::hash::integer` is simpler. Neither is cryptographic.
 //!
 //! This example gives each invocation its own generator, seeded from a hash of its
 //! index and a caller-chosen seed, then draws a raw `u32`, a uniform value and a pair
@@ -75,14 +68,14 @@ import fisher::hash::float::hash_to_unit_f32;
 import fisher::math::integer::wide::{add_carry_u32, mul_wide_u32};
 import fisher::rand::distribution::{normal_pair_vec2f, uniform_range_f32};
 
-/// Holds the state needed to continue a PCG32 sequence. Create it with
-/// `pcg32_from_seed` or `pcg32_from_seed_stream` and store it in a function-scope
-/// `var`. Each member is a 64-bit number stored as `vec2u(lo, hi)`.
+/// A PCG32 generator. Create it with `pcg32_from_seed` or `pcg32_from_seed_stream`,
+/// keep it in a function-scope `var`, and pass `&rng` to the `pcg32_*` functions.
+/// Change it only through those functions; editing its members by hand can break
+/// the sequence.
 public struct Pcg32 {
-    /// Tracks the current position; drawing a value updates this member.
+    /// Position in the sequence. Every draw moves it forward.
     state: vec2u,
-    /// Selects the sequence. Always odd when created by `pcg32_from_seed` or
-    /// `pcg32_from_seed_stream`.
+    /// Which stream the generator follows.
     increment: vec2u,
 }
 
