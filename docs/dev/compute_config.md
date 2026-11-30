@@ -237,9 +237,9 @@ The host supplies both constants and requests the `subgroup-size-control` featur
 - No runtime allocation, logging, or synchronization is introduced by the configuration package.
 - The package cannot inspect or enforce the actual dimensions of an arbitrary consumer entry point; matching its attributes to the shared overrides is part of the consumer contract.
 - WESL 0.6 mangles imported overrides, including `public import`s. Hosts using this linker must obtain the actual linked declaration names (for example through its mangler/reflection facilities); the source names shown in configuration examples are not literal pipeline constant keys. All imports must resolve to the same module instance.
-- CPU pipeline-specialization tests in `src/compute_config_tests.rs` exercise WESL linking and Naga 30 override evaluation: scalar and dimensional modes, derived scratch array sizes, prime workgroup sizes, missing configuration, failed requirements, unused helpers, and repeated/nested/conditional calls. These run in `cargo test --locked`; `fisher check` also compiles downstream consumer fixtures.
+- CPU tests in [`src/compute_config_tests.rs`](../../src/compute_config_tests.rs) cover configuration specialization and validation failures. GPU tests cover scalar and dimensional reductions. See [writing tests](../testing.md) for shader-test authoring and execution; GPU-specific Rust tests are opt-in with `cargo test --locked -- --ignored`.
 - Fixed subgroup size control and hardware limits remain consumer responsibilities. The subgroup-size-control example above is a target API example, not a tested capability of the pinned toolchain.
-- Backend machine-code elimination and GPU execution of this module have not been verified. The validation values resolve at pipeline creation, leaving unused constant reads in the helpers; an optimizing backend is expected to eliminate them and their calls. Zero runtime instructions remains an optimization expectation, not a portable guarantee.
+- Backend machine-code elimination has not been verified. The validation values resolve at pipeline creation, leaving unused constant reads in the helpers; an optimizing backend is expected to eliminate them and their calls. Zero runtime instructions remains an optimization expectation, not a portable guarantee.
 
 
 ## References

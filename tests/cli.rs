@@ -81,15 +81,23 @@ fn check_and_test_reject_unsupported_signatures_without_a_gpu() {
     success(run(repo.path(), &["generate"]));
     for (body, message) in [
         (
-            "fn test_args(x: f32) -> bool { return x == 1.0; }",
+            "fn test_missing() -> bool { return true; }",
+            "test_missing: test functions require @expects(...)",
+        ),
+        (
+            "fn test_missing_vector() -> vec2<bool> { return vec2(true); }",
+            "test_missing_vector: test functions require @expects(...)",
+        ),
+        (
+            "@expects(true) fn test_args(x: f32) -> bool { return x == 1.0; }",
             "test functions take no arguments, or one `lane: u32` argument",
         ),
         (
-            "fn test_two_args(a: u32, b: u32) -> bool { return a == b; }",
+            "@expects(true) fn test_two_args(a: u32, b: u32) -> bool { return a == b; }",
             "test functions take no arguments, or one `lane: u32` argument",
         ),
         (
-            "struct S { x: u32 }\nfn test_struct() -> S { return S(1u); }",
+            "struct S { x: u32 }\n@expects(1u) fn test_struct() -> S { return S(1u); }",
             "unsupported test return type",
         ),
         (
@@ -113,9 +121,17 @@ fn check_validates_test_templates_without_running_them() {
     success(run(repo.path(), &["generate"]));
     // A failing assertion still compiles, so check passes; a type error does not.
     let failing = repo.path().join("src/shaders/math/failing.test.wesl.j2");
-    fs::write(&failing, "fn test_fails() -> bool { return false; }").unwrap();
+    fs::write(
+        &failing,
+        "@expects(true) fn test_fails() -> bool { return false; }",
+    )
+    .unwrap();
     success(run(repo.path(), &["check"]));
-    fs::write(&failing, "fn test_broken() -> bool { return 1u; }").unwrap();
+    fs::write(
+        &failing,
+        "@expects(true) fn test_broken() -> bool { return 1u; }",
+    )
+    .unwrap();
     assert!(!run(repo.path(), &["check"]).status.success());
 }
 
@@ -126,12 +142,15 @@ fn test_runs_every_assertion_on_the_gpu() {
     success(run(repo.path(), &["test"]));
     fs::write(
         repo.path().join("src/shaders/math/mixed.test.wesl.j2"),
-        "fn test_pass_matrix() -> mat2x2f { return mat2x2f(vec2f(1.0), vec2f(1.0)); }
-         fn test_fail_mask() -> vec3<bool> { return vec3(true, false, true); }
+        "@expects(mat2x2f(vec2f(1.0), vec2f(1.0)))
+         fn test_pass_matrix() -> mat2x2f { return mat2x2f(vec2f(1.0), vec2f(1.0)); }
+         @expects(vec3<bool>(true)) fn test_fail_mask() -> vec3<bool> { return vec3(true, false, true); }
+         @expects(vec2f(1.0))
          fn test_fail_truncated() -> vec2f { return vec2f(1.0, 1.5); }
+         @expects(1i)
          fn test_fail_int() -> i32 { return 2i; }
-         fn test_pass_every_lane(lane: u32) -> bool { return lane < 256u; }
-         fn test_fail_odd_lanes(lane: u32) -> vec2<bool> {
+         @expects(true) fn test_pass_every_lane(lane: u32) -> bool { return lane < 256u; }
+         @expects(vec2<bool>(true)) fn test_fail_odd_lanes(lane: u32) -> vec2<bool> {
              return vec2(true, lane % 2u == 0u);
          }",
     )

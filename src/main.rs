@@ -8,7 +8,8 @@ mod package;
 mod query;
 mod repository;
 mod shader;
-mod test;
+pub mod test;
+mod test_command;
 mod types;
 
 use clap::Parser;
@@ -20,7 +21,7 @@ fn main() -> anyhow::Result<()> {
     match cli.command {
         Command::Generate => generate::run(&root),
         Command::Check => check::run(&root),
-        Command::Test => test::run(&root),
+        Command::Test => test_command::run(&root),
         Command::Package { target } => package::run(&root, target),
     }
 }

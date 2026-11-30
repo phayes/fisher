@@ -99,25 +99,26 @@ Do not make multi-dispatch host orchestration a mandatory part of the core WESL 
 
 ## 3. Testing strategy
 
-Sources: [test.rs](https://github.com/phayes/fisher/blob/master/src/test.rs), [check.rs](https://github.com/phayes/fisher/blob/master/src/check.rs), [shader.rs](https://github.com/phayes/fisher/blob/master/src/shader.rs), [CI workflow](https://github.com/phayes/fisher/blob/master/.github/workflows/ci.yml).
+Sources: [test API](../../src/test/mod.rs), [CLI client](../../src/test_command.rs),
+[check.rs](../../src/check.rs), [CI workflow](../../.github/workflows/ci.yml).
 
-### Native WESL tests
+### Shader tests
 
-The existing framework discovers `test_` functions, generates compute entry points, and interprets scalar, vector and matrix results as assertions. This is a valuable low-friction testing model. Preserve it.
-
-Allow normal compiler optimization of native tests.
-
-Prioritize representative examples, edge cases, mathematical invariants, scalar/vector consistency and collective participation. For floating-point reductions, add cancellation, fractional values and mixed-magnitude cases in addition to exactly representable integer-valued floats.
+See [Writing Fisher tests](../testing.md) for test authoring, `@expects`, and
+execution. Prioritize boundary cases, scalar/vector consistency, collective
+participation, and floating-point reductions with cancellation and mixed
+magnitudes.
 
 ### Host-backed tests
 
-Add `src/test/lib` with host-backed tests using the Rust standard library and appropriate dev dependencies as independent oracles. Select dependencies based on their numerical contracts, maintenance, licensing and relevance; reference libraries may intentionally implement different overflow or tolerance policies.
+The public `test` module provides compilation, GPU execution, typed results,
+and caller-supplied devices. Rust client examples live in
+[`tests/test_api.rs`](../../tests/test_api.rs). Keep host reference calculations
+and their assertions in Rust tests, reusing this API where it fits.
 
-A shared execution helper can compile/link the test shader, upload input buffers as needed, dispatch, and read back typed results. Leave case generation, reference calculations, tolerances and assertions to individual Rust tests. Avoid building a second independent GPU test framework.
-
-Use `#[cfg(test)]` and `cargo test` for host-backed tests if they depend on Cargo dev dependencies. Running them through the ordinary `fisher test` binary would require a different dependency or target arrangement.
-
-Deterministic randomized testing, multiple-workgroup dispatches, adapter selection and better diagnostics are useful incremental improvements as algorithms require them. Do not require all of this before adding straightforward reference comparisons.
+Independent reference libraries, deterministic randomized inputs, input-buffer
+support, and multiple-workgroup execution remain useful extensions. Reference
+libraries must match the intended numerical and overflow contracts.
 
 ### CI and portability
 

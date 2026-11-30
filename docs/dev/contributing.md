@@ -66,8 +66,8 @@ loops over `u32` and the unsigned vectors. Rendering fails on an unknown
 argument name, an invalid value, or a query that matches nothing. Each record
 exposes `name`, its registry fields, and `mask`: the type a `==` comparison of
 two values of that type produces (`bool` for scalars, `vecN<bool>` for
-vectors). Test functions use it as their return type, for example
-`fn test_x() -> {{ t.mask }}`. Integer records also have `min` and `max`, the
+vectors). See [writing tests](../testing.md) for examples using these types.
+Integer records also have `min` and `max`, the
 smallest and largest value of one component, as plain numbers: `t.min` is
 `-2147483648` for `i32` and `vec3i`, and `0` for `u32`. Pass them through
 `literal()` for WGSL, for example `{{ literal(t, t.max // 2 + 1) }}`. Float
@@ -105,101 +105,25 @@ token. Floating-point output preserves signed zero.
 
 ## Validation
 
-`fisher check` compares a fresh temporary rendering to committed output without
-writing it, links every `.wesl` fixture under `tests/shaders/`, and validates
-the resulting WGSL with Naga and no optional capabilities. It also renders
-every `.test.wesl.j2` template and compiles and validates it together with its
-test harness, without running it (see [GPU tests](#gpu-tests)). This needs no
-GPU, so CI catches broken tests and broken library code that only tests use.
+`fisher check` checks generated-source freshness and compiles shader tests and
+consumer fixtures without a GPU. It does not execute shader tests. The
+[testing guide](../testing.md) covers the commands and their results.
 
-Code is only validated if a test or a fixture calls it. Dead-code elimination
-removes anything unused before Naga sees it. So every new specialization needs
-a GPU test that calls it. Fixtures are optional: use a `.wesl` file under
-`tests/shaders/` only for code a GPU test can't reach, such as a shader that
-needs a resource binding. Fixtures import the generated tree through the
-`fisher` namespace. There are none today.
+Every new specialization needs a test that calls it: imported library code
+that is unused can be removed before validation. Use `.wesl` fixtures under
+`tests/shaders/` for consumer shaders that need resource bindings or entry
+points. Fixtures import the generated library through `fisher::...`.
 
 ## GPU tests
 
-`fisher test` runs shader tests on the GPU. Write tests as templates next to
-the code they test, named `<module>.test.wesl.j2`, for example
-`src/shaders/math/div_ceil.test.wesl.j2`. `fisher generate` never writes them
-to `shaders/`, and `fisher check` compiles them but doesn't run them. `fisher test`
-renders the library and the tests into temporary directories, so it always
-tests the current templates; you don't need to run `fisher generate` first.
+See [Writing Fisher tests](../testing.md) for test files, required `@expects`
+attributes, comparisons, workgroup tests, templates, and failure reports.
 
-A test module imports what it tests through the `fisher` namespace. Every
-function in it whose name starts with `test_` is a test. A test takes no
-arguments (or one, for [workgroup tests](#workgroup-tests)), and each component
-of its return value is one assertion:
-
-| Return type | Passes when |
-|---|---|
-| `bool` | `true` |
-| `vecN<bool>` | every component is `true` |
-| `f32`, `i32`, `u32` | exactly 1 |
-| numeric vectors | every component is exactly 1 |
-| f32 matrices | every element is exactly 1 |
-
-A test passes only when all of its assertions pass. Comparing vectors with
-`==` gives a `vecN<bool>`, so vector tests usually return one. WGSL has no
-Boolean matrices, so a matrix test returns a numeric mask: 1 where an element
-is correct and 0 where it isn't. The report numbers matrix assertions in
-column-major order.
-
-```wesl
-import fisher::math::div_ceil::div_ceil_vec2u;
-
-fn test_div_ceil_rounds_up_vec2u() -> vec2<bool> {
-    return div_ceil_vec2u(vec2u(10u), vec2u(3u)) == vec2u(4u);
-}
-```
-
-For floating-point results, compare with the `fisher::math::approx_eq` helpers
-instead of `==`. `approx_eq_f32` and `approx_eq_vecNf` return `bool` or
-`vecN<bool>`. `approx_eq_matCxRf` returns a 1.0/0.0 mask matrix, which you can
-return from a test as it is. Each helper takes `(a, b, epsilon)`. A component
-matches when `abs(a - b) <= epsilon`, or when the values are equal, so equal
-infinities match. NaN never matches.
-
-```wesl
-fn test_inverse() -> mat4x4f {
-    return approx_eq_mat4x4f(m * inverse(m), identity(), 1e-6);
-}
-```
-
-### Workgroup tests
-
-A workgroup test takes one `u32` argument, its `local_invocation_index`.
-Its name needs no size suffix. Import `WORKGROUP_SIZE` when the expected result
-depends on the configuration:
-
-```wesl
-import fisher::compute_config::WORKGROUP_SIZE;
-import fisher::compute::reduce_sum::reduce_sum_u32;
-
-fn test_reduce_sum_lane_indices_u32(lane: u32) -> bool {
-    let expected = WORKGROUP_SIZE * (WORKGROUP_SIZE - 1u) / 2u;
-    return reduce_sum_u32(lane, lane) == expected;
-}
-```
-
-The Rust runner executes each workgroup test at sizes 1, 2, 3, 7, 8, 31, 32, 64,
-127, 128, 255, and 256. Every lane's assertions must pass. Keep expected values
-valid for small and odd sizes, and call collectives in uniform control flow.
-
-### Running tests
-
-`fisher test` runs no-argument tests once, separately from workgroup tests. Each
-workgroup configuration gets a pipeline with a matching `WORKGROUP_SIZE`
-override, one dispatch, and a report identifying its size and any failing lanes.
-The runner checks device limits and exits nonzero on failure. Without an adapter,
-it reports "GPU tests NOT RUN".
-
-`fisher check` validates the same pipeline configurations through Naga override
-specialization without executing them. CI runs this check and Rust tests; GPU
-correctness requires running `fisher test` on a suitable adapter. The ignored
-Rust GPU tests also cover dimensional reductions and failure reporting.
+For changes to the runner itself, the public Rust API is documented in
+[`src/test/mod.rs`](../../src/test/mod.rs), with client examples in
+[`tests/test_api.rs`](../../tests/test_api.rs). The module owns compilation,
+GPU execution, and structured reports; `src/test_command.rs` supplies Fisher
+repository setup and terminal output. It remains in the existing binary target.
 
 ## Pipeline-configured reduction
 
@@ -237,4 +161,6 @@ implemented.
 
 Run `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings`,
 `cargo test --locked`, and `cargo run --locked -- check` before submitting changes.
+For shader changes, also run the GPU tests described in the
+[testing guide](../testing.md).
 

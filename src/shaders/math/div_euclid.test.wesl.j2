@@ -14,24 +14,29 @@ import fisher::math::div_euclid::{div_euclid_{{ t.name }}, rem_euclid_{{ t.name 
 ] %}
 {% for name, value, divisor, quotient, remainder in cases %}
 
+@expects({% if t.lanes == 1 %}true{% else %}{{ t.mask }}(true){% endif %})
 fn test_div_euclid_{{ name }}_{{ t.name }}() -> {{ t.mask }} {
     return div_euclid_{{ t.name }}({{ literal(t, value) }}, {{ literal(t, divisor) }}) == {{ literal(t, quotient) }};
 }
 
+@expects({% if t.lanes == 1 %}true{% else %}{{ t.mask }}(true){% endif %})
 fn test_rem_euclid_{{ name }}_{{ t.name }}() -> {{ t.mask }} {
     return rem_euclid_{{ t.name }}({{ literal(t, value) }}, {{ literal(t, divisor) }}) == {{ literal(t, remainder) }};
 }
 {% endfor %}
 
+@expects({% if t.lanes == 1 %}true{% else %}{{ t.mask }}(true){% endif %})
 fn test_div_euclid_min_by_minus_one_returns_min_{{ t.name }}() -> {{ t.mask }} {
     let min = {{ literal(t, t.min) }};
     return div_euclid_{{ t.name }}(min, {{ literal(t, -1) }}) == min;
 }
 
+@expects({% if t.lanes == 1 %}true{% else %}{{ t.mask }}(true){% endif %})
 fn test_rem_euclid_min_by_minus_one_is_zero_{{ t.name }}() -> {{ t.mask }} {
     return rem_euclid_{{ t.name }}({{ literal(t, t.min) }}, {{ literal(t, -1) }}) == {{ t.zero }};
 }
 
+@expects({% if t.lanes == 1 %}true{% else %}{{ t.mask }}(true){% endif %})
 fn test_euclid_identity_and_range_{{ t.name }}() -> {{ t.mask }} {
     // div * divisor + rem == value, with 0 <= rem < abs(divisor), across signs.
     var ok = {{ t.mask }}(true);
@@ -51,6 +56,7 @@ fn test_euclid_identity_and_range_{{ t.name }}() -> {{ t.mask }} {
 }
 {% if t.lanes > 1 %}
 
+@expects({% if t.lanes == 1 %}true{% else %}{{ t.mask }}(true){% endif %})
 fn test_euclid_each_component_{{ t.name }}() -> {{ t.mask }} {
     let value = {{ literal(t, [-7, 7, -7, 7][:t.lanes]) }};
     let divisor = {{ literal(t, [3, -3, -3, 3][:t.lanes]) }};

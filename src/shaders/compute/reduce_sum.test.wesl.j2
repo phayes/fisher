@@ -4,18 +4,21 @@ import fisher::compute::reduce_sum::reduce_sum_{{ t.name }};
 {% endfor %}
 {% for t in types(lanes=1) %}
 
+@expects(true)
 fn test_reduce_sum_lane_indices_{{ t.name }}(lane: u32) -> bool {
     // Closed-form reference, independent of the reduction tree.
     let expected = {{ t.wgsl }}(WORKGROUP_SIZE * (WORKGROUP_SIZE - 1u) / 2u);
     return reduce_sum_{{ t.name }}({{ t.wgsl }}(lane), lane) == expected;
 }
 
+@expects(true)
 fn test_reduce_sum_inactive_lanes_add_zero_{{ t.name }}(lane: u32) -> bool {
     let live = WORKGROUP_SIZE - min(3u, WORKGROUP_SIZE);
     let value = select({{ t.zero }}, {{ t.one }}, lane < live);
     return reduce_sum_{{ t.name }}(value, lane) == {{ t.wgsl }}(live);
 }
 
+@expects(true)
 fn test_reduce_sum_sequential_calls_reuse_scratch_{{ t.name }}(lane: u32) -> bool {
     let live = WORKGROUP_SIZE - min(3u, WORKGROUP_SIZE);
     let first = reduce_sum_{{ t.name }}(select({{ t.zero }}, {{ t.one }}, lane < live), lane);
@@ -24,6 +27,7 @@ fn test_reduce_sum_sequential_calls_reuse_scratch_{{ t.name }}(lane: u32) -> boo
 }
 {% if t.signed %}
 
+@expects(true)
 fn test_reduce_sum_negative_values_{{ t.name }}(lane: u32) -> bool {
     let expected = -{{ t.wgsl }}(WORKGROUP_SIZE * (WORKGROUP_SIZE - 1u) / 2u);
     return reduce_sum_{{ t.name }}(-{{ t.wgsl }}(lane), lane) == expected;
@@ -31,6 +35,7 @@ fn test_reduce_sum_negative_values_{{ t.name }}(lane: u32) -> bool {
 {% endif %}
 {% if t.kind == "integer" %}
 
+@expects(true)
 fn test_reduce_sum_integer_overflow_wraps_{{ t.name }}(lane: u32) -> bool {
     // Sum in modular arithmetic; odd signed sizes retain the high bit.
 {% if t.signed %}

@@ -14,12 +14,7 @@ fn link(source: &str, features: &[(&str, bool)]) -> anyhow::Result<String> {
     let library = generate::render(root, generate::Templates::Library)?;
     let consumer = tempfile::tempdir()?;
     fs::write(consumer.path().join("main.wesl"), source)?;
-    let linker = shader::Linker::with_features(
-        library.path(),
-        consumer.path(),
-        shader::Keep::Reachable,
-        features,
-    )?;
+    let linker = shader::Linker::with_features(library.path(), consumer.path(), features)?;
     linker.link(Path::new("main.wesl"))
 }
 

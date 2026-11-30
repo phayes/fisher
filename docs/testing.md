@@ -1,0 +1,215 @@
+# Writing Fisher tests
+
+Write shader tests next to the code they exercise, then run them with
+`fisher test`. Every test declares its expected return value with
+`@expects(...)`, including tests that return a boolean predicate.
+
+## Your first test
+
+Create a file ending in `.test.wesl.j2` under `src/shaders/`, such as
+`src/shaders/math/div_ceil.test.wesl.j2`:
+
+```wesl
+import fisher::math::div_ceil::div_ceil_u32;
+
+@expects(4u)
+fn test_div_ceil_rounds_up() -> u32 {
+    return div_ceil_u32(10u, 3u);
+}
+```
+
+Import library functions through `fisher::...` and name each test function
+with a `test_` prefix. Helpers can live in the same file; give them names
+without that prefix. Each test file must contain at least one test.
+
+From the Fisher repository, run:
+
+```sh
+fisher test
+```
+
+If you are running directly from the source checkout, use:
+
+```sh
+cargo run --locked -- test
+```
+
+Both commands run all shader tests and require a GPU. They use the current
+templates, so you do not need to run `fisher generate` first. Tests are not
+written into the generated `shaders/` library.
+
+To check that tests compile without executing them, use `fisher check`
+(`cargo run --locked -- check` from source). If it reports stale generated
+library files, run `fisher generate` first. A successful check does not mean
+the tests have passed on a GPU.
+
+## Expecting a value
+
+Use `@expects` to set the expected return value from a test. Return the actual result from the
+function so a failure can show both the expected and received values.
+
+```wesl
+import fisher::math::div_ceil::div_ceil_vec2u;
+
+@expects(vec2u(4u, 3u))
+fn test_div_ceil_components() -> vec2u {
+    return div_ceil_vec2u(vec2u(10u, 9u), vec2u(3u));
+}
+```
+
+Supported results are `bool`, `i32`, `u32`, `f32`, vectors of those types,
+and f32 matrices. Arrays, structs, and functions without a return value are
+not supported as test results.
+
+The expectation must match the result's type and shape. Every component must
+match for the test to pass. For example, use `@expects(vec2u(4u))` to expect
+two components equal to four; `@expects(4u)` does not automatically expand
+to a vector. Matrix constructors list columns.
+
+`@expects` takes exactly one expression made from literals and scalar,
+vector, or matrix constructors. For example:
+
+```wesl
+@expects(-3i)
+@expects(vec3f(1.0, 2.0, 3.0))
+@expects(mat2x2f(vec2f(1.0, 0.0), vec2f(0.0, 1.0)))
+```
+
+Named constants, arithmetic such as `@expects(2u + 2u)`, and calls to ordinary
+functions are not supported in the attribute. Use a boolean predicate when
+the expected result needs a calculation.
+
+Boolean expectations include `@expects(true)`,
+`@expects(false)` or `@expects(vec2<bool>(true, false))`.
+
+## Checking multiple values
+
+Return a boolean vector to check several values in one test. Each component
+is a separate comparison, and `@expects(vec2<bool>(true))` requires both
+comparisons to succeed.
+
+```wesl
+import fisher::math::div_ceil::div_ceil_u32;
+
+@expects(vec2<bool>(true))
+fn test_div_ceil_rounding() -> vec2<bool> {
+    let rounded_up = div_ceil_u32(10u, 3u);
+    let exact = div_ceil_u32(9u, 3u);
+    return vec2(rounded_up == 4u, exact == 3u);
+}
+```
+
+A boolean vector keeps each check visible in the failure report: component
+zero checks rounding up, and component one checks exact division.
+
+## Floating-point comparisons
+
+`@expects` uses exact equality, with no implicit tolerance. Positive and
+negative zero compare equal; NaN never matches.
+
+For calculations that need a tolerance, use the
+`fisher::math::approx_eq` helpers and expect their boolean result to be true:
+
+```wesl
+import fisher::math::approx_eq::approx_eq_f32;
+
+@expects(true)
+fn test_float_sum() -> bool {
+    return approx_eq_f32(0.1 + 0.2, 0.3, 0.000001);
+}
+```
+
+Each helper takes `(actual, expected, epsilon)` and checks an absolute
+difference of at most `epsilon`, also accepting exactly equal values.
+Choose an epsilon appropriate for the calculation. Vector helpers such as
+`approx_eq_vec3f` return a boolean vector.
+
+Matrix helpers return a numeric mask: `1.0` for a match and `0.0` otherwise.
+Expect an all-ones matrix when using one:
+
+```wesl
+import fisher::math::approx_eq::approx_eq_mat2x2f;
+
+@expects(mat2x2f(vec2f(1.0), vec2f(1.0)))
+fn test_matrix_product() -> mat2x2f {
+    let a = mat2x2f(vec2f(1.0, 2.0), vec2f(3.0, 4.0));
+    let identity = mat2x2f(vec2f(1.0, 0.0), vec2f(0.0, 1.0));
+    return approx_eq_mat2x2f(a * identity, a, 0.000001);
+}
+```
+
+## Testing a workgroup
+
+Tests with no arguments run once. To test a cooperative workgroup operation,
+give the test one `lane: u32` argument. Fisher calls it on every lane at
+workgroup sizes **1, 2, 3, 7, 8, 31, 32, 64, 127, 128, 255, and 256**.
+Every lane must pass at every size.
+
+```wesl
+import fisher::compute_config::WORKGROUP_SIZE;
+import fisher::compute::reduce_sum::reduce_sum_u32;
+
+@expects(true)
+fn test_reduce_sum_lane_indices(lane: u32) -> bool {
+    let expected = WORKGROUP_SIZE * (WORKGROUP_SIZE - 1u) / 2u;
+    return reduce_sum_u32(lane, lane) == expected;
+}
+```
+
+`lane` is the local invocation index, starting at zero. The `@expects` value
+applies independently to each lane.
+
+Include behavior at size one and at odd sizes in your expectations. All lanes
+must reach collective operations and barriers in uniform control flow; do not
+call a reduction only inside `if lane == 0u`.
+
+Tests start with fresh private and workgroup state. If you want to check that
+an operation can safely reuse scratch storage, call it more than once inside
+the same test. Do not rely on a previous test having run first.
+
+Write ordinary functions, not `@compute` entry points. Test modules cannot
+declare resource bindings. See the [compute configuration guide](compute_config.md)
+for more about workgroup configuration.
+
+## Testing several types
+
+Test files are Jinja templates, just like library files. Use `types(...)` and
+`literal(...)` to write the same test for several supported types:
+
+```jinja
+{% for t in types(kind="integer") %}
+import fisher::math::div_ceil::div_ceil_{{ t.name }};
+{% endfor %}
+
+{% for t in types(kind="integer") %}
+@expects({{ literal(t, 4) }})
+fn test_div_ceil_rounds_up_{{ t.name }}() -> {{ t.wgsl }} {
+    return div_ceil_{{ t.name }}({{ literal(t, 10) }}, {{ literal(t, 3) }});
+}
+{% endfor %}
+```
+
+Include the type name in each generated test name to keep names unique and
+failures recognizable. `literal` formats scalars and vectors for the selected
+type. The [contributing guide](dev/contributing.md) describes the available
+template helpers.
+
+## Reading failures
+
+The output identifies the test module, configuration, and function. For
+example, a vector test expecting `vec2u(4u, 3u)` but returning `vec2u(4u, 2u)`
+reports:
+
+```text
+  FAIL test_div_ceil_components (failed assertions [1] of 2)
+    lane 0 Vector(1): expected 3u, received 2u
+```
+
+Indices start at zero. A matrix mismatch identifies its column and row;
+numbered matrix assertions run down each column before moving to the next.
+For workgroup tests, the report also identifies the workgroup size and failing
+lanes. Long failure lists are abbreviated.
+
+`fisher test` exits nonzero for failed tests or errors that prevent execution.
+If no GPU is available, it reports `GPU tests NOT RUN`; that is not a passing
+test run. Fix compilation errors before investigating numerical failures.

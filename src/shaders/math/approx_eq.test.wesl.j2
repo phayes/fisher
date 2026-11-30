@@ -5,18 +5,22 @@ import fisher::math::approx_eq::approx_eq_{{ t.name }};
 import fisher::math::approx_eq::approx_eq_{{ m.name }};
 {% endfor %}
 
+@expects(true)
 fn test_approx_eq_within_epsilon_f32() -> bool {
     return approx_eq_f32(1.0, 1.0005, 0.001);
 }
 
+@expects(true)
 fn test_approx_eq_outside_epsilon_f32() -> bool {
     return !approx_eq_f32(1.0, 1.01, 0.001);
 }
 
+@expects(true)
 fn test_approx_eq_epsilon_is_inclusive_f32() -> bool {
     return approx_eq_f32(1.0, 1.5, 0.5) & approx_eq_f32(-1.0, -1.5, 0.5);
 }
 
+@expects(true)
 fn test_approx_eq_zero_epsilon_is_exact_f32() -> bool {
     return approx_eq_f32(0.25, 0.25, 0.0) & !approx_eq_f32(0.25, 0.2500001, 0.0);
 }
@@ -24,11 +28,13 @@ fn test_approx_eq_zero_epsilon_is_exact_f32() -> bool {
 {% set n = t.lanes %}
 {% set a = [1, 2, 3, 4][:n] %}
 
+@expects({% if t.lanes == 1 %}true{% else %}{{ t.mask }}(true){% endif %})
 fn test_approx_eq_within_epsilon_{{ t.name }}() -> {{ t.mask }} {
     let a = {{ literal(t, a) }};
     return approx_eq_{{ t.name }}(a, a + {{ literal(t, 0.0005) }}, 0.001);
 }
 
+@expects({% if t.lanes == 1 %}true{% else %}{{ t.mask }}(true){% endif %})
 fn test_approx_eq_each_component_{{ t.name }}() -> {{ t.mask }} {
     let a = {{ literal(t, a) }};
     let b = {{ literal(t, a) }} + {{ literal(t, [0, 0.5, 0, 0][:n]) }};
@@ -43,20 +49,19 @@ fn {{ m.name }}_ramp() -> {{ m.wgsl }} {
     return {{ m.wgsl }}({% for c in range(m.columns) %}{{ literal(m.column, c + 1) }}{{ ", " if not loop.last }}{% endfor %});
 }
 
+@expects({{ m.wgsl }}({% for c in range(m.columns) %}{{ literal(m.column, 1) }}{{ ", " if not loop.last }}{% endfor %}))
 fn test_approx_eq_within_epsilon_{{ m.name }}() -> {{ m.wgsl }} {
     let a = {{ m.name }}_ramp();
     let b = a + {{ m.wgsl }}({% for c in range(m.columns) %}{{ literal(m.column, 0.0005) }}{{ ", " if not loop.last }}{% endfor %});
     return approx_eq_{{ m.name }}(a, b, 0.001);
 }
 
+@expects({{ m.wgsl }}({% for c in range(m.columns) %}{{ m.column.wgsl }}({% for r in range(m.rows) %}{{ "0.0" if c == 0 and r == last else "1.0" }}{{ ", " if not loop.last }}{% endfor %}){{ ", " if not loop.last }}{% endfor %}))
 fn test_approx_eq_each_element_{{ m.name }}() -> {{ m.wgsl }} {
     // Only the last element of the first column differs, so only it is 0.0.
     let a = {{ m.name }}_ramp();
     var b = a;
     b[0][{{ last }}] += 0.5;
-    let mask = approx_eq_{{ m.name }}(a, b, 0.001);
-    var flipped = mask;
-    flipped[0][{{ last }}] = 1.0 - mask[0][{{ last }}];
-    return flipped;
+    return approx_eq_{{ m.name }}(a, b, 0.001);
 }
 {% endfor %}

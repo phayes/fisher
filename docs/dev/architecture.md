@@ -179,7 +179,8 @@ fisher/
 │   ├── types.rs                  # TOML type registry and validation
 │   ├── check.rs                  # Freshness check; compile and validate fixtures and tests
 │   ├── shader.rs                 # Shared WESL linking and Naga validation
-│   ├── test.rs                   # Execute shader correctness tests on the GPU
+│   ├── test/                     # Public Rust test API: compile, expectations, GPU, reports
+│   ├── test_command.rs           # Fisher test setup and CLI reporting
 │   ├── package.rs                # Cargo and npm package assembly
 │   ├── types.toml                # Source of truth for concrete shader types
 │   └── shaders/                  # Jinja2-compatible authoring templates
@@ -206,7 +207,7 @@ The four core paths are fixed: `src/` contains the Rust binary implementation, `
 
 ### Rust implementation
 
-Use `clap` with its derive API for command parsing, `minijinja` for Jinja2-compatible rendering, `serde` and `toml` for loading the type registry, and the Rust WESL compiler plus Naga for shader validation. GPU tests can use `wgpu`. These are proposed implementation dependencies; pin compatible versions and verify MiniJinja compatibility with the template features used before implementation. The binary should not spawn Python or require a Python installation.
+Use `clap` with its derive API for command parsing, `minijinja` for Jinja2-compatible rendering, `serde` and `toml` for loading the type registry, and the Rust WESL compiler plus Naga for shader validation. GPU tests use `wgpu`. Cargo.lock pins the implementation dependencies. The binary should not spawn Python or require a Python installation.
 
 ```rust
 use clap::{Parser, Subcommand};
@@ -236,12 +237,13 @@ enum PackageTarget {
 }
 
 fn main() -> anyhow::Result<()> {
-    match Cli::parse().command {
-        Command::Generate => generate::run(),
-        Command::Check => check::run(),
-        Command::Test => test::run(),
-        Command::Package { target: PackageTarget::Cargo } => package::cargo(),
-        Command::Package { target: PackageTarget::Npm } => package::npm(),
+    let cli = Cli::parse();
+    let root = repository::discover(&std::env::current_dir()?)?;
+    match cli.command {
+        Command::Generate => generate::run(&root),
+        Command::Check => check::run(&root),
+        Command::Test => test_command::run(&root),
+        Command::Package { target } => package::run(&root, target),
     }
 }
 ```
@@ -253,8 +255,8 @@ The snippet illustrates the CLI contract; module declarations, error handling an
 | Command | Responsibility | Output |
 |---|---|---|
 | `fisher generate` | Render templates using the type registry and validate generation inputs. | Updated `shaders/` tree. |
-| `fisher check` | Check generated-source freshness, compile downstream shaders, and validate WGSL. No GPU required. | Check report and nonzero exit on failure. |
-| `fisher test` | Render `.test.wesl.j2` templates and run their `test_` functions on the GPU. | Test report and nonzero exit on failure. |
+| `fisher check` | Check generated-source freshness and compile and validate shader tests and consumer fixtures. No GPU required. | Check report and nonzero exit on failure. |
+| `fisher test` | Run shader tests on the GPU; see [writing tests](../testing.md). | Test report and nonzero exit on failure. |
 | `fisher package cargo` | Assemble and verify a Cargo-consumable WESL package. | Cargo package staging directory and package archive under `dist/`. |
 | `fisher package npm` | Assemble and verify an npm-consumable WESL package. | npm package staging directory and tarball under `dist/`. |
 
@@ -324,7 +326,16 @@ Multi-dispatch algorithms may also have reusable shader kernels, but their orche
 
 ### Generation and build checks
 
-`fisher check` is the developer entry point for build checks. It should render into a temporary directory and compare with `shaders/` without mutating the repository, then run compiler and validation checks without a GPU. `fisher test` runs correctness tests; GPU execution tests require a compatible adapter. If no adapter is available, it fails and reports the GPU tests as not run, not passed. Release CI must run the required GPU suite on suitable hardware.
+See [Writing Fisher tests](../testing.md) for test authoring and execution.
+`fisher check` validates sources without GPU execution; `fisher test` runs
+shader correctness tests. The current CI runs formatting, Clippy, Rust tests,
+and `fisher check`. GPU correctness execution is a release requirement that
+still needs CI infrastructure.
+
+The public Rust API in `src/test/` owns compilation, explicit expectations,
+isolated test dispatches, and typed reports. `src/test_command.rs` is its CLI
+client and supplies repository rendering and Fisher-specific configuration.
+The API remains a module in the existing binary target.
 
 1. Pin the authoring dependencies and regenerate source deterministically.
 2. Run generation in CI and reject differences or stale generated files.
@@ -374,4 +385,4 @@ The initial success criterion is a small, tested library that MOPMesh genuinely 
 - [MiniJinja](https://docs.rs/minijinja/)
 - [clap](https://docs.rs/clap/)
 
-This proposal synthesizes the preceding design discussion and the review of selected MOPMesh files on its `master` branch. The Fisher name, core directory layout, command surface, clap usage and dual license are established design decisions. MiniJinja, the internal Rust module decomposition, the staging directory, and the initial shader scope are implementation proposals. The illustrative CLI and shader templates have not been compiled, benchmarked or tested on a GPU as part of this write-up. Exact Cargo/npm packaging APIs, registry names and toolchain-specific language support remain to be verified during implementation.
+This proposal synthesizes the preceding design discussion and the review of selected MOPMesh files on its `master` branch. The Fisher name, core directory layout, command surface, clap usage and dual license are established design decisions. MiniJinja and the test module decomposition are implemented; packaging and broader shader scope remain proposals. The illustrative CLI and shader templates have not been compiled, benchmarked or tested on a GPU as part of this write-up. Exact Cargo/npm packaging APIs, registry names and toolchain-specific language support remain to be verified during implementation.

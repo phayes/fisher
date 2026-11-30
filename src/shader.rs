@@ -2,16 +2,6 @@ use anyhow::{Context, Result};
 use std::path::Path;
 use wesl::resolver::{FileResolver, Router};
 
-/// Which declarations of the linked module end up in the WGSL output.
-#[derive(Clone, Copy)]
-pub enum Keep {
-    /// Only entry points and what they use; everything else is removed.
-    Reachable,
-    /// Every declaration of the linked module, under its original name, plus
-    /// what those declarations use.
-    All,
-}
-
 /// Links WESL modules that import the Fisher library into plain WGSL.
 pub struct Linker {
     compiler: wesl::Compiler<Router>,
@@ -20,24 +10,20 @@ pub struct Linker {
 impl Linker {
     /// Creates a linker where `fisher::...` imports come from `library` and
     /// `package::...` imports come from `package`.
-    pub fn new(library: &Path, package: &Path, keep: Keep) -> Result<Self> {
-        Self::with_features(library, package, keep, &[])
+    pub fn new(library: &Path, package: &Path) -> Result<Self> {
+        Self::with_features(library, package, &[])
     }
 
     /// Creates a linker with explicit WESL conditional-compilation flags.
     pub fn with_features(
         library: &Path,
         package: &Path,
-        keep: Keep,
         features: &[(&str, bool)],
     ) -> Result<Self> {
         let mut router = Router::new();
         router.mount_resolver("fisher".parse()?, FileResolver::new(library));
         router.mount_resolver("package".parse()?, FileResolver::new(package));
-        let mut options = wesl::CompileOptions {
-            keep_main: matches!(keep, Keep::All),
-            ..Default::default()
-        };
+        let mut options = wesl::CompileOptions::default();
         for &(name, enabled) in features {
             options.features.set(name, enabled);
         }

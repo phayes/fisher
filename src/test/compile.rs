@@ -1,0 +1,316 @@
+use super::{
+    CompileError, CompileOptions, PlannedTest, ScalarValue, TestId, TestInput, TestPlan, Value,
+    ValueShape, expectation,
+};
+use anyhow::{Context, Result, ensure};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fmt::Write,
+    sync::Arc,
+};
+use wesl::syntax::{Attribute, ExpressionNode, GlobalDeclaration};
+
+/// Discover, link, type-check and specialize every requested test, without a GPU.
+/// Empty inputs/modules, duplicate identities and invalid configurations fail.
+pub fn compile(input: &TestInput<'_>, options: &CompileOptions) -> Result<TestPlan, CompileError> {
+    validate_options(input, options).map_err(|e| CompileError {
+        module: None,
+        diagnostic: format!("{e:#}"),
+    })?;
+    let mut compiler_options = wesl::CompileOptions {
+        keep_main: true,
+        ..Default::default()
+    };
+    for (name, &enabled) in &options.features {
+        compiler_options.features.set(name, enabled);
+    }
+    let compiler = wesl::Compiler::new_with_resolver(compiler_options, input.resolver);
+    let mut tests = Vec::new();
+    for path in &input.modules {
+        let name = path.to_string();
+        let result = (|| -> Result<()> {
+            let linked = compiler
+                .compile_module(path)
+                .map_err(|e| anyhow::anyhow!("{e}"))?;
+            let root = &linked
+                .modules
+                .first()
+                .context("missing root module")?
+                .syntax;
+            let roots = root
+                .global_declarations
+                .iter()
+                .filter_map(|decl| {
+                    if let GlobalDeclaration::Function(f) = decl.node() {
+                        Some((f.ident.to_string(), decl.span().range()))
+                    } else {
+                        None
+                    }
+                })
+                .collect();
+            tests.extend(compile_module(linked.syntax, &name, &roots, options)?);
+            Ok(())
+        })();
+        result.map_err(|e| CompileError {
+            module: Some(name),
+            diagnostic: format!("{e:#}"),
+        })?;
+    }
+    Ok(TestPlan { tests })
+}
+
+fn validate_options(input: &TestInput<'_>, options: &CompileOptions) -> Result<()> {
+    ensure!(!input.modules.is_empty(), "no test modules supplied");
+    let mut modules = BTreeSet::new();
+    for module in &input.modules {
+        ensure!(
+            modules.insert(module.to_string()),
+            "duplicate test module {module}"
+        );
+    }
+    ensure!(
+        options.invocation.workgroup_size == 1,
+        "invocation configuration must have workgroup size 1"
+    );
+    let mut names = BTreeSet::new();
+    for config in std::iter::once(&options.invocation).chain(&options.workgroups) {
+        ensure!(
+            !config.name.is_empty() && names.insert(&config.name),
+            "configuration names must be nonempty and unique"
+        );
+        ensure!(config.workgroup_size > 0, "workgroup size must be positive");
+        ensure!(
+            config.constants.values().all(|v| v.is_finite()),
+            "pipeline overrides must be finite"
+        );
+    }
+    Ok(())
+}
+
+struct Case {
+    name: String,
+    takes_lane: bool,
+    expected: Value,
+}
+
+fn compile_module(
+    mut syntax: wesl::syntax::TranslationUnit,
+    module_name: &str,
+    roots: &BTreeMap<String, std::ops::Range<usize>>,
+    options: &CompileOptions,
+) -> Result<Vec<PlannedTest>> {
+    let mut expectations: BTreeMap<String, ExpressionNode> = BTreeMap::new();
+    for declaration in &mut syntax.global_declarations {
+        if let GlobalDeclaration::Function(function) = declaration.node_mut() {
+            let name = function.ident.to_string();
+            // The main module retains original names; imported functions are mangled.
+            for attr in &function.attributes {
+                if let Attribute::Custom(custom) = attr.node()
+                    && custom.name == "expects"
+                {
+                    ensure!(
+                        !roots.contains_key(&name) || name.starts_with("test_"),
+                        "{name}: @expects is only allowed on test_ functions"
+                    );
+                    // Imported annotated helpers may remain reachable. Consume
+                    // their metadata, but do not discover them as root tests.
+                    let args = custom.arguments.as_deref().unwrap_or_default();
+                    ensure!(
+                        args.len() == 1,
+                        "{name}: @expects requires exactly one expression at bytes {}..{}",
+                        attr.span().start,
+                        attr.span().end
+                    );
+                    expectation::check_expression(&args[0]).with_context(|| {
+                        format!(
+                            "{name}: @expects at bytes {}..{}",
+                            attr.span().start,
+                            attr.span().end
+                        )
+                    })?;
+                    ensure!(
+                        expectations.insert(name.clone(), args[0].clone()).is_none(),
+                        "{name}: duplicate @expects"
+                    );
+                }
+            }
+            function
+                .attributes
+                .retain(|a| !matches!(a.node(), Attribute::Custom(c) if c.name == "expects"));
+        }
+    }
+    let linked = syntax.to_string();
+    let module = parse(&linked)?;
+    // Reject resource bindings rather than colliding with the harness's binding.
+    ensure!(
+        module
+            .global_variables
+            .iter()
+            .all(|(_, v)| v.binding.is_none()),
+        "test modules cannot declare resource bindings"
+    );
+    ensure!(
+        module.entry_points.is_empty(),
+        "test modules cannot declare shader entry points"
+    );
+    let mut cases = Vec::new();
+    for (_, function) in module.functions.iter() {
+        let Some(name) = function
+            .name
+            .as_deref()
+            .filter(|n| n.starts_with("test_") && roots.contains_key(*n))
+        else {
+            continue;
+        };
+        let takes_lane = match function.arguments.as_slice() {
+            [] => false,
+            [arg] if module.types[arg.ty].inner == naga::TypeInner::Scalar(naga::Scalar::U32) => {
+                true
+            }
+            _ => anyhow::bail!(
+                "{name}: test functions take no arguments, or one `lane: u32` argument for workgroup tests"
+            ),
+        };
+        let result = function
+            .result
+            .as_ref()
+            .with_context(|| format!("{name}: test functions must return a result"))?;
+        let ty = &module.types[result.ty].inner;
+        expectation::shape(ty).with_context(|| format!("{name}: unsupported test return type"))?;
+        let expression = expectations
+            .get(name)
+            .with_context(|| format!("{name}: test functions require @expects(...)"))?;
+        let expected = expectation::expected(ty, expression)
+            .with_context(|| format!("{name}: invalid expectation"))?;
+        cases.push(Case {
+            name: name.into(),
+            takes_lane,
+            expected,
+        });
+    }
+    ensure!(
+        !cases.is_empty(),
+        "test module {module_name} has no test_ functions"
+    );
+    ensure!(
+        !options.workgroups.is_empty() || cases.iter().all(|c| !c.takes_lane),
+        "workgroup tests require at least one configuration"
+    );
+    let mut tests = Vec::new();
+    for (takes_lane, config) in std::iter::once((false, &options.invocation))
+        .chain(options.workgroups.iter().map(|c| (true, c)))
+    {
+        let selected: Vec<_> = cases
+            .iter()
+            .filter(|c| c.takes_lane == takes_lane)
+            .collect();
+        if selected.is_empty() {
+            continue;
+        }
+        let harness = harness(&selected, config.workgroup_size, &linked);
+        let wgsl: Arc<str> = format!("{linked}\n{harness}").into();
+        let module = parse(&wgsl)?;
+        let info = validate(&module)?;
+        let constants: Vec<_> = config
+            .constants
+            .iter()
+            .filter(|(key, _)| {
+                module.overrides.iter().any(|(_, value)| {
+                    value.id.map(|id| id.to_string()).as_ref() == Some(key)
+                        || (value.id.is_none() && value.name.as_ref() == Some(key))
+                })
+            })
+            .map(|(k, &v)| (k.clone(), v))
+            .collect();
+        let values = constants.iter().cloned().collect();
+        for (index, case) in selected.iter().enumerate() {
+            let entry_point = entry_point(index, &linked);
+            naga::back::pipeline_constants::process_overrides(
+                &module,
+                &info,
+                Some((naga::ShaderStage::Compute, &entry_point)),
+                &values,
+            )
+            .with_context(|| {
+                format!(
+                    "specializing {module_name}::{} [{}]",
+                    case.name, config.name
+                )
+            })?;
+            tests.push(PlannedTest {
+                id: TestId {
+                    module: module_name.into(),
+                    function: case.name.clone(),
+                    configuration: config.name.clone(),
+                },
+                source_range: roots[&case.name].clone(),
+                workgroup_size: config.workgroup_size,
+                expected: case.expected.clone(),
+                wgsl: wgsl.clone(),
+                entry_point,
+                constants: constants.clone(),
+            });
+        }
+    }
+    Ok(tests)
+}
+
+// Choose a prefix absent from the linked source to avoid collisions with user
+// declarations, including parameters and local variables.
+fn prefix(linked: &str) -> String {
+    let mut prefix = "fisher_test_harness_".to_owned();
+    while linked.contains(&prefix) {
+        prefix.push('x');
+    }
+    prefix
+}
+fn entry_point(index: usize, linked: &str) -> String {
+    format!("{}main_{index}", prefix(linked))
+}
+
+fn harness(cases: &[&Case], size: u32, linked: &str) -> String {
+    let p = prefix(linked);
+    let mut source =
+        format!("@group(0) @binding(0) var<storage, read_write> {p}results: array<u32>;\n");
+    for (index, case) in cases.iter().enumerate() {
+        let argument = if case.takes_lane {
+            format!("{p}lane")
+        } else {
+            String::new()
+        };
+        writeln!(source, "@compute @workgroup_size({size}) fn {}(@builtin(local_invocation_index) {p}lane: u32) {{\nlet {p}result = {}({argument});", entry_point(index, linked), case.name).unwrap();
+        for (i, scalar) in case.expected.components.iter().enumerate() {
+            let access = match case.expected.shape {
+                ValueShape::Scalar => format!("{p}result"),
+                ValueShape::Vector(_) => format!("{p}result[{i}]"),
+                ValueShape::Matrix { rows, .. } => format!("{p}result[{}][{}]", i / rows, i % rows),
+            };
+            let encoded = match scalar {
+                ScalarValue::Bool(_) => format!("select(0u, 1u, {access})"),
+                ScalarValue::U32(_) => access,
+                ScalarValue::I32(_) | ScalarValue::F32(_) => format!("bitcast<u32>({access})"),
+            };
+            writeln!(
+                source,
+                "{p}results[{p}lane * {}u + {i}u] = {encoded};",
+                case.expected.components.len()
+            )
+            .unwrap();
+        }
+        source.push_str("}\n");
+    }
+    source
+}
+
+pub(super) fn parse(source: &str) -> Result<naga::Module> {
+    naga::front::wgsl::parse_str(source)
+        .map_err(|e| anyhow::anyhow!("{}", e.emit_to_string(source)))
+}
+pub(super) fn validate(module: &naga::Module) -> Result<naga::valid::ModuleInfo> {
+    naga::valid::Validator::new(
+        naga::valid::ValidationFlags::all(),
+        naga::valid::Capabilities::empty(),
+    )
+    .validate(module)
+    .context("Naga validation failed")
+}
