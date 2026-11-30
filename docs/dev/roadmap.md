@@ -3,11 +3,9 @@
 Delete sections and revise roadmap as tasks are completed.
 ## Core
 
-2. Decide whether to add relative/combined tolerance and whole-value comparison
-   APIs alongside the existing elementwise absolute `approx_eq` API. Define
-   overflow, subnormal, and tolerance behavior before implementation. Benchmark
-   subgroup reductions against the workgroup baseline across backends and sizes;
-   measure whether a different second-stage algorithm improves performance.
+2. Benchmark subgroup reductions against the workgroup baseline across
+   backends and sizes; measure whether a different second-stage algorithm
+   improves performance.
 
 3. Allow `public import` re-exports in generated modules. The pinned wgslfmt
    parser rejects them, so rendering fails; update the pin once upstream
@@ -19,7 +17,8 @@ Delete sections and revise roadmap as tasks are completed.
     that independent compute libraries can share. Preserve one shared instance
     of its declarations across all consumers.
   - Extend subgroup-context coverage beyond the pinned Naga toolchain's 1D
-    restriction and validate on Vulkan and DX12 in addition to available hardware.
+    restriction and validate on hardware Vulkan and DX12; CI covers only the
+    lavapipe software Vulkan driver.
     Keep optional feature selection in the host; runtime subgroup topology comes
     from WorkgroupContext rather than size assumptions.
 

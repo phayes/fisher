@@ -14,34 +14,27 @@ The main risk is expanding the catalogue before settling numerical semantics, pu
 
 | Priority | Finding | Recommended action |
 | --- | --- | --- |
-| High | Approximate equality documents unconditional NaN and infinity behaviour that is not a safe portable WGSL guarantee. | Establish finite-input semantics as the portable baseline; document limitations of non-finite inputs. |
 | High | The current CI workflow validates shaders but does not run the GPU correctness suite. | Add GPU execution to CI when practical; evaluate a software Vulkan adapter for routine tests and use real hardware for release validation. |
-| Medium | Approximate equality returns different kinds of masks for scalars, vectors and matrices. | Decide whether whole-value comparisons and elementwise comparisons should be separate public API families. |
 | Medium | GPU test execution uses an indefinite device poll. | Consider configurable timeouts and process isolation as concurrent algorithms become more complex. |
+| Resolved | Approximate equality: finite-input semantics, inconsistent result shapes, and missing relative tolerance. Resolved by the `approx_eq`, `approx_eq_abs`, `approx_eq_rel`, and `approx_eq_each` families. | See §1.1. |
 | Deferred | Scratch composition: resolved by `fisher::scratch`, whose shared one-, two-, and four-word size classes replace per-type arrays; an entry point pays once per class it uses. Caller-provided scratch remains open. | Keep library-owned scratch and the scratch-user rules in the contract guide. Defer caller-provided scratch until `unrestricted_pointer_parameters` is more widely available; review NVIDIA CUB for design ideas. |
 
 ### 1.1 Approximate equality
 
 Source: [comparison.wesl.j2](https://github.com/phayes/fisher/blob/master/src/shaders/math/float/comparison.wesl.j2).
 
-The current implementation uses an equality check combined with absolute tolerance. Its comments promise that equal infinities match and NaNs never match. WGSL's floating-point model does not justify these as unconditional portable guarantees. Document supported finite inputs, tolerance requirements, and limitations around non-finite values and overflow.
+Resolved. The original single absolute-tolerance family promised NaN and infinity behaviour that WGSL does not guarantee, and returned a different kind of result for scalars, vectors and matrices. It is now four families over f32 scalars, vectors and matrices:
 
-Current return types differ by shape:
-
-- Scalars return `bool`.
-- Vectors return boolean vectors.
-- Matrices return floating-point matrices containing zeroes and ones, reflecting WGSL's lack of boolean matrices.
-
-Before stabilizing the API, consider separating whole-value equality (always returning `bool`) from elementwise comparisons (returning a mask). Also consider making absolute and relative tolerance distinct, with a combined comparison where useful. Suggested function families:
-
-| Family | Possible semantics |
+| Family | Semantics |
 | --- | --- |
-| `approx_eq_abs` | Absolute tolerance |
-| `approx_eq_rel` | Relative tolerance |
-| `approx_eq` | Combined absolute and relative tolerance |
-| `approx_eq_each` | Elementwise comparison |
+| `approx_eq` | Combined absolute and relative tolerance; one `bool` for the whole value |
+| `approx_eq_abs` | Absolute tolerance; one `bool` |
+| `approx_eq_rel` | Relative tolerance; one `bool` |
+| `approx_eq_each` | Combined tolerance per component; a boolean mask, or a 0/1 f32 matrix for matrices |
 
-A common combined tolerance criterion is `abs(a - b) <= max(abs_tol, rel_tol * max(abs(a), abs(b)))`. Its implementation still needs an explicit policy for overflow, underflow, non-finite inputs and tolerance validity. Do not adopt the formula mechanically as a guarantee for all floating-point inputs.
+A component matches when `abs(a - b) <= max(abs_tol, rel_tol * max(abs(a), abs(b)))`. This is the max form, not the sum form, and it is symmetric in `a` and `b`. A whole value matches when every component does, not by a norm. The contract requires finite inputs and finite `a - b`, a finite nonnegative `abs_tol`, and `rel_tol` in `[0, 1]` so the relative bound cannot overflow. NaNs and infinities are outside the input domain. Relative bounds may flush to zero near zero, which the documentation addresses by recommending a positive `abs_tol` floor.
+
+Deferred: ULP-distance comparison, which needs the ordered-float encoding planned for `bits`/`encoding`, and per-component tolerance vectors.
 
 ### 1.2 Integer division
 

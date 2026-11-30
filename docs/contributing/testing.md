@@ -43,6 +43,12 @@ Both commands run all shader tests and require a GPU. They use the current
 templates, so you do not need to run `fisher generate` first. Tests are not
 written into the generated `shaders/` library.
 
+To choose the adapter, set `WGPU_BACKEND` to limit the backends searched (for
+example `vulkan`, `metal`, `dx12`, or `gl`) and `WGPU_POWER_PREF` to `low` or
+`high` to prefer an integrated or discrete GPU. CI runs the suite with
+`WGPU_BACKEND=vulkan` on Mesa's lavapipe, a software Vulkan driver that runs on
+the CPU.
+
 To check that tests compile without executing them, use `fisher check`
 (`cargo run --locked -- check` from source). If it reports stale generated
 library files, run `fisher generate` first. A successful check does not mean
@@ -116,30 +122,39 @@ For calculations that need a tolerance, use the
 `fisher::math::float::comparison` helpers and expect their boolean result to be true:
 
 ```wesl
-import fisher::math::float::comparison::approx_eq_f32;
+import fisher::math::float::comparison::approx_eq_abs_f32;
 
 @expects(true)
 fn test_float_sum() -> bool {
-    return approx_eq_f32(0.1 + 0.2, 0.3, 0.000001);
+    return approx_eq_abs_f32(0.1 + 0.2, 0.3, 0.000001);
 }
 ```
 
-Each helper takes `(actual, expected, epsilon)` and checks an absolute
-difference of at most `epsilon`, also accepting exactly equal values.
-Choose an epsilon appropriate for the calculation. Vector helpers such as
-`approx_eq_vec3f` return a boolean vector.
+Choose the helper and tolerance that suit the calculation:
 
-Matrix helpers return a numeric mask: `1.0` for a match and `0.0` otherwise.
-Expect an all-ones matrix when using one:
+- `approx_eq_abs(a, b, tol)` accepts differences of at most `tol`.
+- `approx_eq_rel(a, b, tol)` accepts differences of at most `tol` times the
+  larger magnitude. At zero it accepts only exact equality.
+- `approx_eq(a, b, abs_tol, rel_tol)` accepts a difference within either bound,
+  so `abs_tol` acts as a floor for results near zero.
+
+These return a single `bool` for scalars, vectors, and matrices: true only when
+every component matches. Swapping `a` and `b` never changes the result, so
+argument order doesn't matter.
+
+To see which components failed, use `approx_eq_each(a, b, abs_tol, rel_tol)`.
+It returns a boolean vector for vectors. For matrices it returns a numeric
+mask, `1.0` for a match and `0.0` otherwise, so a failure report names each
+mismatched element. Expect an all-ones matrix when using one:
 
 ```wesl
-import fisher::math::float::comparison::approx_eq_mat2x2f;
+import fisher::math::float::comparison::approx_eq_each_mat2x2f;
 
 @expects(mat2x2f(vec2f(1.0), vec2f(1.0)))
 fn test_matrix_product() -> mat2x2f {
     let a = mat2x2f(vec2f(1.0, 2.0), vec2f(3.0, 4.0));
     let identity = mat2x2f(vec2f(1.0, 0.0), vec2f(0.0, 1.0));
-    return approx_eq_mat2x2f(a * identity, a, 0.000001);
+    return approx_eq_each_mat2x2f(a * identity, a, 0.000001, 0.0);
 }
 ```
 
