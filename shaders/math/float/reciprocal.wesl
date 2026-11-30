@@ -40,9 +40,9 @@ const min_divisor = 1.1754943508222875e-38;
 /// provides no accuracy bound; the reciprocal is subnormal and may become zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the division may become a multiplication by a reciprocal and the
-/// 2.5 ULP bound is not guaranteed. The choice between dividing and using the
-/// fallback is not affected. See
+/// enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
+/// replace division with multiplication by the divisor's reciprocal. The
+/// choice between dividing and using the fallback is not affected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family recip_or
@@ -79,9 +79,9 @@ const min_divisor = 1.1754943508222875e-38;
 /// provides no accuracy bound; the reciprocal is subnormal and may become zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the division may become a multiplication by a reciprocal and the
-/// 2.5 ULP bound is not guaranteed. The choice between dividing and using the
-/// fallback is not affected. See
+/// enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
+/// replace division with multiplication by the divisor's reciprocal. The
+/// choice between dividing and using the fallback is not affected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family recip_or
@@ -118,9 +118,9 @@ const min_divisor = 1.1754943508222875e-38;
 /// provides no accuracy bound; the reciprocal is subnormal and may become zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the division may become a multiplication by a reciprocal and the
-/// 2.5 ULP bound is not guaranteed. The choice between dividing and using the
-/// fallback is not affected. See
+/// enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
+/// replace division with multiplication by the divisor's reciprocal. The
+/// choice between dividing and using the fallback is not affected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family recip_or
@@ -157,9 +157,9 @@ const min_divisor = 1.1754943508222875e-38;
 /// provides no accuracy bound; the reciprocal is subnormal and may become zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the division may become a multiplication by a reciprocal and the
-/// 2.5 ULP bound is not guaranteed. The choice between dividing and using the
-/// fallback is not affected. See
+/// enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
+/// replace division with multiplication by the divisor's reciprocal. The
+/// choice between dividing and using the fallback is not affected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family recip_or
@@ -193,9 +193,9 @@ const min_divisor = 1.1754943508222875e-38;
 /// provides no accuracy bound; the reciprocal is subnormal and may become zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the division may become a multiplication by a reciprocal and the
-/// 2.5 ULP bound is not guaranteed. The choice between dividing and using the
-/// fallback is not affected. See
+/// enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
+/// replace division with multiplication by the divisor's reciprocal. The
+/// choice between dividing and using the fallback is not affected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family recip_or_zero
@@ -229,9 +229,9 @@ const min_divisor = 1.1754943508222875e-38;
 /// provides no accuracy bound; the reciprocal is subnormal and may become zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the division may become a multiplication by a reciprocal and the
-/// 2.5 ULP bound is not guaranteed. The choice between dividing and using the
-/// fallback is not affected. See
+/// enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
+/// replace division with multiplication by the divisor's reciprocal. The
+/// choice between dividing and using the fallback is not affected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family recip_or_zero
@@ -265,9 +265,9 @@ const min_divisor = 1.1754943508222875e-38;
 /// provides no accuracy bound; the reciprocal is subnormal and may become zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the division may become a multiplication by a reciprocal and the
-/// 2.5 ULP bound is not guaranteed. The choice between dividing and using the
-/// fallback is not affected. See
+/// enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
+/// replace division with multiplication by the divisor's reciprocal. The
+/// choice between dividing and using the fallback is not affected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family recip_or_zero
@@ -301,9 +301,9 @@ const min_divisor = 1.1754943508222875e-38;
 /// provides no accuracy bound; the reciprocal is subnormal and may become zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the division may become a multiplication by a reciprocal and the
-/// 2.5 ULP bound is not guaranteed. The choice between dividing and using the
-/// fallback is not affected. See
+/// enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
+/// replace division with multiplication by the divisor's reciprocal. The
+/// choice between dividing and using the fallback is not affected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family recip_or_zero
@@ -350,9 +350,9 @@ const min_divisor = 1.1754943508222875e-38;
 /// below 2^-126 is subnormal and may be returned as zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the division may become a multiplication by a reciprocal and the
-/// 2.5 ULP bound is not guaranteed. The choice between dividing and using the
-/// fallback is not affected. See
+/// enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
+/// replace division with multiplication by the divisor's reciprocal. The
+/// choice between dividing and using the fallback is not affected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family div_or
@@ -403,9 +403,9 @@ const min_divisor = 1.1754943508222875e-38;
 /// below 2^-126 is subnormal and may be returned as zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the division may become a multiplication by a reciprocal and the
-/// 2.5 ULP bound is not guaranteed. The choice between dividing and using the
-/// fallback is not affected. See
+/// enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
+/// replace division with multiplication by the divisor's reciprocal. The
+/// choice between dividing and using the fallback is not affected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family div_or
@@ -456,9 +456,9 @@ const min_divisor = 1.1754943508222875e-38;
 /// below 2^-126 is subnormal and may be returned as zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the division may become a multiplication by a reciprocal and the
-/// 2.5 ULP bound is not guaranteed. The choice between dividing and using the
-/// fallback is not affected. See
+/// enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
+/// replace division with multiplication by the divisor's reciprocal. The
+/// choice between dividing and using the fallback is not affected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family div_or
@@ -509,9 +509,9 @@ const min_divisor = 1.1754943508222875e-38;
 /// below 2^-126 is subnormal and may be returned as zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the division may become a multiplication by a reciprocal and the
-/// 2.5 ULP bound is not guaranteed. The choice between dividing and using the
-/// fallback is not affected. See
+/// enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
+/// replace division with multiplication by the divisor's reciprocal. The
+/// choice between dividing and using the fallback is not affected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family div_or
@@ -558,9 +558,9 @@ const min_divisor = 1.1754943508222875e-38;
 /// below 2^-126 is subnormal and may be returned as zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the division may become a multiplication by a reciprocal and the
-/// 2.5 ULP bound is not guaranteed. The choice between dividing and using the
-/// fallback is not affected. See
+/// enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
+/// replace division with multiplication by the divisor's reciprocal. The
+/// choice between dividing and using the fallback is not affected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family div_or_zero
@@ -603,9 +603,9 @@ const min_divisor = 1.1754943508222875e-38;
 /// below 2^-126 is subnormal and may be returned as zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the division may become a multiplication by a reciprocal and the
-/// 2.5 ULP bound is not guaranteed. The choice between dividing and using the
-/// fallback is not affected. See
+/// enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
+/// replace division with multiplication by the divisor's reciprocal. The
+/// choice between dividing and using the fallback is not affected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family div_or_zero
@@ -648,9 +648,9 @@ const min_divisor = 1.1754943508222875e-38;
 /// below 2^-126 is subnormal and may be returned as zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the division may become a multiplication by a reciprocal and the
-/// 2.5 ULP bound is not guaranteed. The choice between dividing and using the
-/// fallback is not affected. See
+/// enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
+/// replace division with multiplication by the divisor's reciprocal. The
+/// choice between dividing and using the fallback is not affected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family div_or_zero
@@ -693,9 +693,9 @@ const min_divisor = 1.1754943508222875e-38;
 /// below 2^-126 is subnormal and may be returned as zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the division may become a multiplication by a reciprocal and the
-/// 2.5 ULP bound is not guaranteed. The choice between dividing and using the
-/// fallback is not affected. See
+/// enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
+/// replace division with multiplication by the divisor's reciprocal. The
+/// choice between dividing and using the fallback is not affected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family div_or_zero

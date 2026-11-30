@@ -376,9 +376,9 @@ not guarantee that arithmetic produces NaNs or infinities, or that
 subnormals survive arithmetic without being flushed to zero.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled, so the compiler may assume `value` is never a NaN or an infinity
-before this function sees it. Use the `u32` variant on stored bits
-when that matters. See
+enabled. The compiler may assume `value` is never a NaN or an infinity
+before this function receives it. To classify stored bit patterns exactly,
+use the `u32` variant. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 </div>
@@ -416,9 +416,9 @@ not guarantee that arithmetic produces NaNs or infinities, or that
 subnormals survive arithmetic without being flushed to zero.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled, so the compiler may assume `value` is never a NaN or an infinity
-before this function sees it. Use the `vec2u` variant on stored bits
-when that matters. See
+enabled. The compiler may assume `value` is never a NaN or an infinity
+before this function receives it. To classify stored bit patterns exactly,
+use the `vec2u` variant. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 </div>
@@ -456,9 +456,9 @@ not guarantee that arithmetic produces NaNs or infinities, or that
 subnormals survive arithmetic without being flushed to zero.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled, so the compiler may assume `value` is never a NaN or an infinity
-before this function sees it. Use the `vec3u` variant on stored bits
-when that matters. See
+enabled. The compiler may assume `value` is never a NaN or an infinity
+before this function receives it. To classify stored bit patterns exactly,
+use the `vec3u` variant. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 </div>
@@ -496,9 +496,9 @@ not guarantee that arithmetic produces NaNs or infinities, or that
 subnormals survive arithmetic without being flushed to zero.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled, so the compiler may assume `value` is never a NaN or an infinity
-before this function sees it. Use the `vec4u` variant on stored bits
-when that matters. See
+enabled. The compiler may assume `value` is never a NaN or an infinity
+before this function receives it. To classify stored bit patterns exactly,
+use the `vec4u` variant. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 </div>
@@ -550,9 +550,9 @@ not guarantee that arithmetic produces NaNs or infinities, or that
 subnormals survive arithmetic without being flushed to zero.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled, so the compiler may assume `value` is never a NaN or an infinity
-before this function sees it. Use the `u32` variant on stored bits
-when that matters. See
+enabled. The compiler may assume `value` is never a NaN or an infinity
+before this function receives it. To classify stored bit patterns exactly,
+use the `u32` variant. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 </div>
@@ -590,9 +590,9 @@ not guarantee that arithmetic produces NaNs or infinities, or that
 subnormals survive arithmetic without being flushed to zero.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled, so the compiler may assume `value` is never a NaN or an infinity
-before this function sees it. Use the `vec2u` variant on stored bits
-when that matters. See
+enabled. The compiler may assume `value` is never a NaN or an infinity
+before this function receives it. To classify stored bit patterns exactly,
+use the `vec2u` variant. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 </div>
@@ -630,9 +630,9 @@ not guarantee that arithmetic produces NaNs or infinities, or that
 subnormals survive arithmetic without being flushed to zero.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled, so the compiler may assume `value` is never a NaN or an infinity
-before this function sees it. Use the `vec3u` variant on stored bits
-when that matters. See
+enabled. The compiler may assume `value` is never a NaN or an infinity
+before this function receives it. To classify stored bit patterns exactly,
+use the `vec3u` variant. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 </div>
@@ -670,9 +670,9 @@ not guarantee that arithmetic produces NaNs or infinities, or that
 subnormals survive arithmetic without being flushed to zero.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled, so the compiler may assume `value` is never a NaN or an infinity
-before this function sees it. Use the `vec4u` variant on stored bits
-when that matters. See
+enabled. The compiler may assume `value` is never a NaN or an infinity
+before this function receives it. To classify stored bit patterns exactly,
+use the `vec4u` variant. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 </div>
@@ -724,9 +724,9 @@ not guarantee that arithmetic produces NaNs or infinities, or that
 subnormals survive arithmetic without being flushed to zero.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled, so the compiler may assume `value` is never a NaN or an infinity
-before this function sees it. Use the `u32` variant on stored bits
-when that matters. See
+enabled. The compiler may assume `value` is never a NaN or an infinity
+before this function receives it. To classify stored bit patterns exactly,
+use the `u32` variant. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 </div>
@@ -764,9 +764,9 @@ not guarantee that arithmetic produces NaNs or infinities, or that
 subnormals survive arithmetic without being flushed to zero.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled, so the compiler may assume `value` is never a NaN or an infinity
-before this function sees it. Use the `vec2u` variant on stored bits
-when that matters. See
+enabled. The compiler may assume `value` is never a NaN or an infinity
+before this function receives it. To classify stored bit patterns exactly,
+use the `vec2u` variant. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 </div>
@@ -804,9 +804,9 @@ not guarantee that arithmetic produces NaNs or infinities, or that
 subnormals survive arithmetic without being flushed to zero.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled, so the compiler may assume `value` is never a NaN or an infinity
-before this function sees it. Use the `vec3u` variant on stored bits
-when that matters. See
+enabled. The compiler may assume `value` is never a NaN or an infinity
+before this function receives it. To classify stored bit patterns exactly,
+use the `vec3u` variant. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 </div>
@@ -844,9 +844,9 @@ not guarantee that arithmetic produces NaNs or infinities, or that
 subnormals survive arithmetic without being flushed to zero.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled, so the compiler may assume `value` is never a NaN or an infinity
-before this function sees it. Use the `vec4u` variant on stored bits
-when that matters. See
+enabled. The compiler may assume `value` is never a NaN or an infinity
+before this function receives it. To classify stored bit patterns exactly,
+use the `vec4u` variant. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 </div>
@@ -1451,10 +1451,10 @@ Requires every component of `alignment` to be nonzero. Uses an integer
 remainder; `align_down_pow2` is cheaper when the alignment is a power of two.
 
 Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
-compiler can miscompile `u32` remainder, which this function uses. The
-result is wrong when `value` is a constant from `4294967168` to `4294967294`
-and `alignment` is known only at run time. `align_down_pow2` is not
-affected. See
+compiler can produce incorrect results for `u32` remainder (the amount left
+over after division). This function returns a wrong result when `value` is a
+constant from `4294967168` to `4294967294` and `alignment` is known only
+when the shader runs. `align_down_pow2` is not affected. See
 [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 <div class="fisher-variants" data-family="align_down" data-axes="type">
@@ -1586,10 +1586,10 @@ above the largest multiple of `alignment` that fits in `u32`. A result smaller
 than `value` signals this overflow.
 
 Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
-compiler can miscompile `u32` remainder, which this function uses. The
-result is wrong when `value` is a constant from `4294967168` to `4294967294`
-and `alignment` is known only at run time. `align_up_pow2` is not affected.
-See
+compiler can produce incorrect results for `u32` remainder (the amount left
+over after division). This function returns a wrong result when `value` is a
+constant from `4294967168` to `4294967294` and `alignment` is known only
+when the shader runs. `align_up_pow2` is not affected. See
 [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 <div class="fisher-variants" data-family="align_up" data-axes="type">

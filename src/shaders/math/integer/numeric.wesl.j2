@@ -36,17 +36,16 @@ import fisher::math::integer::arith::unsigned_abs_{{ t.name }};
 ///
 /// Returns the unsigned type `{{ u.name }}` so results above `{{ t.max }}` fit:
 /// the greatest common divisor of `{{ t.min }}` and `0` is `{{ t.max + 1 }}`.
-{%- endif %}
+{%- else %}
 ///
-/// Known issue: when using Metal on Apple Silicon before macOS 26.6, Apple's
-/// shader compiler (which translates shader code for the GPU) can generate
-/// incorrect code for `u32` remainder: the amount left over after dividing
-/// unsigned 32-bit integers. In testing, this affected constants written in the
-/// shader from `4294967168` to `4294967294` when they were the value being
-/// divided, and did not affect values computed while the shader runs. This
-/// function uses remainder, but no wrong result from this function has been
-/// observed.
+/// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+/// compiler can produce incorrect results for `u32` remainder: the amount left
+/// over after dividing unsigned 32-bit integers. In testing, this affected
+/// constants from `4294967168` to `4294967294` used as the value being divided;
+/// values computed while the shader runs were not affected.
+/// This function uses remainder, but no wrong result has been observed for it.
 /// See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+{%- endif %}
 ///
 {{ variant("gcd", type=t) }}
 @must_use
@@ -105,16 +104,16 @@ public fn gcd_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}) -> {{ u.wgsl }} {
 ///
 /// Returns the unsigned type `{{ u.name }}` so results above `{{ t.max }}` fit:
 /// the least common multiple of `{{ t.min }}` and `1` is `{{ t.max + 1 }}`.
-{%- endif %}
+{%- else %}
 ///
-/// Known issue: when using Metal on Apple Silicon before macOS 26.6, Apple's
-/// shader compiler (which translates shader code for the GPU) can generate
-/// incorrect code for `u32` division: division of unsigned 32-bit integers.
-/// In testing, this affected constants written in the shader from `4294967168`
-/// to `4294967294` when they were the value being divided, and did not affect
-/// values computed while the shader runs. For example,
-/// `lcm_u32(4294967291u, 4294967279u)` returns `34` instead of `85`.
+/// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+/// compiler can produce incorrect results when dividing unsigned 32-bit
+/// integers (`u32`). In testing, this affected constants from `4294967168` to
+/// `4294967294` used as the value being divided; values computed while the
+/// shader runs were not affected.
+/// For example, `lcm_u32(4294967291u, 4294967279u)` returns `34` instead of `85`.
 /// See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+{%- endif %}
 ///
 {{ variant("lcm", type=t) }}
 @must_use

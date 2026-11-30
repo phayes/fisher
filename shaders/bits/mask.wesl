@@ -393,10 +393,10 @@
 /// remainder; `align_down_pow2` is cheaper when the alignment is a power of two.
 ///
 /// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
-/// compiler can miscompile `u32` remainder, which this function uses. The
-/// result is wrong when `value` is a constant from `4294967168` to `4294967294`
-/// and `alignment` is known only at run time. `align_down_pow2` is not
-/// affected. See
+/// compiler can produce incorrect results for `u32` remainder (the amount left
+/// over after division). This function returns a wrong result when `value` is a
+/// constant from `4294967168` to `4294967294` and `alignment` is known only
+/// when the shader runs. `align_down_pow2` is not affected. See
 /// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 ///
 /// @family align_down
@@ -415,10 +415,10 @@
 /// remainder; `align_down_pow2` is cheaper when the alignment is a power of two.
 ///
 /// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
-/// compiler can miscompile `u32` remainder, which this function uses. The
-/// result is wrong when `value` is a constant from `4294967168` to `4294967294`
-/// and `alignment` is known only at run time. `align_down_pow2` is not
-/// affected. See
+/// compiler can produce incorrect results for `u32` remainder (the amount left
+/// over after division). This function returns a wrong result when `value` is a
+/// constant from `4294967168` to `4294967294` and `alignment` is known only
+/// when the shader runs. `align_down_pow2` is not affected. See
 /// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 ///
 /// @family align_down
@@ -437,10 +437,10 @@
 /// remainder; `align_down_pow2` is cheaper when the alignment is a power of two.
 ///
 /// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
-/// compiler can miscompile `u32` remainder, which this function uses. The
-/// result is wrong when `value` is a constant from `4294967168` to `4294967294`
-/// and `alignment` is known only at run time. `align_down_pow2` is not
-/// affected. See
+/// compiler can produce incorrect results for `u32` remainder (the amount left
+/// over after division). This function returns a wrong result when `value` is a
+/// constant from `4294967168` to `4294967294` and `alignment` is known only
+/// when the shader runs. `align_down_pow2` is not affected. See
 /// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 ///
 /// @family align_down
@@ -459,10 +459,10 @@
 /// remainder; `align_down_pow2` is cheaper when the alignment is a power of two.
 ///
 /// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
-/// compiler can miscompile `u32` remainder, which this function uses. The
-/// result is wrong when `value` is a constant from `4294967168` to `4294967294`
-/// and `alignment` is known only at run time. `align_down_pow2` is not
-/// affected. See
+/// compiler can produce incorrect results for `u32` remainder (the amount left
+/// over after division). This function returns a wrong result when `value` is a
+/// constant from `4294967168` to `4294967294` and `alignment` is known only
+/// when the shader runs. `align_down_pow2` is not affected. See
 /// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 ///
 /// @family align_down
@@ -486,10 +486,10 @@
 /// than `value` signals this overflow.
 ///
 /// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
-/// compiler can miscompile `u32` remainder, which this function uses. The
-/// result is wrong when `value` is a constant from `4294967168` to `4294967294`
-/// and `alignment` is known only at run time. `align_up_pow2` is not affected.
-/// See
+/// compiler can produce incorrect results for `u32` remainder (the amount left
+/// over after division). This function returns a wrong result when `value` is a
+/// constant from `4294967168` to `4294967294` and `alignment` is known only
+/// when the shader runs. `align_up_pow2` is not affected. See
 /// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 ///
 /// @family align_up
@@ -517,10 +517,10 @@
 /// than `value` signals this overflow.
 ///
 /// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
-/// compiler can miscompile `u32` remainder, which this function uses. The
-/// result is wrong when `value` is a constant from `4294967168` to `4294967294`
-/// and `alignment` is known only at run time. `align_up_pow2` is not affected.
-/// See
+/// compiler can produce incorrect results for `u32` remainder (the amount left
+/// over after division). This function returns a wrong result when `value` is a
+/// constant from `4294967168` to `4294967294` and `alignment` is known only
+/// when the shader runs. `align_up_pow2` is not affected. See
 /// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 ///
 /// @family align_up
@@ -548,10 +548,10 @@
 /// than `value` signals this overflow.
 ///
 /// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
-/// compiler can miscompile `u32` remainder, which this function uses. The
-/// result is wrong when `value` is a constant from `4294967168` to `4294967294`
-/// and `alignment` is known only at run time. `align_up_pow2` is not affected.
-/// See
+/// compiler can produce incorrect results for `u32` remainder (the amount left
+/// over after division). This function returns a wrong result when `value` is a
+/// constant from `4294967168` to `4294967294` and `alignment` is known only
+/// when the shader runs. `align_up_pow2` is not affected. See
 /// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 ///
 /// @family align_up
@@ -579,10 +579,10 @@
 /// than `value` signals this overflow.
 ///
 /// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
-/// compiler can miscompile `u32` remainder, which this function uses. The
-/// result is wrong when `value` is a constant from `4294967168` to `4294967294`
-/// and `alignment` is known only at run time. `align_up_pow2` is not affected.
-/// See
+/// compiler can produce incorrect results for `u32` remainder (the amount left
+/// over after division). This function returns a wrong result when `value` is a
+/// constant from `4294967168` to `4294967294` and `alignment` is known only
+/// when the shader runs. `align_up_pow2` is not affected. See
 /// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 ///
 /// @family align_up

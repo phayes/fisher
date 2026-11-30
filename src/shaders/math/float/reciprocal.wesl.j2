@@ -27,9 +27,9 @@ const min_divisor = 1.1754943508222875e-38;
 {%- endmacro %}
 {% macro fast_math_note() -%}
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the division may become a multiplication by a reciprocal and the
-/// 2.5 ULP bound is not guaranteed. The choice between dividing and using the
-/// fallback is not affected. See
+/// enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
+/// replace division with multiplication by the divisor's reciprocal. The
+/// choice between dividing and using the fallback is not affected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 {%- endmacro %}
 {% macro recip_contract() -%}

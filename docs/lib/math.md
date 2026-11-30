@@ -140,9 +140,9 @@ Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 relative bounds may flush to zero. Positive and negative zero compare equal.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. When an argument is an expression, the compiler may merge it with
-this comparison and report a match for values that differ once each is
-rounded on its own. See
+enabled. The comparison may report a match for values that would differ if
+rounded separately: the compiler can combine an argument's expression with
+the comparison's arithmetic. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="approx_eq" data-axes="type">
@@ -310,9 +310,9 @@ Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 relative bounds may flush to zero. Positive and negative zero compare equal.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. When an argument is an expression, the compiler may merge it with
-this comparison and report a match for values that differ once each is
-rounded on its own. See
+enabled. The comparison may report a match for values that would differ if
+rounded separately: the compiler can combine an argument's expression with
+the comparison's arithmetic. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="approx_eq_abs" data-axes="type">
@@ -479,9 +479,9 @@ Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 relative bounds may flush to zero. Positive and negative zero compare equal.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. When an argument is an expression, the compiler may merge it with
-this comparison and report a match for values that differ once each is
-rounded on its own. See
+enabled. The comparison may report a match for values that would differ if
+rounded separately: the compiler can combine an argument's expression with
+the comparison's arithmetic. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="approx_eq_each" data-axes="type">
@@ -687,9 +687,9 @@ Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 relative bounds may flush to zero. Positive and negative zero compare equal.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. When an argument is an expression, the compiler may merge it with
-this comparison and report a match for values that differ once each is
-rounded on its own. See
+enabled. The comparison may report a match for values that would differ if
+rounded separately: the compiler can combine an argument's expression with
+the comparison's arithmetic. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="approx_eq_rel" data-axes="type">
@@ -892,9 +892,9 @@ above 2^126, WGSL gives no accuracy bound. A nonzero quotient with magnitude
 below 2^-126 is subnormal and may be returned as zero.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled, so the division may become a multiplication by a reciprocal and the
-2.5 ULP bound is not guaranteed. The choice between dividing and using the
-fallback is not affected. See
+enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
+replace division with multiplication by the divisor's reciprocal. The
+choice between dividing and using the fallback is not affected. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="div_or" data-axes="type">
@@ -983,9 +983,9 @@ above 2^126, WGSL gives no accuracy bound. A nonzero quotient with magnitude
 below 2^-126 is subnormal and may be returned as zero.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled, so the division may become a multiplication by a reciprocal and the
-2.5 ULP bound is not guaranteed. The choice between dividing and using the
-fallback is not affected. See
+enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
+replace division with multiplication by the divisor's reciprocal. The
+choice between dividing and using the fallback is not affected. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="div_or_zero" data-axes="type">
@@ -1068,9 +1068,9 @@ spacing between representable floating-point values. Above 2^126, WGSL
 provides no accuracy bound; the reciprocal is subnormal and may become zero.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled, so the division may become a multiplication by a reciprocal and the
-2.5 ULP bound is not guaranteed. The choice between dividing and using the
-fallback is not affected. See
+enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
+replace division with multiplication by the divisor's reciprocal. The
+choice between dividing and using the fallback is not affected. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="recip_or" data-axes="type">
@@ -1150,9 +1150,9 @@ spacing between representable floating-point values. Above 2^126, WGSL
 provides no accuracy bound; the reciprocal is subnormal and may become zero.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled, so the division may become a multiplication by a reciprocal and the
-2.5 ULP bound is not guaranteed. The choice between dividing and using the
-fallback is not affected. See
+enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
+replace division with multiplication by the divisor's reciprocal. The
+choice between dividing and using the fallback is not affected. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="recip_or_zero" data-axes="type">
@@ -2457,9 +2457,10 @@ public fn div_ceil_u32(value: u32, divisor: u32) -> u32
 ```
 
 Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
-compiler can miscompile `u32` division and remainder, which this function
-uses. The result is wrong when `value` is a constant from `4294967168` to
-`4294967294` and `divisor` is known only at run time. See
+compiler can produce incorrect results for `u32` division and remainder
+(the amount left over after division). This function returns a wrong result
+when `value` is a constant from `4294967168` to `4294967294` and `divisor`
+is known only when the shader runs. See
 [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 </div>
@@ -2488,9 +2489,10 @@ public fn div_ceil_vec2u(value: vec2u, divisor: vec2u) -> vec2u
 ```
 
 Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
-compiler can miscompile `u32` division and remainder, which this function
-uses. The result is wrong when `value` is a constant from `4294967168` to
-`4294967294` and `divisor` is known only at run time. See
+compiler can produce incorrect results for `u32` division and remainder
+(the amount left over after division). This function returns a wrong result
+when `value` is a constant from `4294967168` to `4294967294` and `divisor`
+is known only when the shader runs. See
 [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 </div>
@@ -2519,9 +2521,10 @@ public fn div_ceil_vec3u(value: vec3u, divisor: vec3u) -> vec3u
 ```
 
 Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
-compiler can miscompile `u32` division and remainder, which this function
-uses. The result is wrong when `value` is a constant from `4294967168` to
-`4294967294` and `divisor` is known only at run time. See
+compiler can produce incorrect results for `u32` division and remainder
+(the amount left over after division). This function returns a wrong result
+when `value` is a constant from `4294967168` to `4294967294` and `divisor`
+is known only when the shader runs. See
 [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 </div>
@@ -2550,9 +2553,10 @@ public fn div_ceil_vec4u(value: vec4u, divisor: vec4u) -> vec4u
 ```
 
 Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
-compiler can miscompile `u32` division and remainder, which this function
-uses. The result is wrong when `value` is a constant from `4294967168` to
-`4294967294` and `divisor` is known only at run time. See
+compiler can produce incorrect results for `u32` division and remainder
+(the amount left over after division). This function returns a wrong result
+when `value` is a constant from `4294967168` to `4294967294` and `divisor`
+is known only when the shader runs. See
 [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 </div>
@@ -2657,9 +2661,10 @@ public fn div_floor_u32(value: u32, divisor: u32) -> u32
 ```
 
 Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
-compiler can miscompile `u32` division and remainder, which this function
-uses. The result is wrong when `value` is a constant from `4294967168` to
-`4294967294` and `divisor` is known only at run time. See
+compiler can produce incorrect results for `u32` division and remainder
+(the amount left over after division). This function returns a wrong result
+when `value` is a constant from `4294967168` to `4294967294` and `divisor`
+is known only when the shader runs. See
 [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 </div>
@@ -2688,9 +2693,10 @@ public fn div_floor_vec2u(value: vec2u, divisor: vec2u) -> vec2u
 ```
 
 Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
-compiler can miscompile `u32` division and remainder, which this function
-uses. The result is wrong when `value` is a constant from `4294967168` to
-`4294967294` and `divisor` is known only at run time. See
+compiler can produce incorrect results for `u32` division and remainder
+(the amount left over after division). This function returns a wrong result
+when `value` is a constant from `4294967168` to `4294967294` and `divisor`
+is known only when the shader runs. See
 [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 </div>
@@ -2719,9 +2725,10 @@ public fn div_floor_vec3u(value: vec3u, divisor: vec3u) -> vec3u
 ```
 
 Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
-compiler can miscompile `u32` division and remainder, which this function
-uses. The result is wrong when `value` is a constant from `4294967168` to
-`4294967294` and `divisor` is known only at run time. See
+compiler can produce incorrect results for `u32` division and remainder
+(the amount left over after division). This function returns a wrong result
+when `value` is a constant from `4294967168` to `4294967294` and `divisor`
+is known only when the shader runs. See
 [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 </div>
@@ -2750,9 +2757,10 @@ public fn div_floor_vec4u(value: vec4u, divisor: vec4u) -> vec4u
 ```
 
 Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
-compiler can miscompile `u32` division and remainder, which this function
-uses. The result is wrong when `value` is a constant from `4294967168` to
-`4294967294` and `divisor` is known only at run time. See
+compiler can produce incorrect results for `u32` division and remainder
+(the amount left over after division). This function returns a wrong result
+when `value` is a constant from `4294967168` to `4294967294` and `divisor`
+is known only when the shader runs. See
 [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 </div>
@@ -2850,16 +2858,6 @@ If either input is `0`, returns the absolute value of the other input
 
 Runs a loop of at most 46 steps per component.
 
-Known issue: when using Metal on Apple Silicon before macOS 26.6, Apple's
-shader compiler (which translates shader code for the GPU) can generate
-incorrect code for `u32` remainder: the amount left over after dividing
-unsigned 32-bit integers. In testing, this affected constants written in the
-shader from `4294967168` to `4294967294` when they were the value being
-divided, and did not affect values computed while the shader runs. This
-function uses remainder, but no wrong result from this function has been
-observed.
-See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
-
 <div class="fisher-variants" data-family="gcd" data-axes="type">
 
 <div class="fisher-variant" data-type="i32" data-qualified-name="fisher::math::integer::numeric::gcd_i32">
@@ -2886,6 +2884,14 @@ the greatest common divisor of `-2147483648` and `0` is `2147483648`.
 @must_use
 public fn gcd_u32(a: u32, b: u32) -> u32
 ```
+
+Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+compiler can produce incorrect results for `u32` remainder: the amount left
+over after dividing unsigned 32-bit integers. In testing, this affected
+constants from `4294967168` to `4294967294` used as the value being divided;
+values computed while the shader runs were not affected.
+This function uses remainder, but no wrong result has been observed for it.
+See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 </div>
 
@@ -2914,6 +2920,14 @@ the greatest common divisor of `-2147483648` and `0` is `2147483648`.
 public fn gcd_vec2u(a: vec2u, b: vec2u) -> vec2u
 ```
 
+Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+compiler can produce incorrect results for `u32` remainder: the amount left
+over after dividing unsigned 32-bit integers. In testing, this affected
+constants from `4294967168` to `4294967294` used as the value being divided;
+values computed while the shader runs were not affected.
+This function uses remainder, but no wrong result has been observed for it.
+See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+
 </div>
 
 <div class="fisher-variant" data-type="vec3i" data-qualified-name="fisher::math::integer::numeric::gcd_vec3i">
@@ -2941,6 +2955,14 @@ the greatest common divisor of `-2147483648` and `0` is `2147483648`.
 public fn gcd_vec3u(a: vec3u, b: vec3u) -> vec3u
 ```
 
+Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+compiler can produce incorrect results for `u32` remainder: the amount left
+over after dividing unsigned 32-bit integers. In testing, this affected
+constants from `4294967168` to `4294967294` used as the value being divided;
+values computed while the shader runs were not affected.
+This function uses remainder, but no wrong result has been observed for it.
+See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+
 </div>
 
 <div class="fisher-variant" data-type="vec4i" data-qualified-name="fisher::math::integer::numeric::gcd_vec4i">
@@ -2967,6 +2989,14 @@ the greatest common divisor of `-2147483648` and `0` is `2147483648`.
 @must_use
 public fn gcd_vec4u(a: vec4u, b: vec4u) -> vec4u
 ```
+
+Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+compiler can produce incorrect results for `u32` remainder: the amount left
+over after dividing unsigned 32-bit integers. In testing, this affected
+constants from `4294967168` to `4294967294` used as the value being divided;
+values computed while the shader runs were not affected.
+This function uses remainder, but no wrong result has been observed for it.
+See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 </div>
 
@@ -3371,15 +3401,6 @@ by 2^32 (wrapping modulo 2^32). For example, the least common multiple of
 
 Runs a loop of at most 46 steps per component.
 
-Known issue: when using Metal on Apple Silicon before macOS 26.6, Apple's
-shader compiler (which translates shader code for the GPU) can generate
-incorrect code for `u32` division: division of unsigned 32-bit integers.
-In testing, this affected constants written in the shader from `4294967168`
-to `4294967294` when they were the value being divided, and did not affect
-values computed while the shader runs. For example,
-`lcm_u32(4294967291u, 4294967279u)` returns `34` instead of `85`.
-See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
-
 <div class="fisher-variants" data-family="lcm" data-axes="type">
 
 <div class="fisher-variant" data-type="i32" data-qualified-name="fisher::math::integer::numeric::lcm_i32">
@@ -3406,6 +3427,14 @@ the least common multiple of `-2147483648` and `1` is `2147483648`.
 @must_use
 public fn lcm_u32(a: u32, b: u32) -> u32
 ```
+
+Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+compiler can produce incorrect results when dividing unsigned 32-bit
+integers (`u32`). In testing, this affected constants from `4294967168` to
+`4294967294` used as the value being divided; values computed while the
+shader runs were not affected.
+For example, `lcm_u32(4294967291u, 4294967279u)` returns `34` instead of `85`.
+See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 </div>
 
@@ -3434,6 +3463,14 @@ the least common multiple of `-2147483648` and `1` is `2147483648`.
 public fn lcm_vec2u(a: vec2u, b: vec2u) -> vec2u
 ```
 
+Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+compiler can produce incorrect results when dividing unsigned 32-bit
+integers (`u32`). In testing, this affected constants from `4294967168` to
+`4294967294` used as the value being divided; values computed while the
+shader runs were not affected.
+For example, `lcm_u32(4294967291u, 4294967279u)` returns `34` instead of `85`.
+See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+
 </div>
 
 <div class="fisher-variant" data-type="vec3i" data-qualified-name="fisher::math::integer::numeric::lcm_vec3i">
@@ -3461,6 +3498,14 @@ the least common multiple of `-2147483648` and `1` is `2147483648`.
 public fn lcm_vec3u(a: vec3u, b: vec3u) -> vec3u
 ```
 
+Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+compiler can produce incorrect results when dividing unsigned 32-bit
+integers (`u32`). In testing, this affected constants from `4294967168` to
+`4294967294` used as the value being divided; values computed while the
+shader runs were not affected.
+For example, `lcm_u32(4294967291u, 4294967279u)` returns `34` instead of `85`.
+See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+
 </div>
 
 <div class="fisher-variant" data-type="vec4i" data-qualified-name="fisher::math::integer::numeric::lcm_vec4i">
@@ -3487,6 +3532,14 @@ the least common multiple of `-2147483648` and `1` is `2147483648`.
 @must_use
 public fn lcm_vec4u(a: vec4u, b: vec4u) -> vec4u
 ```
+
+Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+compiler can produce incorrect results when dividing unsigned 32-bit
+integers (`u32`). In testing, this affected constants from `4294967168` to
+`4294967294` used as the value being divided; values computed while the
+shader runs were not affected.
+For example, `lcm_u32(4294967291u, 4294967279u)` returns `34` instead of `85`.
+See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 </div>
 
@@ -3756,9 +3809,10 @@ division is within 2.5 ULP. The results at `a` and `b` are close to, but not
 guaranteed to equal, `0` and `1`. A subnormal `value - a` may flush to zero.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled, so the division may become a multiplication by a reciprocal and the
-result may be recombined with later arithmetic, adding a few ULP of error.
-See [known issues](../known_issues.md#fast-math-on-metal).
+enabled. Results may have a few ULP of extra error. The compiler may replace
+division with multiplication by the divisor's reciprocal and combine the
+result with later arithmetic. See
+[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="inverse_lerp" data-axes="type">
 
@@ -3835,9 +3889,10 @@ have a large relative error. The results at `in_a` and `in_b` are close to, but
 not guaranteed to equal, `out_a` and `out_b`.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled, so the division may become a multiplication by a reciprocal and the
-result may be recombined with later arithmetic, adding a few ULP of error.
-See [known issues](../known_issues.md#fast-math-on-metal).
+enabled. Results may have a few ULP of extra error. The compiler may replace
+division with multiplication by the divisor's reciprocal and combine the
+result with later arithmetic. See
+[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="remap" data-axes="type">
 
@@ -4212,8 +4267,9 @@ exactly representable, as for small integer components, the result is exact.
 Components whose squares are subnormal, below 2^-126, may contribute zero.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled, so the sum of squares may be fused or reordered and can differ in
-its last bits. See [known issues](../known_issues.md#fast-math-on-metal).
+enabled. The compiler may combine or reorder the operations in the sum of
+squares, changing the last bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="distance_squared" data-axes="type">
 
@@ -4269,8 +4325,9 @@ exactly representable, as for small integer components, the result is exact.
 Components whose squares are subnormal, below 2^-126, may contribute zero.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled, so the sum of squares may be fused or reordered and can differ in
-its last bits. See [known issues](../known_issues.md#fast-math-on-metal).
+enabled. The compiler may combine or reorder the operations in the sum of
+squares, changing the last bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="length_squared" data-axes="type">
 
@@ -4337,9 +4394,10 @@ squared length with correctly rounded steps and `inverseSqrt` within 2 ULP,
 and any lanes lost to subnormal flushing change the length by at most 2^-23.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled, so the squared length may be fused or reordered and the result's
-length can differ from 1 by more than stated. The choice between
-normalizing and using the fallback is not affected. See
+enabled. The result's length can differ from `1` by more than the stated
+bound because the compiler may combine or reorder the operations used to
+compute the squared length. The choice between normalizing and using the
+fallback is not affected. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="normalize_or" data-axes="type">
@@ -4408,9 +4466,10 @@ squared length with correctly rounded steps and `inverseSqrt` within 2 ULP,
 and any lanes lost to subnormal flushing change the length by at most 2^-23.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled, so the squared length may be fused or reordered and the result's
-length can differ from 1 by more than stated. The choice between
-normalizing and using the fallback is not affected. See
+enabled. The result's length can differ from `1` by more than the stated
+bound because the compiler may combine or reorder the operations used to
+compute the squared length. The choice between normalizing and using the
+fallback is not affected. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="normalize_or_zero" data-axes="type">

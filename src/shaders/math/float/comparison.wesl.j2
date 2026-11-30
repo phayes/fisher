@@ -20,9 +20,9 @@
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. When an argument is an expression, the compiler may merge it with
-/// this comparison and report a match for values that differ once each is
-/// rounded on its own. See
+/// enabled. The comparison may report a match for values that would differ if
+/// rounded separately: the compiler can combine an argument's expression with
+/// the comparison's arithmetic. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 {%- endmacro %}
 {% set combined_tolerances = "a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive" %}

@@ -15,9 +15,10 @@
 {%- endmacro %}
 {% macro fast_math_note() -%}
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the division may become a multiplication by a reciprocal and the
-/// result may be recombined with later arithmetic, adding a few ULP of error.
-/// See [known issues](../known_issues.md#fast-math-on-metal).
+/// enabled. Results may have a few ULP of extra error. The compiler may replace
+/// division with multiplication by the divisor's reciprocal and combine the
+/// result with later arithmetic. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 {%- endmacro %}
 {% for t in types(kind="float") %}
 

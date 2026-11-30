@@ -106,7 +106,7 @@ the affected range and a run-time divisor gave these results:
 | --- | --- | --- |
 | `lcm` (unsigned variants) | `math::integer::numeric` | Wrong result observed: `lcm_u32(4294967291u, 3u)` returned `4294967290`, expected `4294967281`. |
 | `lcm` (signed variants) | `math::integer::numeric` | Not affected: they divide magnitudes of at most `2147483648`, outside the range. |
-| `gcd` | `math::integer::numeric` | Uses `u32` remainder. No wrong result observed. |
+| `gcd` (unsigned variants) | `math::integer::numeric` | Uses `u32` remainder. No wrong result observed. The signed variants work on magnitudes of at most `2147483648` and are not affected. |
 | `div_ceil`, `div_floor` (unsigned variants) | `math::integer::division` | Wrong result observed: `div_floor_u32(4294967291u, 1u)` returned `4294967294`; `div_ceil_u32` returned `4294967295`. |
 | `align_down`, `align_up` | `bits::mask` | Wrong result observed: `align_down_u32(4294967291u, 7u)` returned `4294967292`, expected `4294967285`. The `_pow2` variants use masks and are not affected. |
 | `unflatten_2d`, `unflatten_3d` | `memory::index` | Wrong result observed: `unflatten_2d(4294967291u, vec2u(7u, 1u))` returned `(4294967295, 613566756)`, expected `(6, 613566755)`. |

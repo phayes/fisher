@@ -28,9 +28,9 @@
 /// subnormals survive arithmetic without being flushed to zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the compiler may assume `value` is never a NaN or an infinity
-/// before this function sees it. Use the `u32` variant on stored bits
-/// when that matters. See
+/// enabled. The compiler may assume `value` is never a NaN or an infinity
+/// before this function receives it. To classify stored bit patterns exactly,
+/// use the `u32` variant. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
@@ -53,9 +53,9 @@
 /// subnormals survive arithmetic without being flushed to zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the compiler may assume `value` is never a NaN or an infinity
-/// before this function sees it. Use the `vec2u` variant on stored bits
-/// when that matters. See
+/// enabled. The compiler may assume `value` is never a NaN or an infinity
+/// before this function receives it. To classify stored bit patterns exactly,
+/// use the `vec2u` variant. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
@@ -78,9 +78,9 @@
 /// subnormals survive arithmetic without being flushed to zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the compiler may assume `value` is never a NaN or an infinity
-/// before this function sees it. Use the `vec3u` variant on stored bits
-/// when that matters. See
+/// enabled. The compiler may assume `value` is never a NaN or an infinity
+/// before this function receives it. To classify stored bit patterns exactly,
+/// use the `vec3u` variant. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
@@ -103,9 +103,9 @@
 /// subnormals survive arithmetic without being flushed to zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the compiler may assume `value` is never a NaN or an infinity
-/// before this function sees it. Use the `vec4u` variant on stored bits
-/// when that matters. See
+/// enabled. The compiler may assume `value` is never a NaN or an infinity
+/// before this function receives it. To classify stored bit patterns exactly,
+/// use the `vec4u` variant. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
@@ -212,9 +212,9 @@
 /// subnormals survive arithmetic without being flushed to zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the compiler may assume `value` is never a NaN or an infinity
-/// before this function sees it. Use the `u32` variant on stored bits
-/// when that matters. See
+/// enabled. The compiler may assume `value` is never a NaN or an infinity
+/// before this function receives it. To classify stored bit patterns exactly,
+/// use the `u32` variant. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
@@ -237,9 +237,9 @@
 /// subnormals survive arithmetic without being flushed to zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the compiler may assume `value` is never a NaN or an infinity
-/// before this function sees it. Use the `vec2u` variant on stored bits
-/// when that matters. See
+/// enabled. The compiler may assume `value` is never a NaN or an infinity
+/// before this function receives it. To classify stored bit patterns exactly,
+/// use the `vec2u` variant. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
@@ -262,9 +262,9 @@
 /// subnormals survive arithmetic without being flushed to zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the compiler may assume `value` is never a NaN or an infinity
-/// before this function sees it. Use the `vec3u` variant on stored bits
-/// when that matters. See
+/// enabled. The compiler may assume `value` is never a NaN or an infinity
+/// before this function receives it. To classify stored bit patterns exactly,
+/// use the `vec3u` variant. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
@@ -287,9 +287,9 @@
 /// subnormals survive arithmetic without being flushed to zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the compiler may assume `value` is never a NaN or an infinity
-/// before this function sees it. Use the `vec4u` variant on stored bits
-/// when that matters. See
+/// enabled. The compiler may assume `value` is never a NaN or an infinity
+/// before this function receives it. To classify stored bit patterns exactly,
+/// use the `vec4u` variant. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
@@ -396,9 +396,9 @@
 /// subnormals survive arithmetic without being flushed to zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the compiler may assume `value` is never a NaN or an infinity
-/// before this function sees it. Use the `u32` variant on stored bits
-/// when that matters. See
+/// enabled. The compiler may assume `value` is never a NaN or an infinity
+/// before this function receives it. To classify stored bit patterns exactly,
+/// use the `u32` variant. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
@@ -421,9 +421,9 @@
 /// subnormals survive arithmetic without being flushed to zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the compiler may assume `value` is never a NaN or an infinity
-/// before this function sees it. Use the `vec2u` variant on stored bits
-/// when that matters. See
+/// enabled. The compiler may assume `value` is never a NaN or an infinity
+/// before this function receives it. To classify stored bit patterns exactly,
+/// use the `vec2u` variant. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
@@ -446,9 +446,9 @@
 /// subnormals survive arithmetic without being flushed to zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the compiler may assume `value` is never a NaN or an infinity
-/// before this function sees it. Use the `vec3u` variant on stored bits
-/// when that matters. See
+/// enabled. The compiler may assume `value` is never a NaN or an infinity
+/// before this function receives it. To classify stored bit patterns exactly,
+/// use the `vec3u` variant. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
@@ -471,9 +471,9 @@
 /// subnormals survive arithmetic without being flushed to zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the compiler may assume `value` is never a NaN or an infinity
-/// before this function sees it. Use the `vec4u` variant on stored bits
-/// when that matters. See
+/// enabled. The compiler may assume `value` is never a NaN or an infinity
+/// before this function receives it. To classify stored bit patterns exactly,
+/// use the `vec4u` variant. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.

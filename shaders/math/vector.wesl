@@ -25,8 +25,9 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// Components whose squares are subnormal, below 2^-126, may contribute zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the sum of squares may be fused or reordered and can differ in
-/// its last bits. See [known issues](../known_issues.md#fast-math-on-metal).
+/// enabled. The compiler may combine or reorder the operations in the sum of
+/// squares, changing the last bits of the result. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family length_squared
 /// @variant type=vec2f
@@ -47,8 +48,9 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// Components whose squares are subnormal, below 2^-126, may contribute zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the sum of squares may be fused or reordered and can differ in
-/// its last bits. See [known issues](../known_issues.md#fast-math-on-metal).
+/// enabled. The compiler may combine or reorder the operations in the sum of
+/// squares, changing the last bits of the result. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family length_squared
 /// @variant type=vec3f
@@ -69,8 +71,9 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// Components whose squares are subnormal, below 2^-126, may contribute zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the sum of squares may be fused or reordered and can differ in
-/// its last bits. See [known issues](../known_issues.md#fast-math-on-metal).
+/// enabled. The compiler may combine or reorder the operations in the sum of
+/// squares, changing the last bits of the result. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family length_squared
 /// @variant type=vec4f
@@ -94,8 +97,9 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// Components whose squares are subnormal, below 2^-126, may contribute zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the sum of squares may be fused or reordered and can differ in
-/// its last bits. See [known issues](../known_issues.md#fast-math-on-metal).
+/// enabled. The compiler may combine or reorder the operations in the sum of
+/// squares, changing the last bits of the result. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family distance_squared
 /// @variant type=vec2f
@@ -120,8 +124,9 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// Components whose squares are subnormal, below 2^-126, may contribute zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the sum of squares may be fused or reordered and can differ in
-/// its last bits. See [known issues](../known_issues.md#fast-math-on-metal).
+/// enabled. The compiler may combine or reorder the operations in the sum of
+/// squares, changing the last bits of the result. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family distance_squared
 /// @variant type=vec3f
@@ -146,8 +151,9 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// Components whose squares are subnormal, below 2^-126, may contribute zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the sum of squares may be fused or reordered and can differ in
-/// its last bits. See [known issues](../known_issues.md#fast-math-on-metal).
+/// enabled. The compiler may combine or reorder the operations in the sum of
+/// squares, changing the last bits of the result. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family distance_squared
 /// @variant type=vec4f
@@ -181,9 +187,10 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// and any lanes lost to subnormal flushing change the length by at most 2^-23.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the squared length may be fused or reordered and the result's
-/// length can differ from 1 by more than stated. The choice between
-/// normalizing and using the fallback is not affected. See
+/// enabled. The result's length can differ from `1` by more than the stated
+/// bound because the compiler may combine or reorder the operations used to
+/// compute the squared length. The choice between normalizing and using the
+/// fallback is not affected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family normalize_or_zero
@@ -217,9 +224,10 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// and any lanes lost to subnormal flushing change the length by at most 2^-23.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the squared length may be fused or reordered and the result's
-/// length can differ from 1 by more than stated. The choice between
-/// normalizing and using the fallback is not affected. See
+/// enabled. The result's length can differ from `1` by more than the stated
+/// bound because the compiler may combine or reorder the operations used to
+/// compute the squared length. The choice between normalizing and using the
+/// fallback is not affected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family normalize_or_zero
@@ -253,9 +261,10 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// and any lanes lost to subnormal flushing change the length by at most 2^-23.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the squared length may be fused or reordered and the result's
-/// length can differ from 1 by more than stated. The choice between
-/// normalizing and using the fallback is not affected. See
+/// enabled. The result's length can differ from `1` by more than the stated
+/// bound because the compiler may combine or reorder the operations used to
+/// compute the squared length. The choice between normalizing and using the
+/// fallback is not affected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family normalize_or_zero
@@ -288,9 +297,10 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// and any lanes lost to subnormal flushing change the length by at most 2^-23.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the squared length may be fused or reordered and the result's
-/// length can differ from 1 by more than stated. The choice between
-/// normalizing and using the fallback is not affected. See
+/// enabled. The result's length can differ from `1` by more than the stated
+/// bound because the compiler may combine or reorder the operations used to
+/// compute the squared length. The choice between normalizing and using the
+/// fallback is not affected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family normalize_or
@@ -327,9 +337,10 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// and any lanes lost to subnormal flushing change the length by at most 2^-23.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the squared length may be fused or reordered and the result's
-/// length can differ from 1 by more than stated. The choice between
-/// normalizing and using the fallback is not affected. See
+/// enabled. The result's length can differ from `1` by more than the stated
+/// bound because the compiler may combine or reorder the operations used to
+/// compute the squared length. The choice between normalizing and using the
+/// fallback is not affected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family normalize_or
@@ -366,9 +377,10 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// and any lanes lost to subnormal flushing change the length by at most 2^-23.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, so the squared length may be fused or reordered and the result's
-/// length can differ from 1 by more than stated. The choice between
-/// normalizing and using the fallback is not affected. See
+/// enabled. The result's length can differ from `1` by more than the stated
+/// bound because the compiler may combine or reorder the operations used to
+/// compute the squared length. The choice between normalizing and using the
+/// fallback is not affected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family normalize_or
