@@ -105,6 +105,8 @@ fn saturating_mul_u32(a: u32, b: u32) -> u32 {
 /// Results:
 ///
 /// - An `item_count` of `0` returns `vec3u(0u)`, which launches nothing.
+/// - The job needs `ceil(item_count / workgroup_size)` workgroups. When that
+///   count fits on one axis, the result is `vec3u(count, 1u, 1u)`.
 /// - Counts that don't fit in `x` spill into `y`, then `z`. This can add extra
 ///   workgroups: fewer than `x` when `z == 1`, fewer than `x * y` otherwise.
 ///   Find each invocation's item with `linear_invocation_index` and skip
@@ -135,7 +137,7 @@ public fn dispatch_size_1d(item_count: u32, workgroup_size: u32, max_per_dimensi
 
 /// Returns the item index of the calling invocation. Each workgroup takes the
 /// next `workgroup_size` items, with workgroups ordered `x` fastest, then `y`,
-/// then `z`.
+/// then `z`. Within a workgroup, indices follow `local_index`.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
