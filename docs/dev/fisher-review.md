@@ -1,7 +1,7 @@
 # Fisher: architecture and implementation review
 
 **Repository:** [phayes/fisher](https://github.com/phayes/fisher)  
-**Reviewed:** `master`, November 28, 2026  
+**Reviewed:** current workspace, November 30, 2026  
 **Status:** Work in progress; recommendations are intended to inform design before API stabilization.
 
 ## Executive summary
@@ -18,7 +18,7 @@ The main risk is expanding the catalogue before settling numerical semantics, pu
 | High | The current CI workflow validates shaders but does not run the GPU correctness suite. | Add GPU execution to CI when practical; evaluate a software Vulkan adapter for routine tests and use real hardware for release validation. |
 | Medium | Approximate equality returns different kinds of masks for scalars, vectors and matrices. | Decide whether whole-value comparisons and elementwise comparisons should be separate public API families. |
 | Medium | GPU test execution uses an indefinite device poll. | Consider configurable timeouts and process isolation as concurrent algorithms become more complex. |
-| Deferred | Each reduction specialization owns a separate module-level workgroup scratch array. | Retain internal scratch allocation and document composition contracts. Defer caller-provided scratch until `unrestricted_pointer_parameters` is more widely available; review NVIDIA CUB for design ideas. |
+| Deferred | Each retained reduction type owns a module-level scratch array sized by WORKGROUP_SIZE. | Retain internal scratch allocation and document composition contracts. Defer caller-provided scratch until `unrestricted_pointer_parameters` is more widely available; review NVIDIA CUB for design ideas. |
 
 ### 1.1 Approximate equality
 
@@ -62,7 +62,7 @@ Use algebraic invariants and host-library comparisons for test cases. For Euclid
 
 Sources: [reduce_sum.wesl.j2](https://github.com/phayes/fisher/blob/master/src/shaders/compute/reduce_sum.wesl.j2), [reduce_sum.test.wesl.j2](https://github.com/phayes/fisher/blob/master/src/shaders/compute/reduce_sum.test.wesl.j2).
 
-The halving-stride tree is a reasonable portable baseline. The final barrier protects sequential scratch reuse by ensuring all invocations have read the result before any invocation reuses the allocation. Existing tests cover inactive logical lanes, repeated calls, negative values and integer overflow.
+The reduction tree supports any positive workgroup total within device limits, carrying an unpaired element into the next round for odd sizes. `reduce_sum_f32`, `reduce_sum_i32`, and `reduce_sum_u32` use `WORKGROUP_SIZE` from `fisher::compute_config` and call `require_workgroup_config()`. The final barrier protects sequential scratch reuse by ensuring all invocations have read the result before any invocation reuses the allocation. Existing tests cover inactive logical lanes, repeated calls, negative values and integer overflow.
 
 The main design issue is composition: separate live scratch arrays across different collective functions and specializations can increase workgroup memory consumption. Actual consumption depends on which declarations survive linking and compilation. Verify this with real consumer shaders rather than assuming every generated variant consumes memory.
 
@@ -70,7 +70,7 @@ Keep the convenient self-contained collective API with module-level scratch allo
 
 Review [NVIDIA CUB](https://nvidia.github.io/cccl/cub/) for design ideas, particularly its block-level collectives, internally allocated versus caller-provided temporary storage, storage reuse, and synchronization contracts. Treat CUB as an API design reference rather than a direct implementation model, since CUDA and WGSL have different memory and pointer capabilities.
 
-The current workgroup sizes are 32, 64, 128 and 256, corresponding to 128, 256, 512 and 1,024 bytes of scratch per scalar reduction specialization. Consider centralizing these sizes if more collective families or capability profiles need them. Avoid treating any particular size as universally optimal.
+Each retained scalar type uses `4 * WORKGROUP_SIZE` bytes of scratch. The host supplies the total directly or derives it from X/Y/Z; it must match the entry point’s invocation count. Tests cover one-lane, odd, prime, and power-of-two totals, as well as dimensional consumers. The CLI configuration matrix lives in `src/test_command.rs`; it is test coverage, not a restriction on library sizes.
 
 ## 2. Architecture and public API
 
@@ -80,11 +80,11 @@ Retain the following architectural decisions:
 
 - MiniJinja as an offline authoring and specialization tool, not a consumer dependency.
 - Committed generated WESL, with templates as the authoritative source.
-- A central type registry and predictable concrete names such as `div_ceil_u32`, `div_ceil_vec3i` and `reduce_sum_f32_64`.
+- A central type registry and predictable concrete names such as `div_ceil_u32`, `div_ceil_vec3i` and `reduce_sum_f32`.
 - Separation of portable shader functions from host-specific orchestration.
 - A baseline without mandatory optional GPU capabilities; optimized subgroup variants can be added later.
 
-Formalize the naming grammar (`{operation}_{type}[_{specialization}]`) and how execution scope is distinguished when several implementations of the same operation exist. Keep specialization policy consistent without introducing an unnecessarily elaborate template DSL.
+Use `{operation}_{type}` for concrete type variants. Workgroup size is a pipeline override, not part of the function name. Document execution scope when several implementations of an operation exist. Keep specialization policy consistent without introducing an unnecessarily elaborate template DSL.
 
 Classify execution independently from shader stage:
 
@@ -137,11 +137,12 @@ The planned generated documentation, family/variant annotations and progressive 
 ```wgsl
 /// Workgroup sum reduction.
 /// @family reduce_sum
-/// @variant type=f32 workgroup_size=64
+/// @variant type=f32
 /// @scope workgroup
 /// @stage compute
 /// @uniform_control_flow required
-/// @scratch_bytes 256
+/// Uses 4 * WORKGROUP_SIZE bytes of scratch.
+/// Requires positive WORKGROUP_SIZE matching the entry point.
 ```
 
 Use WESL conditional compilation for optional capabilities rather than introducing separate capability metadata. Start with the fields required for reliable documentation. Avoid over-engineering a metadata schema before it has consumers. Human-readable contracts should remain authoritative and complete enough to explain resource layout, aliasing, participation, synchronization and numerical assumptions.
@@ -181,7 +182,7 @@ The broader existing roadmap is a useful catalogue, but should not become a prer
 | P1 | Add GPU correctness execution to CI when a suitable environment is available. |
 | P1 | Establish collective execution and resource contracts. |
 | P1 | Implement minimal Cargo and npm distribution and clean-consumer smoke tests. |
-| P1 | Migrate initial MOPMesh functionality and validate actual usage. |
+| P1 | Integrate initial MOPMesh functionality and validate actual usage. |
 | P1 | Generate documentation and minimal function metadata. |
 | P2 | Expand cross-backend testing, failure diagnostics and reproducible benchmarks. |
 | P2 | Expand foundational modules based on consumer needs. |
@@ -190,4 +191,4 @@ The broader existing roadmap is a useful catalogue, but should not become a prer
 
 ## Review scope and limitations
 
-This is a static review of selected repository files on `master`, including architecture, roadmap, generation, validation, CI, test harness and representative shader templates. The compiler, GPU tests and benchmarks were not run. Not every Rust source file was audited. Current WESL packaging APIs and backend-specific behaviour were not independently verified. Proposed API names are illustrative. Resource composition and portability concerns are design risks, not experimentally reproduced failures.
+This is a static review of selected repository files in the current workspace, including architecture, roadmap, generation, validation, CI, test harness and representative shader templates. The compiler, GPU tests and benchmarks were not run. Not every Rust source file was audited. Current WESL packaging APIs and backend-specific behaviour were not independently verified. Proposed API names are illustrative. Resource composition and portability concerns are design risks, not experimentally reproduced failures.

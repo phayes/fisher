@@ -43,7 +43,8 @@ relative to `src/shaders/`. Undefined variables fail rendering. Output is UTF-8
 with LF endings and a generated-source header. No Python runtime is needed.
 
 Templates receive `named_types` (lookup by name) and `matrices`.
-Workgroup sizes come from `fisher::compute_config`, not Jinja. `matrices` lists every f32 matrix type
+Workgroup sizes are pipeline overrides from `fisher::compute_config`.
+`matrices` lists every f32 matrix type
 from 2×2 to 4×4, in the order 2×2, 2×3, …, 4×4. Each entry has `name` and
 `wgsl` (such as `mat2x3f`), `columns`, `rows`, and `column`. `column` is the
 full registry record of the column vector type, so `m.column.name`,
@@ -130,6 +131,11 @@ repository setup and terminal output. It remains in the existing binary target.
 The reduction template specializes only by type, producing `reduce_sum_f32`,
 `reduce_sum_i32`, and `reduce_sum_u32`. Scratch arrays use `WORKGROUP_SIZE`,
 and `require_workgroup_config()` rejects a missing or zero total.
+
+Use `///` for public contracts and `//` for implementation comments. Document
+participation, scratch size, and the required relationship between configuration
+and entry-point dimensions. Only algorithms that need a power-of-two total
+should call `require_power_of_two_workgroup()`; sum reduction supports odd sizes.
 
 ```wesl
 public import fisher::compute_config::WORKGROUP_SIZE;

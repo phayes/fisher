@@ -36,7 +36,7 @@ Delete sections and revise roadmap as tasks are completed.
 
     Plain Markdown viewers ignore or pass through the <div>s and show every variant one after another: your goal 1.
 
-    With our CSS and JS, the script reads data-axes, builds a row of tabs per axis and shows one variant at a time. reduce_sum would get two rows: Type (f32, i32, u32) and Size (32 to 256).
+    With our CSS and JS, the script reads data-axes, builds a row of tabs per axis and shows one variant at a time. reduce_sum gets a Type row (f32, i32, u32). Workgroup size is pipeline configuration, documented in the execution contract.
    
     Hiding is opt-in. The CSS only hides variants once the JS adds a class to the page. If only the CSS loads, or the JS fails, everything stays visible.
 
@@ -52,11 +52,11 @@ Delete sections and revise roadmap as tasks are completed.
         /// @variant type=u32
         public fn div_ceil_u32(…)
 
-        - reduce_sum would use @variant type=u32 workgroup_size=64.
+        - reduce_sum would use @variant type=u32, with WORKGROUP_SIZE documented as a pipeline override.
 
         - Templates wouldn't type these by hand. A MiniJinja helper, {{ variant("div_ceil", type=t) }}, would emit them, the same way literal() and types() work. That keeps the syntax consistent and lets the generator reject a mistyped axis or a duplicate variant.
 
-        - The tags replace today's Type: / Workgroup size: lines. Tab order follows the type registry. A family with only some types, such as div_euclid (signed only), just gets fewer tabs.
+        - The tags describe type variants; execution and scratch requirements describe pipeline configuration. Tab order follows the type registry. A family with only some types, such as div_euclid (signed only), just gets fewer tabs.
 
   - Splitting shared text from type-specific text: automatic
 
@@ -100,57 +100,13 @@ current configurations and test-writing conventions.
 
 7. Integrate wgslfmt. Run it on all generated code before writing wesl files. Update contributing.md to note that templates should be written to be readable for template authors, and that wgslfmt is used to normalize things on the wesl side. Sweep existing wesl template to adhere to good readable formatting at the template layer.
   
-  - Add a small compute_config that will eventually be spun out into it's own crate / package
-  - compute_config - THATS IT:
-
-    public override WORKGROUP_SIZE_X: u32 = 0u;
-    public override WORKGROUP_SIZE_Y: u32 = 1u;
-    public override WORKGROUP_SIZE_Z: u32 = 1u;
-
-    public override WORKGROUP_SIZE: u32 =
-        WORKGROUP_SIZE_X *
-        WORKGROUP_SIZE_Y *
-        WORKGROUP_SIZE_Z;
-    public override SUBGROUP_SIZE: u32;
- 
-  - Downstream packages:
-    import compute_config::{
-        WORKGROUP_SIZE,
-        SUBGROUP_SIZE
-    };
-
-    var<workgroup> scratch: array<f32, WORKGROUP_SIZE>;
-
-  - Entry points:
-
-    ```wesl
-    public import compute_config::{
-        WORKGROUP_SIZE,
-        SUBGROUP_SIZE
-    };
-
-    @compute
-    @workgroup_size(WORKGROUP_SIZE)
-    @subgroup_size(SUBGROUP_SIZE)
-    fn main() {
-        // Invoke library functions.
-    }
-
-    // Or they can use the X, Y, Z directly
-    @compute @workgroup_size(
-        WORKGROUP_SIZE_X,
-        WORKGROUP_SIZE_Y,
-        WORKGROUP_SIZE_Z
-    )
-    fn main() {
-        // Invoke library functions.
-    }
-    ```
-  - When supported, the pipeline validates that:
-    - WORKGROUP_SIZE, or WORKGROUP_SIZE_X, Y, Z are supplied but not both (unless the math matches)
-    - SUBGROUP_SIZE is a power of two.
-    - SUBGROUP_SIZE falls within the device's supported range.
-    - WORKGROUP_SIZE is a multiple of SUBGROUP_SIZE.
+  - Extract `fisher::compute_config` into a standalone, dependency-free package
+    that independent compute libraries can share. Preserve one shared instance
+    of its declarations across all consumers.
+  - Validate future subgroup-accelerated reductions against the workgroup
+    baseline. Gate subgroup declarations with `@if(subgroups)` and keep hardware
+    support, size selection, and divisibility checks in the host application.
+    The current wgpu API cannot request a fixed hardware subgroup size.
 
 8. Benchmarking. Introduce reproducible benchmarks across GPU architectures, recording device, backend, workgroup size, input distribution and timing method.
 

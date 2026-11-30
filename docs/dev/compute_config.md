@@ -175,9 +175,10 @@ All four `require_*()` helpers are safe to call repeatedly. Treat them as declar
 ```wesl
 import fisher::compute_config::{
     require_dimensional_config,
-    require_power_of_two_workgroup,
-    require_subgroup_config
+    require_power_of_two_workgroup
 };
+@if(subgroups)
+import fisher::compute_config::require_subgroup_config;
 
 fn spatial_index() {
     require_dimensional_config();
@@ -191,6 +192,7 @@ fn spatial_reduce() {
     // Spatial reduction.
 }
 
+@if(subgroups)
 fn subgroup_reduce() {
     require_power_of_two_workgroup();
     require_subgroup_config();
@@ -204,6 +206,15 @@ For valid configurations, the override expressions are resolved at pipeline crea
 
 For example, a spatial library called from a scalar-mode entry point must fail pipeline creation because X defaults to zero. A library that never calls the dimensional check can still use scalar mode normally.
 
+## Reduction configuration
+
+`reduce_sum_f32`, `reduce_sum_i32`, and `reduce_sum_u32` import `WORKGROUP_SIZE`
+and call `require_workgroup_config()`. They support scalar and dimensional modes
+with any positive total within device limits, including one and odd sizes. Each
+retained type uses `4 * WORKGROUP_SIZE` bytes of scratch; all lanes participate
+with `local_invocation_index`, and inactive logical lanes contribute zero.
+The final barrier permits sequential reuse. Subgroup acceleration is future work.
+
 ## Optional subgroup configuration
 
 `SUBGROUP_SIZE`, `valid_subgroup`, and `require_subgroup_config()` are guarded
@@ -211,25 +222,35 @@ by `@if(subgroups)`. Enable this WESL feature at link time with
 `options.features.set("subgroups", true)`; it is disabled by default. Consumers
 supporting both paths must also guard subgroup imports and calls. This does not
 automatically enable WGSL subgroup operations or request GPU capabilities.
-See the [user guide](../compute_config.md#subgroup-configuration-is-optional)
+See the [user guide](../compute_config.md#subgroup-configuration)
 for a conditional consumer example.
 
-For a library that requires a fixed subgroup size, the consumer exposes `SUBGROUP_SIZE` and explicitly configures it in the entry point:
+A consumer supporting both configurations guards subgroup imports and calls:
 
 ```wesl
-enable subgroup_size_control;
+public import fisher::compute_config::WORKGROUP_SIZE;
+@if(subgroups)
+public import fisher::compute_config::SUBGROUP_SIZE;
+@if(subgroups)
+import fisher::compute_config::require_subgroup_config;
 
-public import fisher::compute_config::{WORKGROUP_SIZE, SUBGROUP_SIZE};
-
-@compute
-@workgroup_size(WORKGROUP_SIZE)
-@subgroup_size(SUBGROUP_SIZE)
+@compute @workgroup_size(WORKGROUP_SIZE)
 fn main() {
-    // Invoke subgroup-aware libraries.
+    @if(subgroups)
+    require_subgroup_config();
+    // Invoke compute libraries.
 }
 ```
 
-The host supplies both constants and requests the `subgroup-size-control` feature. The subgroup size must be a supported power of two, and the workgroup's X dimension must be divisible by it. Pipelines that do not use a fixed subgroup size should omit this override and attribute; where supported, libraries can instead receive the runtime `subgroup_size` builtin from the entry point.
+The host supplies `SUBGROUP_SIZE` when the selected shader uses it. This value
+does not select a hardware subgroup size. The host checks support, power-of-two
+and divisibility requirements, and establishes any fixed-size guarantee needed
+by the algorithm. `require_subgroup_config()` checks only positivity.
+
+wgpu 30 reports subgroup size bounds but exposes no required-size pipeline
+option. A fixed-size consumer can accept an adapter whose minimum and maximum
+both equal its requested size; a range containing that size is insufficient.
+See the [host example](../compute_config.md#setting-up-subgroups-in-rust).
 
 ## Scope and compatibility
 
@@ -238,7 +259,7 @@ The host supplies both constants and requests the `subgroup-size-control` featur
 - The package cannot inspect or enforce the actual dimensions of an arbitrary consumer entry point; matching its attributes to the shared overrides is part of the consumer contract.
 - WESL 0.6 mangles imported overrides, including `public import`s. Hosts using this linker must obtain the actual linked declaration names (for example through its mangler/reflection facilities); the source names shown in configuration examples are not literal pipeline constant keys. All imports must resolve to the same module instance.
 - CPU tests in [`src/compute_config_tests.rs`](../../src/compute_config_tests.rs) cover configuration specialization and validation failures. GPU tests cover scalar and dimensional reductions. See [writing tests](../testing.md) for shader-test authoring and execution; GPU-specific Rust tests are opt-in with `cargo test --locked -- --ignored`.
-- Fixed subgroup size control and hardware limits remain consumer responsibilities. The subgroup-size-control example above is a target API example, not a tested capability of the pinned toolchain.
+- The `subgroups` WESL feature controls declarations. GPU subgroup operations require separate device capabilities; configuration alone enables neither operations nor hardware size control.
 - Backend machine-code elimination has not been verified. The validation values resolve at pipeline creation, leaving unused constant reads in the helpers; an optimizing backend is expected to eliminate them and their calls. Zero runtime instructions remains an optimization expectation, not a portable guarantee.
 
 
