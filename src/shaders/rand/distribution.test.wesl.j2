@@ -70,6 +70,32 @@ fn test_uniform_range_empty_range_f32() -> f32 {
     return uniform_range_f32(0x9e3779b9u, 5.0, 5.0);
 }
 
+// Checks whether `value` is the subnormal with bits `subnormal` or a zero of either
+// sign, the outcomes permitted when an implementation may flush subnormals.
+fn subnormal_or_zero(value: f32, subnormal: u32) -> bool {
+    let bits = bitcast<u32>(value);
+    return bits == subnormal || bits == 0u || bits == 0x80000000u;
+}
+
+// With the smallest subnormal as both endpoints, or as `low` with zero bits, the
+// result is that subnormal or, if the implementation flushes it, a zero.
+@expects(vec2<bool>(true))
+fn test_uniform_range_subnormal_low_f32() -> vec2<bool> {
+    let tiny = from_bits(1u);
+    return vec2(
+        subnormal_or_zero(uniform_range_f32(0u, tiny, tiny), 1u),
+        subnormal_or_zero(uniform_range_f32(0u, tiny, 1.0), 1u),
+    );
+}
+
+// Negative subnormal endpoints may likewise come back as the subnormal or a zero.
+@expects(vec2<bool>(true))
+fn test_uniform_range_subnormal_low_vec2f() -> vec2<bool> {
+    let tiny = vec2f(from_bits(1u), from_bits(0x80000003u));
+    let result = uniform_range_vec2f(vec2u(0u), tiny, tiny);
+    return vec2(subnormal_or_zero(result.x, 1u), subnormal_or_zero(result.y, 0x80000003u));
+}
+
 // Components use their own bits and endpoints, sampling fractions `0`, `0.5`
 // and `0.75` of their respective ranges.
 @expects(vec2f(-8.0, 20.0))

@@ -40,6 +40,12 @@ const below_pi: f32 = 3.1415925025939941;
 /// many of them are never returned, and in a narrow one some are returned more often
 /// than others.
 ///
+/// Subnormal endpoints (nonzero values smaller in magnitude than 2^-126) may be
+/// treated as zero, because WGSL lets an implementation flush them. The range and
+/// exact-`low` guarantees above then hold for the endpoints as the implementation
+/// treats them: a subnormal `low` can give `0.0` instead of `low`. A zero result may
+/// have either sign.
+///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Requires `low <= high`, with finite `low`, `high` and `high - low` in every
 /// component.
@@ -69,6 +75,12 @@ const below_pi: f32 = 3.1415925025939941;
 /// so results are not spread evenly over the range's `f32` values: in a wide range
 /// many of them are never returned, and in a narrow one some are returned more often
 /// than others.
+///
+/// Subnormal endpoints (nonzero values smaller in magnitude than 2^-126) may be
+/// treated as zero, because WGSL lets an implementation flush them. The range and
+/// exact-`low` guarantees above then hold for the endpoints as the implementation
+/// treats them: a subnormal `low` can give `0.0` instead of `low`. A zero result may
+/// have either sign.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Requires `low <= high`, with finite `low`, `high` and `high - low` in every
@@ -100,6 +112,12 @@ const below_pi: f32 = 3.1415925025939941;
 /// many of them are never returned, and in a narrow one some are returned more often
 /// than others.
 ///
+/// Subnormal endpoints (nonzero values smaller in magnitude than 2^-126) may be
+/// treated as zero, because WGSL lets an implementation flush them. The range and
+/// exact-`low` guarantees above then hold for the endpoints as the implementation
+/// treats them: a subnormal `low` can give `0.0` instead of `low`. A zero result may
+/// have either sign.
+///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Requires `low <= high`, with finite `low`, `high` and `high - low` in every
 /// component.
@@ -129,6 +147,12 @@ const below_pi: f32 = 3.1415925025939941;
 /// so results are not spread evenly over the range's `f32` values: in a wide range
 /// many of them are never returned, and in a narrow one some are returned more often
 /// than others.
+///
+/// Subnormal endpoints (nonzero values smaller in magnitude than 2^-126) may be
+/// treated as zero, because WGSL lets an implementation flush them. The range and
+/// exact-`low` guarantees above then hold for the endpoints as the implementation
+/// treats them: a subnormal `low` can give `0.0` instead of `low`. A zero result may
+/// have either sign.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Requires `low <= high`, with finite `low`, `high` and `high - low` in every

@@ -1,5 +1,4 @@
 import fisher::hash::integer::hash_combine_u32;
-import fisher::rand::distribution::{normal_pair_vec2f, uniform_range_f32};
 import fisher::rand::pcg::{
     Pcg32,
     pcg32_advance,
@@ -7,6 +6,8 @@ import fisher::rand::pcg::{
     pcg32_from_seed_stream,
     pcg32_next_bounded_u32,
     pcg32_next_f32,
+    pcg32_next_normal_pair_vec2f,
+    pcg32_next_range_f32,
     pcg32_next_u32,
 };
 
@@ -90,8 +91,8 @@ fn test_pcg32_from_seed_default_stream_values() -> vec3u {
 }
 
 // Converting the first two demonstration outputs, `0xa15c02b7` and `0x7b47f409`,
-// retains their top 24 bits. The expected values, 0xa15c02 * 2^-24 and
-// 0x7b47f4 * 2^-24, are exact in `f32`.
+// retains their top 24 bits. The expected values, `0xa15c02` * 2^-24 and
+// `0x7b47f4` * 2^-24, are exact in `f32`.
 @expects(vec2f(0.63031017780303955078125, 0.4815666675567626953125))
 fn test_pcg32_next_f32_demo() -> vec2f {
     var rng = demo_rng(42u, 54u);
@@ -167,6 +168,34 @@ fn test_pcg32_next_bounded_u32_{{ name }}() -> vec2u {
 }
 {% endfor %}
 
+// The first demonstration output, `0xa15c02b7`, maps to
+// -1 + 2 * `0xa15c02` * 2^-24 in [-1, 1], exactly `0.2606203556060791015625`.
+// One step leaves the state's low word at `0x8766bb05`.
+@expects(vec2<bool>(true))
+fn test_pcg32_next_range_f32_demo() -> vec2<bool> {
+    var rng = demo_rng(42u, 54u);
+    let value = pcg32_next_range_f32(&rng, -1.0, 1.0);
+    return vec2(value == 0.2606203556060791015625, rng.state.x == 0x8766bb05u);
+}
+
+// The first two demonstration outputs, `0xa15c02b7` then `0x7b47f409`, become the
+// `x` and `y` words: exact value (1.40128662, -0.16302668). The ranges come from
+// the same WGSL accuracy rules as the `normal_pair` tests. Drawing the words in the
+// other order would give about (0.78303178, 0.83710746), outside both ranges. Two
+// steps leave the state's low word at `0x19bf5b4e`.
+@expects(vec3<bool>(true))
+fn test_pcg32_next_normal_pair_vec2f_demo() -> vec3<bool> {
+    var rng = demo_rng(42u, 54u);
+    let z = pcg32_next_normal_pair_vec2f(&rng);
+    let x = bitcast<u32>(z.x);
+    let y = bitcast<u32>(z.y);
+    return vec3(
+        x >= 0x3fb346bbu && x <= 0x3fb373fdu,
+        y >= 0xbe263bd6u && y <= 0xbe27a519u,
+        rng.state.x == 0x19bf5b4eu,
+    );
+}
+
 // The example in the `fisher::rand::pcg` module documentation, copied exactly. Keep
 // the two in step. With `index = 7` and `user_seed = 12345` the seed is
 // `0xd916d7cc` and the four draws are `0x7bb60c9c`, `0xa5493266`, `0xed0d21c8` and
@@ -175,10 +204,8 @@ fn test_pcg32_next_bounded_u32_{{ name }}() -> vec2u {
 fn sample(index: u32, user_seed: u32) -> vec4f {
     var rng = pcg32_from_seed(vec2u(hash_combine_u32(user_seed, index), 0u));
     let id = pcg32_next_u32(&rng);
-    let height = uniform_range_f32(pcg32_next_u32(&rng), -1.0, 1.0);
-    let first = pcg32_next_u32(&rng);
-    let second = pcg32_next_u32(&rng);
-    let offset = normal_pair_vec2f(vec2u(first, second));
+    let height = pcg32_next_range_f32(&rng, -1.0, 1.0);
+    let offset = pcg32_next_normal_pair_vec2f(&rng);
     return vec4f(f32(id & 0xffu), height, offset);
 }
 

@@ -3,7 +3,9 @@
 //!
 //! Create a `Pcg32` with `pcg32_from_seed` or `pcg32_from_seed_stream` and store it in
 //! a function-scope `var`. Draw integers with `pcg32_next_u32`, values in [0, 1) with
-//! `pcg32_next_f32`, or integers below a chosen bound with `pcg32_next_bounded_u32`.
+//! `pcg32_next_f32`, integers below a chosen bound with `pcg32_next_bounded_u32`,
+//! values in a chosen range with `pcg32_next_range_f32`, or normally distributed pairs
+//! with `pcg32_next_normal_pair_vec2f`.
 //! Pass `&rng` to each draw: its `ptr<function, Pcg32>` argument lets it update the
 //! generator. Use `pcg32_advance` to skip ahead, for example to assign each invocation
 //! a block of a shared sequence.
@@ -24,24 +26,28 @@
 //!
 //! This example gives each invocation its own generator, seeded from a hash of its
 //! index and a caller-chosen seed, then draws a raw `u32`, a uniform value and a pair
-//! of normal values from it. The functions in `fisher::rand::distribution` turn the
-//! drawn bits into those distributions.
+//! of normal values from it.
 //!
 //! ```wesl
 //! import fisher::hash::integer::hash_combine_u32;
-//! import fisher::rand::distribution::{normal_pair_vec2f, uniform_range_f32};
-//! import fisher::rand::pcg::{pcg32_from_seed, pcg32_next_u32};
+//! import fisher::rand::pcg::{
+//!     pcg32_from_seed,
+//!     pcg32_next_normal_pair_vec2f,
+//!     pcg32_next_range_f32,
+//!     pcg32_next_u32,
+//! };
 //!
 //! fn sample(index: u32, user_seed: u32) -> vec4f {
 //!     var rng = pcg32_from_seed(vec2u(hash_combine_u32(user_seed, index), 0u));
 //!     let id = pcg32_next_u32(&rng);
-//!     let height = uniform_range_f32(pcg32_next_u32(&rng), -1.0, 1.0);
-//!     let first = pcg32_next_u32(&rng);
-//!     let second = pcg32_next_u32(&rng);
-//!     let offset = normal_pair_vec2f(vec2u(first, second));
+//!     let height = pcg32_next_range_f32(&rng, -1.0, 1.0);
+//!     let offset = pcg32_next_normal_pair_vec2f(&rng);
 //!     return vec4f(f32(id & 0xffu), height, offset);
 //! }
 //! ```
+//!
+//! If you already have random bits, for example from a hash, use the functions in
+//! `fisher::rand::distribution` to turn them into these distributions directly.
 
 // Provenance:
 //
@@ -66,6 +72,7 @@
 import fisher::bits::mask::rotate_right_u32;
 import fisher::hash::float::hash_to_unit_f32;
 import fisher::math::integer::wide::{add_carry_u32, mul_wide_u32};
+import fisher::rand::distribution::{normal_pair_vec2f, uniform_range_f32};
 
 /// Holds the state needed to continue a PCG32 sequence. Create it with
 /// `pcg32_from_seed` or `pcg32_from_seed_stream` and store it in a function-scope
@@ -170,6 +177,45 @@ public fn pcg32_next_u32(rng: ptr<function, Pcg32>) -> u32 {
 @must_use
 public fn pcg32_next_f32(rng: ptr<function, Pcg32>) -> f32 {
     return hash_to_unit_f32(pcg32_next_u32(rng));
+}
+
+/// Draws an `f32` from `low` to `high` and advances `rng` by one step.
+///
+/// The result is `uniform_range_f32(pcg32_next_u32(rng), low, high)`, so it has that
+/// function's contract, including its preconditions on `low` and `high`: it never
+/// leaves [`low`, `high`], and rounding can make it equal `high`.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// `rng` must point to a generator created by `pcg32_from_seed` or
+/// `pcg32_from_seed_stream`.
+///
+@must_use
+public fn pcg32_next_range_f32(rng: ptr<function, Pcg32>, low: f32, high: f32) -> f32 {
+    return uniform_range_f32(pcg32_next_u32(rng), low, high);
+}
+
+/// Draws two independent standard normal values (mean `0.0`, standard deviation
+/// `1.0`) and advances `rng` by two steps.
+///
+/// The first value drawn from `rng` becomes the `x` word and the second the `y` word
+/// of the bits passed to `normal_pair_vec2f`, so the result has that function's
+/// contract and error bound.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// `rng` must point to a generator created by `pcg32_from_seed` or
+/// `pcg32_from_seed_stream`.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, allowing the compiler to reorder this function's arithmetic or combine
+/// it with arithmetic in the code that calls it. This function's tests pass on
+/// that backend, but the error bound above is not guaranteed there. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+@must_use
+public fn pcg32_next_normal_pair_vec2f(rng: ptr<function, Pcg32>) -> vec2f {
+    let first = pcg32_next_u32(rng);
+    let second = pcg32_next_u32(rng);
+    return normal_pair_vec2f(vec2u(first, second));
 }
 
 /// Draws an integer from `0` to `bound - 1`, with equal probability for each value.
