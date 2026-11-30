@@ -11,6 +11,8 @@ pub struct Cli {
 pub enum Command {
     /// Render the templates into shaders/.
     Generate,
+    /// Generate Markdown API reference documentation in docs/lib/.
+    Doc,
     /// Check that shaders/ matches the templates, then compile each shader in
     /// tests/shaders and check it with Naga (no GPU needed).
     Check,

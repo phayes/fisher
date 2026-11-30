@@ -1,0 +1,157 @@
+use std::{
+    fs,
+    path::Path,
+    process::{Command, Output},
+};
+use tempfile::TempDir;
+
+fn fixture(source: &str) -> TempDir {
+    let temp = tempfile::tempdir().unwrap();
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    for name in ["Cargo.toml", "wesl.toml", "src/types.toml"] {
+        let destination = temp.path().join(name);
+        fs::create_dir_all(destination.parent().unwrap()).unwrap();
+        fs::copy(root.join(name), destination).unwrap();
+    }
+    fs::create_dir_all(temp.path().join("src/shaders/math")).unwrap();
+    fs::write(temp.path().join("src/shaders/math/example.wesl.j2"), source).unwrap();
+    temp
+}
+
+fn run(root: &Path, command: &str) -> Output {
+    Command::new(env!("CARGO_BIN_EXE_fisher"))
+        .current_dir(root)
+        .arg(command)
+        .output()
+        .unwrap()
+}
+
+fn success(output: Output) {
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+const SOURCE: &str = r#"//! Module introduction with `code`.
+{% for t in types(lanes=1) | reverse %}
+/// Shared description.
+///
+/// Details for {{ t.name }}.
+{{ variant("example", type=t) }}
+@must_use
+public fn example_{{ t.name }}(value: {{ t.wgsl }}) -> {{ t.wgsl }} { return value; }
+{% endfor %}
+{% for m in matrices %}
+/// Matrix description.
+{{ variant("matrix", type=m) }}
+public fn matrix_{{ m.name }}(value: {{ m.wgsl }}) -> {{ m.wgsl }} { return value; }
+{% endfor %}
+/// Configuration requirement.
+@if(subgroups)
+public fn require_config() { }
+fn private_helper() { }
+"#;
+
+#[test]
+fn generates_sections_families_and_parsed_signatures_from_current_templates() {
+    let repo = fixture(SOURCE);
+    // No shaders/ directory is needed: doc works from the current sources.
+    success(run(&repo.path().join("src/shaders"), "doc"));
+    let page = fs::read_to_string(repo.path().join("docs/lib/math.md")).unwrap();
+    assert!(page.contains("Module introduction with `code`."));
+    assert!(page.contains("## example\n"));
+    assert!(page.contains("## matrix\n"));
+    assert!(page.contains("## require_config\n"));
+    assert!(page.contains("data-family=\"example\" data-axes=\"type\""));
+    assert!(page.contains("data-type=\"mat4x4f\""));
+    assert!(page.find("data-type=\"f32\"").unwrap() < page.find("data-type=\"i32\"").unwrap());
+    assert!(page.find("data-type=\"i32\"").unwrap() < page.find("data-type=\"u32\"").unwrap());
+    assert_eq!(page.matches("Shared description.").count(), 1);
+    assert!(page.contains("Details for u32."));
+    assert!(page.contains("@must_use\npublic fn example_f32(value: f32) -> f32"));
+    assert!(page.contains("@if(subgroups)\npublic fn require_config()"));
+    assert!(!page.contains("return value"));
+    assert!(!page.contains("private_helper"));
+    assert!(!page.contains("@family"));
+    assert!(page.contains("</div>\n\n<div"));
+    let index = fs::read_to_string(repo.path().join("docs/lib/README.md")).unwrap();
+    assert!(index.contains("[math](math.md)"));
+}
+
+#[test]
+fn is_deterministic_and_removes_only_owned_stale_output() {
+    let repo = fixture(SOURCE);
+    fs::create_dir_all(repo.path().join("docs/lib")).unwrap();
+    fs::write(repo.path().join("docs/lib/.gitkeep"), "").unwrap();
+    success(run(repo.path(), "doc"));
+    assert!(repo.path().join("docs/lib/.gitkeep").exists());
+    let path = repo.path().join("docs/lib/math.md");
+    let before = fs::read(&path).unwrap();
+    let modified = fs::metadata(&path).unwrap().modified().unwrap();
+    fs::copy(&path, repo.path().join("docs/lib/obsolete.md")).unwrap();
+    success(run(repo.path(), "doc"));
+    assert_eq!(before, fs::read(&path).unwrap());
+    assert_eq!(modified, fs::metadata(&path).unwrap().modified().unwrap());
+    assert!(!repo.path().join("docs/lib/obsolete.md").exists());
+    fs::write(repo.path().join("docs/lib/manual.md"), "keep this").unwrap();
+    assert!(!run(repo.path(), "doc").status.success());
+    assert_eq!(
+        fs::read_to_string(repo.path().join("docs/lib/manual.md")).unwrap(),
+        "keep this"
+    );
+}
+
+#[test]
+fn invalid_metadata_or_syntax_leave_existing_output_untouched() {
+    let repo = fixture(SOURCE);
+    success(run(repo.path(), "doc"));
+    let before = fs::read(repo.path().join("docs/lib/math.md")).unwrap();
+    for source in [
+        "/// @family sample\npublic fn f() {}",
+        "/// @variant type=u32\npublic fn f() {}",
+        "/// @family sample\n/// @variant size=32\npublic fn f() {}",
+        "/// @family sample\n/// @variant type=unknown\npublic fn f() {}",
+        "/// @family sample\n/// @family other\n/// @variant type=u32\npublic fn f() {}",
+        "/// @family sample\n/// @variant type=u32\n/// @variant type=f32\npublic fn f() {}",
+        "/// @family sample\n/// @variant type=u32\npublic fn f() {}\n/// @family sample\n/// @variant type=u32\npublic fn g() {}",
+        "{{ variant('sample', type='u32') }}\npublic fn f() {}\n{{ variant('sample', type='u32') }}\npublic fn g() {}",
+        "public fn broken( {",
+    ] {
+        fs::write(repo.path().join("src/shaders/math/example.wesl.j2"), source).unwrap();
+        let result = run(repo.path(), "doc");
+        assert!(!result.status.success(), "accepted {source}");
+        assert_eq!(
+            before,
+            fs::read(repo.path().join("docs/lib/math.md")).unwrap()
+        );
+    }
+}
+
+#[test]
+fn comments_do_not_leak_between_declarations_or_from_function_bodies() {
+    let repo = fixture(
+        r#"
+/*
+//! Not a module doc.
+*/
+/// Constant documentation.
+const VALUE = 1u;
+/// Private documentation.
+fn helper() { }
+public fn bare() { }
+/// Public documentation.
+public fn documented() {
+    //! Not a module doc either.
+}
+"#,
+    );
+    success(run(repo.path(), "doc"));
+    let page = fs::read_to_string(repo.path().join("docs/lib/math.md")).unwrap();
+    assert!(!page.contains("Not a module doc"));
+    assert!(!page.contains("Constant documentation"));
+    assert!(!page.contains("Private documentation"));
+    assert!(page.contains("Public documentation."));
+    assert!(page.contains("## bare\n"));
+}

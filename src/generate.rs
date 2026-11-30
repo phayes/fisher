@@ -49,6 +49,7 @@ pub fn render(root: &Path, templates: Templates) -> Result<TempDir> {
     let mut env = Environment::new();
     crate::literal::register(&mut env, &registry);
     crate::query::register(&mut env, &registry);
+    crate::variant::register(&mut env, &registry);
     env.set_undefined_behavior(UndefinedBehavior::Strict);
     env.set_keep_trailing_newline(true);
     let mut outputs = BTreeMap::new();
