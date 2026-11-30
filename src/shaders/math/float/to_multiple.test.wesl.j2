@@ -93,7 +93,7 @@ fn f32_from_bits(bits: u32) -> f32 {
     ["-2097151.5", "1.0", "-2097152.0", "-2097151.0", "-2097152.0"],
 ] %}
 // Rounding with very large and very small power-of-two steps: `2.5` steps of
-// `2^100`, `-2.5` and `2.25` steps of `2^-100`, and `3.5` steps of `2^125`.
+// 2^100, `-2.5` and `2.25` steps of 2^-100, and `3.5` steps of 2^125.
 {% set magnitudes = [
     ["3.1691265e30", "1.2676506e30", "2.5353012e30", "3.8029518e30", "3.8029518e30"],
     ["-1.9721523e-30", "7.888609e-31", "-2.3665827e-30", "-1.5777218e-30", "-2.3665827e-30"],
@@ -108,16 +108,16 @@ fn f32_from_bits(bits: u32) -> f32 {
     ["-0.25", "1.0", "-1.0", "0.0", "0.0"],
     ["1.0", "1.0", "1.0", "1.0", "1.0"],
 ] %}
-// Floor and ceil use their smallest and largest supported steps, `2^-126`
-// and `2^126`. Inputs between multiples must round in the requested direction.
+// Floor and ceil use their smallest and largest supported steps, 2^-126
+// and 2^126. Inputs between multiples must round in the requested direction.
 {% set step_limits = [
     ["6.465219e-38", "1.1754944e-38", "5.877472e-38", "7.052966e-38"],
     ["-6.465219e-38", "1.1754944e-38", "-7.052966e-38", "-5.877472e-38"],
     ["4.2535296e37", "8.507059e37", "0.0", "8.507059e37"],
     ["-2.1267648e37", "8.507059e37", "-8.507059e37", "0.0"],
 ] %}
-// Nearest rounding uses its smallest and largest supported steps, `2^-102`
-// and `2^126`. Halfway inputs round away from zero; a negative quarter-step
+// Nearest rounding uses its smallest and largest supported steps, 2^-102
+// and 2^126. Halfway inputs round away from zero; a negative quarter-step
 // rounds to zero. The expected result is in the last column.
 {% set round_step_limits = [
     ["1.0846837e-30", "1.9721523e-31", "", "", "1.1832914e-30"],
@@ -227,10 +227,10 @@ fn test_{{ family }}_{{ name }}_{{ t.name }}() -> {{ t.mask }} {
 {% endfor %}
 {% endfor %}
 
-// Subnormal inputs are nonzero values with magnitude below `2^-126`.
+// Subnormal inputs are nonzero values with magnitude below 2^-126.
 // These functions treat them as zero, whether the implementation preserves
 // them or clears them before the call. Every expected result is therefore zero.
-// The bit patterns encode `-2^-127`, `2^-127`, the smallest negative subnormal
+// The bit patterns encode -2^-127, 2^-127, the smallest negative subnormal
 // in magnitude, and the largest positive subnormal. Each function is tested
 // with its smallest supported step.
 {% set subnormal_bits = ["0x80400000u", "0x00400000u", "0x80000001u", "0x007fffffu"] %}

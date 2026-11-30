@@ -882,7 +882,7 @@ overflows even though its denominator passes the check.
 A very small `numerator` may be treated as zero before division. This can
 happen for subnormal values: nonzero values with magnitude below 2^-126.
 Even when the exact quotient is much larger, the result may therefore be
-zero. For example, 2^-127 / 2^-126 is exactly 0.5 but may return zero.
+zero. For example, 2^-127 / 2^-126 is exactly `0.5` but may return zero.
 
 WGSL division allows an error of up to 2.5 ULP only when `numerator` is
 zero or normal (magnitude at least 2^-126) and the divisor's magnitude is
@@ -973,7 +973,7 @@ overflows even though its denominator passes the check.
 A very small `numerator` may be treated as zero before division. This can
 happen for subnormal values: nonzero values with magnitude below 2^-126.
 Even when the exact quotient is much larger, the result may therefore be
-zero. For example, 2^-127 / 2^-126 is exactly 0.5 but may return zero.
+zero. For example, 2^-127 / 2^-126 is exactly `0.5` but may return zero.
 
 WGSL division allows an error of up to 2.5 ULP only when `numerator` is
 zero or normal (magnitude at least 2^-126) and the divisor's magnitude is
@@ -1644,7 +1644,7 @@ Invocation-local; available in all shader stages. Uses no shared resources.
 Requires finite `x` with `x <= 88` to keep `exp(x)` within the finite `f32`
 range. NaNs and infinities are not supported.
 
-For normal `x` with `|x| <= 0.5`, the relative error is at most `2^-20`, about
+For normal `x` with `|x| <= 0.5`, the relative error is at most 2^-20, about
 8 ULP (steps between nearby representable values). For `|x| > 0.5`, the result
 uses WGSL's `exp(x)` minus one. Its absolute error is at most `3 + 2 * |x|` ULP
 of `exp(x)` plus one ULP of the result. Both bounds hold when the implementation
@@ -1719,11 +1719,11 @@ large or very small values directly. Input signs do not affect the result.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
-Requires finite inputs whose true result is at most `3.4e38`, slightly below
+Requires finite inputs whose true result is at most 3.4e38, slightly below
 the largest `f32` value. NaNs and infinities are not supported.
 
 When each input is zero or a normal `f32`, the relative error is at most
-`2^-20` (about one part in a million) when the implementation evaluates the
+2^-20 (about one part in a million) when the implementation evaluates the
 operations in the order written in the source. Two zero inputs return exactly zero.
 The result is never smaller than the larger of `|x|` and `|y|` when that
 value is normal.
@@ -1801,7 +1801,7 @@ Invocation-local; available in all shader stages. Uses no shared resources.
 
 Requires finite `x` with `x > -1`. NaNs and infinities are not supported.
 
-For normal `x`, the relative error is at most `2^-20`, about 8 ULP (steps
+For normal `x`, the relative error is at most 2^-20, about 8 ULP (steps
 between nearby representable values), when the implementation evaluates the
 operations in the order written in the source. The result is exactly zero for zero
 input. WGSL may flush subnormals, values below the normal `f32` range, to zero.

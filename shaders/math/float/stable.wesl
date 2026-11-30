@@ -16,7 +16,7 @@
 
 // `hypot` scales large inputs down and small inputs up before squaring them.
 // These thresholds and scale factors are exact powers of two in `f32`:
-// `2^60`, `2^-38`, `2^90`, and `2^-90`, respectively.
+// 2^60, 2^-38, 2^90, and 2^-90, respectively.
 const hypot_large: f32 = 1152921504606846976.0;
 const hypot_small: f32 = 0.00000000000363797880709171295166015625;
 const hypot_scale_up: f32 = 1237940039285380274899124224.0;
@@ -30,7 +30,7 @@ const hypot_scale_down: f32 =
 const stable_tiny: f32 = 0.000000476837158203125;
 
 // For `x > 2^24`, `log1p` uses `log(x)` instead of `log(1 + x)`. This changes
-// the value by less than `1 / x`, below `2^-28` of the result, and avoids
+// the value by less than `1 / x`, below 2^-28 of the result, and avoids
 // overflowing `1 + x` at the largest `f32`.
 const log1p_large: f32 = 16777216.0;
 
@@ -42,11 +42,11 @@ const log1p_large: f32 = 16777216.0;
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
-/// Requires finite inputs whose true result is at most `3.4e38`, slightly below
+/// Requires finite inputs whose true result is at most 3.4e38, slightly below
 /// the largest `f32` value. NaNs and infinities are not supported.
 ///
 /// When each input is zero or a normal `f32`, the relative error is at most
-/// `2^-20` (about one part in a million) when the implementation evaluates the
+/// 2^-20 (about one part in a million) when the implementation evaluates the
 /// operations in the order written in the source. Two zero inputs return exactly zero.
 /// The result is never smaller than the larger of `|x|` and `|y|` when that
 /// value is normal.
@@ -105,11 +105,11 @@ const log1p_large: f32 = 16777216.0;
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
-/// Requires finite inputs whose true result is at most `3.4e38`, slightly below
+/// Requires finite inputs whose true result is at most 3.4e38, slightly below
 /// the largest `f32` value. NaNs and infinities are not supported.
 ///
 /// When each input is zero or a normal `f32`, the relative error is at most
-/// `2^-20` (about one part in a million) when the implementation evaluates the
+/// 2^-20 (about one part in a million) when the implementation evaluates the
 /// operations in the order written in the source. Two zero inputs return exactly zero.
 /// The result is never smaller than the larger of `|x|` and `|y|` when that
 /// value is normal.
@@ -172,11 +172,11 @@ const log1p_large: f32 = 16777216.0;
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
-/// Requires finite inputs whose true result is at most `3.4e38`, slightly below
+/// Requires finite inputs whose true result is at most 3.4e38, slightly below
 /// the largest `f32` value. NaNs and infinities are not supported.
 ///
 /// When each input is zero or a normal `f32`, the relative error is at most
-/// `2^-20` (about one part in a million) when the implementation evaluates the
+/// 2^-20 (about one part in a million) when the implementation evaluates the
 /// operations in the order written in the source. Two zero inputs return exactly zero.
 /// The result is never smaller than the larger of `|x|` and `|y|` when that
 /// value is normal.
@@ -239,11 +239,11 @@ const log1p_large: f32 = 16777216.0;
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
-/// Requires finite inputs whose true result is at most `3.4e38`, slightly below
+/// Requires finite inputs whose true result is at most 3.4e38, slightly below
 /// the largest `f32` value. NaNs and infinities are not supported.
 ///
 /// When each input is zero or a normal `f32`, the relative error is at most
-/// `2^-20` (about one part in a million) when the implementation evaluates the
+/// 2^-20 (about one part in a million) when the implementation evaluates the
 /// operations in the order written in the source. Two zero inputs return exactly zero.
 /// The result is never smaller than the larger of `|x|` and `|y|` when that
 /// value is normal.
@@ -307,7 +307,7 @@ const log1p_large: f32 = 16777216.0;
 ///
 /// Requires finite `x` with `x > -1`. NaNs and infinities are not supported.
 ///
-/// For normal `x`, the relative error is at most `2^-20`, about 8 ULP (steps
+/// For normal `x`, the relative error is at most 2^-20, about 8 ULP (steps
 /// between nearby representable values), when the implementation evaluates the
 /// operations in the order written in the source. The result is exactly zero for zero
 /// input. WGSL may flush subnormals, values below the normal `f32` range, to zero.
@@ -367,7 +367,7 @@ const log1p_large: f32 = 16777216.0;
 ///
 /// Requires finite `x` with `x > -1`. NaNs and infinities are not supported.
 ///
-/// For normal `x`, the relative error is at most `2^-20`, about 8 ULP (steps
+/// For normal `x`, the relative error is at most 2^-20, about 8 ULP (steps
 /// between nearby representable values), when the implementation evaluates the
 /// operations in the order written in the source. The result is exactly zero for zero
 /// input. WGSL may flush subnormals, values below the normal `f32` range, to zero.
@@ -427,7 +427,7 @@ const log1p_large: f32 = 16777216.0;
 ///
 /// Requires finite `x` with `x > -1`. NaNs and infinities are not supported.
 ///
-/// For normal `x`, the relative error is at most `2^-20`, about 8 ULP (steps
+/// For normal `x`, the relative error is at most 2^-20, about 8 ULP (steps
 /// between nearby representable values), when the implementation evaluates the
 /// operations in the order written in the source. The result is exactly zero for zero
 /// input. WGSL may flush subnormals, values below the normal `f32` range, to zero.
@@ -487,7 +487,7 @@ const log1p_large: f32 = 16777216.0;
 ///
 /// Requires finite `x` with `x > -1`. NaNs and infinities are not supported.
 ///
-/// For normal `x`, the relative error is at most `2^-20`, about 8 ULP (steps
+/// For normal `x`, the relative error is at most 2^-20, about 8 ULP (steps
 /// between nearby representable values), when the implementation evaluates the
 /// operations in the order written in the source. The result is exactly zero for zero
 /// input. WGSL may flush subnormals, values below the normal `f32` range, to zero.
@@ -549,7 +549,7 @@ const log1p_large: f32 = 16777216.0;
 /// Requires finite `x` with `x <= 88` to keep `exp(x)` within the finite `f32`
 /// range. NaNs and infinities are not supported.
 ///
-/// For normal `x` with `|x| <= 0.5`, the relative error is at most `2^-20`, about
+/// For normal `x` with `|x| <= 0.5`, the relative error is at most 2^-20, about
 /// 8 ULP (steps between nearby representable values). For `|x| > 0.5`, the result
 /// uses WGSL's `exp(x)` minus one. Its absolute error is at most `3 + 2 * |x|` ULP
 /// of `exp(x)` plus one ULP of the result. Both bounds hold when the implementation
@@ -609,7 +609,7 @@ const log1p_large: f32 = 16777216.0;
 /// Requires finite `x` with `x <= 88` to keep `exp(x)` within the finite `f32`
 /// range. NaNs and infinities are not supported.
 ///
-/// For normal `x` with `|x| <= 0.5`, the relative error is at most `2^-20`, about
+/// For normal `x` with `|x| <= 0.5`, the relative error is at most 2^-20, about
 /// 8 ULP (steps between nearby representable values). For `|x| > 0.5`, the result
 /// uses WGSL's `exp(x)` minus one. Its absolute error is at most `3 + 2 * |x|` ULP
 /// of `exp(x)` plus one ULP of the result. Both bounds hold when the implementation
@@ -669,7 +669,7 @@ const log1p_large: f32 = 16777216.0;
 /// Requires finite `x` with `x <= 88` to keep `exp(x)` within the finite `f32`
 /// range. NaNs and infinities are not supported.
 ///
-/// For normal `x` with `|x| <= 0.5`, the relative error is at most `2^-20`, about
+/// For normal `x` with `|x| <= 0.5`, the relative error is at most 2^-20, about
 /// 8 ULP (steps between nearby representable values). For `|x| > 0.5`, the result
 /// uses WGSL's `exp(x)` minus one. Its absolute error is at most `3 + 2 * |x|` ULP
 /// of `exp(x)` plus one ULP of the result. Both bounds hold when the implementation
@@ -729,7 +729,7 @@ const log1p_large: f32 = 16777216.0;
 /// Requires finite `x` with `x <= 88` to keep `exp(x)` within the finite `f32`
 /// range. NaNs and infinities are not supported.
 ///
-/// For normal `x` with `|x| <= 0.5`, the relative error is at most `2^-20`, about
+/// For normal `x` with `|x| <= 0.5`, the relative error is at most 2^-20, about
 /// 8 ULP (steps between nearby representable values). For `|x| > 0.5`, the result
 /// uses WGSL's `exp(x)` minus one. Its absolute error is at most `3 + 2 * |x|` ULP
 /// of `exp(x)` plus one ULP of the result. Both bounds hold when the implementation

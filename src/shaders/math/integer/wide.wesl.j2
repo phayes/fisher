@@ -56,8 +56,8 @@ public fn mul_hi_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}) -> {{ t.wgsl }} 
     let p2 = a_hi * b_lo;
     let p3 = a_hi * b_hi;
 
-    // Sum the terms landing in bits 16..31; at most `3 * 0xFFFF`, so it cannot
-    // overflow. Its bits from 16 up carry into the high word.
+    // Sum the terms landing in bits `16..31`; at most `3 * 0xFFFF`, so it cannot
+    // overflow. Its bits from `16` up carry into the high word.
     let mid = (p0 >> half_shift) + (p1 & half_mask) + (p2 & half_mask);
     return p3 + (p1 >> half_shift) + (p2 >> half_shift) + (mid >> half_shift);
     {% endif %}

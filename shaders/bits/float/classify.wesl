@@ -122,8 +122,8 @@
 /// A NaN encoding has every exponent bit set and a nonzero mantissa. Either
 /// sign matches, and quiet and signalling NaNs both match.
 ///
-/// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
-/// bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+/// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
+/// bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
@@ -143,8 +143,8 @@
 /// A NaN encoding has every exponent bit set and a nonzero mantissa. Either
 /// sign matches, and quiet and signalling NaNs both match.
 ///
-/// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
-/// bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+/// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
+/// bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
@@ -164,8 +164,8 @@
 /// A NaN encoding has every exponent bit set and a nonzero mantissa. Either
 /// sign matches, and quiet and signalling NaNs both match.
 ///
-/// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
-/// bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+/// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
+/// bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
@@ -185,8 +185,8 @@
 /// A NaN encoding has every exponent bit set and a nonzero mantissa. Either
 /// sign matches, and quiet and signalling NaNs both match.
 ///
-/// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
-/// bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+/// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
+/// bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
@@ -306,8 +306,8 @@
 /// An infinity encoding has every exponent bit set and a zero mantissa.
 /// Positive and negative infinity both match.
 ///
-/// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
-/// bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+/// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
+/// bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
@@ -327,8 +327,8 @@
 /// An infinity encoding has every exponent bit set and a zero mantissa.
 /// Positive and negative infinity both match.
 ///
-/// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
-/// bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+/// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
+/// bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
@@ -348,8 +348,8 @@
 /// An infinity encoding has every exponent bit set and a zero mantissa.
 /// Positive and negative infinity both match.
 ///
-/// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
-/// bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+/// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
+/// bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
@@ -369,8 +369,8 @@
 /// An infinity encoding has every exponent bit set and a zero mantissa.
 /// Positive and negative infinity both match.
 ///
-/// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
-/// bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+/// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
+/// bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
@@ -490,8 +490,8 @@
 /// A finite encoding has at least one exponent bit clear: zero, subnormal, or
 /// normal, with either sign. NaNs and infinities do not match.
 ///
-/// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
-/// bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+/// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
+/// bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
@@ -511,8 +511,8 @@
 /// A finite encoding has at least one exponent bit clear: zero, subnormal, or
 /// normal, with either sign. NaNs and infinities do not match.
 ///
-/// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
-/// bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+/// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
+/// bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
@@ -532,8 +532,8 @@
 /// A finite encoding has at least one exponent bit clear: zero, subnormal, or
 /// normal, with either sign. NaNs and infinities do not match.
 ///
-/// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
-/// bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+/// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
+/// bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
@@ -553,8 +553,8 @@
 /// A finite encoding has at least one exponent bit clear: zero, subnormal, or
 /// normal, with either sign. NaNs and infinities do not match.
 ///
-/// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
-/// bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+/// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
+/// bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
@@ -650,8 +650,8 @@
 /// A subnormal encoding has every exponent bit clear and a nonzero mantissa,
 /// with either sign. Zero is not subnormal.
 ///
-/// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
-/// bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+/// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
+/// bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
@@ -673,8 +673,8 @@
 /// A subnormal encoding has every exponent bit clear and a nonzero mantissa,
 /// with either sign. Zero is not subnormal.
 ///
-/// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
-/// bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+/// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
+/// bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
@@ -696,8 +696,8 @@
 /// A subnormal encoding has every exponent bit clear and a nonzero mantissa,
 /// with either sign. Zero is not subnormal.
 ///
-/// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
-/// bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+/// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
+/// bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
@@ -719,8 +719,8 @@
 /// A subnormal encoding has every exponent bit clear and a nonzero mantissa,
 /// with either sign. Zero is not subnormal.
 ///
-/// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
-/// bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+/// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
+/// bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.

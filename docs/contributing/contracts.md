@@ -41,15 +41,23 @@ Backtick these:
   `bitcast`, `select`, `@must_use`, `public import`, `subgroups`.
 - Values a caller passes or receives, and code expressions: `0`, `true`,
   `-0.0`, `0xFFFFFFFF`, `n = 4`, `amount % 32`, `floor(log2(value))`, `0..=31`.
+  An exact value a caller can pass or receive is backticked even when it is a
+  long decimal, such as `0.99999994`.
+- Bit positions, which a reader uses in shifts and masks: "bits `0` to `15`",
+  "sign in bit `31`".
+- Expressions that contain a parameter or other identifier, even when they
+  read like mathematics: `2^count`, `dims - 1`, `2^21 * step`.
 - Template expressions that render to any of the above: `` `{{ t.wgsl }}` ``,
   `` `{{ t.min }}` ``.
 
 Leave these as plain text:
 
-- Mathematical quantities and bounds, however they are spelled: 2^32, 2^-126,
-  "wraps modulo 2^32", "about 3.4e38", "within 2.5 ULP", "in [-1, 1]". When a
+- Purely numeric mathematical quantities and bounds, however they are spelled:
+  2^32, 2^-126, "wraps modulo 2^32", "within 2.5 ULP", "in [-1, 1]". When a
   power of two is paired with the value a caller sees, backtick only the
   value: "above 2^31 = `2147483648`".
+- Approximate decimals given for a mathematical quantity: "about 5.96e-8",
+  "about 3.4e38".
 - Counts and sizes with a unit: "32 bits", "four bytes", "128 invocations",
   "a 16-byte stride", "32-bit words".
 - Numbers written as words, and ordinary words that happen to match an

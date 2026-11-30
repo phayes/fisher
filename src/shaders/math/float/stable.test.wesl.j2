@@ -36,7 +36,7 @@ fn bits_within(value: f32, lowest: u32, highest: u32) -> bool {
 }
 
 // Scalar `hypot` cases: (`x`, `y`, lowest bits, highest bits, true value).
-// The accepted ranges allow relative error up to `2^-20`, but no result below
+// The accepted ranges allow relative error up to 2^-20, but no result below
 // the larger of `|x|` and `|y|`. Cases cover ordinary lengths, scaling thresholds,
 // and inputs whose squares would be too large or too small for the direct
 // formula. The smallest-normal cases reject subnormal and zero results.
@@ -72,10 +72,10 @@ fn test_hypot_zero_inputs_f32() -> f32 {
     return hypot_f32(0.0, 0.0);
 }
 
-// Pair the smallest normal `f32`, `2^-126`, with the largest subnormal,
+// Pair the smallest normal `f32`, 2^-126, with the largest subnormal,
 // just below it. Accept either permitted treatment of the subnormal input:
-// keeping it gives a result near `1.66239995e-38`; treating it as zero gives
-// a result near `2^-126` (`1.17549435e-38`). Each range allows the stated error.
+// keeping it gives a result near 1.66239995e-38; treating it as zero gives
+// a result near 2^-126 (1.17549435e-38). Each range allows the stated error.
 @expects(true)
 fn test_hypot_subnormal_smaller_input_f32() -> bool {
     let result = hypot_f32(from_bits(0x00800000u), from_bits(0x007fffffu));
@@ -85,7 +85,7 @@ fn test_hypot_subnormal_smaller_input_f32() -> bool {
 }
 
 // Scalar `log1p` cases: (`x`, lowest bits, highest bits, true value).
-// The accepted range allows relative error up to `2^-20`. Tiny inputs check
+// The accepted range allows relative error up to 2^-20. Tiny inputs check
 // accuracy where adding `1` can discard most or all of the input; other cases
 // cover the formula switches, large inputs, and values close to `-1`.
 {% set log1p_cases = {
@@ -137,7 +137,7 @@ fn test_log1p_zero_f32() -> f32 {
 
 // Scalar `expm1` cases with `|x| <= 0.5`:
 // (`x`, lowest bits, highest bits, true value). The accepted range allows relative
-// error up to `2^-20`. Tiny inputs check accuracy where subtracting `1` from
+// error up to 2^-20. Tiny inputs check accuracy where subtracting `1` from
 // `exp(x)` can lose most or all meaningful digits.
 {% set expm1_series_cases = {
     "far_below_one_ulp": ["scaled(1.0, -30)", "0x307ffff1u", "0x30800008u", "9.31322575e-10"],
