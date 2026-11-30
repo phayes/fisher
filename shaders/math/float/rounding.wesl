@@ -1,18 +1,26 @@
 // Generated from src/shaders/math/float/rounding.wesl.j2. Do not edit.
-//! Round values to integers or to evenly spaced steps, such as a grid spacing.
+//! Round values to integers or evenly spaced multiples, such as grid positions.
 //!
-//! `round_half_away` rounds to the nearest integer, with halfway values rounded
-//! away from zero. `floor_to_multiple` rounds down to a multiple of `step`,
+//! `round_half_away` chooses the nearest integer and rounds halfway values away
+//! from zero. For a spacing of `step`, `floor_to_multiple` rounds down,
 //! `ceil_to_multiple` rounds up, and `round_to_multiple` chooses the nearest
-//! multiple, with halfway values rounded away from zero. Vector variants apply
-//! the operation to each component, using the corresponding component of `step`.
+//! multiple. Vector variants round each component separately, using its
+//! corresponding component of `step`.
 //!
-//! A multiple means the `f32` product `k * step` for an integer `k`. This is the
-//! true multiple when the product is exactly representable. Otherwise, rounding
-//! during multiplication affects which values count as multiples. For example, the
-//! stored value of `0.9` is slightly below the product `9 * 0.1`, so rounding it
-//! down to a multiple of `0.1` gives `0.8`. The function contracts give the input
-//! limits within which the results are exact.
+//! A multiple of `step` means an integer times the stored `f32` value of `step`,
+//! calculated as a real number without floating-point rounding. When the
+//! multiples on either side of `value` can be stored exactly, the result is
+//! exact, and nearest rounding sends halfway values away from zero. This covers
+//! power-of-two steps and integer steps whose multiples have magnitude below
+//! 2^24. Many multiples of a decimal step such as `0.1` cannot be stored exactly.
+//! In those cases, results have a bounded error, and inputs close to a multiple
+//! or a halfway point can round to either neighbour. Each function documents
+//! these bounds and its supported inputs.
+
+// The smallest positive normal `f32` is 2^-126. Nonzero values with smaller
+// magnitudes are called subnormals; the multiple-rounding functions treat them
+// as zero.
+const min_normal = 1.1754943508222875e-38;
 
 /// Returns the nearest integer to `value`, component by component. Exact
 /// halfway values round away from zero: `2.5` becomes `3`, and `-2.5` becomes
@@ -102,510 +110,671 @@
     return whole + trunc(2.0 * (value - whole));
 }
 
-/// Rounds `value` down to the greatest multiple of `step` at or below it,
-/// component by component. The result never exceeds `value`. A value that is
-/// already a multiple is returned unchanged.
-///
-/// A multiple means the `f32` product `k * step` for an integer `k`. It is the
-/// true multiple when that product is exactly representable.
+// Why the `*_to_multiple` contracts hold for every evaluation WGSL permits.
+// Let `m(k)` be the real number `k * step`, before floating-point rounding.
+// Let `K` be the integer for which `m(K) <= value < m(K + 1)`: these are the
+// two multiples surrounding the input.
+//
+// First, bound the error in the step count. The domain requires
+// `|value / step| <= 2^21`, so the quotient's magnitude is below 2^22.
+// Here one ULP (the spacing between neighbouring floating-point values) is at
+// most 0.25. WGSL's division error of at most 2.5 ULP is therefore at most
+// 0.625. Rounding the quotient down can only give `K - 1`, `K`, or `K + 1`.
+// All integers used by the correction have magnitude below 2^24, so adding
+// or subtracting 1 or 2 is exact.
+//
+// Next, consider exactly representable neighbouring multiples. If `m(K)` and
+// `m(K + 1)` can be stored exactly, their products have the same value under
+// every permitted evaluation: rounding up, rounding down, or combining the
+// multiplication with a following subtraction. Comparisons therefore select
+// exactly `m(K)` and `m(K + 1)`. The other products are a whole step away from
+// the input, too far away for their rounding errors to change a comparison.
+//
+// For nearest rounding, Sterbenz's lemma says that subtraction is exact when
+// its operands are within a factor of two of each other. Both distances are
+// then exact, so the comparison chooses the nearer multiple and detects an
+// exact tie. This covers every case except an input less than half a step
+// from zero. In that case, the distance to zero is the input's own magnitude
+// and is exact. The other distance is more than half a step. Half a step is
+// representable, so rounding that distance cannot reduce it to the first.
+//
+// Finally, consider products that cannot be stored exactly. WGSL permits
+// either `f32` adjacent to the real product, giving an error of less than one
+// ULP from `m(k)`. One ULP at `m(k)` is at most `2^-23 * |m(k)|`. Every multiple
+// that can be returned satisfies `|m(k)| <= |value| + 2 * step`, giving the
+// bound `E = 2^-23 * (|value| + 2 * step)`. A product's rounding error can
+// change its comparison with the input only within one ULP of that multiple.
+//
+// In nearest rounding, each computed distance has less than `E` of error from
+// the product. The subtraction adds less than one ULP of the distance. The
+// distance is at most `step + E`, and `E` is below `step`, so that ULP is below
+// `2^-23 * 2 * step`, which is at most `E`. Combining the multiplication with
+// the subtraction leaves only this second error. Each distance is therefore
+// off by less than `2 * E`, and the difference between the two distances by
+// less than `4 * E`. That difference is twice the input's offset
+// from the halfway point, so the choice can change only within `2 * E` of
+// that point. The contract allows `4 * E` to leave a margin.
+
+/// Rounds `value` down to a multiple of `step`, component by component.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
-/// Requires a finite `value` and a positive `step` from 2^-126 to 2^126,
-/// inclusive, in every component. `|value|` must be at most 2^21 (`2097152`)
-/// times `step`, and `|value| + 3 * step` must be finite. NaN and infinity are
-/// outside the supported input domain.
+/// Requires a finite `value` and a positive `step` from 2^-126 to 2^126
+/// inclusive, in each component. The distance from zero, `|value|`, must be at
+/// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
+/// NaN and infinity are outside the supported input domain. Results beyond
+/// 2^21 steps from zero are unspecified.
 ///
-/// Results are exact within this domain. Beyond 2^21 steps from zero, the result
-/// is unspecified. A subnormal `value` (a nonzero value smaller in magnitude than the
-/// smallest normal positive number) may be treated as zero. A zero result may
-/// have either sign.
+/// A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
+/// A zero result may have either sign.
+///
+/// If the multiples of `step` on either side of `value` can both be stored
+/// exactly in `f32`, returns exactly the greatest multiple at or below
+/// `value`. A `value` that is such a multiple is returned unchanged.
+///
+/// Otherwise, the result is within `E = 2^-23 * (|value| + 2 * step)` of a
+/// multiple of `step`. This error allowance grows with the distance from zero
+/// and is just over a quarter of `step` at 2^21 steps from zero.
+/// The multiple is the greatest one at or below `value`, except that an input
+/// within `E` of a multiple may round to that multiple or the one below it.
 ///
 /// @family floor_to_multiple
 /// @variant type=f32
 @must_use public fn floor_to_multiple_f32(value: f32, step: f32) -> f32 {
-    // Division and product rounding can put the estimated index one step too
-    // high or too low. Compare nearby products with `value` to correct it.
-    let quotient = floor(value / step);
+    // Replace subnormal inputs with zero before rounding. This gives the same
+    // result whether the implementation preserves subnormals or clears them.
+    let input = select(value, 0.0, abs(value) < f32(min_normal));
+
+    // Division can leave the step count slightly too high or too low. After
+    // rounding it down, check nearby products to correct a one-step error.
+    // WGSL permits 2.5 ULP of division error; the derivation below shows why
+    // checking one step in each direction is enough.
+    let quotient = floor(input / step);
     let at = quotient * step;
     let below = (quotient - 1.0) * step;
     let above = (quotient + 1.0) * step;
-    let too_high = at > value;
-    let too_low = above <= value;
+    let too_high = at > input;
+    let too_low = above <= input;
 
-    // Choose the greatest multiple at or below `value`.
+    // Select the lower candidate using the computed products.
     let lower = select(select(at, above, too_low), below, too_high);
 
     return lower;
 }
 
-/// Rounds `value` down to the greatest multiple of `step` at or below it,
-/// component by component. The result never exceeds `value`. A value that is
-/// already a multiple is returned unchanged.
-///
-/// A multiple means the `f32` product `k * step` for an integer `k`. It is the
-/// true multiple when that product is exactly representable.
+/// Rounds `value` down to a multiple of `step`, component by component.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
-/// Requires a finite `value` and a positive `step` from 2^-126 to 2^126,
-/// inclusive, in every component. `|value|` must be at most 2^21 (`2097152`)
-/// times `step`, and `|value| + 3 * step` must be finite. NaN and infinity are
-/// outside the supported input domain.
+/// Requires a finite `value` and a positive `step` from 2^-126 to 2^126
+/// inclusive, in each component. The distance from zero, `|value|`, must be at
+/// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
+/// NaN and infinity are outside the supported input domain. Results beyond
+/// 2^21 steps from zero are unspecified.
 ///
-/// Results are exact within this domain. Beyond 2^21 steps from zero, the result
-/// is unspecified. A subnormal `value` (a nonzero value smaller in magnitude than the
-/// smallest normal positive number) may be treated as zero. A zero result may
-/// have either sign.
+/// A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
+/// A zero result may have either sign.
+///
+/// If the multiples of `step` on either side of `value` can both be stored
+/// exactly in `f32`, returns exactly the greatest multiple at or below
+/// `value`. A `value` that is such a multiple is returned unchanged.
+///
+/// Otherwise, the result is within `E = 2^-23 * (|value| + 2 * step)` of a
+/// multiple of `step`. This error allowance grows with the distance from zero
+/// and is just over a quarter of `step` at 2^21 steps from zero.
+/// The multiple is the greatest one at or below `value`, except that an input
+/// within `E` of a multiple may round to that multiple or the one below it.
 ///
 /// @family floor_to_multiple
 /// @variant type=vec2f
 @must_use public fn floor_to_multiple_vec2f(value: vec2f, step: vec2f) -> vec2f {
-    // Division and product rounding can put the estimated index one step too
-    // high or too low. Compare nearby products with `value` to correct it.
-    let quotient = floor(value / step);
+    // Replace subnormal inputs with zero before rounding. This gives the same
+    // result whether the implementation preserves subnormals or clears them.
+    let input = select(value, vec2f(0.0), abs(value) < vec2f(min_normal));
+
+    // Division can leave the step count slightly too high or too low. After
+    // rounding it down, check nearby products to correct a one-step error.
+    // WGSL permits 2.5 ULP of division error; the derivation below shows why
+    // checking one step in each direction is enough.
+    let quotient = floor(input / step);
     let at = quotient * step;
     let below = (quotient - 1.0) * step;
     let above = (quotient + 1.0) * step;
-    let too_high = at > value;
-    let too_low = above <= value;
+    let too_high = at > input;
+    let too_low = above <= input;
 
-    // Choose the greatest multiple at or below `value`.
+    // Select the lower candidate using the computed products.
     let lower = select(select(at, above, too_low), below, too_high);
 
     return lower;
 }
 
-/// Rounds `value` down to the greatest multiple of `step` at or below it,
-/// component by component. The result never exceeds `value`. A value that is
-/// already a multiple is returned unchanged.
-///
-/// A multiple means the `f32` product `k * step` for an integer `k`. It is the
-/// true multiple when that product is exactly representable.
+/// Rounds `value` down to a multiple of `step`, component by component.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
-/// Requires a finite `value` and a positive `step` from 2^-126 to 2^126,
-/// inclusive, in every component. `|value|` must be at most 2^21 (`2097152`)
-/// times `step`, and `|value| + 3 * step` must be finite. NaN and infinity are
-/// outside the supported input domain.
+/// Requires a finite `value` and a positive `step` from 2^-126 to 2^126
+/// inclusive, in each component. The distance from zero, `|value|`, must be at
+/// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
+/// NaN and infinity are outside the supported input domain. Results beyond
+/// 2^21 steps from zero are unspecified.
 ///
-/// Results are exact within this domain. Beyond 2^21 steps from zero, the result
-/// is unspecified. A subnormal `value` (a nonzero value smaller in magnitude than the
-/// smallest normal positive number) may be treated as zero. A zero result may
-/// have either sign.
+/// A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
+/// A zero result may have either sign.
+///
+/// If the multiples of `step` on either side of `value` can both be stored
+/// exactly in `f32`, returns exactly the greatest multiple at or below
+/// `value`. A `value` that is such a multiple is returned unchanged.
+///
+/// Otherwise, the result is within `E = 2^-23 * (|value| + 2 * step)` of a
+/// multiple of `step`. This error allowance grows with the distance from zero
+/// and is just over a quarter of `step` at 2^21 steps from zero.
+/// The multiple is the greatest one at or below `value`, except that an input
+/// within `E` of a multiple may round to that multiple or the one below it.
 ///
 /// @family floor_to_multiple
 /// @variant type=vec3f
 @must_use public fn floor_to_multiple_vec3f(value: vec3f, step: vec3f) -> vec3f {
-    // Division and product rounding can put the estimated index one step too
-    // high or too low. Compare nearby products with `value` to correct it.
-    let quotient = floor(value / step);
+    // Replace subnormal inputs with zero before rounding. This gives the same
+    // result whether the implementation preserves subnormals or clears them.
+    let input = select(value, vec3f(0.0), abs(value) < vec3f(min_normal));
+
+    // Division can leave the step count slightly too high or too low. After
+    // rounding it down, check nearby products to correct a one-step error.
+    // WGSL permits 2.5 ULP of division error; the derivation below shows why
+    // checking one step in each direction is enough.
+    let quotient = floor(input / step);
     let at = quotient * step;
     let below = (quotient - 1.0) * step;
     let above = (quotient + 1.0) * step;
-    let too_high = at > value;
-    let too_low = above <= value;
+    let too_high = at > input;
+    let too_low = above <= input;
 
-    // Choose the greatest multiple at or below `value`.
+    // Select the lower candidate using the computed products.
     let lower = select(select(at, above, too_low), below, too_high);
 
     return lower;
 }
 
-/// Rounds `value` down to the greatest multiple of `step` at or below it,
-/// component by component. The result never exceeds `value`. A value that is
-/// already a multiple is returned unchanged.
-///
-/// A multiple means the `f32` product `k * step` for an integer `k`. It is the
-/// true multiple when that product is exactly representable.
+/// Rounds `value` down to a multiple of `step`, component by component.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
-/// Requires a finite `value` and a positive `step` from 2^-126 to 2^126,
-/// inclusive, in every component. `|value|` must be at most 2^21 (`2097152`)
-/// times `step`, and `|value| + 3 * step` must be finite. NaN and infinity are
-/// outside the supported input domain.
+/// Requires a finite `value` and a positive `step` from 2^-126 to 2^126
+/// inclusive, in each component. The distance from zero, `|value|`, must be at
+/// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
+/// NaN and infinity are outside the supported input domain. Results beyond
+/// 2^21 steps from zero are unspecified.
 ///
-/// Results are exact within this domain. Beyond 2^21 steps from zero, the result
-/// is unspecified. A subnormal `value` (a nonzero value smaller in magnitude than the
-/// smallest normal positive number) may be treated as zero. A zero result may
-/// have either sign.
+/// A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
+/// A zero result may have either sign.
+///
+/// If the multiples of `step` on either side of `value` can both be stored
+/// exactly in `f32`, returns exactly the greatest multiple at or below
+/// `value`. A `value` that is such a multiple is returned unchanged.
+///
+/// Otherwise, the result is within `E = 2^-23 * (|value| + 2 * step)` of a
+/// multiple of `step`. This error allowance grows with the distance from zero
+/// and is just over a quarter of `step` at 2^21 steps from zero.
+/// The multiple is the greatest one at or below `value`, except that an input
+/// within `E` of a multiple may round to that multiple or the one below it.
 ///
 /// @family floor_to_multiple
 /// @variant type=vec4f
 @must_use public fn floor_to_multiple_vec4f(value: vec4f, step: vec4f) -> vec4f {
-    // Division and product rounding can put the estimated index one step too
-    // high or too low. Compare nearby products with `value` to correct it.
-    let quotient = floor(value / step);
+    // Replace subnormal inputs with zero before rounding. This gives the same
+    // result whether the implementation preserves subnormals or clears them.
+    let input = select(value, vec4f(0.0), abs(value) < vec4f(min_normal));
+
+    // Division can leave the step count slightly too high or too low. After
+    // rounding it down, check nearby products to correct a one-step error.
+    // WGSL permits 2.5 ULP of division error; the derivation below shows why
+    // checking one step in each direction is enough.
+    let quotient = floor(input / step);
     let at = quotient * step;
     let below = (quotient - 1.0) * step;
     let above = (quotient + 1.0) * step;
-    let too_high = at > value;
-    let too_low = above <= value;
+    let too_high = at > input;
+    let too_low = above <= input;
 
-    // Choose the greatest multiple at or below `value`.
+    // Select the lower candidate using the computed products.
     let lower = select(select(at, above, too_low), below, too_high);
 
     return lower;
 }
 
-/// Rounds `value` up to the least multiple of `step` at or above it,
-/// component by component. The result is never less than `value`. A value that
-/// is already a multiple is returned unchanged.
-///
-/// A multiple means the `f32` product `k * step` for an integer `k`. It is the
-/// true multiple when that product is exactly representable.
+/// Rounds `value` up to a multiple of `step`, component by component.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
-/// Requires a finite `value` and a positive `step` from 2^-126 to 2^126,
-/// inclusive, in every component. `|value|` must be at most 2^21 (`2097152`)
-/// times `step`, and `|value| + 3 * step` must be finite. NaN and infinity are
-/// outside the supported input domain.
+/// Requires a finite `value` and a positive `step` from 2^-126 to 2^126
+/// inclusive, in each component. The distance from zero, `|value|`, must be at
+/// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
+/// NaN and infinity are outside the supported input domain. Results beyond
+/// 2^21 steps from zero are unspecified.
 ///
-/// Results are exact within this domain. Beyond 2^21 steps from zero, the result
-/// is unspecified. A subnormal `value` (a nonzero value smaller in magnitude than the
-/// smallest normal positive number) may be treated as zero. A zero result may
-/// have either sign.
+/// A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
+/// A zero result may have either sign.
+///
+/// If the multiples of `step` on either side of `value` can both be stored
+/// exactly in `f32`, returns exactly the least multiple at or above `value`.
+/// A `value` that is such a multiple is returned unchanged.
+///
+/// Otherwise, the result is within `E = 2^-23 * (|value| + 2 * step)` of a
+/// multiple of `step`. This error allowance grows with the distance from zero
+/// and is just over a quarter of `step` at 2^21 steps from zero.
+/// The multiple is the least one at or above `value`, except that an input
+/// within `E` of a multiple may round to that multiple or the one above it.
 ///
 /// @family ceil_to_multiple
 /// @variant type=f32
 @must_use public fn ceil_to_multiple_f32(value: f32, step: f32) -> f32 {
-    // Division and product rounding can put the estimated index one step too
-    // high or too low. Compare nearby products with `value` to correct it.
-    let quotient = floor(value / step);
+    // Replace subnormal inputs with zero before rounding. This gives the same
+    // result whether the implementation preserves subnormals or clears them.
+    let input = select(value, 0.0, abs(value) < f32(min_normal));
+
+    // Division can leave the step count slightly too high or too low. After
+    // rounding it down, check nearby products to correct a one-step error.
+    // WGSL permits 2.5 ULP of division error; the derivation below shows why
+    // checking one step in each direction is enough.
+    let quotient = floor(input / step);
     let at = quotient * step;
     let below = (quotient - 1.0) * step;
     let above = (quotient + 1.0) * step;
-    let too_high = at > value;
-    let too_low = above <= value;
+    let too_high = at > input;
+    let too_low = above <= input;
 
-    // Choose the greatest multiple at or below `value`.
+    // Select the lower candidate using the computed products.
     let lower = select(select(at, above, too_low), below, too_high);
 
-    // Choose the next multiple above `value`.
+    // Select the product one step above the lower candidate.
     let above_twice = (quotient + 2.0) * step;
     let upper = select(select(above, above_twice, too_low), at, too_high);
 
-    return select(upper, lower, lower == value);
+    return select(upper, lower, lower == input);
 }
 
-/// Rounds `value` up to the least multiple of `step` at or above it,
-/// component by component. The result is never less than `value`. A value that
-/// is already a multiple is returned unchanged.
-///
-/// A multiple means the `f32` product `k * step` for an integer `k`. It is the
-/// true multiple when that product is exactly representable.
+/// Rounds `value` up to a multiple of `step`, component by component.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
-/// Requires a finite `value` and a positive `step` from 2^-126 to 2^126,
-/// inclusive, in every component. `|value|` must be at most 2^21 (`2097152`)
-/// times `step`, and `|value| + 3 * step` must be finite. NaN and infinity are
-/// outside the supported input domain.
+/// Requires a finite `value` and a positive `step` from 2^-126 to 2^126
+/// inclusive, in each component. The distance from zero, `|value|`, must be at
+/// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
+/// NaN and infinity are outside the supported input domain. Results beyond
+/// 2^21 steps from zero are unspecified.
 ///
-/// Results are exact within this domain. Beyond 2^21 steps from zero, the result
-/// is unspecified. A subnormal `value` (a nonzero value smaller in magnitude than the
-/// smallest normal positive number) may be treated as zero. A zero result may
-/// have either sign.
+/// A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
+/// A zero result may have either sign.
+///
+/// If the multiples of `step` on either side of `value` can both be stored
+/// exactly in `f32`, returns exactly the least multiple at or above `value`.
+/// A `value` that is such a multiple is returned unchanged.
+///
+/// Otherwise, the result is within `E = 2^-23 * (|value| + 2 * step)` of a
+/// multiple of `step`. This error allowance grows with the distance from zero
+/// and is just over a quarter of `step` at 2^21 steps from zero.
+/// The multiple is the least one at or above `value`, except that an input
+/// within `E` of a multiple may round to that multiple or the one above it.
 ///
 /// @family ceil_to_multiple
 /// @variant type=vec2f
 @must_use public fn ceil_to_multiple_vec2f(value: vec2f, step: vec2f) -> vec2f {
-    // Division and product rounding can put the estimated index one step too
-    // high or too low. Compare nearby products with `value` to correct it.
-    let quotient = floor(value / step);
+    // Replace subnormal inputs with zero before rounding. This gives the same
+    // result whether the implementation preserves subnormals or clears them.
+    let input = select(value, vec2f(0.0), abs(value) < vec2f(min_normal));
+
+    // Division can leave the step count slightly too high or too low. After
+    // rounding it down, check nearby products to correct a one-step error.
+    // WGSL permits 2.5 ULP of division error; the derivation below shows why
+    // checking one step in each direction is enough.
+    let quotient = floor(input / step);
     let at = quotient * step;
     let below = (quotient - 1.0) * step;
     let above = (quotient + 1.0) * step;
-    let too_high = at > value;
-    let too_low = above <= value;
+    let too_high = at > input;
+    let too_low = above <= input;
 
-    // Choose the greatest multiple at or below `value`.
+    // Select the lower candidate using the computed products.
     let lower = select(select(at, above, too_low), below, too_high);
 
-    // Choose the next multiple above `value`.
+    // Select the product one step above the lower candidate.
     let above_twice = (quotient + 2.0) * step;
     let upper = select(select(above, above_twice, too_low), at, too_high);
 
-    return select(upper, lower, lower == value);
+    return select(upper, lower, lower == input);
 }
 
-/// Rounds `value` up to the least multiple of `step` at or above it,
-/// component by component. The result is never less than `value`. A value that
-/// is already a multiple is returned unchanged.
-///
-/// A multiple means the `f32` product `k * step` for an integer `k`. It is the
-/// true multiple when that product is exactly representable.
+/// Rounds `value` up to a multiple of `step`, component by component.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
-/// Requires a finite `value` and a positive `step` from 2^-126 to 2^126,
-/// inclusive, in every component. `|value|` must be at most 2^21 (`2097152`)
-/// times `step`, and `|value| + 3 * step` must be finite. NaN and infinity are
-/// outside the supported input domain.
+/// Requires a finite `value` and a positive `step` from 2^-126 to 2^126
+/// inclusive, in each component. The distance from zero, `|value|`, must be at
+/// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
+/// NaN and infinity are outside the supported input domain. Results beyond
+/// 2^21 steps from zero are unspecified.
 ///
-/// Results are exact within this domain. Beyond 2^21 steps from zero, the result
-/// is unspecified. A subnormal `value` (a nonzero value smaller in magnitude than the
-/// smallest normal positive number) may be treated as zero. A zero result may
-/// have either sign.
+/// A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
+/// A zero result may have either sign.
+///
+/// If the multiples of `step` on either side of `value` can both be stored
+/// exactly in `f32`, returns exactly the least multiple at or above `value`.
+/// A `value` that is such a multiple is returned unchanged.
+///
+/// Otherwise, the result is within `E = 2^-23 * (|value| + 2 * step)` of a
+/// multiple of `step`. This error allowance grows with the distance from zero
+/// and is just over a quarter of `step` at 2^21 steps from zero.
+/// The multiple is the least one at or above `value`, except that an input
+/// within `E` of a multiple may round to that multiple or the one above it.
 ///
 /// @family ceil_to_multiple
 /// @variant type=vec3f
 @must_use public fn ceil_to_multiple_vec3f(value: vec3f, step: vec3f) -> vec3f {
-    // Division and product rounding can put the estimated index one step too
-    // high or too low. Compare nearby products with `value` to correct it.
-    let quotient = floor(value / step);
+    // Replace subnormal inputs with zero before rounding. This gives the same
+    // result whether the implementation preserves subnormals or clears them.
+    let input = select(value, vec3f(0.0), abs(value) < vec3f(min_normal));
+
+    // Division can leave the step count slightly too high or too low. After
+    // rounding it down, check nearby products to correct a one-step error.
+    // WGSL permits 2.5 ULP of division error; the derivation below shows why
+    // checking one step in each direction is enough.
+    let quotient = floor(input / step);
     let at = quotient * step;
     let below = (quotient - 1.0) * step;
     let above = (quotient + 1.0) * step;
-    let too_high = at > value;
-    let too_low = above <= value;
+    let too_high = at > input;
+    let too_low = above <= input;
 
-    // Choose the greatest multiple at or below `value`.
+    // Select the lower candidate using the computed products.
     let lower = select(select(at, above, too_low), below, too_high);
 
-    // Choose the next multiple above `value`.
+    // Select the product one step above the lower candidate.
     let above_twice = (quotient + 2.0) * step;
     let upper = select(select(above, above_twice, too_low), at, too_high);
 
-    return select(upper, lower, lower == value);
+    return select(upper, lower, lower == input);
 }
 
-/// Rounds `value` up to the least multiple of `step` at or above it,
-/// component by component. The result is never less than `value`. A value that
-/// is already a multiple is returned unchanged.
-///
-/// A multiple means the `f32` product `k * step` for an integer `k`. It is the
-/// true multiple when that product is exactly representable.
+/// Rounds `value` up to a multiple of `step`, component by component.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
-/// Requires a finite `value` and a positive `step` from 2^-126 to 2^126,
-/// inclusive, in every component. `|value|` must be at most 2^21 (`2097152`)
-/// times `step`, and `|value| + 3 * step` must be finite. NaN and infinity are
-/// outside the supported input domain.
+/// Requires a finite `value` and a positive `step` from 2^-126 to 2^126
+/// inclusive, in each component. The distance from zero, `|value|`, must be at
+/// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
+/// NaN and infinity are outside the supported input domain. Results beyond
+/// 2^21 steps from zero are unspecified.
 ///
-/// Results are exact within this domain. Beyond 2^21 steps from zero, the result
-/// is unspecified. A subnormal `value` (a nonzero value smaller in magnitude than the
-/// smallest normal positive number) may be treated as zero. A zero result may
-/// have either sign.
+/// A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
+/// A zero result may have either sign.
+///
+/// If the multiples of `step` on either side of `value` can both be stored
+/// exactly in `f32`, returns exactly the least multiple at or above `value`.
+/// A `value` that is such a multiple is returned unchanged.
+///
+/// Otherwise, the result is within `E = 2^-23 * (|value| + 2 * step)` of a
+/// multiple of `step`. This error allowance grows with the distance from zero
+/// and is just over a quarter of `step` at 2^21 steps from zero.
+/// The multiple is the least one at or above `value`, except that an input
+/// within `E` of a multiple may round to that multiple or the one above it.
 ///
 /// @family ceil_to_multiple
 /// @variant type=vec4f
 @must_use public fn ceil_to_multiple_vec4f(value: vec4f, step: vec4f) -> vec4f {
-    // Division and product rounding can put the estimated index one step too
-    // high or too low. Compare nearby products with `value` to correct it.
-    let quotient = floor(value / step);
+    // Replace subnormal inputs with zero before rounding. This gives the same
+    // result whether the implementation preserves subnormals or clears them.
+    let input = select(value, vec4f(0.0), abs(value) < vec4f(min_normal));
+
+    // Division can leave the step count slightly too high or too low. After
+    // rounding it down, check nearby products to correct a one-step error.
+    // WGSL permits 2.5 ULP of division error; the derivation below shows why
+    // checking one step in each direction is enough.
+    let quotient = floor(input / step);
     let at = quotient * step;
     let below = (quotient - 1.0) * step;
     let above = (quotient + 1.0) * step;
-    let too_high = at > value;
-    let too_low = above <= value;
+    let too_high = at > input;
+    let too_low = above <= input;
 
-    // Choose the greatest multiple at or below `value`.
+    // Select the lower candidate using the computed products.
     let lower = select(select(at, above, too_low), below, too_high);
 
-    // Choose the next multiple above `value`.
+    // Select the product one step above the lower candidate.
     let above_twice = (quotient + 2.0) * step;
     let upper = select(select(above, above_twice, too_low), at, too_high);
 
-    return select(upper, lower, lower == value);
+    return select(upper, lower, lower == input);
 }
 
-/// Returns the nearest multiple of `step` to `value`, component by component.
-/// Exact halfway values round away from zero: with `step` equal to `10`, `25`
-/// becomes `30`, and `-25` becomes `-30`. A value that is already a multiple is
-/// returned unchanged.
-///
-/// A multiple means the `f32` product `k * step` for an integer `k`. It is the
-/// true multiple when that product is exactly representable. A halfway value
-/// is exactly the same distance from the two neighbouring products; these
-/// products determine the rounding even when `step` is not exactly representable.
+/// Rounds `value` to the nearest multiple of `step`, component by component.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
-/// Requires a finite `value` and a positive `step` from 2^-102 to 2^126,
-/// inclusive, in every component. `|value|` must be at most 2^21 (`2097152`)
-/// times `step`, and `|value| + 3 * step` must be finite. NaN and infinity are
-/// outside the supported input domain.
+/// Requires a finite `value` and a positive `step` from 2^-102 to 2^126
+/// inclusive, in each component. The distance from zero, `|value|`, must be at
+/// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
+/// NaN and infinity are outside the supported input domain. Results beyond
+/// 2^21 steps from zero are unspecified.
 ///
-/// Results are exact within this domain. Beyond 2^21 steps from zero, the result
-/// is unspecified. A subnormal `value` (a nonzero value smaller in magnitude than the
-/// smallest normal positive number) may be treated as zero. A zero result may
-/// have either sign.
+/// A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
+/// A zero result may have either sign.
+///
+/// If the multiples of `step` on either side of `value` can both be stored
+/// exactly in `f32`, returns exactly the nearer multiple. Exact halfway values
+/// round away from zero: with `step` equal to `10`, `25` becomes `30`, and `-25`
+/// becomes `-30`. A `value` that is such a multiple is returned unchanged.
+///
+/// Otherwise, the result is within `E = 2^-23 * (|value| + 2 * step)` of a
+/// multiple of `step`. This error allowance grows with the distance from zero
+/// and is just over a quarter of `step` at 2^21 steps from zero.
+/// The multiple is the nearest one to `value`, except that an input within
+/// `4 * E` of a halfway point may round to either neighbouring multiple.
+/// An exact halfway value is not guaranteed to round away from zero.
 ///
 /// @family round_to_multiple
 /// @variant type=f32
 @must_use public fn round_to_multiple_f32(value: f32, step: f32) -> f32 {
-    // Division and product rounding can put the estimated index one step too
-    // high or too low. Compare nearby products with `value` to correct it.
-    let quotient = floor(value / step);
+    // Replace subnormal inputs with zero before rounding. This gives the same
+    // result whether the implementation preserves subnormals or clears them.
+    let input = select(value, 0.0, abs(value) < f32(min_normal));
+
+    // Division can leave the step count slightly too high or too low. After
+    // rounding it down, check nearby products to correct a one-step error.
+    // WGSL permits 2.5 ULP of division error; the derivation below shows why
+    // checking one step in each direction is enough.
+    let quotient = floor(input / step);
     let at = quotient * step;
     let below = (quotient - 1.0) * step;
     let above = (quotient + 1.0) * step;
-    let too_high = at > value;
-    let too_low = above <= value;
+    let too_high = at > input;
+    let too_low = above <= input;
 
-    // Choose the greatest multiple at or below `value`.
+    // Select the lower candidate using the computed products.
     let lower = select(select(at, above, too_low), below, too_high);
 
-    // Choose the next multiple above `value`.
+    // Select the product one step above the lower candidate.
     let above_twice = (quotient + 2.0) * step;
     let upper = select(select(above, above_twice, too_low), at, too_high);
 
-    // Compare distances to the neighbouring products. When the distances are
-    // close enough to tie, both are exact, so exact halfway cases are detected.
-    let to_lower = value - lower;
-    let to_upper = upper - value;
-    let away_from_zero = select(upper, lower, value < 0.0);
+    // Choose the candidate with the smaller computed distance. If the
+    // distances compare equal, choose the candidate farther from zero.
+    let to_lower = input - lower;
+    let to_upper = upper - input;
+    let away_from_zero = select(upper, lower, input < 0.0);
     return select(select(away_from_zero, upper, to_upper < to_lower), lower, to_lower < to_upper);
 }
 
-/// Returns the nearest multiple of `step` to `value`, component by component.
-/// Exact halfway values round away from zero: with `step` equal to `10`, `25`
-/// becomes `30`, and `-25` becomes `-30`. A value that is already a multiple is
-/// returned unchanged.
-///
-/// A multiple means the `f32` product `k * step` for an integer `k`. It is the
-/// true multiple when that product is exactly representable. A halfway value
-/// is exactly the same distance from the two neighbouring products; these
-/// products determine the rounding even when `step` is not exactly representable.
+/// Rounds `value` to the nearest multiple of `step`, component by component.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
-/// Requires a finite `value` and a positive `step` from 2^-102 to 2^126,
-/// inclusive, in every component. `|value|` must be at most 2^21 (`2097152`)
-/// times `step`, and `|value| + 3 * step` must be finite. NaN and infinity are
-/// outside the supported input domain.
+/// Requires a finite `value` and a positive `step` from 2^-102 to 2^126
+/// inclusive, in each component. The distance from zero, `|value|`, must be at
+/// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
+/// NaN and infinity are outside the supported input domain. Results beyond
+/// 2^21 steps from zero are unspecified.
 ///
-/// Results are exact within this domain. Beyond 2^21 steps from zero, the result
-/// is unspecified. A subnormal `value` (a nonzero value smaller in magnitude than the
-/// smallest normal positive number) may be treated as zero. A zero result may
-/// have either sign.
+/// A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
+/// A zero result may have either sign.
+///
+/// If the multiples of `step` on either side of `value` can both be stored
+/// exactly in `f32`, returns exactly the nearer multiple. Exact halfway values
+/// round away from zero: with `step` equal to `10`, `25` becomes `30`, and `-25`
+/// becomes `-30`. A `value` that is such a multiple is returned unchanged.
+///
+/// Otherwise, the result is within `E = 2^-23 * (|value| + 2 * step)` of a
+/// multiple of `step`. This error allowance grows with the distance from zero
+/// and is just over a quarter of `step` at 2^21 steps from zero.
+/// The multiple is the nearest one to `value`, except that an input within
+/// `4 * E` of a halfway point may round to either neighbouring multiple.
+/// An exact halfway value is not guaranteed to round away from zero.
 ///
 /// @family round_to_multiple
 /// @variant type=vec2f
 @must_use public fn round_to_multiple_vec2f(value: vec2f, step: vec2f) -> vec2f {
-    // Division and product rounding can put the estimated index one step too
-    // high or too low. Compare nearby products with `value` to correct it.
-    let quotient = floor(value / step);
+    // Replace subnormal inputs with zero before rounding. This gives the same
+    // result whether the implementation preserves subnormals or clears them.
+    let input = select(value, vec2f(0.0), abs(value) < vec2f(min_normal));
+
+    // Division can leave the step count slightly too high or too low. After
+    // rounding it down, check nearby products to correct a one-step error.
+    // WGSL permits 2.5 ULP of division error; the derivation below shows why
+    // checking one step in each direction is enough.
+    let quotient = floor(input / step);
     let at = quotient * step;
     let below = (quotient - 1.0) * step;
     let above = (quotient + 1.0) * step;
-    let too_high = at > value;
-    let too_low = above <= value;
+    let too_high = at > input;
+    let too_low = above <= input;
 
-    // Choose the greatest multiple at or below `value`.
+    // Select the lower candidate using the computed products.
     let lower = select(select(at, above, too_low), below, too_high);
 
-    // Choose the next multiple above `value`.
+    // Select the product one step above the lower candidate.
     let above_twice = (quotient + 2.0) * step;
     let upper = select(select(above, above_twice, too_low), at, too_high);
 
-    // Compare distances to the neighbouring products. When the distances are
-    // close enough to tie, both are exact, so exact halfway cases are detected.
-    let to_lower = value - lower;
-    let to_upper = upper - value;
-    let away_from_zero = select(upper, lower, value < vec2f(0.0));
+    // Choose the candidate with the smaller computed distance. If the
+    // distances compare equal, choose the candidate farther from zero.
+    let to_lower = input - lower;
+    let to_upper = upper - input;
+    let away_from_zero = select(upper, lower, input < vec2f(0.0));
     return select(select(away_from_zero, upper, to_upper < to_lower), lower, to_lower < to_upper);
 }
 
-/// Returns the nearest multiple of `step` to `value`, component by component.
-/// Exact halfway values round away from zero: with `step` equal to `10`, `25`
-/// becomes `30`, and `-25` becomes `-30`. A value that is already a multiple is
-/// returned unchanged.
-///
-/// A multiple means the `f32` product `k * step` for an integer `k`. It is the
-/// true multiple when that product is exactly representable. A halfway value
-/// is exactly the same distance from the two neighbouring products; these
-/// products determine the rounding even when `step` is not exactly representable.
+/// Rounds `value` to the nearest multiple of `step`, component by component.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
-/// Requires a finite `value` and a positive `step` from 2^-102 to 2^126,
-/// inclusive, in every component. `|value|` must be at most 2^21 (`2097152`)
-/// times `step`, and `|value| + 3 * step` must be finite. NaN and infinity are
-/// outside the supported input domain.
+/// Requires a finite `value` and a positive `step` from 2^-102 to 2^126
+/// inclusive, in each component. The distance from zero, `|value|`, must be at
+/// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
+/// NaN and infinity are outside the supported input domain. Results beyond
+/// 2^21 steps from zero are unspecified.
 ///
-/// Results are exact within this domain. Beyond 2^21 steps from zero, the result
-/// is unspecified. A subnormal `value` (a nonzero value smaller in magnitude than the
-/// smallest normal positive number) may be treated as zero. A zero result may
-/// have either sign.
+/// A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
+/// A zero result may have either sign.
+///
+/// If the multiples of `step` on either side of `value` can both be stored
+/// exactly in `f32`, returns exactly the nearer multiple. Exact halfway values
+/// round away from zero: with `step` equal to `10`, `25` becomes `30`, and `-25`
+/// becomes `-30`. A `value` that is such a multiple is returned unchanged.
+///
+/// Otherwise, the result is within `E = 2^-23 * (|value| + 2 * step)` of a
+/// multiple of `step`. This error allowance grows with the distance from zero
+/// and is just over a quarter of `step` at 2^21 steps from zero.
+/// The multiple is the nearest one to `value`, except that an input within
+/// `4 * E` of a halfway point may round to either neighbouring multiple.
+/// An exact halfway value is not guaranteed to round away from zero.
 ///
 /// @family round_to_multiple
 /// @variant type=vec3f
 @must_use public fn round_to_multiple_vec3f(value: vec3f, step: vec3f) -> vec3f {
-    // Division and product rounding can put the estimated index one step too
-    // high or too low. Compare nearby products with `value` to correct it.
-    let quotient = floor(value / step);
+    // Replace subnormal inputs with zero before rounding. This gives the same
+    // result whether the implementation preserves subnormals or clears them.
+    let input = select(value, vec3f(0.0), abs(value) < vec3f(min_normal));
+
+    // Division can leave the step count slightly too high or too low. After
+    // rounding it down, check nearby products to correct a one-step error.
+    // WGSL permits 2.5 ULP of division error; the derivation below shows why
+    // checking one step in each direction is enough.
+    let quotient = floor(input / step);
     let at = quotient * step;
     let below = (quotient - 1.0) * step;
     let above = (quotient + 1.0) * step;
-    let too_high = at > value;
-    let too_low = above <= value;
+    let too_high = at > input;
+    let too_low = above <= input;
 
-    // Choose the greatest multiple at or below `value`.
+    // Select the lower candidate using the computed products.
     let lower = select(select(at, above, too_low), below, too_high);
 
-    // Choose the next multiple above `value`.
+    // Select the product one step above the lower candidate.
     let above_twice = (quotient + 2.0) * step;
     let upper = select(select(above, above_twice, too_low), at, too_high);
 
-    // Compare distances to the neighbouring products. When the distances are
-    // close enough to tie, both are exact, so exact halfway cases are detected.
-    let to_lower = value - lower;
-    let to_upper = upper - value;
-    let away_from_zero = select(upper, lower, value < vec3f(0.0));
+    // Choose the candidate with the smaller computed distance. If the
+    // distances compare equal, choose the candidate farther from zero.
+    let to_lower = input - lower;
+    let to_upper = upper - input;
+    let away_from_zero = select(upper, lower, input < vec3f(0.0));
     return select(select(away_from_zero, upper, to_upper < to_lower), lower, to_lower < to_upper);
 }
 
-/// Returns the nearest multiple of `step` to `value`, component by component.
-/// Exact halfway values round away from zero: with `step` equal to `10`, `25`
-/// becomes `30`, and `-25` becomes `-30`. A value that is already a multiple is
-/// returned unchanged.
-///
-/// A multiple means the `f32` product `k * step` for an integer `k`. It is the
-/// true multiple when that product is exactly representable. A halfway value
-/// is exactly the same distance from the two neighbouring products; these
-/// products determine the rounding even when `step` is not exactly representable.
+/// Rounds `value` to the nearest multiple of `step`, component by component.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
-/// Requires a finite `value` and a positive `step` from 2^-102 to 2^126,
-/// inclusive, in every component. `|value|` must be at most 2^21 (`2097152`)
-/// times `step`, and `|value| + 3 * step` must be finite. NaN and infinity are
-/// outside the supported input domain.
+/// Requires a finite `value` and a positive `step` from 2^-102 to 2^126
+/// inclusive, in each component. The distance from zero, `|value|`, must be at
+/// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
+/// NaN and infinity are outside the supported input domain. Results beyond
+/// 2^21 steps from zero are unspecified.
 ///
-/// Results are exact within this domain. Beyond 2^21 steps from zero, the result
-/// is unspecified. A subnormal `value` (a nonzero value smaller in magnitude than the
-/// smallest normal positive number) may be treated as zero. A zero result may
-/// have either sign.
+/// A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
+/// A zero result may have either sign.
+///
+/// If the multiples of `step` on either side of `value` can both be stored
+/// exactly in `f32`, returns exactly the nearer multiple. Exact halfway values
+/// round away from zero: with `step` equal to `10`, `25` becomes `30`, and `-25`
+/// becomes `-30`. A `value` that is such a multiple is returned unchanged.
+///
+/// Otherwise, the result is within `E = 2^-23 * (|value| + 2 * step)` of a
+/// multiple of `step`. This error allowance grows with the distance from zero
+/// and is just over a quarter of `step` at 2^21 steps from zero.
+/// The multiple is the nearest one to `value`, except that an input within
+/// `4 * E` of a halfway point may round to either neighbouring multiple.
+/// An exact halfway value is not guaranteed to round away from zero.
 ///
 /// @family round_to_multiple
 /// @variant type=vec4f
 @must_use public fn round_to_multiple_vec4f(value: vec4f, step: vec4f) -> vec4f {
-    // Division and product rounding can put the estimated index one step too
-    // high or too low. Compare nearby products with `value` to correct it.
-    let quotient = floor(value / step);
+    // Replace subnormal inputs with zero before rounding. This gives the same
+    // result whether the implementation preserves subnormals or clears them.
+    let input = select(value, vec4f(0.0), abs(value) < vec4f(min_normal));
+
+    // Division can leave the step count slightly too high or too low. After
+    // rounding it down, check nearby products to correct a one-step error.
+    // WGSL permits 2.5 ULP of division error; the derivation below shows why
+    // checking one step in each direction is enough.
+    let quotient = floor(input / step);
     let at = quotient * step;
     let below = (quotient - 1.0) * step;
     let above = (quotient + 1.0) * step;
-    let too_high = at > value;
-    let too_low = above <= value;
+    let too_high = at > input;
+    let too_low = above <= input;
 
-    // Choose the greatest multiple at or below `value`.
+    // Select the lower candidate using the computed products.
     let lower = select(select(at, above, too_low), below, too_high);
 
-    // Choose the next multiple above `value`.
+    // Select the product one step above the lower candidate.
     let above_twice = (quotient + 2.0) * step;
     let upper = select(select(above, above_twice, too_low), at, too_high);
 
-    // Compare distances to the neighbouring products. When the distances are
-    // close enough to tie, both are exact, so exact halfway cases are detected.
-    let to_lower = value - lower;
-    let to_upper = upper - value;
-    let away_from_zero = select(upper, lower, value < vec4f(0.0));
+    // Choose the candidate with the smaller computed distance. If the
+    // distances compare equal, choose the candidate farther from zero.
+    let to_lower = input - lower;
+    let to_upper = upper - input;
+    let away_from_zero = select(upper, lower, input < vec4f(0.0));
     return select(select(away_from_zero, upper, to_upper < to_lower), lower, to_lower < to_upper);
 }

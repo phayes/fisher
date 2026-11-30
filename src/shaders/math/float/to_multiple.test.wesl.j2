@@ -5,130 +5,129 @@ import fisher::math::float::rounding::{{ family }}_{{ t.name }};
 {% endfor %}
 {% endfor %}
 
-// Each row contains (`value`, `step`, expected floor, expected ceil, expected
-// nearest) for one component. Expected results are fixed literals obtained by
-// checking the `f32` products `k * step` independently of the library algorithm.
-// A zero expectation accepts either sign.
+// Constructs an `f32` from bits at runtime, avoiding constant evaluation.
+// The implementation may still replace the resulting subnormal with zero.
+fn f32_from_bits(bits: u32) -> f32 {
+    return bitcast<f32>(bits);
+}
+
+// Exact cases. Each row gives (`value`, `step`, expected floor, expected ceil,
+// expected nearest) for one component. The surrounding multiples can be stored
+// exactly, so each operation has one exact expected result. These literals
+// were computed independently with exact rational arithmetic. Zero matches
+// either sign.
 //
-// Integer steps work with either sign of input and preserve existing multiples.
+// Integer steps round positive and negative inputs and preserve exact multiples.
 {% set integers = [
     ["7.0", "2.0", "6.0", "8.0", "8.0"],
     ["-7.0", "2.0", "-8.0", "-6.0", "-8.0"],
     ["9.0", "3.0", "9.0", "9.0", "9.0"],
     ["-9.0", "3.0", "-9.0", "-9.0", "-9.0"],
 ] %}
-// Exact halfway values round away from zero, including cases where choosing
-// an even multiple would give a different result.
+// Exact multiples must stay unchanged even if division by `step` produces
+// a value slightly above or below the exact integer step count.
+{% set exact_quotients = [
+    ["6.0", "3.0", "6.0", "6.0", "6.0"],
+    ["-6.0", "3.0", "-6.0", "-6.0", "-6.0"],
+    ["21.0", "7.0", "21.0", "21.0", "21.0"],
+    ["-1000.0", "10.0", "-1000.0", "-1000.0", "-1000.0"],
+] %}
+// The nearest `f32` values on either side of `6` and `-6`, using a step of `3`.
+// Each input lies between multiples, so floor and ceil must differ by one step.
+{% set beside_multiple = [
+    ["5.9999995", "3.0", "3.0", "6.0", "6.0"],
+    ["6.0000005", "3.0", "6.0", "9.0", "6.0"],
+    ["-5.9999995", "3.0", "-6.0", "-3.0", "-6.0"],
+    ["-6.0000005", "3.0", "-9.0", "-6.0", "-6.0"],
+] %}
+// Exact halfway inputs round away from zero, including ties where rounding
+// to an even step count would choose the other multiple.
 {% set ties = [
     ["5.0", "10.0", "0.0", "10.0", "10.0"],
     ["-5.0", "10.0", "-10.0", "0.0", "-10.0"],
     ["25.0", "10.0", "20.0", "30.0", "30.0"],
     ["-25.0", "10.0", "-30.0", "-20.0", "-30.0"],
 ] %}
-// Halfway values also round away from zero with steps of `3` and `0.1`.
-// Although `0.1` is not stored exactly, the stored `0.05` is exactly half of it.
-{% set inexact_step_ties = [
+// Halfway inputs also round away from zero with steps of `3` and `0.1`.
+// The stored `0.05` is exactly half the stored `0.1`. Its neighbouring multiples
+// are zero and the stored step, both exact, despite the decimal approximation.
+{% set other_step_ties = [
     ["4.5", "3.0", "3.0", "6.0", "6.0"],
     ["-4.5", "3.0", "-6.0", "-3.0", "-6.0"],
     ["0.05", "0.1", "0.0", "0.1", "0.1"],
     ["-0.05", "0.1", "-0.1", "0.0", "-0.1"],
 ] %}
-// Decimal steps use their stored floating-point values. With a step of `0.1`,
-// the stored `0.7` is already a multiple and stays unchanged.
-{% set tenths = [
-    ["0.7", "0.1", "0.7", "0.7", "0.7"],
-    ["-0.7", "0.1", "-0.7", "-0.7", "-0.7"],
-    ["0.75", "0.1", "0.7", "0.8", "0.8"],
-    ["-0.33", "0.1", "-0.4", "-0.3", "-0.3"],
-] %}
-// Existing multiples stay unchanged even when dividing by `step` gives a
-// rounded quotient slightly above or below the integer that produced them.
-{% set at_product = [
-    ["1.3000001", "0.1", "1.3000001", "1.3000001", "1.3000001"],
-    ["-39.600002", "0.1", "-39.600002", "-39.600002", "-39.600002"],
-    ["4.5", "0.3", "4.5", "4.5", "4.5"],
-    ["-76.5", "0.3", "-76.5", "-76.5", "-76.5"],
-] %}
-// Values immediately beside a multiple must round in the correct direction.
-// In particular, stored `0.9` lies below `9 * 0.1`, so rounding down gives `0.8`.
-{% set beside_product = [
-    ["0.9", "0.1", "0.8", "0.90000004", "0.90000004"],
-    ["1.9000001", "0.1", "1.9", "2.0", "1.9"],
-    ["-31.900002", "0.1", "-32.0", "-31.9", "-31.9"],
-    ["-31.8", "0.1", "-31.800001", "-31.7", "-31.800001"],
-] %}
-// Distances to the neighbouring products decide ties. The first two values
-// are nearer one product despite a quotient that looks halfway; the last two
-// are exact ties despite a quotient that does not look halfway.
+// These inputs are close to halfway, but one multiple is strictly nearer.
+// Dividing by `step` and rounding the quotient can lose that distinction:
+// even a correctly rounded quotient lands exactly halfway between integers.
 {% set beside_half = [
-    ["0.25", "0.1", "0.2", "0.3", "0.2"],
-    ["-299.75", "0.1", "-299.80002", "-299.7", "-299.7"],
-    ["0.4995", "0.001", "0.499", "0.5", "0.5"],
-    ["-2.0425", "0.001", "-2.043", "-2.042", "-2.043"],
+    ["14081791.0", "9.0", "14081787.0", "14081796.0", "14081787.0"],
+    ["10833340.0", "9.0", "10833336.0", "10833345.0", "10833336.0"],
+    ["-14326604.0", "13.0", "-14326611.0", "-14326598.0", "-14326598.0"],
+    ["-9590017.0", "9.0", "-9590022.0", "-9590013.0", "-9590013.0"],
 ] %}
-// Values at the maximum supported distance from zero, `2^21 * step`, and
-// one value just inside it, with integer and decimal steps.
+// Inputs at the supported distance limit of `2^21 * step`, plus an input
+// just inside it, check that rounding still works at the boundary.
 {% set quotient_limit = [
     ["6291456.0", "3.0", "6291456.0", "6291456.0", "6291456.0"],
     ["-6291456.0", "3.0", "-6291456.0", "-6291456.0", "-6291456.0"],
     ["6291455.0", "3.0", "6291453.0", "6291456.0", "6291456.0"],
-    ["209715.2", "0.1", "209715.2", "209715.2", "209715.2"],
+    ["1048576.0", "0.5", "1048576.0", "1048576.0", "1048576.0"],
 ] %}
-// Negative values at or near the distance limit, plus positive and negative
-// halfway values half a step inside the limit.
+// Inputs just inside the distance limit include positive and negative
+// halfway values, which must still round away from zero.
 {% set quotient_limit_inside = [
-    ["-209715.2", "0.1", "-209715.2", "-209715.2", "-209715.2"],
+    ["-1048575.75", "0.5", "-1048576.0", "-1048575.5", "-1048576.0"],
     ["-6291454.5", "3.0", "-6291456.0", "-6291453.0", "-6291456.0"],
     ["2097151.5", "1.0", "2097151.0", "2097152.0", "2097152.0"],
     ["-2097151.5", "1.0", "-2097152.0", "-2097151.0", "-2097152.0"],
 ] %}
-// Very large and very small values and steps. The stored `2.5e30` is closer
-// to `2 * 1e30` than to `3 * 1e30`, so it is not a halfway case.
+// Rounding with very large and very small power-of-two steps: `2.5` steps of
+// `2^100`, `-2.5` and `2.25` steps of `2^-100`, and `3.5` steps of `2^125`.
 {% set magnitudes = [
-    ["2.5e30", "1.0e30", "2.0e30", "3.0000002e30", "2.0e30"],
-    ["-2.5e30", "1.0e30", "-3.0000002e30", "-2.0e30", "-2.0e30"],
-    ["2.6e-30", "1.0e-30", "2.0e-30", "3.0e-30", "3.0e-30"],
-    ["1.5e38", "4.0e37", "1.2e38", "1.6e38", "1.6e38"],
+    ["3.1691265e30", "1.2676506e30", "2.5353012e30", "3.8029518e30", "3.8029518e30"],
+    ["-1.9721523e-30", "7.888609e-31", "-2.3665827e-30", "-1.5777218e-30", "-2.3665827e-30"],
+    ["1.774937e-30", "7.888609e-31", "1.5777218e-30", "2.3665827e-30", "1.5777218e-30"],
+    ["1.4887354e38", "4.2535296e37", "1.2760589e38", "1.7014118e38", "1.7014118e38"],
 ] %}
-// Zero and one full step stay unchanged. Positive and negative fractions of
-// a step check rounding on either side of zero.
+// Zero and one full step stay unchanged. Positive and negative quarter-step
+// inputs check which multiple each operation chooses near zero.
 {% set near_zero = [
     ["0.0", "3.0", "0.0", "0.0", "0.0"],
     ["0.25", "1.0", "0.0", "1.0", "0.0"],
     ["-0.25", "1.0", "-1.0", "0.0", "0.0"],
     ["1.0", "1.0", "1.0", "1.0", "1.0"],
 ] %}
-// Floor and ceil at their smallest and largest supported steps, 2^-126 and
-// 2^126. Inputs between multiples must still round in the required direction.
+// Floor and ceil use their smallest and largest supported steps, `2^-126`
+// and `2^126`. Inputs between multiples must round in the requested direction.
 {% set step_limits = [
     ["6.465219e-38", "1.1754944e-38", "5.877472e-38", "7.052966e-38"],
     ["-6.465219e-38", "1.1754944e-38", "-7.052966e-38", "-5.877472e-38"],
     ["4.2535296e37", "8.507059e37", "0.0", "8.507059e37"],
     ["-2.1267648e37", "8.507059e37", "-8.507059e37", "0.0"],
 ] %}
-// Nearest rounding at its smallest and largest supported steps, 2^-102 and
-// 2^126. Exact halfway values round away from zero; a negative quarter-step
-// rounds to zero.
+// Nearest rounding uses its smallest and largest supported steps, `2^-102`
+// and `2^126`. Halfway inputs round away from zero; a negative quarter-step
+// rounds to zero. The expected result is in the last column.
 {% set round_step_limits = [
     ["1.0846837e-30", "1.9721523e-31", "", "", "1.1832914e-30"],
     ["-1.0846837e-30", "1.9721523e-31", "", "", "-1.1832914e-30"],
     ["4.2535296e37", "8.507059e37", "", "", "8.507059e37"],
     ["-2.1267648e37", "8.507059e37", "", "", "0.0"],
 ] %}
-{% set shared = {
+{% set exact = {
     "integers": integers,
+    "exact_quotients": exact_quotients,
+    "beside_multiple": beside_multiple,
     "ties": ties,
-    "inexact_step_ties": inexact_step_ties,
-    "tenths": tenths,
-    "at_product": at_product,
-    "beside_product": beside_product,
+    "other_step_ties": other_step_ties,
     "beside_half": beside_half,
     "quotient_limit": quotient_limit,
     "quotient_limit_inside": quotient_limit_inside,
     "magnitudes": magnitudes,
     "near_zero": near_zero,
 } %}
-{% macro tests(family, column, name, lanes) %}
+{% macro exact_tests(family, column, name, lanes) %}
 
 @expects(vec4f({% for lane in lanes %}{{ lane[column] }}{{ ", " if not loop.last }}{% endfor %}))
 fn test_{{ family }}_{{ name }}_f32() -> vec4f {
@@ -151,10 +150,100 @@ fn test_{{ family }}_{{ name }}_{{ t.name }}() -> {{ t.wgsl }} {
 {% endmacro %}
 {% for family in families %}
 {% set column = loop.index + 1 %}
-{% for name, lanes in shared | items %}
-{{ tests(family, column, name, lanes) }}
+{% for name, lanes in exact | items %}
+{{ exact_tests(family, column, name, lanes) }}
 {% endfor %}
 {% endfor %}
-{{ tests("floor_to_multiple", 2, "step_limits", step_limits) }}
-{{ tests("ceil_to_multiple", 3, "step_limits", step_limits) }}
-{{ tests("round_to_multiple", 4, "step_limits", round_step_limits) }}
+{{ exact_tests("floor_to_multiple", 2, "step_limits", step_limits) }}
+{{ exact_tests("ceil_to_multiple", 3, "step_limits", step_limits) }}
+{{ exact_tests("round_to_multiple", 4, "step_limits", round_step_limits) }}
+
+// Inexact cases. Some multiples of these steps cannot be stored exactly.
+// Each row gives (`value`, `step`, floor pair, ceil pair, nearest pair).
+// Each pair contains the `f32` values immediately below and above the real
+// multiple of the stored `step`; either is accepted. The pair contains the
+// same value twice when that multiple can be stored exactly.
+//
+// Inputs within `E = 2^-23 * (|value| + 2 * step)` of a multiple, or within
+// `4 * E` of a halfway point, can round to either neighbour under the contract.
+// These inputs are outside those regions, so the chosen multiple is fixed;
+// only the rounding needed to store it can vary.
+//
+// Decimal steps of `0.1`, `0.001`, and `0.3` cover inputs of both signs.
+{% set decimal_steps = [
+    ["0.73", "0.1", "0.7", "0.70000005", "0.8", "0.8", "0.7", "0.70000005"],
+    ["-0.33", "0.1", "-0.4", "-0.4", "-0.3", "-0.29999998", "-0.3", "-0.29999998"],
+    ["0.0437", "0.001", "0.043", "0.043000005", "0.044", "0.044000003", "0.044", "0.044000003"],
+    ["-123.36", "0.3", "-123.600006", "-123.6", "-123.30001", "-123.3", "-123.30001", "-123.3"],
+] %}
+// Very large and very small decimal steps, plus inputs far from zero:
+// about `12345` steps of `0.1` and `141093` steps of `0.7`.
+{% set inexact_magnitudes = [
+    ["2.3e30", "1.0e30", "2.0e30", "2.0e30", "3.0e30", "3.0000002e30", "2.0e30", "2.0e30"],
+    ["-7.7e-30", "1.0e-30", "-8.0e-30", "-8.0e-30", "-7.0e-30", "-7.0e-30", "-8.0e-30", "-8.0e-30"],
+    ["1234.52", "0.1", "1234.5", "1234.5001", "1234.6", "1234.6001", "1234.5", "1234.5001"],
+    ["-98765.4", "0.7", "-98765.805", "-98765.8", "-98765.1", "-98765.09", "-98765.1", "-98765.09"],
+] %}
+{% set inexact = {"decimal_steps": decimal_steps, "inexact_magnitudes": inexact_magnitudes} %}
+{% for family in families %}
+{% set column = 2 * loop.index %}
+{% for name, lanes in inexact | items %}
+
+@expects(vec4<bool>(true))
+fn test_{{ family }}_{{ name }}_f32() -> vec4<bool> {
+    {% for lane in lanes %}
+    let result_{{ loop.index0 }} = {{ family }}_f32({{ lane[0] }}, {{ lane[1] }});
+    {% endfor %}
+    return vec4(
+        {% for lane in lanes %}
+        result_{{ loop.index0 }} == {{ lane[column] }} || result_{{ loop.index0 }} == {{ lane[column + 1] }},
+        {% endfor %}
+    );
+}
+{% for t in types(kind="float") if t.lanes > 1 %}
+{% set used = lanes[:t.lanes] %}
+
+@expects({{ t.mask }}(true))
+fn test_{{ family }}_{{ name }}_{{ t.name }}() -> {{ t.mask }} {
+    let value = {{ t.wgsl }}({% for lane in used %}{{ lane[0] }}{{ ", " if not loop.last }}{% endfor %});
+    let step = {{ t.wgsl }}({% for lane in used %}{{ lane[1] }}{{ ", " if not loop.last }}{% endfor %});
+    let result = {{ family }}_{{ t.name }}(value, step);
+    let below = {{ t.wgsl }}({% for lane in used %}{{ lane[column] }}{{ ", " if not loop.last }}{% endfor %});
+    let above = {{ t.wgsl }}({% for lane in used %}{{ lane[column + 1] }}{{ ", " if not loop.last }}{% endfor %});
+    return (result == below) | (result == above);
+}
+{% endfor %}
+{% endfor %}
+{% endfor %}
+
+// Subnormal inputs are nonzero values with magnitude below `2^-126`.
+// These functions treat them as zero, whether the implementation preserves
+// them or clears them before the call. Every expected result is therefore zero.
+// The bit patterns encode `-2^-127`, `2^-127`, the smallest negative subnormal
+// in magnitude, and the largest positive subnormal. Each function is tested
+// with its smallest supported step.
+{% set subnormal_bits = ["0x80400000u", "0x00400000u", "0x80000001u", "0x007fffffu"] %}
+{% set smallest_steps = {
+    "floor_to_multiple": "1.1754944e-38",
+    "ceil_to_multiple": "1.1754944e-38",
+    "round_to_multiple": "1.9721523e-31",
+} %}
+{% for family, smallest_step in smallest_steps | items %}
+
+@expects(vec4f(0.0))
+fn test_{{ family }}_subnormal_value_f32() -> vec4f {
+    return vec4f(
+        {% for bits in subnormal_bits %}
+        {{ family }}_f32(f32_from_bits({{ bits }}), {{ smallest_step }}),
+        {% endfor %}
+    );
+}
+{% for t in types(kind="float") if t.lanes > 1 %}
+
+@expects({{ t.wgsl }}(0.0))
+fn test_{{ family }}_subnormal_value_{{ t.name }}() -> {{ t.wgsl }} {
+    let value = {{ t.wgsl }}({% for bits in subnormal_bits[:t.lanes] %}f32_from_bits({{ bits }}){{ ", " if not loop.last }}{% endfor %});
+    return {{ family }}_{{ t.name }}(value, {{ t.wgsl }}({{ smallest_step }}));
+}
+{% endfor %}
+{% endfor %}
