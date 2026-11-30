@@ -84,10 +84,13 @@ cargo fmt --check
 cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
 cargo run --locked -- check
+cargo run --locked -- test
 ```
 
-For shader changes, also run `cargo run --locked -- test`. Compilation checks
-and Rust tests do not replace GPU correctness tests. Report which checks ran
+`cargo test` and `fisher test` both need a GPU adapter. CI runs them on Mesa's
+lavapipe software Vulkan driver; on Linux, install `mesa-vulkan-drivers` and
+set `WGPU_BACKEND=vulkan` to reproduce that run. Compilation checks do not
+replace GPU correctness tests. Report which checks ran
 and any that could not run. When making portability claims, identify the
 adapters and backends actually tested.
 

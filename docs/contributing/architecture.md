@@ -88,9 +88,11 @@ terminal output. [`tests/test_api.rs`](../../tests/test_api.rs) contains Rust
 client examples. For shader authors, [writing tests](testing.md) describes the
 supported test format and execution behavior.
 
-[CI](../../.github/workflows/ci.yml) runs formatting, Clippy, Rust tests, and
-`fisher check`. It does not run the shader correctness suite on a GPU. Passing
-CI therefore does not establish GPU correctness or portability across backends.
+[CI](../../.github/workflows/ci.yml) runs formatting, Clippy, Rust tests,
+`fisher check`, and `fisher test`. The GPU Rust tests and the shader suite run
+on Mesa's lavapipe, a software Vulkan driver that executes on the CPU, selected
+with `WGPU_BACKEND=vulkan`. Passing CI establishes correctness on that one
+adapter only, not on GPU hardware or other backends.
 
 ## Shader primitives and host coordination
 

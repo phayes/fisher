@@ -225,7 +225,6 @@ fn plan_retains_original_function_ranges_and_rejects_ambiguous_inputs() {
 }
 
 #[test]
-#[ignore = "requires a GPU adapter"]
 fn gpu_reports_values_and_isolates_private_and_workgroup_state() {
     let source = "var<private> private_state: u32;
         var<workgroup> shared_state: u32;

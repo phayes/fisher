@@ -3,12 +3,24 @@ on: [push, pull_request]
 jobs:
   tooling:
     runs-on: ubuntu-latest
+    env:
+      # Run GPU tests on Mesa's CPU Vulkan driver (lavapipe) only.
+      WGPU_BACKEND: vulkan
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
+      - name: Install lavapipe
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers vulkan-tools
+      - run: vulkaninfo --summary
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked
       - run: cargo run --locked -- check
+      - name: Shader tests on lavapipe
+        run: |
+          cargo run --locked -- test | tee fisher-test.log
+          grep -E '^GPU: llvmpipe.*\(Vulkan\)$' fisher-test.log

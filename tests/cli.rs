@@ -137,7 +137,6 @@ fn check_validates_test_templates_without_running_them() {
 }
 
 #[test]
-#[ignore = "requires a GPU adapter"]
 fn test_runs_every_assertion_on_the_gpu() {
     let repo = fixture();
     success(run(repo.path(), &["test"]));

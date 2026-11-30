@@ -45,7 +45,12 @@ impl Runner {
 
     /// Request the default adapter with its supported compute and buffer limits,
     /// enabling SUBGROUP when supported.
-    /// Callers needing adapter selection or custom limits can use `from_device`.
+    ///
+    /// Set `WGPU_BACKEND` (for example `vulkan`, `metal`, `dx12` or `gl`) to
+    /// limit which backends are searched, and `WGPU_POWER_PREF` (`low` or
+    /// `high`) to prefer an integrated or discrete GPU. Fails if no adapter is
+    /// available on the allowed backends.
+    /// Callers needing other adapter selection or custom limits can use `from_device`.
     pub async fn new() -> std::result::Result<Self, RunError> {
         Self::open().await.map_err(|e| RunError {
             test: None,
@@ -55,9 +60,13 @@ impl Runner {
     }
 
     async fn open() -> Result<Self> {
-        let instance = wgpu::Instance::default();
+        let instance =
+            wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle_from_env());
         let adapter = instance
-            .request_adapter(&wgpu::RequestAdapterOptions::default())
+            .request_adapter(&wgpu::RequestAdapterOptions {
+                power_preference: wgpu::PowerPreference::from_env().unwrap_or_default(),
+                ..Default::default()
+            })
             .await
             .context("GPU tests NOT RUN: no GPU adapter available")?;
         let info = adapter.get_info();
@@ -397,7 +406,6 @@ mod tests {
     // Keep coverage of real 2D/3D dispatches alongside the public API's current
     // one-dimensional lane tests. This exercises the same readback backend.
     #[test]
-    #[ignore = "requires a GPU adapter"]
     fn dimensional_reduction_runs_on_every_lane() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
         let mut resolver = Router::new();
