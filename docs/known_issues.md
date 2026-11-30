@@ -111,6 +111,7 @@ the affected range and a run-time divisor gave these results:
 | `align_down`, `align_up` | `bits::mask` | Wrong result observed: `align_down_u32(4294967291u, 7u)` returned `4294967292`, expected `4294967285`. The `_pow2` variants use masks and are not affected. |
 | `unflatten_2d`, `unflatten_3d` | `memory::index` | Wrong result observed: `unflatten_2d(4294967291u, vec2u(7u, 1u))` returned `(4294967295, 613566756)`, expected `(6, 613566755)`. |
 | `unflatten_4d` | `memory::index` | Uses the same division as `unflatten_3d`. Not probed. |
+| `dispatch_size_1d` | `compute::dispatch` | Uses `div_ceil_u32` on `item_count` and on the workgroup count derived from it. Not probed. |
 | `wrap_index_2d`, `wrap_index_3d` | `memory::stride` | Not affected: the remainder whose result is returned always has a dividend below 2^31. |
 
 **What callers can do.** Update to macOS 26.6 or later. On earlier versions,
