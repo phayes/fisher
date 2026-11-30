@@ -12,11 +12,12 @@ Directions with `z >= 0` map to the inner diamond, where `|x| + |y| <= 1`;
 directions with `z < 0` map to the four corner triangles. The centre represents
 `(0, 0, 1)`, and all four corners represent `(0, 0, -1)`.
 
-`octahedral_encode` converts a direction to a point in this square.
-`octahedral_decode` converts the point back to a unit-length direction. To save
-more space, quantize the two coordinates with WGSL's `pack2x16snorm` or
-`fisher::encoding::quantize`. Quantization introduces additional error. Nearby
-directions can lie on opposite edges of the square at a seam.
+`octahedral_encode` converts a direction to a point in this square, and
+`octahedral_decode` converts it back to a unit-length direction. To store a
+direction in one `u32`, use `octahedral_pack` and read it with `octahedral_unpack`.
+Choose the number of bits per coordinate to control the storage precision.
+Rounding to the available codes adds error to the recovered direction. Nearby
+directions can map to opposite edges of the square where the mapping joins.
 
 The mapping follows Meyer et al., "On Floating-Point Normal Vectors" (2010), and
 Cigolle et al., "A Survey of Efficient Representations for Independent Unit
@@ -98,6 +99,95 @@ issues](../known_issues.md#fast-math-on-metal).
 ```wgsl
 @must_use
 public fn octahedral_encode(direction: vec3f) -> vec2f
+```
+
+</div>
+
+</div>
+
+### octahedral_pack
+
+Module: `fisher::encoding::octahedral`
+
+Stores `direction` in one `u32`, using `bits` bits for each of its two
+octahedral coordinates. Only orientation is stored, not length. Read the result
+with `octahedral_unpack`, passing the same `bits`.
+
+Each coordinate uses a signed integer code to represent a value in [-1, 1],
+following the format described by `quantize_snorm`. Codes use two's complement:
+the first occupies bits `0` to `bits - 1`, and the second occupies the next
+`bits` bits. Higher bits are zero. With `bits = 16`, for example, `(0, 0, 1)`
+gives `0x00000000` and `(0, 0, -1)` gives `0x7FFF7FFF`.
+
+Rather than rounding each coordinate separately, this tries the four codes
+around the encoded point and keeps the one whose decoded direction is closest
+to `direction`. That gives a smaller error than quantizing the result of
+`octahedral_encode` directly.
+
+Unpacking the result recovers the input orientation within
+`1.5 / (2^(bits - 1) - 1)` radians: about 0.0118 for `bits = 8` and 4.6e-5 for
+`bits = 16`. More bits give a smaller error bound. This bound has been tested
+on axes, poles, boundaries between octants, and grids over the whole sphere;
+it is not proven for every input. It holds for arithmetic evaluated in source
+order.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+Requires `bits` from `2` to `16`, finite components of `direction`, and a
+length from 2^-60 to 2^60. Other bit counts give an unspecified result. The zero
+vector has no direction, so its result is unspecified. NaN and infinity are
+outside the supported input domain.
+
+Known issue: wgpu enables fast math on Metal. The compiler may reorder
+arithmetic or replace division with multiplication by a reciprocal, so the
+error bound is not guaranteed. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="octahedral_pack" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::encoding::octahedral::octahedral_pack">
+
+#### `octahedral_pack`
+
+```wgsl
+@must_use
+public fn octahedral_pack(direction: vec3f, bits: u32) -> u32
+```
+
+</div>
+
+</div>
+
+### octahedral_unpack
+
+Module: `fisher::encoding::octahedral`
+
+Recovers a unit-length direction from `packed`. To read a result from
+`octahedral_pack`, pass the same `bits` used to pack it.
+
+The first coordinate occupies bits `0` to `bits - 1`, and the second occupies
+the next `bits` bits. Higher bits are ignored. Each signed integer code is
+converted to a coordinate in [-1, 1] as described by `dequantize_snorm`, then
+the pair is decoded with `octahedral_decode`. The most negative code,
+`-2^(bits - 1)`, reads as `-1.0`, although `octahedral_pack` never writes it.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+Requires `bits` from `2` to `16`. Other bit counts give an unspecified result.
+
+Known issue: wgpu enables fast math on Metal. The compiler may reorder
+arithmetic, changing the last bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="octahedral_unpack" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::encoding::octahedral::octahedral_unpack">
+
+#### `octahedral_unpack`
+
+```wgsl
+@must_use
+public fn octahedral_unpack(packed: u32, bits: u32) -> vec3f
 ```
 
 </div>
