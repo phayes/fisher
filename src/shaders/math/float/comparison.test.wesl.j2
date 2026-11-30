@@ -1,60 +1,135 @@
+{% set families = ["approx_eq", "approx_eq_abs", "approx_eq_rel", "approx_eq_each"] %}
+{% for family in families %}
+{% for t in types(kind="float") + matrices %}
+import fisher::math::float::comparison::{{ family }}_{{ t.name }};
+{% endfor %}
+{% endfor %}
+
+// Absolute tolerance.
+
+@expects(true)
+fn test_approx_eq_abs_within_tol_f32() -> bool {
+    return approx_eq_abs_f32(1.0, 1.0005, 0.001);
+}
+
+@expects(true)
+fn test_approx_eq_abs_outside_tol_f32() -> bool {
+    return !approx_eq_abs_f32(1.0, 1.01, 0.001);
+}
+
+@expects(true)
+fn test_approx_eq_abs_tol_is_inclusive_f32() -> bool {
+    return approx_eq_abs_f32(1.0, 1.5, 0.5) & approx_eq_abs_f32(-1.0, -1.5, 0.5);
+}
+
+@expects(true)
+fn test_approx_eq_abs_zero_tol_is_exact_f32() -> bool {
+    return approx_eq_abs_f32(0.25, 0.25, 0.0) & !approx_eq_abs_f32(0.25, 0.2500001, 0.0);
+}
+
+// Relative tolerance.
+
+@expects(true)
+fn test_approx_eq_rel_scales_with_magnitude_f32() -> bool {
+    // The same 0.5 difference is within 0.1% of 1000 but not of 1.
+    return approx_eq_rel_f32(1000.0, 1000.5, 0.001) & !approx_eq_rel_f32(1.0, 1.5, 0.001);
+}
+
+@expects(vec2<bool>(true))
+fn test_approx_eq_rel_at_zero_f32() -> vec2<bool> {
+    // With no absolute floor, zero matches only itself.
+    return vec2(approx_eq_rel_f32(0.0, 0.0, 0.5), !approx_eq_rel_f32(0.0, 0.0001, 0.5));
+}
+
+@expects(vec2<bool>(true))
+fn test_approx_eq_rel_full_range_f32() -> vec2<bool> {
+    // Powers of two keep the bounds exact at the top of the f32 range.
+    let big = 1.7014118346046923e38;
+    let half = 8.507059173023462e37;
+    return vec2(approx_eq_rel_f32(big, half, 1.0), !approx_eq_rel_f32(big, half, 0.25));
+}
+
+// Combined tolerance.
+
+@expects(true)
+fn test_approx_eq_abs_floor_near_zero_f32() -> bool {
+    return approx_eq_f32(0.0, 0.0001, 0.001, 0.5);
+}
 {% for t in types(kind="float") %}
-import fisher::math::float::comparison::approx_eq_{{ t.name }};
-{% endfor %}
-{% for m in matrices %}
-import fisher::math::float::comparison::approx_eq_{{ m.name }};
-{% endfor %}
-
-@expects(true)
-fn test_approx_eq_within_epsilon_f32() -> bool {
-    return approx_eq_f32(1.0, 1.0005, 0.001);
-}
-
-@expects(true)
-fn test_approx_eq_outside_epsilon_f32() -> bool {
-    return !approx_eq_f32(1.0, 1.01, 0.001);
-}
-
-@expects(true)
-fn test_approx_eq_epsilon_is_inclusive_f32() -> bool {
-    return approx_eq_f32(1.0, 1.5, 0.5) & approx_eq_f32(-1.0, -1.5, 0.5);
-}
-
-@expects(true)
-fn test_approx_eq_zero_epsilon_is_exact_f32() -> bool {
-    return approx_eq_f32(0.25, 0.25, 0.0) & !approx_eq_f32(0.25, 0.2500001, 0.0);
-}
-{% for t in types(kind="float") if t.lanes > 1 %}
 {% set n = t.lanes %}
-{% set a = [1, 2, 3, 4][:n] %}
+{% set three = literal(t, 3) %}
+{% set four = literal(t, 4) %}
 
-@expects({{ t.mask }}(true))
-fn test_approx_eq_within_epsilon_{{ t.name }}() -> {{ t.mask }} {
-    let a = {{ literal(t, a) }};
-    return approx_eq_{{ t.name }}(a, a + {{ literal(t, 0.0005) }}, 0.001);
+@expects(vec4<bool>(true))
+fn test_approx_eq_abs_boundary_{{ t.name }}() -> vec4<bool> {
+    // Binary fractions make these differences exact, isolating the inclusive boundary.
+    let a = {{ literal(t, -0.25) }};
+    return vec4(
+        approx_eq_abs_{{ t.name }}(a, {{ literal(t, 0.25) }}, 0.5),
+        !approx_eq_abs_{{ t.name }}(a, {{ literal(t, 0.5) }}, 0.5),
+        {{ "all" if n > 1 }}(approx_eq_each_{{ t.name }}(a, {{ literal(t, 0.25) }}, 0.5, 0.0)),
+        approx_eq_abs_{{ t.name }}({{ t.zero }}, -{{ t.zero }}, 0.0),
+    );
 }
 
+@expects(vec4<bool>(true))
+fn test_approx_eq_rel_uses_larger_magnitude_{{ t.name }}() -> vec4<bool> {
+    // 0.25 * 4 = 1 accepts the difference of 1; 0.25 * 3 would not.
+    return vec4(
+        approx_eq_rel_{{ t.name }}({{ three }}, {{ four }}, 0.25),
+        approx_eq_rel_{{ t.name }}({{ four }}, {{ three }}, 0.25),
+        approx_eq_rel_{{ t.name }}(-{{ three }}, -{{ four }}, 0.25),
+        !approx_eq_rel_{{ t.name }}({{ three }}, {{ four }}, 0.125),
+    );
+}
+
+@expects(vec4<bool>(true))
+fn test_approx_eq_combined_rule_{{ t.name }}() -> vec4<bool> {
+    // Either bound alone can accept. The bounds take a max, not a sum:
+    // 0.5 + 0.125 * 4 would accept a difference of 1, but max(0.5, 0.5) does not.
+    return vec4(
+        approx_eq_{{ t.name }}({{ three }}, {{ four }}, 1.0, 0.0),
+        approx_eq_{{ t.name }}({{ three }}, {{ four }}, 0.0, 0.25),
+        !approx_eq_{{ t.name }}({{ three }}, {{ four }}, 0.5, 0.125),
+        approx_eq_{{ t.name }}({{ t.zero }}, -{{ t.zero }}, 0.0, 0.0),
+    );
+}
+{% if n > 1 %}
+{% set a = literal(t, [1, 2, 3, 4][:n]) %}
+
 @expects({{ t.mask }}(true))
-fn test_approx_eq_each_component_{{ t.name }}() -> {{ t.mask }} {
-    let a = {{ literal(t, a) }};
-    let b = {{ literal(t, a) }} + {{ literal(t, [0, 0.5, 0, 0][:n]) }};
+fn test_approx_eq_each_within_tol_{{ t.name }}() -> {{ t.mask }} {
+    let a = {{ a }};
+    return approx_eq_each_{{ t.name }}(a, a + {{ literal(t, 0.0005) }}, 0.001, 0.0);
+}
+
+@expects(vec2<bool>(true))
+fn test_approx_eq_each_component_{{ t.name }}() -> vec2<bool> {
+    // Only component 1 differs, so only it fails; the whole value then fails too.
+    let a = {{ a }};
+    let b = a + {{ literal(t, [0, 0.5, 0, 0][:n]) }};
     let expected = {{ t.mask }}({% for i in range(n) %}{{ "false" if i == 1 else "true" }}{{ ", " if not loop.last }}{% endfor %});
-    return approx_eq_{{ t.name }}(a, b, 0.001) == expected;
+    return vec2(
+        all(approx_eq_each_{{ t.name }}(a, b, 0.001, 0.0) == expected),
+        !approx_eq_{{ t.name }}(a, b, 0.001, 0.0),
+    );
 }
+{% endif %}
 {% endfor %}
 {% for m in matrices %}
 {% set last = m.rows - 1 %}
+{% set ones = m.wgsl ~ "(" ~ ([m.column.one] * m.columns) | join(", ") ~ ")" %}
 
 @must_use
 fn {{ m.name }}_ramp() -> {{ m.wgsl }} {
     return {{ m.wgsl }}({% for c in range(m.columns) %}{{ literal(m.column, c + 1) }}{{ ", " if not loop.last }}{% endfor %});
 }
 
-@expects({{ m.wgsl }}({% for c in range(m.columns) %}{{ m.column.one }}{{ ", " if not loop.last }}{% endfor %}))
-fn test_approx_eq_within_epsilon_{{ m.name }}() -> {{ m.wgsl }} {
+@expects({{ ones }})
+fn test_approx_eq_each_within_tol_{{ m.name }}() -> {{ m.wgsl }} {
     let a = {{ m.name }}_ramp();
     let b = a + {{ m.wgsl }}({% for c in range(m.columns) %}{{ literal(m.column, 0.0005) }}{{ ", " if not loop.last }}{% endfor %});
-    return approx_eq_{{ m.name }}(a, b, 0.001);
+    return approx_eq_each_{{ m.name }}(a, b, 0.001, 0.0);
 }
 
 @expects({{ m.wgsl }}({% for c in range(m.columns) %}{{ m.column.wgsl }}({% for r in range(m.rows) %}{{ "0.0" if c == 0 and r == last else "1.0" }}{{ ", " if not loop.last }}{% endfor %}){{ ", " if not loop.last }}{% endfor %}))
@@ -63,31 +138,26 @@ fn test_approx_eq_each_element_{{ m.name }}() -> {{ m.wgsl }} {
     let a = {{ m.name }}_ramp();
     var b = a;
     b[0][{{ last }}] += 0.5;
-    return approx_eq_{{ m.name }}(a, b, 0.001);
-}
-{% endfor %}
-
-{% for t in types(kind="float") %}
-{% set all_true = "true" if t.lanes == 1 else t.mask ~ "(true)" %}
-
-@expects({{ all_true }})
-fn test_approx_eq_signed_zero_{{ t.name }}() -> {{ t.mask }} {
-    return approx_eq_{{ t.name }}({{ t.zero }}, -{{ t.zero }}, 0.0);
+    return approx_eq_each_{{ m.name }}(a, b, 0.001, 0.0);
 }
 
-@expects({{ all_true }})
-fn test_approx_eq_absolute_boundary_{{ t.name }}() -> {{ t.mask }} {
-    // Binary fractions make these differences exact, isolating the inclusive boundary.
-    let at_boundary = approx_eq_{{ t.name }}({{ literal(t, -0.25) }}, {{ literal(t, 0.25) }}, 0.5);
-    let outside = approx_eq_{{ t.name }}({{ literal(t, -0.25) }}, {{ literal(t, 0.5) }}, 0.5);
-    return at_boundary & !outside;
-}
-{% endfor %}
-{% for m in matrices %}
-
-@expects({{ m.wgsl }}({% for c in range(m.columns) %}{{ m.column.one }}{{ ", " if not loop.last }}{% endfor %}))
-fn test_approx_eq_zero_epsilon_{{ m.name }}() -> {{ m.wgsl }} {
+@expects({{ ones }})
+fn test_approx_eq_each_zero_tol_{{ m.name }}() -> {{ m.wgsl }} {
     let a = {{ m.name }}_ramp();
-    return approx_eq_{{ m.name }}(a, a, 0.0);
+    return approx_eq_each_{{ m.name }}(a, a, 0.0, 0.0);
+}
+
+@expects(vec4<bool>(true))
+fn test_approx_eq_whole_value_{{ m.name }}() -> vec4<bool> {
+    // One differing element in the last column makes every whole-value form fail.
+    let a = {{ m.name }}_ramp();
+    var b = a;
+    b[{{ m.columns - 1 }}][0] += 0.5;
+    return vec4(
+        approx_eq_{{ m.name }}(a, a + {{ m.wgsl }}({% for c in range(m.columns) %}{{ literal(m.column, 0.0005) }}{{ ", " if not loop.last }}{% endfor %}), 0.001, 0.0),
+        !approx_eq_{{ m.name }}(a, b, 0.001, 0.0),
+        approx_eq_abs_{{ m.name }}(a, a, 0.0) & !approx_eq_abs_{{ m.name }}(a, b, 0.25),
+        approx_eq_rel_{{ m.name }}(a, b, 0.5) & !approx_eq_rel_{{ m.name }}(a, b, 0.05),
+    );
 }
 {% endfor %}

@@ -23,6 +23,11 @@ impl Runner {
         self.device.limits()
     }
 
+    /// Whether the execution device has subgroup support enabled.
+    pub fn supports_subgroups(&self) -> bool {
+        self.device.features().contains(wgpu::Features::SUBGROUP)
+    }
+
     /// Adapter details when the runner created the device itself.
     pub fn adapter_info(&self) -> Option<&wgpu::AdapterInfo> {
         self.adapter_info.as_ref()
@@ -31,10 +36,15 @@ impl Runner {
     /// Check dispatch, workgroup storage and result-buffer requirements without
     /// submitting GPU work. Pipeline validation still checks other constraints.
     pub fn check_limits(&self, test: &PlannedTest) -> Result<()> {
+        ensure!(
+            !test.enable_subgroups || self.supports_subgroups(),
+            "GPU test requires the SUBGROUP device feature"
+        );
         check_test_limits(test, &self.device.limits())
     }
 
-    /// Request the default adapter with its supported compute and buffer limits.
+    /// Request the default adapter with its supported compute and buffer limits,
+    /// enabling SUBGROUP when supported.
     /// Callers needing adapter selection or custom limits can use `from_device`.
     pub async fn new() -> std::result::Result<Self, RunError> {
         Self::open().await.map_err(|e| RunError {
@@ -54,6 +64,7 @@ impl Runner {
         let (device, queue) = adapter
             .request_device(&wgpu::DeviceDescriptor {
                 required_limits: compute_limits(&adapter.limits()),
+                required_features: adapter.features() & wgpu::Features::SUBGROUP,
                 ..Default::default()
             })
             .await
@@ -361,8 +372,17 @@ mod tests {
             max_compute_invocations_per_workgroup: 1024,
             max_compute_workgroup_size_x: 1024,
             max_compute_workgroup_storage_size: 32768,
+            max_buffer_size: 1 << 30,
+            max_storage_buffer_binding_size: 1 << 29,
             ..Default::default()
         };
+        // Every copied field differs from its default, so a dropped copy fails.
+        let defaults = wgpu::Limits::default();
+        assert_ne!(adapter.max_buffer_size, defaults.max_buffer_size);
+        assert_ne!(
+            adapter.max_storage_buffer_binding_size,
+            defaults.max_storage_buffer_binding_size
+        );
         let requested = compute_limits(&adapter);
         assert_eq!(requested.max_compute_invocations_per_workgroup, 1024);
         assert_eq!(requested.max_compute_workgroup_size_x, 1024);
