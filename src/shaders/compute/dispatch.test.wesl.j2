@@ -113,6 +113,8 @@ fn test_dispatch_invocation_count_{{ name }}() -> u32 {
     ("unit_to_end", 24, 1, 25, 25),
     ("already_out", 30, 10, 25, 25),
     ("zero_count", 0, 1, 0, 0),
+    ("zero_stride", 7, 0, 25, 7),
+    ("zero_stride_out", 30, 0, 25, 25),
     ("near_max_in_range", 4294967200, 94, 4294967295, 4294967294),
     ("near_max_to_end", 4294967200, 95, 4294967295, 4294967295),
     ("wraps_small", 4294967290, 100, 4294967295, 4294967295),

@@ -98,8 +98,16 @@
 //!   `fisher::math::integer::division`.
 //! - Use the `global_invocation_id` builtin for an invocation's grid coordinate.
 //!   It equals `workgroup_id * workgroup_dims + local_invocation_id`.
-//! - Convert that coordinate to a linear index with `flatten_2d` or `flatten_3d`
-//!   from `fisher::memory::index`.
+//! - Skip invocations outside the grid by checking every axis, with
+//!   `all(global_invocation_id.xy < item_dims)` or
+//!   `all(global_invocation_id < item_dims)`, before flattening the coordinate
+//!   or accessing an item. Rounding up on each axis adds padding on every row,
+//!   not only at the end, so a linear check such as `index < count` is not
+//!   enough. For example, with `item_dims = vec2u(3u, 2u)` and
+//!   `workgroup_dims = vec2u(2u, 1u)`, the padding coordinate `(3, 0)` would
+//!   flatten to index `3`, which belongs to the real item `(0, 1)`.
+//! - Convert a coordinate inside the grid to a linear index with `flatten_2d` or
+//!   `flatten_3d` from `fisher::memory::index`.
 
 import fisher::math::integer::arith::saturating_add_u32;
 import fisher::math::integer::division::div_ceil_u32;
