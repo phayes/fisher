@@ -1,0 +1,92 @@
+// Expected values were calculated independently with a host C reference
+// using `(bits >> 8) / 2^24`, built with `cc -O2` (Apple clang 21, arm64).
+// All expected values are exact f32 values: integers below 2^24 times 2^-24.
+
+import fisher::hash::float::{
+    hash_to_unit_f32,
+    hash_to_unit_vec2f,
+    hash_to_unit_vec3f,
+    hash_to_unit_vec4f,
+};
+
+@expects(0.0)
+fn test_hash_to_unit_zero() -> f32 {
+    return hash_to_unit_f32(0u);
+}
+
+// The largest u32 maps to the largest result, the f32 value just below 1.0.
+@expects(0.99999994)
+fn test_hash_to_unit_max() -> f32 {
+    return hash_to_unit_f32(4294967295u);
+}
+
+@expects(true)
+fn test_hash_to_unit_max_below_one() -> bool {
+    return hash_to_unit_f32(4294967295u) < 1.0;
+}
+
+// Ignoring the low 8 bits maps 255 to zero and 0xffffff00 to the maximum
+// result, just as for zero and the largest u32 respectively.
+@expects(vec2f(0.0, 0.99999994))
+fn test_hash_to_unit_ignores_low_bits() -> vec2f {
+    return vec2f(hash_to_unit_f32(255u), hash_to_unit_f32(0xffffff00u));
+}
+
+// The first input above 255 maps to the smallest positive result, 2^-24.
+@expects(5.9604644775390625e-8)
+fn test_hash_to_unit_one_step() -> f32 {
+    return hash_to_unit_f32(256u);
+}
+
+// This input maps to the second-largest result, one step below the maximum.
+@expects(0.99999988079071044921875)
+fn test_hash_to_unit_second_largest() -> f32 {
+    return hash_to_unit_f32(0xfffffeffu);
+}
+
+@expects(vec3f(0.25, 0.5, 0.75))
+fn test_hash_to_unit_quarters() -> vec3f {
+    return vec3f(
+        hash_to_unit_f32(0x40000000u),
+        hash_to_unit_f32(0x80000000u),
+        hash_to_unit_f32(0xc0000000u),
+    );
+}
+
+// Discarding the low byte of 0x12345678 leaves 0x123456 to scale by 2^-24.
+@expects(0.07111108303070068359375)
+fn test_hash_to_unit_arbitrary() -> f32 {
+    return hash_to_unit_f32(0x12345678u);
+}
+
+// The vector tests expect a different result in each component, so swapped
+// or repeated components are detectable.
+@expects(vec2f(0.5, 0.99999994))
+fn test_hash_to_unit_vec2f() -> vec2f {
+    return hash_to_unit_vec2f(vec2u(0x80000000u, 4294967295u));
+}
+
+@expects(vec3f(0.0, 0.25, 0.07111108303070068359375))
+fn test_hash_to_unit_vec3f() -> vec3f {
+    return hash_to_unit_vec3f(vec3u(255u, 0x40000000u, 0x12345678u));
+}
+
+@expects(vec4f(0.75, 5.9604644775390625e-8, 0.0, 0.99999994))
+fn test_hash_to_unit_vec4f() -> vec4f {
+    return hash_to_unit_vec4f(vec4u(0xc0000000u, 256u, 0u, 4294967295u));
+}
+
+// Check varied inputs: results stay below one, and scaling by 2^24 gives
+// exactly the input's top 24 bits as a whole number, so a result that fell
+// between two steps would fail. Each invocation uses 64 distinct inputs
+// spread across the `u32` range.
+@expects(true)
+fn test_hash_to_unit_exact_multiple_of_step(lane: u32) -> bool {
+    var ok = true;
+    for (var i = 0u; i < 64u; i++) {
+        let bits = (lane * 64u + i) * 2654435761u + 12345u;
+        let unit = hash_to_unit_f32(bits);
+        ok &= unit < 1.0 && unit * 16777216.0 == f32(bits >> 8u);
+    }
+    return ok;
+}

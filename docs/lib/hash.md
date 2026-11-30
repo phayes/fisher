@@ -2,6 +2,83 @@
 
 # hash
 
+## Module `hash/float`
+
+Convert integer hashes to floating-point values with `hash_to_unit`.
+
+The result is at least `0.0` and always below `1.0`, a useful range for
+pseudo-random positions, small sampling offsets, or probability thresholds.
+Vector inputs are converted one component at a time.
+
+This conversion does not scramble the input. For pseudo-random results,
+pass a hash, such as one from `fisher::hash::integer`, rather than a raw
+counter or coordinate. Inputs from `0` through `255` all map to `0.0`.
+
+### hash_to_unit
+
+Module: `fisher::hash::float`
+
+Returns a floating-point value from hash bits, at least `0.0` and strictly
+below `1.0`. For vectors, converts each component separately.
+
+Uses the top 24 bits and ignores the low 8 bits. The result is exactly
+`(bits >> 8) * 2^-24`, with a step of 2^-24 (about `5.96e-8`) between
+possible values. Every result is an exact whole multiple of that step,
+with no rounding. The largest result is `0.99999994` (`1 - 2^-24`).
+Uniformly distributed input bits give equal chances for each of the 2^24
+possible results.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+Accepts every bit pattern.
+
+<div class="fisher-variants" data-family="hash_to_unit" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::hash::float::hash_to_unit_f32">
+
+#### `hash_to_unit_f32`
+
+```wgsl
+@must_use
+public fn hash_to_unit_f32(bits: u32) -> f32
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::hash::float::hash_to_unit_vec2f">
+
+#### `hash_to_unit_vec2f`
+
+```wgsl
+@must_use
+public fn hash_to_unit_vec2f(bits: vec2u) -> vec2f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::hash::float::hash_to_unit_vec3f">
+
+#### `hash_to_unit_vec3f`
+
+```wgsl
+@must_use
+public fn hash_to_unit_vec3f(bits: vec3u) -> vec3f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::hash::float::hash_to_unit_vec4f">
+
+#### `hash_to_unit_vec4f`
+
+```wgsl
+@must_use
+public fn hash_to_unit_vec4f(bits: vec4u) -> vec4f
+```
+
+</div>
+
+</div>
+
 ## Module `hash/integer`
 
 Integer hashes: `pcg`, `lowbias32`, `hash_combine`, `pcg3d`, and `pcg4d`.
@@ -153,6 +230,139 @@ Accepts every `vec4u`. Arithmetic wraps modulo 2^32.
 ```wgsl
 @must_use
 public fn pcg4d_vec4u(value: vec4u) -> vec4u
+```
+
+</div>
+
+</div>
+
+## Module `hash/vector`
+
+Hash coordinates into integer values with `pcg2d` and `hash`, or scramble
+a single integer with `fmix32`.
+
+Use `pcg2d` when a 2D coordinate should produce two pseudo-random values.
+Use `hash` when a two-, three-, or four-component vector should produce
+one `u32`, for example one value per grid cell. `fmix32` is the final mixing
+step from MurmurHash3, available here to hash a single `u32`.
+
+These functions are deterministic and have no state: the same input always
+gives the same result on every device. They are not cryptographic; do not
+use them where someone could exploit predictable output.
+
+### fmix32
+
+Module: `fisher::hash::vector`
+
+Returns a scrambled `u32` using `fmix32`, MurmurHash3's final mixing step.
+Use it to hash one integer or to finish mixing an existing hash value.
+
+Distinct inputs always give distinct results. Zero maps to zero; add or
+combine a nonzero constant first if a zero input must give a nonzero result.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+Accepts every `u32`. Arithmetic wraps modulo 2^32.
+
+<div class="fisher-variants" data-family="fmix32" data-axes="type">
+
+<div class="fisher-variant" data-type="u32" data-qualified-name="fisher::hash::vector::fmix32_u32">
+
+#### `fmix32_u32`
+
+```wgsl
+@must_use
+public fn fmix32_u32(value: u32) -> u32
+```
+
+</div>
+
+</div>
+
+### hash
+
+Module: `fisher::hash::vector`
+
+Component order matters. Changing just one component always changes the
+result. Different vectors can still produce the same hash, so the result
+is not a unique identifier for a vector.
+
+<div class="fisher-variants" data-family="hash" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2u" data-qualified-name="fisher::hash::vector::hash_vec2u">
+
+#### `hash_vec2u`
+
+```wgsl
+@must_use
+public fn hash_vec2u(value: vec2u) -> u32
+```
+
+Returns one `u32` hash combining both components of `value`.
+
+This is the same as `hash_combine_u32(value.x, value.y)` from
+`fisher::hash::integer`.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+Accepts every `vec2u`. Arithmetic wraps modulo 2^32.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::hash::vector::hash_vec3u">
+
+#### `hash_vec3u`
+
+```wgsl
+@must_use
+public fn hash_vec3u(value: vec3u) -> u32
+```
+
+Returns one `u32` hash combining all three components of `value`.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+Accepts every `vec3u`. Arithmetic wraps modulo 2^32.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4u" data-qualified-name="fisher::hash::vector::hash_vec4u">
+
+#### `hash_vec4u`
+
+```wgsl
+@must_use
+public fn hash_vec4u(value: vec4u) -> u32
+```
+
+Returns one `u32` hash combining all four components of `value`.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+Accepts every `vec4u`. Arithmetic wraps modulo 2^32.
+
+</div>
+
+</div>
+
+### pcg2d
+
+Module: `fisher::hash::vector`
+
+Returns two scrambled integers from `value` using the `pcg2d` hash.
+Both output components depend on both input components. Use it for 2D
+coordinates or an `(index, seed)` pair when two output values are needed.
+
+Distinct input vectors always give distinct output vectors.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+Accepts every `vec2u`. Arithmetic wraps modulo 2^32.
+
+<div class="fisher-variants" data-family="pcg2d" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2u" data-qualified-name="fisher::hash::vector::pcg2d_vec2u">
+
+#### `pcg2d_vec2u`
+
+```wgsl
+@must_use
+public fn pcg2d_vec2u(value: vec2u) -> vec2u
 ```
 
 </div>
