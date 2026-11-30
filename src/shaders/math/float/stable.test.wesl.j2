@@ -1,0 +1,193 @@
+{% for family in ["hypot", "log1p", "expm1"] %}
+{% for t in types(kind="float") %}
+import fisher::math::float::stable::{{ family }}_{{ t.name }};
+{% endfor %}
+{% endfor %}
+
+// Compare results with fixed ranges of acceptable `f32` bit patterns.
+//
+// Each range was computed with 50-digit arithmetic from the documented error
+// bound. All values in a range have the same sign, so integer comparisons of
+// their bits can check the result without further floating-point arithmetic.
+// This keeps the comparison separate from the calculation being tested, even
+// when a compiler combines floating-point operations. It also rejects infinity.
+//
+// Inputs are exactly representable in `f32`: simple binary fractions or values
+// built with `scaled(m, e)`. Each test therefore uses the stated input value.
+
+// Builds `mantissa * 2^exponent` exactly for the normal `f32` inputs used here.
+// Parameters make this a runtime `ldexp` call.
+fn scaled(mantissa: f32, exponent: i32) -> f32 {
+    return ldexp(mantissa, exponent);
+}
+
+// Checks whether `value` has a bit pattern in the inclusive range from
+// `lowest` to `highest`. The caller supplies bounds for values of the same sign.
+fn bits_within(value: f32, lowest: u32, highest: u32) -> bool {
+    let bits = bitcast<u32>(value);
+    return bits >= lowest && bits <= highest;
+}
+
+// Scalar `hypot` cases: (`x`, `y`, lowest bits, highest bits, true value).
+// The accepted range allows relative error up to `2^-20`. Cases include inputs
+// whose squares would overflow or underflow in the direct formula, alongside
+// ordinary lengths and values at the scaling thresholds.
+{% set hypot_cases = {
+    "three_four_five": ["3.0", "4.0", "0x409ffff6u", "0x40a0000au", "5.0"],
+    "ignores_signs": ["-3.0", "-4.0", "0x409ffff6u", "0x40a0000au", "5.0"],
+    "unequal_legs": ["5.0", "12.0", "0x414ffff3u", "0x4150000du", "13.0"],
+    "irrational_result": ["1.0", "1.0", "0x3fb504e8u", "0x3fb504feu", "1.41421356"],
+    "squares_overflow": ["scaled(1.5, 71)", "scaled(1.0, 72)", "0x639ffff6u", "0x63a0000au", "5.9029581e21"],
+    "squares_underflow": ["scaled(1.5, -79)", "scaled(1.0, -78)", "0x189ffff6u", "0x18a0000au", "4.13590306e-24"],
+    "result_near_f32_max": ["scaled(1.875, 126)", "scaled(1.25, 127)", "0x7f47fff4u", "0x7f48000cu", "2.65845599e38"],
+    "mixed_magnitudes": ["scaled(1.0, 100)", "scaled(1.0, -100)", "0x717ffff0u", "0x71800008u", "1.2676506e30"],
+    "one_zero_input": ["0.0", "-scaled(1.0, -100)", "0x0d7ffff0u", "0x0d800008u", "7.88860905e-31"],
+    "smallest_normal_inputs": ["scaled(1.0, -126)", "scaled(1.0, -126)", "0x00b504e8u", "0x00b504feu", "1.66240005e-38"],
+    "at_large_scaling_threshold": ["scaled(1.5, 59)", "scaled(1.0, 60)", "0x5d9ffff6u", "0x5da0000au", "1.44115188e18"],
+    "above_large_scaling_threshold": ["scaled(1.5, 60)", "scaled(1.0, 61)", "0x5e1ffff6u", "0x5e20000au", "2.88230376e18"],
+    "at_small_scaling_threshold": ["scaled(1.5, -39)", "scaled(1.0, -38)", "0x2c9ffff6u", "0x2ca0000au", "4.54747351e-12"],
+    "below_small_scaling_threshold": ["scaled(1.5, -40)", "scaled(1.0, -39)", "0x2c1ffff6u", "0x2c20000au", "2.27373675e-12"],
+} %}
+{% for name, c in hypot_cases | items %}
+
+// True value: {{ c[4] }}.
+@expects(true)
+fn test_hypot_{{ name }}_f32() -> bool {
+    return bits_within(hypot_f32({{ c[0] }}, {{ c[1] }}), {{ c[2] }}, {{ c[3] }});
+}
+{% endfor %}
+
+@expects(0.0)
+fn test_hypot_zero_inputs_f32() -> f32 {
+    return hypot_f32(0.0, 0.0);
+}
+
+// Scalar `log1p` cases: (`x`, lowest bits, highest bits, true value).
+// The accepted range allows relative error up to `2^-20`. Tiny inputs check
+// accuracy where adding `1` can discard most or all of the input; other cases
+// cover the formula switches, large inputs, and values close to `-1`.
+{% set log1p_cases = {
+    "far_below_one_ulp": ["scaled(1.0, -30)", "0x307ffff0u", "0x30800007u", "9.31322574e-10"],
+    "between_ulps_of_one": ["scaled(1.5, -24)", "0x33bffff4u", "0x33c0000bu", "8.94069632e-8"],
+    "negative_between_ulps_of_one": ["-scaled(1.5, -24)", "0xb3bffff5u", "0xb3c0000cu", "-8.94069712e-8"],
+    "tiny_normal": ["scaled(1.0, -100)", "0x0d7ffff0u", "0x0d800007u", "7.88860905e-31"],
+    "small": ["scaled(1.0, -10)", "0x3a7fdff6u", "0x3a7fe015u", "0.000976085973"],
+    "quarter": ["0.25", "0x3e647fb0u", "0x3e647fccu", "0.223143551"],
+    "negative_quarter": ["-0.25", "0xbe934b08u", "0xbe934b19u", "-0.287682072"],
+    "one": ["1.0", "0x3f31720du", "0x3f317223u", "0.693147181"],
+    "at_lower_switch": ["-0.5", "0xbf31720du", "0xbf317223u", "-0.693147181"],
+    "below_lower_switch": ["-0.75", "0xbfb1720du", "0xbfb17223u", "-1.38629436"],
+    "at_upper_switch": ["1.25", "0x3f4f9913u", "0x3f4f992cu", "0.810930216"],
+    "above_upper_switch": ["1.5", "0x3f6a91f9u", "0x3f6a9216u", "0.916290732"],
+    "three": ["3.0", "0x3fb1720du", "0x3fb17223u", "1.38629436"],
+    "large": ["scaled(1.0, 30)", "0x41a65aedu", "0x41a65b00u", "20.7944154"],
+    "near_negative_one": ["-0.9990234375", "0xc0ddce91u", "0xc0ddceabu", "-6.93147181"],
+} %}
+{% for name, c in log1p_cases | items %}
+
+// True value: {{ c[3] }}.
+@expects(true)
+fn test_log1p_{{ name }}_f32() -> bool {
+    return bits_within(log1p_f32({{ c[0] }}), {{ c[1] }}, {{ c[2] }});
+}
+{% endfor %}
+
+@expects(0.0)
+fn test_log1p_zero_f32() -> f32 {
+    return log1p_f32(0.0);
+}
+
+// Scalar `expm1` cases with `|x| <= 0.5`:
+// (`x`, lowest bits, highest bits, true value). The accepted range allows relative
+// error up to `2^-20`. Tiny inputs check accuracy where subtracting `1` from
+// `exp(x)` can lose most or all meaningful digits.
+{% set expm1_series_cases = {
+    "far_below_one_ulp": ["scaled(1.0, -30)", "0x307ffff1u", "0x30800008u", "9.31322575e-10"],
+    "negative_far_below_one_ulp": ["-scaled(1.0, -30)", "0xb07ffff0u", "0xb0800007u", "-9.31322574e-10"],
+    "between_ulps_of_one": ["scaled(1.5, -24)", "0x33bffff5u", "0x33c0000cu", "8.94069712e-8"],
+    "tiny_normal": ["scaled(1.0, -100)", "0x0d7ffff1u", "0x0d800008u", "7.88860905e-31"],
+    "small": ["scaled(1.0, -10)", "0x3a800ffau", "0x3a801009u", "0.000977039492"],
+    "quarter": ["0.25", "0x3e916bbfu", "0x3e916bd0u", "0.284025417"],
+    "negative_quarter": ["-0.25", "0xbe6281ffu", "0xbe62821au", "-0.221199217"],
+    "at_upper_switch": ["0.5", "0x3f26128fu", "0x3f2612a3u", "0.648721271"],
+    "at_lower_switch": ["-0.5", "0xbec974c4u", "0xbec974dcu", "-0.39346934"],
+} %}
+// Scalar `expm1` cases with `|x| > 0.5`, using the same fields as above.
+// The accepted range allows the documented absolute error:
+// `3 + 2 * |x|` ULP of `exp(x)` plus one ULP of the result.
+{% set expm1_direct_cases = {
+    "above_upper_switch": ["0.75", "0x3f8ef9d2u", "0x3f8ef9e5u", "1.11700002"],
+    "below_lower_switch": ["-0.75", "0xbf0712fau", "0xbf0712ffu", "-0.527633447"],
+    "one": ["1.0", "0x3fdbf09eu", "0x3fdbf0b3u", "1.71828183"],
+    "negative_one": ["-1.0", "0xbf21d2a4u", "0xbf21d2aau", "-0.632120559"],
+    "three": ["3.0", "0x4198af24u", "0x4198af37u", "19.0855369"],
+    "negative_ten": ["-10.0", "0xbf7ffd06u", "0xbf7ffd07u", "-0.9999546"],
+    "eighty": ["80.0", "0x792abb2au", "0x792abc71u", "5.54062238e34"],
+} %}
+{% for cases in [expm1_series_cases, expm1_direct_cases] %}
+{% for name, c in cases | items %}
+
+// True value: {{ c[3] }}.
+@expects(true)
+fn test_expm1_{{ name }}_f32() -> bool {
+    return bits_within(expm1_f32({{ c[0] }}), {{ c[1] }}, {{ c[2] }});
+}
+{% endfor %}
+{% endfor %}
+
+@expects(0.0)
+fn test_expm1_zero_f32() -> f32 {
+    return expm1_f32(0.0);
+}
+
+// Vector tests combine scalar cases that need different calculation paths.
+// Checking each component catches a path incorrectly selected for the whole vector.
+//
+// `hypot` components cover ordinary inputs, inputs whose squares would overflow
+// or underflow, and a result near the largest `f32` value.
+{% set hypot_lanes = [
+    ["3.0", "-4.0", "0x409ffff6u", "0x40a0000au"],
+    ["scaled(1.5, 71)", "scaled(1.0, 72)", "0x639ffff6u", "0x63a0000au"],
+    ["scaled(1.5, -79)", "scaled(1.0, -78)", "0x189ffff6u", "0x18a0000au"],
+    ["scaled(1.875, 126)", "scaled(1.25, 127)", "0x7f47fff4u", "0x7f48000cu"],
+] %}
+// `log1p` components mix a tiny input, direct-formula inputs on both sides of
+// the approximation range, and an ordinary input within that range.
+{% set log1p_lanes = [
+    ["scaled(1.0, -30)", "0x307ffff0u", "0x30800007u"],
+    ["3.0", "0x3fb1720du", "0x3fb17223u"],
+    ["-0.75", "0xbfb1720du", "0xbfb17223u"],
+    ["0.25", "0x3e647fb0u", "0x3e647fccu"],
+] %}
+// `expm1` components mix a tiny input, direct-formula inputs `1` and `-1`,
+// and an ordinary input within the approximation range.
+{% set expm1_lanes = [
+    ["scaled(1.0, -30)", "0x307ffff1u", "0x30800008u"],
+    ["1.0", "0x3fdbf09eu", "0x3fdbf0b3u"],
+    ["-1.0", "0xbf21d2a4u", "0xbf21d2aau"],
+    ["-0.25", "0xbe6281ffu", "0xbe62821au"],
+] %}
+{% for t in types(kind="float") if t.lanes > 1 %}
+{% set n = t.lanes %}
+
+@expects(vec{{ n }}<bool>(true))
+fn test_hypot_mixed_lanes_{{ t.name }}() -> vec{{ n }}<bool> {
+    let x = {{ t.wgsl }}({{ hypot_lanes[:n] | map(attribute=0) | join(", ") }});
+    let y = {{ t.wgsl }}({{ hypot_lanes[:n] | map(attribute=1) | join(", ") }});
+    let lowest = vec{{ n }}u({{ hypot_lanes[:n] | map(attribute=2) | join(", ") }});
+    let highest = vec{{ n }}u({{ hypot_lanes[:n] | map(attribute=3) | join(", ") }});
+    let bits = bitcast<vec{{ n }}u>(hypot_{{ t.name }}(x, y));
+    return (bits >= lowest) & (bits <= highest);
+}
+{% for family, lanes in [["log1p", log1p_lanes], ["expm1", expm1_lanes]] %}
+
+@expects(vec{{ n }}<bool>(true))
+fn test_{{ family }}_mixed_lanes_{{ t.name }}() -> vec{{ n }}<bool> {
+    let x = {{ t.wgsl }}({{ lanes[:n] | map(attribute=0) | join(", ") }});
+    let lowest = vec{{ n }}u({{ lanes[:n] | map(attribute=1) | join(", ") }});
+    let highest = vec{{ n }}u({{ lanes[:n] | map(attribute=2) | join(", ") }});
+    let bits = bitcast<vec{{ n }}u>({{ family }}_{{ t.name }}(x));
+    return (bits >= lowest) & (bits <= highest);
+}
+{% endfor %}
+{% endfor %}

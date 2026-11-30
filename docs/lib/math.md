@@ -891,6 +891,226 @@ public fn copysign_vec4f(magnitude: vec4f, sign_from: vec4f) -> vec4f
 
 </div>
 
+## Module `math/float/stable`
+
+Accurate alternatives to three common floating-point formulas.
+
+`hypot` computes `sqrt(x * x + y * y)`, the length of a right triangle's
+hypotenuse, even when squaring the inputs directly would overflow or lose
+tiny values. `log1p` computes `log(1 + x)` and `expm1` computes `exp(x) - 1`.
+Both preserve accuracy near zero, where the direct formulas can lose most
+or all meaningful digits. Vector variants process each component separately.
+
+The error bounds account for the rounding allowed by WGSL's `f32` rules.
+They assume operations are not reordered across separate `let` declarations
+or function calls. Fast-math compiler optimizations can violate this
+assumption by combining operations inside a function with arithmetic in its
+caller. In that case, calculations using a result may exceed its error bound.
+
+### expm1
+
+Module: `fisher::math::float::stable`
+
+Returns `exp(x) - 1`, where `exp(x)` means `e` raised to the power `x`.
+Vectors are processed component by component.
+
+Preserves accuracy near zero, where `exp(x)` is close to `1` and subtracting
+`1` can leave a result dominated by rounding error.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+Requires finite `x` with `x <= 88` to keep `exp(x)` within the finite `f32`
+range. NaNs and infinities are not supported.
+
+For normal `x` with `|x| <= 0.5`, the relative error is at most `2^-20`, about
+8 ULP (steps between nearby representable values). For `|x| > 0.5`, the result
+uses WGSL's `exp(x)` minus one. Its absolute error is at most `3 + 2 * |x|` ULP
+of `exp(x)` plus one ULP of the result. Zero input returns exactly zero.
+WGSL may flush subnormals, values below the normal `f32` range, to zero.
+For subnormal `x`, the result is either within the relative error bound or zero.
+
+<div class="fisher-variants" data-family="expm1" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::math::float::stable::expm1_f32">
+
+#### `expm1_f32`
+
+```wgsl
+@must_use
+public fn expm1_f32(x: f32) -> f32
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::math::float::stable::expm1_vec2f">
+
+#### `expm1_vec2f`
+
+```wgsl
+@must_use
+public fn expm1_vec2f(x: vec2f) -> vec2f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::float::stable::expm1_vec3f">
+
+#### `expm1_vec3f`
+
+```wgsl
+@must_use
+public fn expm1_vec3f(x: vec3f) -> vec3f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::math::float::stable::expm1_vec4f">
+
+#### `expm1_vec4f`
+
+```wgsl
+@must_use
+public fn expm1_vec4f(x: vec4f) -> vec4f
+```
+
+</div>
+
+</div>
+
+### hypot
+
+Module: `fisher::math::float::stable`
+
+Returns `sqrt(x * x + y * y)`, the length of a right triangle's hypotenuse
+for side lengths `|x|` and `|y|`. Vectors are processed component by component.
+
+Scaling the inputs avoids overflow and loss of accuracy from squaring very
+large or very small values directly. Input signs do not affect the result.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+Requires finite inputs whose true result is at most `3.4e38`, slightly below
+the largest `f32` value. NaNs and infinities are not supported.
+
+The relative error is at most `2^-20` when the larger of `|x|` and `|y|` is a
+normal `f32`. This is about 8 ULP (steps between nearby representable values).
+The result is exactly zero when both inputs are zero. Very small values below
+the normal `f32` range are called subnormals; WGSL may treat these as zero.
+
+<div class="fisher-variants" data-family="hypot" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::math::float::stable::hypot_f32">
+
+#### `hypot_f32`
+
+```wgsl
+@must_use
+public fn hypot_f32(x: f32, y: f32) -> f32
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::math::float::stable::hypot_vec2f">
+
+#### `hypot_vec2f`
+
+```wgsl
+@must_use
+public fn hypot_vec2f(x: vec2f, y: vec2f) -> vec2f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::float::stable::hypot_vec3f">
+
+#### `hypot_vec3f`
+
+```wgsl
+@must_use
+public fn hypot_vec3f(x: vec3f, y: vec3f) -> vec3f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::math::float::stable::hypot_vec4f">
+
+#### `hypot_vec4f`
+
+```wgsl
+@must_use
+public fn hypot_vec4f(x: vec4f, y: vec4f) -> vec4f
+```
+
+</div>
+
+</div>
+
+### log1p
+
+Module: `fisher::math::float::stable`
+
+Returns the natural logarithm (base `e`) of `1 + x`, component by component.
+
+Preserves accuracy near zero, where adding `x` to `1` can round away most or
+all of `x`, making a direct call to `log(1.0 + x)` inaccurate.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+Requires finite `x` with `x > -1`. NaNs and infinities are not supported.
+
+For normal `x`, the relative error is at most `2^-20`, about 8 ULP (steps
+between nearby representable values). The result is exactly zero for zero
+input. WGSL may flush subnormals, values below the normal `f32` range, to zero.
+For subnormal `x`, the result is either within the same error bound or zero.
+
+<div class="fisher-variants" data-family="log1p" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::math::float::stable::log1p_f32">
+
+#### `log1p_f32`
+
+```wgsl
+@must_use
+public fn log1p_f32(x: f32) -> f32
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::math::float::stable::log1p_vec2f">
+
+#### `log1p_vec2f`
+
+```wgsl
+@must_use
+public fn log1p_vec2f(x: vec2f) -> vec2f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::float::stable::log1p_vec3f">
+
+#### `log1p_vec3f`
+
+```wgsl
+@must_use
+public fn log1p_vec3f(x: vec3f) -> vec3f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::math::float::stable::log1p_vec4f">
+
+#### `log1p_vec4f`
+
+```wgsl
+@must_use
+public fn log1p_vec4f(x: vec4f) -> vec4f
+```
+
+</div>
+
+</div>
+
 ## Module `math/integer/arith`
 
 Overflow-safe integer arithmetic: `midpoint`, `abs_diff`, `unsigned_abs`,
