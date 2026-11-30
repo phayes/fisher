@@ -6,6 +6,7 @@
 - [Library reference](lib/README.md)
   - [Bits](lib/bits.md)
   - [Core](lib/core.md)
+  - [Hash](lib/hash.md)
   - [Math](lib/math.md)
   - [Memory](lib/memory.md)
 - [Contributing](contributing/index.md)
