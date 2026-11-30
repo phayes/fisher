@@ -36,6 +36,11 @@
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Preconditions: every component of `divisor` must be nonzero.
 ///
+/// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+/// compiler can miscompile `u32` division and remainder, which this function
+/// uses. No wrong result has been observed here. See
+/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+///
 /// @family div_ceil
 /// @variant type=u32
 @must_use public fn div_ceil_u32(value: u32, divisor: u32) -> u32 {
@@ -69,6 +74,11 @@
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Preconditions: every component of `divisor` must be nonzero.
+///
+/// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+/// compiler can miscompile `u32` division and remainder, which this function
+/// uses. No wrong result has been observed here. See
+/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 ///
 /// @family div_ceil
 /// @variant type=vec2u
@@ -104,6 +114,11 @@
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Preconditions: every component of `divisor` must be nonzero.
 ///
+/// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+/// compiler can miscompile `u32` division and remainder, which this function
+/// uses. No wrong result has been observed here. See
+/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+///
 /// @family div_ceil
 /// @variant type=vec3u
 @must_use public fn div_ceil_vec3u(value: vec3u, divisor: vec3u) -> vec3u {
@@ -138,6 +153,11 @@
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Preconditions: every component of `divisor` must be nonzero.
 ///
+/// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+/// compiler can miscompile `u32` division and remainder, which this function
+/// uses. No wrong result has been observed here. See
+/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+///
 /// @family div_ceil
 /// @variant type=vec4u
 @must_use public fn div_ceil_vec4u(value: vec4u, divisor: vec4u) -> vec4u {
@@ -168,6 +188,11 @@
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Requires every component of `divisor` to be nonzero.
+///
+/// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+/// compiler can miscompile `u32` division and remainder, which this function
+/// uses. No wrong result has been observed here. See
+/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 ///
 /// @family div_floor
 /// @variant type=u32
@@ -200,6 +225,11 @@
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Requires every component of `divisor` to be nonzero.
 ///
+/// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+/// compiler can miscompile `u32` division and remainder, which this function
+/// uses. No wrong result has been observed here. See
+/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+///
 /// @family div_floor
 /// @variant type=vec2u
 @must_use public fn div_floor_vec2u(value: vec2u, divisor: vec2u) -> vec2u {
@@ -231,6 +261,11 @@
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Requires every component of `divisor` to be nonzero.
 ///
+/// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+/// compiler can miscompile `u32` division and remainder, which this function
+/// uses. No wrong result has been observed here. See
+/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+///
 /// @family div_floor
 /// @variant type=vec3u
 @must_use public fn div_floor_vec3u(value: vec3u, divisor: vec3u) -> vec3u {
@@ -261,6 +296,11 @@
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Requires every component of `divisor` to be nonzero.
+///
+/// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+/// compiler can miscompile `u32` division and remainder, which this function
+/// uses. No wrong result has been observed here. See
+/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 ///
 /// @family div_floor
 /// @variant type=vec4u

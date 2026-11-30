@@ -25,6 +25,13 @@ const min_divisor = 1.1754943508222875e-38;
 /// domain. Subnormal results may be returned as zero. The sign of any zero
 /// result is unspecified.
 {%- endmacro %}
+{% macro fast_math_note() -%}
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, so the division may become a multiplication by a reciprocal and the
+/// 2.5 ULP bound is not guaranteed. The choice between dividing and using the
+/// fallback is not affected. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+{%- endmacro %}
 {% macro recip_contract() -%}
 {{ divisor_contract("value") }}
 ///
@@ -35,6 +42,8 @@ const min_divisor = 1.1754943508222875e-38;
 /// of up to 2.5 ULP. ULP means "unit in the last place", a measure of the
 /// spacing between representable floating-point values. Above 2^126, WGSL
 /// provides no accuracy bound; the reciprocal is subnormal and may become zero.
+///
+{{ fast_math_note() }}
 {%- endmacro %}
 {% macro div_contract() -%}
 {{ divisor_contract("denominator") }}
@@ -55,6 +64,8 @@ const min_divisor = 1.1754943508222875e-38;
 /// spacing between representable floating-point values. For divisor magnitudes
 /// above 2^126, WGSL gives no accuracy bound. A nonzero quotient with magnitude
 /// below 2^-126 is subnormal and may be returned as zero.
+///
+{{ fast_math_note() }}
 {%- endmacro %}
 {% for t in types(kind="float") %}
 

@@ -24,6 +24,12 @@
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family approx_eq_each
 /// @variant type=f32
 @must_use public fn approx_eq_each_f32(a: f32, b: f32, abs_tol: f32, rel_tol: f32) -> bool {
@@ -43,6 +49,12 @@
 ///
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family approx_eq_each
 /// @variant type=vec2f
@@ -65,6 +77,12 @@ public fn approx_eq_each_vec2f(a: vec2f, b: vec2f, abs_tol: f32, rel_tol: f32) -
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family approx_eq_each
 /// @variant type=vec3f
 @must_use
@@ -85,6 +103,12 @@ public fn approx_eq_each_vec3f(a: vec3f, b: vec3f, abs_tol: f32, rel_tol: f32) -
 ///
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family approx_eq_each
 /// @variant type=vec4f
@@ -107,6 +131,12 @@ public fn approx_eq_each_vec4f(a: vec4f, b: vec4f, abs_tol: f32, rel_tol: f32) -
 ///
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family approx_eq_each
 /// @variant type=mat2x2f
@@ -133,6 +163,12 @@ public fn approx_eq_each_mat2x2f(a: mat2x2f, b: mat2x2f, abs_tol: f32, rel_tol: 
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family approx_eq_each
 /// @variant type=mat2x3f
 @must_use
@@ -158,6 +194,12 @@ public fn approx_eq_each_mat2x3f(a: mat2x3f, b: mat2x3f, abs_tol: f32, rel_tol: 
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family approx_eq_each
 /// @variant type=mat2x4f
 @must_use
@@ -182,6 +224,12 @@ public fn approx_eq_each_mat2x4f(a: mat2x4f, b: mat2x4f, abs_tol: f32, rel_tol: 
 ///
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family approx_eq_each
 /// @variant type=mat3x2f
@@ -209,6 +257,12 @@ public fn approx_eq_each_mat3x2f(a: mat3x2f, b: mat3x2f, abs_tol: f32, rel_tol: 
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family approx_eq_each
 /// @variant type=mat3x3f
 @must_use
@@ -235,6 +289,12 @@ public fn approx_eq_each_mat3x3f(a: mat3x3f, b: mat3x3f, abs_tol: f32, rel_tol: 
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family approx_eq_each
 /// @variant type=mat3x4f
 @must_use
@@ -260,6 +320,12 @@ public fn approx_eq_each_mat3x4f(a: mat3x4f, b: mat3x4f, abs_tol: f32, rel_tol: 
 ///
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family approx_eq_each
 /// @variant type=mat4x2f
@@ -288,6 +354,12 @@ public fn approx_eq_each_mat4x2f(a: mat4x2f, b: mat4x2f, abs_tol: f32, rel_tol: 
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family approx_eq_each
 /// @variant type=mat4x3f
 @must_use
@@ -314,6 +386,12 @@ public fn approx_eq_each_mat4x3f(a: mat4x3f, b: mat4x3f, abs_tol: f32, rel_tol: 
 ///
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family approx_eq_each
 /// @variant type=mat4x4f
@@ -342,6 +420,12 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family approx_eq
 /// @variant type=f32
 @must_use public fn approx_eq_f32(a: f32, b: f32, abs_tol: f32, rel_tol: f32) -> bool {
@@ -362,6 +446,12 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family approx_eq
 /// @variant type=vec2f
@@ -384,6 +474,12 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family approx_eq
 /// @variant type=vec3f
 @must_use public fn approx_eq_vec3f(a: vec3f, b: vec3f, abs_tol: f32, rel_tol: f32) -> bool {
@@ -405,6 +501,12 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family approx_eq
 /// @variant type=vec4f
 @must_use public fn approx_eq_vec4f(a: vec4f, b: vec4f, abs_tol: f32, rel_tol: f32) -> bool {
@@ -425,6 +527,12 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family approx_eq
 /// @variant type=mat2x2f
@@ -448,6 +556,12 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family approx_eq
 /// @variant type=mat2x3f
 @must_use public fn approx_eq_mat2x3f(a: mat2x3f, b: mat2x3f, abs_tol: f32, rel_tol: f32) -> bool {
@@ -470,6 +584,12 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family approx_eq
 /// @variant type=mat2x4f
 @must_use public fn approx_eq_mat2x4f(a: mat2x4f, b: mat2x4f, abs_tol: f32, rel_tol: f32) -> bool {
@@ -491,6 +611,12 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family approx_eq
 /// @variant type=mat3x2f
@@ -515,6 +641,12 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family approx_eq
 /// @variant type=mat3x3f
 @must_use public fn approx_eq_mat3x3f(a: mat3x3f, b: mat3x3f, abs_tol: f32, rel_tol: f32) -> bool {
@@ -538,6 +670,12 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family approx_eq
 /// @variant type=mat3x4f
 @must_use public fn approx_eq_mat3x4f(a: mat3x4f, b: mat3x4f, abs_tol: f32, rel_tol: f32) -> bool {
@@ -560,6 +698,12 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family approx_eq
 /// @variant type=mat4x2f
@@ -585,6 +729,12 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family approx_eq
 /// @variant type=mat4x3f
 @must_use public fn approx_eq_mat4x3f(a: mat4x3f, b: mat4x3f, abs_tol: f32, rel_tol: f32) -> bool {
@@ -609,6 +759,12 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family approx_eq
 /// @variant type=mat4x4f
 @must_use public fn approx_eq_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: f32) -> bool {
@@ -631,6 +787,12 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family approx_eq_abs
 /// @variant type=f32
 @must_use public fn approx_eq_abs_f32(a: f32, b: f32, tol: f32) -> bool {
@@ -649,6 +811,12 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family approx_eq_abs
 /// @variant type=vec2f
@@ -669,6 +837,12 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family approx_eq_abs
 /// @variant type=vec3f
 @must_use public fn approx_eq_abs_vec3f(a: vec3f, b: vec3f, tol: f32) -> bool {
@@ -687,6 +861,12 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family approx_eq_abs
 /// @variant type=vec4f
@@ -707,6 +887,12 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family approx_eq_abs
 /// @variant type=mat2x2f
 @must_use public fn approx_eq_abs_mat2x2f(a: mat2x2f, b: mat2x2f, tol: f32) -> bool {
@@ -725,6 +911,12 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family approx_eq_abs
 /// @variant type=mat2x3f
@@ -745,6 +937,12 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family approx_eq_abs
 /// @variant type=mat2x4f
 @must_use public fn approx_eq_abs_mat2x4f(a: mat2x4f, b: mat2x4f, tol: f32) -> bool {
@@ -763,6 +961,12 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family approx_eq_abs
 /// @variant type=mat3x2f
@@ -783,6 +987,12 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family approx_eq_abs
 /// @variant type=mat3x3f
 @must_use public fn approx_eq_abs_mat3x3f(a: mat3x3f, b: mat3x3f, tol: f32) -> bool {
@@ -801,6 +1011,12 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family approx_eq_abs
 /// @variant type=mat3x4f
@@ -821,6 +1037,12 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family approx_eq_abs
 /// @variant type=mat4x2f
 @must_use public fn approx_eq_abs_mat4x2f(a: mat4x2f, b: mat4x2f, tol: f32) -> bool {
@@ -840,6 +1062,12 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family approx_eq_abs
 /// @variant type=mat4x3f
 @must_use public fn approx_eq_abs_mat4x3f(a: mat4x3f, b: mat4x3f, tol: f32) -> bool {
@@ -858,6 +1086,12 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family approx_eq_abs
 /// @variant type=mat4x4f
@@ -881,6 +1115,12 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family approx_eq_rel
 /// @variant type=f32
 @must_use public fn approx_eq_rel_f32(a: f32, b: f32, tol: f32) -> bool {
@@ -902,6 +1142,12 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family approx_eq_rel
 /// @variant type=vec2f
@@ -925,6 +1171,12 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family approx_eq_rel
 /// @variant type=vec3f
 @must_use public fn approx_eq_rel_vec3f(a: vec3f, b: vec3f, tol: f32) -> bool {
@@ -946,6 +1198,12 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family approx_eq_rel
 /// @variant type=vec4f
@@ -969,6 +1227,12 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family approx_eq_rel
 /// @variant type=mat2x2f
 @must_use public fn approx_eq_rel_mat2x2f(a: mat2x2f, b: mat2x2f, tol: f32) -> bool {
@@ -990,6 +1254,12 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family approx_eq_rel
 /// @variant type=mat2x3f
@@ -1013,6 +1283,12 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family approx_eq_rel
 /// @variant type=mat2x4f
 @must_use public fn approx_eq_rel_mat2x4f(a: mat2x4f, b: mat2x4f, tol: f32) -> bool {
@@ -1034,6 +1310,12 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family approx_eq_rel
 /// @variant type=mat3x2f
@@ -1057,6 +1339,12 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family approx_eq_rel
 /// @variant type=mat3x3f
 @must_use public fn approx_eq_rel_mat3x3f(a: mat3x3f, b: mat3x3f, tol: f32) -> bool {
@@ -1078,6 +1366,12 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family approx_eq_rel
 /// @variant type=mat3x4f
@@ -1101,6 +1395,12 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family approx_eq_rel
 /// @variant type=mat4x2f
 @must_use public fn approx_eq_rel_mat4x2f(a: mat4x2f, b: mat4x2f, tol: f32) -> bool {
@@ -1123,6 +1423,12 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family approx_eq_rel
 /// @variant type=mat4x3f
 @must_use public fn approx_eq_rel_mat4x3f(a: mat4x3f, b: mat4x3f, tol: f32) -> bool {
@@ -1144,6 +1450,12 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. When an argument is an expression, the compiler may merge it with
+/// this comparison and report a match for values that differ once each is
+/// rounded on its own. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family approx_eq_rel
 /// @variant type=mat4x4f

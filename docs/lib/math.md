@@ -139,6 +139,12 @@ NaNs and infinities are outside the supported input domain.
 Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 relative bounds may flush to zero. Positive and negative zero compare equal.
 
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled. When an argument is an expression, the compiler may merge it with
+this comparison and report a match for values that differ once each is
+rounded on its own. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
 <div class="fisher-variants" data-family="approx_eq" data-axes="type">
 
 <div class="fisher-variant" data-type="f32" data-qualified-name="fisher::math::float::comparison::approx_eq_f32">
@@ -303,6 +309,12 @@ NaNs and infinities are outside the supported input domain.
 Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 relative bounds may flush to zero. Positive and negative zero compare equal.
 
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled. When an argument is an expression, the compiler may merge it with
+this comparison and report a match for values that differ once each is
+rounded on its own. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
 <div class="fisher-variants" data-family="approx_eq_abs" data-axes="type">
 
 <div class="fisher-variant" data-type="f32" data-qualified-name="fisher::math::float::comparison::approx_eq_abs_f32">
@@ -465,6 +477,12 @@ NaNs and infinities are outside the supported input domain.
 
 Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 relative bounds may flush to zero. Positive and negative zero compare equal.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled. When an argument is an expression, the compiler may merge it with
+this comparison and report a match for values that differ once each is
+rounded on its own. See
+[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="approx_eq_each" data-axes="type">
 
@@ -668,6 +686,12 @@ NaNs and infinities are outside the supported input domain.
 Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 relative bounds may flush to zero. Positive and negative zero compare equal.
 
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled. When an argument is an expression, the compiler may merge it with
+this comparison and report a match for values that differ once each is
+rounded on its own. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
 <div class="fisher-variants" data-family="approx_eq_rel" data-axes="type">
 
 <div class="fisher-variant" data-type="f32" data-qualified-name="fisher::math::float::comparison::approx_eq_rel_f32">
@@ -867,6 +891,12 @@ spacing between representable floating-point values. For divisor magnitudes
 above 2^126, WGSL gives no accuracy bound. A nonzero quotient with magnitude
 below 2^-126 is subnormal and may be returned as zero.
 
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled, so the division may become a multiplication by a reciprocal and the
+2.5 ULP bound is not guaranteed. The choice between dividing and using the
+fallback is not affected. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
 <div class="fisher-variants" data-family="div_or" data-axes="type">
 
 <div class="fisher-variant" data-type="f32" data-qualified-name="fisher::math::float::reciprocal::div_or_f32">
@@ -952,6 +982,12 @@ spacing between representable floating-point values. For divisor magnitudes
 above 2^126, WGSL gives no accuracy bound. A nonzero quotient with magnitude
 below 2^-126 is subnormal and may be returned as zero.
 
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled, so the division may become a multiplication by a reciprocal and the
+2.5 ULP bound is not guaranteed. The choice between dividing and using the
+fallback is not affected. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
 <div class="fisher-variants" data-family="div_or_zero" data-axes="type">
 
 <div class="fisher-variant" data-type="f32" data-qualified-name="fisher::math::float::reciprocal::div_or_zero_f32">
@@ -1031,6 +1067,12 @@ of up to 2.5 ULP. ULP means "unit in the last place", a measure of the
 spacing between representable floating-point values. Above 2^126, WGSL
 provides no accuracy bound; the reciprocal is subnormal and may become zero.
 
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled, so the division may become a multiplication by a reciprocal and the
+2.5 ULP bound is not guaranteed. The choice between dividing and using the
+fallback is not affected. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
 <div class="fisher-variants" data-family="recip_or" data-axes="type">
 
 <div class="fisher-variant" data-type="f32" data-qualified-name="fisher::math::float::reciprocal::recip_or_f32">
@@ -1106,6 +1148,12 @@ For divisor magnitudes in [2^-126, 2^126], WGSL division allows an error
 of up to 2.5 ULP. ULP means "unit in the last place", a measure of the
 spacing between representable floating-point values. Above 2^126, WGSL
 provides no accuracy bound; the reciprocal is subnormal and may become zero.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled, so the division may become a multiplication by a reciprocal and the
+2.5 ULP bound is not guaranteed. The choice between dividing and using the
+fallback is not affected. See
+[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="recip_or_zero" data-axes="type">
 
@@ -1826,6 +1874,11 @@ The one quotient that doesn't fit in `i32`, `-2147483648 / -1`, returns
 public fn div_ceil_u32(value: u32, divisor: u32) -> u32
 ```
 
+Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+compiler can miscompile `u32` division and remainder, which this function
+uses. No wrong result has been observed here. See
+[known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+
 </div>
 
 <div class="fisher-variant" data-type="vec2i" data-qualified-name="fisher::math::integer::division::div_ceil_vec2i">
@@ -1850,6 +1903,11 @@ The one quotient that doesn't fit in `i32`, `-2147483648 / -1`, returns
 @must_use
 public fn div_ceil_vec2u(value: vec2u, divisor: vec2u) -> vec2u
 ```
+
+Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+compiler can miscompile `u32` division and remainder, which this function
+uses. No wrong result has been observed here. See
+[known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 </div>
 
@@ -1876,6 +1934,11 @@ The one quotient that doesn't fit in `i32`, `-2147483648 / -1`, returns
 public fn div_ceil_vec3u(value: vec3u, divisor: vec3u) -> vec3u
 ```
 
+Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+compiler can miscompile `u32` division and remainder, which this function
+uses. No wrong result has been observed here. See
+[known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+
 </div>
 
 <div class="fisher-variant" data-type="vec4i" data-qualified-name="fisher::math::integer::division::div_ceil_vec4i">
@@ -1900,6 +1963,11 @@ The one quotient that doesn't fit in `i32`, `-2147483648 / -1`, returns
 @must_use
 public fn div_ceil_vec4u(value: vec4u, divisor: vec4u) -> vec4u
 ```
+
+Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+compiler can miscompile `u32` division and remainder, which this function
+uses. No wrong result has been observed here. See
+[known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 </div>
 
@@ -2002,6 +2070,11 @@ WGSL's signed division rule. All other quotients are representable.
 public fn div_floor_u32(value: u32, divisor: u32) -> u32
 ```
 
+Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+compiler can miscompile `u32` division and remainder, which this function
+uses. No wrong result has been observed here. See
+[known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+
 </div>
 
 <div class="fisher-variant" data-type="vec2i" data-qualified-name="fisher::math::integer::division::div_floor_vec2i">
@@ -2026,6 +2099,11 @@ WGSL's signed division rule. All other quotients are representable.
 @must_use
 public fn div_floor_vec2u(value: vec2u, divisor: vec2u) -> vec2u
 ```
+
+Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+compiler can miscompile `u32` division and remainder, which this function
+uses. No wrong result has been observed here. See
+[known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 </div>
 
@@ -2052,6 +2130,11 @@ WGSL's signed division rule. All other quotients are representable.
 public fn div_floor_vec3u(value: vec3u, divisor: vec3u) -> vec3u
 ```
 
+Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+compiler can miscompile `u32` division and remainder, which this function
+uses. No wrong result has been observed here. See
+[known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+
 </div>
 
 <div class="fisher-variant" data-type="vec4i" data-qualified-name="fisher::math::integer::division::div_floor_vec4i">
@@ -2076,6 +2159,11 @@ WGSL's signed division rule. All other quotients are representable.
 @must_use
 public fn div_floor_vec4u(value: vec4u, divisor: vec4u) -> vec4u
 ```
+
+Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+compiler can miscompile `u32` division and remainder, which this function
+uses. No wrong result has been observed here. See
+[known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 </div>
 
@@ -2403,6 +2491,11 @@ Follows WGSL `f32` evaluation: both subtractions are correctly rounded and the
 division is within 2.5 ULP. The results at `a` and `b` are close to, but not
 guaranteed to equal, `0` and `1`. A subnormal `value - a` may flush to zero.
 
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled, so the division may become a multiplication by a reciprocal and the
+result may be recombined with later arithmetic, adding a few ULP of error.
+See [known issues](../known_issues.md#fast-math-on-metal).
+
 <div class="fisher-variants" data-family="inverse_lerp" data-axes="type">
 
 <div class="fisher-variant" data-type="f32" data-qualified-name="fisher::math::interpolation::inverse_lerp_f32">
@@ -2476,6 +2569,11 @@ Follows WGSL `f32` evaluation. The error in `t`, a few ULP, is scaled by
 `|out_b - out_a|`, and `mix` adds rounding of its own, so results near zero can
 have a large relative error. The results at `in_a` and `in_b` are close to, but
 not guaranteed to equal, `out_a` and `out_b`.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled, so the division may become a multiplication by a reciprocal and the
+result may be recombined with later arithmetic, adding a few ULP of error.
+See [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="remap" data-axes="type">
 
@@ -2849,6 +2947,10 @@ Follows WGSL `f32` evaluation of `dot`. When every square and partial sum is
 exactly representable, as for small integer components, the result is exact.
 Components whose squares are subnormal, below 2^-126, may contribute zero.
 
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled, so the sum of squares may be fused or reordered and can differ in
+its last bits. See [known issues](../known_issues.md#fast-math-on-metal).
+
 <div class="fisher-variants" data-family="distance_squared" data-axes="type">
 
 <div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::math::vector::distance_squared_vec2f">
@@ -2901,6 +3003,10 @@ supported input domain.
 Follows WGSL `f32` evaluation of `dot`. When every square and partial sum is
 exactly representable, as for small integer components, the result is exact.
 Components whose squares are subnormal, below 2^-126, may contribute zero.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled, so the sum of squares may be fused or reordered and can differ in
+its last bits. See [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="length_squared" data-axes="type">
 
@@ -2966,6 +3072,12 @@ A normalized result has length within a few ULP of 1: WGSL computes the
 squared length with correctly rounded steps and `inverseSqrt` within 2 ULP,
 and any lanes lost to subnormal flushing change the length by at most 2^-23.
 
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled, so the squared length may be fused or reordered and the result's
+length can differ from 1 by more than stated. The choice between
+normalizing and using the fallback is not affected. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
 <div class="fisher-variants" data-family="normalize_or" data-axes="type">
 
 <div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::math::vector::normalize_or_vec2f">
@@ -3030,6 +3142,12 @@ on.
 A normalized result has length within a few ULP of 1: WGSL computes the
 squared length with correctly rounded steps and `inverseSqrt` within 2 ULP,
 and any lanes lost to subnormal flushing change the length by at most 2^-23.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled, so the squared length may be fused or reordered and the result's
+length can differ from 1 by more than stated. The choice between
+normalizing and using the fallback is not affected. See
+[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="normalize_or_zero" data-axes="type">
 

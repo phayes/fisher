@@ -60,6 +60,11 @@
 /// the product of all components of `dims`. That product may exceed the `u32`
 /// range. The result is then less than `dims` in every component.
 ///
+/// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+/// compiler can miscompile `u32` division, which this function uses. No wrong
+/// result has been observed here. See
+/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+///
 /// @family unflatten
 /// @variant type=vec2u
 @must_use public fn unflatten_2d(index: u32, dims: vec2u) -> vec2u {
@@ -75,6 +80,11 @@
 /// Requires every component of `dims` to be positive and `index` to be less than
 /// the product of all components of `dims`. That product may exceed the `u32`
 /// range. The result is then less than `dims` in every component.
+///
+/// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+/// compiler can miscompile `u32` division, which this function uses. No wrong
+/// result has been observed here. See
+/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 ///
 /// @family unflatten
 /// @variant type=vec3u

@@ -24,6 +24,10 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// exactly representable, as for small integer components, the result is exact.
 /// Components whose squares are subnormal, below 2^-126, may contribute zero.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, so the sum of squares may be fused or reordered and can differ in
+/// its last bits. See [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family length_squared
 /// @variant type=vec2f
 @must_use public fn length_squared_vec2f(value: vec2f) -> f32 {
@@ -42,6 +46,10 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// exactly representable, as for small integer components, the result is exact.
 /// Components whose squares are subnormal, below 2^-126, may contribute zero.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, so the sum of squares may be fused or reordered and can differ in
+/// its last bits. See [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family length_squared
 /// @variant type=vec3f
 @must_use public fn length_squared_vec3f(value: vec3f) -> f32 {
@@ -59,6 +67,10 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// Follows WGSL `f32` evaluation of `dot`. When every square and partial sum is
 /// exactly representable, as for small integer components, the result is exact.
 /// Components whose squares are subnormal, below 2^-126, may contribute zero.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, so the sum of squares may be fused or reordered and can differ in
+/// its last bits. See [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family length_squared
 /// @variant type=vec4f
@@ -80,6 +92,10 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// Follows WGSL `f32` evaluation of `dot`. When every square and partial sum is
 /// exactly representable, as for small integer components, the result is exact.
 /// Components whose squares are subnormal, below 2^-126, may contribute zero.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, so the sum of squares may be fused or reordered and can differ in
+/// its last bits. See [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family distance_squared
 /// @variant type=vec2f
@@ -103,6 +119,10 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// exactly representable, as for small integer components, the result is exact.
 /// Components whose squares are subnormal, below 2^-126, may contribute zero.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, so the sum of squares may be fused or reordered and can differ in
+/// its last bits. See [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family distance_squared
 /// @variant type=vec3f
 @must_use public fn distance_squared_vec3f(a: vec3f, b: vec3f) -> f32 {
@@ -124,6 +144,10 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// Follows WGSL `f32` evaluation of `dot`. When every square and partial sum is
 /// exactly representable, as for small integer components, the result is exact.
 /// Components whose squares are subnormal, below 2^-126, may contribute zero.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, so the sum of squares may be fused or reordered and can differ in
+/// its last bits. See [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family distance_squared
 /// @variant type=vec4f
@@ -156,6 +180,12 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// squared length with correctly rounded steps and `inverseSqrt` within 2 ULP,
 /// and any lanes lost to subnormal flushing change the length by at most 2^-23.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, so the squared length may be fused or reordered and the result's
+/// length can differ from 1 by more than stated. The choice between
+/// normalizing and using the fallback is not affected. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family normalize_or_zero
 /// @variant type=vec2f
 @must_use public fn normalize_or_zero_vec2f(value: vec2f) -> vec2f {
@@ -185,6 +215,12 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// A normalized result has length within a few ULP of 1: WGSL computes the
 /// squared length with correctly rounded steps and `inverseSqrt` within 2 ULP,
 /// and any lanes lost to subnormal flushing change the length by at most 2^-23.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, so the squared length may be fused or reordered and the result's
+/// length can differ from 1 by more than stated. The choice between
+/// normalizing and using the fallback is not affected. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family normalize_or_zero
 /// @variant type=vec3f
@@ -216,6 +252,12 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// squared length with correctly rounded steps and `inverseSqrt` within 2 ULP,
 /// and any lanes lost to subnormal flushing change the length by at most 2^-23.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, so the squared length may be fused or reordered and the result's
+/// length can differ from 1 by more than stated. The choice between
+/// normalizing and using the fallback is not affected. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family normalize_or_zero
 /// @variant type=vec4f
 @must_use public fn normalize_or_zero_vec4f(value: vec4f) -> vec4f {
@@ -244,6 +286,12 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// A normalized result has length within a few ULP of 1: WGSL computes the
 /// squared length with correctly rounded steps and `inverseSqrt` within 2 ULP,
 /// and any lanes lost to subnormal flushing change the length by at most 2^-23.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, so the squared length may be fused or reordered and the result's
+/// length can differ from 1 by more than stated. The choice between
+/// normalizing and using the fallback is not affected. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family normalize_or
 /// @variant type=vec2f
@@ -278,6 +326,12 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// squared length with correctly rounded steps and `inverseSqrt` within 2 ULP,
 /// and any lanes lost to subnormal flushing change the length by at most 2^-23.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, so the squared length may be fused or reordered and the result's
+/// length can differ from 1 by more than stated. The choice between
+/// normalizing and using the fallback is not affected. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family normalize_or
 /// @variant type=vec3f
 @must_use public fn normalize_or_vec3f(value: vec3f, fallback: vec3f) -> vec3f {
@@ -310,6 +364,12 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// A normalized result has length within a few ULP of 1: WGSL computes the
 /// squared length with correctly rounded steps and `inverseSqrt` within 2 ULP,
 /// and any lanes lost to subnormal flushing change the length by at most 2^-23.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, so the squared length may be fused or reordered and the result's
+/// length can differ from 1 by more than stated. The choice between
+/// normalizing and using the fallback is not affected. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family normalize_or
 /// @variant type=vec4f

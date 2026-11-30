@@ -39,6 +39,12 @@ const min_divisor = 1.1754943508222875e-38;
 /// spacing between representable floating-point values. Above 2^126, WGSL
 /// provides no accuracy bound; the reciprocal is subnormal and may become zero.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, so the division may become a multiplication by a reciprocal and the
+/// 2.5 ULP bound is not guaranteed. The choice between dividing and using the
+/// fallback is not affected. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family recip_or
 /// @variant type=f32
 @must_use public fn recip_or_f32(value: f32, fallback: f32) -> f32 {
@@ -71,6 +77,12 @@ const min_divisor = 1.1754943508222875e-38;
 /// of up to 2.5 ULP. ULP means "unit in the last place", a measure of the
 /// spacing between representable floating-point values. Above 2^126, WGSL
 /// provides no accuracy bound; the reciprocal is subnormal and may become zero.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, so the division may become a multiplication by a reciprocal and the
+/// 2.5 ULP bound is not guaranteed. The choice between dividing and using the
+/// fallback is not affected. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family recip_or
 /// @variant type=vec2f
@@ -105,6 +117,12 @@ const min_divisor = 1.1754943508222875e-38;
 /// spacing between representable floating-point values. Above 2^126, WGSL
 /// provides no accuracy bound; the reciprocal is subnormal and may become zero.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, so the division may become a multiplication by a reciprocal and the
+/// 2.5 ULP bound is not guaranteed. The choice between dividing and using the
+/// fallback is not affected. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family recip_or
 /// @variant type=vec3f
 @must_use public fn recip_or_vec3f(value: vec3f, fallback: vec3f) -> vec3f {
@@ -138,6 +156,12 @@ const min_divisor = 1.1754943508222875e-38;
 /// spacing between representable floating-point values. Above 2^126, WGSL
 /// provides no accuracy bound; the reciprocal is subnormal and may become zero.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, so the division may become a multiplication by a reciprocal and the
+/// 2.5 ULP bound is not guaranteed. The choice between dividing and using the
+/// fallback is not affected. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family recip_or
 /// @variant type=vec4f
 @must_use public fn recip_or_vec4f(value: vec4f, fallback: vec4f) -> vec4f {
@@ -167,6 +191,12 @@ const min_divisor = 1.1754943508222875e-38;
 /// of up to 2.5 ULP. ULP means "unit in the last place", a measure of the
 /// spacing between representable floating-point values. Above 2^126, WGSL
 /// provides no accuracy bound; the reciprocal is subnormal and may become zero.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, so the division may become a multiplication by a reciprocal and the
+/// 2.5 ULP bound is not guaranteed. The choice between dividing and using the
+/// fallback is not affected. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family recip_or_zero
 /// @variant type=f32
@@ -198,6 +228,12 @@ const min_divisor = 1.1754943508222875e-38;
 /// spacing between representable floating-point values. Above 2^126, WGSL
 /// provides no accuracy bound; the reciprocal is subnormal and may become zero.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, so the division may become a multiplication by a reciprocal and the
+/// 2.5 ULP bound is not guaranteed. The choice between dividing and using the
+/// fallback is not affected. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family recip_or_zero
 /// @variant type=vec2f
 @must_use public fn recip_or_zero_vec2f(value: vec2f) -> vec2f {
@@ -228,6 +264,12 @@ const min_divisor = 1.1754943508222875e-38;
 /// spacing between representable floating-point values. Above 2^126, WGSL
 /// provides no accuracy bound; the reciprocal is subnormal and may become zero.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, so the division may become a multiplication by a reciprocal and the
+/// 2.5 ULP bound is not guaranteed. The choice between dividing and using the
+/// fallback is not affected. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family recip_or_zero
 /// @variant type=vec3f
 @must_use public fn recip_or_zero_vec3f(value: vec3f) -> vec3f {
@@ -257,6 +299,12 @@ const min_divisor = 1.1754943508222875e-38;
 /// of up to 2.5 ULP. ULP means "unit in the last place", a measure of the
 /// spacing between representable floating-point values. Above 2^126, WGSL
 /// provides no accuracy bound; the reciprocal is subnormal and may become zero.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, so the division may become a multiplication by a reciprocal and the
+/// 2.5 ULP bound is not guaranteed. The choice between dividing and using the
+/// fallback is not affected. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family recip_or_zero
 /// @variant type=vec4f
@@ -300,6 +348,12 @@ const min_divisor = 1.1754943508222875e-38;
 /// spacing between representable floating-point values. For divisor magnitudes
 /// above 2^126, WGSL gives no accuracy bound. A nonzero quotient with magnitude
 /// below 2^-126 is subnormal and may be returned as zero.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, so the division may become a multiplication by a reciprocal and the
+/// 2.5 ULP bound is not guaranteed. The choice between dividing and using the
+/// fallback is not affected. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family div_or
 /// @variant type=f32
@@ -348,6 +402,12 @@ const min_divisor = 1.1754943508222875e-38;
 /// above 2^126, WGSL gives no accuracy bound. A nonzero quotient with magnitude
 /// below 2^-126 is subnormal and may be returned as zero.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, so the division may become a multiplication by a reciprocal and the
+/// 2.5 ULP bound is not guaranteed. The choice between dividing and using the
+/// fallback is not affected. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family div_or
 /// @variant type=vec2f
 @must_use public fn div_or_vec2f(numerator: vec2f, denominator: vec2f, fallback: vec2f) -> vec2f {
@@ -394,6 +454,12 @@ const min_divisor = 1.1754943508222875e-38;
 /// spacing between representable floating-point values. For divisor magnitudes
 /// above 2^126, WGSL gives no accuracy bound. A nonzero quotient with magnitude
 /// below 2^-126 is subnormal and may be returned as zero.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, so the division may become a multiplication by a reciprocal and the
+/// 2.5 ULP bound is not guaranteed. The choice between dividing and using the
+/// fallback is not affected. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family div_or
 /// @variant type=vec3f
@@ -442,6 +508,12 @@ const min_divisor = 1.1754943508222875e-38;
 /// above 2^126, WGSL gives no accuracy bound. A nonzero quotient with magnitude
 /// below 2^-126 is subnormal and may be returned as zero.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, so the division may become a multiplication by a reciprocal and the
+/// 2.5 ULP bound is not guaranteed. The choice between dividing and using the
+/// fallback is not affected. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family div_or
 /// @variant type=vec4f
 @must_use public fn div_or_vec4f(numerator: vec4f, denominator: vec4f, fallback: vec4f) -> vec4f {
@@ -485,6 +557,12 @@ const min_divisor = 1.1754943508222875e-38;
 /// above 2^126, WGSL gives no accuracy bound. A nonzero quotient with magnitude
 /// below 2^-126 is subnormal and may be returned as zero.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, so the division may become a multiplication by a reciprocal and the
+/// 2.5 ULP bound is not guaranteed. The choice between dividing and using the
+/// fallback is not affected. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family div_or_zero
 /// @variant type=f32
 @must_use public fn div_or_zero_f32(numerator: f32, denominator: f32) -> f32 {
@@ -523,6 +601,12 @@ const min_divisor = 1.1754943508222875e-38;
 /// spacing between representable floating-point values. For divisor magnitudes
 /// above 2^126, WGSL gives no accuracy bound. A nonzero quotient with magnitude
 /// below 2^-126 is subnormal and may be returned as zero.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, so the division may become a multiplication by a reciprocal and the
+/// 2.5 ULP bound is not guaranteed. The choice between dividing and using the
+/// fallback is not affected. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family div_or_zero
 /// @variant type=vec2f
@@ -563,6 +647,12 @@ const min_divisor = 1.1754943508222875e-38;
 /// above 2^126, WGSL gives no accuracy bound. A nonzero quotient with magnitude
 /// below 2^-126 is subnormal and may be returned as zero.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, so the division may become a multiplication by a reciprocal and the
+/// 2.5 ULP bound is not guaranteed. The choice between dividing and using the
+/// fallback is not affected. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family div_or_zero
 /// @variant type=vec3f
 @must_use public fn div_or_zero_vec3f(numerator: vec3f, denominator: vec3f) -> vec3f {
@@ -601,6 +691,12 @@ const min_divisor = 1.1754943508222875e-38;
 /// spacing between representable floating-point values. For divisor magnitudes
 /// above 2^126, WGSL gives no accuracy bound. A nonzero quotient with magnitude
 /// below 2^-126 is subnormal and may be returned as zero.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, so the division may become a multiplication by a reciprocal and the
+/// 2.5 ULP bound is not guaranteed. The choice between dividing and using the
+/// fallback is not affected. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family div_or_zero
 /// @variant type=vec4f

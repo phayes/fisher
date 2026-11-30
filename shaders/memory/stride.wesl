@@ -103,6 +103,11 @@
 /// Requires every component of `dims` to be positive and `index` to be less than
 /// the product of all components of `dims`. That product may exceed the `u32`
 /// range. The result is then less than `dims` in every component.
+///
+/// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+/// compiler can miscompile `u32` division, which this function uses. No wrong
+/// result has been observed here. See
+/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 @must_use public fn unflatten_4d(index: u32, dims: vec4u) -> vec4u {
     // Divide out one axis at a time to avoid multiplying grid sizes, whose
     // product may be too large for `u32`.
@@ -122,6 +127,11 @@
 /// Every component of `dims` must be positive. Supports every `i32` value in
 /// `coord` and every positive `u32` value in `dims`, including sizes above the
 /// `i32` range. Each returned component is in the range from zero to `dims - 1`.
+///
+/// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+/// compiler can miscompile `u32` remainder, which this function uses. No wrong
+/// result has been observed here. See
+/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 ///
 /// @family wrap_index
 /// @variant type=vec2i
@@ -148,6 +158,11 @@
 /// Every component of `dims` must be positive. Supports every `i32` value in
 /// `coord` and every positive `u32` value in `dims`, including sizes above the
 /// `i32` range. Each returned component is in the range from zero to `dims - 1`.
+///
+/// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+/// compiler can miscompile `u32` remainder, which this function uses. No wrong
+/// result has been observed here. See
+/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 ///
 /// @family wrap_index
 /// @variant type=vec3i

@@ -392,6 +392,11 @@
 /// Requires every component of `alignment` to be nonzero. Uses an integer
 /// remainder; `align_down_pow2` is cheaper when the alignment is a power of two.
 ///
+/// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+/// compiler can miscompile `u32` remainder, which this function uses. No wrong
+/// result has been observed here. `align_down_pow2` is not affected. See
+/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+///
 /// @family align_down
 /// @variant type=u32
 @must_use public fn align_down_u32(value: u32, alignment: u32) -> u32 {
@@ -406,6 +411,11 @@
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Requires every component of `alignment` to be nonzero. Uses an integer
 /// remainder; `align_down_pow2` is cheaper when the alignment is a power of two.
+///
+/// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+/// compiler can miscompile `u32` remainder, which this function uses. No wrong
+/// result has been observed here. `align_down_pow2` is not affected. See
+/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 ///
 /// @family align_down
 /// @variant type=vec2u
@@ -422,6 +432,11 @@
 /// Requires every component of `alignment` to be nonzero. Uses an integer
 /// remainder; `align_down_pow2` is cheaper when the alignment is a power of two.
 ///
+/// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+/// compiler can miscompile `u32` remainder, which this function uses. No wrong
+/// result has been observed here. `align_down_pow2` is not affected. See
+/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+///
 /// @family align_down
 /// @variant type=vec3u
 @must_use public fn align_down_vec3u(value: vec3u, alignment: vec3u) -> vec3u {
@@ -436,6 +451,11 @@
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Requires every component of `alignment` to be nonzero. Uses an integer
 /// remainder; `align_down_pow2` is cheaper when the alignment is a power of two.
+///
+/// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+/// compiler can miscompile `u32` remainder, which this function uses. No wrong
+/// result has been observed here. `align_down_pow2` is not affected. See
+/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 ///
 /// @family align_down
 /// @variant type=vec4u
@@ -456,6 +476,11 @@
 /// 2^32, giving a small value less than `alignment`. This happens only for values
 /// above the largest multiple of `alignment` that fits in `u32`. A result smaller
 /// than `value` signals this overflow.
+///
+/// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+/// compiler can miscompile `u32` remainder, which this function uses. No wrong
+/// result has been observed here. `align_up_pow2` is not affected. See
+/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 ///
 /// @family align_up
 /// @variant type=u32
@@ -481,6 +506,11 @@
 /// above the largest multiple of `alignment` that fits in `u32`. A result smaller
 /// than `value` signals this overflow.
 ///
+/// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+/// compiler can miscompile `u32` remainder, which this function uses. No wrong
+/// result has been observed here. `align_up_pow2` is not affected. See
+/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+///
 /// @family align_up
 /// @variant type=vec2u
 @must_use public fn align_up_vec2u(value: vec2u, alignment: vec2u) -> vec2u {
@@ -505,6 +535,11 @@
 /// above the largest multiple of `alignment` that fits in `u32`. A result smaller
 /// than `value` signals this overflow.
 ///
+/// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+/// compiler can miscompile `u32` remainder, which this function uses. No wrong
+/// result has been observed here. `align_up_pow2` is not affected. See
+/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+///
 /// @family align_up
 /// @variant type=vec3u
 @must_use public fn align_up_vec3u(value: vec3u, alignment: vec3u) -> vec3u {
@@ -528,6 +563,11 @@
 /// 2^32, giving a small value less than `alignment`. This happens only for values
 /// above the largest multiple of `alignment` that fits in `u32`. A result smaller
 /// than `value` signals this overflow.
+///
+/// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+/// compiler can miscompile `u32` remainder, which this function uses. No wrong
+/// result has been observed here. `align_up_pow2` is not affected. See
+/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 ///
 /// @family align_up
 /// @variant type=vec4u

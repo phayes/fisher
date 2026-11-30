@@ -22,6 +22,11 @@
 /// division is within 2.5 ULP. The results at `a` and `b` are close to, but not
 /// guaranteed to equal, `0` and `1`. A subnormal `value - a` may flush to zero.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, so the division may become a multiplication by a reciprocal and the
+/// result may be recombined with later arithmetic, adding a few ULP of error.
+/// See [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family inverse_lerp
 /// @variant type=f32
 @must_use public fn inverse_lerp_f32(a: f32, b: f32, value: f32) -> f32 {
@@ -41,6 +46,11 @@
 /// Follows WGSL `f32` evaluation: both subtractions are correctly rounded and the
 /// division is within 2.5 ULP. The results at `a` and `b` are close to, but not
 /// guaranteed to equal, `0` and `1`. A subnormal `value - a` may flush to zero.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, so the division may become a multiplication by a reciprocal and the
+/// result may be recombined with later arithmetic, adding a few ULP of error.
+/// See [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family inverse_lerp
 /// @variant type=vec2f
@@ -62,6 +72,11 @@
 /// division is within 2.5 ULP. The results at `a` and `b` are close to, but not
 /// guaranteed to equal, `0` and `1`. A subnormal `value - a` may flush to zero.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, so the division may become a multiplication by a reciprocal and the
+/// result may be recombined with later arithmetic, adding a few ULP of error.
+/// See [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family inverse_lerp
 /// @variant type=vec3f
 @must_use public fn inverse_lerp_vec3f(a: vec3f, b: vec3f, value: vec3f) -> vec3f {
@@ -81,6 +96,11 @@
 /// Follows WGSL `f32` evaluation: both subtractions are correctly rounded and the
 /// division is within 2.5 ULP. The results at `a` and `b` are close to, but not
 /// guaranteed to equal, `0` and `1`. A subnormal `value - a` may flush to zero.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, so the division may become a multiplication by a reciprocal and the
+/// result may be recombined with later arithmetic, adding a few ULP of error.
+/// See [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family inverse_lerp
 /// @variant type=vec4f
@@ -110,6 +130,11 @@
 /// have a large relative error. The results at `in_a` and `in_b` are close to, but
 /// not guaranteed to equal, `out_a` and `out_b`.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, so the division may become a multiplication by a reciprocal and the
+/// result may be recombined with later arithmetic, adding a few ULP of error.
+/// See [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family remap
 /// @variant type=f32
 @must_use public fn remap_f32(value: f32, in_a: f32, in_b: f32, out_a: f32, out_b: f32) -> f32 {
@@ -137,6 +162,11 @@
 /// `|out_b - out_a|`, and `mix` adds rounding of its own, so results near zero can
 /// have a large relative error. The results at `in_a` and `in_b` are close to, but
 /// not guaranteed to equal, `out_a` and `out_b`.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, so the division may become a multiplication by a reciprocal and the
+/// result may be recombined with later arithmetic, adding a few ULP of error.
+/// See [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family remap
 /// @variant type=vec2f
@@ -167,6 +197,11 @@ public fn remap_vec2f(value: vec2f, in_a: vec2f, in_b: vec2f, out_a: vec2f, out_
 /// have a large relative error. The results at `in_a` and `in_b` are close to, but
 /// not guaranteed to equal, `out_a` and `out_b`.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, so the division may become a multiplication by a reciprocal and the
+/// result may be recombined with later arithmetic, adding a few ULP of error.
+/// See [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family remap
 /// @variant type=vec3f
 @must_use
@@ -195,6 +230,11 @@ public fn remap_vec3f(value: vec3f, in_a: vec3f, in_b: vec3f, out_a: vec3f, out_
 /// `|out_b - out_a|`, and `mix` adds rounding of its own, so results near zero can
 /// have a large relative error. The results at `in_a` and `in_b` are close to, but
 /// not guaranteed to equal, `out_a` and `out_b`.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, so the division may become a multiplication by a reciprocal and the
+/// result may be recombined with later arithmetic, adding a few ULP of error.
+/// See [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family remap
 /// @variant type=vec4f

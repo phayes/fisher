@@ -13,6 +13,12 @@
 /// The quotient `(value - a) / (b - a)` must also be finite. NaNs and infinities
 /// are outside the supported input domain.
 {%- endmacro %}
+{% macro fast_math_note() -%}
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, so the division may become a multiplication by a reciprocal and the
+/// result may be recombined with later arithmetic, adding a few ULP of error.
+/// See [known issues](../known_issues.md#fast-math-on-metal).
+{%- endmacro %}
 {% for t in types(kind="float") %}
 
 /// Returns `(value - a) / (b - a)` component by component: `0` at `a`, `1` at `b`, and a
@@ -25,6 +31,8 @@
 /// Follows WGSL `f32` evaluation: both subtractions are correctly rounded and the
 /// division is within 2.5 ULP. The results at `a` and `b` are close to, but not
 /// guaranteed to equal, `0` and `1`. A subnormal `value - a` may flush to zero.
+///
+{{ fast_math_note() }}
 ///
 {{ variant("inverse_lerp", type=t) }}
 @must_use
@@ -55,6 +63,8 @@ public fn inverse_lerp_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}, value: {{ 
 /// `|out_b - out_a|`, and `mix` adds rounding of its own, so results near zero can
 /// have a large relative error. The results at `in_a` and `in_b` are close to, but
 /// not guaranteed to equal, `out_a` and `out_b`.
+///
+{{ fast_math_note() }}
 ///
 {{ variant("remap", type=t) }}
 @must_use

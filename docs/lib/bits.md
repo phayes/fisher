@@ -375,6 +375,12 @@ result reflects `value` as the implementation holds it at the call: WGSL does
 not guarantee that arithmetic produces NaNs or infinities, or that
 subnormals survive arithmetic without being flushed to zero.
 
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled, so the compiler may assume `value` is never a NaN or an infinity
+before this function sees it. Use the `u32` variant on stored bits
+when that matters. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
 </div>
 
 <div class="fisher-variant" data-type="u32" data-qualified-name="fisher::bits::float::classify::is_finite_bits_u32">
@@ -408,6 +414,12 @@ Classifies the bits that `bitcast<vec2u>` returns for `value`. The
 result reflects `value` as the implementation holds it at the call: WGSL does
 not guarantee that arithmetic produces NaNs or infinities, or that
 subnormals survive arithmetic without being flushed to zero.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled, so the compiler may assume `value` is never a NaN or an infinity
+before this function sees it. Use the `vec2u` variant on stored bits
+when that matters. See
+[known issues](../known_issues.md#fast-math-on-metal).
 
 </div>
 
@@ -443,6 +455,12 @@ result reflects `value` as the implementation holds it at the call: WGSL does
 not guarantee that arithmetic produces NaNs or infinities, or that
 subnormals survive arithmetic without being flushed to zero.
 
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled, so the compiler may assume `value` is never a NaN or an infinity
+before this function sees it. Use the `vec3u` variant on stored bits
+when that matters. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
 </div>
 
 <div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::bits::float::classify::is_finite_bits_vec3u">
@@ -476,6 +494,12 @@ Classifies the bits that `bitcast<vec4u>` returns for `value`. The
 result reflects `value` as the implementation holds it at the call: WGSL does
 not guarantee that arithmetic produces NaNs or infinities, or that
 subnormals survive arithmetic without being flushed to zero.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled, so the compiler may assume `value` is never a NaN or an infinity
+before this function sees it. Use the `vec4u` variant on stored bits
+when that matters. See
+[known issues](../known_issues.md#fast-math-on-metal).
 
 </div>
 
@@ -525,6 +549,12 @@ result reflects `value` as the implementation holds it at the call: WGSL does
 not guarantee that arithmetic produces NaNs or infinities, or that
 subnormals survive arithmetic without being flushed to zero.
 
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled, so the compiler may assume `value` is never a NaN or an infinity
+before this function sees it. Use the `u32` variant on stored bits
+when that matters. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
 </div>
 
 <div class="fisher-variant" data-type="u32" data-qualified-name="fisher::bits::float::classify::is_inf_bits_u32">
@@ -558,6 +588,12 @@ Classifies the bits that `bitcast<vec2u>` returns for `value`. The
 result reflects `value` as the implementation holds it at the call: WGSL does
 not guarantee that arithmetic produces NaNs or infinities, or that
 subnormals survive arithmetic without being flushed to zero.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled, so the compiler may assume `value` is never a NaN or an infinity
+before this function sees it. Use the `vec2u` variant on stored bits
+when that matters. See
+[known issues](../known_issues.md#fast-math-on-metal).
 
 </div>
 
@@ -593,6 +629,12 @@ result reflects `value` as the implementation holds it at the call: WGSL does
 not guarantee that arithmetic produces NaNs or infinities, or that
 subnormals survive arithmetic without being flushed to zero.
 
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled, so the compiler may assume `value` is never a NaN or an infinity
+before this function sees it. Use the `vec3u` variant on stored bits
+when that matters. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
 </div>
 
 <div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::bits::float::classify::is_inf_bits_vec3u">
@@ -626,6 +668,12 @@ Classifies the bits that `bitcast<vec4u>` returns for `value`. The
 result reflects `value` as the implementation holds it at the call: WGSL does
 not guarantee that arithmetic produces NaNs or infinities, or that
 subnormals survive arithmetic without being flushed to zero.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled, so the compiler may assume `value` is never a NaN or an infinity
+before this function sees it. Use the `vec4u` variant on stored bits
+when that matters. See
+[known issues](../known_issues.md#fast-math-on-metal).
 
 </div>
 
@@ -675,6 +723,12 @@ result reflects `value` as the implementation holds it at the call: WGSL does
 not guarantee that arithmetic produces NaNs or infinities, or that
 subnormals survive arithmetic without being flushed to zero.
 
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled, so the compiler may assume `value` is never a NaN or an infinity
+before this function sees it. Use the `u32` variant on stored bits
+when that matters. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
 </div>
 
 <div class="fisher-variant" data-type="u32" data-qualified-name="fisher::bits::float::classify::is_nan_bits_u32">
@@ -708,6 +762,12 @@ Classifies the bits that `bitcast<vec2u>` returns for `value`. The
 result reflects `value` as the implementation holds it at the call: WGSL does
 not guarantee that arithmetic produces NaNs or infinities, or that
 subnormals survive arithmetic without being flushed to zero.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled, so the compiler may assume `value` is never a NaN or an infinity
+before this function sees it. Use the `vec2u` variant on stored bits
+when that matters. See
+[known issues](../known_issues.md#fast-math-on-metal).
 
 </div>
 
@@ -743,6 +803,12 @@ result reflects `value` as the implementation holds it at the call: WGSL does
 not guarantee that arithmetic produces NaNs or infinities, or that
 subnormals survive arithmetic without being flushed to zero.
 
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled, so the compiler may assume `value` is never a NaN or an infinity
+before this function sees it. Use the `vec3u` variant on stored bits
+when that matters. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
 </div>
 
 <div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::bits::float::classify::is_nan_bits_vec3u">
@@ -776,6 +842,12 @@ Classifies the bits that `bitcast<vec4u>` returns for `value`. The
 result reflects `value` as the implementation holds it at the call: WGSL does
 not guarantee that arithmetic produces NaNs or infinities, or that
 subnormals survive arithmetic without being flushed to zero.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled, so the compiler may assume `value` is never a NaN or an infinity
+before this function sees it. Use the `vec4u` variant on stored bits
+when that matters. See
+[known issues](../known_issues.md#fast-math-on-metal).
 
 </div>
 
@@ -1378,6 +1450,11 @@ Invocation-local; available in all shader stages. Uses no shared resources.
 Requires every component of `alignment` to be nonzero. Uses an integer
 remainder; `align_down_pow2` is cheaper when the alignment is a power of two.
 
+Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+compiler can miscompile `u32` remainder, which this function uses. No wrong
+result has been observed here. `align_down_pow2` is not affected. See
+[known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+
 <div class="fisher-variants" data-family="align_down" data-axes="type">
 
 <div class="fisher-variant" data-type="u32" data-qualified-name="fisher::bits::mask::align_down_u32">
@@ -1505,6 +1582,11 @@ When the rounded value would exceed `4294967295`, the result wraps modulo
 2^32, giving a small value less than `alignment`. This happens only for values
 above the largest multiple of `alignment` that fits in `u32`. A result smaller
 than `value` signals this overflow.
+
+Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+compiler can miscompile `u32` remainder, which this function uses. No wrong
+result has been observed here. `align_up_pow2` is not affected. See
+[known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 <div class="fisher-variants" data-family="align_up" data-axes="type">
 

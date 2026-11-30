@@ -7,6 +7,13 @@
 //! magnitude of `divisor`, which can exceed the signed integer range.
 //! For unsigned integers, `/` and `%` already give Euclidean division.
 
+{% macro u32_division_note() -%}
+/// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+/// compiler can miscompile `u32` division and remainder, which this function
+/// uses. No wrong result has been observed here. See
+/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+{%- endmacro %}
+
 {% for t in types(kind="integer") %}
 /// Ceiling division: `value / divisor`, rounded up toward positive infinity,
 /// without the overflow of the usual `(value + divisor - 1) / divisor` trick.
@@ -18,6 +25,9 @@
 ///
 /// The one quotient that doesn't fit in `{{ t.scalar or t.name }}`, `{{ t.min }} / -1`, returns
 /// `{{ t.min }}`, following WGSL's rule for that division.
+{%- else %}
+///
+{{ u32_division_note() }}
 {%- endif %}
 ///
 {{ variant("div_ceil", type=t) }}
@@ -46,6 +56,9 @@ public fn div_ceil_{{ t.name }}(value: {{ t.wgsl }}, divisor: {{ t.wgsl }}) -> {
 ///
 /// The unrepresentable quotient `{{ t.min }} / -1` returns `{{ t.min }}`, following
 /// WGSL's signed division rule. All other quotients are representable.
+{%- else %}
+///
+{{ u32_division_note() }}
 {%- endif %}
 ///
 {{ variant("div_floor", type=t) }}
