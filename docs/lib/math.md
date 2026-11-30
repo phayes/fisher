@@ -1203,6 +1203,339 @@ public fn recip_or_zero_vec4f(value: vec4f) -> vec4f
 
 </div>
 
+## Module `math/float/rounding`
+
+Round values to integers or evenly spaced multiples, such as grid positions.
+
+`round_half_away` chooses the nearest integer and rounds halfway values away
+from zero. For a spacing of `step`, `floor_to_multiple` rounds down,
+`ceil_to_multiple` rounds up, and `round_to_multiple` chooses the nearest
+multiple. Vector variants round each component separately, using its
+corresponding component of `step`.
+
+A multiple of `step` means an integer times the stored `f32` value of `step`,
+calculated as a real number without floating-point rounding. When the
+multiples on either side of `value` can be stored exactly, the result is
+exact, and nearest rounding sends halfway values away from zero. This covers
+power-of-two steps and integer steps whose multiples have magnitude below
+2^24. Many multiples of a decimal step such as `0.1` cannot be stored exactly.
+In those cases, results have a bounded error, and inputs close to a multiple
+or a halfway point can round to either neighbour. Each function documents
+these bounds and its supported inputs.
+
+### ceil_to_multiple
+
+Module: `fisher::math::float::rounding`
+
+Rounds `value` up to a multiple of `step`, component by component.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+Requires a finite `value` and a positive `step` from 2^-126 to 2^126
+inclusive, in each component. The distance from zero, `|value|`, must be at
+most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
+NaN and infinity are outside the supported input domain. Results beyond
+2^21 steps from zero are unspecified.
+
+A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
+A zero result may have either sign.
+
+If the multiples of `step` on either side of `value` can both be stored
+exactly in `f32`, returns exactly the least multiple at or above `value`.
+A `value` that is such a multiple is returned unchanged.
+
+Otherwise, the result is within `E = 2^-23 * (|value| + 2 * step)` of a
+multiple of `step`. This error allowance grows with the distance from zero
+and is just over a quarter of `step` at 2^21 steps from zero.
+The multiple is the least one at or above `value`, except that an input
+within `E` of a multiple may round to that multiple or the one above it.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math enabled,
+an optimization mode that can change rounding. Division by `step` may become
+multiplication by its reciprocal (`1 / step`), and arithmetic may be recombined.
+Near a multiple of `step` or halfway between two multiples, these changes can
+produce a result one multiple away from the documented result.
+See [known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="ceil_to_multiple" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::math::float::rounding::ceil_to_multiple_f32">
+
+#### `ceil_to_multiple_f32`
+
+```wgsl
+@must_use
+public fn ceil_to_multiple_f32(value: f32, step: f32) -> f32
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::math::float::rounding::ceil_to_multiple_vec2f">
+
+#### `ceil_to_multiple_vec2f`
+
+```wgsl
+@must_use
+public fn ceil_to_multiple_vec2f(value: vec2f, step: vec2f) -> vec2f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::float::rounding::ceil_to_multiple_vec3f">
+
+#### `ceil_to_multiple_vec3f`
+
+```wgsl
+@must_use
+public fn ceil_to_multiple_vec3f(value: vec3f, step: vec3f) -> vec3f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::math::float::rounding::ceil_to_multiple_vec4f">
+
+#### `ceil_to_multiple_vec4f`
+
+```wgsl
+@must_use
+public fn ceil_to_multiple_vec4f(value: vec4f, step: vec4f) -> vec4f
+```
+
+</div>
+
+</div>
+
+### floor_to_multiple
+
+Module: `fisher::math::float::rounding`
+
+Rounds `value` down to a multiple of `step`, component by component.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+Requires a finite `value` and a positive `step` from 2^-126 to 2^126
+inclusive, in each component. The distance from zero, `|value|`, must be at
+most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
+NaN and infinity are outside the supported input domain. Results beyond
+2^21 steps from zero are unspecified.
+
+A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
+A zero result may have either sign.
+
+If the multiples of `step` on either side of `value` can both be stored
+exactly in `f32`, returns exactly the greatest multiple at or below
+`value`. A `value` that is such a multiple is returned unchanged.
+
+Otherwise, the result is within `E = 2^-23 * (|value| + 2 * step)` of a
+multiple of `step`. This error allowance grows with the distance from zero
+and is just over a quarter of `step` at 2^21 steps from zero.
+The multiple is the greatest one at or below `value`, except that an input
+within `E` of a multiple may round to that multiple or the one below it.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math enabled,
+an optimization mode that can change rounding. Division by `step` may become
+multiplication by its reciprocal (`1 / step`), and arithmetic may be recombined.
+Near a multiple of `step` or halfway between two multiples, these changes can
+produce a result one multiple away from the documented result.
+See [known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="floor_to_multiple" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::math::float::rounding::floor_to_multiple_f32">
+
+#### `floor_to_multiple_f32`
+
+```wgsl
+@must_use
+public fn floor_to_multiple_f32(value: f32, step: f32) -> f32
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::math::float::rounding::floor_to_multiple_vec2f">
+
+#### `floor_to_multiple_vec2f`
+
+```wgsl
+@must_use
+public fn floor_to_multiple_vec2f(value: vec2f, step: vec2f) -> vec2f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::float::rounding::floor_to_multiple_vec3f">
+
+#### `floor_to_multiple_vec3f`
+
+```wgsl
+@must_use
+public fn floor_to_multiple_vec3f(value: vec3f, step: vec3f) -> vec3f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::math::float::rounding::floor_to_multiple_vec4f">
+
+#### `floor_to_multiple_vec4f`
+
+```wgsl
+@must_use
+public fn floor_to_multiple_vec4f(value: vec4f, step: vec4f) -> vec4f
+```
+
+</div>
+
+</div>
+
+### round_half_away
+
+Module: `fisher::math::float::rounding`
+
+Returns the nearest integer to `value`, component by component. Exact
+halfway values round away from zero: `2.5` becomes `3`, and `-2.5` becomes
+`-3`. WGSL's `round` instead chooses the even integer at a tie.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+Requires finite input. NaN and infinity are outside the supported input
+domain.
+
+The result is exact for every finite input. Values with magnitude at least
+2^23 (`8388608`) are already integers and are returned unchanged. A zero
+result may have either sign.
+
+<div class="fisher-variants" data-family="round_half_away" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::math::float::rounding::round_half_away_f32">
+
+#### `round_half_away_f32`
+
+```wgsl
+@must_use
+public fn round_half_away_f32(value: f32) -> f32
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::math::float::rounding::round_half_away_vec2f">
+
+#### `round_half_away_vec2f`
+
+```wgsl
+@must_use
+public fn round_half_away_vec2f(value: vec2f) -> vec2f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::float::rounding::round_half_away_vec3f">
+
+#### `round_half_away_vec3f`
+
+```wgsl
+@must_use
+public fn round_half_away_vec3f(value: vec3f) -> vec3f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::math::float::rounding::round_half_away_vec4f">
+
+#### `round_half_away_vec4f`
+
+```wgsl
+@must_use
+public fn round_half_away_vec4f(value: vec4f) -> vec4f
+```
+
+</div>
+
+</div>
+
+### round_to_multiple
+
+Module: `fisher::math::float::rounding`
+
+Rounds `value` to the nearest multiple of `step`, component by component.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+Requires a finite `value` and a positive `step` from 2^-102 to 2^126
+inclusive, in each component. The distance from zero, `|value|`, must be at
+most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
+NaN and infinity are outside the supported input domain. Results beyond
+2^21 steps from zero are unspecified.
+
+A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
+A zero result may have either sign.
+
+If the multiples of `step` on either side of `value` can both be stored
+exactly in `f32`, returns exactly the nearer multiple. Exact halfway values
+round away from zero: with `step` equal to `10`, `25` becomes `30`, and `-25`
+becomes `-30`. A `value` that is such a multiple is returned unchanged.
+
+Otherwise, the result is within `E = 2^-23 * (|value| + 2 * step)` of a
+multiple of `step`. This error allowance grows with the distance from zero
+and is just over a quarter of `step` at 2^21 steps from zero.
+The multiple is the nearest one to `value`, except that an input within
+`4 * E` of a halfway point may round to either neighbouring multiple.
+An exact halfway value is not guaranteed to round away from zero.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math enabled,
+an optimization mode that can change rounding. Division by `step` may become
+multiplication by its reciprocal (`1 / step`), and arithmetic may be recombined.
+Near a multiple of `step` or halfway between two multiples, these changes can
+produce a result one multiple away from the documented result.
+See [known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="round_to_multiple" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::math::float::rounding::round_to_multiple_f32">
+
+#### `round_to_multiple_f32`
+
+```wgsl
+@must_use
+public fn round_to_multiple_f32(value: f32, step: f32) -> f32
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::math::float::rounding::round_to_multiple_vec2f">
+
+#### `round_to_multiple_vec2f`
+
+```wgsl
+@must_use
+public fn round_to_multiple_vec2f(value: vec2f, step: vec2f) -> vec2f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::float::rounding::round_to_multiple_vec3f">
+
+#### `round_to_multiple_vec3f`
+
+```wgsl
+@must_use
+public fn round_to_multiple_vec3f(value: vec3f, step: vec3f) -> vec3f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::math::float::rounding::round_to_multiple_vec4f">
+
+#### `round_to_multiple_vec4f`
+
+```wgsl
+@must_use
+public fn round_to_multiple_vec4f(value: vec4f, step: vec4f) -> vec4f
+```
+
+</div>
+
+</div>
+
 ## Module `math/float/sign`
 
 Floating-point sign manipulation.
