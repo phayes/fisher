@@ -4,8 +4,7 @@
 
 ## Module `rand/distribution`
 
-Turn random bits into random values with a chosen distribution. The same bits always
-give the same result.
+Turn random bits into random values with a chosen distribution.
 
 - `uniform_range`: a value spread evenly between two endpoints.
 - `normal_pair`: two standard normal (Gaussian) values.
@@ -22,6 +21,8 @@ Module: `fisher::rand::distribution`
 Returns two independent standard normal values (mean `0.0`, standard deviation
 `1.0`) chosen by the two words of `bits`.
 
+Accepts every bit pattern.
+
 - The result is always finite.
 - Each component is within 0.003 of the exact Box–Muller value for the same bits,
   when operations are evaluated in source order.
@@ -31,7 +32,6 @@ Returns two independent standard normal values (mean `0.0`, standard deviation
   0.001 of zero.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
-Accepts every bit pattern.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled, allowing the compiler to reorder this function's arithmetic or combine
@@ -149,6 +149,28 @@ derived from an index, use `pcg_u32` in `fisher::hash::integer`. Neither is
 cryptographic. To transform existing random bits into these distributions, use
 `fisher::rand::distribution`.
 
+This example gives each invocation its own generator, seeded from a hash of its
+index and a caller-chosen seed, then draws a `u32`, a value in a range and a pair
+of normal values:
+
+```wesl
+import fisher::hash::integer::hash_combine_u32;
+import fisher::rand::pcg::{
+    pcg32_from_seed,
+    pcg32_next_normal_pair_vec2f,
+    pcg32_next_range_f32,
+    pcg32_next_u32,
+};
+
+fn sample(index: u32, user_seed: u32) -> vec4f {
+    var rng = pcg32_from_seed(vec2u(hash_combine_u32(user_seed, index), 0u));
+    let id = pcg32_next_u32(&rng);
+    let height = pcg32_next_range_f32(&rng, -1.0, 1.0);
+    let offset = pcg32_next_normal_pair_vec2f(&rng);
+    return vec4f(f32(id & 0xffu), height, offset);
+}
+```
+
 ### Pcg32
 
 Module: `fisher::rand::pcg`
@@ -192,7 +214,6 @@ Module: `fisher::rand::pcg`
 Moves `rng` forward by `steps` steps, as if `pcg32_next_u32` had been called that
 many times, without computing the skipped values.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 `rng` must point to a generator created by `pcg32_from_seed` or
 `pcg32_from_seed_stream`. Accepts every `steps`; `0` leaves `rng` unchanged.
 
@@ -200,6 +221,8 @@ The cost is at most 32 loop iterations, however large `steps` is. To give each
 invocation its own block of `count` values from one sequence, create the same
 generator in each and advance it by `index * count`, keeping that product below
 2^32.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
 
 <div class="fisher-variants" data-family="pcg32_advance" data-axes="">
 
@@ -222,13 +245,14 @@ Module: `fisher::rand::pcg`
 Returns a generator for `seed` on the default stream, matching the reference C++
 `pcg32(seed)`.
 
+Accepts every `seed`.
+
 `seed` is a 64-bit value passed as `vec2u(low_word, high_word)`; for a 32-bit
 value, pass `vec2u(value, 0u)`. Generators with different seeds share one
 sequence and only start at different points in it. For independent generators,
 use `pcg32_from_seed_stream`.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
-Accepts every `seed`.
 
 <div class="fisher-variants" data-family="pcg32_from_seed" data-axes="">
 
@@ -251,6 +275,8 @@ Module: `fisher::rand::pcg`
 
 Returns a generator for `seed` on stream `stream`.
 
+Accepts every `seed` and `stream`.
+
 - `seed` picks the starting point and `stream` picks one of 2^63 independent
   sequences. Both are 64-bit values passed as `vec2u(low_word, high_word)`; for a
   32-bit value, pass `vec2u(value, 0u)`.
@@ -262,7 +288,6 @@ Seed `vec2u(42u, 0u)` on stream `vec2u(54u, 0u)` first draws `0xa15c02b7`, as
 the reference `pcg32` demonstration program does.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
-Accepts every `seed` and `stream`.
 
 <div class="fisher-variants" data-family="pcg32_from_seed_stream" data-axes="">
 
@@ -319,11 +344,12 @@ Module: `fisher::rand::pcg`
 
 Returns an `f32` in [0, 1) from `rng`, using one step.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 `rng` must point to a generator created by `pcg32_from_seed` or `pcg32_from_seed_stream`.
 
 The result is a multiple of 2^-24, and each of the 2^24 possible values is equally
 likely. The largest is `0.99999994`.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
 
 <div class="fisher-variants" data-family="pcg32_next_f32" data-axes="">
 
@@ -347,12 +373,13 @@ Module: `fisher::rand::pcg`
 Returns two independent standard normal values (mean `0.0`, standard deviation
 `1.0`) from `rng`, using two steps.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 `rng` must point to a generator created by `pcg32_from_seed` or
 `pcg32_from_seed_stream`.
 
-Same as `normal_pair_vec2f(vec2u(first, second))` with the next two draws in that
-order, with the same guarantees and error bound.
+Uses `normal_pair_vec2f`: first draw as `x`, second as `y`,
+with the same guarantees and error bound.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled, allowing the compiler to reorder this function's arithmetic or combine
@@ -381,13 +408,14 @@ Module: `fisher::rand::pcg`
 
 Returns an `f32` between `low` and `high`, drawing one step from `rng`.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 `rng` must point to a generator created by `pcg32_from_seed` or
 `pcg32_from_seed_stream`.
 
 Same as `uniform_range_f32(pcg32_next_u32(rng), low, high)`, with the same
-preconditions and guarantees: the result never leaves [`low`, `high`], and
-rounding can make it equal `high`.
+preconditions and guarantees, including when it can return `high` and how it
+treats subnormal endpoints.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
 
 <div class="fisher-variants" data-family="pcg32_next_range_f32" data-axes="">
 
@@ -410,8 +438,9 @@ Module: `fisher::rand::pcg`
 
 Returns the next `u32` from `rng`, using one step. Every `u32` is equally likely.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 `rng` must point to a generator created by `pcg32_from_seed` or `pcg32_from_seed_stream`.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
 
 <div class="fisher-variants" data-family="pcg32_next_u32" data-axes="">
 
@@ -449,12 +478,13 @@ To use one sequence for several independent purposes, give each a different
 
 Module: `fisher::rand::sequence`
 
+Accepts every `index`.
+
 Component `x` is `van_der_corput_f32(index)` and the others are the matching
 `radical_inverse_base*` results, with the same ranges, accuracy and periods.
 Component `x` repeats soonest, every 2^24 indices.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
-Accepts every `index`.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled, allowing the compiler to reorder this function's arithmetic or combine
@@ -516,6 +546,8 @@ Returns the fractional part of `offset + index * step`: sample `index` of the
 Kronecker sequence that starts at `offset` and moves by `step` per index.
 Vectors compute each component separately.
 
+Accepts every `index`, `step` and `offset`.
+
 - `step` and `offset` are fractions in 32-bit fixed point: `v` stands for
   `v / 2^32`.
 - The result is that fraction rounded down to a multiple of 2^-24, in [0, 1). The
@@ -526,7 +558,6 @@ Vectors compute each component separately.
 - A random `offset` gives an independent-looking copy of the sequence.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
-Accepts every `index`, `step` and `offset`.
 
 <div class="fisher-variants" data-family="kronecker" data-axes="type">
 
@@ -583,8 +614,9 @@ Module: `fisher::rand::sequence`
 Returns sample `index` of the R1 sequence: `kronecker_f32(index, 0x9e3779b9u, 0u)`,
 whose step is the golden ratio's fractional part, about 0.618034.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 Accepts every `index`.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
 
 <div class="fisher-variants" data-family="r1" data-axes="type">
 
@@ -608,11 +640,12 @@ Module: `fisher::rand::sequence`
 Returns sample `index` of Martin Roberts' R2 sequence:
 `kronecker_vec2f(index, vec2u(0xc13fa9a9u, 0x91e10da6u), vec2u(0u))`.
 
+Accepts every `index`.
+
 R2 covers the unit square evenly for any number of samples, so you don't need to
 choose a sample count in advance. Its steps are about 0.754878 and 0.569840.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
-Accepts every `index`.
 
 <div class="fisher-variants" data-family="r2" data-axes="type">
 
@@ -637,12 +670,13 @@ Returns sample `index` of the base 3 van der Corput sequence: the base
 3 digits of `index` mirrored after the point. For example, `index = 1`
 gives 1/3, and `index = 3` gives 1/9.
 
+Accepts every `index`.
+
 - The result is in [0, 1), within 7 ULP (float spacings) of the exact value
   when evaluated in source order.
 - The sequence repeats every 3^20 = 3486784401 indices.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
-Accepts every `index`.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled, allowing the compiler to reorder this function's arithmetic or combine
@@ -673,12 +707,13 @@ Returns sample `index` of the base 5 van der Corput sequence: the base
 5 digits of `index` mirrored after the point. For example, `index = 1`
 gives 1/5, and `index = 5` gives 1/25.
 
+Accepts every `index`.
+
 - The result is in [0, 1), within 7 ULP (float spacings) of the exact value
   when evaluated in source order.
 - The sequence repeats every 5^13 = 1220703125 indices.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
-Accepts every `index`.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled, allowing the compiler to reorder this function's arithmetic or combine
@@ -709,12 +744,13 @@ Returns sample `index` of the base 7 van der Corput sequence: the base
 7 digits of `index` mirrored after the point. For example, `index = 1`
 gives 1/7, and `index = 7` gives 1/49.
 
+Accepts every `index`.
+
 - The result is in [0, 1), within 7 ULP (float spacings) of the exact value
   when evaluated in source order.
 - The sequence repeats every 7^11 = 1977326743 indices.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
-Accepts every `index`.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled, allowing the compiler to reorder this function's arithmetic or combine
@@ -745,11 +781,12 @@ Returns sample `index` of the base 2 van der Corput sequence: the binary digits 
 `index` mirrored after the binary point. For example, `6` (binary `110`) gives
 binary `0.011`, which is `0.375`.
 
+Accepts every `index`.
+
 - Only the low 24 bits of `index` are used, so the sequence repeats every 2^24
   indices. Indices below 2^24 give exact, distinct values in [0, 1).
 
 Invocation-local; available in all shader stages. Uses no shared resources.
-Accepts every `index`.
 
 <div class="fisher-variants" data-family="van_der_corput" data-axes="type">
 

@@ -34,11 +34,12 @@ import fisher::hash::float::{
 /// `index` mirrored after the binary point. For example, `6` (binary `110`) gives
 /// binary `0.011`, which is `0.375`.
 ///
+/// Accepts every `index`.
+///
 /// - Only the low 24 bits of `index` are used, so the sequence repeats every 2^24
 ///   indices. Indices below 2^24 give exact, distinct values in [0, 1).
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts every `index`.
 ///
 /// @family van_der_corput
 /// @variant type=f32
@@ -50,12 +51,13 @@ import fisher::hash::float::{
 /// 3 digits of `index` mirrored after the point. For example, `index = 1`
 /// gives 1/3, and `index = 3` gives 1/9.
 ///
+/// Accepts every `index`.
+///
 /// - The result is in [0, 1), within 7 ULP (float spacings) of the exact value
 ///   when evaluated in source order.
 /// - The sequence repeats every 3^20 = 3486784401 indices.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts every `index`.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled, allowing the compiler to reorder this function's arithmetic or combine
@@ -81,12 +83,13 @@ import fisher::hash::float::{
 /// 5 digits of `index` mirrored after the point. For example, `index = 1`
 /// gives 1/5, and `index = 5` gives 1/25.
 ///
+/// Accepts every `index`.
+///
 /// - The result is in [0, 1), within 7 ULP (float spacings) of the exact value
 ///   when evaluated in source order.
 /// - The sequence repeats every 5^13 = 1220703125 indices.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts every `index`.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled, allowing the compiler to reorder this function's arithmetic or combine
@@ -112,12 +115,13 @@ import fisher::hash::float::{
 /// 7 digits of `index` mirrored after the point. For example, `index = 1`
 /// gives 1/7, and `index = 7` gives 1/49.
 ///
+/// Accepts every `index`.
+///
 /// - The result is in [0, 1), within 7 ULP (float spacings) of the exact value
 ///   when evaluated in source order.
 /// - The sequence repeats every 7^11 = 1977326743 indices.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts every `index`.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled, allowing the compiler to reorder this function's arithmetic or combine
@@ -142,12 +146,13 @@ import fisher::hash::float::{
 /// Returns sample `index` of the 2-dimensional Halton sequence, using bases
 /// 2, 3 for the components in order.
 ///
+/// Accepts every `index`.
+///
 /// Component `x` is `van_der_corput_f32(index)` and the others are the matching
 /// `radical_inverse_base*` results, with the same ranges, accuracy and periods.
 /// Component `x` repeats soonest, every 2^24 indices.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts every `index`.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled, allowing the compiler to reorder this function's arithmetic or combine
@@ -164,12 +169,13 @@ import fisher::hash::float::{
 /// Returns sample `index` of the 3-dimensional Halton sequence, using bases
 /// 2, 3, 5 for the components in order.
 ///
+/// Accepts every `index`.
+///
 /// Component `x` is `van_der_corput_f32(index)` and the others are the matching
 /// `radical_inverse_base*` results, with the same ranges, accuracy and periods.
 /// Component `x` repeats soonest, every 2^24 indices.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts every `index`.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled, allowing the compiler to reorder this function's arithmetic or combine
@@ -190,12 +196,13 @@ import fisher::hash::float::{
 /// Returns sample `index` of the 4-dimensional Halton sequence, using bases
 /// 2, 3, 5, 7 for the components in order.
 ///
+/// Accepts every `index`.
+///
 /// Component `x` is `van_der_corput_f32(index)` and the others are the matching
 /// `radical_inverse_base*` results, with the same ranges, accuracy and periods.
 /// Component `x` repeats soonest, every 2^24 indices.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts every `index`.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled, allowing the compiler to reorder this function's arithmetic or combine
@@ -218,6 +225,8 @@ import fisher::hash::float::{
 /// Kronecker sequence that starts at `offset` and moves by `step` per index.
 /// Vectors compute each component separately.
 ///
+/// Accepts every `index`, `step` and `offset`.
+///
 /// - `step` and `offset` are fractions in 32-bit fixed point: `v` stands for
 ///   `v / 2^32`.
 /// - The result is that fraction rounded down to a multiple of 2^-24, in [0, 1). The
@@ -228,7 +237,6 @@ import fisher::hash::float::{
 /// - A random `offset` gives an independent-looking copy of the sequence.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts every `index`, `step` and `offset`.
 ///
 /// @family kronecker
 /// @variant type=f32
@@ -240,6 +248,8 @@ import fisher::hash::float::{
 /// Kronecker sequence that starts at `offset` and moves by `step` per index.
 /// Vectors compute each component separately.
 ///
+/// Accepts every `index`, `step` and `offset`.
+///
 /// - `step` and `offset` are fractions in 32-bit fixed point: `v` stands for
 ///   `v / 2^32`.
 /// - The result is that fraction rounded down to a multiple of 2^-24, in [0, 1). The
@@ -250,7 +260,6 @@ import fisher::hash::float::{
 /// - A random `offset` gives an independent-looking copy of the sequence.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts every `index`, `step` and `offset`.
 ///
 /// @family kronecker
 /// @variant type=vec2f
@@ -262,6 +271,8 @@ import fisher::hash::float::{
 /// Kronecker sequence that starts at `offset` and moves by `step` per index.
 /// Vectors compute each component separately.
 ///
+/// Accepts every `index`, `step` and `offset`.
+///
 /// - `step` and `offset` are fractions in 32-bit fixed point: `v` stands for
 ///   `v / 2^32`.
 /// - The result is that fraction rounded down to a multiple of 2^-24, in [0, 1). The
@@ -272,7 +283,6 @@ import fisher::hash::float::{
 /// - A random `offset` gives an independent-looking copy of the sequence.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts every `index`, `step` and `offset`.
 ///
 /// @family kronecker
 /// @variant type=vec3f
@@ -284,6 +294,8 @@ import fisher::hash::float::{
 /// Kronecker sequence that starts at `offset` and moves by `step` per index.
 /// Vectors compute each component separately.
 ///
+/// Accepts every `index`, `step` and `offset`.
+///
 /// - `step` and `offset` are fractions in 32-bit fixed point: `v` stands for
 ///   `v / 2^32`.
 /// - The result is that fraction rounded down to a multiple of 2^-24, in [0, 1). The
@@ -294,7 +306,6 @@ import fisher::hash::float::{
 /// - A random `offset` gives an independent-looking copy of the sequence.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts every `index`, `step` and `offset`.
 ///
 /// @family kronecker
 /// @variant type=vec4f
@@ -305,8 +316,9 @@ import fisher::hash::float::{
 /// Returns sample `index` of the R1 sequence: `kronecker_f32(index, 0x9e3779b9u, 0u)`,
 /// whose step is the golden ratio's fractional part, about 0.618034.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every `index`.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// @family r1
 /// @variant type=f32
@@ -317,11 +329,12 @@ import fisher::hash::float::{
 /// Returns sample `index` of Martin Roberts' R2 sequence:
 /// `kronecker_vec2f(index, vec2u(0xc13fa9a9u, 0x91e10da6u), vec2u(0u))`.
 ///
+/// Accepts every `index`.
+///
 /// R2 covers the unit square evenly for any number of samples, so you don't need to
 /// choose a sample count in advance. Its steps are about 0.754878 and 0.569840.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts every `index`.
 ///
 /// @family r2
 /// @variant type=vec2f

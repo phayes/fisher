@@ -1,6 +1,5 @@
 // Generated from src/shaders/rand/distribution.wesl.j2. Do not edit.
-//! Turn random bits into random values with a chosen distribution. The same bits always
-//! give the same result.
+//! Turn random bits into random values with a chosen distribution.
 //!
 //! - `uniform_range`: a value spread evenly between two endpoints.
 //! - `normal_pair`: two standard normal (Gaussian) values.
@@ -152,6 +151,8 @@ const below_pi: f32 = 3.1415925025939941;
 /// Returns two independent standard normal values (mean `0.0`, standard deviation
 /// `1.0`) chosen by the two words of `bits`.
 ///
+/// Accepts every bit pattern.
+///
 /// - The result is always finite.
 /// - Each component is within 0.003 of the exact Box–Muller value for the same bits,
 ///   when operations are evaluated in source order.
@@ -161,7 +162,6 @@ const below_pi: f32 = 3.1415925025939941;
 ///   0.001 of zero.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts every bit pattern.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled, allowing the compiler to reorder this function's arithmetic or combine

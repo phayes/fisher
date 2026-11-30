@@ -15,6 +15,28 @@
 //! derived from an index, use `pcg_u32` in `fisher::hash::integer`. Neither is
 //! cryptographic. To transform existing random bits into these distributions, use
 //! `fisher::rand::distribution`.
+//!
+//! This example gives each invocation its own generator, seeded from a hash of its
+//! index and a caller-chosen seed, then draws a `u32`, a value in a range and a pair
+//! of normal values:
+//!
+//! ```wesl
+//! import fisher::hash::integer::hash_combine_u32;
+//! import fisher::rand::pcg::{
+//!     pcg32_from_seed,
+//!     pcg32_next_normal_pair_vec2f,
+//!     pcg32_next_range_f32,
+//!     pcg32_next_u32,
+//! };
+//!
+//! fn sample(index: u32, user_seed: u32) -> vec4f {
+//!     var rng = pcg32_from_seed(vec2u(hash_combine_u32(user_seed, index), 0u));
+//!     let id = pcg32_next_u32(&rng);
+//!     let height = pcg32_next_range_f32(&rng, -1.0, 1.0);
+//!     let offset = pcg32_next_normal_pair_vec2f(&rng);
+//!     return vec4f(f32(id & 0xffu), height, offset);
+//! }
+//! ```
 
 // Provenance:
 //
@@ -75,6 +97,8 @@ fn pcg32_step(state: vec2u, increment: vec2u) -> vec2u {
 
 /// Returns a generator for `seed` on stream `stream`.
 ///
+/// Accepts every `seed` and `stream`.
+///
 /// - `seed` picks the starting point and `stream` picks one of 2^63 independent
 ///   sequences. Both are 64-bit values passed as `vec2u(low_word, high_word)`; for a
 ///   32-bit value, pass `vec2u(value, 0u)`.
@@ -86,7 +110,6 @@ fn pcg32_step(state: vec2u, increment: vec2u) -> vec2u {
 /// the reference `pcg32` demonstration program does.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts every `seed` and `stream`.
 ///
 @must_use
 public fn pcg32_from_seed_stream(seed: vec2u, stream: vec2u) -> Pcg32 {
@@ -99,13 +122,14 @@ public fn pcg32_from_seed_stream(seed: vec2u, stream: vec2u) -> Pcg32 {
 /// Returns a generator for `seed` on the default stream, matching the reference C++
 /// `pcg32(seed)`.
 ///
+/// Accepts every `seed`.
+///
 /// `seed` is a 64-bit value passed as `vec2u(low_word, high_word)`; for a 32-bit
 /// value, pass `vec2u(value, 0u)`. Generators with different seeds share one
 /// sequence and only start at different points in it. For independent generators,
 /// use `pcg32_from_seed_stream`.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts every `seed`.
 ///
 @must_use
 public fn pcg32_from_seed(seed: vec2u) -> Pcg32 {
@@ -114,8 +138,9 @@ public fn pcg32_from_seed(seed: vec2u) -> Pcg32 {
 
 /// Returns the next `u32` from `rng`, using one step. Every `u32` is equally likely.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// `rng` must point to a generator created by `pcg32_from_seed` or `pcg32_from_seed_stream`.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 @must_use
 public fn pcg32_next_u32(rng: ptr<function, Pcg32>) -> u32 {
@@ -131,11 +156,12 @@ public fn pcg32_next_u32(rng: ptr<function, Pcg32>) -> u32 {
 
 /// Returns an `f32` in [0, 1) from `rng`, using one step.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// `rng` must point to a generator created by `pcg32_from_seed` or `pcg32_from_seed_stream`.
 ///
 /// The result is a multiple of 2^-24, and each of the 2^24 possible values is equally
 /// likely. The largest is `0.99999994`.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 @must_use
 public fn pcg32_next_f32(rng: ptr<function, Pcg32>) -> f32 {
@@ -144,13 +170,14 @@ public fn pcg32_next_f32(rng: ptr<function, Pcg32>) -> f32 {
 
 /// Returns an `f32` between `low` and `high`, drawing one step from `rng`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// `rng` must point to a generator created by `pcg32_from_seed` or
 /// `pcg32_from_seed_stream`.
 ///
 /// Same as `uniform_range_f32(pcg32_next_u32(rng), low, high)`, with the same
-/// preconditions and guarantees: the result never leaves [`low`, `high`], and
-/// rounding can make it equal `high`.
+/// preconditions and guarantees, including when it can return `high` and how it
+/// treats subnormal endpoints.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 @must_use
 public fn pcg32_next_range_f32(rng: ptr<function, Pcg32>, low: f32, high: f32) -> f32 {
@@ -160,12 +187,13 @@ public fn pcg32_next_range_f32(rng: ptr<function, Pcg32>, low: f32, high: f32) -
 /// Returns two independent standard normal values (mean `0.0`, standard deviation
 /// `1.0`) from `rng`, using two steps.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// `rng` must point to a generator created by `pcg32_from_seed` or
 /// `pcg32_from_seed_stream`.
 ///
-/// Same as `normal_pair_vec2f(vec2u(first, second))` with the next two draws in that
-/// order, with the same guarantees and error bound.
+/// Uses `normal_pair_vec2f`: first draw as `x`, second as `y`,
+/// with the same guarantees and error bound.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled, allowing the compiler to reorder this function's arithmetic or combine
@@ -216,7 +244,6 @@ public fn pcg32_next_bounded_u32(rng: ptr<function, Pcg32>, bound: u32) -> u32 {
 /// Moves `rng` forward by `steps` steps, as if `pcg32_next_u32` had been called that
 /// many times, without computing the skipped values.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// `rng` must point to a generator created by `pcg32_from_seed` or
 /// `pcg32_from_seed_stream`. Accepts every `steps`; `0` leaves `rng` unchanged.
 ///
@@ -224,6 +251,8 @@ public fn pcg32_next_bounded_u32(rng: ptr<function, Pcg32>, bound: u32) -> u32 {
 /// invocation its own block of `count` values from one sequence, create the same
 /// generator in each and advance it by `index * count`, keeping that product below
 /// 2^32.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 public fn pcg32_advance(rng: ptr<function, Pcg32>, steps: u32) {
     // Repeated squaring combines updates of the form `state * m + c`. After bit
