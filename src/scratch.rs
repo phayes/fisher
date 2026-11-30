@@ -3,8 +3,8 @@ use anyhow::{Result, ensure};
 use minijinja::{Environment, Error, ErrorKind, value::Rest};
 use wesl::Mangler;
 
-/// Exact scratch allocations and their words per invocation. Each size class
-/// has independent A/B banks; simultaneous owners must use distinct allocations.
+/// Scratch bank names paired with their number of 32-bit words per invocation.
+/// Use distinct banks for scratch values whose lifetimes overlap.
 pub const ARRAYS: [(&str, u32); 6] = [
     ("1a", 1),
     ("1b", 1),
@@ -14,7 +14,8 @@ pub const ARRAYS: [(&str, u32); 6] = [
     ("4b", 4),
 ];
 
-/// Checks exact bank identifiers: at least one, all known, none repeated.
+/// Validates a nonempty list of known, distinct scratch bank names.
+/// Returns an error for unknown or repeated names, or an empty list.
 pub fn validate(banks: &[String]) -> Result<()> {
     ensure!(!banks.is_empty(), "at least one scratch bank is required");
     for (index, bank) in banks.iter().enumerate() {
@@ -48,8 +49,8 @@ pub fn parse_tag(value: &str) -> Result<Vec<String>> {
     Ok(banks)
 }
 
-/// The reference-documentation sentence for a function using `banks`, which
-/// must already be valid.
+/// Describes the storage cost of already-validated `banks` for the API reference.
+/// Panics for unknown bank names. See [`validate`] for accepted names.
 pub fn sentence(banks: &[String]) -> String {
     let words: u32 = banks
         .iter()

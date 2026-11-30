@@ -2,7 +2,19 @@ use anyhow::{Context, Result};
 use std::path::Path;
 use wesl::resolver::{FileResolver, Router};
 
-/// Links WESL modules that import the Fisher library into plain WGSL.
+/// Resolves Fisher and package imports and compiles WESL modules to WGSL.
+///
+/// ```no_run
+/// use crate::shader::{Linker, validate};
+/// use std::path::Path;
+///
+/// # fn main() -> anyhow::Result<()> {
+/// let linker = Linker::new(Path::new("shaders"), Path::new("tests/shaders"))?;
+/// let wgsl = linker.link(Path::new("compute_config.wesl"))?;
+/// validate(&wgsl)?;
+/// # Ok(())
+/// # }
+/// ```
 pub struct Linker {
     compiler: wesl::Compiler<Router>,
 }
@@ -14,7 +26,8 @@ impl Linker {
         Self::with_features(library, package, &[])
     }
 
-    /// Creates a linker with explicit WESL conditional-compilation flags.
+    /// Creates a linker with the same import roots as [`Self::new`] and explicit
+    /// WESL flags, such as `&[("subgroups", true)]` for `@if(subgroups)`.
     pub fn with_features(
         library: &Path,
         package: &Path,
@@ -23,10 +36,9 @@ impl Linker {
         Self::with_options(library, package, features, false)
     }
 
-    /// Creates a linker for analyzing the library itself: `package::...` also
-    /// resolves to `library`, and [`Linker::link`] keeps every declaration of
-    /// the linked module, not only what entry points reach. Declarations it
-    /// imports from other modules are kept only when used.
+    /// Creates a linker for inspecting library APIs, including unused functions.
+    /// Both import roots resolve to `library`. Linking keeps all declarations in
+    /// the requested module and only used declarations from its imports.
     pub fn for_library(library: &Path, features: &[(&str, bool)]) -> Result<Self> {
         Self::with_options(library, library, features, true)
     }
@@ -80,19 +92,15 @@ pub fn parse(wgsl: &str) -> Result<naga::Module> {
     naga::front::wgsl::parse_str(wgsl).map_err(|e| anyhow::anyhow!("{}", e.emit_to_string(wgsl)))
 }
 
-/// Parses and fully validates WGSL source with Naga, allowing no optional GPU
-/// capabilities, and returns the parsed module.
-///
-/// Fails if the source does not parse or does not pass validation.
+/// Parses and validates WGSL without optional GPU capabilities.
+/// Returns the module, or an error for invalid source.
 pub fn validate(wgsl: &str) -> Result<naga::Module> {
     validate_with(wgsl, naga::valid::Capabilities::empty()).map(|(module, _)| module)
 }
 
-/// Parses and fully validates WGSL source with Naga, allowing the given
-/// optional GPU capabilities. Returns the module with Naga's analysis of it,
-/// which records the globals each function uses, including through calls.
-///
-/// Fails if the source does not parse or does not pass validation.
+/// Parses and validates WGSL with the allowed optional GPU capabilities.
+/// Returns the module and analysis, including each function's global usage.
+/// Returns an error for invalid source or use of a disallowed capability.
 pub fn validate_with(
     wgsl: &str,
     capabilities: naga::valid::Capabilities,

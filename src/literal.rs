@@ -3,6 +3,11 @@ use std::collections::BTreeMap;
 
 use crate::types::{Kind, Registry, ShaderType};
 
+/// Registers `literal(type, value)` to format WGSL values in templates.
+/// `type` accepts a registered name or type record. For example,
+/// `{{ literal("vec2u", [3, 4]) }}` emits `vec2u(3u, 4u)`.
+/// Vectors accept a scalar splat or a component list; matrices need a list of
+/// columns. Unsupported types, shapes, or out-of-range values fail rendering.
 pub fn register(env: &mut Environment<'_>, registry: &Registry) {
     let types = registry.types.clone();
     // Each matrix name maps to its column count and its column vector type.

@@ -1,6 +1,9 @@
 use anyhow::{Context, Result, bail};
 use std::path::{Path, PathBuf};
 
+/// Finds the nearest Fisher repository at `start` or one of its ancestors.
+/// Returns its canonical path, or an error if the path cannot be resolved or
+/// no ancestor contains the required manifests, type registry, and shader sources.
 pub fn discover(start: &Path) -> Result<PathBuf> {
     let start = start
         .canonicalize()

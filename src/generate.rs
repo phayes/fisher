@@ -10,6 +10,8 @@ use walkdir::WalkDir;
 
 use crate::types::Registry;
 
+/// Lists file paths relative to `root` in deterministic traversal order.
+/// Returns an empty list for a missing root; rejects symlinks and traversal errors.
 pub fn files(root: &Path) -> Result<Vec<PathBuf>> {
     let mut files = Vec::new();
     if !root.try_exists()? {
@@ -40,9 +42,22 @@ pub enum Templates {
     Tests,
 }
 
-/// Renders the selected templates into a new temporary directory and returns it.
+/// Renders selected templates from `root` into a temporary WESL tree.
 ///
-/// Fails if a template fails to render or no template of the selected kind exists.
+/// Keep the returned directory alive while reading its files. The repository's
+/// generated output is unchanged. Returns an error for invalid paths, registry
+/// data, or templates, including an empty selection or unformattable WESL.
+///
+/// ```no_run
+/// use crate::generate::{render, Templates};
+/// use std::path::Path;
+///
+/// # fn main() -> anyhow::Result<()> {
+/// let tree = render(Path::new("."), Templates::Library)?;
+/// let source = std::fs::read_to_string(tree.path().join("compute_config.wesl"))?;
+/// # Ok(())
+/// # }
+/// ```
 pub fn render(root: &Path, templates: Templates) -> Result<TempDir> {
     let registry = Registry::load(&root.join("src/types.toml"))?;
     let source = root.join("src/shaders");
@@ -143,6 +158,8 @@ fn format_wesl(source: &str) -> Result<String> {
     .map_err(|error| anyhow!("wgslfmt could not format the source: {error}"))
 }
 
+/// Checks that `root/shaders` matches a fresh render of the library templates.
+/// Returns an error for missing, extra, or changed files; does not update output.
 pub fn check(root: &Path) -> Result<()> {
     let stage = render(root, Templates::Library)?;
     let output = root.join("shaders");
@@ -161,6 +178,8 @@ pub fn check(root: &Path) -> Result<()> {
     Ok(())
 }
 
+/// Regenerates `root/shaders`, updating changed files and removing obsolete ones.
+/// All templates must render successfully before output files are changed.
 pub fn run(root: &Path) -> Result<()> {
     // Finish all rendering and path validation before modifying the output.
     let stage = render(root, Templates::Library)?;

@@ -3,6 +3,8 @@ use std::path::Path;
 
 use crate::cli::PackageTarget;
 
+/// Validates the repository, then reports that `target` packaging is unimplemented.
+/// Always returns an error and creates no distribution files.
 pub fn run(root: &Path, target: PackageTarget) -> Result<()> {
     crate::check::run(root)?;
     let target = match target {

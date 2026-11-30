@@ -10,8 +10,15 @@ use std::{
 };
 use wesl::syntax::{Attribute, ExpressionNode, GlobalDeclaration};
 
-/// Discover, link, type-check and specialize every requested test, without a GPU.
-/// Empty inputs/modules, duplicate identities and invalid configurations fail.
+/// Compiles the requested test modules into a plan without using a GPU.
+///
+/// Supply sources and imports through [`TestInput::resolver`], and choose
+/// workgroup sizes and features with [`CompileOptions`]. See the
+/// [module example](super#compiling-and-running-from-rust) for setup.
+///
+/// Returns [`CompileError`] for invalid sources, signatures, expectations, or
+/// configurations. The module list must be nonempty and contain no duplicates;
+/// each module must contain a test. Device limits are checked later by [`super::Runner`].
 pub fn compile(input: &TestInput<'_>, options: &CompileOptions) -> Result<TestPlan, CompileError> {
     validate_options(input, options).map_err(|e| CompileError {
         module: None,
@@ -374,10 +381,12 @@ fn harness(cases: &[&Case], size: u32, linked: &str) -> String {
     source
 }
 
+/// Parses WGSL, returning an annotated source diagnostic on failure.
 pub(super) fn parse(source: &str) -> Result<naga::Module> {
     naga::front::wgsl::parse_str(source)
         .map_err(|e| anyhow::anyhow!("{}", e.emit_to_string(source)))
 }
+/// Validates a parsed module without optional GPU capabilities.
 pub(super) fn validate(module: &naga::Module) -> Result<naga::valid::ModuleInfo> {
     validate_with_subgroups(module, false)
 }

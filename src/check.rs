@@ -7,6 +7,9 @@ use crate::shader::{self, Linker};
 /// behind `@if(...)` are checked too.
 const FEATURE_SETS: &[&[(&str, bool)]] = &[&[], &[("subgroups", true)]];
 
+/// Checks generated sources, scratch contracts, consumer fixtures, and shader tests.
+/// Uses `root` as the repository root and returns an error on the first failure.
+/// No GPU is needed; successful compilation does not establish test correctness.
 pub fn run(root: &Path) -> Result<()> {
     // Once shaders/ matches a fresh render, it can stand in for one below.
     crate::generate::check(root)?;

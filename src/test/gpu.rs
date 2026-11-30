@@ -1,7 +1,11 @@
 use super::{PlannedTest, RunError, TestPlan, TestReport};
 use anyhow::{Context, Result, bail, ensure};
 
-/// A GPU device used to run test harnesses.
+/// Runs compiled tests on a GPU and returns typed results.
+///
+/// Use [`Self::new`] for automatic adapter selection or [`Self::from_device`]
+/// to reuse an application's device. Reuse the runner across plans to avoid
+/// reopening the device. See [`Self::run`] for result handling.
 pub struct Runner {
     device: wgpu::Device,
     queue: wgpu::Queue,
@@ -9,7 +13,10 @@ pub struct Runner {
 }
 
 impl Runner {
-    /// Use a caller-owned device and its queue (they must belong together).
+    /// Creates a runner from a device and its matching queue.
+    ///
+    /// Enable `wgpu::Features::SUBGROUP` on the device if your plans require it.
+    /// This runner cannot report adapter details through [`Self::adapter_info`].
     pub fn from_device(device: wgpu::Device, queue: wgpu::Queue) -> Self {
         Self {
             device,
@@ -33,8 +40,11 @@ impl Runner {
         self.adapter_info.as_ref()
     }
 
-    /// Check dispatch, workgroup storage and result-buffer requirements without
-    /// submitting GPU work. Pipeline validation still checks other constraints.
+    /// Checks whether the device supports the test's subgroup and resource needs.
+    ///
+    /// Returns an error for unsupported subgroups or exceeded dispatch, workgroup
+    /// storage, or result-buffer limits. No GPU work is submitted; pipeline
+    /// creation during [`Self::run`] may still reject other shader requirements.
     pub fn check_limits(&self, test: &PlannedTest) -> Result<()> {
         ensure!(
             !test.enable_subgroups || self.supports_subgroups(),
@@ -43,14 +53,15 @@ impl Runner {
         check_test_limits(test, &self.device.limits())
     }
 
-    /// Request the default adapter with its supported compute and buffer limits,
-    /// enabling SUBGROUP when supported.
+    /// Opens a device with the adapter's compute and buffer limits, enabling
+    /// `wgpu::Features::SUBGROUP` when supported.
     ///
     /// Set `WGPU_BACKEND` (for example `vulkan`, `metal`, `dx12` or `gl`) to
     /// limit which backends are searched, and `WGPU_POWER_PREF` (`low` or
     /// `high`) to prefer an integrated or discrete GPU. Fails if no adapter is
     /// available on the allowed backends.
-    /// Callers needing other adapter selection or custom limits can use `from_device`.
+    /// Use [`Self::from_device`] for custom adapter selection, features, or limits.
+    /// Device creation failures also return [`RunError`].
     pub async fn new() -> std::result::Result<Self, RunError> {
         Self::open().await.map_err(|e| RunError {
             test: None,
@@ -85,13 +96,33 @@ impl Runner {
         })
     }
 
-    /// Execute sequentially, retaining typed values and every failed component.
-    /// Each test has its own dispatch and buffers. Assertion failures are normal
-    /// report data. Execution errors retain the completed part of the report.
+    /// Runs the plan and returns values and assertion failures for every test.
     ///
-    /// Native readback currently waits on device polling; run this on a worker
-    /// thread when integrating with an application that must remain responsive.
+    /// Assertion failures do not stop execution or return `Err`; check
+    /// [`TestReport::is_success`]. An execution error stops the run and returns
+    /// [`RunError`] with the completed results. Each test starts with fresh
+    /// private and workgroup state.
+    ///
+    /// This call can block while waiting for the GPU. Run it on a worker thread
+    /// if your application must remain responsive.
+    ///
+    /// ```no_run
+    /// use crate::test::{Runner, RunError, TestPlan};
+    ///
+    /// async fn check(runner: &Runner, plan: &TestPlan) -> Result<bool, RunError> {
+    ///     let report = runner.run(plan).await?;
+    ///     for outcome in &report.outcomes {
+    ///         for failure in &outcome.failures {
+    ///             eprintln!("{:?}, lane {}, {:?}: expected {}, received {}",
+    ///                 outcome.id, failure.lane, failure.component,
+    ///                 failure.expected, failure.actual);
+    ///         }
+    ///     }
+    ///     Ok(report.is_success())
+    /// }
+    /// ```
     pub async fn run(&self, plan: &TestPlan) -> std::result::Result<TestReport, RunError> {
+        // Each test gets a separate dispatch and fresh buffers in execute().
         let mut report = TestReport::default();
         for test in plan.tests() {
             let result = match self.check_limits(test) {

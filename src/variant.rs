@@ -3,6 +3,7 @@ use std::{collections::BTreeSet, sync::Mutex};
 
 use crate::types::Registry;
 
+/// Type names accepted by `@variant`: registered scalars/vectors, then matrices.
 pub fn type_names(registry: &Registry) -> Vec<String> {
     registry
         .ordered()
@@ -12,6 +13,8 @@ pub fn type_names(registry: &Registry) -> Vec<String> {
         .collect()
 }
 
+/// Whether `name` starts with an ASCII letter or underscore and contains only
+/// ASCII letters, digits, or underscores. Does not check WGSL reserved words.
 pub fn identifier(name: &str) -> bool {
     let mut chars = name.chars();
     chars
@@ -20,7 +23,11 @@ pub fn identifier(name: &str) -> bool {
         && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
 }
 
-/// Register structured function documentation metadata for type specializations.
+/// Registers `variant(family, type=...)` to emit function documentation tags.
+/// For example, `{{ variant("square", type="f32") }}` emits `@family square`
+/// and `@variant type=f32` doc lines. `type` also accepts a template type record.
+/// Invalid names and duplicate family/type pairs fail rendering; use a fresh
+/// registration for each independent render that repeats those pairs.
 pub fn register(env: &mut Environment<'_>, registry: &Registry) {
     let names = type_names(registry);
     let seen = Mutex::new(BTreeSet::new());

@@ -2,47 +2,77 @@ use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, fs, path::Path};
 
+/// Scalar and vector types available to shader templates.
+///
+/// Load the registry before registering template helpers or looking up types:
+///
+/// ```no_run
+/// use crate::types::Registry;
+/// use std::path::Path;
+///
+/// # fn main() -> anyhow::Result<()> {
+/// let registry = Registry::load(Path::new("src/types.toml"))?;
+/// let types = registry.by_name();
+/// assert_eq!(types["vec3f"].properties.lanes, 3);
+/// # Ok(())
+/// # }
+/// ```
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Registry {
+    /// Type properties keyed by their WGSL names, such as `f32` or `vec3u`.
     pub types: BTreeMap<String, ShaderType>,
 }
 
+/// WGSL spelling, numeric properties, and identity expressions for one type.
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct ShaderType {
+    /// WGSL type spelling, such as `f32` or `vec3u`.
     pub wgsl: String,
+    /// Floating-point or integer components.
     pub kind: Kind,
+    /// Bit width of one component; currently 32.
     pub bits: u8,
+    /// Component count: 1 for scalars, 2–4 for vectors.
     pub lanes: u8,
+    /// Whether components can represent negative values.
     pub signed: bool,
+    /// Vector component type name, or `None` for a scalar.
     pub scalar: Option<String>,
+    /// WGSL expression with every component equal to zero.
     pub zero: String,
+    /// WGSL expression with every component equal to one.
     pub one: String,
 }
 
+/// Numeric category used to select types in templates.
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Kind {
+    /// Floating-point components.
     Float,
+    /// Signed or unsigned integer components.
     Integer,
 }
 
-/// A registered type as templates see it: its name, its registry fields, and
-/// `mask`, the WGSL type of a `==` comparison between two values of this type
-/// (`bool` for scalars, `vecN<bool>` for vectors).
+/// A registered type with the extra fields available to templates.
 ///
-/// Integer types also have `min` and `max`: the smallest and largest value of
-/// one component, as plain numbers. Pass them through `literal()` to get WGSL.
-/// Float types have neither field, so templates that read them fail to render.
+/// Use `literal(t, t.min)` or `literal(t, t.max)` for integer bounds in WGSL.
+/// Float records omit those fields, so reading them in a template is an error.
 #[derive(Clone, Serialize)]
 pub struct NamedType<'a> {
+    /// Registered name, also used in generated function suffixes.
     pub name: &'a str,
+    /// Result type of componentwise comparison: `bool` or `vecN<bool>`.
     pub mask: String,
+    /// Smallest integer component value; absent for floats.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub min: Option<i64>,
+    /// Largest integer component value; absent for floats.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub max: Option<i64>,
+    /// Type properties, exposed as fields of this record in templates.
     #[serde(flatten)]
     pub properties: &'a ShaderType,
 }
@@ -52,14 +82,19 @@ pub struct NamedType<'a> {
 pub struct MatrixType<'a> {
     /// The WGSL name, such as `mat2x3f`. Same as `wgsl`.
     pub name: String,
+    /// WGSL type spelling, such as `mat2x3f`.
     pub wgsl: String,
+    /// Number of column vectors (2–4).
     pub columns: u8,
+    /// Number of components per column (2–4).
     pub rows: u8,
     /// The registered vector type of one column, such as `vec3f` for `mat2x3f`.
     pub column: NamedType<'a>,
 }
 
 impl Registry {
+    /// Reads a TOML registry, rejecting unknown fields and unsupported or
+    /// inconsistent type definitions. Returns an error if the file cannot be read.
     pub fn load(path: &Path) -> Result<Self> {
         let source =
             fs::read_to_string(path).with_context(|| format!("cannot read {}", path.display()))?;
@@ -147,6 +182,7 @@ impl Registry {
         self.ordered().into_iter().map(|t| (t.name, t)).collect()
     }
 
+    /// Type records in name order, ready to pass to templates.
     pub fn ordered(&self) -> Vec<NamedType<'_>> {
         self.types
             .iter()

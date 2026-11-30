@@ -1,3 +1,7 @@
+//! Generate, document, validate, and test the Fisher WESL shader library.
+//!
+//! Run `fisher --help` for commands. The reusable shader test API is in [`mod@test`].
+
 mod check;
 mod cli;
 #[cfg(test)]

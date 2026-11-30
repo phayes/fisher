@@ -3,9 +3,9 @@ use anyhow::{Result, bail, ensure};
 use naga::{Expression, Literal, ScalarKind, TypeInner};
 use wesl::syntax::{Expression as WExpression, ExpressionNode, UnaryOperator};
 
-/// Accept data constructors, not arbitrary constant/runtime computations.
-/// Naga supplies the actual type checking, conversion and constant evaluation.
+/// Rejects expectation expressions other than literals and data constructors.
 pub(super) fn check_expression(expr: &ExpressionNode) -> Result<()> {
+    // Naga checks types, conversions, and constant evaluation separately.
     match expr.node() {
         WExpression::Literal(_) => Ok(()),
         WExpression::Parenthesized(e) => check_expression(&e.expression),
@@ -44,6 +44,8 @@ pub(super) fn check_expression(expr: &ExpressionNode) -> Result<()> {
     }
 }
 
+/// Returns the supported result shape, a zero scalar of its type, and its WGSL name.
+/// Returns an error for unsupported component types or shapes.
 pub(super) fn shape(ty: &TypeInner) -> Result<(ValueShape, ScalarValue, String)> {
     let scalar = |s: naga::Scalar| -> Result<(ScalarValue, &'static str)> {
         Ok(match (s.kind, s.width) {
@@ -83,6 +85,7 @@ pub(super) fn shape(ty: &TypeInner) -> Result<(ValueShape, ScalarValue, String)>
     })
 }
 
+/// Number of scalar components in a value of this shape.
 pub(super) fn component_count(shape: &ValueShape) -> usize {
     match shape {
         ValueShape::Scalar => 1,
@@ -91,6 +94,7 @@ pub(super) fn component_count(shape: &ValueShape) -> usize {
     }
 }
 
+/// Evaluates an expectation as `ty`, rejecting unsupported expressions or type mismatches.
 pub(super) fn expected(ty: &TypeInner, expression: &ExpressionNode) -> Result<Value> {
     let (shape, _, type_name) = shape(ty)?;
     check_expression(expression)?;

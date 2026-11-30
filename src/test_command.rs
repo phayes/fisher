@@ -12,6 +12,9 @@ use wesl::{
 
 const WORKGROUP_SIZES: &[u32] = &[1, 2, 3, 7, 8, 31, 32, 64, 127, 128, 255, 256];
 
+/// Compiles repository tests at the baseline workgroup sizes without subgroups.
+/// `library` supplies generated WESL for `fisher::` imports; `root` supplies test
+/// templates. Requires no GPU and does not execute assertions.
 pub fn compile(root: &Path, library: &Path) -> Result<TestPlan> {
     compile_mode(root, library, WORKGROUP_SIZES, false)
 }
@@ -29,6 +32,8 @@ fn workgroup_sizes(limits: &wgpu::Limits) -> Vec<u32> {
         .collect()
 }
 
+/// Compiles the baseline tests with subgroup features enabled.
+/// Accepts the same paths as [`compile`] and requires no GPU.
 pub fn compile_subgroups(root: &Path, library: &Path) -> Result<TestPlan> {
     compile_mode(root, library, WORKGROUP_SIZES, true)
 }
@@ -75,6 +80,9 @@ fn compile_mode(root: &Path, library: &Path, sizes: &[u32], subgroups: bool) -> 
     )?)
 }
 
+/// Renders and runs the repository's shader tests, printing results and skips.
+/// Returns an error for failed assertions, compilation or execution errors, or
+/// an unavailable GPU. Unsupported optional configurations are reported as skipped.
 pub fn run(root: &Path) -> Result<()> {
     let library = generate::render(root, Templates::Library)?;
     let plan = compile(root, library.path())?;

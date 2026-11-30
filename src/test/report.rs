@@ -1,12 +1,17 @@
 use super::{PlannedTest, TestId};
 use std::fmt;
 
-/// A decoded shader scalar. Float equality is numeric: +0 == -0, NaN != NaN.
+/// One scalar in a shader result or expectation.
+/// Float equality is numeric: positive and negative zero are equal; NaN never is.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum ScalarValue {
+    /// A WGSL `bool`.
     Bool(bool),
+    /// A WGSL `i32`.
     I32(i32),
+    /// A WGSL `u32`.
     U32(u32),
+    /// A WGSL `f32`, preserving the returned floating-point bits.
     F32(f32),
 }
 
@@ -21,65 +26,117 @@ impl fmt::Display for ScalarValue {
     }
 }
 
+/// Dimensions of a returned or expected value.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ValueShape {
+    /// A single component.
     Scalar,
+    /// A vector with the given number of components (2–4).
     Vector(usize),
-    Matrix { columns: usize, rows: usize },
+    /// A matrix with 2–4 columns and 2–4 rows.
+    Matrix {
+        /// Number of column vectors.
+        columns: usize,
+        /// Number of components in each column.
+        rows: usize,
+    },
 }
 
-/// Components are in vector order or matrix column-major order.
+/// A complete shader result or expectation.
+///
+/// ```
+/// use crate::test::{ScalarValue, Value, ValueShape};
+///
+/// let expected = Value {
+///     shape: ValueShape::Vector(2),
+///     components: vec![ScalarValue::U32(4), ScalarValue::U32(3)],
+/// };
+/// ```
 #[derive(Clone, Debug, PartialEq)]
 pub struct Value {
+    /// Scalar, vector, or matrix dimensions.
     pub shape: ValueShape,
+    /// Scalars in vector order or matrix column-major order.
+    /// The count must match `shape`, and all components must have the same type.
     pub components: Vec<ScalarValue>,
 }
 
+/// Position of a mismatch within a returned value. All indices start at zero.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Component {
+    /// The entire scalar result.
     Scalar,
+    /// A vector component at the given index.
     Vector(usize),
-    Matrix { column: usize, row: usize },
+    /// A matrix element at the given column and row.
+    Matrix {
+        /// Column index.
+        column: usize,
+        /// Row index within the column.
+        row: usize,
+    },
 }
 
+/// One component that did not match the expectation on one lane.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Failure {
+    /// Zero-based local invocation index.
     pub lane: u32,
+    /// Position within the scalar, vector, or matrix result.
     pub component: Component,
+    /// Value returned by the shader.
     pub actual: ScalarValue,
+    /// Value required by `@expects`.
     pub expected: ScalarValue,
 }
 
+/// Results from all lanes of one test at one configuration.
 #[derive(Clone, Debug)]
 pub struct TestOutcome {
+    /// Source function and execution configuration.
     pub id: TestId,
+    /// Expected return value, shared by all lanes.
     pub expected: Value,
-    /// One complete returned value per lane, including successful lanes.
+    /// Returned values indexed by lane, including successful lanes.
     pub actual: Vec<Value>,
+    /// Every mismatched component, ordered by lane and then component.
     pub failures: Vec<Failure>,
 }
 impl TestOutcome {
+    /// Whether every component on every lane matched the expectation.
     pub fn passed(&self) -> bool {
         self.failures.is_empty()
     }
 }
 
+/// Completed test results, including assertion failures.
+///
+/// Counts refer to test/configuration pairs, not lanes or components. A report
+/// from [`super::RunError::completed`] may contain only part of a plan.
+/// See [`super::Runner::run`] for an example of handling failures.
 #[derive(Clone, Debug, Default)]
 pub struct TestReport {
+    /// Completed outcomes in execution order.
     pub outcomes: Vec<TestOutcome>,
 }
 impl TestReport {
+    /// Number of test/configuration pairs with no mismatches.
     pub fn passed(&self) -> usize {
         self.outcomes.iter().filter(|r| r.passed()).count()
     }
+    /// Number of test/configuration pairs with at least one mismatch.
     pub fn failed(&self) -> usize {
         self.outcomes.len() - self.passed()
     }
+    /// Whether there are no assertion failures. True for an empty report;
+    /// this does not imply that every requested test ran.
     pub fn is_success(&self) -> bool {
         self.failed() == 0
     }
 }
 
+/// Compares GPU result words with the test expectation, preserving every mismatch.
+/// Panics if the readback length does not match the planned result size.
 pub(super) fn evaluate(test: &PlannedTest, slots: &[u32]) -> TestOutcome {
     assert_eq!(
         slots.len(),
