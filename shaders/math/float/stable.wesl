@@ -22,6 +22,16 @@ const hypot_scale_up: f32 = 1237940039285380274899124224.0;
 const hypot_scale_down: f32 =
     0.000000000000000000000000000807793566946316088741610050849573099185363389551639556884765625;
 
+// For `|x| <= 2^-21`, `log1p` and `expm1` return `x` unchanged. The relative
+// error is about `|x| / 2`, at most `2^-22` here. This also preserves tiny
+// normal inputs that further arithmetic could round below the normal range.
+const stable_tiny: f32 = 0.000000476837158203125;
+
+// For `x > 2^24`, `log1p` uses `log(x)` instead of `log(1 + x)`. This changes
+// the value by less than `1 / x`, below `2^-28` of the result, and avoids
+// overflowing `1 + x` at the largest `f32`.
+const log1p_large: f32 = 16777216.0;
+
 /// Returns `sqrt(x * x + y * y)`, the length of a right triangle's hypotenuse
 /// for side lengths `|x|` and `|y|`. Vectors are processed component by component.
 ///
@@ -33,10 +43,16 @@ const hypot_scale_down: f32 =
 /// Requires finite inputs whose true result is at most `3.4e38`, slightly below
 /// the largest `f32` value. NaNs and infinities are not supported.
 ///
-/// The relative error is at most `2^-20` when the larger of `|x|` and `|y|` is a
-/// normal `f32`. This is about 8 ULP (steps between nearby representable values).
-/// The result is exactly zero when both inputs are zero. Very small values below
-/// the normal `f32` range are called subnormals; WGSL may treat these as zero.
+/// When each input is zero or a normal `f32`, the relative error is at most
+/// `2^-20` (about one part in a million). Two zero inputs return exactly zero.
+/// The result is never smaller than the larger of `|x|` and `|y|` when that
+/// value is normal.
+///
+/// Nonzero values smaller in magnitude than the normal `f32` range are called
+/// subnormals. A subnormal input may be used as given or treated as zero. If
+/// the other input is normal, the error bound applies to the calculation with
+/// whichever value was used. If both inputs are subnormal or zero, there is no
+/// error bound and the result may be zero.
 ///
 /// @family hypot
 /// @variant type=f32
@@ -64,8 +80,12 @@ const hypot_scale_down: f32 =
     let scaled_result = sqrt(sum_of_squares);
     let result = scaled_result * unscale;
 
+    // Keep the hypotenuse at least as long as its longer side, even after
+    // rounding. A normal side length therefore keeps the result normal too.
+    let at_least_largest = max(result, largest);
+
     // Return exact zero for zero inputs without relying on `sqrt(0)` accuracy.
-    return select(result, 0.0, largest == 0.0);
+    return select(at_least_largest, 0.0, largest == 0.0);
 }
 
 /// Returns `sqrt(x * x + y * y)`, the length of a right triangle's hypotenuse
@@ -79,10 +99,16 @@ const hypot_scale_down: f32 =
 /// Requires finite inputs whose true result is at most `3.4e38`, slightly below
 /// the largest `f32` value. NaNs and infinities are not supported.
 ///
-/// The relative error is at most `2^-20` when the larger of `|x|` and `|y|` is a
-/// normal `f32`. This is about 8 ULP (steps between nearby representable values).
-/// The result is exactly zero when both inputs are zero. Very small values below
-/// the normal `f32` range are called subnormals; WGSL may treat these as zero.
+/// When each input is zero or a normal `f32`, the relative error is at most
+/// `2^-20` (about one part in a million). Two zero inputs return exactly zero.
+/// The result is never smaller than the larger of `|x|` and `|y|` when that
+/// value is normal.
+///
+/// Nonzero values smaller in magnitude than the normal `f32` range are called
+/// subnormals. A subnormal input may be used as given or treated as zero. If
+/// the other input is normal, the error bound applies to the calculation with
+/// whichever value was used. If both inputs are subnormal or zero, there is no
+/// error bound and the result may be zero.
 ///
 /// @family hypot
 /// @variant type=vec2f
@@ -114,8 +140,12 @@ const hypot_scale_down: f32 =
     let scaled_result = sqrt(sum_of_squares);
     let result = scaled_result * unscale;
 
+    // Keep the hypotenuse at least as long as its longer side, even after
+    // rounding. A normal side length therefore keeps the result normal too.
+    let at_least_largest = max(result, largest);
+
     // Return exact zero for zero inputs without relying on `sqrt(0)` accuracy.
-    return select(result, vec2f(0.0), largest == vec2f(0.0));
+    return select(at_least_largest, vec2f(0.0), largest == vec2f(0.0));
 }
 
 /// Returns `sqrt(x * x + y * y)`, the length of a right triangle's hypotenuse
@@ -129,10 +159,16 @@ const hypot_scale_down: f32 =
 /// Requires finite inputs whose true result is at most `3.4e38`, slightly below
 /// the largest `f32` value. NaNs and infinities are not supported.
 ///
-/// The relative error is at most `2^-20` when the larger of `|x|` and `|y|` is a
-/// normal `f32`. This is about 8 ULP (steps between nearby representable values).
-/// The result is exactly zero when both inputs are zero. Very small values below
-/// the normal `f32` range are called subnormals; WGSL may treat these as zero.
+/// When each input is zero or a normal `f32`, the relative error is at most
+/// `2^-20` (about one part in a million). Two zero inputs return exactly zero.
+/// The result is never smaller than the larger of `|x|` and `|y|` when that
+/// value is normal.
+///
+/// Nonzero values smaller in magnitude than the normal `f32` range are called
+/// subnormals. A subnormal input may be used as given or treated as zero. If
+/// the other input is normal, the error bound applies to the calculation with
+/// whichever value was used. If both inputs are subnormal or zero, there is no
+/// error bound and the result may be zero.
 ///
 /// @family hypot
 /// @variant type=vec3f
@@ -164,8 +200,12 @@ const hypot_scale_down: f32 =
     let scaled_result = sqrt(sum_of_squares);
     let result = scaled_result * unscale;
 
+    // Keep the hypotenuse at least as long as its longer side, even after
+    // rounding. A normal side length therefore keeps the result normal too.
+    let at_least_largest = max(result, largest);
+
     // Return exact zero for zero inputs without relying on `sqrt(0)` accuracy.
-    return select(result, vec3f(0.0), largest == vec3f(0.0));
+    return select(at_least_largest, vec3f(0.0), largest == vec3f(0.0));
 }
 
 /// Returns `sqrt(x * x + y * y)`, the length of a right triangle's hypotenuse
@@ -179,10 +219,16 @@ const hypot_scale_down: f32 =
 /// Requires finite inputs whose true result is at most `3.4e38`, slightly below
 /// the largest `f32` value. NaNs and infinities are not supported.
 ///
-/// The relative error is at most `2^-20` when the larger of `|x|` and `|y|` is a
-/// normal `f32`. This is about 8 ULP (steps between nearby representable values).
-/// The result is exactly zero when both inputs are zero. Very small values below
-/// the normal `f32` range are called subnormals; WGSL may treat these as zero.
+/// When each input is zero or a normal `f32`, the relative error is at most
+/// `2^-20` (about one part in a million). Two zero inputs return exactly zero.
+/// The result is never smaller than the larger of `|x|` and `|y|` when that
+/// value is normal.
+///
+/// Nonzero values smaller in magnitude than the normal `f32` range are called
+/// subnormals. A subnormal input may be used as given or treated as zero. If
+/// the other input is normal, the error bound applies to the calculation with
+/// whichever value was used. If both inputs are subnormal or zero, there is no
+/// error bound and the result may be zero.
 ///
 /// @family hypot
 /// @variant type=vec4f
@@ -214,8 +260,12 @@ const hypot_scale_down: f32 =
     let scaled_result = sqrt(sum_of_squares);
     let result = scaled_result * unscale;
 
+    // Keep the hypotenuse at least as long as its longer side, even after
+    // rounding. A normal side length therefore keeps the result normal too.
+    let at_least_largest = max(result, largest);
+
     // Return exact zero for zero inputs without relying on `sqrt(0)` accuracy.
-    return select(result, vec4f(0.0), largest == vec4f(0.0));
+    return select(at_least_largest, vec4f(0.0), largest == vec4f(0.0));
 }
 
 /// Returns the natural logarithm (base `e`) of `1 + x`, component by component.
@@ -258,11 +308,17 @@ const hypot_scale_down: f32 =
     let correction = s * correction_factor;
     let series = near - correction;
 
-    // Use the direct formula where adding `1` retains enough accuracy and
-    // WGSL's `log` error bound is suitable.
-    let one_plus_x = 1.0 + x;
-    let direct = log(one_plus_x);
-    return select(series, direct, (x < f32(-0.5)) | (x > f32(1.25)));
+    // Use `log(1 + x)` where it is accurate enough, and `log(x)` for very
+    // large inputs. Cap the addition's input to prevent overflow even when
+    // its result is not selected.
+    let capped = min(x, f32(log1p_large));
+    let one_plus_x = 1.0 + capped;
+    let log_argument = select(one_plus_x, x, x > f32(log1p_large));
+    let direct = log(log_argument);
+    let general = select(series, direct, (x < f32(-0.5)) | (x > f32(1.25)));
+
+    // Return tiny inputs unchanged to preserve accuracy near zero.
+    return select(general, x, abs(x) <= f32(stable_tiny));
 }
 
 /// Returns the natural logarithm (base `e`) of `1 + x`, component by component.
@@ -305,11 +361,17 @@ const hypot_scale_down: f32 =
     let correction = s * correction_factor;
     let series = near - correction;
 
-    // Use the direct formula where adding `1` retains enough accuracy and
-    // WGSL's `log` error bound is suitable.
-    let one_plus_x = 1.0 + x;
-    let direct = log(one_plus_x);
-    return select(series, direct, (x < vec2f(-0.5)) | (x > vec2f(1.25)));
+    // Use `log(1 + x)` where it is accurate enough, and `log(x)` for very
+    // large inputs. Cap the addition's input to prevent overflow even when
+    // its result is not selected.
+    let capped = min(x, vec2f(log1p_large));
+    let one_plus_x = 1.0 + capped;
+    let log_argument = select(one_plus_x, x, x > vec2f(log1p_large));
+    let direct = log(log_argument);
+    let general = select(series, direct, (x < vec2f(-0.5)) | (x > vec2f(1.25)));
+
+    // Return tiny inputs unchanged to preserve accuracy near zero.
+    return select(general, x, abs(x) <= vec2f(stable_tiny));
 }
 
 /// Returns the natural logarithm (base `e`) of `1 + x`, component by component.
@@ -352,11 +414,17 @@ const hypot_scale_down: f32 =
     let correction = s * correction_factor;
     let series = near - correction;
 
-    // Use the direct formula where adding `1` retains enough accuracy and
-    // WGSL's `log` error bound is suitable.
-    let one_plus_x = 1.0 + x;
-    let direct = log(one_plus_x);
-    return select(series, direct, (x < vec3f(-0.5)) | (x > vec3f(1.25)));
+    // Use `log(1 + x)` where it is accurate enough, and `log(x)` for very
+    // large inputs. Cap the addition's input to prevent overflow even when
+    // its result is not selected.
+    let capped = min(x, vec3f(log1p_large));
+    let one_plus_x = 1.0 + capped;
+    let log_argument = select(one_plus_x, x, x > vec3f(log1p_large));
+    let direct = log(log_argument);
+    let general = select(series, direct, (x < vec3f(-0.5)) | (x > vec3f(1.25)));
+
+    // Return tiny inputs unchanged to preserve accuracy near zero.
+    return select(general, x, abs(x) <= vec3f(stable_tiny));
 }
 
 /// Returns the natural logarithm (base `e`) of `1 + x`, component by component.
@@ -399,11 +467,17 @@ const hypot_scale_down: f32 =
     let correction = s * correction_factor;
     let series = near - correction;
 
-    // Use the direct formula where adding `1` retains enough accuracy and
-    // WGSL's `log` error bound is suitable.
-    let one_plus_x = 1.0 + x;
-    let direct = log(one_plus_x);
-    return select(series, direct, (x < vec4f(-0.5)) | (x > vec4f(1.25)));
+    // Use `log(1 + x)` where it is accurate enough, and `log(x)` for very
+    // large inputs. Cap the addition's input to prevent overflow even when
+    // its result is not selected.
+    let capped = min(x, vec4f(log1p_large));
+    let one_plus_x = 1.0 + capped;
+    let log_argument = select(one_plus_x, x, x > vec4f(log1p_large));
+    let direct = log(log_argument);
+    let general = select(series, direct, (x < vec4f(-0.5)) | (x > vec4f(1.25)));
+
+    // Return tiny inputs unchanged to preserve accuracy near zero.
+    return select(general, x, abs(x) <= vec4f(stable_tiny));
 }
 
 /// Returns `exp(x) - 1`, where `exp(x)` means `e` raised to the power `x`.
@@ -452,7 +526,10 @@ const hypot_scale_down: f32 =
     // Away from zero, the direct formula retains enough accuracy.
     let exponential = exp(x);
     let direct = exponential - 1.0;
-    return select(series, direct, abs(x) > f32(0.5));
+    let general = select(series, direct, abs(x) > f32(0.5));
+
+    // Return tiny inputs unchanged to preserve accuracy near zero.
+    return select(general, x, abs(x) <= f32(stable_tiny));
 }
 
 /// Returns `exp(x) - 1`, where `exp(x)` means `e` raised to the power `x`.
@@ -501,7 +578,10 @@ const hypot_scale_down: f32 =
     // Away from zero, the direct formula retains enough accuracy.
     let exponential = exp(x);
     let direct = exponential - 1.0;
-    return select(series, direct, abs(x) > vec2f(0.5));
+    let general = select(series, direct, abs(x) > vec2f(0.5));
+
+    // Return tiny inputs unchanged to preserve accuracy near zero.
+    return select(general, x, abs(x) <= vec2f(stable_tiny));
 }
 
 /// Returns `exp(x) - 1`, where `exp(x)` means `e` raised to the power `x`.
@@ -550,7 +630,10 @@ const hypot_scale_down: f32 =
     // Away from zero, the direct formula retains enough accuracy.
     let exponential = exp(x);
     let direct = exponential - 1.0;
-    return select(series, direct, abs(x) > vec3f(0.5));
+    let general = select(series, direct, abs(x) > vec3f(0.5));
+
+    // Return tiny inputs unchanged to preserve accuracy near zero.
+    return select(general, x, abs(x) <= vec3f(stable_tiny));
 }
 
 /// Returns `exp(x) - 1`, where `exp(x)` means `e` raised to the power `x`.
@@ -599,5 +682,8 @@ const hypot_scale_down: f32 =
     // Away from zero, the direct formula retains enough accuracy.
     let exponential = exp(x);
     let direct = exponential - 1.0;
-    return select(series, direct, abs(x) > vec4f(0.5));
+    let general = select(series, direct, abs(x) > vec4f(0.5));
+
+    // Return tiny inputs unchanged to preserve accuracy near zero.
+    return select(general, x, abs(x) <= vec4f(stable_tiny));
 }

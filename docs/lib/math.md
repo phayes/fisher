@@ -992,10 +992,16 @@ Invocation-local; available in all shader stages. Uses no shared resources.
 Requires finite inputs whose true result is at most `3.4e38`, slightly below
 the largest `f32` value. NaNs and infinities are not supported.
 
-The relative error is at most `2^-20` when the larger of `|x|` and `|y|` is a
-normal `f32`. This is about 8 ULP (steps between nearby representable values).
-The result is exactly zero when both inputs are zero. Very small values below
-the normal `f32` range are called subnormals; WGSL may treat these as zero.
+When each input is zero or a normal `f32`, the relative error is at most
+`2^-20` (about one part in a million). Two zero inputs return exactly zero.
+The result is never smaller than the larger of `|x|` and `|y|` when that
+value is normal.
+
+Nonzero values smaller in magnitude than the normal `f32` range are called
+subnormals. A subnormal input may be used as given or treated as zero. If
+the other input is normal, the error bound applies to the calculation with
+whichever value was used. If both inputs are subnormal or zero, there is no
+error bound and the result may be zero.
 
 <div class="fisher-variants" data-family="hypot" data-axes="type">
 
