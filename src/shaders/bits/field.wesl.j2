@@ -1,0 +1,125 @@
+//! Reorder bytes and bits, count whether set bits are odd or even, and select or
+//! remove the lowest set bit in unsigned integers.
+//!
+//! A set bit is a bit whose value is `1`. The lowest bit is the rightmost bit in
+//! binary notation, also called the least significant bit.
+//!
+//! `swap_bytes` reverses byte order; `reverse_low_bits` reverses a chosen number
+//! of bits starting at the lowest bit. `parity` reports whether the number of set
+//! bits is odd or even. `isolate_lowest_set` keeps only the lowest set bit, while
+//! `clear_lowest_set` removes it, which is useful when processing set bits in turn.
+//!
+//! Every function works on `u32` and vectors of `u32`. Vector variants operate
+//! on each component separately; `reverse_low_bits` takes a matching vector of
+//! bit counts so each component can use a different count.
+
+{% for t in types(kind="integer", signed=false) %}
+import fisher::bits::mask::low_mask_{{ t.name }};
+{% endfor %}
+
+{% for t in types(kind="integer", signed=false) %}
+
+/// Returns `value` with its four bytes in reverse order. Each byte is a group of
+/// eight bits; the order of bits within each byte stays the same. For example,
+/// `0x12345678` returns `0x78563412`. Use this to swap between little-endian and
+/// big-endian byte order when reading or writing data.
+/// Vectors reverse the byte order of each component separately.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Accepts any `value`.
+///
+{{ variant("swap_bytes", type=t) }}
+@must_use
+public fn swap_bytes_{{ t.name }}(value: {{ t.wgsl }}) -> {{ t.wgsl }} {
+    let outer = (value << {{ literal(t, 24) }}) | (value >> {{ literal(t, 24) }});
+    let inner_up = (value << {{ literal(t, 8) }}) & {{ literal(t, 0x00FF0000) }};
+    let inner_down = (value >> {{ literal(t, 8) }}) & {{ literal(t, 0x0000FF00) }};
+    return outer | inner_up | inner_down;
+}
+{% endfor %}
+
+{% for t in types(kind="integer", signed=false) %}
+
+/// Returns `value` with its lowest `count` bits in reverse order. Bit positions
+/// start at `0` for the rightmost bit. Bits at position `count` and above are
+/// unchanged. For example, `value = 0xA6` (binary `1010_0110`) with `count = 3`
+/// returns `0xA3` (binary `1010_0011`): the lowest three bits change from `110`
+/// to `011`.
+/// Vectors reverse each component using the matching component of `count`.
+///
+/// For a fast Fourier transform that uses bit-reversed ordering of `2^count`
+/// elements, pass an element's index as `value` to get its reordered index.
+/// An index below `2^count` maps to another index below `2^count`.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Accepts any `value` and `count`. A count of `0` or `1` returns `value`
+/// unchanged. A count of `32` or more reverses all 32 bits.
+///
+{{ variant("reverse_low_bits", type=t) }}
+@must_use
+public fn reverse_low_bits_{{ t.name }}(value: {{ t.wgsl }}, count: {{ t.wgsl }}) -> {{ t.wgsl }} {
+    // Reverse all bits, then shift the chosen bits back to the lowest positions.
+    // Keep the shift below 32; for a zero count, the mask below discards the result.
+    let width = min(count, {{ literal(t, 32) }});
+    let reversed = reverseBits(value) >> (({{ literal(t, 32) }} - width) & {{ literal(t, 31) }});
+
+    // Replace only the chosen low bits, preserving all higher bits from `value`.
+    let field = low_mask_{{ t.name }}(width);
+    return (value & ~field) | (reversed & field);
+}
+{% endfor %}
+
+{% for t in types(kind="integer", signed=false) %}
+
+/// Returns `1` if `value` contains an odd number of `1` bits, or `0` if it contains
+/// an even number. This odd-or-even result is called parity. For example, `0x7`
+/// (binary `111`) returns `1`, while `0x3` (binary `11`) and `0` both return `0`.
+/// Vectors return a separate parity result for each component.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Accepts any `value`.
+///
+{{ variant("parity", type=t) }}
+@must_use
+public fn parity_{{ t.name }}(value: {{ t.wgsl }}) -> {{ t.wgsl }} {
+    return countOneBits(value) & {{ t.one }};
+}
+{% endfor %}
+
+{% for t in types(kind="integer", signed=false) %}
+
+/// Returns `value` with only its rightmost `1` bit kept; all other bits become
+/// `0`. For example, `0x58` (binary `0101_1000`) returns `0x08` (binary `0000_1000`).
+/// Returns `0` when `value` is `0`.
+/// Vectors keep the lowest set bit of each component separately.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Accepts any `value`.
+///
+{{ variant("isolate_lowest_set", type=t) }}
+@must_use
+public fn isolate_lowest_set_{{ t.name }}(value: {{ t.wgsl }}) -> {{ t.wgsl }} {
+    // Inverting the bits and adding one leaves only the lowest set bit in common
+    // with `value`. For zero, the addition wraps to zero.
+    return value & (~value + {{ t.one }});
+}
+{% endfor %}
+
+{% for t in types(kind="integer", signed=false) %}
+
+/// Returns `value` with its rightmost `1` bit changed to `0`, leaving all other
+/// bits unchanged. For example, `0x58` (binary `0101_1000`) returns `0x50`
+/// (binary `0101_0000`). Returns `0` when `value` is `0` or has only one `1` bit.
+/// Vectors clear the lowest set bit of each component separately.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Accepts any `value`.
+///
+{{ variant("clear_lowest_set", type=t) }}
+@must_use
+public fn clear_lowest_set_{{ t.name }}(value: {{ t.wgsl }}) -> {{ t.wgsl }} {
+    // Subtracting one clears the lowest set bit and sets the bits below it.
+    // AND with `value` removes those new bits. For zero, the result is still zero.
+    return value & (value - {{ t.one }});
+}
+{% endfor %}
