@@ -1,0 +1,84 @@
+import fisher::memory::index::{flatten_2d, flatten_3d, unflatten_2d, unflatten_3d};
+
+// Each case is (name, coordinate, dims, linear index). Expected indices are
+// hand-computed literals. Every shape has distinct extents per axis so that a
+// swapped axis order changes the result.
+{% set cases_2d = [
+    ("origin", [0, 0], [5, 3], 0),
+    ("max", [4, 2], [5, 3], 14),
+    ("x_step", [1, 0], [5, 3], 1),
+    ("y_step", [0, 1], [5, 3], 5),
+    ("row_end", [4, 0], [5, 3], 4),
+    ("unit_x", [0, 6], [1, 7], 6),
+    ("unit_y", [6, 0], [7, 1], 6),
+    ("unit_all", [0, 0], [1, 1], 0),
+    ("non_pow2", [7, 9], [13, 11], 124),
+    ("large", [65535, 65534], [65536, 65535], 4294901759),
+    ("large_full", [65536, 65534], [65537, 65535], 4294967294),
+    ("large_x", [4294967294, 0], [4294967295, 1], 4294967294),
+    ("large_y", [0, 4294967294], [1, 4294967295], 4294967294),
+] %}
+{% set cases_3d = [
+    ("origin", [0, 0, 0], [5, 3, 4], 0),
+    ("max", [4, 2, 3], [5, 3, 4], 59),
+    ("x_step", [1, 0, 0], [5, 3, 4], 1),
+    ("y_step", [0, 1, 0], [5, 3, 4], 5),
+    ("z_step", [0, 0, 1], [5, 3, 4], 15),
+    ("plane_end", [4, 2, 0], [5, 3, 4], 14),
+    ("unit_x", [0, 5, 6], [1, 6, 7], 41),
+    ("unit_y", [5, 0, 6], [6, 1, 7], 41),
+    ("unit_z", [5, 6, 0], [6, 7, 1], 41),
+    ("unit_all", [0, 0, 0], [1, 1, 1], 0),
+    ("non_pow2", [12, 4, 5], [13, 11, 7], 779),
+    ("large_inner", [3, 100, 200], [65537, 255, 257], 3348940703),
+    ("large_full", [65536, 254, 256], [65537, 255, 257], 4294967294),
+    ("large_z", [0, 0, 4294967294], [1, 1, 4294967295], 4294967294),
+] %}
+
+{% for name, coord, dims, index in cases_2d %}
+
+@expects({{ index }}u)
+fn test_flatten_2d_{{ name }}() -> u32 {
+    return flatten_2d({{ literal("vec2u", coord) }}, {{ literal("vec2u", dims) }});
+}
+
+@expects({{ literal("vec2u", coord) }})
+fn test_unflatten_2d_{{ name }}() -> vec2u {
+    return unflatten_2d({{ index }}u, {{ literal("vec2u", dims) }});
+}
+{% endfor %}
+
+{% for name, coord, dims, index in cases_3d %}
+
+@expects({{ index }}u)
+fn test_flatten_3d_{{ name }}() -> u32 {
+    return flatten_3d({{ literal("vec3u", coord) }}, {{ literal("vec3u", dims) }});
+}
+
+@expects({{ literal("vec3u", coord) }})
+fn test_unflatten_3d_{{ name }}() -> vec3u {
+    return unflatten_3d({{ index }}u, {{ literal("vec3u", dims) }});
+}
+{% endfor %}
+
+// Unflattens every lane index for fixed shapes whose products cover the
+// largest workgroup size, 1024. A coordinate that lies inside the shape and
+// satisfies the row-major formula, written here with literal strides, is the
+// unique correct answer. Power-of-two shapes are checked against shifts and
+// masks instead.
+@expects(vec4<bool>(true))
+fn test_unflatten_lane_indices(lane: u32) -> vec4<bool> {
+    let a = unflatten_2d(lane, vec2u(37u, 29u));
+    let a_ok = all(a < vec2u(37u, 29u)) && a.x + 37u * a.y == lane;
+
+    let b = unflatten_3d(lane, vec3u(7u, 13u, 12u));
+    let b_ok = all(b < vec3u(7u, 13u, 12u)) && b.x + 7u * b.y + 91u * b.z == lane;
+
+    let c = unflatten_2d(lane, vec2u(16u, 64u));
+    let c_ok = all(c == vec2u(lane & 15u, lane >> 4u));
+
+    let d = unflatten_3d(lane, vec3u(8u, 4u, 32u));
+    let d_ok = all(d == vec3u(lane & 7u, (lane >> 3u) & 3u, lane >> 5u));
+
+    return vec4(a_ok, b_ok, c_ok, d_ok);
+}

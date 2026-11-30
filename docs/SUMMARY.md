@@ -6,6 +6,7 @@
 - [Library reference](lib/README.md)
   - [Core](lib/core.md)
   - [Math](lib/math.md)
+  - [Memory](lib/memory.md)
 - [Contributing](contributing/index.md)
   - [Writing shader templates](contributing/templates.md)
   - [Writing shader contracts](contributing/contracts.md)
