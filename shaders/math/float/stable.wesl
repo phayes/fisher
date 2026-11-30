@@ -24,7 +24,7 @@ const hypot_scale_down: f32 =
     0.000000000000000000000000000807793566946316088741610050849573099185363389551639556884765625;
 
 // For `|x| <= 2^-21`, `log1p` and `expm1` return `x` unchanged. The relative
-// error is about `|x| / 2`, at most `2^-22` here. This also preserves tiny
+// error is about `|x| / 2`, less than `2^-21` here. This also preserves tiny
 // normal inputs that further arithmetic could round below the normal range.
 const stable_tiny: f32 = 0.000000476837158203125;
 
