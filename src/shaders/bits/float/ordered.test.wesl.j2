@@ -1,0 +1,80 @@
+{#
+  Reference points in ascending numeric order: (label, f32 bits, expected key).
+  Keys are written out by hand: ~bits for negative values, bits | 0x80000000 otherwise.
+#}
+{% set points = [
+    ("neg_max", 4286578687, 8388608),
+    ("neg_one", 3212836864, 1082130431),
+    ("neg_min_subnormal", 2147483649, 2147483646),
+    ("neg_zero", 2147483648, 2147483647),
+    ("pos_zero", 0, 2147483648),
+    ("min_subnormal", 1, 2147483649),
+    ("one", 1065353216, 3212836864),
+    ("max", 2139095039, 4286578687),
+] %}
+{% set point_bits = points | map(attribute=1) | list %}
+{% set point_keys = points | map(attribute=2) | list %}
+{#
+  Extra round-trip inputs: largest subnormal and smallest normal of both signs,
+  pi, and -123.456.
+#}
+{% set round_trip_bits = point_bits + [8388607, 2155872255, 8388608, 2155872256, 1078530011, 3270961529] %}
+
+{% for t in types(kind="float") %}
+import fisher::bits::float::ordered::{encode_ordered_{{ t.name }}, decode_ordered_{{ t.name }}};
+{% endfor %}
+
+{% macro lanes(u, values) %}{{ literal(u, values if u.lanes > 1 else values[0]) }}{% endmacro %}
+
+{% for t in types(kind="float") %}
+{% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
+{% set n = t.lanes %}
+{% set mask = "bool" if n == 1 else "vec" ~ n ~ "<bool>" %}
+{#
+  Encoding each reference point gives its hand-written key, and decoding the key
+  gives back the point's bits. Points go into chunks of n lanes; the last chunk
+  wraps around to the first points to fill its lanes.
+#}
+{% for start in range(0, point_bits | length, n) %}
+{% set bits = (point_bits + point_bits)[start:start + n] %}
+{% set keys = (point_keys + point_keys)[start:start + n] %}
+
+@expects({{ lanes(u, keys) }})
+fn test_encode_ordered_keys_{{ t.name }}_{{ start }}() -> {{ u.wgsl }} {
+    return encode_ordered_{{ t.name }}(bitcast<{{ t.wgsl }}>({{ lanes(u, bits) }}));
+}
+
+@expects({{ lanes(u, bits) }})
+fn test_decode_ordered_keys_{{ t.name }}_{{ start }}() -> {{ u.wgsl }} {
+    return bitcast<{{ u.wgsl }}>(decode_ordered_{{ t.name }}({{ lanes(u, keys) }}));
+}
+{% endfor %}
+{#
+  Each reference point must encode strictly below the next one. Lane i compares
+  point start + i with point start + i + 1, covering all seven adjacent pairs.
+#}
+{% set lower_bits = point_bits[:-1] %}
+{% set higher_bits = point_bits[1:] %}
+{% for start in range(0, lower_bits | length, n) %}
+
+@expects({{ "true" if n == 1 else mask ~ "(true)" }})
+fn test_encode_ordered_strictly_increasing_{{ t.name }}_{{ start }}() -> {{ mask }} {
+    let lower = encode_ordered_{{ t.name }}(bitcast<{{ t.wgsl }}>({{ lanes(u, (lower_bits + lower_bits)[start:start + n]) }}));
+    let higher = encode_ordered_{{ t.name }}(bitcast<{{ t.wgsl }}>({{ lanes(u, (higher_bits + higher_bits)[start:start + n]) }}));
+    return lower < higher;
+}
+{% endfor %}
+{#
+  Decoding an encoded value restores its exact bits, for the reference points and
+  the extra inputs.
+#}
+{% for start in range(0, round_trip_bits | length, n) %}
+{% set bits = (round_trip_bits + round_trip_bits)[start:start + n] %}
+
+@expects({{ lanes(u, bits) }})
+fn test_ordered_round_trip_{{ t.name }}_{{ start }}() -> {{ u.wgsl }} {
+    let value = bitcast<{{ t.wgsl }}>({{ lanes(u, bits) }});
+    return bitcast<{{ u.wgsl }}>(decode_ordered_{{ t.name }}(encode_ordered_{{ t.name }}(value)));
+}
+{% endfor %}
+{% endfor %}

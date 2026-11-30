@@ -4,6 +4,7 @@
 
 - [Compute configuration](compute_config.md)
 - [Library reference](lib/README.md)
+  - [Bits](lib/bits.md)
   - [Core](lib/core.md)
   - [Math](lib/math.md)
 - [Contributing](contributing/index.md)

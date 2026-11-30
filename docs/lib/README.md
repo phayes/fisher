@@ -2,5 +2,6 @@
 
 # Fisher library reference
 
+- [bits](bits.md)
 - [core](core.md)
 - [math](math.md)
