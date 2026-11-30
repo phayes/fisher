@@ -12,6 +12,10 @@ fn fixture() -> TempDir {
         "Cargo.toml",
         "wesl.toml",
         "src/types.toml",
+        "src/shaders/compute_config.wesl.j2",
+        "tests/shaders/compute_config.wesl",
+        "tests/shaders/compute_config_dimensional.wesl",
+        "tests/shaders/reduce_sum_dimensional.wesl",
         "src/shaders/math/div_ceil.wesl.j2",
         "src/shaders/math/div_ceil.test.wesl.j2",
         "src/shaders/math/approx_eq.wesl.j2",
@@ -81,12 +85,8 @@ fn check_and_test_reject_unsupported_signatures_without_a_gpu() {
             "test functions take no arguments, or one `lane: u32` argument",
         ),
         (
-            "fn test_no_size(lane: u32) -> bool { return lane == 0u; }",
-            "workgroup test names must end in _N",
-        ),
-        (
-            "fn test_too_big_1024(lane: u32) -> bool { return lane == 0u; }",
-            "workgroup size 1024 must be between 1 and 256",
+            "fn test_two_args(a: u32, b: u32) -> bool { return a == b; }",
+            "test functions take no arguments, or one `lane: u32` argument",
         ),
         (
             "struct S { x: u32 }\nfn test_struct() -> S { return S(1u); }",
@@ -130,8 +130,8 @@ fn test_runs_every_assertion_on_the_gpu() {
          fn test_fail_mask() -> vec3<bool> { return vec3(true, false, true); }
          fn test_fail_truncated() -> vec2f { return vec2f(1.0, 1.5); }
          fn test_fail_int() -> i32 { return 2i; }
-         fn test_pass_every_lane_8(lane: u32) -> bool { return lane < 8u; }
-         fn test_fail_odd_lanes_8(lane: u32) -> vec2<bool> {
+         fn test_pass_every_lane(lane: u32) -> bool { return lane < 256u; }
+         fn test_fail_odd_lanes(lane: u32) -> vec2<bool> {
              return vec2(true, lane % 2u == 0u);
          }",
     )
@@ -144,9 +144,9 @@ fn test_runs_every_assertion_on_the_gpu() {
         "FAIL test_fail_mask (failed assertions [1] of 3)",
         "FAIL test_fail_truncated (failed assertions [1] of 2)",
         "FAIL test_fail_int (failed assertions [0] of 1)",
-        "PASS test_pass_every_lane_8",
-        "FAIL test_fail_odd_lanes_8 (failed assertions [1] of 2 in 4 of 8 lanes: [1, 3, 5, 7])",
-        " passed, 4 failed.",
+        "PASS test_pass_every_lane",
+        "FAIL test_fail_odd_lanes (failed assertions [1] of 2 in 4 of 8 lanes: [1, 3, 5, 7])",
+        " passed, 14 failed.",
     ] {
         assert!(stdout.contains(line), "missing {line:?} in:\n{stdout}");
     }

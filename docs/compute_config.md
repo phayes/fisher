@@ -1,0 +1,401 @@
+# Shared compute configuration
+
+`compute_config` gives an entry point and its libraries a shared workgroup and
+subgroup configuration. The application sets values at pipeline creation;
+libraries use them to size scratch memory and declare algorithm requirements.
+
+Import it from `fisher::compute_config`. We expect to extract it into a small,
+dependency-free package that independent compute libraries can share. All
+configuration imports must resolve to the same module instance.
+
+## Shader Authors
+
+Connect your entry point’s workgroup dimensions to the shared configuration and
+expose the values the host can set. This keeps your shader and its libraries
+using the same sizes as the host tunes each pipeline.
+
+Choose one mode per pipeline. Changing its values requires a new pipeline.
+
+For a one-dimensional workgroup, use `WORKGROUP_SIZE`:
+
+```wesl
+public import fisher::compute_config::WORKGROUP_SIZE;
+
+@compute @workgroup_size(WORKGROUP_SIZE)
+fn main() {
+    // Call your compute routines here.
+}
+```
+
+### Explicit dimensions
+
+For a workgroup with a shape, use the three dimensions:
+
+```wesl
+public import fisher::compute_config::{
+    WORKGROUP_SIZE_X,
+    WORKGROUP_SIZE_Y,
+    WORKGROUP_SIZE_Z
+};
+
+@compute @workgroup_size(
+    WORKGROUP_SIZE_X,
+    WORKGROUP_SIZE_Y,
+    WORKGROUP_SIZE_Z
+)
+fn main() {
+    // Call your compute routines here.
+}
+```
+
+In **dimensional mode**, supply X and optionally Y/Z, which default to one.
+For example, X = 16 and Y = 8 gives 128 invocations. Leave `WORKGROUP_SIZE` unset
+so it derives the total as X × Y × Z.
+
+## Library Authors
+
+Use the shared values for scratch memory and algorithm sizing, and declare
+requirements with the validation helpers. Your library can then adapt to the
+application’s configuration and reject incompatible settings at pipeline creation.
+
+A library that only needs the total can work with either mode:
+
+```wesl
+import fisher::compute_config::WORKGROUP_SIZE;
+
+var<workgroup> scratch: array<f32, WORKGROUP_SIZE>;
+```
+
+Libraries that need X/Y/Z should call `require_dimensional_config()`.
+Expose host-configurable values through `public import` in the entry point;
+libraries use ordinary imports.
+
+### Declare what an algorithm requires
+
+The module provides four helpers:
+
+- `require_workgroup_config()`: positive total, in either mode.
+- `require_dimensional_config()`: positive X, rejecting scalar-only configuration.
+- `require_power_of_two_workgroup()`: positive, power-of-two total.
+- `require_subgroup_config()`: supplied, positive subgroup size; requires the
+  `subgroups` feature.
+
+Call helpers wherever their guarantees are needed:
+
+```wesl
+import fisher::compute_config::{
+    require_dimensional_config,
+    require_power_of_two_workgroup
+};
+
+public fn process_tile() {
+    require_dimensional_config();
+    require_power_of_two_workgroup();
+    // Process the tile.
+}
+```
+
+A statically reachable call makes its requirement apply at pipeline creation,
+even inside a runtime branch. Unused helpers impose no requirements. Repeated
+and nested calls are safe.
+
+Valid checks have no observable runtime effect and are expected to be optimized
+away. Zero runtime instructions has not been verified across GPU backends.
+
+## Subgroup configuration
+
+Enable the `subgroups` feature when linking to include `SUBGROUP_SIZE` and
+`require_subgroup_config()`. For shaders supporting both paths, guard imports
+and calls with `@if(subgroups)`:
+
+```wesl
+public import fisher::compute_config::WORKGROUP_SIZE;
+
+@if(subgroups)
+public import fisher::compute_config::SUBGROUP_SIZE;
+
+@if(subgroups)
+import fisher::compute_config::require_subgroup_config;
+
+@compute @workgroup_size(WORKGROUP_SIZE)
+fn main() {
+    @if(subgroups)
+    require_subgroup_config();
+    // Call your compute routines here.
+}
+```
+
+Set `options.features.set("subgroups", true)` in the Rust linker.
+`SUBGROUP_SIZE` has no default; supply it when the shader uses it.
+
+The constant does **not** select a hardware subgroup size. The application must
+establish that size and check support and divisibility; the helper checks only
+that the value is positive. See the [Rust subgroup example](#setting-up-subgroups-in-rust).
+
+## Host Applications
+
+Choose configuration values supported by the device, supply them at pipeline
+creation, and dispatch workgroups using those same sizes. One configuration then
+controls the shader and its libraries without separate settings for each library.
+
+Use the linker's mapped names for pipeline constants. WESL 0.6 mangles imported
+overrides even with `public import`; the examples use its default `EscapeMangler`.
+
+### Rust with wgpu
+
+Pipeline creation and dispatch share one `WORKGROUP_SIZE` constant. This wgpu 30
+example writes each invocation's index, skipping excess lanes in the last workgroup:
+
+```wesl
+public import fisher::compute_config::WORKGROUP_SIZE;
+
+@group(0) @binding(0)
+var<storage, read_write> output: array<u32>;
+
+@compute @workgroup_size(WORKGROUP_SIZE)
+fn main(@builtin(global_invocation_id) id: vec3u) {
+    if id.x >= arrayLength(&output) {
+        return;
+    }
+    output[id.x] = id.x;
+}
+```
+
+```rust
+use anyhow::{Result, ensure};
+use wesl::{Mangler, mangler::EscapeMangler};
+
+const WORKGROUP_SIZE: u32 = 128;
+
+fn create_compute_pipeline(
+    device: &wgpu::Device,
+    linked_wgsl: &str,
+) -> wgpu::ComputePipeline {
+    // Use the declaration's defining module, not the entry point's module.
+    let config_module = "fisher::compute_config".parse().unwrap();
+    let workgroup_size = EscapeMangler.mangle(&config_module, "WORKGROUP_SIZE");
+    let constants = [(workgroup_size.as_str(), f64::from(WORKGROUP_SIZE))];
+
+    let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+        label: Some("compute shader"),
+        source: wgpu::ShaderSource::Wgsl(linked_wgsl.into()),
+    });
+
+    device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+        label: Some("128-lane compute pipeline"),
+        layout: None,
+        module: &shader,
+        entry_point: Some("main"),
+        compilation_options: wgpu::PipelineCompilationOptions {
+            constants: &constants,
+            ..Default::default()
+        },
+        cache: None,
+    })
+}
+
+fn launch_compute(
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    pipeline: &wgpu::ComputePipeline,
+    element_count: u32,
+) -> Result<Option<wgpu::Buffer>> {
+    // No work and no zero-length storage buffer for an empty input.
+    if element_count == 0 {
+        return Ok(None);
+    }
+
+    let workgroup_count = element_count.div_ceil(WORKGROUP_SIZE);
+    let byte_size = u64::from(element_count) * 4;
+    let limits = device.limits();
+    ensure!(workgroup_count <= limits.max_compute_workgroups_per_dimension,
+        "dispatch is too large; split the workload into batches");
+    ensure!(byte_size <= limits.max_buffer_size
+        && byte_size <= u64::from(limits.max_storage_buffer_binding_size),
+        "output exceeds the device's buffer limits");
+
+    let output = device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some("compute output"),
+        size: byte_size,
+        usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
+        mapped_at_creation: false,
+    });
+    let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+        label: Some("compute output binding"),
+        layout: &pipeline.get_bind_group_layout(0),
+        entries: &[wgpu::BindGroupEntry {
+            binding: 0,
+            resource: output.as_entire_binding(),
+        }],
+    });
+    let mut encoder = device.create_command_encoder(&Default::default());
+    {
+        let mut pass = encoder.begin_compute_pass(&Default::default());
+        pass.set_pipeline(pipeline);
+        pass.set_bind_group(0, &bind_group, &[]);
+        pass.dispatch_workgroups(workgroup_count, 1, 1);
+    }
+    queue.submit([encoder.finish()]);
+    Ok(Some(output))
+}
+```
+
+Use both functions with the same device and its queue:
+
+```rust
+let pipeline = create_compute_pipeline(&device, &linked_wgsl);
+let output = launch_compute(&device, &queue, &pipeline, 1_000)?;
+```
+
+For 1,000 elements, this submits eight workgroups of 128 invocations; the bounds
+check skips 24 excess lanes. Dispatch must use the same size as pipeline creation.
+Algorithms with workgroup collectives must keep inactive lanes participating
+instead of returning early.
+
+For the dimensional entry point, replace the scalar constant setup with:
+
+```rust
+let config_module = "fisher::compute_config".parse().unwrap();
+let size_x = EscapeMangler.mangle(&config_module, "WORKGROUP_SIZE_X");
+let size_y = EscapeMangler.mangle(&config_module, "WORKGROUP_SIZE_Y");
+let constants = [(size_x.as_str(), 16.0), (size_y.as_str(), 8.0)];
+```
+
+Z defaults to one and the total derives to 128. Adapt the shader indexing and
+dispatch counts to the dimensions; the launch example above is one-dimensional.
+
+### Setting up subgroups in Rust
+
+The example enables the WESL `subgroups` flag and the device's
+`wgpu::Features::SUBGROUP`, then supplies `SUBGROUP_SIZE`.
+
+wgpu 30 [reports subgroup size bounds](https://docs.rs/wgpu/30.0.2/wgpu/struct.AdapterInfo.html)
+but cannot request a fixed hardware size. The example accepts the requested size
+only when both bounds equal it: requesting 32 accepts a 32–32 adapter and rejects
+a 32–64 adapter. Otherwise, use another adapter or a workgroup-only algorithm.
+
+Save this entry point as `app_shaders/main.wesl`. Every invocation writes the
+sum of one across its active subgroup into the output buffer:
+
+```wesl
+public import fisher::compute_config::{WORKGROUP_SIZE, SUBGROUP_SIZE};
+import fisher::compute_config::{require_workgroup_config, require_subgroup_config};
+
+
+@group(0) @binding(0)
+var<storage, read_write> output: array<u32>;
+
+@compute @workgroup_size(WORKGROUP_SIZE)
+fn main(@builtin(local_invocation_index) lane: u32) {
+    require_workgroup_config();
+    require_subgroup_config();
+    output[lane] = subgroupAdd(1u);
+}
+```
+
+For native wgpu 30, omit `enable subgroups;`: its parser rejects the directive,
+although subgroup operations are supported.
+
+The host function takes Fisher's `shaders/` and your `app_shaders/` directories,
+checks the adapter, and creates the pipeline.
+
+```rust
+use anyhow::{Context, Result, ensure};
+use std::path::Path;
+use wesl::{Mangler, mangler::EscapeMangler, resolver::{FileResolver, Router}};
+
+async fn create_subgroup_pipeline(
+    fisher_shaders: &Path,
+    app_shaders: &Path,
+    requested_size: u32,
+) -> Result<(wgpu::Device, wgpu::Queue, wgpu::ComputePipeline)> {
+    let workgroup_size = 128u32;
+    ensure!(requested_size.is_power_of_two(), "subgroup size must be a positive power of two");
+    ensure!(workgroup_size % requested_size == 0, "workgroup size must be a multiple of subgroup size");
+
+    let instance = wgpu::Instance::default();
+    let adapter = instance
+        .request_adapter(&wgpu::RequestAdapterOptions::default())
+        .await
+        .context("no GPU adapter available")?;
+    ensure!(adapter.features().contains(wgpu::Features::SUBGROUP), "adapter does not support subgroup operations");
+
+    let info = adapter.get_info();
+    ensure!(
+        info.subgroup_min_size == requested_size && info.subgroup_max_size == requested_size,
+        "{} reports subgroup sizes {}..={}; wgpu 30 cannot force size {}",
+        info.name, info.subgroup_min_size, info.subgroup_max_size, requested_size
+    );
+    let limits = adapter.limits();
+    ensure!(
+        workgroup_size <= limits.max_compute_workgroup_size_x
+            && workgroup_size <= limits.max_compute_invocations_per_workgroup,
+        "adapter cannot run a 128-invocation workgroup"
+    );
+
+    let (device, queue) = adapter.request_device(&wgpu::DeviceDescriptor {
+        label: Some("subgroup device"),
+        required_features: wgpu::Features::SUBGROUP,
+        ..Default::default()
+    }).await?;
+
+    let mut resolver = Router::new();
+    resolver.mount_resolver("fisher".parse()?, FileResolver::new(fisher_shaders));
+    resolver.mount_resolver("package".parse()?, FileResolver::new(app_shaders));
+    let mut options = wesl::CompileOptions::default();
+    options.features.set("subgroups", true);
+    let compiler = wesl::Compiler::new_with_resolver(options, resolver);
+    let linked = compiler.compile_module(&"package::main".parse()?)
+        .map_err(|error| anyhow::anyhow!("{error}"))?;
+    let wgsl = linked.syntax.to_string();
+
+    let config_module = "fisher::compute_config".parse()?;
+    let workgroup_key = EscapeMangler.mangle(&config_module, "WORKGROUP_SIZE");
+    let subgroup_key = EscapeMangler.mangle(&config_module, "SUBGROUP_SIZE");
+    let constants = [
+        (workgroup_key.as_str(), f64::from(workgroup_size)),
+        (subgroup_key.as_str(), f64::from(requested_size)),
+    ];
+
+    let scope = device.push_error_scope(wgpu::ErrorFilter::Validation);
+    let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+        label: Some("subgroup shader"),
+        source: wgpu::ShaderSource::Wgsl(wgsl.into()),
+    });
+    let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+        label: Some("fixed-size subgroup pipeline"),
+        layout: None,
+        module: &module,
+        entry_point: Some("main"),
+        compilation_options: wgpu::PipelineCompilationOptions {
+            constants: &constants,
+            ..Default::default()
+        },
+        cache: None,
+    });
+    if let Some(error) = scope.pop().await {
+        anyhow::bail!("subgroup pipeline validation failed: {error}");
+    }
+    Ok((device, queue, pipeline))
+}
+```
+
+For a requested size of 32, call it from synchronous Rust with:
+
+```rust
+let (device, queue, pipeline) = pollster::block_on(create_subgroup_pipeline(
+    Path::new("shaders"),
+    Path::new("app_shaders"),
+    32,
+))?;
+```
+
+Bind an output buffer of at least 512 bytes at group 0, binding 0, and dispatch
+one workgroup. The function checks the selected adapter; it does not search for
+a matching one. Leave internal `valid_*` overrides unset so validation applies.
+
+### Error signaling
+
+An invalid requirement produces a division-by-zero error at pipeline creation.
+Check for a positive total, positive X when dimensions are required, a
+power-of-two total where required, and a positive subgroup size when used.

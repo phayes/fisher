@@ -21,13 +21,26 @@ impl Linker {
     /// Creates a linker where `fisher::...` imports come from `library` and
     /// `package::...` imports come from `package`.
     pub fn new(library: &Path, package: &Path, keep: Keep) -> Result<Self> {
+        Self::with_features(library, package, keep, &[])
+    }
+
+    /// Creates a linker with explicit WESL conditional-compilation flags.
+    pub fn with_features(
+        library: &Path,
+        package: &Path,
+        keep: Keep,
+        features: &[(&str, bool)],
+    ) -> Result<Self> {
         let mut router = Router::new();
         router.mount_resolver("fisher".parse()?, FileResolver::new(library));
         router.mount_resolver("package".parse()?, FileResolver::new(package));
-        let options = wesl::CompileOptions {
+        let mut options = wesl::CompileOptions {
             keep_main: matches!(keep, Keep::All),
             ..Default::default()
         };
+        for &(name, enabled) in features {
+            options.features.set(name, enabled);
+        }
         Ok(Self {
             compiler: wesl::Compiler::new_with_resolver(options, router),
         })

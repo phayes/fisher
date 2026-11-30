@@ -89,11 +89,67 @@ Delete sections and revise roadmap as tasks are completed.
 
 4. Clarify, in either contributing.md or architecture.md that the literal() function is for when you cannot simply write down the literal. If you can simply write the literal, do so!  Sweep all wesl to adhere to this pattern. 
 
-5. Finish up existing wesl - approx_eq variants, and div_floor
+5. Extend workgroup test coverage beyond the portable 256-invocation limit on
+adapters that support larger groups. Pipeline-configured reductions now cover
+sizes 1–256, including odd and prime sizes; Jinja specializes only by type.
+
+5. Finish up existing wesl - approx_eq variants, and div_floor. Add sub-group support (conditional compilation) to reduce_sum. All pure functions must be @must_use. 
 
 6. Fix up documentation 
 
 7. Integrate wgslfmt. Run it on all generated code before writing wesl files. Update contributing.md to note that templates should be written to be readable for template authors, and that wgslfmt is used to normalize things on the wesl side. Sweep existing wesl template to adhere to good readable formatting at the template layer.
+  
+  - Add a small compute_config that will eventually be spun out into it's own crate / package
+  - compute_config - THATS IT:
+
+    public override WORKGROUP_SIZE_X: u32 = 0u;
+    public override WORKGROUP_SIZE_Y: u32 = 1u;
+    public override WORKGROUP_SIZE_Z: u32 = 1u;
+
+    public override WORKGROUP_SIZE: u32 =
+        WORKGROUP_SIZE_X *
+        WORKGROUP_SIZE_Y *
+        WORKGROUP_SIZE_Z;
+    public override SUBGROUP_SIZE: u32;
+ 
+  - Downstream packages:
+    import compute_config::{
+        WORKGROUP_SIZE,
+        SUBGROUP_SIZE
+    };
+
+    var<workgroup> scratch: array<f32, WORKGROUP_SIZE>;
+
+  - Entry points:
+
+    ```wesl
+    public import compute_config::{
+        WORKGROUP_SIZE,
+        SUBGROUP_SIZE
+    };
+
+    @compute
+    @workgroup_size(WORKGROUP_SIZE)
+    @subgroup_size(SUBGROUP_SIZE)
+    fn main() {
+        // Invoke library functions.
+    }
+
+    // Or they can use the X, Y, Z directly
+    @compute @workgroup_size(
+        WORKGROUP_SIZE_X,
+        WORKGROUP_SIZE_Y,
+        WORKGROUP_SIZE_Z
+    )
+    fn main() {
+        // Invoke library functions.
+    }
+    ```
+  - When supported, the pipeline validates that:
+    - WORKGROUP_SIZE, or WORKGROUP_SIZE_X, Y, Z are supplied but not both (unless the math matches)
+    - SUBGROUP_SIZE is a power of two.
+    - SUBGROUP_SIZE falls within the device's supported range.
+    - WORKGROUP_SIZE is a multiple of SUBGROUP_SIZE.
 
 8. Benchmarking. Introduce reproducible benchmarks across GPU architectures, recording device, backend, workgroup size, input distribution and timing method.
 

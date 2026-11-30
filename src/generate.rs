@@ -88,7 +88,6 @@ pub fn render(root: &Path, templates: Templates) -> Result<TempDir> {
     let stage = tempfile::tempdir()?;
     let context = context! {
         named_types => registry.by_name(),
-        workgroup_sizes => [32, 64, 128, 256],
         matrices => registry.matrices(),
     };
     for (output, template) in outputs {

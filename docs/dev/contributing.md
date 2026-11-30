@@ -42,8 +42,8 @@ Only `.wesl.j2` files produce modules. Shared includes use `.j2` and are resolve
 relative to `src/shaders/`. Undefined variables fail rendering. Output is UTF-8
 with LF endings and a generated-source header. No Python runtime is needed.
 
-Templates receive `named_types` (lookup by name), `workgroup_sizes`
-(`[32, 64, 128, 256]`), and `matrices`. `matrices` lists every f32 matrix type
+Templates receive `named_types` (lookup by name) and `matrices`.
+Workgroup sizes come from `fisher::compute_config`, not Jinja. `matrices` lists every f32 matrix type
 from 2×2 to 4×4, in the order 2×2, 2×3, …, 4×4. Each entry has `name` and
 `wgsl` (such as `mat2x3f`), `columns`, `rows`, and `column`. `column` is the
 full registry record of the column vector type, so `m.column.name`,
@@ -170,71 +170,70 @@ fn test_inverse() -> mat4x4f {
 
 ### Workgroup tests
 
-Functions such as `reduce_sum_u32_64` need every lane (invocation) of a
-workgroup to call them together. To test one, give the test one `u32`
-argument, the lane's `local_invocation_index`, and end its name in `_N`, the
-workgroup size:
+A workgroup test takes one `u32` argument, its `local_invocation_index`.
+Its name needs no size suffix. Import `WORKGROUP_SIZE` when the expected result
+depends on the configuration:
 
 ```wesl
-import fisher::compute::reduce_sum::reduce_sum_u32_64;
+import fisher::compute_config::WORKGROUP_SIZE;
+import fisher::compute::reduce_sum::reduce_sum_u32;
 
-fn test_reduce_sum_lane_indices_u32_64(lane: u32) -> bool {
-    // 0 + 1 + ... + 63, returned to every lane.
-    return reduce_sum_u32_64(lane, lane) == 2016u;
+fn test_reduce_sum_lane_indices_u32(lane: u32) -> bool {
+    let expected = WORKGROUP_SIZE * (WORKGROUP_SIZE - 1u) / 2u;
+    return reduce_sum_u32(lane, lane) == expected;
 }
 ```
 
-The test runs on every lane of one workgroup of that size, and passes only if
-every lane's assertions pass. The size must be between 1 and 256, the WebGPU
-default limit. A test with a `u32` argument but no size suffix, any other
-argument, or more than one argument fails to compile. Workgroup tests
-must call collective functions in uniform control flow, as WGSL requires: every
-lane reaches the call, not just some of them.
+The Rust runner executes each workgroup test at sizes 1, 2, 3, 7, 8, 31, 32, 64,
+127, 128, 255, and 256. Every lane's assertions must pass. Keep expected values
+valid for small and odd sizes, and call collectives in uniform control flow.
 
 ### Running tests
 
-`fisher test` runs each test module as one dispatch per workgroup size used in
-it: one invocation for the tests without arguments, plus one workgroup of each
-size for the workgroup tests. It prints `PASS` or `FAIL` for each test, listing
-the assertion numbers that failed and, for workgroup tests, which lanes failed.
-It exits nonzero if any test fails. If no GPU adapter is available,
-`fisher test` fails with "GPU tests NOT RUN", so CI doesn't run it; CI runs
-`fisher check`, which compiles the tests without running them.
+`fisher test` runs no-argument tests once, separately from workgroup tests. Each
+workgroup configuration gets a pipeline with a matching `WORKGROUP_SIZE`
+override, one dispatch, and a report identifying its size and any failing lanes.
+The runner checks device limits and exits nonzero on failure. Without an adapter,
+it reports "GPU tests NOT RUN".
 
-## Workgroup-size specialization example
+`fisher check` validates the same pipeline configurations through Naga override
+specialization without executing them. CI runs this check and Rust tests; GPU
+correctness requires running `fisher test` on a suitable adapter. The ignored
+Rust GPU tests also cover dimensional reductions and failure reporting.
 
-`src/shaders/compute/reduce_sum.wesl.j2` loops over `types(lanes=1)` and
-`workgroup_sizes` to produce `shaders/compute/reduce_sum.wesl`: sums for f32, i32 and
-u32 at 32, 64, 128 and 256 invocations. For example:
+## Pipeline-configured reduction
+
+The reduction template specializes only by type, producing `reduce_sum_f32`,
+`reduce_sum_i32`, and `reduce_sum_u32`. Scratch arrays use `WORKGROUP_SIZE`,
+and `require_workgroup_config()` rejects a missing or zero total.
 
 ```wesl
-import fisher::compute::reduce_sum::reduce_sum_u32_64;
+public import fisher::compute_config::WORKGROUP_SIZE;
+import fisher::compute::reduce_sum::reduce_sum_u32;
 
 @group(0) @binding(0) var<storage, read_write> sums: array<u32>;
 
-@compute @workgroup_size(64)
+@compute @workgroup_size(WORKGROUP_SIZE)
 fn main(@builtin(local_invocation_index) lane: u32) {
-    // Logical lanes 0..49 contribute one; all 64 physical lanes participate.
-    let total = reduce_sum_u32_64(select(0u, 1u, lane < 50u), lane);
+    // With WORKGROUP_SIZE = 64, 50 lanes contribute one; all 64 participate.
+    let total = reduce_sum_u32(select(0u, 1u, lane < 50u), lane);
     if lane == 0u {
         sums[0] = total;
     }
 }
 ```
 
-Each function requires exactly the named number of invocations, unique local
-indices and uniform participation. All lanes receive the sum. Each variant uses
-`4 * size` bytes of scratch; multiple retained variants consume separate arrays.
-A final barrier permits sequential calls to reuse scratch. Integer sums wrap
-modulo 2^32; floating-point sums depend on reduction order and may lose precision
-or overflow. This is a compilation-validated example, not a GPU-tested or
-benchmarked kernel. The tree algorithm requires power-of-two workgroup sizes.
+The host supplies the size at pipeline creation; see the
+[compute configuration guide](../compute_config.md). The configured total must
+match the entry point. Dimensional workgroups use the same reduction with
+`local_invocation_index`.
 
-The fixture resolver verifies namespace imports, not distribution installation.
-Compilation is not algorithmic correctness: the GPU suite is explicitly
-reported as NOT RUN. Add an adapter-aware execution harness, independent CPU
-reference results, boundary cases and repeated collective calls before shipping
-GPU primitives. Release CI must require suitable GPU hardware.
+All positive sizes are supported within device limits, including one and odd
+sizes. Every lane receives the sum. Each retained type uses
+`4 * WORKGROUP_SIZE` bytes of scratch, with a final barrier allowing sequential
+reuse. Integer sums wrap modulo 2^32; floating-point sums depend on reduction
+order and may lose precision or overflow. Subgroup acceleration is not yet
+implemented.
 
 Run `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings`,
 `cargo test --locked`, and `cargo run --locked -- check` before submitting changes.

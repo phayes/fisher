@@ -1,5 +1,7 @@
 mod check;
 mod cli;
+#[cfg(test)]
+mod compute_config_tests;
 mod generate;
 mod literal;
 mod package;

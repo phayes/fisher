@@ -1,13 +1,13 @@
 use anyhow::{Context, Result, bail, ensure};
 use naga::{ScalarKind, TypeInner};
 use std::{collections::BTreeSet, fmt::Write as _, path::Path};
+use wesl::Mangler;
 
 use crate::generate::{self, Templates};
 use crate::shader::{self, Keep, Linker};
 
-/// The largest workgroup a test may ask for. This is WebGPU's default limit on
-/// invocations per workgroup, so every conforming GPU supports it.
-const MAX_WORKGROUP_SIZE: u32 = 256;
+/// Pipeline configurations exercised by every workgroup test. Kept out of Jinja.
+const WORKGROUP_SIZES: &[u32] = &[1, 2, 3, 7, 8, 31, 32, 64, 127, 128, 255, 256];
 
 /// Renders the library and every `.test.wesl.j2` template, then runs each
 /// test function on the GPU and prints a pass/fail report.
@@ -18,10 +18,8 @@ const MAX_WORKGROUP_SIZE: u32 = 256;
 /// `1` passes, anything else fails.
 ///
 /// A test with no arguments runs once. A workgroup test takes one `u32`
-/// argument, its lane (`local_invocation_index`), and its name ends in `_N`,
-/// the workgroup size, such as `test_reduce_sum_u32_64(lane: u32)`. It runs on
-/// every lane of one workgroup of that size, and passes only if every lane's
-/// assertions pass.
+/// lane argument and runs once per configuration in WORKGROUP_SIZES.
+/// Every lane's assertions must pass, including in a one-lane workgroup.
 ///
 /// Fails if a module does not compile, a test has an unsupported signature,
 /// no GPU adapter is available, or any test fails.
@@ -36,7 +34,12 @@ pub fn run(root: &Path) -> Result<()> {
     let (mut passed, mut failed) = (0, 0);
     for suite in &suites {
         let results = gpu
-            .run(&suite.wgsl, &suite.entry_points(), suite.slots())
+            .run(
+                &suite.wgsl,
+                &suite.entry_points(),
+                &suite.constants,
+                suite.slots(),
+            )
             .with_context(|| format!("running tests in {}", suite.name))?;
         println!("{}", suite.name);
         let mut offset = 0;
@@ -61,7 +64,8 @@ pub fn run(root: &Path) -> Result<()> {
 }
 
 /// Renders, compiles and Naga-validates every `.test.wesl.j2` template with
-/// its harness, without running anything, and returns the number of tests found.
+/// its harness and pipeline overrides, without running anything. Returns the
+/// number of test/configuration pairs.
 ///
 /// `library` is the directory that `fisher::...` imports resolve against, such
 /// as a verified-fresh `shaders/` tree. Needs no GPU. Fails for the same compile
@@ -77,37 +81,88 @@ pub fn validate(root: &Path, library: &Path) -> Result<usize> {
 fn compile(root: &Path, library: &Path) -> Result<Vec<Suite>> {
     let tests = generate::render(root, Templates::Tests)?;
     let linker = Linker::new(library, tests.path(), Keep::All)?;
-    generate::files(tests.path())?
-        .into_iter()
-        .map(|path| Suite::compile(&linker, &path))
-        .collect()
+    let mut suites = Vec::new();
+    for path in generate::files(tests.path())? {
+        suites.extend(Suite::compile(&linker, &path)?);
+    }
+    Ok(suites)
 }
 
-/// One rendered test module, compiled to WGSL together with its harness.
+/// One test-module configuration, compiled to WGSL together with its harness.
 struct Suite {
     name: String,
     cases: Vec<Case>,
     wgsl: String,
+    constants: Vec<(String, f64)>,
 }
 
 impl Suite {
     /// Links the test module at `path` (relative to the rendered tests) and
     /// appends the harness entry points. `linker` must keep every declaration,
     /// so tests are not stripped and keep their names.
-    fn compile(linker: &Linker, path: &Path) -> Result<Self> {
+    fn compile(linker: &Linker, path: &Path) -> Result<Vec<Self>> {
         let name = path.with_extension("").to_string_lossy().replace('\\', "/");
         let linked = linker.link(path)?;
-
-        // Find the tests, then append and validate the harness.
         let cases =
             discover(&shader::parse(&linked)?).with_context(|| format!("in test module {name}"))?;
         ensure!(
             !cases.is_empty(),
             "test module {name} has no test_ functions"
         );
-        let wgsl = format!("{linked}\n{}", harness(&cases));
-        shader::validate(&wgsl).with_context(|| format!("in test module {name}"))?;
-        Ok(Self { name, cases, wgsl })
+
+        let mut suites = Vec::new();
+        for (takes_lane, size) in
+            std::iter::once((false, 1)).chain(WORKGROUP_SIZES.iter().map(|&size| (true, size)))
+        {
+            let cases: Vec<_> = cases
+                .iter()
+                .filter(|case| case.takes_lane == takes_lane)
+                .cloned()
+                .map(|mut case| {
+                    case.workgroup_size = size;
+                    case
+                })
+                .collect();
+            if cases.is_empty() {
+                continue;
+            }
+            let name = if takes_lane {
+                format!("{name} [workgroup_size={size}]")
+            } else {
+                format!("{name} [invocation]")
+            };
+            let wgsl = format!("{linked}\n{}", harness(&cases));
+            let module = shader::validate(&wgsl).with_context(|| format!("in {name}"))?;
+            let key = wesl::mangler::EscapeMangler
+                .mangle(&"fisher::compute_config".parse()?, "WORKGROUP_SIZE");
+            let constants: Vec<_> = module
+                .overrides
+                .iter()
+                .filter(|(_, value)| value.name.as_deref() == Some(&key))
+                .map(|_| (key.clone(), f64::from(size)))
+                .collect();
+            // Validate the actual pipeline configuration, not just unresolved WGSL.
+            let info = naga::valid::Validator::new(
+                naga::valid::ValidationFlags::all(),
+                naga::valid::Capabilities::empty(),
+            )
+            .validate(&module)?;
+            let values = constants.iter().cloned().collect();
+            naga::back::pipeline_constants::process_overrides(
+                &module,
+                &info,
+                Some((naga::ShaderStage::Compute, &entry_point(size))),
+                &values,
+            )
+            .with_context(|| format!("specializing {name}"))?;
+            suites.push(Self {
+                name,
+                cases,
+                wgsl,
+                constants,
+            });
+        }
+        Ok(suites)
     }
 
     /// Total number of result slots the harness writes for this module.
@@ -126,9 +181,11 @@ impl Suite {
 
 /// A discovered test function, the shape of its result, and how many lanes
 /// run it.
+#[derive(Clone)]
 struct Case {
     name: String,
     shape: Shape,
+    takes_lane: bool,
     /// 1 for a test without arguments; the workgroup size for a workgroup test.
     workgroup_size: u32,
 }
@@ -177,7 +234,7 @@ impl Case {
 
 /// The shape of a test result. Each component is one assertion; matrices are
 /// numbered in column-major order.
-#[derive(Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 enum Shape {
     Scalar(Mask),
     Vector(Mask, usize),
@@ -185,7 +242,7 @@ enum Shape {
 }
 
 /// How a result component is read as pass/fail.
-#[derive(Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 enum Mask {
     /// Passes when `true`.
     Bool,
@@ -212,11 +269,9 @@ fn discover(module: &naga::Module) -> Result<Vec<Case>> {
         let Some(name) = function.name.as_deref().filter(|n| n.starts_with("test_")) else {
             continue;
         };
-        let workgroup_size = match function.arguments.as_slice() {
-            [] => 1,
-            [lane] if module.types[lane.ty].inner == TypeInner::Scalar(naga::Scalar::U32) => {
-                workgroup_size(name)?
-            }
+        let takes_lane = match function.arguments.as_slice() {
+            [] => false,
+            [lane] if module.types[lane.ty].inner == TypeInner::Scalar(naga::Scalar::U32) => true,
             _ => bail!(
                 "{name}: test functions take no arguments, or one `lane: u32` argument for \
                  workgroup tests"
@@ -231,30 +286,11 @@ fn discover(module: &naga::Module) -> Result<Vec<Case>> {
         cases.push(Case {
             name: name.to_owned(),
             shape,
-            workgroup_size,
+            takes_lane,
+            workgroup_size: 1,
         });
     }
     Ok(cases)
-}
-
-/// Reads the workgroup size from a workgroup test's `_N` name suffix.
-fn workgroup_size(name: &str) -> Result<u32> {
-    let size = name
-        .rsplit_once('_')
-        .map(|(_, suffix)| suffix)
-        .filter(|suffix| !suffix.is_empty() && suffix.bytes().all(|b| b.is_ascii_digit()))
-        .and_then(|suffix| suffix.parse::<u32>().ok())
-        .with_context(|| {
-            format!(
-                "{name}: workgroup test names must end in _N, the workgroup size, \
-                 such as test_reduce_sum_u32_64"
-            )
-        })?;
-    ensure!(
-        (1..=MAX_WORKGROUP_SIZE).contains(&size),
-        "{name}: workgroup size {size} must be between 1 and {MAX_WORKGROUP_SIZE}"
-    );
-    Ok(size)
 }
 
 fn shape(ty: &TypeInner) -> Result<Shape> {
@@ -335,7 +371,7 @@ fn harness(cases: &[Case]) -> String {
                     .flat_map(|c| (0..*rows).map(move |r| format!("result[{c}][{r}] == 1.0")))
                     .collect(),
             };
-            let argument = if case.workgroup_size > 1 {
+            let argument = if case.takes_lane {
                 "fisher_harness_lane"
             } else {
                 ""
@@ -383,8 +419,30 @@ impl Gpu {
 
     /// Runs each `(entry point, workgroup size)` from `wgsl` as one workgroup
     /// and returns the `count` result slots they share.
-    fn run(&self, wgsl: &str, entry_points: &[(String, u32)], count: usize) -> Result<Vec<u32>> {
+    fn run(
+        &self,
+        wgsl: &str,
+        entry_points: &[(String, u32)],
+        constants: &[(String, f64)],
+        count: usize,
+    ) -> Result<Vec<u32>> {
         let size = (count * size_of::<u32>()) as u64;
+        let limits = self.device.limits();
+        for (_, size) in entry_points {
+            ensure!(
+                *size <= limits.max_compute_invocations_per_workgroup
+                    && *size <= limits.max_compute_workgroup_size_x,
+                "workgroup size {size} exceeds device limits"
+            );
+        }
+        ensure!(
+            size <= limits.max_buffer_size && size <= limits.max_storage_buffer_binding_size,
+            "test result buffer exceeds device limits"
+        );
+        let constants: Vec<_> = constants
+            .iter()
+            .map(|(key, value)| (key.as_str(), *value))
+            .collect();
 
         // Build a pipeline per entry point, turning validation errors into a Result.
         let scope = self.device.push_error_scope(wgpu::ErrorFilter::Validation);
@@ -416,7 +474,10 @@ impl Gpu {
                             layout: None,
                             module: &module,
                             entry_point: Some(entry_point),
-                            compilation_options: Default::default(),
+                            compilation_options: wgpu::PipelineCompilationOptions {
+                                constants: &constants,
+                                ..Default::default()
+                            },
                             cache: None,
                         });
                 // Automatic layouts differ per pipeline, so each needs its own bind group.
@@ -474,6 +535,86 @@ mod tests {
     }
 
     #[test]
+    fn suites_separate_invocations_and_specialize_every_workgroup_size() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let library = generate::render(root, Templates::Library).unwrap();
+        let package = tempfile::tempdir().unwrap();
+        let path = package.path().join("mixed.wesl");
+        std::fs::write(
+            &path,
+            "import fisher::compute_config::WORKGROUP_SIZE;
+            fn test_single() -> bool { return true; }
+            fn test_lanes(lane: u32) -> bool { return lane < WORKGROUP_SIZE; }",
+        )
+        .unwrap();
+        let linker = Linker::new(library.path(), package.path(), Keep::All).unwrap();
+        let suites = Suite::compile(&linker, Path::new("mixed.wesl")).unwrap();
+        assert_eq!(suites.len(), 1 + WORKGROUP_SIZES.len());
+        assert!(!suites[0].cases[0].takes_lane);
+        assert_eq!(suites[0].slots(), 1);
+        for (suite, &size) in suites[1..].iter().zip(WORKGROUP_SIZES) {
+            assert_eq!(suite.cases.len(), 1);
+            assert!(suite.cases[0].takes_lane);
+            assert_eq!(suite.slots(), size as usize);
+            assert_eq!(suite.constants.len(), 1);
+            assert_eq!(suite.constants[0].1, f64::from(size));
+            assert!(
+                suite
+                    .wgsl
+                    .contains("let result = test_lanes(fisher_harness_lane)")
+            );
+            assert!(!suite.wgsl.contains("let result = test_single()"));
+        }
+        // Unresolved validation accepts this module; specializing size 3 must fail.
+        std::fs::write(
+            &path,
+            "import fisher::compute_config::require_power_of_two_workgroup;
+            fn test_requires_power_of_two(lane: u32) -> bool {
+                require_power_of_two_workgroup(); return true;
+            }",
+        )
+        .unwrap();
+        let error = Suite::compile(&linker, Path::new("mixed.wesl"))
+            .err()
+            .unwrap();
+        assert!(format!("{error:#}").contains("specializing mixed [workgroup_size=3]"));
+    }
+
+    #[test]
+    #[ignore = "requires a GPU adapter"]
+    fn dimensional_reduction_runs_on_every_lane() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let library = generate::render(root, Templates::Library).unwrap();
+        let linker =
+            Linker::new(library.path(), &root.join("tests/shaders"), Keep::Reachable).unwrap();
+        let wgsl = linker
+            .link(Path::new("reduce_sum_dimensional.wesl"))
+            .unwrap();
+        let gpu = Gpu::new().unwrap();
+        for (x, y, z) in [(1, 1, 1), (3, 7, 1), (2, 3, 5), (8, 4, 1)] {
+            let constants: Vec<_> = [
+                ("WORKGROUP_SIZE_X", x),
+                ("WORKGROUP_SIZE_Y", y),
+                ("WORKGROUP_SIZE_Z", z),
+            ]
+            .into_iter()
+            .map(|(name, value)| {
+                (
+                    wesl::mangler::EscapeMangler
+                        .mangle(&"fisher::compute_config".parse().unwrap(), name),
+                    f64::from(value),
+                )
+            })
+            .collect();
+            let size = x * y * z;
+            let results = gpu
+                .run(&wgsl, &[("main".into(), size)], &constants, size as usize)
+                .unwrap();
+            assert_eq!(results, vec![size * (size - 1) / 2; size as usize]);
+        }
+    }
+
+    #[test]
     fn discovers_supported_result_shapes() {
         let found = cases(
             "fn helper() -> bool { return true; }
@@ -505,25 +646,21 @@ mod tests {
     }
 
     #[test]
-    fn discovers_workgroup_sizes_from_name_suffixes() {
+    fn discovers_workgroup_tests_by_signature() {
         let found = cases(
-            "fn test_sum_64(lane: u32) -> bool { return lane < 64u; }
-             fn test_mask_u32_256(lane: u32) -> vec2<bool> { return vec2(lane < 256u); }
-             fn test_single_1(lane: u32) -> bool { return lane == 0u; }",
+            "fn test_sum(lane: u32) -> bool { return true; }
+             fn test_mask_u32(lane: u32) -> vec2<bool> { return vec2(true); }
+             fn test_scalar() -> bool { return true; }",
         )
         .unwrap();
-        let sizes: Vec<_> = found
-            .iter()
-            .map(|c| (c.name.as_str(), c.workgroup_size, c.slots()))
-            .collect();
-        assert_eq!(
-            sizes,
-            [
-                ("test_sum_64", 64, 64),
-                ("test_mask_u32_256", 256, 512),
-                ("test_single_1", 1, 1)
-            ]
+        assert!(found[0].takes_lane && found[1].takes_lane);
+        assert!(!found[2].takes_lane);
+        let wgsl = format!(
+            "fn test_sum(lane: u32) -> bool {{ return lane == 0u; }}\n{}",
+            harness(&found[..1])
         );
+        assert!(wgsl.contains("test_sum(fisher_harness_lane)"));
+        shader::validate(&wgsl).unwrap();
     }
 
     #[test]
@@ -531,10 +668,6 @@ mod tests {
         for source in [
             "fn test_float_arg_64(x: f32) -> bool { return x == 1.0; }",
             "fn test_two_args_64(a: u32, b: u32) -> bool { return a == b; }",
-            "fn test_no_size(lane: u32) -> bool { return lane == 0u; }",
-            "fn test_size_u32(lane: u32) -> bool { return lane == 0u; }",
-            "fn test_too_big_512(lane: u32) -> bool { return lane == 0u; }",
-            "fn test_zero_0(lane: u32) -> bool { return lane == 0u; }",
             "fn test_nothing() {}",
             "struct S { x: u32 } fn test_struct() -> S { return S(1u); }",
             "fn test_array() -> array<u32, 2> { return array(1u, 1u); }",
@@ -549,7 +682,8 @@ mod tests {
                       fn test_b() -> vec2f { return vec2f(1.0); }
                       fn test_c() -> mat2x2f { return mat2x2f(); }
                       fn test_d_4(lane: u32) -> vec2<bool> { return vec2(lane < 4u); }";
-        let found = cases(source).unwrap();
+        let mut found = cases(source).unwrap();
+        found[3].workgroup_size = 4;
         let wgsl = format!("{source}\n{}", harness(&found));
         assert_eq!(wgsl.matches("fisher_harness_results[").count(), 9);
         assert!(wgsl.contains("select(0u, 1u, result[1] == 1.0)"));
@@ -564,7 +698,7 @@ mod tests {
 
     #[test]
     fn reports_failures_by_assertion_and_lane() {
-        let found = cases(
+        let mut found = cases(
             "fn test_single() -> vec3<bool> { return vec3(true); }
              fn test_lanes_16(lane: u32) -> bool { return true; }",
         )
@@ -574,6 +708,7 @@ mod tests {
             "failed assertions [1] of 3"
         );
         assert_eq!(found[0].failures(&[1, 1, 1]), None);
+        found[1].workgroup_size = 16;
         let mut lanes = vec![1; 16];
         for lane in [1, 3, 5, 7, 9, 11, 13, 15, 2] {
             lanes[lane] = 0;
