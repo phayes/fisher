@@ -1,0 +1,158 @@
+//! Workgroup collectives that share one lane's value or combine a `bool` from every lane.
+//!
+//! - `broadcast`: share one lane's value (`f32`, `i32`, `u32` and their vectors).
+//! - `any_true`: whether any lane's `predicate` is `true`.
+//! - `all_true`: whether every lane's `predicate` is `true`.
+//! - `count_true`: how many lanes' `predicate` is `true`.
+//!
+//! This example halves every lane's value until all reach zero, then stores the
+//! number of rounds that took:
+//!
+//! ```wesl
+//! public import fisher::compute_config::WORKGROUP_SIZE;
+//! import fisher::compute_config::WorkgroupContext;
+//! import fisher::compute::workgroup::vote::all_true;
+//!
+//! @group(0) @binding(0) var<storage, read_write> values: array<u32>;
+//!
+//! @compute @workgroup_size(WORKGROUP_SIZE)
+//! fn main(ctx: WorkgroupContext) {
+//!     var value = values[ctx.index];
+//!     var rounds = 0u;
+//!     loop {
+//!         if all_true(value == 0u, ctx) {
+//!             break;
+//!         }
+//!         value >>= 1u;
+//!         rounds += 1u;
+//!     }
+//!     values[ctx.index] = rounds;
+//! }
+//! ```
+//!
+//! - Bind at least `WORKGROUP_SIZE` elements and dispatch one workgroup.
+//! - Every lane must call each function, in the same order, passing its entry
+//!   point's `ctx`. Lanes are numbered by `ctx.index`.
+//! - Every result is workgroup-uniform, so it can control a branch or loop that
+//!   contains more collectives, as `all_true` does in the example.
+//! - For the sum, product, minimum or maximum of numbers across the workgroup, use
+//!   `fisher::math::reduction::workgroup`.
+
+import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
+import fisher::math::reduction::workgroup::{reduce_max_u32, reduce_min_u32, reduce_sum_u32};
+
+// The value being sent to every lane, as up to four 32-bit words. Used by every
+// function in this module.
+var<workgroup> broadcast_slot: vec4<u32>;
+
+{# Caller duties shared by every function; `extra` is the function's own duty. #}
+{% macro caller_duties(extra) -%}
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+/// - {{ extra }}
+{%- endmacro %}
+
+{% macro uniform_result() -%}
+/// The result is workgroup-uniform, so it can control a branch or loop that
+/// contains more collectives.
+{%- endmacro %}
+
+{% macro vote_contract(inactive) -%}
+{{ caller_duties("pass `" ~ inactive ~ "` from inactive lanes, which have nothing to vote on.") }}
+///
+{{ uniform_result() }}
+///
+/// Without `subgroups`, any workgroup shape works. Enabling it requires the same
+/// WESL feature setting throughout the shader and subgroup support enabled on the
+/// device. The current Naga toolchain then requires a one-dimensional workgroup.
+///
+/// Uses 16 bytes of private workgroup storage per entry point and overwrites the
+/// `fisher::scratch` bank listed below; other banks are preserved. Back-to-back
+/// calls are safe. Device limits must cover this storage, the bank and your own.
+{%- endmacro %}
+
+{% for t in types() %}
+
+/// Every lane receives the `value` passed by lane `source_lane`.
+/// Workgroup collective; compute stage only.
+///
+{{ caller_duties("pass the same `source_lane`, below `WORKGROUP_SIZE`, on every lane.") }}
+///
+/// An invalid `source_lane` is not detected and gives an unspecified result.
+/// Lanes other than the source may pass any `value`.
+///
+{{ uniform_result() }}
+///
+{% if t.kind == "float" -%}
+/// Normal components arrive bit for bit. Subnormal components may arrive unchanged
+/// or as zero; zeros may have either sign. NaNs and infinities are not supported.
+{% else -%}
+/// Every bit of `value` arrives unchanged.
+{% endif -%}
+///
+/// Without `subgroups`, any workgroup shape works. Enabling it requires the same
+/// WESL feature setting throughout the shader and subgroup support enabled on the
+/// device. The current Naga toolchain then requires a one-dimensional workgroup.
+/// The feature does not change the result.
+///
+/// Uses 16 bytes of private workgroup storage per entry point and no
+/// `fisher::scratch` bank. Back-to-back calls are safe. Device limits must cover
+/// this storage plus your own.
+///
+{{ variant("broadcast", type=t) }}
+public fn broadcast_{{ t.name }}(value: {{ t.wgsl }}, source_lane: u32, ctx: WorkgroupContext) -> {{ t.wgsl }} {
+    require_workgroup_config();
+    // The source lane writes its value and fills unused words with zero.
+    if ctx.index == source_lane {
+        {% if t.lanes == 1 %}
+        broadcast_slot = vec4<u32>(bitcast<u32>(value), 0u, 0u, 0u);
+        {% elif t.lanes == 4 %}
+        broadcast_slot = bitcast<vec4<u32>>(value);
+        {% else %}
+        broadcast_slot = vec4<u32>(bitcast<vec{{ t.lanes }}<u32>>(value){{ ", 0u" * (4 - t.lanes) }});
+        {% endif %}
+    }
+    // Wait for the write, then give every lane the same value.
+    let bits = workgroupUniformLoad(&broadcast_slot);
+    // Every lane finishes reading before a later call writes the slot again.
+    workgroupBarrier();
+    return bitcast<{{ t.wgsl }}>(bits{{ {1: ".x", 2: ".xy", 3: ".xyz", 4: ""}[t.lanes] }});
+}
+{% endfor %}
+
+/// Every lane receives `true` if at least one lane passes `true` as `predicate`.
+/// Workgroup collective; compute stage only.
+///
+{{ vote_contract("false") }}
+///
+{{ scratch("1a") }}
+public fn any_true(predicate: bool, ctx: WorkgroupContext) -> bool {
+    // Every lane holds the maximum; publish it so the result is uniform.
+    return broadcast_u32(reduce_max_u32(select(0u, 1u, predicate), ctx), 0u, ctx) == 1u;
+}
+
+/// Every lane receives `true` if every lane passes `true` as `predicate`.
+/// Workgroup collective; compute stage only.
+///
+{{ vote_contract("true") }}
+///
+{{ scratch("1a") }}
+public fn all_true(predicate: bool, ctx: WorkgroupContext) -> bool {
+    // Every lane holds the minimum; publish it so the result is uniform.
+    return broadcast_u32(reduce_min_u32(select(0u, 1u, predicate), ctx), 0u, ctx) == 1u;
+}
+
+/// Every lane receives the number of lanes that pass `true` as `predicate`, at most
+/// `WORKGROUP_SIZE`.
+/// Workgroup collective; compute stage only.
+///
+{{ vote_contract("false") }}
+///
+{{ scratch("1a") }}
+public fn count_true(predicate: bool, ctx: WorkgroupContext) -> u32 {
+    // Every lane holds the sum; publish it so the result is uniform.
+    return broadcast_u32(reduce_sum_u32(select(0u, 1u, predicate), ctx), 0u, ctx);
+}

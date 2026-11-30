@@ -1,0 +1,262 @@
+{% for t in types(kind="float") %}
+import fisher::stats::online::{OnlineStats_{{ t.name }}, online_stats_init_{{ t.name }}, online_stats_push_{{ t.name }}, online_stats_merge_{{ t.name }}, online_stats_population_variance_{{ t.name }}, online_stats_sample_variance_{{ t.name }}};
+{% endfor %}
+
+// Compare results with fixed ranges of `f32` bit patterns, calculated from
+// exact rational statistics with a relative allowance for rounding.
+// Use 2^-16 for the means and most variances, 2^-12 for the variances of data
+// offset by `100`, and 2^-7 for the variances of data offset by `10000`.
+// Larger offsets need more allowance because rounding the mean can lose small
+// differences between samples. The ranges were also checked with a model that
+// allows each operation to round by one ULP (one representable step) in either
+// direction, and each division by up to three ULP. These allowances apply only
+// to these tests; they do not promise an error bound for callers. Comparing
+// integer bits avoids additional floating-point arithmetic in the check.
+
+// Checks the bits of each component of `value` against the inclusive integer
+// range [`lowest`, `highest`]. Each range contains values of only one sign.
+{% for t in types(kind="float") %}
+{% set u = "u32" if t.lanes == 1 else "vec" ~ t.lanes ~ "u" %}
+{% set b = "bool" if t.lanes == 1 else "vec" ~ t.lanes ~ "<bool>" %}
+
+fn bits_within_{{ t.name }}(value: {{ t.wgsl }}, lowest: {{ u }}, highest: {{ u }}) -> {{ b }} {
+    let bits = bitcast<{{ u }}>(value);
+    return (bits >= lowest) & (bits <= highest);
+}
+{% endfor %}
+
+// Each dataset has eight samples and fixed accepted ranges for its mean,
+// population variance and sample variance. The exact statistics are:
+// - `spread`: samples `2, 4, 4, 4, 5, 5, 7, 9`; mean `5`, population variance
+//   `4`, sample variance 32/7.
+// - `negated`: negate every `spread` sample; mean `-5`, the same variances.
+// - `halved`: apply `spread / 2 + 100`; mean `102.5`, population variance `1`,
+//   sample variance 8/7.
+// - `doubled`: apply `spread * 2 - 3`; mean `7`, population variance `16`,
+//   sample variance 128/7.
+// - `offset`: apply `spread + 10000`; mean `10005`, the same variances as
+//   `spread`. This catches loss of accuracy from subtracting the squared mean
+//   from the mean of squares: evaluated in sample order in `f32`, that formula
+//   gives `8`, outside the accepted range.
+{% set datasets = {
+    "spread": {"samples": [2, 4, 4, 4, 5, 5, 7, 9],
+        "mean": ["0x409fff60u", "0x40a000a0u"], "pvar": ["0x407fff00u", "0x40800080u"], "svar": ["0x40924893u", "0x409249b6u"]},
+    "negated": {"samples": [-2, -4, -4, -4, -5, -5, -7, -9],
+        "mean": ["0xc09fff60u", "0xc0a000a0u"], "pvar": ["0x407fff00u", "0x40800080u"], "svar": ["0x40924893u", "0x409249b6u"]},
+    "halved": {"samples": [101, 102, 102, 102, 102.5, 102.5, 103.5, 104.5],
+        "mean": ["0x42ccff33u", "0x42cd00cdu"], "pvar": ["0x3f7ff000u", "0x3f800800u"], "svar": ["0x3f924000u", "0x3f925249u"]},
+    "doubled": {"samples": [1, 5, 5, 5, 7, 7, 11, 15],
+        "mean": ["0x40dfff20u", "0x40e000e0u"], "pvar": ["0x417fff00u", "0x41800080u"], "svar": ["0x41924893u", "0x419249b6u"]},
+    "offset": {"samples": [10002, 10004, 10004, 10004, 10005, 10005, 10007, 10009],
+        "mean": ["0x461c5364u", "0x461c549cu"], "pvar": ["0x407e0000u", "0x40810000u"], "svar": ["0x40912493u", "0x40936db6u"]},
+} %}
+
+// Give vector components different datasets so the tests can detect results
+// assigned to the wrong component.
+{% set cases = [
+    ["f32", "spread", ["spread"]],
+    ["f32", "negated", ["negated"]],
+    ["f32", "offset", ["offset"]],
+    ["vec2f", "mixed", ["halved", "doubled"]],
+    ["vec3f", "mixed", ["offset", "negated", "doubled"]],
+    ["vec4f", "mixed", ["spread", "negated", "halved", "doubled"]],
+] %}
+
+// Exercise several ways to summarize the same eight samples: push all of
+// them in order; merge groups of one and seven or three and five; merge the
+// last three with the first five, in that order; merge four two-sample groups
+// in a tree; or merge the first six samples and then push the last two.
+{% set builds = ["pushed", "merged_1_7", "merged_3_5", "merged_5_3_reversed", "merged_tree", "pushed_after_merge"] %}
+{% macro build(name, t) -%}
+{%- set over = "stats_over_" ~ t.name ~ "(samples, " -%}
+{%- set merge = "online_stats_merge_" ~ t.name ~ "(" -%}
+{%- if name == "pushed" -%}
+{{ over }}0u, 8u)
+{%- elif name == "merged_1_7" -%}
+{{ merge }}{{ over }}0u, 1u), {{ over }}1u, 8u))
+{%- elif name == "merged_3_5" -%}
+{{ merge }}{{ over }}0u, 3u), {{ over }}3u, 8u))
+{%- elif name == "merged_5_3_reversed" -%}
+{{ merge }}{{ over }}5u, 8u), {{ over }}0u, 5u))
+{%- elif name == "merged_tree" -%}
+{{ merge }}{{ merge }}{{ over }}0u, 2u), {{ over }}2u, 4u)), {{ merge }}{{ over }}4u, 6u), {{ over }}6u, 8u)))
+{%- elif name == "pushed_after_merge" -%}
+push_samples_{{ t.name }}({{ merge }}{{ over }}0u, 3u), {{ over }}3u, 6u)), samples, 6u, 8u)
+{%- endif -%}
+{%- endmacro %}
+{% macro sample(sets, i, t) -%}
+{%- if t.lanes == 1 -%}
+{{ literal(t, datasets[sets[0]].samples[i]) }}
+{%- else -%}
+{{ t.wgsl }}({% for s in sets %}{{ literal(named_types.f32, datasets[s].samples[i]) }}{{ ", " if not loop.last }}{% endfor %})
+{%- endif -%}
+{%- endmacro %}
+{% macro bounds(sets, key, index) -%}
+{%- if sets | length == 1 -%}
+{{ datasets[sets[0]][key][index] }}
+{%- else -%}
+vec{{ sets | length }}u({% for s in sets %}{{ datasets[s][key][index] }}{{ ", " if not loop.last }}{% endfor %})
+{%- endif -%}
+{%- endmacro %}
+{% for t in types(kind="float") %}
+
+// Returns an updated `stats` after adding samples at indices from `start`
+// (inclusive) to `end` (exclusive).
+fn push_samples_{{ t.name }}(stats: OnlineStats_{{ t.name }}, samples: array<{{ t.wgsl }}, 8>, start: u32, end: u32) -> OnlineStats_{{ t.name }} {
+    var local = samples;
+    var result = stats;
+    for (var i = start; i < end; i++) {
+        result = online_stats_push_{{ t.name }}(result, local[i]);
+    }
+    return result;
+}
+
+// Builds a fresh summary of the samples at indices from `start` (inclusive)
+// to `end` (exclusive).
+fn stats_over_{{ t.name }}(samples: array<{{ t.wgsl }}, 8>, start: u32, end: u32) -> OnlineStats_{{ t.name }} {
+    return push_samples_{{ t.name }}(online_stats_init_{{ t.name }}(), samples, start, end);
+}
+
+// Checks that `stats` contains eight samples and that its mean and both
+// variances fall within the supplied ranges. Each check has its own result component.
+{% set u = "u32" if t.lanes == 1 else "vec" ~ t.lanes ~ "u" %}
+fn check_eight_{{ t.name }}(stats: OnlineStats_{{ t.name }}, mean_low: {{ u }}, mean_high: {{ u }}, pvar_low: {{ u }}, pvar_high: {{ u }}, svar_low: {{ u }}, svar_high: {{ u }}) -> vec4<bool> {
+    return vec4(
+        stats.count == 8u,
+        all(bits_within_{{ t.name }}(stats.mean, mean_low, mean_high)),
+        all(bits_within_{{ t.name }}(online_stats_population_variance_{{ t.name }}(stats), pvar_low, pvar_high)),
+        all(bits_within_{{ t.name }}(online_stats_sample_variance_{{ t.name }}(stats), svar_low, svar_high)),
+    );
+}
+{% endfor %}
+{% for case in cases %}
+{% set t = named_types[case[0]] %}
+{% for build_name in builds %}
+
+@expects(vec4<bool>(true))
+fn test_online_stats_{{ build_name }}_{{ case[1] }}_{{ t.name }}() -> vec4<bool> {
+    let samples = array<{{ t.wgsl }}, 8>(
+{% for i in range(8) %}
+        {{ sample(case[2], i, t) }},
+{% endfor %}
+    );
+    let stats = {{ build(build_name, t) }};
+    return check_eight_{{ t.name }}(stats, {{ bounds(case[2], "mean", 0) }}, {{ bounds(case[2], "mean", 1) }}, {{ bounds(case[2], "pvar", 0) }}, {{ bounds(case[2], "pvar", 1) }}, {{ bounds(case[2], "svar", 0) }}, {{ bounds(case[2], "svar", 1) }});
+}
+{% endfor %}
+{% endfor %}
+
+// Reproduces the example in the `fisher::stats::online` module introduction
+// so its results are tested alongside the library.
+fn module_example_summarize() -> vec2f {
+    var first = online_stats_init_f32();
+    first = online_stats_push_f32(first, 1.0);
+    first = online_stats_push_f32(first, 3.0);
+
+    var second = online_stats_init_f32();
+    second = online_stats_push_f32(second, 5.0);
+    second = online_stats_push_f32(second, 7.0);
+
+    // The combined samples have mean `4` and population variance `5`, up to rounding.
+    let total = online_stats_merge_f32(first, second);
+    return vec2f(total.mean, online_stats_population_variance_f32(total));
+}
+
+// Check the example against mean `4` and population variance `5`, allowing
+// a relative difference of 2^-16 for each result.
+@expects(vec2<bool>(true))
+fn test_online_stats_module_example() -> vec2<bool> {
+    let result = module_example_summarize();
+    return vec2(bits_within_f32(result.x, 0x407fff00u, 0x40800080u), bits_within_f32(result.y, 0x409fff60u, 0x40a000a0u));
+}
+
+// For samples `1` and `3`, check mean `2`, population variance `1` and sample
+// variance `2`. The sample variance uses a divisor of `count - 1`, which is one.
+@expects(vec3<bool>(true))
+fn test_online_stats_two_samples_f32() -> vec3<bool> {
+    let stats = online_stats_push_f32(online_stats_push_f32(online_stats_init_f32(), 1.0), 3.0);
+    return vec3(
+        bits_within_f32(stats.mean, 0x3fffff00u, 0x40000080u),
+        bits_within_f32(online_stats_population_variance_f32(stats), 0x3f7fff00u, 0x3f800080u),
+        bits_within_f32(online_stats_sample_variance_f32(stats), 0x3fffff00u, 0x40000080u),
+    );
+}
+{% for t in types(kind="float") %}
+{% set value = literal(t, [-3.5, 0.75, 1024.25, -0.125][:t.lanes] if t.lanes > 1 else -3.5) %}
+{% set other = literal(t, [2.5, -6.0, 0.5, 300.0][:t.lanes] if t.lanes > 1 else 2.5) %}
+{% set spread = literal(t, [6.0, 0.25, 12.0, 1.5][:t.lanes] if t.lanes > 1 else 6.0) %}
+
+// After the first sample, the mean must equal that sample and both variance
+// functions must return zero.
+@expects(vec4<bool>(true))
+fn test_online_stats_single_sample_{{ t.name }}() -> vec4<bool> {
+    let stats = online_stats_push_{{ t.name }}(online_stats_init_{{ t.name }}(), {{ value }});
+    return vec4(
+        stats.count == 1u,
+        all(stats.mean == {{ value }}),
+        all(online_stats_population_variance_{{ t.name }}(stats) == {{ t.zero }}),
+        all(online_stats_sample_variance_{{ t.name }}(stats) == {{ t.zero }}),
+    );
+}
+
+// An empty summary must return zero from both variance functions.
+@expects(vec2<bool>(true))
+fn test_online_stats_empty_variances_{{ t.name }}() -> vec2<bool> {
+    let stats = online_stats_init_{{ t.name }}();
+    return vec2(
+        all(online_stats_population_variance_{{ t.name }}(stats) == {{ t.zero }}),
+        all(online_stats_sample_variance_{{ t.name }}(stats) == {{ t.zero }}),
+    );
+}
+
+// With fewer than two samples, both variance functions must return zero even
+// if `m2` is nonzero.
+@expects(vec4<bool>(true))
+fn test_online_stats_small_count_ignores_m2_{{ t.name }}() -> vec4<bool> {
+    let empty = OnlineStats_{{ t.name }}(0u, {{ other }}, {{ spread }});
+    let single = OnlineStats_{{ t.name }}(1u, {{ other }}, {{ spread }});
+    return vec4(
+        all(online_stats_population_variance_{{ t.name }}(empty) == {{ t.zero }}),
+        all(online_stats_sample_variance_{{ t.name }}(empty) == {{ t.zero }}),
+        all(online_stats_population_variance_{{ t.name }}(single) == {{ t.zero }}),
+        all(online_stats_sample_variance_{{ t.name }}(single) == {{ t.zero }}),
+    );
+}
+
+// Adding the first sample must replace any leftover fields in a summary whose
+// `count` is zero.
+@expects(vec3<bool>(true))
+fn test_online_stats_push_ignores_empty_fields_{{ t.name }}() -> vec3<bool> {
+    let empty = OnlineStats_{{ t.name }}(0u, {{ other }}, {{ spread }});
+    let stats = online_stats_push_{{ t.name }}(empty, {{ value }});
+    return vec3(stats.count == 1u, all(stats.mean == {{ value }}), all(stats.m2 == {{ t.zero }}));
+}
+
+// An empty summary on either side of a merge must leave the other summary
+// unchanged, even if the empty summary has nonzero fields.
+@expects(vec4<bool>(true))
+fn test_online_stats_merge_empty_side_{{ t.name }}() -> vec4<bool> {
+    let full = OnlineStats_{{ t.name }}(3u, {{ other }}, {{ spread }});
+    let empty = online_stats_init_{{ t.name }}();
+    let stale = OnlineStats_{{ t.name }}(0u, {{ value }}, {{ spread }});
+    let left = online_stats_merge_{{ t.name }}(empty, full);
+    let right = online_stats_merge_{{ t.name }}(full, stale);
+    return vec4(
+        left.count == 3u && right.count == 3u,
+        all(left.mean == {{ other }}) && all(right.mean == {{ other }}),
+        all(left.m2 == {{ spread }}),
+        all(right.m2 == {{ spread }}),
+    );
+}
+
+// Merging two empty summaries must leave `count` zero. The next push must
+// start a fresh summary, ignoring any leftover fields.
+@expects(vec3<bool>(true))
+fn test_online_stats_merge_both_empty_{{ t.name }}() -> vec3<bool> {
+    let empty = online_stats_init_{{ t.name }}();
+    let stale = OnlineStats_{{ t.name }}(0u, {{ other }}, {{ spread }});
+    let merged = online_stats_merge_{{ t.name }}(empty, stale);
+    let stats = online_stats_push_{{ t.name }}(merged, {{ value }});
+    return vec3(merged.count == 0u, stats.count == 1u, all(stats.mean == {{ value }}) && all(stats.m2 == {{ t.zero }}));
+}
+{% endfor %}

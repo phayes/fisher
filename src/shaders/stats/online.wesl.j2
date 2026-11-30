@@ -1,0 +1,369 @@
+//! Running mean, variance and covariance without storing samples. Use these accumulators when
+//! you need variance or covariance, or samples arrive one at a time.
+//!
+//! - `online_stats_init`: create an empty accumulator for single values.
+//! - `online_stats_push`: add one sample.
+//! - `online_stats_merge`: combine two accumulators.
+//! - `online_stats_population_variance`: variance of the samples.
+//! - `online_stats_sample_variance`: estimate the population's variance from samples.
+//! - `online_covariance_init`: create an empty accumulator for pairs.
+//! - `online_covariance_push`: add one pair.
+//! - `online_covariance_merge`: combine two paired accumulators.
+//! - `online_covariance_population`: covariance of the pairs.
+//! - `online_covariance_sample`: estimate the population's covariance from pairs.
+//!
+//! This example merges two accumulators and returns the mean and population variance of all
+//! four samples:
+//!
+//! ```wesl
+//! import fisher::stats::online::{
+//!     online_stats_init_f32,
+//!     online_stats_push_f32,
+//!     online_stats_merge_f32,
+//!     online_stats_population_variance_f32,
+//! };
+//!
+//! fn summarize() -> vec2f {
+//!     var first = online_stats_init_f32();
+//!     first = online_stats_push_f32(first, 1.0);
+//!     first = online_stats_push_f32(first, 3.0);
+//!
+//!     var second = online_stats_init_f32();
+//!     second = online_stats_push_f32(second, 5.0);
+//!     second = online_stats_push_f32(second, 7.0);
+//!
+//!     // Mean `4` and population variance `5`, up to rounding.
+//!     let total = online_stats_merge_f32(first, second);
+//!     return vec2f(total.mean, online_stats_population_variance_f32(total));
+//! }
+//! ```
+//!
+//! Notes:
+//!
+//! - Names end in `_f32`, `_vec2f`, `_vec3f` or `_vec4f`; vector components are separate
+//!   statistics sharing one `count`.
+//! - The fields of `OnlineStats` and `OnlineCovariance` are public; see their struct docs.
+//! - Accuracy drops when the mean is large compared with the spread. No error bound is promised.
+//! - Different push and merge orders can round differently.
+//! - For a plain sum or mean across a workgroup, use `reduce_sum` in
+//!   `fisher::math::reduction::workgroup`.
+//! - Credits: Welford for pushes; Chan, Golub and LeVeque for merges.
+
+{% macro scope() -%}
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+{%- endmacro %}
+{% macro component_note() -%}
+/// Vector components are separate statistics that share one `count`.
+{%- endmacro %}
+{% macro requirements() -%}
+/// Requires:
+///
+/// - Finite samples, differences, products of differences, and running `m2` or `comoment`
+///   sums within the finite `f32` range. NaNs and infinities are unsupported.
+/// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
+///
+/// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
+/// below 2^-23.
+{%- endmacro %}
+{% macro known_issue() -%}
+/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
+/// or combine them with the caller's own arithmetic, which can change the last bits of results.
+/// The exact results described above are unaffected. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+{%- endmacro %}
+{% for t in types(kind="float") %}
+
+/// Running mean and variance of a stream of samples.
+///
+/// Create one with `online_stats_init`, or build one from your own summary values: the fields
+/// are public and can be read or set directly.
+///
+{% if t.lanes > 1 -%}
+{{ component_note() }}
+///
+{% endif -%}
+{{ variant("OnlineStats", type=t) }}
+public struct OnlineStats_{{ t.name }} {
+    /// Number of samples. Zero marks an empty accumulator, whose other fields every function
+    /// ignores.
+    count: u32,
+
+    /// Mean of the samples. It has no statistical meaning while `count` is zero.
+    mean: {{ t.wgsl }},
+
+    /// Sum of squared differences between each sample and `mean`, up to rounding.
+    m2: {{ t.wgsl }},
+}
+
+/// Returns an empty accumulator, with every field zero.
+///
+{{ scope() }}
+///
+{{ variant("online_stats_init", type=t) }}
+@must_use
+public fn online_stats_init_{{ t.name }}() -> OnlineStats_{{ t.name }} {
+    return OnlineStats_{{ t.name }}(0u, {{ t.zero }}, {{ t.zero }});
+}
+
+/// Returns `stats` with `value` added.
+///
+{{ scope() }}
+///
+{{ requirements() }}
+///
+/// For an empty accumulator, returns `count` one, `mean` exactly `value`, and `m2` zero.
+///
+{% if t.lanes > 1 -%}
+{{ component_note() }}
+///
+{% endif -%}
+{{ known_issue() }}
+///
+{{ variant("online_stats_push", type=t) }}
+@must_use
+public fn online_stats_push_{{ t.name }}(stats: OnlineStats_{{ t.name }}, value: {{ t.wgsl }}) -> OnlineStats_{{ t.name }} {
+    // Start with the sample itself as the mean and zero spread.
+    if stats.count == 0u {
+        return OnlineStats_{{ t.name }}(1u, value, {{ t.zero }});
+    }
+
+    // Update the mean, then update `m2` using the differences from both
+    // the old and new means.
+    let count = stats.count + 1u;
+    let delta = value - stats.mean;
+    let mean = stats.mean + delta / f32(count);
+    let m2 = stats.m2 + delta * (value - mean);
+    return OnlineStats_{{ t.name }}(count, mean, m2);
+}
+
+/// Returns one accumulator holding the samples of both `a` and `b`.
+///
+{{ scope() }}
+///
+{{ requirements() }}
+///
+/// If either side is empty, returns the other unchanged. Otherwise, matches pushing all samples
+/// into one accumulator, up to rounding.
+///
+{% if t.lanes > 1 -%}
+{{ component_note() }}
+///
+{% endif -%}
+{{ known_issue() }}
+///
+{{ variant("online_stats_merge", type=t) }}
+@must_use
+public fn online_stats_merge_{{ t.name }}(a: OnlineStats_{{ t.name }}, b: OnlineStats_{{ t.name }}) -> OnlineStats_{{ t.name }} {
+    // Ignore the other fields of an empty summary.
+    if a.count == 0u {
+        return b;
+    }
+    if b.count == 0u {
+        return a;
+    }
+
+    // Weight the mean by each summary's count. Include the difference
+    // between the two means when combining their squared differences.
+    let count = a.count + b.count;
+    let weight_b = f32(b.count) / f32(count);
+    let delta = b.mean - a.mean;
+    let mean = a.mean + delta * weight_b;
+    let m2 = a.m2 + b.m2 + delta * delta * (f32(a.count) * weight_b);
+    return OnlineStats_{{ t.name }}(count, mean, m2);
+}
+
+/// Returns the population variance, `m2 / count`.
+///
+/// Returns exactly zero for fewer than two samples.
+///
+{{ scope() }}
+///
+{% if t.lanes > 1 -%}
+{{ component_note() }}
+///
+{% endif -%}
+{{ known_issue() }}
+///
+{{ variant("online_stats_population_variance", type=t) }}
+@must_use
+public fn online_stats_population_variance_{{ t.name }}(stats: OnlineStats_{{ t.name }}) -> {{ t.wgsl }} {
+    // `select` evaluates both results, so clamp the divisor to keep the
+    // discarded division from dividing by zero when the count is small.
+    let variance = stats.m2 / f32(max(stats.count, 1u));
+    return select(variance, {{ t.zero }}, stats.count < 2u);
+}
+
+/// Returns the sample variance, `m2 / (count - 1)`: an estimate of the population variance
+/// from independent samples drawn from it.
+///
+/// Returns exactly zero for fewer than two samples, where the estimate is undefined.
+///
+{{ scope() }}
+///
+{% if t.lanes > 1 -%}
+{{ component_note() }}
+///
+{% endif -%}
+{{ known_issue() }}
+///
+{{ variant("online_stats_sample_variance", type=t) }}
+@must_use
+public fn online_stats_sample_variance_{{ t.name }}(stats: OnlineStats_{{ t.name }}) -> {{ t.wgsl }} {
+    // `select` evaluates both results, so clamp the divisor to keep the
+    // discarded division from dividing by zero when the count is small.
+    let variance = stats.m2 / f32(max(stats.count, 2u) - 1u);
+    return select(variance, {{ t.zero }}, stats.count < 2u);
+}
+{% endfor %}
+{% for t in types(kind="float") %}
+
+/// Running covariance of a stream of paired samples `x` and `y`.
+///
+/// Create one with `online_covariance_init`, or build one from your own summary values: the
+/// fields are public and can be read or set directly.
+///
+{% if t.lanes > 1 -%}
+{{ component_note() }}
+///
+{% endif -%}
+{{ variant("OnlineCovariance", type=t) }}
+public struct OnlineCovariance_{{ t.name }} {
+    /// Number of pairs. Zero marks an empty accumulator, whose other fields every function
+    /// ignores.
+    count: u32,
+
+    /// Mean of the `x` samples. It has no statistical meaning while `count` is zero.
+    mean_x: {{ t.wgsl }},
+
+    /// Mean of the `y` samples. It has no statistical meaning while `count` is zero.
+    mean_y: {{ t.wgsl }},
+
+    /// Sum over all pairs of `(x - mean_x) * (y - mean_y)`, up to rounding.
+    comoment: {{ t.wgsl }},
+}
+
+/// Returns an empty accumulator, with every field zero.
+///
+{{ scope() }}
+///
+{{ variant("online_covariance_init", type=t) }}
+@must_use
+public fn online_covariance_init_{{ t.name }}() -> OnlineCovariance_{{ t.name }} {
+    return OnlineCovariance_{{ t.name }}(0u, {{ t.zero }}, {{ t.zero }}, {{ t.zero }});
+}
+
+/// Returns `cov` with the pair `x`, `y` added.
+///
+{{ scope() }}
+///
+{{ requirements() }}
+///
+/// For an empty accumulator, returns `count` one, means exactly `x` and `y`, and `comoment` zero.
+///
+{% if t.lanes > 1 -%}
+{{ component_note() }}
+///
+{% endif -%}
+{{ known_issue() }}
+///
+{{ variant("online_covariance_push", type=t) }}
+@must_use
+public fn online_covariance_push_{{ t.name }}(cov: OnlineCovariance_{{ t.name }}, x: {{ t.wgsl }}, y: {{ t.wgsl }}) -> OnlineCovariance_{{ t.name }} {
+    // Start with the pair itself as the two means and a zero `comoment`.
+    if cov.count == 0u {
+        return OnlineCovariance_{{ t.name }}(1u, x, y, {{ t.zero }});
+    }
+
+    // Update both means. Update `comoment` using the difference of `x`
+    // from its old mean and the difference of `y` from its new mean.
+    let count = cov.count + 1u;
+    let delta_x = x - cov.mean_x;
+    let delta_y = y - cov.mean_y;
+    let mean_x = cov.mean_x + delta_x / f32(count);
+    let mean_y = cov.mean_y + delta_y / f32(count);
+    let comoment = cov.comoment + delta_x * (y - mean_y);
+    return OnlineCovariance_{{ t.name }}(count, mean_x, mean_y, comoment);
+}
+
+/// Returns one accumulator holding the pairs of both `a` and `b`.
+///
+{{ scope() }}
+///
+{{ requirements() }}
+///
+/// If either side is empty, returns the other unchanged. Otherwise, matches pushing all pairs
+/// into one accumulator, up to rounding.
+///
+{% if t.lanes > 1 -%}
+{{ component_note() }}
+///
+{% endif -%}
+{{ known_issue() }}
+///
+{{ variant("online_covariance_merge", type=t) }}
+@must_use
+public fn online_covariance_merge_{{ t.name }}(a: OnlineCovariance_{{ t.name }}, b: OnlineCovariance_{{ t.name }}) -> OnlineCovariance_{{ t.name }} {
+    // Ignore the other fields of an empty summary.
+    if a.count == 0u {
+        return b;
+    }
+    if b.count == 0u {
+        return a;
+    }
+
+    // Weight both means by each summary's count. Include the differences
+    // between the summaries' means when combining their `comoment` values.
+    let count = a.count + b.count;
+    let weight_b = f32(b.count) / f32(count);
+    let delta_x = b.mean_x - a.mean_x;
+    let delta_y = b.mean_y - a.mean_y;
+    let mean_x = a.mean_x + delta_x * weight_b;
+    let mean_y = a.mean_y + delta_y * weight_b;
+    let comoment = a.comoment + b.comoment + delta_x * delta_y * (f32(a.count) * weight_b);
+    return OnlineCovariance_{{ t.name }}(count, mean_x, mean_y, comoment);
+}
+
+/// Returns the population covariance, `comoment / count`.
+/// Positive means `x` and `y` tend to rise together; negative means they move oppositely.
+///
+/// Returns exactly zero for fewer than two pairs.
+///
+{{ scope() }}
+///
+{% if t.lanes > 1 -%}
+{{ component_note() }}
+///
+{% endif -%}
+{{ known_issue() }}
+///
+{{ variant("online_covariance_population", type=t) }}
+@must_use
+public fn online_covariance_population_{{ t.name }}(cov: OnlineCovariance_{{ t.name }}) -> {{ t.wgsl }} {
+    // `select` evaluates both results, so clamp the divisor to keep the
+    // discarded division from dividing by zero when the count is small.
+    let covariance = cov.comoment / f32(max(cov.count, 1u));
+    return select(covariance, {{ t.zero }}, cov.count < 2u);
+}
+
+/// Returns the sample covariance, `comoment / (count - 1)`: an estimate of the population
+/// covariance from independent pairs drawn from it.
+///
+/// Returns exactly zero for fewer than two pairs, where the estimate is undefined.
+///
+{{ scope() }}
+///
+{% if t.lanes > 1 -%}
+{{ component_note() }}
+///
+{% endif -%}
+{{ known_issue() }}
+///
+{{ variant("online_covariance_sample", type=t) }}
+@must_use
+public fn online_covariance_sample_{{ t.name }}(cov: OnlineCovariance_{{ t.name }}) -> {{ t.wgsl }} {
+    // `select` evaluates both results, so clamp the divisor to keep the
+    // discarded division from dividing by zero when the count is small.
+    let covariance = cov.comoment / f32(max(cov.count, 2u) - 1u);
+    return select(covariance, {{ t.zero }}, cov.count < 2u);
+}
+{% endfor %}
