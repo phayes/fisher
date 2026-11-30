@@ -1,22 +1,22 @@
 // Generated from src/shaders/math/float/sign.wesl.j2. Do not edit.
 //! Floating-point sign manipulation.
 //!
-//! copysign combines the magnitude of one value with the sign of another,
+//! `copysign` combines the magnitude of one value with the sign of another,
 //! reading and writing the IEEE-754 sign bit directly. Unlike a comparison
 //! such as `sign_from < 0.0`, it distinguishes negative zero from positive
 //! zero.
 
-/// Returns magnitude with its sign bit replaced by the sign bit of sign_from,
+/// Returns `magnitude` with its sign bit replaced by the sign bit of `sign_from`,
 /// component by component.
 ///
-/// The result is |magnitude| when sign_from is positive or positive zero, and
-/// -|magnitude| when sign_from is negative or negative zero. A zero magnitude
-/// gives a zero of sign_from's sign. For normal and zero magnitudes, all other
-/// bits of magnitude are kept exactly.
+/// The result is `|magnitude|` when `sign_from` is positive or positive zero, and
+/// `-|magnitude|` when `sign_from` is negative or negative zero. A zero magnitude
+/// gives a zero of `sign_from`'s sign. For normal and zero magnitudes, all other
+/// bits of `magnitude` are kept exactly.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
-/// Requires finite magnitude and sign_from; NaNs and infinities are outside the
+/// Requires finite `magnitude` and `sign_from`; NaNs and infinities are outside the
 /// supported input domain. Subnormal inputs are accepted, but WGSL may flush
 /// subnormals to zero: a subnormal input may already be zero when passed, and
 /// a subnormal result may itself be returned as zero.
@@ -29,17 +29,17 @@
     return bitcast<f32>(magnitude_bits | sign_bits);
 }
 
-/// Returns magnitude with its sign bit replaced by the sign bit of sign_from,
+/// Returns `magnitude` with its sign bit replaced by the sign bit of `sign_from`,
 /// component by component.
 ///
-/// The result is |magnitude| when sign_from is positive or positive zero, and
-/// -|magnitude| when sign_from is negative or negative zero. A zero magnitude
-/// gives a zero of sign_from's sign. For normal and zero magnitudes, all other
-/// bits of magnitude are kept exactly.
+/// The result is `|magnitude|` when `sign_from` is positive or positive zero, and
+/// `-|magnitude|` when `sign_from` is negative or negative zero. A zero magnitude
+/// gives a zero of `sign_from`'s sign. For normal and zero magnitudes, all other
+/// bits of `magnitude` are kept exactly.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
-/// Requires finite magnitude and sign_from; NaNs and infinities are outside the
+/// Requires finite `magnitude` and `sign_from`; NaNs and infinities are outside the
 /// supported input domain. Subnormal inputs are accepted, but WGSL may flush
 /// subnormals to zero: a subnormal input may already be zero when passed, and
 /// a subnormal result may itself be returned as zero.
@@ -52,17 +52,17 @@
     return bitcast<vec2f>(magnitude_bits | sign_bits);
 }
 
-/// Returns magnitude with its sign bit replaced by the sign bit of sign_from,
+/// Returns `magnitude` with its sign bit replaced by the sign bit of `sign_from`,
 /// component by component.
 ///
-/// The result is |magnitude| when sign_from is positive or positive zero, and
-/// -|magnitude| when sign_from is negative or negative zero. A zero magnitude
-/// gives a zero of sign_from's sign. For normal and zero magnitudes, all other
-/// bits of magnitude are kept exactly.
+/// The result is `|magnitude|` when `sign_from` is positive or positive zero, and
+/// `-|magnitude|` when `sign_from` is negative or negative zero. A zero magnitude
+/// gives a zero of `sign_from`'s sign. For normal and zero magnitudes, all other
+/// bits of `magnitude` are kept exactly.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
-/// Requires finite magnitude and sign_from; NaNs and infinities are outside the
+/// Requires finite `magnitude` and `sign_from`; NaNs and infinities are outside the
 /// supported input domain. Subnormal inputs are accepted, but WGSL may flush
 /// subnormals to zero: a subnormal input may already be zero when passed, and
 /// a subnormal result may itself be returned as zero.
@@ -75,17 +75,17 @@
     return bitcast<vec3f>(magnitude_bits | sign_bits);
 }
 
-/// Returns magnitude with its sign bit replaced by the sign bit of sign_from,
+/// Returns `magnitude` with its sign bit replaced by the sign bit of `sign_from`,
 /// component by component.
 ///
-/// The result is |magnitude| when sign_from is positive or positive zero, and
-/// -|magnitude| when sign_from is negative or negative zero. A zero magnitude
-/// gives a zero of sign_from's sign. For normal and zero magnitudes, all other
-/// bits of magnitude are kept exactly.
+/// The result is `|magnitude|` when `sign_from` is positive or positive zero, and
+/// `-|magnitude|` when `sign_from` is negative or negative zero. A zero magnitude
+/// gives a zero of `sign_from`'s sign. For normal and zero magnitudes, all other
+/// bits of `magnitude` are kept exactly.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
-/// Requires finite magnitude and sign_from; NaNs and infinities are outside the
+/// Requires finite `magnitude` and `sign_from`; NaNs and infinities are outside the
 /// supported input domain. Subnormal inputs are accepted, but WGSL may flush
 /// subnormals to zero: a subnormal input may already be zero when passed, and
 /// a subnormal result may itself be returned as zero.

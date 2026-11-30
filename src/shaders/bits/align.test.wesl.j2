@@ -5,7 +5,7 @@ import fisher::bits::mask::align_down_{{ t.name }};
 import fisher::bits::mask::align_up_{{ t.name }};
 {% endfor %}
 
-{# Power-of-two alignment: (test name, value, alignment, rounded down, rounded up) #}
+{# Power-of-two alignment: (test name, `value`, `alignment`, rounded down, rounded up) #}
 {% set pow2_cases = [
     ("zero", "0u", "16u", "0u", "0u"),
     ("exact_multiple", "32u", "16u", "32u", "32u"),
@@ -32,7 +32,7 @@ fn test_align_up_pow2_{{ name }}_u32() -> u32 {
 }
 {% endfor %}
 
-{# Any nonzero alignment: (test name, value, alignment, rounded down, rounded up) #}
+{# Any nonzero alignment: (test name, `value`, `alignment`, rounded down, rounded up) #}
 {% set general_cases = [
     ("zero", "0u", "12u", "0u", "0u"),
     ("exact_multiple", "36u", "12u", "36u", "36u"),
@@ -60,7 +60,7 @@ fn test_align_up_{{ name }}_u32() -> u32 {
 }
 {% endfor %}
 
-{# Each lane uses a different value and alignment, so a lane mix-up changes the result. #}
+{# Each lane uses a different `value` and `alignment`, so a lane mix-up changes the result. #}
 {% set pow2_value = ["37u", "13u", "0xFFFFFFF1u", "8u"] %}
 {% set pow2_alignment = ["16u", "4u", "16u", "8u"] %}
 {% set pow2_down = ["32u", "12u", "0xFFFFFFF0u", "8u"] %}

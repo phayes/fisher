@@ -1,10 +1,10 @@
 //! Workgroup scratch memory private to Fisher's collective implementations.
 //!
-//! Each size class has two independent banks, a and b: scratch_1a and scratch_1b
-//! hold one 32-bit word per invocation, scratch_2a and scratch_2b hold two, and
-//! scratch_4a and scratch_4b hold four. Every array has WORKGROUP_SIZE elements.
-//! Three-word values use the four-word class because vec3<u32> has a 16-byte
-//! array stride. Store other 32-bit types with bitcast to preserve their bits.
+//! Each size class has two independent banks, a and b: `scratch_1a` and `scratch_1b`
+//! hold one 32-bit word per invocation, `scratch_2a` and `scratch_2b` hold two, and
+//! `scratch_4a` and `scratch_4b` hold four. Every array has `WORKGROUP_SIZE` elements.
+//! Three-word values use the four-word class because `vec3<u32>` has a 16-byte
+//! array stride. Store other 32-bit types with `bitcast` to preserve their bits.
 //!
 //! Implementations choose banks internally according to simultaneously live state
 //! in their call graph. Leaf collectives use a; a parent retaining state while
@@ -17,13 +17,13 @@
 //! Every scratch owner initializes the elements it reads, documents its layout,
 //! synchronizes cross-invocation accesses, and ends every scratch-using path with
 //! a workgroup barrier after the last read. Helpers sharing the owner's state may
-//! rely on its barriers. A per-invocation stage uses ctx.index;
-//! a subgroup stage elects one writer per ctx.subgroup_id and reads only the
-//! num_subgroups-element prefix. Public functions declare exact banks with
-//! @scratch, including those used by callees. Validation checks these declarations,
+//! rely on its barriers. A per-invocation stage uses `ctx.index`;
+//! a subgroup stage elects one writer per `ctx.subgroup_id` and reads only the
+//! `num_subgroups`-element prefix. Public functions declare exact banks with
+//! `@scratch`, including those used by callees. Validation checks these declarations,
 //! not ownership lifetimes. Application code must use its own workgroup storage.
 //!
-//! Each retained bank costs 4 * words * WORKGROUP_SIZE bytes. An entry point pays
+//! Each retained bank costs `4 * words * WORKGROUP_SIZE` bytes. An entry point pays
 //! only for banks it statically uses, regardless of the number of functions or
 //! value types sharing them. Two live banks of the same class cost two arrays.
 
@@ -31,7 +31,7 @@ import fisher::compute_config::WORKGROUP_SIZE;
 
 {% for words in [1, 2, 4] %}
 {% for bank in ["a", "b"] %}
-/// Bank {{ bank }}: {{ words }} 32-bit word{{ "s" if words != 1 }} per invocation, {{ 4 * words }} * WORKGROUP_SIZE bytes.
+/// Bank {{ bank }}: {{ words }} 32-bit word{{ "s" if words != 1 }} per invocation, `{{ 4 * words }} * WORKGROUP_SIZE` bytes.
 public var<workgroup> scratch_{{ words }}{{ bank }}: array<{{ "u32" if words == 1 else "vec" ~ words ~ "<u32>" }}, WORKGROUP_SIZE>;
 
 {% endfor %}

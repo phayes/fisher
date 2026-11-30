@@ -4,13 +4,13 @@
 
 ## Module `math/consts`
 
-Mathematical constants: pi, tau, golden_ratio, euler_gamma, e, log2_10,
-log2_e, log10_2, log10_e, ln_2, and ln_10.
+Mathematical constants: `pi`, `tau`, `golden_ratio`, `euler_gamma`, `e`, `log2_10`,
+`log2_e`, `log10_2`, `log10_e`, `ln_2`, and `ln_10`.
 
 Each constant is an untyped (abstract) float written to more digits than
-f32 holds. It takes the type of the expression it is used in, so `2.0 * pi`
+`f32` holds. It takes the type of the expression it is used in, so `2.0 * pi`
 is evaluated at full precision when the shader is compiled, and `pi * x`
-with an f32 x uses the f32 nearest to π. Write `f32(pi)` to name that f32
+with an `f32` `x` uses the `f32` nearest to π. Write `f32(pi)` to name that `f32`
 value directly.
 
 ### Constants
@@ -111,32 +111,32 @@ ln(10)
 
 Floating-point approximate equality.
 
-approx_eq, approx_eq_abs, and approx_eq_rel return a single bool that is true
-only when every component of a and b matches. approx_eq_each returns a
+`approx_eq`, `approx_eq_abs`, and `approx_eq_rel` return a single `bool` that is `true`
+only when every component of `a` and `b` matches. `approx_eq_each` returns a
 per-component mask instead.
 
-A component matches when |a - b| <= max(abs_tol, rel_tol * max(|a|, |b|)).
-abs_tol is a fixed allowance, useful near zero; rel_tol scales with the
-larger magnitude, useful for large values. Swapping a and b never changes
+A component matches when `|a - b| <= max(abs_tol, rel_tol * max(|a|, |b|))`.
+`abs_tol` is a fixed allowance, useful near zero; `rel_tol` scales with the
+larger magnitude, useful for large values. Swapping `a` and `b` never changes
 the result.
 
 ### approx_eq
 
 Module: `fisher::math::float::comparison`
 
-Returns true when every component of a and b satisfies
-|a - b| <= max(abs_tol, rel_tol * max(|a|, |b|)).
+Returns `true` when every component of `a` and `b` satisfies
+`|a - b| <= max(abs_tol, rel_tol * max(|a|, |b|))`.
 
-rel_tol alone accepts only exact equality at zero and very little near it;
-give abs_tol a small positive value when values can be close to zero.
+`rel_tol` alone accepts only exact equality at zero and very little near it;
+give `abs_tol` a small positive value when values can be close to zero.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
-Requires finite a and b and finite a - b in every component.
-Also requires a finite nonnegative abs_tol and a rel_tol from 0 to 1 inclusive.
+Requires finite `a` and `b` and finite `a - b` in every component.
+Also requires a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive.
 NaNs and infinities are outside the supported input domain.
 
-Comparisons follow WGSL f32 evaluation; subnormal inputs, differences, and
+Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 relative bounds may flush to zero. Positive and negative zero compare equal.
 
 <div class="fisher-variants" data-family="approx_eq" data-axes="type">
@@ -290,17 +290,17 @@ public fn approx_eq_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: f32) 
 
 Module: `fisher::math::float::comparison`
 
-Returns true when every component of a and b satisfies |a - b| <= tol.
+Returns `true` when every component of `a` and `b` satisfies `|a - b| <= tol`.
 
-Equivalent to approx_eq with abs_tol = tol and rel_tol = 0.
+Equivalent to `approx_eq` with `abs_tol = tol` and `rel_tol = 0`.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
-Requires finite a and b and finite a - b in every component.
-Also requires a finite nonnegative tol.
+Requires finite `a` and `b` and finite `a - b` in every component.
+Also requires a finite nonnegative `tol`.
 NaNs and infinities are outside the supported input domain.
 
-Comparisons follow WGSL f32 evaluation; subnormal inputs, differences, and
+Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 relative bounds may flush to zero. Positive and negative zero compare equal.
 
 <div class="fisher-variants" data-family="approx_eq_abs" data-axes="type">
@@ -454,16 +454,16 @@ public fn approx_eq_abs_mat4x4f(a: mat4x4f, b: mat4x4f, tol: f32) -> bool
 
 Module: `fisher::math::float::comparison`
 
-Compares a and b component by component, accepting a component when
-|a - b| <= max(abs_tol, rel_tol * max(|a|, |b|)).
+Compares `a` and `b` component by component, accepting a component when
+`|a - b| <= max(abs_tol, rel_tol * max(|a|, |b|))`.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
-Requires finite a and b and finite a - b in every component.
-Also requires a finite nonnegative abs_tol and a rel_tol from 0 to 1 inclusive.
+Requires finite `a` and `b` and finite `a - b` in every component.
+Also requires a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive.
 NaNs and infinities are outside the supported input domain.
 
-Comparisons follow WGSL f32 evaluation; subnormal inputs, differences, and
+Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 relative bounds may flush to zero. Positive and negative zero compare equal.
 
 <div class="fisher-variants" data-family="approx_eq_each" data-axes="type">
@@ -477,7 +477,7 @@ relative bounds may flush to zero. Positive and negative zero compare equal.
 public fn approx_eq_each_f32(a: f32, b: f32, abs_tol: f32, rel_tol: f32) -> bool
 ```
 
-Returns true when a and b match.
+Returns `true` when `a` and `b` match.
 
 </div>
 
@@ -490,7 +490,7 @@ Returns true when a and b match.
 public fn approx_eq_each_vec2f(a: vec2f, b: vec2f, abs_tol: f32, rel_tol: f32) -> vec2<bool>
 ```
 
-Returns a mask that is true in each component where a and b match.
+Returns a mask that is `true` in each component where `a` and `b` match.
 
 </div>
 
@@ -503,7 +503,7 @@ Returns a mask that is true in each component where a and b match.
 public fn approx_eq_each_vec3f(a: vec3f, b: vec3f, abs_tol: f32, rel_tol: f32) -> vec3<bool>
 ```
 
-Returns a mask that is true in each component where a and b match.
+Returns a mask that is `true` in each component where `a` and `b` match.
 
 </div>
 
@@ -516,7 +516,7 @@ Returns a mask that is true in each component where a and b match.
 public fn approx_eq_each_vec4f(a: vec4f, b: vec4f, abs_tol: f32, rel_tol: f32) -> vec4<bool>
 ```
 
-Returns a mask that is true in each component where a and b match.
+Returns a mask that is `true` in each component where `a` and `b` match.
 
 </div>
 
@@ -529,8 +529,8 @@ Returns a mask that is true in each component where a and b match.
 public fn approx_eq_each_mat2x2f(a: mat2x2f, b: mat2x2f, abs_tol: f32, rel_tol: f32) -> mat2x2f
 ```
 
-Returns a numeric mask, since WGSL has no boolean matrices: 1.0 in each
-element where a and b match and 0.0 elsewhere.
+Returns a numeric mask, since WGSL has no boolean matrices: `1.0` in each
+element where `a` and `b` match and `0.0` elsewhere.
 
 </div>
 
@@ -543,8 +543,8 @@ element where a and b match and 0.0 elsewhere.
 public fn approx_eq_each_mat2x3f(a: mat2x3f, b: mat2x3f, abs_tol: f32, rel_tol: f32) -> mat2x3f
 ```
 
-Returns a numeric mask, since WGSL has no boolean matrices: 1.0 in each
-element where a and b match and 0.0 elsewhere.
+Returns a numeric mask, since WGSL has no boolean matrices: `1.0` in each
+element where `a` and `b` match and `0.0` elsewhere.
 
 </div>
 
@@ -557,8 +557,8 @@ element where a and b match and 0.0 elsewhere.
 public fn approx_eq_each_mat2x4f(a: mat2x4f, b: mat2x4f, abs_tol: f32, rel_tol: f32) -> mat2x4f
 ```
 
-Returns a numeric mask, since WGSL has no boolean matrices: 1.0 in each
-element where a and b match and 0.0 elsewhere.
+Returns a numeric mask, since WGSL has no boolean matrices: `1.0` in each
+element where `a` and `b` match and `0.0` elsewhere.
 
 </div>
 
@@ -571,8 +571,8 @@ element where a and b match and 0.0 elsewhere.
 public fn approx_eq_each_mat3x2f(a: mat3x2f, b: mat3x2f, abs_tol: f32, rel_tol: f32) -> mat3x2f
 ```
 
-Returns a numeric mask, since WGSL has no boolean matrices: 1.0 in each
-element where a and b match and 0.0 elsewhere.
+Returns a numeric mask, since WGSL has no boolean matrices: `1.0` in each
+element where `a` and `b` match and `0.0` elsewhere.
 
 </div>
 
@@ -585,8 +585,8 @@ element where a and b match and 0.0 elsewhere.
 public fn approx_eq_each_mat3x3f(a: mat3x3f, b: mat3x3f, abs_tol: f32, rel_tol: f32) -> mat3x3f
 ```
 
-Returns a numeric mask, since WGSL has no boolean matrices: 1.0 in each
-element where a and b match and 0.0 elsewhere.
+Returns a numeric mask, since WGSL has no boolean matrices: `1.0` in each
+element where `a` and `b` match and `0.0` elsewhere.
 
 </div>
 
@@ -599,8 +599,8 @@ element where a and b match and 0.0 elsewhere.
 public fn approx_eq_each_mat3x4f(a: mat3x4f, b: mat3x4f, abs_tol: f32, rel_tol: f32) -> mat3x4f
 ```
 
-Returns a numeric mask, since WGSL has no boolean matrices: 1.0 in each
-element where a and b match and 0.0 elsewhere.
+Returns a numeric mask, since WGSL has no boolean matrices: `1.0` in each
+element where `a` and `b` match and `0.0` elsewhere.
 
 </div>
 
@@ -613,8 +613,8 @@ element where a and b match and 0.0 elsewhere.
 public fn approx_eq_each_mat4x2f(a: mat4x2f, b: mat4x2f, abs_tol: f32, rel_tol: f32) -> mat4x2f
 ```
 
-Returns a numeric mask, since WGSL has no boolean matrices: 1.0 in each
-element where a and b match and 0.0 elsewhere.
+Returns a numeric mask, since WGSL has no boolean matrices: `1.0` in each
+element where `a` and `b` match and `0.0` elsewhere.
 
 </div>
 
@@ -627,8 +627,8 @@ element where a and b match and 0.0 elsewhere.
 public fn approx_eq_each_mat4x3f(a: mat4x3f, b: mat4x3f, abs_tol: f32, rel_tol: f32) -> mat4x3f
 ```
 
-Returns a numeric mask, since WGSL has no boolean matrices: 1.0 in each
-element where a and b match and 0.0 elsewhere.
+Returns a numeric mask, since WGSL has no boolean matrices: `1.0` in each
+element where `a` and `b` match and `0.0` elsewhere.
 
 </div>
 
@@ -641,8 +641,8 @@ element where a and b match and 0.0 elsewhere.
 public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: f32) -> mat4x4f
 ```
 
-Returns a numeric mask, since WGSL has no boolean matrices: 1.0 in each
-element where a and b match and 0.0 elsewhere.
+Returns a numeric mask, since WGSL has no boolean matrices: `1.0` in each
+element where `a` and `b` match and `0.0` elsewhere.
 
 </div>
 
@@ -652,20 +652,20 @@ element where a and b match and 0.0 elsewhere.
 
 Module: `fisher::math::float::comparison`
 
-Returns true when every component of a and b satisfies
-|a - b| <= tol * max(|a|, |b|).
+Returns `true` when every component of `a` and `b` satisfies
+`|a - b| <= tol * max(|a|, |b|)`.
 
-Equivalent to approx_eq with abs_tol = 0 and rel_tol = tol. At zero this
+Equivalent to `approx_eq` with `abs_tol = 0` and `rel_tol = tol`. At zero this
 accepts only exact equality, and the bound may flush to zero for values near
-zero; use approx_eq with a positive abs_tol when values can be close to zero.
+zero; use `approx_eq` with a positive `abs_tol` when values can be close to zero.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
-Requires finite a and b and finite a - b in every component.
-Also requires a tol from 0 to 1 inclusive.
+Requires finite `a` and `b` and finite `a - b` in every component.
+Also requires a `tol` from `0` to `1` inclusive.
 NaNs and infinities are outside the supported input domain.
 
-Comparisons follow WGSL f32 evaluation; subnormal inputs, differences, and
+Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 relative bounds may flush to zero. Positive and negative zero compare equal.
 
 <div class="fisher-variants" data-family="approx_eq_rel" data-axes="type">
@@ -819,7 +819,7 @@ public fn approx_eq_rel_mat4x4f(a: mat4x4f, b: mat4x4f, tol: f32) -> bool
 
 Floating-point sign manipulation.
 
-copysign combines the magnitude of one value with the sign of another,
+`copysign` combines the magnitude of one value with the sign of another,
 reading and writing the IEEE-754 sign bit directly. Unlike a comparison
 such as `sign_from < 0.0`, it distinguishes negative zero from positive
 zero.
@@ -828,17 +828,17 @@ zero.
 
 Module: `fisher::math::float::sign`
 
-Returns magnitude with its sign bit replaced by the sign bit of sign_from,
+Returns `magnitude` with its sign bit replaced by the sign bit of `sign_from`,
 component by component.
 
-The result is |magnitude| when sign_from is positive or positive zero, and
--|magnitude| when sign_from is negative or negative zero. A zero magnitude
-gives a zero of sign_from's sign. For normal and zero magnitudes, all other
-bits of magnitude are kept exactly.
+The result is `|magnitude|` when `sign_from` is positive or positive zero, and
+`-|magnitude|` when `sign_from` is negative or negative zero. A zero magnitude
+gives a zero of `sign_from`'s sign. For normal and zero magnitudes, all other
+bits of `magnitude` are kept exactly.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
-Requires finite magnitude and sign_from; NaNs and infinities are outside the
+Requires finite `magnitude` and `sign_from`; NaNs and infinities are outside the
 supported input domain. Subnormal inputs are accepted, but WGSL may flush
 subnormals to zero: a subnormal input may already be zero when passed, and
 a subnormal result may itself be returned as zero.
@@ -893,25 +893,25 @@ public fn copysign_vec4f(magnitude: vec4f, sign_from: vec4f) -> vec4f
 
 ## Module `math/integer/arith`
 
-Overflow-safe integer arithmetic: midpoint, abs_diff, unsigned_abs,
-saturating_add, and saturating_sub.
+Overflow-safe integer arithmetic: `midpoint`, `abs_diff`, `unsigned_abs`,
+`saturating_add`, and `saturating_sub`.
 
 WGSL's `+`, `-`, and `abs` wrap around silently when a result doesn't fit in
-the integer type, so expressions such as (a + b) / 2 or abs(a - b) give wrong
+the integer type, so expressions such as `(a + b) / 2` or `abs(a - b)` give wrong
 answers near the ends of the range. These functions return the mathematically
 correct result for every input, or clamp it to the type's range where the
 function name says so.
 
-Functions whose result can exceed the signed range, abs_diff and unsigned_abs,
+Functions whose result can exceed the signed range, `abs_diff` and `unsigned_abs`,
 return the unsigned type of the same shape for signed inputs. Function names
-carry the input type, so abs_diff_i32 returns u32 and unsigned_abs_vec3i
-returns vec3u.
+carry the input type, so `abs_diff_i32` returns `u32` and `unsigned_abs_vec3i`
+returns `vec3u`.
 
 ### abs_diff
 
 Module: `fisher::math::integer::arith`
 
-Returns the distance between a and b, |a - b|, without overflow.
+Returns the distance between `a` and `b`, `|a - b|`, without overflow.
 Vectors work on each component separately.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
@@ -928,8 +928,8 @@ Accepts every input value.
 public fn abs_diff_i32(a: i32, b: i32) -> u32
 ```
 
-Returns u32, because the distance can exceed 2147483647: the distance from
--2147483648 to 2147483647 is 4294967295.
+Returns `u32`, because the distance can exceed `2147483647`: the distance from
+`-2147483648` to `2147483647` is `4294967295`.
 
 </div>
 
@@ -953,8 +953,8 @@ public fn abs_diff_u32(a: u32, b: u32) -> u32
 public fn abs_diff_vec2i(a: vec2i, b: vec2i) -> vec2u
 ```
 
-Returns vec2u, because the distance can exceed 2147483647: the distance from
--2147483648 to 2147483647 is 4294967295.
+Returns `vec2u`, because the distance can exceed `2147483647`: the distance from
+`-2147483648` to `2147483647` is `4294967295`.
 
 </div>
 
@@ -978,8 +978,8 @@ public fn abs_diff_vec2u(a: vec2u, b: vec2u) -> vec2u
 public fn abs_diff_vec3i(a: vec3i, b: vec3i) -> vec3u
 ```
 
-Returns vec3u, because the distance can exceed 2147483647: the distance from
--2147483648 to 2147483647 is 4294967295.
+Returns `vec3u`, because the distance can exceed `2147483647`: the distance from
+`-2147483648` to `2147483647` is `4294967295`.
 
 </div>
 
@@ -1003,8 +1003,8 @@ public fn abs_diff_vec3u(a: vec3u, b: vec3u) -> vec3u
 public fn abs_diff_vec4i(a: vec4i, b: vec4i) -> vec4u
 ```
 
-Returns vec4u, because the distance can exceed 2147483647: the distance from
--2147483648 to 2147483647 is 4294967295.
+Returns `vec4u`, because the distance can exceed `2147483647`: the distance from
+`-2147483648` to `2147483647` is `4294967295`.
 
 </div>
 
@@ -1025,9 +1025,9 @@ public fn abs_diff_vec4u(a: vec4u, b: vec4u) -> vec4u
 
 Module: `fisher::math::integer::arith`
 
-Returns the average of a and b, rounded down toward negative infinity,
+Returns the average of `a` and `b`, rounded down toward negative infinity,
 without overflowing for any inputs. Signed and unsigned types round the same
-way, so a midpoint of -1 and 0 is -1. Vectors work on each component separately.
+way, so a midpoint of `-1` and `0` is `-1`. Vectors work on each component separately.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 Accepts every input value.
@@ -1128,7 +1128,7 @@ public fn midpoint_vec4u(a: vec4u, b: vec4u) -> vec4u
 
 Module: `fisher::math::integer::arith`
 
-Returns a + b, clamped to the type's range instead of wrapping around.
+Returns `a + b`, clamped to the type's range instead of wrapping around.
 Vectors work on each component separately.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
@@ -1145,8 +1145,8 @@ Accepts every input value.
 public fn saturating_add_i32(a: i32, b: i32) -> i32
 ```
 
-Sums above 2147483647 return 2147483647, and sums
-below -2147483648 return -2147483648.
+Sums above `2147483647` return `2147483647`, and sums
+below `-2147483648` return `-2147483648`.
 
 </div>
 
@@ -1159,7 +1159,7 @@ below -2147483648 return -2147483648.
 public fn saturating_add_u32(a: u32, b: u32) -> u32
 ```
 
-Sums above 4294967295 return 4294967295.
+Sums above `4294967295` return `4294967295`.
 
 </div>
 
@@ -1172,8 +1172,8 @@ Sums above 4294967295 return 4294967295.
 public fn saturating_add_vec2i(a: vec2i, b: vec2i) -> vec2i
 ```
 
-Sums above 2147483647 return 2147483647, and sums
-below -2147483648 return -2147483648.
+Sums above `2147483647` return `2147483647`, and sums
+below `-2147483648` return `-2147483648`.
 
 </div>
 
@@ -1186,7 +1186,7 @@ below -2147483648 return -2147483648.
 public fn saturating_add_vec2u(a: vec2u, b: vec2u) -> vec2u
 ```
 
-Sums above 4294967295 return 4294967295.
+Sums above `4294967295` return `4294967295`.
 
 </div>
 
@@ -1199,8 +1199,8 @@ Sums above 4294967295 return 4294967295.
 public fn saturating_add_vec3i(a: vec3i, b: vec3i) -> vec3i
 ```
 
-Sums above 2147483647 return 2147483647, and sums
-below -2147483648 return -2147483648.
+Sums above `2147483647` return `2147483647`, and sums
+below `-2147483648` return `-2147483648`.
 
 </div>
 
@@ -1213,7 +1213,7 @@ below -2147483648 return -2147483648.
 public fn saturating_add_vec3u(a: vec3u, b: vec3u) -> vec3u
 ```
 
-Sums above 4294967295 return 4294967295.
+Sums above `4294967295` return `4294967295`.
 
 </div>
 
@@ -1226,8 +1226,8 @@ Sums above 4294967295 return 4294967295.
 public fn saturating_add_vec4i(a: vec4i, b: vec4i) -> vec4i
 ```
 
-Sums above 2147483647 return 2147483647, and sums
-below -2147483648 return -2147483648.
+Sums above `2147483647` return `2147483647`, and sums
+below `-2147483648` return `-2147483648`.
 
 </div>
 
@@ -1240,7 +1240,7 @@ below -2147483648 return -2147483648.
 public fn saturating_add_vec4u(a: vec4u, b: vec4u) -> vec4u
 ```
 
-Sums above 4294967295 return 4294967295.
+Sums above `4294967295` return `4294967295`.
 
 </div>
 
@@ -1250,7 +1250,7 @@ Sums above 4294967295 return 4294967295.
 
 Module: `fisher::math::integer::arith`
 
-Returns a - b, clamped to the type's range instead of wrapping around.
+Returns `a - b`, clamped to the type's range instead of wrapping around.
 Vectors work on each component separately.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
@@ -1267,8 +1267,8 @@ Accepts every input value.
 public fn saturating_sub_i32(a: i32, b: i32) -> i32
 ```
 
-Differences above 2147483647 return 2147483647, and differences
-below -2147483648 return -2147483648.
+Differences above `2147483647` return `2147483647`, and differences
+below `-2147483648` return `-2147483648`.
 
 </div>
 
@@ -1281,7 +1281,7 @@ below -2147483648 return -2147483648.
 public fn saturating_sub_u32(a: u32, b: u32) -> u32
 ```
 
-Differences below 0 return 0.
+Differences below `0` return `0`.
 
 </div>
 
@@ -1294,8 +1294,8 @@ Differences below 0 return 0.
 public fn saturating_sub_vec2i(a: vec2i, b: vec2i) -> vec2i
 ```
 
-Differences above 2147483647 return 2147483647, and differences
-below -2147483648 return -2147483648.
+Differences above `2147483647` return `2147483647`, and differences
+below `-2147483648` return `-2147483648`.
 
 </div>
 
@@ -1308,7 +1308,7 @@ below -2147483648 return -2147483648.
 public fn saturating_sub_vec2u(a: vec2u, b: vec2u) -> vec2u
 ```
 
-Differences below 0 return 0.
+Differences below `0` return `0`.
 
 </div>
 
@@ -1321,8 +1321,8 @@ Differences below 0 return 0.
 public fn saturating_sub_vec3i(a: vec3i, b: vec3i) -> vec3i
 ```
 
-Differences above 2147483647 return 2147483647, and differences
-below -2147483648 return -2147483648.
+Differences above `2147483647` return `2147483647`, and differences
+below `-2147483648` return `-2147483648`.
 
 </div>
 
@@ -1335,7 +1335,7 @@ below -2147483648 return -2147483648.
 public fn saturating_sub_vec3u(a: vec3u, b: vec3u) -> vec3u
 ```
 
-Differences below 0 return 0.
+Differences below `0` return `0`.
 
 </div>
 
@@ -1348,8 +1348,8 @@ Differences below 0 return 0.
 public fn saturating_sub_vec4i(a: vec4i, b: vec4i) -> vec4i
 ```
 
-Differences above 2147483647 return 2147483647, and differences
-below -2147483648 return -2147483648.
+Differences above `2147483647` return `2147483647`, and differences
+below `-2147483648` return `-2147483648`.
 
 </div>
 
@@ -1362,7 +1362,7 @@ below -2147483648 return -2147483648.
 public fn saturating_sub_vec4u(a: vec4u, b: vec4u) -> vec4u
 ```
 
-Differences below 0 return 0.
+Differences below `0` return `0`.
 
 </div>
 
@@ -1372,8 +1372,8 @@ Differences below 0 return 0.
 
 Module: `fisher::math::integer::arith`
 
-Returns the magnitude of value, |value|, as the unsigned type of the same shape.
-Unlike abs, it is correct for the most negative value.
+Returns the magnitude of `value`, `|value|`, as the unsigned type of the same shape.
+Unlike `abs`, it is correct for the most negative value.
 Vectors work on each component separately.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
@@ -1390,8 +1390,8 @@ Accepts every input value.
 public fn unsigned_abs_i32(value: i32) -> u32
 ```
 
-Returns u32. The magnitude of -2147483648 is 2147483648, which
-doesn't fit in i32.
+Returns `u32`. The magnitude of `-2147483648` is `2147483648`, which
+doesn't fit in `i32`.
 
 </div>
 
@@ -1404,8 +1404,8 @@ doesn't fit in i32.
 public fn unsigned_abs_vec2i(value: vec2i) -> vec2u
 ```
 
-Returns vec2u. The magnitude of -2147483648 is 2147483648, which
-doesn't fit in i32.
+Returns `vec2u`. The magnitude of `-2147483648` is `2147483648`, which
+doesn't fit in `i32`.
 
 </div>
 
@@ -1418,8 +1418,8 @@ doesn't fit in i32.
 public fn unsigned_abs_vec3i(value: vec3i) -> vec3u
 ```
 
-Returns vec3u. The magnitude of -2147483648 is 2147483648, which
-doesn't fit in i32.
+Returns `vec3u`. The magnitude of `-2147483648` is `2147483648`, which
+doesn't fit in `i32`.
 
 </div>
 
@@ -1432,8 +1432,8 @@ doesn't fit in i32.
 public fn unsigned_abs_vec4i(value: vec4i) -> vec4u
 ```
 
-Returns vec4u. The magnitude of -2147483648 is 2147483648, which
-doesn't fit in i32.
+Returns `vec4u`. The magnitude of `-2147483648` is `2147483648`, which
+doesn't fit in `i32`.
 
 </div>
 
@@ -1441,25 +1441,25 @@ doesn't fit in i32.
 
 ## Module `math/integer/division`
 
-Integer division and remainder: div_ceil, div_floor, div_euclid, and rem_euclid.
+Integer division and remainder: `div_ceil`, `div_floor`, `div_euclid`, and `rem_euclid`.
 
 The Euclidean nonnegative remainder is useful for wrapping indices that can go negative.
-For Euclidean division, value = quotient * divisor + remainder, except for the
-unrepresentable signed-minimum / -1 quotient. The identity still holds with
+For Euclidean division, `value = quotient * divisor + remainder`, except for the
+unrepresentable signed-minimum / `-1` quotient. The identity still holds with
 wrapping integer arithmetic in that case. Remainder bounds use the mathematical
-magnitude of divisor, which can exceed the signed integer range.
+magnitude of `divisor`, which can exceed the signed integer range.
 For unsigned integers, `/` and `%` already give Euclidean division.
 
 ### div_ceil
 
 Module: `fisher::math::integer::division`
 
-Ceiling division: value / divisor, rounded up toward positive infinity,
-without the overflow of the usual (value + divisor - 1) / divisor trick.
+Ceiling division: `value / divisor`, rounded up toward positive infinity,
+without the overflow of the usual `(value + divisor - 1) / divisor` trick.
 Vectors divide each component separately.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
-Preconditions: every component of divisor must be nonzero.
+Preconditions: every component of `divisor` must be nonzero.
 
 <div class="fisher-variants" data-family="div_ceil" data-axes="type">
 
@@ -1472,8 +1472,8 @@ Preconditions: every component of divisor must be nonzero.
 public fn div_ceil_i32(value: i32, divisor: i32) -> i32
 ```
 
-The one quotient that doesn't fit in i32, -2147483648 / -1, returns
--2147483648, following WGSL's rule for that division.
+The one quotient that doesn't fit in `i32`, `-2147483648 / -1`, returns
+`-2147483648`, following WGSL's rule for that division.
 
 </div>
 
@@ -1497,8 +1497,8 @@ public fn div_ceil_u32(value: u32, divisor: u32) -> u32
 public fn div_ceil_vec2i(value: vec2i, divisor: vec2i) -> vec2i
 ```
 
-The one quotient that doesn't fit in i32, -2147483648 / -1, returns
--2147483648, following WGSL's rule for that division.
+The one quotient that doesn't fit in `i32`, `-2147483648 / -1`, returns
+`-2147483648`, following WGSL's rule for that division.
 
 </div>
 
@@ -1522,8 +1522,8 @@ public fn div_ceil_vec2u(value: vec2u, divisor: vec2u) -> vec2u
 public fn div_ceil_vec3i(value: vec3i, divisor: vec3i) -> vec3i
 ```
 
-The one quotient that doesn't fit in i32, -2147483648 / -1, returns
--2147483648, following WGSL's rule for that division.
+The one quotient that doesn't fit in `i32`, `-2147483648 / -1`, returns
+`-2147483648`, following WGSL's rule for that division.
 
 </div>
 
@@ -1547,8 +1547,8 @@ public fn div_ceil_vec3u(value: vec3u, divisor: vec3u) -> vec3u
 public fn div_ceil_vec4i(value: vec4i, divisor: vec4i) -> vec4i
 ```
 
-The one quotient that doesn't fit in i32, -2147483648 / -1, returns
--2147483648, following WGSL's rule for that division.
+The one quotient that doesn't fit in `i32`, `-2147483648 / -1`, returns
+`-2147483648`, following WGSL's rule for that division.
 
 </div>
 
@@ -1569,15 +1569,15 @@ public fn div_ceil_vec4u(value: vec4u, divisor: vec4u) -> vec4u
 
 Module: `fisher::math::integer::division`
 
-Euclidean quotient: value / divisor, rounded so that the matching
-rem_euclid is never negative. For a positive divisor this rounds down.
+Euclidean quotient: `value / divisor`, rounded so that the matching
+`rem_euclid` is never negative. For a positive divisor this rounds down.
 Vectors divide each component separately.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
-Preconditions: every component of divisor must be nonzero.
+Preconditions: every component of `divisor` must be nonzero.
 
-The one quotient that doesn't fit in i32, -2147483648 / -1, returns
--2147483648, following WGSL's rule for that division.
+The one quotient that doesn't fit in `i32`, `-2147483648 / -1`, returns
+`-2147483648`, following WGSL's rule for that division.
 
 <div class="fisher-variants" data-family="div_euclid" data-axes="type">
 
@@ -1631,11 +1631,11 @@ public fn div_euclid_vec4i(value: vec4i, divisor: vec4i) -> vec4i
 
 Module: `fisher::math::integer::division`
 
-Returns value / divisor rounded down toward negative infinity.
+Returns `value / divisor` rounded down toward negative infinity.
 Vectors divide each component separately.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
-Requires every component of divisor to be nonzero.
+Requires every component of `divisor` to be nonzero.
 
 <div class="fisher-variants" data-family="div_floor" data-axes="type">
 
@@ -1648,7 +1648,7 @@ Requires every component of divisor to be nonzero.
 public fn div_floor_i32(value: i32, divisor: i32) -> i32
 ```
 
-The unrepresentable quotient -2147483648 / -1 returns -2147483648, following
+The unrepresentable quotient `-2147483648 / -1` returns `-2147483648`, following
 WGSL's signed division rule. All other quotients are representable.
 
 </div>
@@ -1673,7 +1673,7 @@ public fn div_floor_u32(value: u32, divisor: u32) -> u32
 public fn div_floor_vec2i(value: vec2i, divisor: vec2i) -> vec2i
 ```
 
-The unrepresentable quotient -2147483648 / -1 returns -2147483648, following
+The unrepresentable quotient `-2147483648 / -1` returns `-2147483648`, following
 WGSL's signed division rule. All other quotients are representable.
 
 </div>
@@ -1698,7 +1698,7 @@ public fn div_floor_vec2u(value: vec2u, divisor: vec2u) -> vec2u
 public fn div_floor_vec3i(value: vec3i, divisor: vec3i) -> vec3i
 ```
 
-The unrepresentable quotient -2147483648 / -1 returns -2147483648, following
+The unrepresentable quotient `-2147483648 / -1` returns `-2147483648`, following
 WGSL's signed division rule. All other quotients are representable.
 
 </div>
@@ -1723,7 +1723,7 @@ public fn div_floor_vec3u(value: vec3u, divisor: vec3u) -> vec3u
 public fn div_floor_vec4i(value: vec4i, divisor: vec4i) -> vec4i
 ```
 
-The unrepresentable quotient -2147483648 / -1 returns -2147483648, following
+The unrepresentable quotient `-2147483648 / -1` returns `-2147483648`, following
 WGSL's signed division rule. All other quotients are representable.
 
 </div>
@@ -1745,12 +1745,12 @@ public fn div_floor_vec4u(value: vec4u, divisor: vec4u) -> vec4u
 
 Module: `fisher::math::integer::division`
 
-Euclidean remainder: the part of value left after div_euclid, always in
-0 <= result < the mathematical magnitude of divisor, including a minimum
+Euclidean remainder: the part of `value` left after `div_euclid`, always in
+`0 <= result <` the mathematical magnitude of `divisor`, including a minimum
 signed divisor. Vectors work on each component separately.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
-Preconditions: every component of divisor must be nonzero.
+Preconditions: every component of `divisor` must be nonzero.
 
 <div class="fisher-variants" data-family="rem_euclid" data-axes="type">
 
@@ -1808,29 +1808,29 @@ WGSL keeps only the low 32 bits of a product or sum. These functions also return
 bits it drops, which is what you need for 64-bit counters, fixed-point products,
 multiply-high random generators such as Philox, and overflow-free test references.
 
-- mul_wide returns the full 64-bit product as vec2u(lo, hi).
-- mul_hi returns only the high 32 bits of the product. Vectors are supported here;
+- `mul_wide` returns the full 64-bit product as `vec2u(lo, hi)`.
+- `mul_hi` returns only the high 32 bits of the product. Vectors are supported here;
   combine it with WGSL's own `a * b`, which already gives the low word.
-- add_carry and sub_borrow add or subtract with a carry or borrow word, so multi-word
+- `add_carry` and `sub_borrow` add or subtract with a carry or borrow word, so multi-word
   numbers can be processed one 32-bit word at a time, least significant word first.
 
-All two-word results are vec2u values. For mul_wide, x is the low word of the product and
-y is the high word. For add_carry and sub_borrow, x is the 32-bit result word and y is
+All two-word results are `vec2u` values. For `mul_wide`, `x` is the low word of the product and
+`y` is the high word. For `add_carry` and `sub_borrow`, `x` is the 32-bit result word and `y` is
 the carry or borrow count to pass to the next word, not a high word.
 
 ### add_carry
 
 Module: `fisher::math::integer::wide`
 
-Returns a + b + carry_in as vec2u(sum, carry_out), where sum is the low 32 bits of the
-total and carry_out is the number of times it wrapped past 2^32.
+Returns `a + b + carry_in` as `vec2u(sum, carry_out)`, where `sum` is the low 32 bits of the
+total and `carry_out` is the number of times it wrapped past 2^32.
 
 To add multi-word numbers, call this once per word, least significant first, passing
-each call's carry_out as the next call's carry_in, and 0 for the first word.
+each call's `carry_out` as the next call's `carry_in`, and `0` for the first word.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
-Exact for every input: carry_out is 0 or 1 when carry_in is 0 or 1, and at most 2
-for larger carry_in values.
+Exact for every input: `carry_out` is `0` or `1` when `carry_in` is `0` or `1`, and at most `2`
+for larger `carry_in` values.
 
 <div class="fisher-variants" data-family="add_carry" data-axes="type">
 
@@ -1851,7 +1851,7 @@ public fn add_carry_u32(a: u32, b: u32, carry_in: u32) -> vec2u
 
 Module: `fisher::math::integer::wide`
 
-Returns the high 32 bits of the full 64-bit product a * b, the part that `a * b` discards.
+Returns the high 32 bits of the full 64-bit product `a * b`, the part that `a * b` discards.
 Vectors multiply each component separately.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
@@ -1869,7 +1869,7 @@ public fn mul_hi_i32(a: i32, b: i32) -> i32
 ```
 
 Inputs are two's-complement signed values, so the high word carries the product's sign:
-for example, -1 * 1 returns -1 and -2147483648 * -1 returns 0.
+for example, `-1 * 1` returns `-1` and `-2147483648 * -1` returns `0`.
 
 </div>
 
@@ -1894,7 +1894,7 @@ public fn mul_hi_vec2i(a: vec2i, b: vec2i) -> vec2i
 ```
 
 Inputs are two's-complement signed values, so the high word carries the product's sign:
-for example, -1 * 1 returns -1 and -2147483648 * -1 returns 0.
+for example, `-1 * 1` returns `-1` and `-2147483648 * -1` returns `0`.
 
 </div>
 
@@ -1919,7 +1919,7 @@ public fn mul_hi_vec3i(a: vec3i, b: vec3i) -> vec3i
 ```
 
 Inputs are two's-complement signed values, so the high word carries the product's sign:
-for example, -1 * 1 returns -1 and -2147483648 * -1 returns 0.
+for example, `-1 * 1` returns `-1` and `-2147483648 * -1` returns `0`.
 
 </div>
 
@@ -1944,7 +1944,7 @@ public fn mul_hi_vec4i(a: vec4i, b: vec4i) -> vec4i
 ```
 
 Inputs are two's-complement signed values, so the high word carries the product's sign:
-for example, -1 * 1 returns -1 and -2147483648 * -1 returns 0.
+for example, `-1 * 1` returns `-1` and `-2147483648 * -1` returns `0`.
 
 </div>
 
@@ -1979,12 +1979,12 @@ Defined for every input; the full product always fits in 64 bits.
 public fn mul_wide_i32(a: i32, b: i32) -> vec2u
 ```
 
-Returns the full 64-bit two's-complement product a * b as vec2u(lo, hi), where lo is
-the low 32 bits and hi is the high 32 bits.
+Returns the full 64-bit two's-complement product `a * b` as `vec2u(lo, hi)`, where `lo` is
+the low 32 bits and `hi` is the high 32 bits.
 
-Both words are returned as raw bits in a vec2u. Use bitcast<i32>(result.y) to read the
+Both words are returned as raw bits in a `vec2u`. Use `bitcast<i32>(result.y)` to read the
 signed high word, which is negative exactly when the product is negative. For example,
--1 * 1 returns vec2u(0xFFFFFFFF, 0xFFFFFFFF), the 64-bit pattern of -1.
+`-1 * 1` returns `vec2u(0xFFFFFFFF, 0xFFFFFFFF)`, the 64-bit pattern of `-1`.
 
 </div>
 
@@ -1997,8 +1997,8 @@ signed high word, which is negative exactly when the product is negative. For ex
 public fn mul_wide_u32(a: u32, b: u32) -> vec2u
 ```
 
-Returns the full 64-bit product a * b as vec2u(lo, hi), where lo is the low 32 bits
-(the same as `a * b`) and hi is the high 32 bits.
+Returns the full 64-bit product `a * b` as `vec2u(lo, hi)`, where `lo` is the low 32 bits
+(the same as `a * b`) and `hi` is the high 32 bits.
 
 </div>
 
@@ -2008,16 +2008,16 @@ Returns the full 64-bit product a * b as vec2u(lo, hi), where lo is the low 32 b
 
 Module: `fisher::math::integer::wide`
 
-Returns a - b - borrow_in as vec2u(difference, borrow_out), where difference is the low
-32 bits of the result and borrow_out is the number of times 2^32 had to be borrowed to
-keep it nonnegative. That is, a - b - borrow_in = difference - borrow_out * 2^32.
+Returns `a - b - borrow_in` as `vec2u(difference, borrow_out)`, where `difference` is the low
+32 bits of the result and `borrow_out` is the number of times 2^32 had to be borrowed to
+keep it nonnegative. That is, `a - b - borrow_in = difference - borrow_out * 2^32`.
 
 To subtract multi-word numbers, call this once per word, least significant first,
-passing each call's borrow_out as the next call's borrow_in, and 0 for the first word.
+passing each call's `borrow_out` as the next call's `borrow_in`, and `0` for the first word.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
-Exact for every input: borrow_out is 0 or 1 when borrow_in is 0 or 1, and at most 2
-for larger borrow_in values.
+Exact for every input: `borrow_out` is `0` or `1` when `borrow_in` is `0` or `1`, and at most `2`
+for larger `borrow_in` values.
 
 <div class="fisher-variants" data-family="sub_borrow" data-axes="type">
 
@@ -2036,11 +2036,11 @@ public fn sub_borrow_u32(a: u32, b: u32, borrow_in: u32) -> vec2u
 
 ## Module `math/interpolation`
 
-Linear interpolation helpers that complement WGSL's mix.
+Linear interpolation helpers that complement WGSL's `mix`.
 
-inverse_lerp finds where a value lies between two endpoints: it returns t
-such that mix(a, b, t) equals value. remap moves a value from one range to
-another by applying inverse_lerp on the input range and mix on the output
+`inverse_lerp` finds where a value lies between two endpoints: it returns `t`
+such that `mix(a, b, t)` equals `value`. `remap` moves a value from one range to
+another by applying `inverse_lerp` on the input range and `mix` on the output
 range. Both accept values outside their ranges and extrapolate linearly,
 and both accept reversed ranges, where the first endpoint is the larger.
 Vector variants work component by component with vector endpoints.
@@ -2049,19 +2049,19 @@ Vector variants work component by component with vector endpoints.
 
 Module: `fisher::math::interpolation`
 
-Returns (value - a) / (b - a) component by component: 0 at a, 1 at b, and a
-proportional value elsewhere, including outside the range from a to b.
+Returns `(value - a) / (b - a)` component by component: `0` at `a`, `1` at `b`, and a
+proportional value elsewhere, including outside the range from `a` to `b`.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
-Requires finite a, b, and value, a finite value - a, and |b - a| from 2^-126
-to 2^126 inclusive in every component; in particular a must differ from b.
-The quotient (value - a) / (b - a) must also be finite. NaNs and infinities
+Requires finite `a`, `b`, and `value`, a finite `value - a`, and `|b - a|` from 2^-126
+to 2^126 inclusive in every component; in particular `a` must differ from `b`.
+The quotient `(value - a) / (b - a)` must also be finite. NaNs and infinities
 are outside the supported input domain.
 
-Follows WGSL f32 evaluation: both subtractions are correctly rounded and the
-division is within 2.5 ULP. The results at a and b are close to, but not
-guaranteed to equal, 0 and 1. A subnormal value - a may flush to zero.
+Follows WGSL `f32` evaluation: both subtractions are correctly rounded and the
+division is within 2.5 ULP. The results at `a` and `b` are close to, but not
+guaranteed to equal, `0` and `1`. A subnormal `value - a` may flush to zero.
 
 <div class="fisher-variants" data-family="inverse_lerp" data-axes="type">
 
@@ -2115,27 +2115,27 @@ public fn inverse_lerp_vec4f(a: vec4f, b: vec4f, value: vec4f) -> vec4f
 
 Module: `fisher::math::interpolation`
 
-Maps value from the range in_a to in_b onto the range out_a to out_b,
-component by component, so in_a maps to out_a and in_b maps to out_b.
+Maps `value` from the range `in_a` to `in_b` onto the range `out_a` to `out_b`,
+component by component, so `in_a` maps to `out_a` and `in_b` maps to `out_b`.
 
-Computes t = inverse_lerp(in_a, in_b, value), then returns
-mix(out_a, out_b, t), mathematically out_a * (1 - t) + out_b * t.
+Computes `t = inverse_lerp(in_a, in_b, value)`, then returns
+`mix(out_a, out_b, t)`, mathematically `out_a * (1 - t) + out_b * t`.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
-Requires the inverse_lerp domain for in_a, in_b, and value: finite inputs, a
-finite value - in_a, |in_b - in_a| from 2^-126 to 2^126 inclusive, and a
-finite t. Also requires finite out_a and out_b. WGSL implementations may
-evaluate mix as out_a * (1 - t) + out_b * t or as out_a + (out_b - out_a) * t,
-so every intermediate of both forms must be finite: out_a * (1 - t),
-out_b * t, out_b - out_a, (out_b - out_a) * t, and the result. This limits
-how far value may extrapolate. NaNs and infinities are outside the supported
+Requires the `inverse_lerp` domain for `in_a`, `in_b`, and `value`: finite inputs, a
+finite `value - in_a`, `|in_b - in_a|` from 2^-126 to 2^126 inclusive, and a
+finite `t`. Also requires finite `out_a` and `out_b`. WGSL implementations may
+evaluate `mix` as `out_a * (1 - t) + out_b * t` or as `out_a + (out_b - out_a) * t`,
+so every intermediate of both forms must be finite: `out_a * (1 - t)`,
+`out_b * t`, `out_b - out_a`, `(out_b - out_a) * t`, and the result. This limits
+how far `value` may extrapolate. NaNs and infinities are outside the supported
 input domain.
 
-Follows WGSL f32 evaluation. The error in t, a few ULP, is scaled by
-|out_b - out_a|, and mix adds rounding of its own, so results near zero can
-have a large relative error. The results at in_a and in_b are close to, but
-not guaranteed to equal, out_a and out_b.
+Follows WGSL `f32` evaluation. The error in `t`, a few ULP, is scaled by
+`|out_b - out_a|`, and `mix` adds rounding of its own, so results near zero can
+have a large relative error. The results at `in_a` and `in_b` are close to, but
+not guaranteed to equal, `out_a` and `out_b`.
 
 <div class="fisher-variants" data-family="remap" data-axes="type">
 
@@ -2187,8 +2187,8 @@ public fn remap_vec4f(value: vec4f, in_a: vec4f, in_b: vec4f, out_a: vec4f, out_
 
 ## Module `math/reduction/workgroup`
 
-Workgroup reductions: reduce_sum, reduce_product, reduce_min, and reduce_max.
-Each operation supports f32, i32, and u32 and returns its result to every lane.
+Workgroup reductions: `reduce_sum`, `reduce_product`, `reduce_min`, and `reduce_max`.
+Each operation supports `f32`, `i32`, and `u32` and returns its result to every lane.
 
 ### reduce_max
 
@@ -2197,12 +2197,12 @@ Module: `fisher::math::reduction::workgroup`
 Reduction returning the max to every lane.
 Workgroup collective; compute stage only.
 
-Requires a positive WORKGROUP_SIZE matching the entry point's total invocations.
+Requires a positive `WORKGROUP_SIZE` matching the entry point's total invocations.
 Supports arbitrary sizes, including one and non-powers of two.
 All lanes must call in workgroup-uniform control flow and in the same order,
-passing their entry-point WorkgroupContext unchanged as ctx.
+passing their entry-point `WorkgroupContext` unchanged as `ctx`.
 With the WESL subgroups feature, reduces within each subgroup first, then
-combines ctx.num_subgroups partials. Requires subgroup operations and IDs;
+combines `ctx.num_subgroups` partials. Requires subgroup operations and IDs;
 the current Naga toolchain supports this path only for 1D workgroups.
 No fixed subgroup size, divisibility, or subgroup-size override is required.
 Without that feature, uses a workgroup tree for any dimensional shape.
@@ -2210,7 +2210,7 @@ Without that feature, uses a workgroup tree for any dimensional shape.
 Device limits must cover the workgroup scratch this function uses plus your
 own workgroup allocations. Internal workgroup barriers synchronize scratch reads
 and writes. Every scratch-using path ends with a barrier for sequential reuse;
-Callers must not rely on scratch_1a contents surviving; other banks are preserved.
+Callers must not rely on `scratch_1a` contents surviving; other banks are preserved.
 Size one returns the input unchanged without arithmetic or scratch access.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
@@ -2228,7 +2228,7 @@ public fn reduce_max_f32(value: f32, ctx: WorkgroupContext) -> f32
 Requires finite inputs; NaNs and infinities are outside the input domain.
 Subnormal values may be flushed to zero. The sign of a zero result is unspecified.
 
-Inactive logical lanes must participate with -3.4028234663852886e38f.
+Inactive logical lanes must participate with `-3.4028234663852886e38f`.
 
 </div>
 
@@ -2242,7 +2242,7 @@ public fn reduce_max_i32(value: i32, ctx: WorkgroupContext) -> i32
 
 Compares integers exactly across the full input range.
 
-Inactive logical lanes must participate with (-2147483647i - 1i).
+Inactive logical lanes must participate with `(-2147483647i - 1i)`.
 
 </div>
 
@@ -2256,7 +2256,7 @@ public fn reduce_max_u32(value: u32, ctx: WorkgroupContext) -> u32
 
 Compares integers exactly across the full input range.
 
-Inactive logical lanes must participate with 0u.
+Inactive logical lanes must participate with `0u`.
 
 </div>
 
@@ -2269,12 +2269,12 @@ Module: `fisher::math::reduction::workgroup`
 Reduction returning the min to every lane.
 Workgroup collective; compute stage only.
 
-Requires a positive WORKGROUP_SIZE matching the entry point's total invocations.
+Requires a positive `WORKGROUP_SIZE` matching the entry point's total invocations.
 Supports arbitrary sizes, including one and non-powers of two.
 All lanes must call in workgroup-uniform control flow and in the same order,
-passing their entry-point WorkgroupContext unchanged as ctx.
+passing their entry-point `WorkgroupContext` unchanged as `ctx`.
 With the WESL subgroups feature, reduces within each subgroup first, then
-combines ctx.num_subgroups partials. Requires subgroup operations and IDs;
+combines `ctx.num_subgroups` partials. Requires subgroup operations and IDs;
 the current Naga toolchain supports this path only for 1D workgroups.
 No fixed subgroup size, divisibility, or subgroup-size override is required.
 Without that feature, uses a workgroup tree for any dimensional shape.
@@ -2282,7 +2282,7 @@ Without that feature, uses a workgroup tree for any dimensional shape.
 Device limits must cover the workgroup scratch this function uses plus your
 own workgroup allocations. Internal workgroup barriers synchronize scratch reads
 and writes. Every scratch-using path ends with a barrier for sequential reuse;
-Callers must not rely on scratch_1a contents surviving; other banks are preserved.
+Callers must not rely on `scratch_1a` contents surviving; other banks are preserved.
 Size one returns the input unchanged without arithmetic or scratch access.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
@@ -2300,7 +2300,7 @@ public fn reduce_min_f32(value: f32, ctx: WorkgroupContext) -> f32
 Requires finite inputs; NaNs and infinities are outside the input domain.
 Subnormal values may be flushed to zero. The sign of a zero result is unspecified.
 
-Inactive logical lanes must participate with 3.4028234663852886e38f.
+Inactive logical lanes must participate with `3.4028234663852886e38f`.
 
 </div>
 
@@ -2314,7 +2314,7 @@ public fn reduce_min_i32(value: i32, ctx: WorkgroupContext) -> i32
 
 Compares integers exactly across the full input range.
 
-Inactive logical lanes must participate with 2147483647i.
+Inactive logical lanes must participate with `2147483647i`.
 
 </div>
 
@@ -2328,7 +2328,7 @@ public fn reduce_min_u32(value: u32, ctx: WorkgroupContext) -> u32
 
 Compares integers exactly across the full input range.
 
-Inactive logical lanes must participate with 4294967295u.
+Inactive logical lanes must participate with `4294967295u`.
 
 </div>
 
@@ -2341,12 +2341,12 @@ Module: `fisher::math::reduction::workgroup`
 Reduction returning the product to every lane.
 Workgroup collective; compute stage only.
 
-Requires a positive WORKGROUP_SIZE matching the entry point's total invocations.
+Requires a positive `WORKGROUP_SIZE` matching the entry point's total invocations.
 Supports arbitrary sizes, including one and non-powers of two.
 All lanes must call in workgroup-uniform control flow and in the same order,
-passing their entry-point WorkgroupContext unchanged as ctx.
+passing their entry-point `WorkgroupContext` unchanged as `ctx`.
 With the WESL subgroups feature, reduces within each subgroup first, then
-combines ctx.num_subgroups partials. Requires subgroup operations and IDs;
+combines `ctx.num_subgroups` partials. Requires subgroup operations and IDs;
 the current Naga toolchain supports this path only for 1D workgroups.
 No fixed subgroup size, divisibility, or subgroup-size override is required.
 Without that feature, uses a workgroup tree for any dimensional shape.
@@ -2354,7 +2354,7 @@ Without that feature, uses a workgroup tree for any dimensional shape.
 Device limits must cover the workgroup scratch this function uses plus your
 own workgroup allocations. Internal workgroup barriers synchronize scratch reads
 and writes. Every scratch-using path ends with a barrier for sequential reuse;
-Callers must not rely on scratch_1a contents surviving; other banks are preserved.
+Callers must not rely on `scratch_1a` contents surviving; other banks are preserved.
 Size one returns the input unchanged without arithmetic or scratch access.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
@@ -2373,7 +2373,7 @@ Requires finite inputs and finite intermediate products.
 Floating-point results are order-dependent and may lose precision;
 no fixed error bound is promised. Subnormal values may be flushed to zero.
 
-Inactive logical lanes must participate with 1.0.
+Inactive logical lanes must participate with `1.0`.
 
 </div>
 
@@ -2387,7 +2387,7 @@ public fn reduce_product_i32(value: i32, ctx: WorkgroupContext) -> i32
 
 Integer products wrap modulo 2^32.
 
-Inactive logical lanes must participate with 1i.
+Inactive logical lanes must participate with `1i`.
 
 </div>
 
@@ -2401,7 +2401,7 @@ public fn reduce_product_u32(value: u32, ctx: WorkgroupContext) -> u32
 
 Integer products wrap modulo 2^32.
 
-Inactive logical lanes must participate with 1u.
+Inactive logical lanes must participate with `1u`.
 
 </div>
 
@@ -2414,12 +2414,12 @@ Module: `fisher::math::reduction::workgroup`
 Reduction returning the sum to every lane.
 Workgroup collective; compute stage only.
 
-Requires a positive WORKGROUP_SIZE matching the entry point's total invocations.
+Requires a positive `WORKGROUP_SIZE` matching the entry point's total invocations.
 Supports arbitrary sizes, including one and non-powers of two.
 All lanes must call in workgroup-uniform control flow and in the same order,
-passing their entry-point WorkgroupContext unchanged as ctx.
+passing their entry-point `WorkgroupContext` unchanged as `ctx`.
 With the WESL subgroups feature, reduces within each subgroup first, then
-combines ctx.num_subgroups partials. Requires subgroup operations and IDs;
+combines `ctx.num_subgroups` partials. Requires subgroup operations and IDs;
 the current Naga toolchain supports this path only for 1D workgroups.
 No fixed subgroup size, divisibility, or subgroup-size override is required.
 Without that feature, uses a workgroup tree for any dimensional shape.
@@ -2427,7 +2427,7 @@ Without that feature, uses a workgroup tree for any dimensional shape.
 Device limits must cover the workgroup scratch this function uses plus your
 own workgroup allocations. Internal workgroup barriers synchronize scratch reads
 and writes. Every scratch-using path ends with a barrier for sequential reuse;
-Callers must not rely on scratch_1a contents surviving; other banks are preserved.
+Callers must not rely on `scratch_1a` contents surviving; other banks are preserved.
 Size one returns the input unchanged without arithmetic or scratch access.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
@@ -2446,7 +2446,7 @@ Requires finite inputs and finite intermediate sums.
 Floating-point results are order-dependent and may lose precision;
 no fixed error bound is promised. Subnormal values may be flushed to zero.
 
-Inactive logical lanes must participate with 0.0.
+Inactive logical lanes must participate with `0.0`.
 
 </div>
 
@@ -2460,7 +2460,7 @@ public fn reduce_sum_i32(value: i32, ctx: WorkgroupContext) -> i32
 
 Integer sums wrap modulo 2^32.
 
-Inactive logical lanes must participate with 0i.
+Inactive logical lanes must participate with `0i`.
 
 </div>
 
@@ -2474,7 +2474,7 @@ public fn reduce_sum_u32(value: u32, ctx: WorkgroupContext) -> u32
 
 Integer sums wrap modulo 2^32.
 
-Inactive logical lanes must participate with 0u.
+Inactive logical lanes must participate with `0u`.
 
 </div>
 
@@ -2484,9 +2484,9 @@ Inactive logical lanes must participate with 0u.
 
 Floating-point vector length and normalization helpers.
 
-length_squared and distance_squared return a squared Euclidean length as an
-f32, avoiding the square root when only comparisons or sums are needed.
-normalize_or_zero and normalize_or return a unit-length vector, or a
+`length_squared` and `distance_squared` return a squared Euclidean length as an
+`f32`, avoiding the square root when only comparisons or sums are needed.
+`normalize_or_zero` and `normalize_or` return a unit-length vector, or a
 zero or caller-supplied fallback for vectors too short to normalize
 reliably.
 
@@ -2494,10 +2494,10 @@ reliably.
 
 Module: `fisher::math::vector`
 
-Returns the squared Euclidean distance between a and b as an f32.
+Returns the squared Euclidean distance between `a` and `b` as an `f32`.
 
-The requirements below apply to the difference b - a, which must itself be
-finite in every component, as well as to a and b.
+The requirements below apply to the difference `b - a`, which must itself be
+finite in every component, as well as to `a` and `b`.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
@@ -2505,7 +2505,7 @@ Requires finite components whose squared length is finite: below about
 3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
 supported input domain.
 
-Follows WGSL f32 evaluation of dot. When every square and partial sum is
+Follows WGSL `f32` evaluation of `dot`. When every square and partial sum is
 exactly representable, as for small integer components, the result is exact.
 Components whose squares are subnormal, below 2^-126, may contribute zero.
 
@@ -2550,7 +2550,7 @@ public fn distance_squared_vec4f(a: vec4f, b: vec4f) -> f32
 
 Module: `fisher::math::vector`
 
-Returns the squared Euclidean length of value, dot(value, value), as an f32.
+Returns the squared Euclidean length of `value`, `dot(value, value)`, as an `f32`.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
@@ -2558,7 +2558,7 @@ Requires finite components whose squared length is finite: below about
 3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
 supported input domain.
 
-Follows WGSL f32 evaluation of dot. When every square and partial sum is
+Follows WGSL `f32` evaluation of `dot`. When every square and partial sum is
 exactly representable, as for small integer components, the result is exact.
 Components whose squares are subnormal, below 2^-126, may contribute zero.
 
@@ -2603,10 +2603,10 @@ public fn length_squared_vec4f(value: vec4f) -> f32
 
 Module: `fisher::math::vector`
 
-Returns value scaled to unit length, or fallback unchanged when value is too
+Returns `value` scaled to unit length, or `fallback` unchanged when `value` is too
 short to normalize reliably.
 
-fallback is returned as given; it need not have unit length.
+`fallback` is returned as given; it need not have unit length.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
@@ -2623,7 +2623,7 @@ the bound, rounding of the squared length decides which side a vector falls
 on.
 
 A normalized result has length within a few ULP of 1: WGSL computes the
-squared length with correctly rounded steps and inverseSqrt within 2 ULP,
+squared length with correctly rounded steps and `inverseSqrt` within 2 ULP,
 and any lanes lost to subnormal flushing change the length by at most 2^-23.
 
 <div class="fisher-variants" data-family="normalize_or" data-axes="type">
@@ -2667,7 +2667,7 @@ public fn normalize_or_vec4f(value: vec4f, fallback: vec4f) -> vec4f
 
 Module: `fisher::math::vector`
 
-Returns value scaled to unit length, or the zero vector when value is too
+Returns `value` scaled to unit length, or the zero vector when `value` is too
 short to normalize reliably.
 
 The zero result is positive zero in every component, even for a negative
@@ -2688,7 +2688,7 @@ the bound, rounding of the squared length decides which side a vector falls
 on.
 
 A normalized result has length within a few ULP of 1: WGSL computes the
-squared length with correctly rounded steps and inverseSqrt within 2 ULP,
+squared length with correctly rounded steps and `inverseSqrt` within 2 ULP,
 and any lanes lost to subnormal flushing change the length by at most 2^-23.
 
 <div class="fisher-variants" data-family="normalize_or_zero" data-axes="type">

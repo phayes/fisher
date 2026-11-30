@@ -1,18 +1,18 @@
 // Generated from src/shaders/math/vector.wesl.j2. Do not edit.
 //! Floating-point vector length and normalization helpers.
 //!
-//! length_squared and distance_squared return a squared Euclidean length as an
-//! f32, avoiding the square root when only comparisons or sums are needed.
-//! normalize_or_zero and normalize_or return a unit-length vector, or a
+//! `length_squared` and `distance_squared` return a squared Euclidean length as an
+//! `f32`, avoiding the square root when only comparisons or sums are needed.
+//! `normalize_or_zero` and `normalize_or` return a unit-length vector, or a
 //! zero or caller-supplied fallback for vectors too short to normalize
 //! reliably.
 
-// The smallest squared length, 2^-102, that normalize_or scales to unit length.
+// The smallest squared length, 2^-102, that `normalize_or` scales to unit length.
 // At or above it, squares lost to subnormal flushing (each below 2^-126) change
 // the normalized length by at most 2^-23.
 const min_normalizable_length_squared = 1.9721522630525295e-31;
 
-/// Returns the squared Euclidean length of value, dot(value, value), as an f32.
+/// Returns the squared Euclidean length of `value`, `dot(value, value)`, as an `f32`.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
@@ -20,7 +20,7 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// 3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
 /// supported input domain.
 ///
-/// Follows WGSL f32 evaluation of dot. When every square and partial sum is
+/// Follows WGSL `f32` evaluation of `dot`. When every square and partial sum is
 /// exactly representable, as for small integer components, the result is exact.
 /// Components whose squares are subnormal, below 2^-126, may contribute zero.
 ///
@@ -30,7 +30,7 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
     return dot(value, value);
 }
 
-/// Returns the squared Euclidean length of value, dot(value, value), as an f32.
+/// Returns the squared Euclidean length of `value`, `dot(value, value)`, as an `f32`.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
@@ -38,7 +38,7 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// 3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
 /// supported input domain.
 ///
-/// Follows WGSL f32 evaluation of dot. When every square and partial sum is
+/// Follows WGSL `f32` evaluation of `dot`. When every square and partial sum is
 /// exactly representable, as for small integer components, the result is exact.
 /// Components whose squares are subnormal, below 2^-126, may contribute zero.
 ///
@@ -48,7 +48,7 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
     return dot(value, value);
 }
 
-/// Returns the squared Euclidean length of value, dot(value, value), as an f32.
+/// Returns the squared Euclidean length of `value`, `dot(value, value)`, as an `f32`.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
@@ -56,7 +56,7 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// 3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
 /// supported input domain.
 ///
-/// Follows WGSL f32 evaluation of dot. When every square and partial sum is
+/// Follows WGSL `f32` evaluation of `dot`. When every square and partial sum is
 /// exactly representable, as for small integer components, the result is exact.
 /// Components whose squares are subnormal, below 2^-126, may contribute zero.
 ///
@@ -66,10 +66,10 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
     return dot(value, value);
 }
 
-/// Returns the squared Euclidean distance between a and b as an f32.
+/// Returns the squared Euclidean distance between `a` and `b` as an `f32`.
 ///
-/// The requirements below apply to the difference b - a, which must itself be
-/// finite in every component, as well as to a and b.
+/// The requirements below apply to the difference `b - a`, which must itself be
+/// finite in every component, as well as to `a` and `b`.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
@@ -77,7 +77,7 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// 3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
 /// supported input domain.
 ///
-/// Follows WGSL f32 evaluation of dot. When every square and partial sum is
+/// Follows WGSL `f32` evaluation of `dot`. When every square and partial sum is
 /// exactly representable, as for small integer components, the result is exact.
 /// Components whose squares are subnormal, below 2^-126, may contribute zero.
 ///
@@ -88,10 +88,10 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
     return dot(delta, delta);
 }
 
-/// Returns the squared Euclidean distance between a and b as an f32.
+/// Returns the squared Euclidean distance between `a` and `b` as an `f32`.
 ///
-/// The requirements below apply to the difference b - a, which must itself be
-/// finite in every component, as well as to a and b.
+/// The requirements below apply to the difference `b - a`, which must itself be
+/// finite in every component, as well as to `a` and `b`.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
@@ -99,7 +99,7 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// 3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
 /// supported input domain.
 ///
-/// Follows WGSL f32 evaluation of dot. When every square and partial sum is
+/// Follows WGSL `f32` evaluation of `dot`. When every square and partial sum is
 /// exactly representable, as for small integer components, the result is exact.
 /// Components whose squares are subnormal, below 2^-126, may contribute zero.
 ///
@@ -110,10 +110,10 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
     return dot(delta, delta);
 }
 
-/// Returns the squared Euclidean distance between a and b as an f32.
+/// Returns the squared Euclidean distance between `a` and `b` as an `f32`.
 ///
-/// The requirements below apply to the difference b - a, which must itself be
-/// finite in every component, as well as to a and b.
+/// The requirements below apply to the difference `b - a`, which must itself be
+/// finite in every component, as well as to `a` and `b`.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
@@ -121,7 +121,7 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// 3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
 /// supported input domain.
 ///
-/// Follows WGSL f32 evaluation of dot. When every square and partial sum is
+/// Follows WGSL `f32` evaluation of `dot`. When every square and partial sum is
 /// exactly representable, as for small integer components, the result is exact.
 /// Components whose squares are subnormal, below 2^-126, may contribute zero.
 ///
@@ -132,7 +132,7 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
     return dot(delta, delta);
 }
 
-/// Returns value scaled to unit length, or the zero vector when value is too
+/// Returns `value` scaled to unit length, or the zero vector when `value` is too
 /// short to normalize reliably.
 ///
 /// The zero result is positive zero in every component, even for a negative
@@ -153,7 +153,7 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// on.
 ///
 /// A normalized result has length within a few ULP of 1: WGSL computes the
-/// squared length with correctly rounded steps and inverseSqrt within 2 ULP,
+/// squared length with correctly rounded steps and `inverseSqrt` within 2 ULP,
 /// and any lanes lost to subnormal flushing change the length by at most 2^-23.
 ///
 /// @family normalize_or_zero
@@ -162,7 +162,7 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
     return normalize_or_vec2f(value, vec2f(0.0));
 }
 
-/// Returns value scaled to unit length, or the zero vector when value is too
+/// Returns `value` scaled to unit length, or the zero vector when `value` is too
 /// short to normalize reliably.
 ///
 /// The zero result is positive zero in every component, even for a negative
@@ -183,7 +183,7 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// on.
 ///
 /// A normalized result has length within a few ULP of 1: WGSL computes the
-/// squared length with correctly rounded steps and inverseSqrt within 2 ULP,
+/// squared length with correctly rounded steps and `inverseSqrt` within 2 ULP,
 /// and any lanes lost to subnormal flushing change the length by at most 2^-23.
 ///
 /// @family normalize_or_zero
@@ -192,7 +192,7 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
     return normalize_or_vec3f(value, vec3f(0.0));
 }
 
-/// Returns value scaled to unit length, or the zero vector when value is too
+/// Returns `value` scaled to unit length, or the zero vector when `value` is too
 /// short to normalize reliably.
 ///
 /// The zero result is positive zero in every component, even for a negative
@@ -213,7 +213,7 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// on.
 ///
 /// A normalized result has length within a few ULP of 1: WGSL computes the
-/// squared length with correctly rounded steps and inverseSqrt within 2 ULP,
+/// squared length with correctly rounded steps and `inverseSqrt` within 2 ULP,
 /// and any lanes lost to subnormal flushing change the length by at most 2^-23.
 ///
 /// @family normalize_or_zero
@@ -222,10 +222,10 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
     return normalize_or_vec4f(value, vec4f(0.0));
 }
 
-/// Returns value scaled to unit length, or fallback unchanged when value is too
+/// Returns `value` scaled to unit length, or `fallback` unchanged when `value` is too
 /// short to normalize reliably.
 ///
-/// fallback is returned as given; it need not have unit length.
+/// `fallback` is returned as given; it need not have unit length.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
@@ -242,23 +242,23 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// on.
 ///
 /// A normalized result has length within a few ULP of 1: WGSL computes the
-/// squared length with correctly rounded steps and inverseSqrt within 2 ULP,
+/// squared length with correctly rounded steps and `inverseSqrt` within 2 ULP,
 /// and any lanes lost to subnormal flushing change the length by at most 2^-23.
 ///
 /// @family normalize_or
 /// @variant type=vec2f
 @must_use public fn normalize_or_vec2f(value: vec2f, fallback: vec2f) -> vec2f {
     let length_squared = dot(value, value);
-    // Only take inverseSqrt of a squared length known to be normal and finite.
+    // Only take `inverseSqrt` of a squared length known to be normal and finite.
     let safe_length_squared = max(length_squared, min_normalizable_length_squared);
     let normalized = value * inverseSqrt(safe_length_squared);
     return select(fallback, normalized, length_squared >= min_normalizable_length_squared);
 }
 
-/// Returns value scaled to unit length, or fallback unchanged when value is too
+/// Returns `value` scaled to unit length, or `fallback` unchanged when `value` is too
 /// short to normalize reliably.
 ///
-/// fallback is returned as given; it need not have unit length.
+/// `fallback` is returned as given; it need not have unit length.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
@@ -275,23 +275,23 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// on.
 ///
 /// A normalized result has length within a few ULP of 1: WGSL computes the
-/// squared length with correctly rounded steps and inverseSqrt within 2 ULP,
+/// squared length with correctly rounded steps and `inverseSqrt` within 2 ULP,
 /// and any lanes lost to subnormal flushing change the length by at most 2^-23.
 ///
 /// @family normalize_or
 /// @variant type=vec3f
 @must_use public fn normalize_or_vec3f(value: vec3f, fallback: vec3f) -> vec3f {
     let length_squared = dot(value, value);
-    // Only take inverseSqrt of a squared length known to be normal and finite.
+    // Only take `inverseSqrt` of a squared length known to be normal and finite.
     let safe_length_squared = max(length_squared, min_normalizable_length_squared);
     let normalized = value * inverseSqrt(safe_length_squared);
     return select(fallback, normalized, length_squared >= min_normalizable_length_squared);
 }
 
-/// Returns value scaled to unit length, or fallback unchanged when value is too
+/// Returns `value` scaled to unit length, or `fallback` unchanged when `value` is too
 /// short to normalize reliably.
 ///
-/// fallback is returned as given; it need not have unit length.
+/// `fallback` is returned as given; it need not have unit length.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
@@ -308,14 +308,14 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// on.
 ///
 /// A normalized result has length within a few ULP of 1: WGSL computes the
-/// squared length with correctly rounded steps and inverseSqrt within 2 ULP,
+/// squared length with correctly rounded steps and `inverseSqrt` within 2 ULP,
 /// and any lanes lost to subnormal flushing change the length by at most 2^-23.
 ///
 /// @family normalize_or
 /// @variant type=vec4f
 @must_use public fn normalize_or_vec4f(value: vec4f, fallback: vec4f) -> vec4f {
     let length_squared = dot(value, value);
-    // Only take inverseSqrt of a squared length known to be normal and finite.
+    // Only take `inverseSqrt` of a squared length known to be normal and finite.
     let safe_length_squared = max(length_squared, min_normalizable_length_squared);
     let normalized = value * inverseSqrt(safe_length_squared);
     return select(fallback, normalized, length_squared >= min_normalizable_length_squared);

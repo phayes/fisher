@@ -6,7 +6,7 @@ import fisher::bits::float::classify::{{ family }}_{{ t.name }};
 {% endfor %}
 {% endfor %}
 
-// Reinterprets bits as f32. Taking bits as a parameter keeps the bitcast a
+// Reinterprets `bits` as `f32`. Taking `bits` as a parameter keeps the `bitcast` a
 // runtime expression; a constant bitcast to NaN or infinity may be rejected
 // at shader creation.
 fn f32_from_bits(bits: u32) -> f32 {
@@ -14,14 +14,14 @@ fn f32_from_bits(bits: u32) -> f32 {
 }
 
 // Each case lists its encoding, its kind, and the expected results of
-// is_nan_bits, is_inf_bits, is_finite_bits, and is_subnormal_bits, in that
-// order. The kind says what an f32 test may assert portably:
-// - "exact": normal values and zeros, whose bits WGSL preserves.
-// - "subnormal": the value may be flushed to zero, which is then finite and
+// `is_nan_bits`, `is_inf_bits`, `is_finite_bits`, and `is_subnormal_bits`, in that
+// order. The kind says what an `f32` test may assert portably:
+// - `"exact"`: normal values and zeros, whose bits WGSL preserves.
+// - `"subnormal"`: the value may be flushed to zero, which is then finite and
 //   not subnormal.
-// - "nonfinite": WGSL gives no guarantee that the value keeps its bits, so
-//   f32 tests check the class only when the bits survived.
-// The u32 tests check every case exactly.
+// - `"nonfinite"`: WGSL gives no guarantee that the value keeps its bits, so
+//   `f32` tests check the class only when the bits survived.
+// The `u32` tests check every case exactly.
 {% set cases = [
     ("quiet_nan", "0x7fc00000u", "nonfinite", ["true", "false", "false", "false"]),
     ("signalling_nan", "0x7f800001u", "nonfinite", ["true", "false", "false", "false"]),
@@ -50,8 +50,8 @@ fn f32_from_bits(bits: u32) -> f32 {
     "is_subnormal_bits": "false",
 } %}
 {#
-    Renders a portable check of one f32 classification. actual is the
-    classifier's result; survived and flushed say whether the input still
+    Renders a portable check of one `f32` classification. `actual` is the
+    classifier's result; `survived` and `flushed` say whether the input still
     holds its encoding or became a zero.
 #}
 {% macro f32_check(kind, family, actual, expected, survived, flushed) -%}
@@ -92,7 +92,7 @@ fn test_classify_{{ name }}_f32() -> vec4<bool> {
 
 // Vector cases put a different class in each lane, so a mask computed from
 // the wrong lane or reduced across lanes fails. Each lane set lists its
-// encodings, their kinds for the f32 tests, and, per family, the expected
+// encodings, their kinds for the `f32` tests, and, per family, the expected
 // mask over all four lanes.
 {% set lane_sets = [
     {

@@ -6,18 +6,18 @@
 
 Shared pipeline configuration and invocation context for compute shaders.
 
-Import from fisher::compute_config so your entry point and the libraries it
+Import from `fisher::compute_config` so your entry point and the libraries it
 calls agree on one configuration. Libraries can size workgroup scratch arrays
 and declare algorithm requirements without knowing your application's entry
 point or maintaining their own copies of configuration constants.
 
 Choose one workgroup mode when creating the pipeline:
-- Scalar: use @workgroup_size(WORKGROUP_SIZE) and supply WORKGROUP_SIZE.
-  For example, 128 selects a one-dimensional workgroup of 128 invocations.
-- Dimensional: use @workgroup_size(WORKGROUP_SIZE_X, WORKGROUP_SIZE_Y,
-  WORKGROUP_SIZE_Z), supply X, and optionally supply Y and Z (default: 1).
-  WORKGROUP_SIZE is then derived as X * Y * Z; do not also override it.
-  For example, X = 16 and Y = 8 gives 128 invocations.
+- Scalar: use `@workgroup_size(WORKGROUP_SIZE)` and supply `WORKGROUP_SIZE`.
+  For example, `128` selects a one-dimensional workgroup of 128 invocations.
+- Dimensional: use `@workgroup_size(WORKGROUP_SIZE_X, WORKGROUP_SIZE_Y,`
+  `WORKGROUP_SIZE_Z)`, supply X, and optionally supply Y and Z (default: `1`).
+  `WORKGROUP_SIZE` is then derived as `X * Y * Z`; do not also override it.
+  For example, `X = 16` and `Y = 8` gives 128 invocations.
 
 X defaults to zero so missing workgroup configuration fails pipeline creation
 when the entry point uses these dimensions. Scalar mode leaves X at zero;
@@ -25,8 +25,8 @@ libraries that need dimensional metadata must require dimensional mode.
 All imports must resolve to the same module instance, and the host must keep
 the entry point's dimensions consistent with the chosen configuration mode.
 
-Call require_workgroup_config(), require_dimensional_config(),
-require_power_of_two_workgroup() in any function that needs the corresponding
+Call `require_workgroup_config()`, `require_dimensional_config()`,
+`require_power_of_two_workgroup()` in any function that needs the corresponding
 guarantee. A reachable call makes the requirement apply at pipeline creation,
 even inside a runtime branch. Unused helpers impose no requirements. Repeated
 calls are safe; valid checks have no observable runtime effect and are
@@ -34,24 +34,24 @@ expected to be optimized away, though backend code elimination is not proven.
 
 Re-export host-configurable values from the entry point with public import.
 WESL 0.6 still mangles imported override names, so host pipeline constants must
-use the actual linked names. Never supply the internal valid_* overrides:
+use the actual linked names. Never supply the internal `valid_*` overrides:
 overriding them bypasses the requirement checks.
 
 Pipeline configuration values are fixed at pipeline creation.
-WorkgroupContext instead receives runtime builtins: use main(ctx: WorkgroupContext)
-and pass ctx to collectives. Its index member is local_invocation_index; with
-subgroups enabled it also contains subgroup_id and num_subgroups. These values
+`WorkgroupContext` instead receives runtime builtins: use `main(ctx: WorkgroupContext)`
+and pass `ctx` to collectives. Its `index` member is `local_invocation_index`; with
+subgroups enabled it also contains `subgroup_id` and `num_subgroups`. These values
 describe actual execution and require no subgroup-size override. The current
 Naga toolchain supports subgroup contexts only for one-dimensional workgroups.
 We expect to extract this module into a small standalone compute_config
 package, shared as a foundation by independent compute libraries. Today its
-import path is fisher::compute_config. See docs/compute_config.md for a guide.
+import path is `fisher::compute_config`. See `docs/compute_config.md` for a guide.
 
 ### require_dimensional_config
 
 Module: `fisher::compute_config`
 
-Require dimensional configuration: WORKGROUP_SIZE_X must be positive.
+Require dimensional configuration: `WORKGROUP_SIZE_X` must be positive.
 Invocation-local; available in all shader stages. Uses no shared resources.
 Call in any function that needs X/Y/Z metadata, including internal helpers.
 A reachable call rejects scalar-only configuration at pipeline creation.
@@ -74,7 +74,7 @@ public fn require_dimensional_config()
 
 Module: `fisher::compute_config`
 
-Require a positive power-of-two WORKGROUP_SIZE, in either configuration mode.
+Require a positive power-of-two `WORKGROUP_SIZE`, in either configuration mode.
 Invocation-local; available in all shader stages. Uses no shared resources.
 A reachable call rejects an incompatible total at pipeline creation.
 
@@ -96,10 +96,10 @@ public fn require_power_of_two_workgroup()
 
 Module: `fisher::compute_config`
 
-Require a positive WORKGROUP_SIZE, in either configuration mode.
+Require a positive `WORKGROUP_SIZE`, in either configuration mode.
 Invocation-local; available in all shader stages. Uses no shared resources.
 A reachable call rejects missing or zero configuration at pipeline creation,
-even when the entry point does not use WORKGROUP_SIZE in its attributes.
+even when the entry point does not use `WORKGROUP_SIZE` in its attributes.
 
 <div class="fisher-variants" data-family="require_workgroup_config" data-axes="">
 
@@ -119,11 +119,11 @@ public fn require_workgroup_config()
 
 Workgroup scratch memory private to Fisher's collective implementations.
 
-Each size class has two independent banks, a and b: scratch_1a and scratch_1b
-hold one 32-bit word per invocation, scratch_2a and scratch_2b hold two, and
-scratch_4a and scratch_4b hold four. Every array has WORKGROUP_SIZE elements.
-Three-word values use the four-word class because vec3<u32> has a 16-byte
-array stride. Store other 32-bit types with bitcast to preserve their bits.
+Each size class has two independent banks, a and b: `scratch_1a` and `scratch_1b`
+hold one 32-bit word per invocation, `scratch_2a` and `scratch_2b` hold two, and
+`scratch_4a` and `scratch_4b` hold four. Every array has `WORKGROUP_SIZE` elements.
+Three-word values use the four-word class because `vec3<u32>` has a 16-byte
+array stride. Store other 32-bit types with `bitcast` to preserve their bits.
 
 Implementations choose banks internally according to simultaneously live state
 in their call graph. Leaf collectives use a; a parent retaining state while
@@ -136,13 +136,13 @@ including transitively. Barriers do not preserve overwritten contents.
 Every scratch owner initializes the elements it reads, documents its layout,
 synchronizes cross-invocation accesses, and ends every scratch-using path with
 a workgroup barrier after the last read. Helpers sharing the owner's state may
-rely on its barriers. A per-invocation stage uses ctx.index;
-a subgroup stage elects one writer per ctx.subgroup_id and reads only the
-num_subgroups-element prefix. Public functions declare exact banks with
-@scratch, including those used by callees. Validation checks these declarations,
+rely on its barriers. A per-invocation stage uses `ctx.index`;
+a subgroup stage elects one writer per `ctx.subgroup_id` and reads only the
+`num_subgroups`-element prefix. Public functions declare exact banks with
+`@scratch`, including those used by callees. Validation checks these declarations,
 not ownership lifetimes. Application code must use its own workgroup storage.
 
-Each retained bank costs 4 * words * WORKGROUP_SIZE bytes. An entry point pays
+Each retained bank costs `4 * words * WORKGROUP_SIZE` bytes. An entry point pays
 only for banks it statically uses, regardless of the number of functions or
 value types sharing them. Two live banks of the same class cost two arrays.
 

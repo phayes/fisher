@@ -3,13 +3,13 @@ import fisher::bits::float::ordered::{encode_ordered_{{ t.name }}, decode_ordere
 {% endfor %}
 
 {#
-  Reference points in ascending numeric order: (label, f32 bits, kind, expected key).
-  Keys are written out by hand: ~bits for negative values, bits | 0x80000000 otherwise.
+  Reference points in ascending numeric order: (label, `f32` bits, kind, expected key).
+  Keys are written out by hand: `~bits` for negative values, `bits | 0x80000000` otherwise.
   The kind says what a test may assert portably, since WGSL lets an implementation
-  flush a subnormal to zero when bitcast reinterprets it and ignore the sign of a zero:
-  - "normal": bits always survive, so the key and round trip are exact.
-  - "zero": the sign may be lost, so either zero key or zero encoding is accepted.
-  - "subnormal": the value may become a zero of either sign, so its own key or bits
+  flush a subnormal to zero when `bitcast` reinterprets it and ignore the sign of a zero:
+  - `"normal"`: bits always survive, so the key and round trip are exact.
+  - `"zero"`: the sign may be lost, so either zero key or zero encoding is accepted.
+  - `"subnormal"`: the value may become a zero of either sign, so its own key or bits
     and both zero keys or encodings are accepted.
 #}
 {% set points = [
@@ -48,9 +48,9 @@ import fisher::bits::float::ordered::{encode_ordered_{{ t.name }}, decode_ordere
 {% set ordered_pairs = pairs.list %}
 
 {#
-  Renders one value of type name per point in chunk, taken from field. With slot 0
-  every lane gets its exact value; slots 1 and 2 give non-normal lanes the two zero
-  alternatives from zeros and repeat the exact value for normal lanes.
+  Renders one value of type `name` per point in `chunk`, taken from `field`. With `slot` `0`
+  every lane gets its exact value; slots `1` and `2` give non-normal lanes the two zero
+  alternatives from `zeros` and repeat the exact value for normal lanes.
 #}
 {% macro lanes(name, chunk, field, zeros=none, slot=0) -%}
 {% if chunk | length > 1 %}{{ name }}({% endif %}
@@ -61,7 +61,7 @@ import fisher::bits::float::ordered::{encode_ordered_{{ t.name }}, decode_ordere
 {% if chunk | length > 1 %}){% endif %}
 {%- endmacro %}
 
-{# Renders a lane mask: true where actual equals any value its point accepts. #}
+{# Renders a lane mask: `true` where `actual` equals any value its point accepts. #}
 {% macro accepts(actual, name, chunk, field, zeros) -%}
 ({{ actual }} == {{ lanes(name, chunk, field) }})
 | ({{ actual }} == {{ lanes(name, chunk, field, zeros, 1) }})
@@ -74,7 +74,7 @@ import fisher::bits::float::ordered::{encode_ordered_{{ t.name }}, decode_ordere
 {% set mask = "bool" if n == 1 else "vec" ~ n ~ "<bool>" %}
 {% set all_true = "true" if n == 1 else mask ~ "(true)" %}
 
-// Reinterprets bits as {{ t.wgsl }}. Taking bits as a parameter keeps the bitcast a
+// Reinterprets `bits` as `{{ t.wgsl }}`. Taking `bits` as a parameter keeps the `bitcast` a
 // runtime expression.
 fn {{ t.name }}_from_bits(bits: {{ u.wgsl }}) -> {{ t.wgsl }} {
     return bitcast<{{ t.wgsl }}>(bits);
@@ -82,7 +82,7 @@ fn {{ t.name }}_from_bits(bits: {{ u.wgsl }}) -> {{ t.wgsl }} {
 {#
   Each point encodes to its hand-written key, its key decodes to its bits, and the
   round trip restores its bits, within what its kind accepts. Points go into chunks
-  of n lanes; the last chunk wraps around to the first points to fill its lanes.
+  of `n` lanes; the last chunk wraps around to the first points to fill its lanes.
 #}
 {% for start in range(0, points | length, n) %}
 {% set chunk = (points + points)[start:start + n] %}

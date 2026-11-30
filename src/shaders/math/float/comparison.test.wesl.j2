@@ -31,7 +31,7 @@ fn test_approx_eq_abs_zero_tol_is_exact_f32() -> bool {
 
 @expects(true)
 fn test_approx_eq_rel_scales_with_magnitude_f32() -> bool {
-    // The same 0.5 difference is within 0.1% of 1000 but not of 1.
+    // The same `0.5` difference is within 0.1% of `1000` but not of `1`.
     return approx_eq_rel_f32(1000.0, 1000.5, 0.001) & !approx_eq_rel_f32(1.0, 1.5, 0.001);
 }
 
@@ -43,7 +43,7 @@ fn test_approx_eq_rel_at_zero_f32() -> vec2<bool> {
 
 @expects(vec2<bool>(true))
 fn test_approx_eq_rel_full_range_f32() -> vec2<bool> {
-    // Powers of two keep the bounds exact at the top of the f32 range.
+    // Powers of two keep the bounds exact at the top of the `f32` range.
     let big = 1.7014118346046923e38;
     let half = 8.507059173023462e37;
     return vec2(approx_eq_rel_f32(big, half, 1.0), !approx_eq_rel_f32(big, half, 0.25));
@@ -74,7 +74,7 @@ fn test_approx_eq_abs_boundary_{{ t.name }}() -> vec4<bool> {
 
 @expects(vec4<bool>(true))
 fn test_approx_eq_rel_uses_larger_magnitude_{{ t.name }}() -> vec4<bool> {
-    // 0.25 * 4 = 1 accepts the difference of 1; 0.25 * 3 would not.
+    // `0.25 * 4 = 1` accepts the difference of `1`; `0.25 * 3` would not.
     return vec4(
         approx_eq_rel_{{ t.name }}({{ three }}, {{ four }}, 0.25),
         approx_eq_rel_{{ t.name }}({{ four }}, {{ three }}, 0.25),
@@ -86,7 +86,7 @@ fn test_approx_eq_rel_uses_larger_magnitude_{{ t.name }}() -> vec4<bool> {
 @expects(vec4<bool>(true))
 fn test_approx_eq_combined_rule_{{ t.name }}() -> vec4<bool> {
     // Either bound alone can accept. The bounds take a max, not a sum:
-    // 0.5 + 0.125 * 4 would accept a difference of 1, but max(0.5, 0.5) does not.
+    // `0.5 + 0.125 * 4` would accept a difference of `1`, but `max(0.5, 0.5)` does not.
     return vec4(
         approx_eq_{{ t.name }}({{ three }}, {{ four }}, 1.0, 0.0),
         approx_eq_{{ t.name }}({{ three }}, {{ four }}, 0.0, 0.25),
@@ -105,7 +105,7 @@ fn test_approx_eq_each_within_tol_{{ t.name }}() -> {{ t.mask }} {
 
 @expects(vec2<bool>(true))
 fn test_approx_eq_each_component_{{ t.name }}() -> vec2<bool> {
-    // Only component 1 differs, so only it fails; the whole value then fails too.
+    // Only component `1` differs, so only it fails; the whole value then fails too.
     let a = {{ a }};
     let b = a + {{ literal(t, [0, 0.5, 0, 0][:n]) }};
     let expected = {{ t.mask }}({% for i in range(n) %}{{ "false" if i == 1 else "true" }}{{ ", " if not loop.last }}{% endfor %});
@@ -134,7 +134,7 @@ fn test_approx_eq_each_within_tol_{{ m.name }}() -> {{ m.wgsl }} {
 
 @expects({{ m.wgsl }}({% for c in range(m.columns) %}{{ m.column.wgsl }}({% for r in range(m.rows) %}{{ "0.0" if c == 0 and r == last else "1.0" }}{{ ", " if not loop.last }}{% endfor %}){{ ", " if not loop.last }}{% endfor %}))
 fn test_approx_eq_each_element_{{ m.name }}() -> {{ m.wgsl }} {
-    // Only the last element of the first column differs, so only it is 0.0.
+    // Only the last element of the first column differs, so only it is `0.0`.
     let a = {{ m.name }}_ramp();
     var b = a;
     b[0][{{ last }}] += 0.5;

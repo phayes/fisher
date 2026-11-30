@@ -1,35 +1,35 @@
-//! Power-of-two tests and rounding: is_power_of_two, next_power_of_two,
-//! floor_log2, and ceil_log2.
+//! Power-of-two tests and rounding: `is_power_of_two`, `next_power_of_two`,
+//! `floor_log2`, and `ceil_log2`.
 //!
 //! Use these to size buffers and textures, pick mip or tree levels, or check
 //! that a configured size meets a power-of-two requirement. Vector variants
 //! work on each component separately.
 //!
-//! How each function treats the edge cases for u32:
+//! How each function treats the edge cases for `u32`:
 //!
-//! | value | is_power_of_two | next_power_of_two | floor_log2 | ceil_log2 |
+//! | `value` | `is_power_of_two` | `next_power_of_two` | `floor_log2` | `ceil_log2` |
 //! |---|---|---|---|---|
-//! | 0 | false | 1 | precondition | precondition |
-//! | 1 | true | 1 | 0 | 0 |
-//! | 2^31 | true | 2^31 | 31 | 31 |
-//! | above 2^31 | false | 0 (doesn't fit) | 31 | 32 |
+//! | `0` | `false` | `1` | precondition | precondition |
+//! | `1` | `true` | `1` | `0` | `0` |
+//! | 2^31 | `true` | 2^31 | `31` | `31` |
+//! | above 2^31 | `false` | `0` (doesn't fit) | `31` | `32` |
 //!
-//! The i32 variants accept the same calls on signed values. Negative values and
-//! zero are never powers of two, and their next power of two is 1. Because 2^31
-//! doesn't fit in i32, next_power_of_two returns 0 for values above 2^30. The
+//! The `i32` variants accept the same calls on signed values. Negative values and
+//! zero are never powers of two, and their next power of two is `1`. Because 2^31
+//! doesn't fit in `i32`, `next_power_of_two` returns `0` for values above 2^30. The
 //! logarithms require a positive value.
 
 {% for t in types(kind="integer") %}
-/// Returns true when value is a power of two (1, 2, 4, and so on): a positive
+/// Returns `true` when `value` is a power of two (`1`, `2`, `4`, and so on): a positive
 /// value with exactly one bit set. Zero is not a power of two.
-/// Returns bool for a scalar; vectors check each component separately and
-/// return a vector of bool.
+/// Returns `bool` for a scalar; vectors check each component separately and
+/// return a vector of `bool`.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every value.
 {%- if t.signed %}
 ///
-/// Zero and negative values, including {{ t.min }}, return false.
+/// Zero and negative values, including `{{ t.min }}`, return `false`.
 {%- endif %}
 ///
 {{ variant("is_power_of_two", type=t) }}
@@ -48,27 +48,27 @@ public fn is_power_of_two_{{ t.name }}(value: {{ t.wgsl }}) -> {{ t.mask }} {
 {% for t in types(kind="integer") %}
 {% set shift_t = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
 {% set largest_power = 2 ** (t.bits - 2) if t.signed else 2 ** (t.bits - 1) %}
-/// Returns the smallest power of two that is greater than or equal to value.
+/// Returns the smallest power of two that is greater than or equal to `value`.
 /// Vectors round each component separately.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts every value. Returns 0 when the result doesn't fit in the type, so
-/// check for 0 if inputs can be that large.
+/// Accepts every value. Returns `0` when the result doesn't fit in the type, so
+/// check for `0` if inputs can be that large.
 ///
 {%- if t.signed %}
-/// Values of 1 or less, including zero and negative values, return 1.
-/// Values above 2^30 = 1073741824 return 0, because 2^31 doesn't fit in i32.
+/// Values of `1` or less, including zero and negative values, return `1`.
+/// Values above 2^30 = `1073741824` return `0`, because 2^31 doesn't fit in `i32`.
 {%- else %}
-/// Zero returns 1. Values above 2^31 = 2147483648 return 0, because 2^32
-/// doesn't fit in u32.
+/// Zero returns `1`. Values above 2^31 = `2147483648` return `0`, because 2^32
+/// doesn't fit in `u32`.
 {%- endif %}
 ///
 {{ variant("next_power_of_two", type=t) }}
 @must_use
 public fn next_power_of_two_{{ t.name }}(value: {{ t.wgsl }}) -> {{ t.wgsl }} {
-    // For value >= 2, the exponent is the bit width minus the leading zeros of
-    // value - 1. It reaches the bit width when value - 1 wraps or the result
-    // doesn't fit, so mask the shift amount into range; the selects below
+    // For `value >= 2`, the exponent is the bit width minus the leading zeros of
+    // `value - 1`. It reaches the bit width when `value - 1` wraps or the result
+    // doesn't fit, so mask the shift amount into range; the `select`s below
     // replace those results.
     {% if t.signed %}
     let exponent = {{ shift_t.wgsl }}({{ literal(t, t.bits) }} - countLeadingZeros(value - {{ t.one }}));
@@ -83,16 +83,16 @@ public fn next_power_of_two_{{ t.name }}(value: {{ t.wgsl }}) -> {{ t.wgsl }} {
 {% endfor %}
 
 {% for t in types(kind="integer") %}
-/// Returns floor(log2(value)): the position of the highest set bit, counting
-/// from 0 for the lowest bit. Vectors work on each component separately.
+/// Returns `floor(log2(value))`: the position of the highest set bit, counting
+/// from `0` for the lowest bit. Vectors work on each component separately.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 {%- if t.signed %}
-/// Requires every component of value to be positive. Results range from 0 to 30.
+/// Requires every component of `value` to be positive. Results range from `0` to `30`.
 /// The result for zero or a negative value is unspecified.
 {%- else %}
-/// Requires every component of value to be nonzero. Results range from 0 to 31.
+/// Requires every component of `value` to be nonzero. Results range from `0` to `31`.
 /// The result for zero is unspecified.
 {%- endif %}
 ///
@@ -104,24 +104,24 @@ public fn floor_log2_{{ t.name }}(value: {{ t.wgsl }}) -> {{ t.wgsl }} {
 {% endfor %}
 
 {% for t in types(kind="integer") %}
-/// Returns ceil(log2(value)): the exponent of the smallest power of two that is
-/// greater than or equal to value. Vectors work on each component separately.
+/// Returns `ceil(log2(value))`: the exponent of the smallest power of two that is
+/// greater than or equal to `value`. Vectors work on each component separately.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 {%- if t.signed %}
-/// Requires every component of value to be positive. Results range from 0 to 31.
+/// Requires every component of `value` to be positive. Results range from `0` to `31`.
 /// The result for zero or a negative value is unspecified.
 {%- else %}
-/// Requires every component of value to be nonzero. Results range from 0 to 32;
-/// values above 2^31 = 2147483648 return 32.
+/// Requires every component of `value` to be nonzero. Results range from `0` to `32`;
+/// values above 2^31 = `2147483648` return `32`.
 /// The result for zero is unspecified.
 {%- endif %}
 ///
 {{ variant("ceil_log2", type=t) }}
 @must_use
 public fn ceil_log2_{{ t.name }}(value: {{ t.wgsl }}) -> {{ t.wgsl }} {
-    // The bit length of value - 1 is ceil(log2(value)) for every value >= 1:
+    // The bit length of `value - 1` is `ceil(log2(value))` for every `value >= 1`:
     // subtracting one moves an exact power of two down a bit and leaves any
     // other value's highest set bit in place.
     return {{ literal(t, t.bits) }} - countLeadingZeros(value - {{ t.one }});

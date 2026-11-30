@@ -39,7 +39,7 @@ fn test_rem_euclid_min_by_minus_one_is_zero_{{ t.name }}() -> {{ t.mask }} {
 
 @expects({{ all_true }})
 fn test_euclid_identity_and_range_{{ t.name }}() -> {{ t.mask }} {
-    // div * divisor + rem == value, with 0 <= rem < abs(divisor), across signs.
+    // `div * divisor + rem == value`, with `0 <= rem < abs(divisor)`, across signs.
     var ok = {{ t.mask }}(true);
     for (var v = -9; v <= 9; v++) {
         for (var d = -4; d <= 4; d++) {

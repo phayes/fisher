@@ -4,19 +4,19 @@
 
 ## Module `bits/float/classify`
 
-Classification of f32 values by their IEEE-754 bit pattern.
+Classification of `f32` values by their IEEE-754 bit pattern.
 
-is_nan_bits, is_inf_bits, is_finite_bits, and is_subnormal_bits report
-whether an f32 encoding is a NaN, an infinity, a finite value, or a
+`is_nan_bits`, `is_inf_bits`, `is_finite_bits`, and `is_subnormal_bits` report
+whether an `f32` encoding is a NaN, an infinity, a finite value, or a
 subnormal. They inspect the sign, exponent, and mantissa bits with integer
 operations instead of comparing floats, because WGSL lets implementations
 assume that float values are finite and fold tests such as `x != x` away.
 
-Each family accepts either f32 values (f32, vec2f, vec3f, vec4f) or the raw
-32-bit encodings as unsigned integers (u32, vec2u, vec3u, vec4u). Use the
+Each family accepts either `f32` values (`f32`, `vec2f`, `vec3f`, `vec4f`) or the raw
+32-bit encodings as unsigned integers (`u32`, `vec2u`, `vec3u`, `vec4u`). Use the
 unsigned forms for data that is already stored as bits, such as a buffer
 declared as `array<u32>`; they give an exact answer for every bit pattern.
-The f32 forms classify whatever bits `bitcast` returns for the value.
+The `f32` forms classify whatever bits `bitcast` returns for the value.
 
 These functions classify encodings only. WGSL does not guarantee that float
 arithmetic produces a NaN or an infinity, that a non-finite value keeps its
@@ -43,10 +43,10 @@ Uses only integer operations.
 public fn is_finite_bits_f32(value: f32) -> bool
 ```
 
-Returns true when the encoding is finite.
+Returns `true` when the encoding is finite.
 
-Classifies the bits that `bitcast<u32>` returns for value. The
-result reflects value as the implementation holds it at the call: WGSL does
+Classifies the bits that `bitcast<u32>` returns for `value`. The
+result reflects `value` as the implementation holds it at the call: WGSL does
 not guarantee that arithmetic produces NaNs or infinities, or that
 subnormals survive arithmetic without being flushed to zero.
 
@@ -61,9 +61,9 @@ subnormals survive arithmetic without being flushed to zero.
 public fn is_finite_bits_u32(bits: u32) -> bool
 ```
 
-Returns true when the encoding is finite.
+Returns `true` when the encoding is finite.
 
-Interprets bits as IEEE-754 binary32 encodings: sign in bit 31, exponent in
+Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
 bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
 
 </div>
@@ -77,10 +77,10 @@ bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
 public fn is_finite_bits_vec2f(value: vec2f) -> vec2<bool>
 ```
 
-Returns a mask that is true in each component whose encoding is finite.
+Returns a mask that is `true` in each component whose encoding is finite.
 
-Classifies the bits that `bitcast<vec2u>` returns for value. The
-result reflects value as the implementation holds it at the call: WGSL does
+Classifies the bits that `bitcast<vec2u>` returns for `value`. The
+result reflects `value` as the implementation holds it at the call: WGSL does
 not guarantee that arithmetic produces NaNs or infinities, or that
 subnormals survive arithmetic without being flushed to zero.
 
@@ -95,9 +95,9 @@ subnormals survive arithmetic without being flushed to zero.
 public fn is_finite_bits_vec2u(bits: vec2u) -> vec2<bool>
 ```
 
-Returns a mask that is true in each component whose encoding is finite.
+Returns a mask that is `true` in each component whose encoding is finite.
 
-Interprets bits as IEEE-754 binary32 encodings: sign in bit 31, exponent in
+Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
 bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
 
 </div>
@@ -111,10 +111,10 @@ bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
 public fn is_finite_bits_vec3f(value: vec3f) -> vec3<bool>
 ```
 
-Returns a mask that is true in each component whose encoding is finite.
+Returns a mask that is `true` in each component whose encoding is finite.
 
-Classifies the bits that `bitcast<vec3u>` returns for value. The
-result reflects value as the implementation holds it at the call: WGSL does
+Classifies the bits that `bitcast<vec3u>` returns for `value`. The
+result reflects `value` as the implementation holds it at the call: WGSL does
 not guarantee that arithmetic produces NaNs or infinities, or that
 subnormals survive arithmetic without being flushed to zero.
 
@@ -129,9 +129,9 @@ subnormals survive arithmetic without being flushed to zero.
 public fn is_finite_bits_vec3u(bits: vec3u) -> vec3<bool>
 ```
 
-Returns a mask that is true in each component whose encoding is finite.
+Returns a mask that is `true` in each component whose encoding is finite.
 
-Interprets bits as IEEE-754 binary32 encodings: sign in bit 31, exponent in
+Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
 bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
 
 </div>
@@ -145,10 +145,10 @@ bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
 public fn is_finite_bits_vec4f(value: vec4f) -> vec4<bool>
 ```
 
-Returns a mask that is true in each component whose encoding is finite.
+Returns a mask that is `true` in each component whose encoding is finite.
 
-Classifies the bits that `bitcast<vec4u>` returns for value. The
-result reflects value as the implementation holds it at the call: WGSL does
+Classifies the bits that `bitcast<vec4u>` returns for `value`. The
+result reflects `value` as the implementation holds it at the call: WGSL does
 not guarantee that arithmetic produces NaNs or infinities, or that
 subnormals survive arithmetic without being flushed to zero.
 
@@ -163,9 +163,9 @@ subnormals survive arithmetic without being flushed to zero.
 public fn is_finite_bits_vec4u(bits: vec4u) -> vec4<bool>
 ```
 
-Returns a mask that is true in each component whose encoding is finite.
+Returns a mask that is `true` in each component whose encoding is finite.
 
-Interprets bits as IEEE-754 binary32 encodings: sign in bit 31, exponent in
+Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
 bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
 
 </div>
@@ -193,10 +193,10 @@ Uses only integer operations.
 public fn is_inf_bits_f32(value: f32) -> bool
 ```
 
-Returns true when the encoding is an infinity.
+Returns `true` when the encoding is an infinity.
 
-Classifies the bits that `bitcast<u32>` returns for value. The
-result reflects value as the implementation holds it at the call: WGSL does
+Classifies the bits that `bitcast<u32>` returns for `value`. The
+result reflects `value` as the implementation holds it at the call: WGSL does
 not guarantee that arithmetic produces NaNs or infinities, or that
 subnormals survive arithmetic without being flushed to zero.
 
@@ -211,9 +211,9 @@ subnormals survive arithmetic without being flushed to zero.
 public fn is_inf_bits_u32(bits: u32) -> bool
 ```
 
-Returns true when the encoding is an infinity.
+Returns `true` when the encoding is an infinity.
 
-Interprets bits as IEEE-754 binary32 encodings: sign in bit 31, exponent in
+Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
 bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
 
 </div>
@@ -227,10 +227,10 @@ bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
 public fn is_inf_bits_vec2f(value: vec2f) -> vec2<bool>
 ```
 
-Returns a mask that is true in each component whose encoding is an infinity.
+Returns a mask that is `true` in each component whose encoding is an infinity.
 
-Classifies the bits that `bitcast<vec2u>` returns for value. The
-result reflects value as the implementation holds it at the call: WGSL does
+Classifies the bits that `bitcast<vec2u>` returns for `value`. The
+result reflects `value` as the implementation holds it at the call: WGSL does
 not guarantee that arithmetic produces NaNs or infinities, or that
 subnormals survive arithmetic without being flushed to zero.
 
@@ -245,9 +245,9 @@ subnormals survive arithmetic without being flushed to zero.
 public fn is_inf_bits_vec2u(bits: vec2u) -> vec2<bool>
 ```
 
-Returns a mask that is true in each component whose encoding is an infinity.
+Returns a mask that is `true` in each component whose encoding is an infinity.
 
-Interprets bits as IEEE-754 binary32 encodings: sign in bit 31, exponent in
+Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
 bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
 
 </div>
@@ -261,10 +261,10 @@ bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
 public fn is_inf_bits_vec3f(value: vec3f) -> vec3<bool>
 ```
 
-Returns a mask that is true in each component whose encoding is an infinity.
+Returns a mask that is `true` in each component whose encoding is an infinity.
 
-Classifies the bits that `bitcast<vec3u>` returns for value. The
-result reflects value as the implementation holds it at the call: WGSL does
+Classifies the bits that `bitcast<vec3u>` returns for `value`. The
+result reflects `value` as the implementation holds it at the call: WGSL does
 not guarantee that arithmetic produces NaNs or infinities, or that
 subnormals survive arithmetic without being flushed to zero.
 
@@ -279,9 +279,9 @@ subnormals survive arithmetic without being flushed to zero.
 public fn is_inf_bits_vec3u(bits: vec3u) -> vec3<bool>
 ```
 
-Returns a mask that is true in each component whose encoding is an infinity.
+Returns a mask that is `true` in each component whose encoding is an infinity.
 
-Interprets bits as IEEE-754 binary32 encodings: sign in bit 31, exponent in
+Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
 bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
 
 </div>
@@ -295,10 +295,10 @@ bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
 public fn is_inf_bits_vec4f(value: vec4f) -> vec4<bool>
 ```
 
-Returns a mask that is true in each component whose encoding is an infinity.
+Returns a mask that is `true` in each component whose encoding is an infinity.
 
-Classifies the bits that `bitcast<vec4u>` returns for value. The
-result reflects value as the implementation holds it at the call: WGSL does
+Classifies the bits that `bitcast<vec4u>` returns for `value`. The
+result reflects `value` as the implementation holds it at the call: WGSL does
 not guarantee that arithmetic produces NaNs or infinities, or that
 subnormals survive arithmetic without being flushed to zero.
 
@@ -313,9 +313,9 @@ subnormals survive arithmetic without being flushed to zero.
 public fn is_inf_bits_vec4u(bits: vec4u) -> vec4<bool>
 ```
 
-Returns a mask that is true in each component whose encoding is an infinity.
+Returns a mask that is `true` in each component whose encoding is an infinity.
 
-Interprets bits as IEEE-754 binary32 encodings: sign in bit 31, exponent in
+Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
 bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
 
 </div>
@@ -343,10 +343,10 @@ Uses only integer operations.
 public fn is_nan_bits_f32(value: f32) -> bool
 ```
 
-Returns true when the encoding is a NaN.
+Returns `true` when the encoding is a NaN.
 
-Classifies the bits that `bitcast<u32>` returns for value. The
-result reflects value as the implementation holds it at the call: WGSL does
+Classifies the bits that `bitcast<u32>` returns for `value`. The
+result reflects `value` as the implementation holds it at the call: WGSL does
 not guarantee that arithmetic produces NaNs or infinities, or that
 subnormals survive arithmetic without being flushed to zero.
 
@@ -361,9 +361,9 @@ subnormals survive arithmetic without being flushed to zero.
 public fn is_nan_bits_u32(bits: u32) -> bool
 ```
 
-Returns true when the encoding is a NaN.
+Returns `true` when the encoding is a NaN.
 
-Interprets bits as IEEE-754 binary32 encodings: sign in bit 31, exponent in
+Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
 bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
 
 </div>
@@ -377,10 +377,10 @@ bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
 public fn is_nan_bits_vec2f(value: vec2f) -> vec2<bool>
 ```
 
-Returns a mask that is true in each component whose encoding is a NaN.
+Returns a mask that is `true` in each component whose encoding is a NaN.
 
-Classifies the bits that `bitcast<vec2u>` returns for value. The
-result reflects value as the implementation holds it at the call: WGSL does
+Classifies the bits that `bitcast<vec2u>` returns for `value`. The
+result reflects `value` as the implementation holds it at the call: WGSL does
 not guarantee that arithmetic produces NaNs or infinities, or that
 subnormals survive arithmetic without being flushed to zero.
 
@@ -395,9 +395,9 @@ subnormals survive arithmetic without being flushed to zero.
 public fn is_nan_bits_vec2u(bits: vec2u) -> vec2<bool>
 ```
 
-Returns a mask that is true in each component whose encoding is a NaN.
+Returns a mask that is `true` in each component whose encoding is a NaN.
 
-Interprets bits as IEEE-754 binary32 encodings: sign in bit 31, exponent in
+Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
 bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
 
 </div>
@@ -411,10 +411,10 @@ bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
 public fn is_nan_bits_vec3f(value: vec3f) -> vec3<bool>
 ```
 
-Returns a mask that is true in each component whose encoding is a NaN.
+Returns a mask that is `true` in each component whose encoding is a NaN.
 
-Classifies the bits that `bitcast<vec3u>` returns for value. The
-result reflects value as the implementation holds it at the call: WGSL does
+Classifies the bits that `bitcast<vec3u>` returns for `value`. The
+result reflects `value` as the implementation holds it at the call: WGSL does
 not guarantee that arithmetic produces NaNs or infinities, or that
 subnormals survive arithmetic without being flushed to zero.
 
@@ -429,9 +429,9 @@ subnormals survive arithmetic without being flushed to zero.
 public fn is_nan_bits_vec3u(bits: vec3u) -> vec3<bool>
 ```
 
-Returns a mask that is true in each component whose encoding is a NaN.
+Returns a mask that is `true` in each component whose encoding is a NaN.
 
-Interprets bits as IEEE-754 binary32 encodings: sign in bit 31, exponent in
+Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
 bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
 
 </div>
@@ -445,10 +445,10 @@ bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
 public fn is_nan_bits_vec4f(value: vec4f) -> vec4<bool>
 ```
 
-Returns a mask that is true in each component whose encoding is a NaN.
+Returns a mask that is `true` in each component whose encoding is a NaN.
 
-Classifies the bits that `bitcast<vec4u>` returns for value. The
-result reflects value as the implementation holds it at the call: WGSL does
+Classifies the bits that `bitcast<vec4u>` returns for `value`. The
+result reflects `value` as the implementation holds it at the call: WGSL does
 not guarantee that arithmetic produces NaNs or infinities, or that
 subnormals survive arithmetic without being flushed to zero.
 
@@ -463,9 +463,9 @@ subnormals survive arithmetic without being flushed to zero.
 public fn is_nan_bits_vec4u(bits: vec4u) -> vec4<bool>
 ```
 
-Returns a mask that is true in each component whose encoding is a NaN.
+Returns a mask that is `true` in each component whose encoding is a NaN.
 
-Interprets bits as IEEE-754 binary32 encodings: sign in bit 31, exponent in
+Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
 bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
 
 </div>
@@ -493,10 +493,10 @@ Uses only integer operations.
 public fn is_subnormal_bits_f32(value: f32) -> bool
 ```
 
-Returns true when the encoding is subnormal.
+Returns `true` when the encoding is subnormal.
 
-Classifies the bits that `bitcast<u32>` returns for value. The
-result reflects value as the implementation holds it at the call: WGSL does
+Classifies the bits that `bitcast<u32>` returns for `value`. The
+result reflects `value` as the implementation holds it at the call: WGSL does
 not guarantee that arithmetic produces NaNs or infinities, or that
 subnormals survive arithmetic without being flushed to zero.
 
@@ -511,9 +511,9 @@ subnormals survive arithmetic without being flushed to zero.
 public fn is_subnormal_bits_u32(bits: u32) -> bool
 ```
 
-Returns true when the encoding is subnormal.
+Returns `true` when the encoding is subnormal.
 
-Interprets bits as IEEE-754 binary32 encodings: sign in bit 31, exponent in
+Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
 bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
 
 </div>
@@ -527,10 +527,10 @@ bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
 public fn is_subnormal_bits_vec2f(value: vec2f) -> vec2<bool>
 ```
 
-Returns a mask that is true in each component whose encoding is subnormal.
+Returns a mask that is `true` in each component whose encoding is subnormal.
 
-Classifies the bits that `bitcast<vec2u>` returns for value. The
-result reflects value as the implementation holds it at the call: WGSL does
+Classifies the bits that `bitcast<vec2u>` returns for `value`. The
+result reflects `value` as the implementation holds it at the call: WGSL does
 not guarantee that arithmetic produces NaNs or infinities, or that
 subnormals survive arithmetic without being flushed to zero.
 
@@ -545,9 +545,9 @@ subnormals survive arithmetic without being flushed to zero.
 public fn is_subnormal_bits_vec2u(bits: vec2u) -> vec2<bool>
 ```
 
-Returns a mask that is true in each component whose encoding is subnormal.
+Returns a mask that is `true` in each component whose encoding is subnormal.
 
-Interprets bits as IEEE-754 binary32 encodings: sign in bit 31, exponent in
+Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
 bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
 
 </div>
@@ -561,10 +561,10 @@ bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
 public fn is_subnormal_bits_vec3f(value: vec3f) -> vec3<bool>
 ```
 
-Returns a mask that is true in each component whose encoding is subnormal.
+Returns a mask that is `true` in each component whose encoding is subnormal.
 
-Classifies the bits that `bitcast<vec3u>` returns for value. The
-result reflects value as the implementation holds it at the call: WGSL does
+Classifies the bits that `bitcast<vec3u>` returns for `value`. The
+result reflects `value` as the implementation holds it at the call: WGSL does
 not guarantee that arithmetic produces NaNs or infinities, or that
 subnormals survive arithmetic without being flushed to zero.
 
@@ -579,9 +579,9 @@ subnormals survive arithmetic without being flushed to zero.
 public fn is_subnormal_bits_vec3u(bits: vec3u) -> vec3<bool>
 ```
 
-Returns a mask that is true in each component whose encoding is subnormal.
+Returns a mask that is `true` in each component whose encoding is subnormal.
 
-Interprets bits as IEEE-754 binary32 encodings: sign in bit 31, exponent in
+Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
 bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
 
 </div>
@@ -595,10 +595,10 @@ bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
 public fn is_subnormal_bits_vec4f(value: vec4f) -> vec4<bool>
 ```
 
-Returns a mask that is true in each component whose encoding is subnormal.
+Returns a mask that is `true` in each component whose encoding is subnormal.
 
-Classifies the bits that `bitcast<vec4u>` returns for value. The
-result reflects value as the implementation holds it at the call: WGSL does
+Classifies the bits that `bitcast<vec4u>` returns for `value`. The
+result reflects `value` as the implementation holds it at the call: WGSL does
 not guarantee that arithmetic produces NaNs or infinities, or that
 subnormals survive arithmetic without being flushed to zero.
 
@@ -613,9 +613,9 @@ subnormals survive arithmetic without being flushed to zero.
 public fn is_subnormal_bits_vec4u(bits: vec4u) -> vec4<bool>
 ```
 
-Returns a mask that is true in each component whose encoding is subnormal.
+Returns a mask that is `true` in each component whose encoding is subnormal.
 
-Interprets bits as IEEE-754 binary32 encodings: sign in bit 31, exponent in
+Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
 bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
 
 </div>
@@ -624,17 +624,17 @@ bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
 
 ## Module `bits/float/ordered`
 
-Order-preserving integer encoding of f32 values: encode_ordered and decode_ordered.
+Order-preserving integer encoding of `f32` values: `encode_ordered` and `decode_ordered`.
 
-encode_ordered turns a float into a u32 key whose unsigned integer order follows the
-float's numeric order: for normal values, or any inputs that keep their bits, a < b
-implies encode(a) < encode(b). Keys like this let
-integer-only tools work on floats: atomicMin and atomicMax on u32 storage, or a radix
-sort over the key's bits. decode_ordered turns a key back into the original float.
+`encode_ordered` turns a float into a `u32` key whose unsigned integer order follows the
+float's numeric order: for normal values, or any inputs that keep their bits, `a < b`
+implies `encode(a) < encode(b)`. Keys like this let
+integer-only tools work on floats: `atomicMin` and `atomicMax` on `u32` storage, or a radix
+sort over the key's bits. `decode_ordered` turns a key back into the original float.
 
 The key transform itself is exact: it rearranges bit patterns and does no arithmetic.
-Passing values through f32 is not always exact, though. WGSL lets an implementation
-flush a subnormal to zero when bitcast reinterprets it, and lets it ignore the sign of
+Passing values through `f32` is not always exact, though. WGSL lets an implementation
+flush a subnormal to zero when `bitcast` reinterprets it, and lets it ignore the sign of
 a zero. Normal values always keep their bits; subnormals and zeros may not. Each
 function's contract spells out what that means for its result.
 
@@ -642,11 +642,11 @@ function's contract spells out what that means for its result.
 
 Module: `fisher::bits::float::ordered`
 
-Decodes a key from encode_ordered back into its float value.
+Decodes a key from `encode_ordered` back into its float value.
 Vectors decode each component separately.
 
-For a normal value, decode_ordered(encode_ordered(value)) returns the exact bits of
-value. Keys of negative normal values lie below 0x80000000 and keys of positive normal
+For a normal value, `decode_ordered(encode_ordered(value))` returns the exact bits of
+`value`. Keys of negative normal values lie below `0x80000000` and keys of positive normal
 values above it, so the sign of a decoded normal value follows its key.
 
 WGSL lets an implementation flush a subnormal to zero and ignore the sign of a zero. A
@@ -655,9 +655,9 @@ sign, and a key for a zero decodes to a zero of either sign.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
-Requires keys produced by encode_ordered from finite values. Other keys decode to the
+Requires keys produced by `encode_ordered` from finite values. Other keys decode to the
 bits of an infinity or NaN, which are outside the supported domain: WGSL does not
-guarantee that such an f32 result keeps its bits.
+guarantee that such an `f32` result keeps its bits.
 
 <div class="fisher-variants" data-family="decode_ordered" data-axes="type">
 
@@ -711,15 +711,15 @@ public fn decode_ordered_vec4f(key: vec4u) -> vec4f
 
 Module: `fisher::bits::float::ordered`
 
-Encodes value as an unsigned key whose integer order follows numeric order.
+Encodes `value` as an unsigned key whose integer order follows numeric order.
 Vectors encode each component separately.
 
-When two inputs keep their bits, a < b implies that the key for a is less than the key
-for b, and equal keys mean identical bits. Negative zero and positive zero get two
-different, adjacent keys: -0.0 encodes to 0x7fffffff, just below +0.0 at 0x80000000.
-Sorting keys therefore puts -0.0 before +0.0, even though the two compare equal as
-floats. Negative values that keep their bits encode below 0x80000000, and positive
-values at or above it. Keys of finite values lie in 0x00800000 through 0xff7fffff inclusive.
+When two inputs keep their bits, `a < b` implies that the key for `a` is less than the key
+for `b`, and equal keys mean identical bits. Negative zero and positive zero get two
+different, adjacent keys: `-0.0` encodes to `0x7fffffff`, just below `+0.0` at `0x80000000`.
+Sorting keys therefore puts `-0.0` before `+0.0`, even though the two compare equal as
+floats. Negative values that keep their bits encode below `0x80000000`, and positive
+values at or above it. Keys of finite values lie in `0x00800000` through `0xff7fffff` inclusive.
 
 Normal values always keep their bits, so their keys are exact and strictly ordered.
 WGSL lets an implementation flush a subnormal to zero and ignore the sign of a zero.
@@ -731,10 +731,10 @@ is not guaranteed.
 Invocation-local; available in all shader stages. Uses no shared resources.
 
 Requires finite inputs. Infinities and NaNs are outside the supported domain: WGSL lets
-implementations assume runtime f32 values are finite, so their bits are not guaranteed
+implementations assume runtime `f32` values are finite, so their bits are not guaranteed
 to reach this function intact, and no key or order is promised for them. Keys outside
 the finite range above are never produced from a finite value, so they can serve as
-sentinels: 0x00000000 sorts below every finite key and 0xffffffff above.
+sentinels: `0x00000000` sorts below every finite key and `0xffffffff` above.
 
 <div class="fisher-variants" data-family="encode_ordered" data-axes="type">
 
@@ -788,13 +788,13 @@ public fn encode_ordered_vec4f(value: vec4f) -> vec4u
 
 Bit masks, rotation, and alignment for unsigned integers.
 
-low_mask builds a mask of the lowest n bits. rotate_left and rotate_right
+`low_mask` builds a mask of the lowest `n` bits. `rotate_left` and `rotate_right`
 rotate bits, moving the bits shifted out of one end back in at the other.
-align_down and align_up round a value to a multiple of any nonzero
-alignment; align_down_pow2 and align_up_pow2 do the same faster when the
+`align_down` and `align_up` round a value to a multiple of any nonzero
+alignment; `align_down_pow2` and `align_up_pow2` do the same faster when the
 alignment is a power of two.
 
-Every function works on u32 and on vectors of u32. Vector variants take a
+Every function works on `u32` and on vectors of `u32`. Vector variants take a
 vector for every argument and treat each component separately, so each lane
 can use a different bit count, rotation amount, or alignment.
 
@@ -802,14 +802,14 @@ can use a different bit count, rotation amount, or alignment.
 
 Module: `fisher::bits::mask`
 
-Rounds value down to the nearest multiple of alignment. For example, value
-13 with alignment 5 returns 10. Values that are already multiples are
+Rounds `value` down to the nearest multiple of `alignment`. For example, `value`
+`13` with `alignment` `5` returns `10`. Values that are already multiples are
 returned unchanged.
-Vectors round each component to the matching component of alignment.
+Vectors round each component to the matching component of `alignment`.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
-Requires every component of alignment to be nonzero. Uses an integer
-remainder; align_down_pow2 is cheaper when the alignment is a power of two.
+Requires every component of `alignment` to be nonzero. Uses an integer
+remainder; `align_down_pow2` is cheaper when the alignment is a power of two.
 
 <div class="fisher-variants" data-family="align_down" data-axes="type">
 
@@ -863,15 +863,15 @@ public fn align_down_vec4u(value: vec4u, alignment: vec4u) -> vec4u
 
 Module: `fisher::bits::mask`
 
-Rounds value down to the nearest multiple of alignment, which must be a
-power of two. For example, value 13 with alignment 4 returns 12.
+Rounds `value` down to the nearest multiple of `alignment`, which must be a
+power of two. For example, `value` `13` with `alignment` `4` returns `12`.
 Values that are already multiples are returned unchanged.
-Vectors round each component to the matching component of alignment.
+Vectors round each component to the matching component of `alignment`.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
-Requires every component of alignment to be a power of two (1, 2, 4, up to
-2147483648). Other alignments, including 0, give meaningless results; this
-is not checked. Use align_down for alignments that are not powers of two.
+Requires every component of `alignment` to be a power of two (`1`, `2`, `4`, up to
+`2147483648`). Other alignments, including `0`, give meaningless results; this
+is not checked. Use `align_down` for alignments that are not powers of two.
 
 <div class="fisher-variants" data-family="align_down_pow2" data-axes="type">
 
@@ -925,19 +925,19 @@ public fn align_down_pow2_vec4u(value: vec4u, alignment: vec4u) -> vec4u
 
 Module: `fisher::bits::mask`
 
-Rounds value up to the nearest multiple of alignment. For example, value 13
-with alignment 5 returns 15. Values that are already multiples are returned
+Rounds `value` up to the nearest multiple of `alignment`. For example, `value` `13`
+with `alignment` `5` returns `15`. Values that are already multiples are returned
 unchanged.
-Vectors round each component to the matching component of alignment.
+Vectors round each component to the matching component of `alignment`.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
-Requires every component of alignment to be nonzero. Uses an integer
-remainder; align_up_pow2 is cheaper when the alignment is a power of two.
+Requires every component of `alignment` to be nonzero. Uses an integer
+remainder; `align_up_pow2` is cheaper when the alignment is a power of two.
 
-When the rounded value would exceed 4294967295, the result wraps modulo
-2^32, giving a small value less than alignment. This happens only for values
-above the largest multiple of alignment that fits in u32. A result smaller
-than value signals this overflow.
+When the rounded value would exceed `4294967295`, the result wraps modulo
+2^32, giving a small value less than `alignment`. This happens only for values
+above the largest multiple of `alignment` that fits in `u32`. A result smaller
+than `value` signals this overflow.
 
 <div class="fisher-variants" data-family="align_up" data-axes="type">
 
@@ -991,19 +991,19 @@ public fn align_up_vec4u(value: vec4u, alignment: vec4u) -> vec4u
 
 Module: `fisher::bits::mask`
 
-Rounds value up to the nearest multiple of alignment, which must be a
-power of two. For example, value 13 with alignment 4 returns 16.
+Rounds `value` up to the nearest multiple of `alignment`, which must be a
+power of two. For example, `value` `13` with `alignment` `4` returns `16`.
 Values that are already multiples are returned unchanged.
-Vectors round each component to the matching component of alignment.
+Vectors round each component to the matching component of `alignment`.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
-Requires every component of alignment to be a power of two (1, 2, 4, up to
-2147483648). Other alignments, including 0, give meaningless results; this
-is not checked. Use align_up for alignments that are not powers of two.
+Requires every component of `alignment` to be a power of two (`1`, `2`, `4`, up to
+`2147483648`). Other alignments, including `0`, give meaningless results; this
+is not checked. Use `align_up` for alignments that are not powers of two.
 
-When the rounded value would exceed 4294967295, the result wraps around to
-0. This happens only for values above the largest aligned value,
-4294967296 - alignment. A result smaller than value signals this overflow.
+When the rounded value would exceed `4294967295`, the result wraps around to
+`0`. This happens only for values above the largest aligned value,
+`4294967296 - alignment`. A result smaller than `value` signals this overflow.
 
 <div class="fisher-variants" data-family="align_up_pow2" data-axes="type">
 
@@ -1057,12 +1057,12 @@ public fn align_up_pow2_vec4u(value: vec4u, alignment: vec4u) -> vec4u
 
 Module: `fisher::bits::mask`
 
-Returns a mask with the lowest n bits set and all other bits clear.
-For example, n = 4 returns 0xF; n = 0 returns 0; n = 32 returns 0xFFFFFFFF.
+Returns a mask with the lowest `n` bits set and all other bits clear.
+For example, `n = 4` returns `0xF`; `n = 0` returns `0`; `n = 32` returns `0xFFFFFFFF`.
 Vectors build a separate mask for each component.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
-Accepts any n; values of n above 32 also return 0xFFFFFFFF.
+Accepts any `n`; values of `n` above 32 also return `0xFFFFFFFF`.
 
 <div class="fisher-variants" data-family="low_mask" data-axes="type">
 
@@ -1116,14 +1116,14 @@ public fn low_mask_vec4u(n: vec4u) -> vec4u
 
 Module: `fisher::bits::mask`
 
-Rotates the bits of value left (toward the most significant bit) by amount.
+Rotates the bits of `value` left (toward the most significant bit) by `amount`.
 Bits shifted out at the top reappear at the bottom. For example, rotating
-0x80000001 left by 1 returns 0x00000003.
-Vectors rotate each component by the matching component of amount.
+`0x80000001` left by `1` returns `0x00000003`.
+Vectors rotate each component by the matching component of `amount`.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
-Accepts any amount. Rotation repeats every 32 bits, so an amount of 32 or
-more rotates by amount % 32; amounts 0 and 32 return value unchanged.
+Accepts any `amount`. Rotation repeats every 32 bits, so an amount of `32` or
+more rotates by `amount % 32`; amounts `0` and `32` return `value` unchanged.
 
 <div class="fisher-variants" data-family="rotate_left" data-axes="type">
 
@@ -1177,14 +1177,14 @@ public fn rotate_left_vec4u(value: vec4u, amount: vec4u) -> vec4u
 
 Module: `fisher::bits::mask`
 
-Rotates the bits of value right (toward the least significant bit) by amount.
+Rotates the bits of `value` right (toward the least significant bit) by `amount`.
 Bits shifted out at the bottom reappear at the top. For example, rotating
-0x80000001 right by 1 returns 0xC0000000.
-Vectors rotate each component by the matching component of amount.
+`0x80000001` right by `1` returns `0xC0000000`.
+Vectors rotate each component by the matching component of `amount`.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
-Accepts any amount. Rotation repeats every 32 bits, so an amount of 32 or
-more rotates by amount % 32; amounts 0 and 32 return value unchanged.
+Accepts any `amount`. Rotation repeats every 32 bits, so an amount of `32` or
+more rotates by `amount % 32`; amounts `0` and `32` return `value` unchanged.
 
 <div class="fisher-variants" data-family="rotate_right" data-axes="type">
 
@@ -1236,33 +1236,33 @@ public fn rotate_right_vec4u(value: vec4u, amount: vec4u) -> vec4u
 
 ## Module `bits/power_of_two`
 
-Power-of-two tests and rounding: is_power_of_two, next_power_of_two,
-floor_log2, and ceil_log2.
+Power-of-two tests and rounding: `is_power_of_two`, `next_power_of_two`,
+`floor_log2`, and `ceil_log2`.
 
 Use these to size buffers and textures, pick mip or tree levels, or check
 that a configured size meets a power-of-two requirement. Vector variants
 work on each component separately.
 
-How each function treats the edge cases for u32:
+How each function treats the edge cases for `u32`:
 
-| value | is_power_of_two | next_power_of_two | floor_log2 | ceil_log2 |
+| `value` | `is_power_of_two` | `next_power_of_two` | `floor_log2` | `ceil_log2` |
 |---|---|---|---|---|
-| 0 | false | 1 | precondition | precondition |
-| 1 | true | 1 | 0 | 0 |
-| 2^31 | true | 2^31 | 31 | 31 |
-| above 2^31 | false | 0 (doesn't fit) | 31 | 32 |
+| `0` | `false` | `1` | precondition | precondition |
+| `1` | `true` | `1` | `0` | `0` |
+| 2^31 | `true` | 2^31 | `31` | `31` |
+| above 2^31 | `false` | `0` (doesn't fit) | `31` | `32` |
 
-The i32 variants accept the same calls on signed values. Negative values and
-zero are never powers of two, and their next power of two is 1. Because 2^31
-doesn't fit in i32, next_power_of_two returns 0 for values above 2^30. The
+The `i32` variants accept the same calls on signed values. Negative values and
+zero are never powers of two, and their next power of two is `1`. Because 2^31
+doesn't fit in `i32`, `next_power_of_two` returns `0` for values above 2^30. The
 logarithms require a positive value.
 
 ### ceil_log2
 
 Module: `fisher::bits::power_of_two`
 
-Returns ceil(log2(value)): the exponent of the smallest power of two that is
-greater than or equal to value. Vectors work on each component separately.
+Returns `ceil(log2(value))`: the exponent of the smallest power of two that is
+greater than or equal to `value`. Vectors work on each component separately.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
@@ -1277,7 +1277,7 @@ Invocation-local; available in all shader stages. Uses no shared resources.
 public fn ceil_log2_i32(value: i32) -> i32
 ```
 
-Requires every component of value to be positive. Results range from 0 to 31.
+Requires every component of `value` to be positive. Results range from `0` to `31`.
 The result for zero or a negative value is unspecified.
 
 </div>
@@ -1291,8 +1291,8 @@ The result for zero or a negative value is unspecified.
 public fn ceil_log2_u32(value: u32) -> u32
 ```
 
-Requires every component of value to be nonzero. Results range from 0 to 32;
-values above 2^31 = 2147483648 return 32.
+Requires every component of `value` to be nonzero. Results range from `0` to `32`;
+values above 2^31 = `2147483648` return `32`.
 The result for zero is unspecified.
 
 </div>
@@ -1306,7 +1306,7 @@ The result for zero is unspecified.
 public fn ceil_log2_vec2i(value: vec2i) -> vec2i
 ```
 
-Requires every component of value to be positive. Results range from 0 to 31.
+Requires every component of `value` to be positive. Results range from `0` to `31`.
 The result for zero or a negative value is unspecified.
 
 </div>
@@ -1320,8 +1320,8 @@ The result for zero or a negative value is unspecified.
 public fn ceil_log2_vec2u(value: vec2u) -> vec2u
 ```
 
-Requires every component of value to be nonzero. Results range from 0 to 32;
-values above 2^31 = 2147483648 return 32.
+Requires every component of `value` to be nonzero. Results range from `0` to `32`;
+values above 2^31 = `2147483648` return `32`.
 The result for zero is unspecified.
 
 </div>
@@ -1335,7 +1335,7 @@ The result for zero is unspecified.
 public fn ceil_log2_vec3i(value: vec3i) -> vec3i
 ```
 
-Requires every component of value to be positive. Results range from 0 to 31.
+Requires every component of `value` to be positive. Results range from `0` to `31`.
 The result for zero or a negative value is unspecified.
 
 </div>
@@ -1349,8 +1349,8 @@ The result for zero or a negative value is unspecified.
 public fn ceil_log2_vec3u(value: vec3u) -> vec3u
 ```
 
-Requires every component of value to be nonzero. Results range from 0 to 32;
-values above 2^31 = 2147483648 return 32.
+Requires every component of `value` to be nonzero. Results range from `0` to `32`;
+values above 2^31 = `2147483648` return `32`.
 The result for zero is unspecified.
 
 </div>
@@ -1364,7 +1364,7 @@ The result for zero is unspecified.
 public fn ceil_log2_vec4i(value: vec4i) -> vec4i
 ```
 
-Requires every component of value to be positive. Results range from 0 to 31.
+Requires every component of `value` to be positive. Results range from `0` to `31`.
 The result for zero or a negative value is unspecified.
 
 </div>
@@ -1378,8 +1378,8 @@ The result for zero or a negative value is unspecified.
 public fn ceil_log2_vec4u(value: vec4u) -> vec4u
 ```
 
-Requires every component of value to be nonzero. Results range from 0 to 32;
-values above 2^31 = 2147483648 return 32.
+Requires every component of `value` to be nonzero. Results range from `0` to `32`;
+values above 2^31 = `2147483648` return `32`.
 The result for zero is unspecified.
 
 </div>
@@ -1390,8 +1390,8 @@ The result for zero is unspecified.
 
 Module: `fisher::bits::power_of_two`
 
-Returns floor(log2(value)): the position of the highest set bit, counting
-from 0 for the lowest bit. Vectors work on each component separately.
+Returns `floor(log2(value))`: the position of the highest set bit, counting
+from `0` for the lowest bit. Vectors work on each component separately.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
@@ -1406,7 +1406,7 @@ Invocation-local; available in all shader stages. Uses no shared resources.
 public fn floor_log2_i32(value: i32) -> i32
 ```
 
-Requires every component of value to be positive. Results range from 0 to 30.
+Requires every component of `value` to be positive. Results range from `0` to `30`.
 The result for zero or a negative value is unspecified.
 
 </div>
@@ -1420,7 +1420,7 @@ The result for zero or a negative value is unspecified.
 public fn floor_log2_u32(value: u32) -> u32
 ```
 
-Requires every component of value to be nonzero. Results range from 0 to 31.
+Requires every component of `value` to be nonzero. Results range from `0` to `31`.
 The result for zero is unspecified.
 
 </div>
@@ -1434,7 +1434,7 @@ The result for zero is unspecified.
 public fn floor_log2_vec2i(value: vec2i) -> vec2i
 ```
 
-Requires every component of value to be positive. Results range from 0 to 30.
+Requires every component of `value` to be positive. Results range from `0` to `30`.
 The result for zero or a negative value is unspecified.
 
 </div>
@@ -1448,7 +1448,7 @@ The result for zero or a negative value is unspecified.
 public fn floor_log2_vec2u(value: vec2u) -> vec2u
 ```
 
-Requires every component of value to be nonzero. Results range from 0 to 31.
+Requires every component of `value` to be nonzero. Results range from `0` to `31`.
 The result for zero is unspecified.
 
 </div>
@@ -1462,7 +1462,7 @@ The result for zero is unspecified.
 public fn floor_log2_vec3i(value: vec3i) -> vec3i
 ```
 
-Requires every component of value to be positive. Results range from 0 to 30.
+Requires every component of `value` to be positive. Results range from `0` to `30`.
 The result for zero or a negative value is unspecified.
 
 </div>
@@ -1476,7 +1476,7 @@ The result for zero or a negative value is unspecified.
 public fn floor_log2_vec3u(value: vec3u) -> vec3u
 ```
 
-Requires every component of value to be nonzero. Results range from 0 to 31.
+Requires every component of `value` to be nonzero. Results range from `0` to `31`.
 The result for zero is unspecified.
 
 </div>
@@ -1490,7 +1490,7 @@ The result for zero is unspecified.
 public fn floor_log2_vec4i(value: vec4i) -> vec4i
 ```
 
-Requires every component of value to be positive. Results range from 0 to 30.
+Requires every component of `value` to be positive. Results range from `0` to `30`.
 The result for zero or a negative value is unspecified.
 
 </div>
@@ -1504,7 +1504,7 @@ The result for zero or a negative value is unspecified.
 public fn floor_log2_vec4u(value: vec4u) -> vec4u
 ```
 
-Requires every component of value to be nonzero. Results range from 0 to 31.
+Requires every component of `value` to be nonzero. Results range from `0` to `31`.
 The result for zero is unspecified.
 
 </div>
@@ -1515,10 +1515,10 @@ The result for zero is unspecified.
 
 Module: `fisher::bits::power_of_two`
 
-Returns true when value is a power of two (1, 2, 4, and so on): a positive
+Returns `true` when `value` is a power of two (`1`, `2`, `4`, and so on): a positive
 value with exactly one bit set. Zero is not a power of two.
-Returns bool for a scalar; vectors check each component separately and
-return a vector of bool.
+Returns `bool` for a scalar; vectors check each component separately and
+return a vector of `bool`.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 Accepts every value.
@@ -1534,7 +1534,7 @@ Accepts every value.
 public fn is_power_of_two_i32(value: i32) -> bool
 ```
 
-Zero and negative values, including -2147483648, return false.
+Zero and negative values, including `-2147483648`, return `false`.
 
 </div>
 
@@ -1558,7 +1558,7 @@ public fn is_power_of_two_u32(value: u32) -> bool
 public fn is_power_of_two_vec2i(value: vec2i) -> vec2<bool>
 ```
 
-Zero and negative values, including -2147483648, return false.
+Zero and negative values, including `-2147483648`, return `false`.
 
 </div>
 
@@ -1582,7 +1582,7 @@ public fn is_power_of_two_vec2u(value: vec2u) -> vec2<bool>
 public fn is_power_of_two_vec3i(value: vec3i) -> vec3<bool>
 ```
 
-Zero and negative values, including -2147483648, return false.
+Zero and negative values, including `-2147483648`, return `false`.
 
 </div>
 
@@ -1606,7 +1606,7 @@ public fn is_power_of_two_vec3u(value: vec3u) -> vec3<bool>
 public fn is_power_of_two_vec4i(value: vec4i) -> vec4<bool>
 ```
 
-Zero and negative values, including -2147483648, return false.
+Zero and negative values, including `-2147483648`, return `false`.
 
 </div>
 
@@ -1627,12 +1627,12 @@ public fn is_power_of_two_vec4u(value: vec4u) -> vec4<bool>
 
 Module: `fisher::bits::power_of_two`
 
-Returns the smallest power of two that is greater than or equal to value.
+Returns the smallest power of two that is greater than or equal to `value`.
 Vectors round each component separately.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
-Accepts every value. Returns 0 when the result doesn't fit in the type, so
-check for 0 if inputs can be that large.
+Accepts every value. Returns `0` when the result doesn't fit in the type, so
+check for `0` if inputs can be that large.
 
 <div class="fisher-variants" data-family="next_power_of_two" data-axes="type">
 
@@ -1645,8 +1645,8 @@ check for 0 if inputs can be that large.
 public fn next_power_of_two_i32(value: i32) -> i32
 ```
 
-Values of 1 or less, including zero and negative values, return 1.
-Values above 2^30 = 1073741824 return 0, because 2^31 doesn't fit in i32.
+Values of `1` or less, including zero and negative values, return `1`.
+Values above 2^30 = `1073741824` return `0`, because 2^31 doesn't fit in `i32`.
 
 </div>
 
@@ -1659,8 +1659,8 @@ Values above 2^30 = 1073741824 return 0, because 2^31 doesn't fit in i32.
 public fn next_power_of_two_u32(value: u32) -> u32
 ```
 
-Zero returns 1. Values above 2^31 = 2147483648 return 0, because 2^32
-doesn't fit in u32.
+Zero returns `1`. Values above 2^31 = `2147483648` return `0`, because 2^32
+doesn't fit in `u32`.
 
 </div>
 
@@ -1673,8 +1673,8 @@ doesn't fit in u32.
 public fn next_power_of_two_vec2i(value: vec2i) -> vec2i
 ```
 
-Values of 1 or less, including zero and negative values, return 1.
-Values above 2^30 = 1073741824 return 0, because 2^31 doesn't fit in i32.
+Values of `1` or less, including zero and negative values, return `1`.
+Values above 2^30 = `1073741824` return `0`, because 2^31 doesn't fit in `i32`.
 
 </div>
 
@@ -1687,8 +1687,8 @@ Values above 2^30 = 1073741824 return 0, because 2^31 doesn't fit in i32.
 public fn next_power_of_two_vec2u(value: vec2u) -> vec2u
 ```
 
-Zero returns 1. Values above 2^31 = 2147483648 return 0, because 2^32
-doesn't fit in u32.
+Zero returns `1`. Values above 2^31 = `2147483648` return `0`, because 2^32
+doesn't fit in `u32`.
 
 </div>
 
@@ -1701,8 +1701,8 @@ doesn't fit in u32.
 public fn next_power_of_two_vec3i(value: vec3i) -> vec3i
 ```
 
-Values of 1 or less, including zero and negative values, return 1.
-Values above 2^30 = 1073741824 return 0, because 2^31 doesn't fit in i32.
+Values of `1` or less, including zero and negative values, return `1`.
+Values above 2^30 = `1073741824` return `0`, because 2^31 doesn't fit in `i32`.
 
 </div>
 
@@ -1715,8 +1715,8 @@ Values above 2^30 = 1073741824 return 0, because 2^31 doesn't fit in i32.
 public fn next_power_of_two_vec3u(value: vec3u) -> vec3u
 ```
 
-Zero returns 1. Values above 2^31 = 2147483648 return 0, because 2^32
-doesn't fit in u32.
+Zero returns `1`. Values above 2^31 = `2147483648` return `0`, because 2^32
+doesn't fit in `u32`.
 
 </div>
 
@@ -1729,8 +1729,8 @@ doesn't fit in u32.
 public fn next_power_of_two_vec4i(value: vec4i) -> vec4i
 ```
 
-Values of 1 or less, including zero and negative values, return 1.
-Values above 2^30 = 1073741824 return 0, because 2^31 doesn't fit in i32.
+Values of `1` or less, including zero and negative values, return `1`.
+Values above 2^30 = `1073741824` return `0`, because 2^31 doesn't fit in `i32`.
 
 </div>
 
@@ -1743,8 +1743,8 @@ Values above 2^30 = 1073741824 return 0, because 2^31 doesn't fit in i32.
 public fn next_power_of_two_vec4u(value: vec4u) -> vec4u
 ```
 
-Zero returns 1. Values above 2^31 = 2147483648 return 0, because 2^32
-doesn't fit in u32.
+Zero returns `1`. Values above 2^31 = `2147483648` return `0`, because 2^32
+doesn't fit in `u32`.
 
 </div>
 

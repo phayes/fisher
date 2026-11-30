@@ -4,34 +4,34 @@
 
 ## Module `hash/integer`
 
-Integer hashes: pcg, lowbias32, hash_combine, pcg3d, and pcg4d.
+Integer hashes: `pcg`, `lowbias32`, `hash_combine`, `pcg3d`, and `pcg4d`.
 
-A hash turns a u32 into a well-scrambled u32: nearby inputs such as 0, 1, 2
+A hash turns a `u32` into a well-scrambled `u32`: nearby inputs such as `0`, `1`, `2`
 give results that look unrelated. Use these to derive varied values from an
 index, for example one pseudo-random value per invocation without an input
 buffer. They are deterministic and have no state, so the same input always
 gives the same result on every device. They are not cryptographic: don't use
 them where an adversary could exploit predictable output.
 
-pcg and lowbias32 each map distinct inputs to distinct results, so they
-never create collisions on their own. hash_combine folds several words into
-one hash. pcg3d and pcg4d hash three or four words at once, returning as
+`pcg` and `lowbias32` each map distinct inputs to distinct results, so they
+never create collisions on their own. `hash_combine` folds several words into
+one hash. `pcg3d` and `pcg4d` hash three or four words at once, returning as
 many words.
 
 ### hash_combine
 
 Module: `fisher::hash::integer`
 
-Mixes value into the running hash seed and returns the new hash.
+Mixes `value` into the running hash `seed` and returns the new hash.
 
-To hash several words, start from any seed, such as 0, and fold each word
-in turn: hash_combine_u32(hash_combine_u32(seed, a), b). The result depends
+To hash several words, start from any seed, such as `0`, and fold each word
+in turn: `hash_combine_u32(hash_combine_u32(seed, a), b)`. The result depends
 on the order of the words. For a fixed seed, distinct values give distinct
 results, and for a fixed value, distinct seeds do too. The result equals
-pcg_u32(seed + pcg_u32(value)).
+`pcg_u32(seed + pcg_u32(value))`.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
-Accepts every u32 seed and value. Arithmetic wraps modulo 2^32.
+Accepts every `u32` `seed` and `value`. Arithmetic wraps modulo 2^32.
 
 <div class="fisher-variants" data-family="hash_combine" data-axes="type">
 
@@ -52,15 +52,15 @@ public fn hash_combine_u32(seed: u32, value: u32) -> u32
 
 Module: `fisher::hash::integer`
 
-Returns Chris Wellons' lowbias32 hash of value: two multiply-xorshift
+Returns Chris Wellons' `lowbias32` hash of `value`: two multiply-xorshift
 rounds with low bias, so each input bit flips each output bit with close
 to even odds.
 
-Distinct values always give distinct results. lowbias32 maps 0 to 0, so
+Distinct values always give distinct results. `lowbias32` maps `0` to `0`, so
 add or combine a nonzero constant first if a zero input must not give zero.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
-Accepts every u32. Arithmetic wraps modulo 2^32.
+Accepts every `u32`. Arithmetic wraps modulo 2^32.
 
 <div class="fisher-variants" data-family="lowbias32" data-axes="type">
 
@@ -81,12 +81,12 @@ public fn lowbias32_u32(value: u32) -> u32
 
 Module: `fisher::hash::integer`
 
-Returns the PCG hash of value. A good default hash for one u32.
+Returns the PCG hash of `value`. A good default hash for one `u32`.
 
 Distinct values always give distinct results.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
-Accepts every u32. Arithmetic wraps modulo 2^32.
+Accepts every `u32`. Arithmetic wraps modulo 2^32.
 
 <div class="fisher-variants" data-family="pcg" data-axes="type">
 
@@ -107,14 +107,14 @@ public fn pcg_u32(value: u32) -> u32
 
 Module: `fisher::hash::integer`
 
-Returns the pcg3d hash of value: three words in, three well-mixed words out.
+Returns the `pcg3d` hash of `value`: three words in, three well-mixed words out.
 Every output word depends on all three input words, so use it to hash 3D
-coordinates or (x, y, seed) triples directly.
+coordinates or `(x, y, seed)` triples directly.
 
 Distinct values always give distinct results.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
-Accepts every vec3u. Arithmetic wraps modulo 2^32.
+Accepts every `vec3u`. Arithmetic wraps modulo 2^32.
 
 <div class="fisher-variants" data-family="pcg3d" data-axes="type">
 
@@ -135,14 +135,14 @@ public fn pcg3d_vec3u(value: vec3u) -> vec3u
 
 Module: `fisher::hash::integer`
 
-Returns the pcg4d hash of value: four words in, four well-mixed words out.
+Returns the `pcg4d` hash of `value`: four words in, four well-mixed words out.
 Every output word depends on all four input words, so use it to hash 4D
-coordinates or (x, y, z, seed) tuples directly.
+coordinates or `(x, y, z, seed)` tuples directly.
 
 Distinct values always give distinct results.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
-Accepts every vec4u. Arithmetic wraps modulo 2^32.
+Accepts every `vec4u`. Arithmetic wraps modulo 2^32.
 
 <div class="fisher-variants" data-family="pcg4d" data-axes="type">
 

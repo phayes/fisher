@@ -1,31 +1,31 @@
 //! Floating-point approximate equality.
 //!
-//! approx_eq, approx_eq_abs, and approx_eq_rel return a single bool that is true
-//! only when every component of a and b matches. approx_eq_each returns a
+//! `approx_eq`, `approx_eq_abs`, and `approx_eq_rel` return a single `bool` that is `true`
+//! only when every component of `a` and `b` matches. `approx_eq_each` returns a
 //! per-component mask instead.
 //!
-//! A component matches when |a - b| <= max(abs_tol, rel_tol * max(|a|, |b|)).
-//! abs_tol is a fixed allowance, useful near zero; rel_tol scales with the
-//! larger magnitude, useful for large values. Swapping a and b never changes
+//! A component matches when `|a - b| <= max(abs_tol, rel_tol * max(|a|, |b|))`.
+//! `abs_tol` is a fixed allowance, useful near zero; `rel_tol` scales with the
+//! larger magnitude, useful for large values. Swapping `a` and `b` never changes
 //! the result.
 
 {% macro contract(tolerances) -%}
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
-/// Requires finite a and b and finite a - b in every component.
+/// Requires finite `a` and `b` and finite `a - b` in every component.
 /// Also requires {{ tolerances }}.
 /// NaNs and infinities are outside the supported input domain.
 ///
-/// Comparisons follow WGSL f32 evaluation; subnormal inputs, differences, and
+/// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.
 {%- endmacro %}
-{% set combined_tolerances = "a finite nonnegative abs_tol and a rel_tol from 0 to 1 inclusive" %}
+{% set combined_tolerances = "a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive" %}
 {% for t in types(kind="float") %}
 {% set abs_bound = "abs_tol" if t.lanes == 1 else t.wgsl ~ "(abs_tol)" %}
-{% set result = "Returns true when a and b match." if t.lanes == 1 else "Returns a mask that is true in each component where a and b match." %}
+{% set result = "Returns `true` when `a` and `b` match." if t.lanes == 1 else "Returns a mask that is `true` in each component where `a` and `b` match." %}
 
-/// Compares a and b component by component, accepting a component when
-/// |a - b| <= max(abs_tol, rel_tol * max(|a|, |b|)).
+/// Compares `a` and `b` component by component, accepting a component when
+/// `|a - b| <= max(abs_tol, rel_tol * max(|a|, |b|))`.
 ///
 /// {{ result }}
 ///
@@ -39,11 +39,11 @@ public fn approx_eq_each_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}, abs_tol:
 {% endfor %}
 {% for m in matrices %}
 
-/// Compares a and b component by component, accepting a component when
-/// |a - b| <= max(abs_tol, rel_tol * max(|a|, |b|)).
+/// Compares `a` and `b` component by component, accepting a component when
+/// `|a - b| <= max(abs_tol, rel_tol * max(|a|, |b|))`.
 ///
-/// Returns a numeric mask, since WGSL has no boolean matrices: 1.0 in each
-/// element where a and b match and 0.0 elsewhere.
+/// Returns a numeric mask, since WGSL has no boolean matrices: `1.0` in each
+/// element where `a` and `b` match and `0.0` elsewhere.
 ///
 {{ contract(combined_tolerances) }}
 ///
@@ -59,11 +59,11 @@ public fn approx_eq_each_{{ m.name }}(a: {{ m.wgsl }}, b: {{ m.wgsl }}, abs_tol:
 {% endfor %}
 {% for t in types(kind="float") %}
 
-/// Returns true when every component of a and b satisfies
-/// |a - b| <= max(abs_tol, rel_tol * max(|a|, |b|)).
+/// Returns `true` when every component of `a` and `b` satisfies
+/// `|a - b| <= max(abs_tol, rel_tol * max(|a|, |b|))`.
 ///
-/// rel_tol alone accepts only exact equality at zero and very little near it;
-/// give abs_tol a small positive value when values can be close to zero.
+/// `rel_tol` alone accepts only exact equality at zero and very little near it;
+/// give `abs_tol` a small positive value when values can be close to zero.
 ///
 {{ contract(combined_tolerances) }}
 ///
@@ -79,11 +79,11 @@ public fn approx_eq_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}, abs_tol: f32,
 {% endfor %}
 {% for m in matrices %}
 
-/// Returns true when every component of a and b satisfies
-/// |a - b| <= max(abs_tol, rel_tol * max(|a|, |b|)).
+/// Returns `true` when every component of `a` and `b` satisfies
+/// `|a - b| <= max(abs_tol, rel_tol * max(|a|, |b|))`.
 ///
-/// rel_tol alone accepts only exact equality at zero and very little near it;
-/// give abs_tol a small positive value when values can be close to zero.
+/// `rel_tol` alone accepts only exact equality at zero and very little near it;
+/// give `abs_tol` a small positive value when values can be close to zero.
 ///
 {{ contract(combined_tolerances) }}
 ///
@@ -95,11 +95,11 @@ public fn approx_eq_{{ m.name }}(a: {{ m.wgsl }}, b: {{ m.wgsl }}, abs_tol: f32,
 {% endfor %}
 {% for t in types(kind="float") + matrices %}
 
-/// Returns true when every component of a and b satisfies |a - b| <= tol.
+/// Returns `true` when every component of `a` and `b` satisfies `|a - b| <= tol`.
 ///
-/// Equivalent to approx_eq with abs_tol = tol and rel_tol = 0.
+/// Equivalent to `approx_eq` with `abs_tol = tol` and `rel_tol = 0`.
 ///
-{{ contract("a finite nonnegative tol") }}
+{{ contract("a finite nonnegative `tol`") }}
 ///
 {{ variant("approx_eq_abs", type=t) }}
 @must_use
@@ -109,14 +109,14 @@ public fn approx_eq_abs_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}, tol: f32)
 {% endfor %}
 {% for t in types(kind="float") + matrices %}
 
-/// Returns true when every component of a and b satisfies
-/// |a - b| <= tol * max(|a|, |b|).
+/// Returns `true` when every component of `a` and `b` satisfies
+/// `|a - b| <= tol * max(|a|, |b|)`.
 ///
-/// Equivalent to approx_eq with abs_tol = 0 and rel_tol = tol. At zero this
+/// Equivalent to `approx_eq` with `abs_tol = 0` and `rel_tol = tol`. At zero this
 /// accepts only exact equality, and the bound may flush to zero for values near
-/// zero; use approx_eq with a positive abs_tol when values can be close to zero.
+/// zero; use `approx_eq` with a positive `abs_tol` when values can be close to zero.
 ///
-{{ contract("a tol from 0 to 1 inclusive") }}
+{{ contract("a `tol` from `0` to `1` inclusive") }}
 ///
 {{ variant("approx_eq_rel", type=t) }}
 @must_use

@@ -3,8 +3,8 @@ import fisher::bits::power_of_two::{is_power_of_two_{{ t.name }}, next_power_of_
 {% endfor %}
 
 {#
-  Scalar cases: [value, is_power_of_two, next_power_of_two, floor_log2, ceil_log2].
-  none marks a logarithm whose input is outside the contract.
+  Scalar cases: [`value`, `is_power_of_two`, `next_power_of_two`, `floor_log2`, `ceil_log2`].
+  `none` marks a logarithm whose input is outside the contract.
 #}
 {% set shared_cases = [
     [0, false, 1, none, none],

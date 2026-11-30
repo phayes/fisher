@@ -35,7 +35,7 @@ Delete sections and revise roadmap as tasks are completed.
     ## Phase 1 - fundemental basics
 
     - math — Constants, integer division, rounding, interpolation, approximate equality, safe normalization, squared length, squared distance, reciprocal operations and stable arithmetic.
-    - bits — Bit masks, alignment, bit reversal, bit interleaving, power-of-two calculations, rotations and bit-field operations.
+    - bits — Bit masks, alignment, bit interleaving, power-of-two calculations, rotations, byte swapping, reversal of the low n bits, parity and lowest-set-bit isolation and clearing. Operations WGSL already provides as builtins (`reverseBits`, `extractBits`, `insertBits`, `countOneBits`) are not wrapped.
     - memory — Multidimensional indexing, index flattening, index reconstruction, strides and offset calculations.
     - hash — Integer mixing, hash combining, scalar and multidimensional hashing.
 

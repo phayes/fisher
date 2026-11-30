@@ -1,12 +1,12 @@
 // Expected values come from host C reference implementations, not from this
 // library's WESL:
-// - pcg: the `pcg` listing in the supplement to Jarzynski and Olano, "Hash
+// - `pcg`: the `pcg` listing in the supplement to Jarzynski and Olano, "Hash
 //   Functions for GPU Rendering", JCGT 9(3), 2020, cross-checked against a
-//   transcription of pcg-cpp's generic rxs_m_xs_mixin::output for uint32_t
-//   (the two agreed on every 65521st u32).
-// - lowbias32 and its inverse: copied verbatim from the skeeto/hash-prospector
+//   transcription of pcg-cpp's generic `rxs_m_xs_mixin::output` for `uint32_t`
+//   (the two agreed on every 65521st `u32`).
+// - `lowbias32` and its inverse: copied verbatim from the skeeto/hash-prospector
 //   README.
-// - hash_combine: pcg(seed + pcg(value)) composed on the host from that pcg.
+// - `hash_combine`: `pcg(seed + pcg(value))` composed on the host from that `pcg`.
 // Built with `cc -O2` on macOS (Apple clang, arm64).
 
 import fisher::hash::integer::{hash_combine_u32, lowbias32_u32, pcg3d_vec3u, pcg4d_vec4u, pcg_u32};
@@ -71,7 +71,7 @@ fn test_hash_combine_arbitrary() -> u32 {
     return hash_combine_u32(12345u, 3735928559u);
 }
 
-// Swapping seed and value gives a different hash.
+// Swapping `seed` and `value` gives a different hash.
 @expects(vec2u(2112726488u, 3752912895u))
 fn test_hash_combine_order_matters() -> vec2u {
     return vec2u(hash_combine_u32(1u, 2u), hash_combine_u32(2u, 1u));
@@ -82,7 +82,7 @@ fn test_hash_combine_fold_three_words() -> u32 {
     return hash_combine_u32(hash_combine_u32(hash_combine_u32(0u, 1u), 2u), 3u);
 }
 
-// Inverse of lowbias32, copied from the hash-prospector README (`lowbias32_r`).
+// Inverse of `lowbias32`, copied from the hash-prospector README (`lowbias32_r`).
 fn lowbias32_inverse(value: u32) -> u32 {
     var x = value;
     x ^= x >> 16u;
@@ -94,8 +94,8 @@ fn lowbias32_inverse(value: u32) -> u32 {
 }
 
 // Pattern for generating many varied inputs per lane without an input buffer:
-// hash_combine(lane, i) gives each lane its own stream of well-mixed words.
-// Here each input feeds a property that fails if lowbias32 is wrong: the
+// `hash_combine(lane, i)` gives each lane its own stream of well-mixed words.
+// Here each input feeds a property that fails if `lowbias32` is wrong: the
 // upstream inverse must recover it.
 @expects(true)
 fn test_lowbias32_inverse_round_trip_hashed_inputs(lane: u32) -> bool {
@@ -107,7 +107,7 @@ fn test_lowbias32_inverse_round_trip_hashed_inputs(lane: u32) -> bool {
     return ok;
 }
 
-// pcg3d and pcg4d expected values come from a host C transcription of the
+// `pcg3d` and `pcg4d` expected values come from a host C transcription of the
 // listings in section 6.1 of Jarzynski and Olano, "Hash Functions for GPU
 // Rendering", JCGT 9(3), 2020, built with `cc -O2` on macOS (Apple clang,
 // arm64). Inputs have distinct components, and reversed inputs are checked

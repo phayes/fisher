@@ -1,6 +1,6 @@
 import fisher::memory::index::{flatten_2d, flatten_3d, unflatten_2d, unflatten_3d};
 
-// Each case is (name, coordinate, dims, linear index). Expected indices are
+// Each case is (name, coordinate, `dims`, linear index). Expected indices are
 // hand-computed literals. Every shape has distinct extents per axis so that a
 // swapped axis order changes the result.
 {% set cases_2d = [
@@ -61,7 +61,7 @@ fn test_unflatten_3d_{{ name }}() -> vec3u {
 }
 {% endfor %}
 
-// Unflatten only requires index < product of dims, so it also supports grids
+// Unflatten only requires `index` < product of `dims`, so it also supports grids
 // whose product is 2^32 or more. Flatten cannot index those, so these cases
 // are separate from the shared ones above.
 {% set wide_2d = [

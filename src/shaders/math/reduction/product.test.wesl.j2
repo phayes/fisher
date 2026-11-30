@@ -43,7 +43,7 @@ fn test_product_overflow_wraps_{{ t.name }}(ctx: WorkgroupContext) -> bool {
     let value = bitcast<{{ t.wgsl }}>(4294967295u);
     let expected = select({{ t.one }}, value, WORKGROUP_SIZE % 2u == 1u);
     let first = reduce_product_{{ t.name }}(value, ctx);
-    // Repeated high-bit factors also exercise signed overflow beyond -1 * -1.
+    // Repeated high-bit factors also exercise signed overflow beyond `-1 * -1`.
     let high = bitcast<{{ t.wgsl }}>(2147483648u);
     let second = reduce_product_{{ t.name }}(high, ctx);
     return (first == expected) & (second == select({{ t.zero }}, high, WORKGROUP_SIZE == 1u));

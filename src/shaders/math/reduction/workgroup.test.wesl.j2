@@ -57,8 +57,8 @@ fn test_reduce_sum_integer_overflow_wraps_{{ t.name }}(ctx: WorkgroupContext) ->
 @expects(true)
 fn test_reduce_sum_mixed_types_reuse_shared_scratch(ctx: WorkgroupContext) -> bool {
     let lane = ctx.index;
-    // All three types share scratch_1a; each call must leave it ready for the next.
-    // Every total stays below 2^24, so the f32 sum is exact.
+    // All three types share `scratch_1a`; each call must leave it ready for the next.
+    // Every total stays below 2^24, so the `f32` sum is exact.
     let lane_total = WORKGROUP_SIZE * (WORKGROUP_SIZE - 1u) / 2u;
     let float_sum = reduce_sum_f32(f32(lane), ctx);
     let unsigned_sum = reduce_sum_u32(2u * lane + 1u, ctx);

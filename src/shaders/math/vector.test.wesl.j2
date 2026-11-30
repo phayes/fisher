@@ -7,14 +7,14 @@ import fisher::math::vector::{{ family }}_{{ t.name }};
 import fisher::math::float::comparison::{approx_eq_abs_vec2f, approx_eq_abs_vec3f, approx_eq_abs_vec4f};
 
 // Normalized results lie in [-1, 1]. Their error is at most 2 ULP from
-// inverseSqrt plus 0.5 ULP from the final multiply, relative to the result, and
+// `inverseSqrt` plus 0.5 ULP from the final multiply, relative to the result, and
 // 0.5 ULP for rounding the expected decimal literal; the squared lengths below
 // are exact. 4.2 * 2^-23 covers that with a small margin.
 const unit_tol = 0.0000005;
 
-// 2^61 and its products with small integers are exact f32 values whose squares
+// 2^61 and its products with small integers are exact `f32` values whose squares
 // stay exact, giving squared lengths of 25 * 2^122, about 1.33e38, within a
-// factor of 2.6 of the f32 maximum.
+// factor of 2.6 of the `f32` maximum.
 const big = 2305843009213693952.0;
 {% set big_sq25 = "1.329227995784916e38" %}
 {% for t in vectors %}
@@ -26,7 +26,7 @@ const big = 2305843009213693952.0;
 {% set pyth_sq = pyth_len * pyth_len %}
 {% set unit_pyth = {2: [0.6, 0.8], 3: [0.2857142857142857, -0.42857142857142855, 0.8571428571428571], 4: [0.2, -0.4, 0.4, 0.8]}[n] %}
 
-// length_squared, {{ t.name }}.
+// `length_squared`, `{{ t.name }}`.
 
 @expects(0.0)
 fn test_length_squared_zero_{{ t.name }}() -> f32 {
@@ -53,7 +53,7 @@ fn test_length_squared_near_overflow_{{ t.name }}() -> f32 {
     return length_squared_{{ t.name }}({{ t.wgsl }}(3.0 * big, -4.0 * big{% for _ in pad %}, 0.0{% endfor %}));
 }
 
-// distance_squared, {{ t.name }}.
+// `distance_squared`, `{{ t.name }}`.
 
 @expects(0.0)
 fn test_distance_squared_same_point_{{ t.name }}() -> f32 {
@@ -71,13 +71,13 @@ fn test_distance_squared_exact_{{ t.name }}() -> vec2f {
 
 @expects({{ big_sq25 }})
 fn test_distance_squared_near_overflow_{{ t.name }}() -> f32 {
-    // b - a = (3 * 2^61, -4 * 2^61, 0, ...) although each point is half as large.
+    // `b - a` = (3 * 2^61, -4 * 2^61, 0, ...) although each point is half as large.
     let a = {{ t.wgsl }}(-1.5 * big, 2.0 * big{% for _ in pad %}, 0.0{% endfor %});
     let b = {{ t.wgsl }}(1.5 * big, -2.0 * big{% for _ in pad %}, 0.0{% endfor %});
     return distance_squared_{{ t.name }}(a, b);
 }
 
-// normalize_or_zero, {{ t.name }}.
+// `normalize_or_zero`, `{{ t.name }}`.
 
 @expects({{ t.zero }})
 fn test_normalize_or_zero_zero_{{ t.name }}() -> {{ t.wgsl }} {
@@ -103,7 +103,7 @@ fn test_normalize_or_zero_unit_axes_{{ t.name }}() -> vec{{ n }}<bool> {
 
 @expects(true)
 fn test_normalize_or_zero_exact_length_{{ t.name }}() -> bool {
-    // Divides each component by {{ pyth_len }}.
+    // Divides each component by `{{ pyth_len }}`.
     return approx_eq_abs_{{ t.name }}(normalize_or_zero_{{ t.name }}({{ literal(t, pyth) }}), {{ literal(t, unit_pyth) }}, unit_tol);
 }
 
@@ -117,7 +117,7 @@ fn test_normalize_or_zero_near_overflow_{{ t.name }}() -> bool {
 fn test_normalize_or_zero_threshold_{{ t.name }}() -> vec4<bool> {
     // Squared lengths of exactly 2^-102 and 1.5625 * 2^-102 normalize; 2^-104
     // and 0.390625 * 2^-102 are too short. Every nonzero square here is a
-    // normal f32, so subnormal flushing cannot change the outcome.
+    // normal `f32`, so subnormal flushing cannot change the outcome.
     let at_bound = {{ literal(t, [0] * (n - 1) + [4.440892098500626e-16]) }};
     let below_bound = {{ literal(t, [0] * (n - 1) + [2.220446049250313e-16]) }};
     let above_two_lanes = {{ literal(t, [3.3306690738754696e-16, 4.440892098500626e-16] + pad) }};
@@ -142,7 +142,7 @@ fn test_normalize_or_zero_underflowing_squares_{{ t.name }}() -> vec2<bool> {
     );
 }
 
-// normalize_or, {{ t.name }}.
+// `normalize_or`, `{{ t.name }}`.
 
 @expects(vec2<bool>(true))
 fn test_normalize_or_underflowing_squares_return_fallback_{{ t.name }}() -> vec2<bool> {
