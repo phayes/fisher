@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="misc/logo_256.png" alt="Fisher logo" width="256" height="256">
+</p>
+
 # Fisher
 
 Fisher is an experiment in creating a WESL basic toolkit / library
