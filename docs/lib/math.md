@@ -4,6 +4,15 @@
 
 ## Module `math/consts`
 
+Mathematical constants: pi, tau, golden_ratio, euler_gamma, e, log2_10,
+log2_e, log10_2, log10_e, ln_2, and ln_10.
+
+Each constant is an untyped (abstract) float written to more digits than
+f32 holds. It takes the type of the expression it is used in, so `2.0 * pi`
+is evaluated at full precision when the shader is compiled, and `pi * x`
+with an f32 x uses the f32 nearest to π. Write `f32(pi)` to name that f32
+value directly.
+
 ## Module `math/float/comparison`
 
 Floating-point approximate equality.

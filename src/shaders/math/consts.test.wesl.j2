@@ -1,0 +1,47 @@
+{#
+  (name, bits of the nearest f32). The bits were computed on the host with
+  Python, from its own math module rather than from this library's digits:
+  struct.pack("<f", value) for math.pi, math.tau, (1 + math.sqrt(5)) / 2,
+  math.e, math.log2(10), math.log2(math.e), math.log10(2), math.log10(math.e),
+  math.log(2), and math.log(10). Python has no Euler-Mascheroni constant, so
+  that one uses the published value 0.5772156649015329.
+#}
+{% set constants = [
+    ("pi", "0x40490fdbu"),
+    ("tau", "0x40c90fdbu"),
+    ("golden_ratio", "0x3fcf1bbdu"),
+    ("euler_gamma", "0x3f13c468u"),
+    ("e", "0x402df854u"),
+    ("log2_10", "0x40549a78u"),
+    ("log2_e", "0x3fb8aa3bu"),
+    ("log10_2", "0x3e9a209bu"),
+    ("log10_e", "0x3ede5bd9u"),
+    ("ln_2", "0x3f317218u"),
+    ("ln_10", "0x40135d8eu"),
+] %}
+import fisher::math::consts::{ {{- constants | map(attribute=0) | join(", ") -}} };
+
+{% for name, bits in constants %}
+
+@expects({{ bits }})
+fn test_{{ name }}_is_nearest_f32() -> u32 {
+    return bitcast<u32>(f32({{ name }}));
+}
+{% endfor %}
+
+// The nearest-f32 tests above see only the first seven or so digits. These
+// identities between constants are evaluated at full precision when the shader
+// is compiled, so a wrong digit further along in any of them fails here.
+@expects(vec4<bool>(true))
+fn test_digits_beyond_f32_agree() -> vec4<bool> {
+    let tau_error: f32 = tau - 2.0 * pi;
+    let log2_error: f32 = log2_e * ln_2 - 1.0;
+    let log10_error: f32 = log10_2 * log2_10 - 1.0;
+    let golden_error: f32 = golden_ratio * golden_ratio - golden_ratio - 1.0;
+    return vec4(
+        abs(tau_error) < 1e-12,
+        abs(log2_error) < 1e-12,
+        abs(log10_error) < 1e-12,
+        abs(golden_error) < 1e-12,
+    );
+}
