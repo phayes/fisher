@@ -130,7 +130,30 @@ fn test_normalize_or_zero_threshold_{{ t.name }}() -> vec4<bool> {
     );
 }
 
+@expects(vec2<bool>(true))
+fn test_normalize_or_zero_underflowing_squares_{{ t.name }}() -> vec2<bool> {
+    // Nonzero normal components whose squares are subnormal (2^-128) or below
+    // the subnormal range (2^-160). Either way the vector is too short.
+    let subnormal_square = {{ literal(t, [0] * (n - 1) + [5.421010862427522e-20]) }};
+    let underflowing_square = {{ literal(t, [8.271806125530277e-25] + [0] * (n - 1)) }};
+    return vec2(
+        all(normalize_or_zero_{{ t.name }}(subnormal_square) == {{ t.zero }}),
+        all(normalize_or_zero_{{ t.name }}(underflowing_square) == {{ t.zero }}),
+    );
+}
+
 // normalize_or, {{ t.name }}.
+
+@expects(vec2<bool>(true))
+fn test_normalize_or_underflowing_squares_return_fallback_{{ t.name }}() -> vec2<bool> {
+    let fallback = {{ literal(t, [7, -0.5, 3, 0.25][:n]) }};
+    let subnormal_square = {{ literal(t, [0] * (n - 1) + [5.421010862427522e-20]) }};
+    let underflowing_square = {{ literal(t, [8.271806125530277e-25] + [0] * (n - 1)) }};
+    return vec2(
+        all(normalize_or_{{ t.name }}(subnormal_square, fallback) == fallback),
+        all(normalize_or_{{ t.name }}(underflowing_square, fallback) == fallback),
+    );
+}
 
 @expects({{ literal(t, [7, -0.5, 3, 0.25][:n]) }})
 fn test_normalize_or_zero_input_returns_fallback_{{ t.name }}() -> {{ t.wgsl }} {

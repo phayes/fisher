@@ -11,15 +11,15 @@
 ///
 /// The result is |magnitude| when sign_from is positive or positive zero, and
 /// -|magnitude| when sign_from is negative or negative zero. A zero magnitude
-/// gives a zero of sign_from's sign. All other bits of magnitude are kept
-/// exactly as received.
+/// gives a zero of sign_from's sign. For normal and zero magnitudes, all other
+/// bits of magnitude are kept exactly.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires finite magnitude and sign_from; NaNs and infinities are outside the
-/// supported input domain. Subnormal inputs are supported, but WGSL may already
-/// have flushed a subnormal to zero when it was computed, and later arithmetic
-/// on a subnormal result may flush it.
+/// supported input domain. Subnormal inputs are accepted, but WGSL may flush
+/// subnormals to zero: a subnormal input may already be zero when passed, and
+/// a subnormal result may itself be returned as zero.
 ///
 /// @family copysign
 /// @variant type=f32
@@ -34,15 +34,15 @@
 ///
 /// The result is |magnitude| when sign_from is positive or positive zero, and
 /// -|magnitude| when sign_from is negative or negative zero. A zero magnitude
-/// gives a zero of sign_from's sign. All other bits of magnitude are kept
-/// exactly as received.
+/// gives a zero of sign_from's sign. For normal and zero magnitudes, all other
+/// bits of magnitude are kept exactly.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires finite magnitude and sign_from; NaNs and infinities are outside the
-/// supported input domain. Subnormal inputs are supported, but WGSL may already
-/// have flushed a subnormal to zero when it was computed, and later arithmetic
-/// on a subnormal result may flush it.
+/// supported input domain. Subnormal inputs are accepted, but WGSL may flush
+/// subnormals to zero: a subnormal input may already be zero when passed, and
+/// a subnormal result may itself be returned as zero.
 ///
 /// @family copysign
 /// @variant type=vec2f
@@ -57,15 +57,15 @@
 ///
 /// The result is |magnitude| when sign_from is positive or positive zero, and
 /// -|magnitude| when sign_from is negative or negative zero. A zero magnitude
-/// gives a zero of sign_from's sign. All other bits of magnitude are kept
-/// exactly as received.
+/// gives a zero of sign_from's sign. For normal and zero magnitudes, all other
+/// bits of magnitude are kept exactly.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires finite magnitude and sign_from; NaNs and infinities are outside the
-/// supported input domain. Subnormal inputs are supported, but WGSL may already
-/// have flushed a subnormal to zero when it was computed, and later arithmetic
-/// on a subnormal result may flush it.
+/// supported input domain. Subnormal inputs are accepted, but WGSL may flush
+/// subnormals to zero: a subnormal input may already be zero when passed, and
+/// a subnormal result may itself be returned as zero.
 ///
 /// @family copysign
 /// @variant type=vec3f
@@ -80,15 +80,15 @@
 ///
 /// The result is |magnitude| when sign_from is positive or positive zero, and
 /// -|magnitude| when sign_from is negative or negative zero. A zero magnitude
-/// gives a zero of sign_from's sign. All other bits of magnitude are kept
-/// exactly as received.
+/// gives a zero of sign_from's sign. For normal and zero magnitudes, all other
+/// bits of magnitude are kept exactly.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires finite magnitude and sign_from; NaNs and infinities are outside the
-/// supported input domain. Subnormal inputs are supported, but WGSL may already
-/// have flushed a subnormal to zero when it was computed, and later arithmetic
-/// on a subnormal result may flush it.
+/// supported input domain. Subnormal inputs are accepted, but WGSL may flush
+/// subnormals to zero: a subnormal input may already be zero when passed, and
+/// a subnormal result may itself be returned as zero.
 ///
 /// @family copysign
 /// @variant type=vec4f
