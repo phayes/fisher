@@ -13,41 +13,59 @@ fn f32_from_bits(bits: u32) -> f32 {
     return bitcast<f32>(bits);
 }
 
-// Each case lists its encoding and the expected results of is_nan_bits,
-// is_inf_bits, is_finite_bits, and is_subnormal_bits, in that order.
+// Each case lists its encoding, its kind, and the expected results of
+// is_nan_bits, is_inf_bits, is_finite_bits, and is_subnormal_bits, in that
+// order. The kind says what an f32 test may assert portably:
+// - "exact": normal values and zeros, whose bits WGSL preserves.
+// - "subnormal": the value may be flushed to zero, which is then finite and
+//   not subnormal.
+// - "nonfinite": WGSL gives no guarantee that the value keeps its bits, so
+//   f32 tests check the class only when the bits survived.
+// The u32 tests check every case exactly.
 {% set cases = [
-    ("quiet_nan", "0x7fc00000u", "true, false, false, false"),
-    ("signalling_nan", "0x7f800001u", "true, false, false, false"),
-    ("negative_quiet_nan", "0xffc00000u", "true, false, false, false"),
-    ("negative_signalling_nan", "0xff800001u", "true, false, false, false"),
-    ("all_ones_nan", "0xffffffffu", "true, false, false, false"),
-    ("positive_inf", "0x7f800000u", "false, true, false, false"),
-    ("negative_inf", "0xff800000u", "false, true, false, false"),
-    ("positive_max", "0x7f7fffffu", "false, false, true, false"),
-    ("negative_max", "0xff7fffffu", "false, false, true, false"),
-    ("positive_zero", "0x00000000u", "false, false, true, false"),
-    ("negative_zero", "0x80000000u", "false, false, true, false"),
-    ("smallest_subnormal", "0x00000001u", "false, false, true, true"),
-    ("negative_smallest_subnormal", "0x80000001u", "false, false, true, true"),
-    ("largest_subnormal", "0x007fffffu", "false, false, true, true"),
-    ("negative_largest_subnormal", "0x807fffffu", "false, false, true, true"),
-    ("smallest_normal", "0x00800000u", "false, false, true, false"),
-    ("one", "0x3f800000u", "false, false, true, false"),
+    ("quiet_nan", "0x7fc00000u", "nonfinite", ["true", "false", "false", "false"]),
+    ("signalling_nan", "0x7f800001u", "nonfinite", ["true", "false", "false", "false"]),
+    ("negative_quiet_nan", "0xffc00000u", "nonfinite", ["true", "false", "false", "false"]),
+    ("negative_signalling_nan", "0xff800001u", "nonfinite", ["true", "false", "false", "false"]),
+    ("all_ones_nan", "0xffffffffu", "nonfinite", ["true", "false", "false", "false"]),
+    ("positive_inf", "0x7f800000u", "nonfinite", ["false", "true", "false", "false"]),
+    ("negative_inf", "0xff800000u", "nonfinite", ["false", "true", "false", "false"]),
+    ("positive_max", "0x7f7fffffu", "exact", ["false", "false", "true", "false"]),
+    ("negative_max", "0xff7fffffu", "exact", ["false", "false", "true", "false"]),
+    ("positive_zero", "0x00000000u", "exact", ["false", "false", "true", "false"]),
+    ("negative_zero", "0x80000000u", "exact", ["false", "false", "true", "false"]),
+    ("smallest_subnormal", "0x00000001u", "subnormal", ["false", "false", "true", "true"]),
+    ("negative_smallest_subnormal", "0x80000001u", "subnormal", ["false", "false", "true", "true"]),
+    ("largest_subnormal", "0x007fffffu", "subnormal", ["false", "false", "true", "true"]),
+    ("negative_largest_subnormal", "0x807fffffu", "subnormal", ["false", "false", "true", "true"]),
+    ("smallest_normal", "0x00800000u", "exact", ["false", "false", "true", "false"]),
+    ("negative_one_and_half", "0xbfc00000u", "exact", ["false", "false", "true", "false"]),
+    ("one", "0x3f800000u", "exact", ["false", "false", "true", "false"]),
 ] %}
-{% for name, bits, expected in cases %}
+{# Expected result of each family for a subnormal that was flushed to zero. #}
+{% set flushed_result = {
+    "is_nan_bits": "false",
+    "is_inf_bits": "false",
+    "is_finite_bits": "true",
+    "is_subnormal_bits": "false",
+} %}
+{#
+    Renders a portable check of one f32 classification. actual is the
+    classifier's result; survived and flushed say whether the input still
+    holds its encoding or became a zero.
+#}
+{% macro f32_check(kind, family, actual, expected, survived, flushed) -%}
+{% if kind == "exact" -%}
+{{ actual }} == {{ expected }}
+{%- elif kind == "subnormal" -%}
+select({{ actual }} == {{ flushed_result[family] }} && {{ flushed }}, {{ actual }} == {{ expected }}, {{ survived }})
+{%- else -%}
+select(true, {{ actual }} == {{ expected }}, {{ survived }})
+{%- endif %}
+{%- endmacro %}
+{% for name, bits, kind, expected in cases %}
 
-@expects(vec4<bool>({{ expected }}))
-fn test_classify_{{ name }}_f32() -> vec4<bool> {
-    let value = f32_from_bits({{ bits }});
-    return vec4(
-        is_nan_bits_f32(value),
-        is_inf_bits_f32(value),
-        is_finite_bits_f32(value),
-        is_subnormal_bits_f32(value),
-    );
-}
-
-@expects(vec4<bool>({{ expected }}))
+@expects(vec4<bool>({{ expected | join(", ") }}))
 fn test_classify_{{ name }}_u32() -> vec4<bool> {
     let bits = {{ bits }};
     return vec4(
@@ -57,15 +75,30 @@ fn test_classify_{{ name }}_u32() -> vec4<bool> {
         is_subnormal_bits_u32(bits),
     );
 }
+
+@expects(vec4<bool>(true))
+fn test_classify_{{ name }}_f32() -> vec4<bool> {
+    let value = f32_from_bits({{ bits }});
+    let stored = bitcast<u32>(value);
+    let survived = stored == {{ bits }};
+    let flushed = (stored & 0x7fffffffu) == 0u;
+    return vec4(
+        {% for family in families %}
+        {{ f32_check(kind, family, family ~ "_f32(value)", expected[loop.index0], "survived", "flushed") }},
+        {% endfor %}
+    );
+}
 {% endfor %}
 
 // Vector cases put a different class in each lane, so a mask computed from
 // the wrong lane or reduced across lanes fails. Each lane set lists its
-// encodings and, per family, the expected mask over all four lanes.
+// encodings, their kinds for the f32 tests, and, per family, the expected
+// mask over all four lanes.
 {% set lane_sets = [
     {
         "name": "mixed",
         "bits": ["0x7fc00000u", "0xff800000u", "0x00000001u", "0x80000000u"],
+        "kinds": ["nonfinite", "nonfinite", "subnormal", "exact"],
         "expected": {
             "is_nan_bits": ["true", "false", "false", "false"],
             "is_inf_bits": ["false", "true", "false", "false"],
@@ -76,6 +109,7 @@ fn test_classify_{{ name }}_u32() -> vec4<bool> {
     {
         "name": "rotated",
         "bits": ["0x807fffffu", "0x7f800001u", "0x7f800000u", "0x7f7fffffu"],
+        "kinds": ["subnormal", "nonfinite", "nonfinite", "exact"],
         "expected": {
             "is_nan_bits": ["false", "true", "false", "false"],
             "is_inf_bits": ["false", "false", "true", "false"],
@@ -84,21 +118,36 @@ fn test_classify_{{ name }}_u32() -> vec4<bool> {
         },
     },
 ] %}
+{% set components = ["x", "y", "z", "w"] %}
 {% for family in families %}
 {% for set in lane_sets %}
 {% for t in float_and_bits if t.lanes > 1 %}
 {% set n = t.lanes %}
 {% set lanes = set.bits[:n] %}
+{% if t.kind == "integer" %}
 
 @expects(vec{{ n }}<bool>({{ set.expected[family][:n] | join(", ") }}))
 fn test_{{ family }}_{{ set.name }}_{{ t.name }}() -> vec{{ n }}<bool> {
-    {% if t.kind == "float" %}
-    let value = {{ t.wgsl }}({% for b in lanes %}f32_from_bits({{ b }}){{ ", " if not loop.last }}{% endfor %});
-    {% else %}
-    let value = {{ t.wgsl }}({{ lanes | join(", ") }});
-    {% endif %}
-    return {{ family }}_{{ t.name }}(value);
+    return {{ family }}_{{ t.name }}({{ t.wgsl }}({{ lanes | join(", ") }}));
 }
+{% else %}
+{% set u = types(kind="integer", signed=false, lanes=n)[0] %}
+
+@expects(vec{{ n }}<bool>(true))
+fn test_{{ family }}_{{ set.name }}_{{ t.name }}() -> vec{{ n }}<bool> {
+    let value = {{ t.wgsl }}({% for b in lanes %}f32_from_bits({{ b }}){{ ", " if not loop.last }}{% endfor %});
+    let stored = bitcast<{{ u.wgsl }}>(value);
+    let survived = stored == {{ u.wgsl }}({{ lanes | join(", ") }});
+    let flushed = (stored & {{ u.wgsl }}(0x7fffffffu)) == {{ u.zero }};
+    let mask = {{ family }}_{{ t.name }}(value);
+    return vec{{ n }}(
+        {% for i in range(n) %}
+        {% set c = components[i] %}
+        {{ f32_check(set.kinds[i], family, "mask." ~ c, set.expected[family][i], "survived." ~ c, "flushed." ~ c) }},
+        {% endfor %}
+    );
+}
+{% endif %}
 {% endfor %}
 {% endfor %}
 {% endfor %}
