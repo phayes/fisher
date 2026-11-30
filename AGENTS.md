@@ -1,7 +1,8 @@
 # Agent instructions
 
 Before working in this repository, read [the contributor guide](docs/contributing/index.md)
-and follow its workflow. Read the linked guides relevant to your task:
+and follow its workflow. Start with its [principles](docs/contributing/principles.md),
+then read the linked guides relevant to your task:
 
 - [Architecture](docs/contributing/architecture.md) for CLI and tooling changes.
 - [Templates](docs/contributing/templates.md), [contracts](docs/contributing/contracts.md),

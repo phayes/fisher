@@ -13,6 +13,7 @@
   - [Rand](lib/rand.md)
   - [Stats](lib/stats.md)
 - [Contributing](contributing/index.md)
+  - [Principles](contributing/principles.md)
   - [Writing shader templates](contributing/templates.md)
   - [Writing shader contracts](contributing/contracts.md)
   - [Writing tests](contributing/testing.md)

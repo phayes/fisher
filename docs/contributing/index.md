@@ -5,6 +5,9 @@ should give callers a useful operation, a clear account of when it is safe to
 use, and tests that exercise its promises. The library is independent of any
 engine or host GPU API.
 
+Start with the [principles](principles.md): ten short rules that the rest of
+the guide elaborates.
+
 This guide covers the development workflow. For details, read:
 
 - [Writing shader templates](templates.md) for module organization, type
