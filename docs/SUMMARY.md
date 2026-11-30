@@ -11,6 +11,7 @@
   - [Math](lib/math.md)
   - [Memory](lib/memory.md)
   - [Rand](lib/rand.md)
+  - [Stats](lib/stats.md)
 - [Contributing](contributing/index.md)
   - [Writing shader templates](contributing/templates.md)
   - [Writing shader contracts](contributing/contracts.md)

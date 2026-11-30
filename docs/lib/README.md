@@ -9,3 +9,4 @@
 - [math](math.md)
 - [memory](memory.md)
 - [rand](rand.md)
+- [stats](stats.md)

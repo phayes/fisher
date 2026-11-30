@@ -64,6 +64,7 @@ failure. Every listed function passes its tests on that adapter as written.
 | `normal_pair`, `pcg32_next_normal_pair_vec2f` | `rand::distribution`, `rand::pcg` | The logarithm, square root and angle products can be fused or reordered. Expect differences in the last bits; the documented error bound is not guaranteed. The result stays finite, because the logarithm's argument is never zero. |
 | `radical_inverse_base3`, `radical_inverse_base5`, `radical_inverse_base7`, `halton` | `rand::sequence` | The final division can become a reciprocal multiply. Expect a few ULP of extra error; the documented error bound is not guaranteed. Results stay below `1.0`. The base 2 component of `halton` is exact and not affected. |
 | `reduce_sum`, `reduce_product` (`f32`) | `math::reduction::workgroup` | Not affected beyond the contract: the order of a tree reduction is already unspecified. |
+| `online_stats_push`, `online_stats_merge`, `online_stats_population_variance`, `online_stats_sample_variance`, `online_covariance_push`, `online_covariance_merge`, `online_covariance_population`, `online_covariance_sample` | `stats::online` | Updates can be reordered or fused, and divisions can become reciprocal multiplies. Expect differences in the last bits. The module promises no error bound. The exact results for empty and single-sample accumulators, and for merges with an empty side, are not affected. |
 
 Functions that use only integer operations on bit patterns, and
 `hash_to_unit`, whose single multiplication by a power of two is exact, are not
