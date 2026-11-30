@@ -1,0 +1,108 @@
+// Expected values come from host C reference implementations, not from this
+// library's WESL:
+// - pcg: the `pcg` listing in the supplement to Jarzynski and Olano, "Hash
+//   Functions for GPU Rendering", JCGT 9(3), 2020, cross-checked against a
+//   transcription of pcg-cpp's generic rxs_m_xs_mixin::output for uint32_t
+//   (the two agreed on every 65521st u32).
+// - lowbias32 and its inverse: copied verbatim from the skeeto/hash-prospector
+//   README.
+// - hash_combine: pcg(seed + pcg(value)) composed on the host from that pcg.
+// Built with `cc -O2` on macOS (Apple clang, arm64).
+
+import fisher::hash::integer::{hash_combine_u32, lowbias32_u32, pcg_u32};
+
+@expects(129708002u)
+fn test_pcg_zero() -> u32 {
+    return pcg_u32(0u);
+}
+
+@expects(2831084092u)
+fn test_pcg_one() -> u32 {
+    return pcg_u32(1u);
+}
+
+@expects(3861530882u)
+fn test_pcg_max() -> u32 {
+    return pcg_u32(4294967295u);
+}
+
+@expects(vec4u(2055130248u, 566699590u, 4099845390u, 1730779506u))
+fn test_pcg_arbitrary() -> vec4u {
+    return vec4u(pcg_u32(2u), pcg_u32(2147483648u), pcg_u32(12345u), pcg_u32(3735928559u));
+}
+
+@expects(0u)
+fn test_lowbias32_zero() -> u32 {
+    return lowbias32_u32(0u);
+}
+
+@expects(1753845952u)
+fn test_lowbias32_one() -> u32 {
+    return lowbias32_u32(1u);
+}
+
+@expects(1734902346u)
+fn test_lowbias32_max() -> u32 {
+    return lowbias32_u32(4294967295u);
+}
+
+@expects(vec4u(3507691905u, 3427483940u, 2435775735u, 3861431939u))
+fn test_lowbias32_arbitrary() -> vec4u {
+    return vec4u(
+        lowbias32_u32(2u),
+        lowbias32_u32(2147483648u),
+        lowbias32_u32(12345u),
+        lowbias32_u32(3735928559u),
+    );
+}
+
+@expects(817759070u)
+fn test_hash_combine_zero() -> u32 {
+    return hash_combine_u32(0u, 0u);
+}
+
+@expects(84801872u)
+fn test_hash_combine_max() -> u32 {
+    return hash_combine_u32(4294967295u, 4294967295u);
+}
+
+@expects(3514274634u)
+fn test_hash_combine_arbitrary() -> u32 {
+    return hash_combine_u32(12345u, 3735928559u);
+}
+
+// Swapping seed and value gives a different hash.
+@expects(vec2u(2112726488u, 3752912895u))
+fn test_hash_combine_order_matters() -> vec2u {
+    return vec2u(hash_combine_u32(1u, 2u), hash_combine_u32(2u, 1u));
+}
+
+@expects(4022962128u)
+fn test_hash_combine_fold_three_words() -> u32 {
+    return hash_combine_u32(hash_combine_u32(hash_combine_u32(0u, 1u), 2u), 3u);
+}
+
+// Inverse of lowbias32, copied from the hash-prospector README (`lowbias32_r`).
+fn lowbias32_inverse(value: u32) -> u32 {
+    var x = value;
+    x ^= x >> 16u;
+    x *= 0x43021123u;
+    x ^= (x >> 15u) ^ (x >> 30u);
+    x *= 0x1d69e2a5u;
+    x ^= x >> 16u;
+    return x;
+}
+
+// Pattern for generating many varied inputs per lane without an input buffer:
+// hash_combine(lane, i) gives each lane its own stream of well-mixed words.
+// Here each input feeds a property that fails if lowbias32 is wrong: the
+// upstream inverse must recover it.
+@expects(true)
+fn test_lowbias32_inverse_round_trip_hashed_inputs(lane: u32) -> bool {
+    var ok = true;
+    for (var i = 0u; i < 64u; i++) {
+        let input = hash_combine_u32(lane, i);
+        ok &= lowbias32_inverse(lowbias32_u32(input)) == input;
+    }
+    return ok;
+}

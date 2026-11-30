@@ -5,6 +5,7 @@
 - [Compute configuration](compute_config.md)
 - [Library reference](lib/README.md)
   - [Core](lib/core.md)
+  - [Hash](lib/hash.md)
   - [Math](lib/math.md)
 - [Contributing](contributing/index.md)
   - [Writing shader templates](contributing/templates.md)

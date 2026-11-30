@@ -3,4 +3,5 @@
 # Fisher library reference
 
 - [core](core.md)
+- [hash](hash.md)
 - [math](math.md)
