@@ -4,6 +4,7 @@
 
 - [bits](bits.md)
 - [core](core.md)
+- [encoding](encoding.md)
 - [hash](hash.md)
 - [math](math.md)
 - [memory](memory.md)

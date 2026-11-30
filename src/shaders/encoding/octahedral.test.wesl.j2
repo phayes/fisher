@@ -1,0 +1,145 @@
+import fisher::encoding::octahedral::{octahedral_encode, octahedral_decode};
+
+// Expected points and directions are derived independently from the octahedral
+// mapping. Most checks allow a small absolute error for `f32` division and
+// normalization. Checks for exact zeros and the encoded corner `(1, 1)` use exact
+// equality where rounding cannot change the result.
+
+// Checks that each component of `actual` differs from `expected` by at most
+// `tolerance`.
+fn near2(actual: vec2f, expected: vec2f, tolerance: f32) -> bool {
+    return all(abs(actual - expected) <= vec2f(tolerance));
+}
+
+// Checks the same per-component absolute error for three-component vectors.
+fn near3(actual: vec3f, expected: vec3f, tolerance: f32) -> bool {
+    return all(abs(actual - expected) <= vec3f(tolerance));
+}
+
+// Checks the documented 2^-20 radian round-trip bound using the distance between unit
+// vectors. That distance is `2 * sin(angle / 2)`, slightly smaller than `angle`; at
+// this bound the relative difference is about 1e-13. This is a floating-point proxy
+// for the angle, not an exact angle calculation.
+fn within_round_trip_bound(direction: vec3f, decoded: vec3f) -> bool {
+    return length(normalize(direction) - decoded) <= 9.5367432e-7;
+}
+
+// Encoding cases list `direction`, the independently expected point, and the allowed
+// absolute error per component.
+{% set encode_cases = {
+    "north_pole": ["vec3f(0.0, 0.0, 1.0)", "vec2f(0.0, 0.0)", "0.0"],
+    "south_pole": ["vec3f(0.0, 0.0, -1.0)", "vec2f(1.0, 1.0)", "0.0"],
+    "positive_x": ["vec3f(1.0, 0.0, 0.0)", "vec2f(1.0, 0.0)", "2.4e-7"],
+    "negative_x": ["vec3f(-1.0, 0.0, 0.0)", "vec2f(-1.0, 0.0)", "2.4e-7"],
+    "positive_y": ["vec3f(0.0, 1.0, 0.0)", "vec2f(0.0, 1.0)", "2.4e-7"],
+    "negative_y": ["vec3f(0.0, -1.0, 0.0)", "vec2f(0.0, -1.0)", "2.4e-7"],
+    "upper_diagonal": ["vec3f(1.0, 1.0, 1.0)", "vec2f(0.33333333, 0.33333333)", "2.4e-7"],
+    "lower_diagonal": ["vec3f(1.0, 1.0, -1.0)", "vec2f(0.66666667, 0.66666667)", "2.4e-7"],
+    "lower_mixed_signs": ["vec3f(-1.0, 2.0, -3.0)", "vec2f(-0.66666667, 0.83333333)", "2.4e-7"],
+    "equator": ["vec3f(3.0, -4.0, 0.0)", "vec2f(0.42857143, -0.57142857)", "2.4e-7"],
+    "ignores_length": ["vec3f(0.0, 0.0, 1e-18)", "vec2f(0.0, 0.0)", "0.0"],
+    "scaled_lower_mixed_signs": ["vec3f(-1e15, 2e15, -3e15)", "vec2f(-0.66666667, 0.83333333)", "2.4e-7"],
+} %}
+{% for name, c in encode_cases | items %}
+
+@expects(true)
+fn test_octahedral_encode_{{ name }}() -> bool {
+    return near2(octahedral_encode({{ c[0] }}), {{ c[1] }}, {{ c[2] }});
+}
+{% endfor %}
+
+// Decoding cases list `point`, the independently expected direction, and the allowed
+// absolute error per component.
+{% set decode_cases = {
+    "centre": ["vec2f(0.0, 0.0)", "vec3f(0.0, 0.0, 1.0)", "2.4e-7"],
+    "corner_positive": ["vec2f(1.0, 1.0)", "vec3f(0.0, 0.0, -1.0)", "2.4e-7"],
+    "corner_negative": ["vec2f(-1.0, -1.0)", "vec3f(0.0, 0.0, -1.0)", "2.4e-7"],
+    "corner_mixed": ["vec2f(-1.0, 1.0)", "vec3f(0.0, 0.0, -1.0)", "2.4e-7"],
+    "corner_mixed_other": ["vec2f(1.0, -1.0)", "vec3f(0.0, 0.0, -1.0)", "2.4e-7"],
+    "positive_x": ["vec2f(1.0, 0.0)", "vec3f(1.0, 0.0, 0.0)", "2.4e-7"],
+    "negative_y": ["vec2f(0.0, -1.0)", "vec3f(0.0, -1.0, 0.0)", "2.4e-7"],
+    "equator_diagonal": ["vec2f(0.5, 0.5)", "vec3f(0.70710678, 0.70710678, 0.0)", "2.4e-7"],
+    "upper_diagonal": ["vec2f(0.33333333, 0.33333333)", "vec3f(0.57735027, 0.57735027, 0.57735027)", "2.4e-7"],
+    "edge": ["vec2f(1.0, 0.5)", "vec3f(0.70710678, 0.0, -0.70710678)", "2.4e-7"],
+    "mirrored_edge": ["vec2f(1.0, -0.5)", "vec3f(0.70710678, 0.0, -0.70710678)", "2.4e-7"],
+    "lower_mixed_signs": ["vec2f(-0.66666667, 0.83333333)", "vec3f(-0.26726124, 0.53452248, -0.80178373)", "4.8e-7"],
+    "clamps_outside": ["vec2f(2.0, -3.0)", "vec3f(0.0, 0.0, -1.0)", "2.4e-7"],
+} %}
+{% for name, c in decode_cases | items %}
+
+@expects(true)
+fn test_octahedral_decode_{{ name }}() -> bool {
+    return near3(octahedral_decode({{ c[0] }}), {{ c[1] }}, {{ c[2] }});
+}
+{% endfor %}
+
+// Check that decoding the poles gives exactly zero for both `x` and `y`, without a
+// tolerance.
+@expects(vec4<bool>(true))
+fn test_octahedral_decode_pole_zeros() -> vec4<bool> {
+    let north = octahedral_decode(vec2f(0.0, 0.0));
+    let south = octahedral_decode(vec2f(-1.0, 1.0));
+    return vec4(north.x == 0.0, north.y == 0.0, south.x == 0.0, south.y == 0.0);
+}
+
+// Check round trips at the poles, on the axes, in all eight octants, and along the
+// boundaries between them. Lower-half boundary cases include a zero `x` or `y`, where
+// folding chooses a sign. Cases near the equator exercise both sides of the fold.
+{% set round_trip_cases = {
+    "north_pole": "vec3f(0.0, 0.0, 1.0)",
+    "south_pole": "vec3f(0.0, 0.0, -1.0)",
+    "positive_x": "vec3f(1.0, 0.0, 0.0)",
+    "negative_x": "vec3f(-1.0, 0.0, 0.0)",
+    "positive_y": "vec3f(0.0, 1.0, 0.0)",
+    "negative_y": "vec3f(0.0, -1.0, 0.0)",
+    "lower_seam_positive_y": "vec3f(0.0, 0.6, -0.8)",
+    "lower_seam_negative_y": "vec3f(0.0, -0.6, -0.8)",
+    "lower_seam_positive_x": "vec3f(0.6, 0.0, -0.8)",
+    "lower_seam_negative_x": "vec3f(-0.6, 0.0, -0.8)",
+    "lower_seam_negative_zero_x": "vec3f(-0.0, 0.6, -0.8)",
+    "upper_seam_x": "vec3f(0.0, -0.8, 0.6)",
+    "upper_seam_y": "vec3f(-0.8, 0.0, 0.6)",
+    "equator_diagonal": "vec3f(0.6, -0.8, 0.0)",
+    "just_below_equator": "vec3f(0.6, 0.8, -1e-6)",
+    "just_above_equator": "vec3f(-0.6, -0.8, 1e-6)",
+    "near_south_pole": "vec3f(1e-4, -2e-4, -1.0)",
+    "near_north_pole": "vec3f(-3e-5, 1e-5, 1.0)",
+    "octant_ppp": "vec3f(1.0, 2.0, 3.0)",
+    "octant_npp": "vec3f(-1.0, 2.0, 3.0)",
+    "octant_pnp": "vec3f(1.0, -2.0, 3.0)",
+    "octant_nnp": "vec3f(-1.0, -2.0, 3.0)",
+    "octant_ppn": "vec3f(3.0, 2.0, -1.0)",
+    "octant_npn": "vec3f(-3.0, 2.0, -1.0)",
+    "octant_pnn": "vec3f(3.0, -2.0, -1.0)",
+    "octant_nnn": "vec3f(-3.0, -2.0, -1.0)",
+    "lower_unequal": "vec3f(0.1, -0.7, -0.2)",
+} %}
+{% for name, direction in round_trip_cases | items %}
+
+@expects(true)
+fn test_octahedral_round_trip_{{ name }}() -> bool {
+    let direction = {{ direction }};
+    return within_round_trip_bound(direction, octahedral_decode(octahedral_encode(direction)));
+}
+{% endfor %}
+
+// Sample 65 polar angles from pole to pole and 128 angles around the axis. Count
+// round trips exceeding the bound and encoded points outside the square. `sin` and
+// `cos` choose the inputs; the check compares against those actual directions, so it
+// does not depend on exact trigonometric values.
+@expects(vec2u(0u, 0u))
+fn test_octahedral_round_trip_sphere_grid() -> vec2u {
+    var too_far = 0u;
+    var outside = 0u;
+    for (var i = 0u; i <= 64u; i++) {
+        let polar = f32(i) * (3.14159265 / 64.0);
+        for (var j = 0u; j < 128u; j++) {
+            let azimuth = f32(j) * (6.28318531 / 128.0);
+            let direction = vec3f(sin(polar) * cos(azimuth), sin(polar) * sin(azimuth), cos(polar));
+            let point = octahedral_encode(direction);
+            too_far += select(1u, 0u, within_round_trip_bound(direction, octahedral_decode(point)));
+            outside += select(0u, 1u, any(abs(point) > vec2f(1.0)));
+        }
+    }
+    return vec2u(too_far, outside);
+}

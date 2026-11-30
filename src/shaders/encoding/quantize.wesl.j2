@@ -1,0 +1,315 @@
+//! Store values in [0, 1] or [-1, 1] as small integers, optionally packing several
+//! into one `u32`.
+//!
+//! A normalized integer represents a value in one of these ranges with a whole-number
+//! code. Converting a float to a code is called quantization; converting it back is
+//! dequantization. Fewer bits save space but leave fewer distinct values to choose
+//! from.
+//!
+//! Unsigned normalized integers (unorm) use `n` bits for codes from `0` to `2^n - 1`,
+//! representing [0, 1]. Signed normalized integers (snorm) use codes from
+//! `-(2^(n-1) - 1)` to `2^(n-1) - 1`, representing [-1, 1]. Code `0` represents zero, and the
+//! largest code represents one.
+//!
+//! `quantize_unorm` and `quantize_snorm` convert floats to codes; `dequantize_unorm`
+//! and `dequantize_snorm` convert codes back to floats. `pack_unorm` and `pack_snorm`
+//! also place a vector's codes in one `u32`; `unpack_unorm` and `unpack_snorm` read
+//! them back. Each component can have its own bit count, allowing layouts such as
+//! 10-10-10-2 or 5-6-5. For four 8-bit or two 16-bit fields, WGSL also provides
+//! builtins such as `pack4x8unorm` and `pack2x16snorm`.
+//!
+//! Unorm supports 1 to 16 bits per code; snorm supports 2 to 16 bits. A one-bit snorm
+//! code cannot represent one.
+//!
+//! Quantization rounds the exact product of the clamped value and the largest code,
+//! without floating-point rounding error. Halfway cases round away from zero,
+//! following the Direct3D and Vulkan conversion rules. The resulting codes do not
+//! depend on the GPU or its compiler settings.
+
+{% for t in types(kind="float") %}
+{% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
+
+// Returns the exact integer result of `floor(magnitude * scale + 0.5)`. Each
+// component of `magnitude` must be in [0, 1], and each component of `scale` must be
+// below 2^16. Zero and subnormal inputs return `0`.
+fn round_scaled_{{ t.name }}(magnitude: {{ t.wgsl }}, scale: {{ u.wgsl }}) -> {{ u.wgsl }} {
+    // Split a normal `magnitude` into a 24-bit `significand` and a power-of-two
+    // divisor: `magnitude = significand * 2^-shift`, with `shift >= 23`. Capping
+    // `shift` at `47` also makes zero and subnormal inputs return zero.
+    let bits = bitcast<{{ u.wgsl }}>(magnitude);
+    let biased_exponent = (bits >> {{ literal(u, 23) }}) & {{ u.wgsl }}(0xFFu);
+    let significand = (bits & {{ u.wgsl }}(0x7FFFFFu)) | {{ u.wgsl }}(0x800000u);
+    let shift = min({{ literal(u, 150) }} - biased_exponent, {{ literal(u, 47) }});
+
+    // Keep bits `16` and above of the up-to-40-bit product `significand * scale`.
+    // Splitting the multiplication keeps both partial products below 2^32.
+    let low_product = (significand & {{ u.wgsl }}(0xFFFFu)) * scale;
+    let high = (significand >> {{ literal(u, 16) }}) * scale + (low_product >> {{ literal(u, 16) }});
+
+    // Add `2^(shift - 1)` to round halfway cases up, then divide by `2^shift`. Since
+    // `shift >= 23`, the rounding bit is above bit `16`; the discarded low 16 bits
+    // cannot change the result.
+    let half = {{ u.one }} << (shift - {{ literal(u, 17) }});
+    return (high + half) >> (shift - {{ literal(u, 16) }});
+}
+{% endfor %}
+{% for t in types(kind="float") %}
+{% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
+
+/// Returns an unsigned integer code representing `value` in [0, 1]. Clamps `value` to
+/// that range, multiplies by `2^bits - 1`, then rounds to the nearest integer.
+/// Vectors convert each component using its matching component of `bits`.
+///
+/// Rounding uses the exact product, without floating-point error. Halfway cases round
+/// up: with `bits = 8`, `0.5` gives `128` and `1.0` gives `255`. Values below `0.0`
+/// give `0`; values above `1.0` give `2^bits - 1`. Zeros and subnormal values give
+/// `0`.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+///
+/// Each component of `bits` must be from `1` to `16`, and each component of `value`
+/// must be finite. Results for other bit counts are unspecified. NaN and infinity are
+/// outside the supported input domain.
+///
+{{ variant("quantize_unorm", type=t) }}
+@must_use
+public fn quantize_unorm_{{ t.name }}(value: {{ t.wgsl }}, bits: {{ u.wgsl }}) -> {{ u.wgsl }} {
+    let scale = ({{ u.one }} << bits) - {{ u.one }};
+    return round_scaled_{{ t.name }}(clamp(value, {{ t.zero }}, {{ t.one }}), scale);
+}
+{% endfor %}
+{% for t in types(kind="float") %}
+{% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
+{% set i = types(kind="integer", signed=true, lanes=t.lanes)[0] %}
+
+/// Returns a signed integer code representing `value` in [-1, 1]. Clamps `value` to
+/// that range, multiplies by `2^(bits - 1) - 1`, then rounds to the nearest integer.
+/// Vectors convert each component using its matching component of `bits`.
+///
+/// Rounding uses the exact product, without floating-point error. Halfway cases round
+/// away from zero, so `quantize_snorm(-value)` equals `-quantize_snorm(value)`. With
+/// `bits = 8`, `0.5` gives `64`, `-0.5` gives `-64`, and `-1.0` gives `-127`. These
+/// follow the Direct3D and Vulkan snorm conversion rules, with exact rounding.
+///
+/// Values below `-1.0` give `-(2^(bits - 1) - 1)`; values above `1.0` give
+/// `2^(bits - 1) - 1`. The most negative `bits`-bit integer, `-2^(bits - 1)`, is never returned.
+/// Zeros and subnormal values give `0`.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+///
+/// Each component of `bits` must be from `2` to `16`, and each component of `value`
+/// must be finite. Results for other bit counts are unspecified. NaN and infinity are
+/// outside the supported input domain.
+///
+{{ variant("quantize_snorm", type=t) }}
+@must_use
+public fn quantize_snorm_{{ t.name }}(value: {{ t.wgsl }}, bits: {{ u.wgsl }}) -> {{ i.wgsl }} {
+    // Round the absolute value first, then restore its sign so halfway cases round
+    // away from zero.
+    let scale = ({{ u.one }} << (bits - {{ u.one }})) - {{ u.one }};
+    let clamped = clamp(value, -{{ t.one }}, {{ t.one }});
+    let magnitude = {{ i.wgsl }}(round_scaled_{{ t.name }}(abs(clamped), scale));
+    return select(magnitude, -magnitude, clamped < {{ t.zero }});
+}
+{% endfor %}
+{% macro dequantize_accuracy() -%}
+/// Other codes return `code` divided by the largest code, within 2.5 ULP of the exact
+/// quotient, as specified for WGSL `f32` division. ULP measures error in units of
+/// floating-point spacing.
+{%- endmacro %}
+{% macro dequantize_fast_math() -%}
+/// Known issue: wgpu enables fast math on Metal. The compiler may replace division
+/// with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not
+/// guaranteed. Exact results at zero and at the clamped endpoints are unaffected. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+{%- endmacro %}
+{% for t in types(kind="float") %}
+{% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
+
+/// Returns the floating-point value represented by unsigned normalized `code`:
+/// `code / (2^bits - 1)`, clamped to [0, 1]. Vectors convert each component using its
+/// matching component of `bits`.
+///
+/// Code `0` returns exactly `0.0`. The largest code, `2^bits - 1`, and all larger
+/// codes return exactly `1.0`.
+{{ dequantize_accuracy() }}
+/// For codes from `0` to `2^bits - 1`, this accuracy lets `quantize_unorm` recover
+/// the original code with the same `bits`.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+///
+/// Each component of `bits` must be from `1` to `16`. Results for other bit counts
+/// are unspecified.
+///
+{{ dequantize_fast_math() }}
+///
+{{ variant("dequantize_unorm", type=t) }}
+@must_use
+public fn dequantize_unorm_{{ t.name }}(code: {{ u.wgsl }}, bits: {{ u.wgsl }}) -> {{ t.wgsl }} {
+    let scale = ({{ u.one }} << bits) - {{ u.one }};
+    return select({{ t.wgsl }}(code) / {{ t.wgsl }}(scale), {{ t.one }}, code >= scale);
+}
+{% endfor %}
+{% for t in types(kind="float") %}
+{% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
+{% set i = types(kind="integer", signed=true, lanes=t.lanes)[0] %}
+
+/// Returns the floating-point value represented by signed normalized `code`:
+/// `code / (2^(bits - 1) - 1)`, clamped to [-1, 1]. Vectors convert each component using its
+/// matching component of `bits`.
+///
+/// Code `0` returns exactly `0.0`. The largest code, `2^(bits - 1) - 1`, and all
+/// larger codes return exactly `1.0`. Its negation and all smaller codes return
+/// exactly `-1.0`. Thus both `-(2^(bits - 1) - 1)` and the most negative `bits`-bit
+/// integer, `-2^(bits - 1)`, represent `-1.0`, as in Direct3D and Vulkan.
+{{ dequantize_accuracy() }}
+/// For codes from `-(2^(bits - 1) - 1)` to `2^(bits - 1) - 1`, this accuracy lets
+/// `quantize_snorm` recover the original code with the same `bits`. The extra code
+/// `-2^(bits - 1)` instead becomes `-(2^(bits - 1) - 1)`.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+///
+/// Each component of `bits` must be from `2` to `16`. Results for other bit counts
+/// are unspecified.
+///
+{{ dequantize_fast_math() }}
+///
+{{ variant("dequantize_snorm", type=t) }}
+@must_use
+public fn dequantize_snorm_{{ t.name }}(code: {{ i.wgsl }}, bits: {{ u.wgsl }}) -> {{ t.wgsl }} {
+    let scale = {{ i.wgsl }}(({{ u.one }} << (bits - {{ u.one }})) - {{ u.one }});
+    let quotient = {{ t.wgsl }}(code) / {{ t.wgsl }}(scale);
+    let upper = select(quotient, {{ t.one }}, code >= scale);
+    return select(upper, -{{ t.one }}, code <= -scale);
+}
+{% endfor %}
+{% macro layout(t) -%}
+/// Fields are stored in component order, starting at bit `0`. The first field uses
+/// `bits.x` bits; each later field starts immediately above the previous one. Packing
+/// sets bits above the last field to zero; unpacking ignores them.
+///
+/// For example, with `bits` of
+/// `vec{{ t.lanes }}u({{ [10, 10, 10, 2][:t.lanes] | join(", ") }})`,
+/// `x` occupies bits `0` to `9`, and `y` occupies bits `10` to `19`.
+{%- endmacro %}
+{% macro offsets(t) -%}
+    let offset_x = 0u;
+    {%- for c in "yzw"[:t.lanes - 1] %}
+    let offset_{{ c }} = offset_{{ "xyz"[loop.index0] }} + bits.{{ "xyz"[loop.index0] }};
+    {%- endfor %}
+{%- endmacro %}
+{% macro insert_codes(t) -%}
+    var packed = 0u;
+    {%- for c in "xyzw"[:t.lanes] %}
+    packed = insertBits(packed, code.{{ c }}, offset_{{ c }}, bits.{{ c }});
+    {%- endfor %}
+{%- endmacro %}
+{% for t in types(kind="float") if t.lanes > 1 %}
+{% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
+
+/// Returns one `u32` containing unsigned normalized codes for the components of
+/// `value`. Each component is converted by `quantize_unorm` using its matching
+/// component of `bits`.
+///
+{{ layout(t) }}
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+///
+/// Each component of `bits` must be from `1` to `16`, and their sum must be at most
+/// `32`. Each component of `value` must be finite. Results for other bit counts are
+/// unspecified. NaN and infinity are outside the supported input domain.
+///
+{{ variant("pack_unorm", type=t) }}
+@must_use
+public fn pack_unorm_{{ t.name }}(value: {{ t.wgsl }}, bits: {{ u.wgsl }}) -> u32 {
+    let code = quantize_unorm_{{ t.name }}(value, bits);
+{{ offsets(t) }}
+{{ insert_codes(t) }}
+    return packed;
+}
+{% endfor %}
+{% for t in types(kind="float") if t.lanes > 1 %}
+{% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
+
+/// Returns one `u32` containing signed normalized codes for the components of
+/// `value`. Each component is converted by `quantize_snorm` using its matching
+/// component of `bits`. Each field stores its code in two's complement, the binary
+/// representation used for signed integers.
+///
+{{ layout(t) }}
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+///
+/// Each component of `bits` must be from `2` to `16`, and their sum must be at most
+/// `32`. Each component of `value` must be finite. Results for other bit counts are
+/// unspecified. NaN and infinity are outside the supported input domain.
+///
+{{ variant("pack_snorm", type=t) }}
+@must_use
+public fn pack_snorm_{{ t.name }}(value: {{ t.wgsl }}, bits: {{ u.wgsl }}) -> u32 {
+    let code = bitcast<{{ u.wgsl }}>(quantize_snorm_{{ t.name }}(value, bits));
+{{ offsets(t) }}
+{{ insert_codes(t) }}
+    return packed;
+}
+{% endfor %}
+{% for t in types(kind="float") if t.lanes > 1 %}
+{% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
+
+/// Reads unsigned normalized codes from `packed` and returns their floating-point
+/// values. Each field is converted by `dequantize_unorm` using its matching component
+/// of `bits`. Use the same `bits` as in `pack_unorm` to read back the stored values.
+///
+{{ layout(t) }}
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+///
+/// Each component of `bits` must be from `1` to `16`, and their sum must be at most
+/// `32`. Results for other bit counts are unspecified.
+///
+{{ dequantize_fast_math() }}
+///
+{{ variant("unpack_unorm", type=t) }}
+@must_use
+public fn unpack_unorm_{{ t.name }}(packed: u32, bits: {{ u.wgsl }}) -> {{ t.wgsl }} {
+{{ offsets(t) }}
+    let code = {{ u.wgsl }}(
+    {%- for c in "xyzw"[:t.lanes] %}
+        extractBits(packed, offset_{{ c }}, bits.{{ c }}){{ "," if not loop.last }}
+    {%- endfor %}
+    );
+    return dequantize_unorm_{{ t.name }}(code, bits);
+}
+{% endfor %}
+{% for t in types(kind="float") if t.lanes > 1 %}
+{% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
+{% set i = types(kind="integer", signed=true, lanes=t.lanes)[0] %}
+
+/// Reads signed normalized codes in two's complement from `packed` and returns their
+/// floating-point values. Each field is converted by `dequantize_snorm` using its
+/// matching component of `bits`. Use the same `bits` as in `pack_snorm` to read back
+/// the stored values. A field containing `-2^(bits - 1)` returns `-1.0`, although
+/// `pack_snorm` never writes that code.
+///
+{{ layout(t) }}
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+///
+/// Each component of `bits` must be from `2` to `16`, and their sum must be at most
+/// `32`. Results for other bit counts are unspecified.
+///
+{{ dequantize_fast_math() }}
+///
+{{ variant("unpack_snorm", type=t) }}
+@must_use
+public fn unpack_snorm_{{ t.name }}(packed: u32, bits: {{ u.wgsl }}) -> {{ t.wgsl }} {
+{{ offsets(t) }}
+    let signed_packed = bitcast<i32>(packed);
+    let code = {{ i.wgsl }}(
+    {%- for c in "xyzw"[:t.lanes] %}
+        extractBits(signed_packed, offset_{{ c }}, bits.{{ c }}){{ "," if not loop.last }}
+    {%- endfor %}
+    );
+    return dequantize_snorm_{{ t.name }}(code, bits);
+}
+{% endfor %}

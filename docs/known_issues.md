@@ -62,6 +62,8 @@ failure. Every listed function passes its tests on that adapter as written.
 | `is_nan_bits`, `is_inf_bits`, `is_finite_bits` (`f32` and float vector variants) | `bits::float::classify` | The compiler may assume a float is never a NaN or an infinity before the function sees it. The `u32` variants classify stored bits and are not affected. |
 | `copysign` | `math::float::sign` | A sign taken from a zero may be either sign. The contract already leaves the sign of zero unspecified. |
 | `reduce_sum`, `reduce_product` (`f32`) | `math::reduction::workgroup` | Not affected beyond the contract: the order of a tree reduction is already unspecified. |
+| `dequantize_unorm`, `dequantize_snorm`, `unpack_unorm`, `unpack_snorm` | `encoding::quantize` | Fast math may replace division with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not guaranteed. Exact results at zero and at the clamped endpoints are unaffected. Quantization uses integer arithmetic for exact rounding and is unaffected. This risk is inferred from the arithmetic, not an observed failure. |
+| `octahedral_encode`, `octahedral_decode` | `encoding::octahedral` | Fast math may reorder arithmetic or replace division with multiplication by a reciprocal. The 2^-20 radian encode/decode round-trip bound is not guaranteed, and decoded results may differ in their last bits. Each encoded coordinate still stays in [-1, 1]. This risk is inferred from the arithmetic, not an observed failure. |
 
 Functions that use only integer operations on bit patterns, and
 `hash_to_unit`, whose single multiplication by a power of two is exact, are not

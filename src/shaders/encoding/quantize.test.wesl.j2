@@ -1,0 +1,481 @@
+{% for family in ["quantize_unorm", "quantize_snorm", "dequantize_unorm", "dequantize_snorm"] %}
+{% for t in types(kind="float") %}
+import fisher::encoding::quantize::{{ family }}_{{ t.name }};
+{% endfor %}
+{% endfor %}
+{% for family in ["pack_unorm", "pack_snorm", "unpack_unorm", "unpack_snorm"] %}
+{% for t in types(kind="float") if t.lanes > 1 %}
+import fisher::encoding::quantize::{{ family }}_{{ t.name }};
+{% endfor %}
+{% endfor %}
+
+// Expected codes are calculated independently with exact rational arithmetic,
+// rounding halfway products away from zero. Inputs close to halfway points catch
+// rounding errors that a floating-point implementation of `floor(value * scale +
+// 0.5)` can introduce.
+
+// Interprets `bits` as an `f32` so tests can specify an exact input bit pattern. The
+// shader may treat subnormal values as zero.
+fn from_bits(bits: u32) -> f32 {
+    return bitcast<f32>(bits);
+}
+
+// Checks that the bit pattern of `value` lies between `lowest` and `highest`,
+// inclusive. The supplied bounds describe values with the same sign.
+fn bits_within(value: f32, lowest: u32, highest: u32) -> bool {
+    let bits = bitcast<u32>(value);
+    return bits >= lowest && bits <= highest;
+}
+
+// Unsigned scalar cases list `value`, `bits`, the expected code, and a note about the
+// scaled value. Decimal products in the notes may be abbreviated.
+{% set unorm_cases = {
+    "zero": ["0.0", "8u", "0u", "0"],
+    "one_8_bits": ["1.0", "8u", "255u", "255"],
+    "one_16_bits": ["1.0", "16u", "65535u", "65535"],
+    "one_1_bit": ["1.0", "1u", "1u", "1"],
+    "half_1_bit_tie": ["0.5", "1u", "1u", "0.5"],
+    "quarter_1_bit": ["0.25", "1u", "0u", "0.25"],
+    "half_8_bits_tie": ["0.5", "8u", "128u", "127.5"],
+    "half_16_bits_tie": ["0.5", "16u", "32768u", "32767.5"],
+    "third_10_bits": ["0.33333334", "10u", "341u", "341.0000031"],
+    "below_one_16_bits": ["0.99999994", "16u", "65535u", "65534.996"],
+    "near_tie_below_8_bits": ["from_bits(0x3f010101u)", "8u", "128u", "128.49999994"],
+    "near_tie_above_8_bits": ["from_bits(0x3f010102u)", "8u", "129u", "128.50001514"],
+    "near_tie_below_10_bits": ["from_bits(0x3ac0300cu)", "10u", "1u", "1.4999999986"],
+    "near_tie_above_10_bits": ["from_bits(0x3ac0300du)", "10u", "2u", "1.5000001177"],
+    "near_tie_below_16_bits": ["from_bits(0x37c000c0u)", "16u", "1u", "1.4999999997"],
+    "near_tie_above_16_bits": ["from_bits(0x37c000c1u)", "16u", "2u", "1.5000001189"],
+    "smallest_normal_16_bits": ["from_bits(0x00800000u)", "16u", "0u", "7.7e-34"],
+    "subnormal_16_bits": ["from_bits(0x00000001u)", "16u", "0u", "9.2e-41"],
+    "negative_clamps": ["-3.0", "10u", "0u", "below 0"],
+    "negative_zero": ["-0.0", "10u", "0u", "0"],
+    "above_one_clamps": ["2.0", "10u", "1023u", "above 1023"],
+} %}
+{% for name, c in unorm_cases | items %}
+
+// Scaled-value note: {{ c[3] }}.
+@expects({{ c[2] }})
+fn test_quantize_unorm_{{ name }}_f32() -> u32 {
+    return quantize_unorm_f32({{ c[0] }}, {{ c[1] }});
+}
+{% endfor %}
+
+// Signed scalar cases list `value`, `bits`, the expected code, and a note about the
+// scaled value. Decimal products in the notes may be abbreviated.
+{% set snorm_cases = {
+    "zero": ["0.0", "8u", "0i", "0"],
+    "negative_zero": ["-0.0", "8u", "0i", "0"],
+    "one_8_bits": ["1.0", "8u", "127i", "127"],
+    "minus_one_8_bits": ["-1.0", "8u", "-127i", "-127"],
+    "one_16_bits": ["1.0", "16u", "32767i", "32767"],
+    "minus_one_16_bits": ["-1.0", "16u", "-32767i", "-32767"],
+    "one_2_bits": ["1.0", "2u", "1i", "1"],
+    "minus_one_2_bits": ["-1.0", "2u", "-1i", "-1"],
+    "half_2_bits_tie": ["0.5", "2u", "1i", "0.5"],
+    "minus_half_2_bits_tie": ["-0.5", "2u", "-1i", "-0.5"],
+    "quarter_2_bits": ["-0.25", "2u", "0i", "-0.25"],
+    "half_8_bits_tie": ["0.5", "8u", "64i", "63.5"],
+    "minus_half_8_bits_tie": ["-0.5", "8u", "-64i", "-63.5"],
+    "near_tie_below_8_bits": ["from_bits(0x3f4a952au)", "8u", "100i", "100.4999975"],
+    "near_tie_above_8_bits": ["from_bits(0x3f4a952bu)", "8u", "101i", "100.5000051"],
+    "negative_near_tie_below_8_bits": ["from_bits(0xbf4a952au)", "8u", "-100i", "-100.4999975"],
+    "negative_near_tie_above_8_bits": ["from_bits(0xbf4a952bu)", "8u", "-101i", "-100.5000051"],
+    "small_near_tie_below_8_bits": ["from_bits(0x3b810204u)", "8u", "0i", "0.4999999981"],
+    "small_negative_near_tie_below_8_bits": ["from_bits(0xbb810204u)", "8u", "0i", "-0.4999999981"],
+    "small_negative_near_tie_above_8_bits": ["from_bits(0xbb810205u)", "8u", "-1i", "-0.5000000573"],
+    "below_minus_one_clamps": ["-5.0", "8u", "-127i", "below -127"],
+    "above_one_clamps": ["7.0", "8u", "127i", "above 127"],
+    "subnormal_16_bits": ["from_bits(0x80000001u)", "16u", "0i", "-4.6e-41"],
+} %}
+{% for name, c in snorm_cases | items %}
+
+// Scaled-value note: {{ c[3] }}.
+@expects({{ c[2] }})
+fn test_quantize_snorm_{{ name }}_f32() -> i32 {
+    return quantize_snorm_f32({{ c[0] }}, {{ c[1] }});
+}
+{% endfor %}
+
+// Check that each vector component uses its own bit count. Unsigned halfway cases
+// round up; signed halfway cases round away from zero.
+@expects(vec2u(128u, 2u))
+fn test_quantize_unorm_per_component_bits_vec2f() -> vec2u {
+    return quantize_unorm_vec2f(vec2f(0.5, 0.5), vec2u(8u, 2u));
+}
+
+@expects(vec3u(0u, 15u, 1023u))
+fn test_quantize_unorm_per_component_bits_vec3f() -> vec3u {
+    return quantize_unorm_vec3f(vec3f(-1.0, 1.0, 4.0), vec3u(8u, 4u, 10u));
+}
+
+@expects(vec4u(128u, 1u, 32768u, 128u))
+fn test_quantize_unorm_per_component_bits_vec4f() -> vec4u {
+    let near_tie = from_bits(0x3f010101u);
+    return quantize_unorm_vec4f(vec4f(0.5, 0.5, 0.5, near_tie), vec4u(8u, 1u, 16u, 8u));
+}
+
+@expects(vec2i(-64i, 1i))
+fn test_quantize_snorm_per_component_bits_vec2f() -> vec2i {
+    return quantize_snorm_vec2f(vec2f(-0.5, 0.5), vec2u(8u, 2u));
+}
+
+@expects(vec3i(-127i, 7i, 0i))
+fn test_quantize_snorm_per_component_bits_vec3f() -> vec3i {
+    return quantize_snorm_vec3f(vec3f(-2.0, 1.0, 0.0), vec3u(8u, 4u, 10u));
+}
+
+@expects(vec4i(-100i, -1i, 16384i, -32767i))
+fn test_quantize_snorm_per_component_bits_vec4f() -> vec4i {
+    let near_tie = from_bits(0xbf4a952au);
+    return quantize_snorm_vec4f(vec4f(near_tie, -0.5, 0.5, -1.0), vec4u(8u, 2u, 16u, 16u));
+}
+
+// Check exact dequantization at zero and at or beyond the range endpoints, including
+// both snorm codes for `-1.0`. Each case lists `code`, `bits`, and the expected
+// value.
+{% set unorm_exact = {
+    "zero": ["0u", "8u", "0.0"],
+    "largest_8_bits": ["255u", "8u", "1.0"],
+    "above_largest_8_bits": ["300u", "8u", "1.0"],
+    "largest_1_bit": ["1u", "1u", "1.0"],
+    "largest_16_bits": ["65535u", "16u", "1.0"],
+    "far_above_largest_16_bits": ["4294967295u", "16u", "1.0"],
+} %}
+{% for name, c in unorm_exact | items %}
+
+@expects({{ c[2] }})
+fn test_dequantize_unorm_{{ name }}_f32() -> f32 {
+    return dequantize_unorm_f32({{ c[0] }}, {{ c[1] }});
+}
+{% endfor %}
+{% set snorm_exact = {
+    "zero": ["0i", "8u", "0.0"],
+    "largest_8_bits": ["127i", "8u", "1.0"],
+    "negated_largest_8_bits": ["-127i", "8u", "-1.0"],
+    "most_negative_8_bits": ["-128i", "8u", "-1.0"],
+    "above_largest_8_bits": ["200i", "8u", "1.0"],
+    "below_most_negative_8_bits": ["-1000i", "8u", "-1.0"],
+    "largest_2_bits": ["1i", "2u", "1.0"],
+    "most_negative_2_bits": ["-2i", "2u", "-1.0"],
+    "most_negative_16_bits": ["-32768i", "16u", "-1.0"],
+    "largest_16_bits": ["32767i", "16u", "1.0"],
+} %}
+{% for name, c in snorm_exact | items %}
+
+@expects({{ c[2] }})
+fn test_dequantize_snorm_{{ name }}_f32() -> f32 {
+    return dequantize_snorm_f32({{ c[0] }}, {{ c[1] }});
+}
+{% endfor %}
+
+// For interior codes, check the 2.5 ULP division bound. Each case lists `code`,
+// `bits`, the lowest and highest allowed bit patterns, and a quotient note. These
+// inclusive ranges contain exactly the allowed `f32` values; decimal quotients in the
+// notes are approximate.
+{% set unorm_ranges = {
+    "half_step_8_bits": ["128u", "8u", "0x3f00807fu", "0x3f008083u", "128 / 255 = 0.50196078"],
+    "first_step_8_bits": ["1u", "8u", "0x3b80807fu", "0x3b808083u", "1 / 255 = 0.0039215686"],
+    "interior_8_bits": ["77u", "8u", "0x3e9a9a99u", "0x3e9a9a9du", "77 / 255 = 0.30196078"],
+    "third_10_bits": ["341u", "10u", "0x3eaaaaa9u", "0x3eaaaaadu", "341 / 1023 = 0.33333333"],
+    "half_step_16_bits": ["32768u", "16u", "0x3f00007eu", "0x3f000082u", "32768 / 65535 = 0.50000763"],
+    "first_step_16_bits": ["1u", "16u", "0x3780007eu", "0x37800082u", "1 / 65535 = 1.5259022e-5"],
+} %}
+{% for name, c in unorm_ranges | items %}
+
+// Quotient note: {{ c[4] }}.
+@expects(true)
+fn test_dequantize_unorm_{{ name }}_f32() -> bool {
+    return bits_within(dequantize_unorm_f32({{ c[0] }}, {{ c[1] }}), {{ c[2] }}, {{ c[3] }});
+}
+{% endfor %}
+{% set snorm_ranges = {
+    "negative_half_8_bits": ["-64i", "8u", "0xbf010202u", "0xbf010206u", "-64 / 127 = -0.50393701"],
+    "first_step_8_bits": ["1i", "8u", "0x3c010202u", "0x3c010206u", "1 / 127 = 0.0078740157"],
+    "negative_half_16_bits": ["-16384i", "16u", "0xbf0000feu", "0xbf000102u", "-16384 / 32767 = -0.50001526"],
+    "interior_4_bits": ["5i", "4u", "0x3f36db6cu", "0x3f36db70u", "5 / 7 = 0.71428571"],
+} %}
+{% for name, c in snorm_ranges | items %}
+
+// Quotient note: {{ c[4] }}.
+@expects(true)
+fn test_dequantize_snorm_{{ name }}_f32() -> bool {
+    return bits_within(dequantize_snorm_f32({{ c[0] }}, {{ c[1] }}), {{ c[2] }}, {{ c[3] }});
+}
+{% endfor %}
+
+// Check vector conversions with different bit counts per component, using the same
+// allowed bit-pattern ranges as the scalar cases.
+@expects(vec2<bool>(true))
+fn test_dequantize_unorm_per_component_bits_vec2f() -> vec2<bool> {
+    let result = dequantize_unorm_vec2f(vec2u(128u, 341u), vec2u(8u, 10u));
+    return vec2(
+        bits_within(result.x, 0x3f00807fu, 0x3f008083u),
+        bits_within(result.y, 0x3eaaaaa9u, 0x3eaaaaadu),
+    );
+}
+
+@expects(vec3<bool>(true))
+fn test_dequantize_unorm_per_component_bits_vec3f() -> vec3<bool> {
+    let result = dequantize_unorm_vec3f(vec3u(1u, 15u, 0u), vec3u(16u, 4u, 8u));
+    return vec3(bits_within(result.x, 0x3780007eu, 0x37800082u), result.y == 1.0, result.z == 0.0);
+}
+
+@expects(vec4<bool>(true))
+fn test_dequantize_unorm_per_component_bits_vec4f() -> vec4<bool> {
+    let result = dequantize_unorm_vec4f(vec4u(77u, 1u, 32768u, 4u), vec4u(8u, 1u, 16u, 2u));
+    return vec4(
+        bits_within(result.x, 0x3e9a9a99u, 0x3e9a9a9du),
+        result.y == 1.0,
+        bits_within(result.z, 0x3f00007eu, 0x3f000082u),
+        result.w == 1.0,
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_dequantize_snorm_per_component_bits_vec2f() -> vec2<bool> {
+    let result = dequantize_snorm_vec2f(vec2i(-64i, -2i), vec2u(8u, 2u));
+    return vec2(bits_within(result.x, 0xbf010202u, 0xbf010206u), result.y == -1.0);
+}
+
+@expects(vec3<bool>(true))
+fn test_dequantize_snorm_per_component_bits_vec3f() -> vec3<bool> {
+    let result = dequantize_snorm_vec3f(vec3i(5i, -128i, 0i), vec3u(4u, 8u, 16u));
+    return vec3(bits_within(result.x, 0x3f36db6cu, 0x3f36db70u), result.y == -1.0, result.z == 0.0);
+}
+
+@expects(vec4<bool>(true))
+fn test_dequantize_snorm_per_component_bits_vec4f() -> vec4<bool> {
+    let result = dequantize_snorm_vec4f(vec4i(1i, -16384i, 32767i, -7i), vec4u(8u, 16u, 16u, 4u));
+    return vec4(
+        bits_within(result.x, 0x3c010202u, 0x3c010206u),
+        bits_within(result.y, 0xbf0000feu, 0xbf000102u),
+        result.z == 1.0,
+        result.w == -1.0,
+    );
+}
+
+// Check every code that quantization can produce at each listed bit count.
+// Dequantizing and quantizing it again must recover the code. Each test counts codes
+// that changed.
+{% set unorm_round_trip_bits = [1, 2, 3, 5, 8, 10, 12, 16] %}
+{% for n in unorm_round_trip_bits %}
+
+@expects(0u)
+fn test_unorm_code_round_trip_{{ n }}_bits_f32() -> u32 {
+    let bits = {{ n }}u;
+    var changed = 0u;
+    for (var code = 0u; code <= {{ 2 ** n - 1 }}u; code++) {
+        let value = dequantize_unorm_f32(code, bits);
+        changed += select(0u, 1u, quantize_unorm_f32(value, bits) != code);
+    }
+    return changed;
+}
+{% endfor %}
+{% set snorm_round_trip_bits = [2, 3, 5, 8, 10, 12, 16] %}
+{% for n in snorm_round_trip_bits %}
+
+@expects(0u)
+fn test_snorm_code_round_trip_{{ n }}_bits_f32() -> u32 {
+    let bits = {{ n }}u;
+    var changed = 0u;
+    for (var code = -{{ 2 ** (n - 1) - 1 }}i; code <= {{ 2 ** (n - 1) - 1 }}i; code++) {
+        let value = dequantize_snorm_f32(code, bits);
+        changed += select(0u, 1u, quantize_snorm_f32(value, bits) != code);
+    }
+    return changed;
+}
+{% endfor %}
+{% for t in types(kind="float") if t.lanes > 1 %}
+{% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
+{% set i = types(kind="integer", signed=true, lanes=t.lanes)[0] %}
+{% set lane_bits = [16, 10, 5, 2][:t.lanes] %}
+{% set unorm_largest = [65535, 1023, 31, 3][:t.lanes] %}
+{% set snorm_largest = [32767, 511, 15, 1][:t.lanes] %}
+
+// Check every unsigned code for bit counts {{ lane_bits | join(", ") }} through
+// vector dequantization and quantization. Components with fewer codes repeat their
+// largest code. Count changed codes separately for each component.
+@expects({{ literal(u, 0) }})
+fn test_unorm_code_round_trip_{{ t.name }}() -> {{ u.wgsl }} {
+    let bits = {{ literal(u, lane_bits) }};
+    var changed = {{ literal(u, 0) }};
+    for (var step = 0u; step <= 65535u; step++) {
+        let code = min({{ u.wgsl }}(step), {{ literal(u, unorm_largest) }});
+        let value = dequantize_unorm_{{ t.name }}(code, bits);
+        let differs = quantize_unorm_{{ t.name }}(value, bits) != code;
+        changed += select({{ literal(u, 0) }}, {{ literal(u, 1) }}, differs);
+    }
+    return changed;
+}
+
+// Check every signed code for bit counts {{ lane_bits | join(", ") }} through vector
+// dequantization and quantization, including the extra code for `-1.0`. That extra
+// code must become the negation of the largest code. Components with fewer codes
+// repeat their endpoints. Count unexpected results per component.
+@expects({{ literal(u, 0) }})
+fn test_snorm_code_round_trip_{{ t.name }}() -> {{ u.wgsl }} {
+    let bits = {{ literal(u, lane_bits) }};
+    let largest = {{ literal(i, snorm_largest) }};
+    var changed = {{ literal(u, 0) }};
+    for (var step = -32768i; step <= 32767i; step++) {
+        let code = clamp({{ i.wgsl }}(step), -largest - {{ i.one }}, largest);
+        let value = dequantize_snorm_{{ t.name }}(code, bits);
+        let expected = max(code, -largest);
+        let differs = quantize_snorm_{{ t.name }}(value, bits) != expected;
+        changed += select({{ literal(u, 0) }}, {{ literal(u, 1) }}, differs);
+    }
+    return changed;
+}
+{% endfor %}
+
+// Quantization changes an in-range value by at most half the spacing between codes;
+// dequantization adds floating-point rounding error. Each tolerance is half that
+// spacing rounded up to three significant digits to allow for this error. Each case
+// lists `value`, `bits`, and the tolerance.
+{% set unorm_value_round_trips = {
+    "three_tenths_8_bits": ["0.3", "8u", "0.00197"],
+    "two_thirds_8_bits": ["0.6666667", "8u", "0.00197"],
+    "small_10_bits": ["0.001", "10u", "0.000489"],
+    "pi_quarter_16_bits": ["0.7853982", "16u", "0.00000763"],
+    "near_one_4_bits": ["0.99", "4u", "0.0334"],
+} %}
+{% for name, c in unorm_value_round_trips | items %}
+
+@expects(true)
+fn test_unorm_value_round_trip_{{ name }}_f32() -> bool {
+    let value = {{ c[0] }};
+    let restored = dequantize_unorm_f32(quantize_unorm_f32(value, {{ c[1] }}), {{ c[1] }});
+    return abs(restored - value) <= {{ c[2] }};
+}
+{% endfor %}
+{% set snorm_value_round_trips = {
+    "minus_three_tenths_8_bits": ["-0.3", "8u", "0.00394"],
+    "two_thirds_8_bits": ["0.6666667", "8u", "0.00394"],
+    "small_negative_10_bits": ["-0.001", "10u", "0.000979"],
+    "minus_pi_quarter_16_bits": ["-0.7853982", "16u", "0.0000153"],
+    "near_minus_one_3_bits": ["-0.9", "3u", "0.167"],
+} %}
+{% for name, c in snorm_value_round_trips | items %}
+
+@expects(true)
+fn test_snorm_value_round_trip_{{ name }}_f32() -> bool {
+    let value = {{ c[0] }};
+    let restored = dequantize_snorm_f32(quantize_snorm_f32(value, {{ c[1] }}), {{ c[1] }});
+    return abs(restored - value) <= {{ c[2] }};
+}
+{% endfor %}
+
+// Check packed words against fixed bit patterns, with the first component in the
+// lowest bits.
+@expects(0xE00003FFu)
+fn test_pack_unorm_10_10_10_2_vec4f() -> u32 {
+    // Expect `1023` in bits `0` to `9`, zero in bits `10` to `19`, `512` in bits `20`
+    // to `29`, and `3` in bits `30` and `31`. The halfway product 511.5 rounds up to
+    // `512`.
+    return pack_unorm_vec4f(vec4f(1.0, 0.0, 0.5, 1.0), vec4u(10u, 10u, 10u, 2u));
+}
+
+@expects(0x041Fu)
+fn test_pack_unorm_5_6_5_vec3f() -> u32 {
+    // Expect `31` in bits `0` to `4` and `32` in bits `5` to `10`. The halfway
+    // product 31.5 rounds up to `32`; all higher bits are zero.
+    return pack_unorm_vec3f(vec3f(1.0, 0.5, 0.0), vec3u(5u, 6u, 5u));
+}
+
+@expects(0xFFFF8000u)
+fn test_pack_unorm_16_16_vec2f() -> u32 {
+    return pack_unorm_vec2f(vec2f(0.5, 1.0), vec2u(16u, 16u));
+}
+
+@expects(0x00000501u)
+fn test_pack_unorm_short_layout_vec2f() -> u32 {
+    // Expect `1` in bits `0` to `7` and `5` in bits `8` to `11`. All bits above bit
+    // `11` must be zero.
+    return pack_unorm_vec2f(vec2f(0.003921569, 0.33333334), vec2u(8u, 4u));
+}
+
+@expects(0xC007FE01u)
+fn test_pack_snorm_10_10_10_2_vec4f() -> u32 {
+    // Expect the signed codes `-511`, `511`, `0`, and `-1`. Their two's complement
+    // fields are `0x201`, `0x1FF`, `0`, and `0b11`; the last field occupies bits `30`
+    // and `31`.
+    return pack_snorm_vec4f(vec4f(-1.0, 1.0, 0.0, -1.0), vec4u(10u, 10u, 10u, 2u));
+}
+
+@expects(0x800140C0u)
+fn test_pack_snorm_8_8_16_vec3f() -> u32 {
+    // Expect `-64`, `64`, and `-32767`, stored as `0xC0`, `0x40`, and `0x8001`.
+    // Halfway cases round away from zero; the input `-2.0` clamps to `-1.0`.
+    return pack_snorm_vec3f(vec3f(-0.5, 0.5, -2.0), vec3u(8u, 8u, 16u));
+}
+
+@expects(0x80017FFFu)
+fn test_pack_snorm_16_16_vec2f() -> u32 {
+    return pack_snorm_vec2f(vec2f(1.0, -1.0), vec2u(16u, 16u));
+}
+
+@expects(vec4f(1.0, 0.0, 1.0, 1.0))
+fn test_unpack_unorm_10_10_10_2_vec4f() -> vec4f {
+    return unpack_unorm_vec4f(0xFFF003FFu, vec4u(10u, 10u, 10u, 2u));
+}
+
+@expects(vec3f(1.0, 0.0, 0.0))
+fn test_unpack_unorm_ignores_upper_bits_vec3f() -> vec3f {
+    return unpack_unorm_vec3f(0xFFFF001Fu, vec3u(5u, 6u, 5u));
+}
+
+@expects(vec2f(0.0, 1.0))
+fn test_unpack_unorm_16_16_vec2f() -> vec2f {
+    return unpack_unorm_vec2f(0xFFFF0000u, vec2u(16u, 16u));
+}
+
+@expects(vec4f(-1.0, 1.0, 0.0, -1.0))
+fn test_unpack_snorm_most_negative_codes_vec4f() -> vec4f {
+    // The first field stores `-512` as `0x200`, and the last stores `-2` as `0b10`.
+    // Both are extra snorm codes for `-1.0`. The second field stores `511`.
+    return unpack_snorm_vec4f(0x8007FE00u, vec4u(10u, 10u, 10u, 2u));
+}
+
+@expects(vec3<bool>(true))
+fn test_unpack_snorm_sign_extends_vec3f() -> vec3<bool> {
+    let result = unpack_snorm_vec3f(0xFF0140C0u, vec3u(8u, 8u, 8u));
+    // Read fields `0xC0`, `0x40`, and `1` as signed codes `-64`, `64`, and `1`.
+    // Ignore the set bits above bit `23`.
+    return vec3(
+        bits_within(result.x, 0xbf010202u, 0xbf010206u),
+        bits_within(result.y, 0x3f010202u, 0x3f010206u),
+        bits_within(result.z, 0x3c010202u, 0x3c010206u),
+    );
+}
+
+@expects(vec2f(-1.0, 1.0))
+fn test_unpack_snorm_16_16_vec2f() -> vec2f {
+    return unpack_snorm_vec2f(0x7FFF8000u, vec2u(16u, 16u));
+}
+
+// Check value round trips through packing and unpacking. As in the scalar tests,
+// tolerances allow half a quantization step plus floating-point rounding error.
+@expects(vec4<bool>(true))
+fn test_pack_unorm_value_round_trip_vec4f() -> vec4<bool> {
+    let bits = vec4u(10u, 10u, 10u, 2u);
+    let value = vec4f(0.3, 0.7, 0.123, 0.6);
+    let restored = unpack_unorm_vec4f(pack_unorm_vec4f(value, bits), bits);
+    return abs(restored - value) <= vec4f(0.000489, 0.000489, 0.000489, 0.167);
+}
+
+@expects(vec3<bool>(true))
+fn test_pack_snorm_value_round_trip_vec3f() -> vec3<bool> {
+    let bits = vec3u(11u, 11u, 10u);
+    let value = vec3f(-0.3, 0.7, -0.123);
+    let restored = unpack_snorm_vec3f(pack_snorm_vec3f(value, bits), bits);
+    return abs(restored - value) <= vec3f(0.000489, 0.000489, 0.000979);
+}
+
+@expects(vec2<bool>(true))
+fn test_pack_snorm_value_round_trip_vec2f() -> vec2<bool> {
+    let bits = vec2u(12u, 6u);
+    let value = vec2f(-0.987, 0.25);
+    let restored = unpack_snorm_vec2f(pack_snorm_vec2f(value, bits), bits);
+    return abs(restored - value) <= vec2f(0.000245, 0.0162);
+}
