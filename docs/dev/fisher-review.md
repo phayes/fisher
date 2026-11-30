@@ -62,7 +62,7 @@ Use algebraic invariants and host-library comparisons for test cases. For Euclid
 
 Sources: [reduction.wesl.j2](https://github.com/phayes/fisher/blob/master/src/shaders/math/reduction/workgroup.wesl.j2), [reduction.test.wesl.j2](https://github.com/phayes/fisher/blob/master/src/shaders/math/reduction/workgroup.test.wesl.j2).
 
-The reduction tree supports any positive workgroup total within device limits, carrying an unpaired element into the next round for odd sizes. `reduce_sum_f32`, `reduce_sum_i32`, and `reduce_sum_u32` use `WORKGROUP_SIZE` from `fisher::compute_config` and call `require_workgroup_config()`. The final barrier protects sequential scratch reuse by ensuring all invocations have read the result before any invocation reuses the allocation. Existing tests cover inactive logical lanes, repeated calls, negative values and integer overflow.
+The reduction tree supports any positive workgroup total within device limits, carrying an unpaired element into the next round for odd sizes. `reduce_sum_f32`, `reduce_sum_i32`, and `reduce_sum_u32` use `WORKGROUP_SIZE` and `WorkgroupContext` from `fisher::compute_config` and call `require_workgroup_config()`. With subgroups enabled they first reduce within each subgroup, then combine the runtime count of partials in the same scratch array. The final barrier protects sequential scratch reuse by ensuring all invocations have read the result before any invocation reuses the allocation. Existing tests cover inactive logical lanes, repeated calls, negative values and integer overflow.
 
 The original composition issue, separate live scratch arrays for each collective function and specialization, is resolved. Every reduction now stores bitcast values in the shared `fisher::scratch::scratch_1` array, and other collectives must use the smallest of the shared size classes that fits. A Rust test links consumer shaders and confirms that the linker and Naga retain only the classes an entry point uses.
 
@@ -82,7 +82,7 @@ Retain the following architectural decisions:
 - Committed generated WESL, with templates as the authoritative source.
 - A central type registry and predictable concrete names such as `div_ceil_u32`, `div_ceil_vec3i` and `reduce_sum_f32`.
 - Separation of portable shader functions from host-specific orchestration.
-- A baseline without mandatory optional GPU capabilities; optimized subgroup variants can be added later.
+- A baseline without mandatory optional GPU capabilities; optional subgroup reductions selected at link time.
 
 Use `{operation}_{type}` for concrete type variants. Workgroup size is a pipeline override, not part of the function name. Document execution scope when several implementations of an operation exist. Keep specialization policy consistent without introducing an unnecessarily elaborate template DSL.
 

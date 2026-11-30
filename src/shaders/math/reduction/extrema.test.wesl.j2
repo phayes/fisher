@@ -1,4 +1,4 @@
-import fisher::compute_config::WORKGROUP_SIZE;
+import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
 {% for t in types(lanes=1) %}
 import fisher::math::reduction::workgroup::{reduce_min_{{ t.name }}, reduce_max_{{ t.name }}};
 {% endfor %}
@@ -10,35 +10,39 @@ import fisher::math::reduction::workgroup::{reduce_min_{{ t.name }}, reduce_max_
 {% set extreme = low if op == "min" else high %}
 
 @expects(true)
-fn test_{{ op }}_lane_order_and_reuse_{{ t.name }}(lane: u32) -> bool {
-    let first = reduce_{{ op }}_{{ t.name }}({{ t.wgsl }}(lane), lane);
-    let second = reduce_{{ op }}_{{ t.name }}({{ t.wgsl }}(WORKGROUP_SIZE - 1u - lane), lane);
+fn test_{{ op }}_lane_order_and_reuse_{{ t.name }}(ctx: WorkgroupContext) -> bool {
+    let lane = ctx.index;
+    let first = reduce_{{ op }}_{{ t.name }}({{ t.wgsl }}(lane), ctx);
+    let second = reduce_{{ op }}_{{ t.name }}({{ t.wgsl }}(WORKGROUP_SIZE - 1u - lane), ctx);
     let expected = {{ t.zero if op == "min" else t.wgsl ~ "(WORKGROUP_SIZE - 1u)" }};
     return (first == expected) & (second == expected);
 }
 
 @expects(true)
-fn test_{{ op }}_extremes_and_padding_{{ t.name }}(lane: u32) -> bool {
+fn test_{{ op }}_extremes_and_padding_{{ t.name }}(ctx: WorkgroupContext) -> bool {
+    let lane = ctx.index;
     let value = select({{ identity }}, {{ extreme }}, lane == WORKGROUP_SIZE - 1u);
-    let first = reduce_{{ op }}_{{ t.name }}(value, lane);
-    let empty = reduce_{{ op }}_{{ t.name }}({{ identity }}, lane);
-    let repeated = reduce_{{ op }}_{{ t.name }}(value, lane);
+    let first = reduce_{{ op }}_{{ t.name }}(value, ctx);
+    let empty = reduce_{{ op }}_{{ t.name }}({{ identity }}, ctx);
+    let repeated = reduce_{{ op }}_{{ t.name }}(value, ctx);
     return (first == {{ extreme }}) & (empty == {{ identity }}) & (repeated == first);
 }
 {% if t.signed %}
 
 @expects(true)
-fn test_{{ op }}_negative_values_{{ t.name }}(lane: u32) -> bool {
+fn test_{{ op }}_negative_values_{{ t.name }}(ctx: WorkgroupContext) -> bool {
+    let lane = ctx.index;
     let value = -{{ t.wgsl }}(lane + 1u);
     let expected = {{ "-" ~ t.wgsl ~ "(WORKGROUP_SIZE)" if op == "min" else literal(t, -1) }};
-    return reduce_{{ op }}_{{ t.name }}(value, lane) == expected;
+    return reduce_{{ op }}_{{ t.name }}(value, ctx) == expected;
 }
 {% endif %}
 {% if t.kind == "float" %}
 
 @expects(true)
-fn test_{{ op }}_signed_zero_f32(lane: u32) -> bool {
-    return reduce_{{ op }}_f32(select(0.0, -0.0, lane % 2u == 1u), lane) == 0.0;
+fn test_{{ op }}_signed_zero_f32(ctx: WorkgroupContext) -> bool {
+    let lane = ctx.index;
+    return reduce_{{ op }}_f32(select(0.0, -0.0, lane % 2u == 1u), ctx) == 0.0;
 }
 {% endif %}
 {% endfor %}

@@ -194,7 +194,7 @@ mod tests {
         let source = "//! Module docs.\nimport fisher::compute_config::WORKGROUP_SIZE;\n\n\n\n\
             /// Doc line.\n/// @family square\n/// @variant type=f32\n@must_use\n\
             public fn square_f32(value: f32) -> f32 {\n        return value*value;\n}\n\n\
-            @if(subgroups)\npublic override SUBGROUP_SIZE: u32;\n";
+            @if(subgroups)\npublic override EXAMPLE_SIZE: u32;\n";
         let once = format_wesl(source).unwrap();
         assert_eq!(format_wesl(&once).unwrap(), once);
         for kept in [
@@ -202,7 +202,7 @@ mod tests {
             "import fisher::compute_config::WORKGROUP_SIZE;\n\n///",
             "/// Doc line.\n/// @family square\n/// @variant type=f32\n",
             "@must_use public fn square_f32(value: f32) -> f32 {\n    return value * value;\n}",
-            "@if(subgroups)\npublic override SUBGROUP_SIZE: u32;",
+            "@if(subgroups)\npublic override EXAMPLE_SIZE: u32;",
         ] {
             assert!(once.contains(kept), "missing {kept:?} in:\n{once}");
         }

@@ -1,7 +1,7 @@
 //! Workgroup reductions: reduce_sum, reduce_product, reduce_min, and reduce_max.
 //! Each operation supports f32, i32, and u32 and returns its result to every lane.
 
-import fisher::compute_config::{WORKGROUP_SIZE, require_workgroup_config};
+import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
 import fisher::scratch::scratch_1;
 
 {% for op in ["sum", "product", "min", "max"] %}
@@ -22,7 +22,7 @@ import fisher::scratch::scratch_1;
     {% set combined = "max(lower, upper)" %}
 {% endif %}
 
-/// Tree reduction returning the {{ op }} to every lane.
+/// Reduction returning the {{ op }} to every lane.
 /// Workgroup collective; compute stage only.
 ///
 {% if t.kind == "float" -%}
@@ -43,23 +43,50 @@ import fisher::scratch::scratch_1;
 /// Requires a positive WORKGROUP_SIZE matching the entry point's total invocations.
 /// Supports arbitrary sizes, including one and non-powers of two.
 /// All lanes must call in workgroup-uniform control flow and in the same order,
-/// using their local_invocation_index as lane.
+/// passing their entry-point WorkgroupContext unchanged as ctx.
+/// With the WESL subgroups feature, reduces within each subgroup first, then
+/// combines ctx.num_subgroups partials. Requires subgroup operations and IDs;
+/// the current Naga toolchain supports this path only for 1D workgroups.
+/// No fixed subgroup size, divisibility, or subgroup-size override is required.
+/// Without that feature, uses a workgroup tree for any dimensional shape.
 ///
 /// Inactive logical lanes must participate with {{ identity }}.
 ///
 /// Device limits must cover the workgroup scratch this function uses plus your
 /// own workgroup allocations. Internal workgroup barriers synchronize scratch reads
-/// and writes. The final barrier allows sequential reuse; overlapping calls are
-/// unsupported.
+/// and writes. Every scratch-using path ends with a barrier for sequential reuse;
+/// overlapping calls are unsupported. Size one returns the input unchanged
+/// without arithmetic or scratch access.
 ///
 {{ variant("reduce_" ~ op, type=t) }}
 {{ scratch(1) }}
-public fn reduce_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, lane: u32) -> {{ t.wgsl }} {
+public fn reduce_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, ctx: WorkgroupContext) -> {{ t.wgsl }} {
     require_workgroup_config();
-    // Each lane stores its value's bits in its own scratch_1 element.
-    scratch_1[lane] = bitcast<u32>(value);
+    let lane = ctx.index;
+    // Preserve single-invocation values without floating-point arithmetic.
+    // This path uses no scratch and needs no barrier.
+    if WORKGROUP_SIZE == 1u {
+        return value;
+    }
+
+    @if(subgroups) {
+        let partial = {{ {"sum": "subgroupAdd", "product": "subgroupMul", "min": "subgroupMin", "max": "subgroupMax"}[op] }}(value);
+        // One writer per subgroup; no assumption about local lane mapping.
+        // Naga 30 has no subgroupElect; elect the lane whose unique workgroup
+        // index is broadcast from the subgroup's first active invocation.
+        let leader = subgroupBroadcastFirst(lane);
+        if lane == leader {
+            scratch_1[ctx.subgroup_id] = bitcast<u32>(partial);
+        }
+    }
+    @if(!subgroups) {
+        scratch_1[lane] = bitcast<u32>(value);
+    }
     workgroupBarrier();
 
+    @if(subgroups)
+    var remaining_count = ctx.num_subgroups;
+    @if(!subgroups)
     var remaining_count = WORKGROUP_SIZE;
     while remaining_count > 1u {
         // Keep the unpaired element in the lower half when remaining_count is odd.

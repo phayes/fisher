@@ -24,12 +24,12 @@ fn specialize_with_features(
     features: &[(&str, bool)],
 ) -> anyhow::Result<naga::Module> {
     let wgsl = link(source, features)?;
-    let module = shader::validate(&wgsl)?;
-    let info = naga::valid::Validator::new(
-        naga::valid::ValidationFlags::all(),
-        naga::valid::Capabilities::empty(),
-    )
-    .validate(&module)?;
+    let capabilities = if features.contains(&("subgroups", true)) {
+        naga::valid::Capabilities::SUBGROUP
+    } else {
+        naga::valid::Capabilities::empty()
+    };
+    let (module, info) = shader::validate_with(&wgsl, capabilities)?;
     let mut constants = PipelineConstants::default();
     for &(name, value) in values {
         // WESL 0.6 mangles imported overrides, including public imports.
@@ -189,53 +189,38 @@ fn workgroup_requirement_checks_total_without_entry_point_constraint() {
 }
 
 #[test]
-fn subgroup_configuration_is_feature_gated() {
-    let source = format!(
-        "public import fisher::compute_config::SUBGROUP_SIZE;
-    import fisher::compute_config::require_subgroup_config;
-    {}",
-        scalar("require_subgroup_config();")
-    );
-    assert!(link(&source, &[]).is_err());
-    assert!(link(&source, &[("subgroups", false)]).is_err());
-    let features = &[("subgroups", true)];
-    // Check each gated public declaration independently, too.
-    let size_only = "public import fisher::compute_config::SUBGROUP_SIZE;
-        @compute @workgroup_size(1) fn main() { _ = SUBGROUP_SIZE; }";
-    assert!(link(size_only, &[]).is_err());
-    link(size_only, features).unwrap();
-    let helper_only = "import fisher::compute_config::require_subgroup_config;
-        @compute @workgroup_size(1) fn main() { require_subgroup_config(); }";
-    assert!(link(helper_only, &[]).is_err());
-    link(helper_only, features).unwrap();
-    specialize_with_features(
-        &source,
-        &[("WORKGROUP_SIZE", 64.0), ("SUBGROUP_SIZE", 32.0)],
-        features,
-    )
-    .unwrap();
-    assert!(specialize_with_features(&source, &[("WORKGROUP_SIZE", 64.0)], features).is_err());
-    assert!(
-        specialize_with_features(
-            &source,
-            &[("WORKGROUP_SIZE", 64.0), ("SUBGROUP_SIZE", 0.0)],
-            features
-        )
-        .is_err()
-    );
-    // Enabling the feature alone does not require a subgroup value.
-    specialize_with_features(&scalar(""), &[("WORKGROUP_SIZE", 7.0)], features).unwrap();
-    // Gate imports and calls in a consumer that supports both paths.
-    let conditional = "@if(subgroups) public import fisher::compute_config::SUBGROUP_SIZE;
-        @if(subgroups) import fisher::compute_config::require_subgroup_config;
-        @compute @workgroup_size(1) fn main() {
-            @if(subgroups) require_subgroup_config();
+fn context_fields_and_reductions_follow_the_subgroup_feature() {
+    let source = "public import fisher::compute_config::WORKGROUP_SIZE;
+        import fisher::compute_config::WorkgroupContext;
+        import fisher::math::reduction::workgroup::reduce_sum_u32;
+        @group(0) @binding(0) var<storage, read_write> result: array<u32>;
+        @compute @workgroup_size(WORKGROUP_SIZE)
+        fn main(ctx: WorkgroupContext) {
+            result[ctx.index] = reduce_sum_u32(ctx.index, ctx);
         }";
-    let plain = link(conditional, &[]).unwrap();
-    assert!(!plain.contains("SUBGROUP_SIZE"));
-    assert!(!plain.contains("valid_subgroup"));
-    specialize(conditional, &[]).unwrap();
-    specialize_with_features(conditional, &[("SUBGROUP_SIZE", 32.0)], features).unwrap();
+    for enabled in [false, true] {
+        let features = &[("subgroups", enabled)];
+        let linked = link(source, features).unwrap();
+        assert_eq!(linked.contains("@builtin(subgroup_id)"), enabled);
+        assert_eq!(linked.contains("@builtin(num_subgroups)"), enabled);
+        assert_eq!(linked.contains("subgroupAdd"), enabled);
+        for size in [1, 7, 32, 127, 256, 1024] {
+            let module =
+                specialize_with_features(source, &[("WORKGROUP_SIZE", size as f64)], features)
+                    .unwrap();
+            assert_eq!(
+                scratch_classes(&module),
+                [("scratch_1".to_owned(), size * 4)]
+            );
+            assert!(module.overrides.iter().all(|(_, value)| {
+                !value
+                    .name
+                    .as_deref()
+                    .unwrap_or_default()
+                    .contains("subgroup")
+            }));
+        }
+    }
 }
 
 #[test]
@@ -265,11 +250,13 @@ fn reduction_specializes_from_scalar_or_dimensional_configuration() {
     }
     assert!(specialize(dimensional, &[]).is_err());
     let source = "public import fisher::compute_config::WORKGROUP_SIZE;
+        import fisher::compute_config::WorkgroupContext;
         import fisher::math::reduction::workgroup::reduce_sum_u32;
         @group(0) @binding(0) var<storage, read_write> result: u32;
         @compute @workgroup_size(WORKGROUP_SIZE)
-        fn main(@builtin(local_invocation_index) lane: u32) {
-            let sum = reduce_sum_u32(lane, lane);
+        fn main(ctx: WorkgroupContext) {
+            let lane = ctx.index;
+            let sum = reduce_sum_u32(lane, ctx);
             if lane == 0u { result = sum; }
         }";
     for size in [1.0, 7.0, 127.0, 256.0, 1024.0] {
@@ -304,13 +291,15 @@ fn scratch_classes(module: &naga::Module) -> Vec<(String, u32)> {
 fn entry_points_retain_only_the_scratch_classes_they_use() {
     // Mixed reduction types and operations all share the one-word class.
     let reductions = "public import fisher::compute_config::WORKGROUP_SIZE;
+        import fisher::compute_config::WorkgroupContext;
         import fisher::math::reduction::workgroup::{reduce_sum_f32, reduce_sum_i32, reduce_max_u32};
         @group(0) @binding(0) var<storage, read_write> result: u32;
         @compute @workgroup_size(WORKGROUP_SIZE)
-        fn main(@builtin(local_invocation_index) lane: u32) {
-            let a = bitcast<u32>(reduce_sum_f32(1.0, lane));
-            let b = bitcast<u32>(reduce_sum_i32(1i, lane));
-            let c = reduce_max_u32(lane, lane);
+        fn main(ctx: WorkgroupContext) {
+            let lane = ctx.index;
+            let a = bitcast<u32>(reduce_sum_f32(1.0, ctx));
+            let b = bitcast<u32>(reduce_sum_i32(1i, ctx));
+            let c = reduce_max_u32(lane, ctx);
             if lane == 0u { result = a + b + c; }
         }";
     let module = specialize(reductions, &[("WORKGROUP_SIZE", 7.0)]).unwrap();
@@ -321,14 +310,16 @@ fn entry_points_retain_only_the_scratch_classes_they_use() {
 
     // Using a second class adds only that class.
     let two_classes = "public import fisher::compute_config::WORKGROUP_SIZE;
+        import fisher::compute_config::WorkgroupContext;
         import fisher::math::reduction::workgroup::reduce_sum_u32;
         import fisher::scratch::scratch_2;
         @group(0) @binding(0) var<storage, read_write> result: u32;
         @compute @workgroup_size(WORKGROUP_SIZE)
-        fn main(@builtin(local_invocation_index) lane: u32) {
+        fn main(ctx: WorkgroupContext) {
+            let lane = ctx.index;
             scratch_2[lane] = vec2u(lane);
             workgroupBarrier();
-            let sum = reduce_sum_u32(scratch_2[lane].x, lane);
+            let sum = reduce_sum_u32(scratch_2[lane].x, ctx);
             if lane == 0u { result = sum; }
         }";
     let module = specialize(two_classes, &[("WORKGROUP_SIZE", 7.0)]).unwrap();

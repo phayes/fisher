@@ -57,14 +57,15 @@ a host-configured workgroup size of 64:
 
 ```wesl
 public import fisher::compute_config::WORKGROUP_SIZE;
+import fisher::compute_config::WorkgroupContext;
 import fisher::math::reduction::workgroup::reduce_sum_u32;
 
 @group(0) @binding(0) var<storage, read_write> sums: array<u32>;
 
 @compute @workgroup_size(WORKGROUP_SIZE)
-fn main(@builtin(local_invocation_index) lane: u32) {
-    let total = reduce_sum_u32(select(0u, 1u, lane < 50u), lane);
-    if lane == 0u {
+fn main(ctx: WorkgroupContext) {
+    let total = reduce_sum_u32(select(0u, 1u, ctx.index < 50u), ctx);
+    if ctx.index == 0u {
         sums[0] = total;
     }
 }
@@ -72,7 +73,7 @@ fn main(@builtin(local_invocation_index) lane: u32) {
 
 For this example, bind at least one `u32` output element and dispatch exactly
 one workgroup. All 64 invocations reach the reduction; only the output write
-is conditional. Putting the reduction inside `if lane < 50u` or returning
+is conditional. Putting the reduction inside `if ctx.index < 50u` or returning
 from excess lanes first would violate its participation contract. With input
 buffers, also guard out-of-range loads before the collective; `select` is not
 a substitute for a bounds check around a load.
@@ -90,7 +91,7 @@ For example, an appropriate contract for `reduce_sum_u32` is:
 /// Returns the sum to every invocation in the workgroup, modulo 2^32.
 /// Workgroup collective; compute stage only.
 /// All invocations must call in workgroup-uniform control flow, passing their
-/// local_invocation_index as lane. Logical padding must contribute zero.
+/// entry-point WorkgroupContext unchanged. Logical padding must contribute zero.
 /// Requires a positive WORKGROUP_SIZE equal to the entry point's total
 /// invocations. Supports one invocation and non-power-of-two sizes.
 /// Internal workgroup barriers synchronize scratch reads and writes. A final
@@ -111,14 +112,23 @@ including negative zero and subnormals. There is no three-word class, because
 `vec3<u32>` has a 16-byte stride in arrays; three-word values use `scratch_4`.
 An entry point pays only for the classes it statically uses, so calling
 reductions of several types or operations costs one `scratch_1` allocation.
+Subgroup reductions use only the prefix of that same allocation; they do not
+shrink it or allocate a separate array. Pass the entry-point `WorkgroupContext`
+unchanged and compile it and the collective with the same `subgroups` flag.
+The subgroup mode requires a 1D workgroup with the pinned Naga toolchain;
+the baseline supports all dimensional shapes. Neither mode needs a fixed
+subgroup size. Floating-point results may differ between modes.
 
 Every scratch user must follow these rules:
 
 1. Call from workgroup-uniform control flow. WGSL's uniformity analysis
    enforces this through calls to functions containing barriers.
-2. Write and read only through the documented lane layout: lane `i` owns
-   element `i` of each class, and other lanes read it only between barriers.
-3. End with a `workgroupBarrier()` after the last scratch read. The compiler
+2. Document the layout for each stage. A per-invocation stage uses element
+   `ctx.index`; a subgroup stage elects one writer for element `ctx.subgroup_id`.
+   Initialize every element that will be read, separate cross-invocation reads
+   and writes with barriers, and never read the unused tail of an allocation.
+3. End every path that accesses scratch with a `workgroupBarrier()` after the
+   last scratch read. The compiler
    cannot check this rule. Because every user ends with a barrier, no user
    needs a leading barrier.
 4. Never keep intermediate scratch state across a call to another collective;

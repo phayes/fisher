@@ -4,7 +4,7 @@
 
 ## Module `compute_config`
 
-Shared workgroup and subgroup configuration for compute shaders.
+Shared pipeline configuration and invocation context for compute shaders.
 
 Import from fisher::compute_config so your entry point and the libraries it
 calls agree on one configuration. Libraries can size workgroup scratch arrays
@@ -26,24 +26,23 @@ All imports must resolve to the same module instance, and the host must keep
 the entry point's dimensions consistent with the chosen configuration mode.
 
 Call require_workgroup_config(), require_dimensional_config(),
-require_power_of_two_workgroup(), or
-require_subgroup_config() in any function that needs the corresponding
+require_power_of_two_workgroup() in any function that needs the corresponding
 guarantee. A reachable call makes the requirement apply at pipeline creation,
 even inside a runtime branch. Unused helpers impose no requirements. Repeated
 calls are safe; valid checks have no observable runtime effect and are
 expected to be optimized away, though backend code elimination is not proven.
-
-Subgroup declarations are available only with the WESL subgroups feature.
-SUBGROUP_SIZE has no default and is needed only when statically used. Supplying
-it does not select a hardware subgroup size. The application must arrange any
-required subgroup size control and enforce hardware limits and divisibility.
 
 Re-export host-configurable values from the entry point with public import.
 WESL 0.6 still mangles imported override names, so host pipeline constants must
 use the actual linked names. Never supply the internal valid_* overrides:
 overriding them bypasses the requirement checks.
 
-Values are fixed at pipeline creation; changing them requires a new pipeline.
+Pipeline configuration values are fixed at pipeline creation.
+WorkgroupContext instead receives runtime builtins: use main(ctx: WorkgroupContext)
+and pass ctx to collectives. Its index member is local_invocation_index; with
+subgroups enabled it also contains subgroup_id and num_subgroups. These values
+describe actual execution and require no subgroup-size override. The current
+Naga toolchain supports subgroup contexts only for one-dimensional workgroups.
 We expect to extract this module into a small standalone compute_config
 package, shared as a foundation by independent compute libraries. Today its
 import path is fisher::compute_config. See docs/compute_config.md for a guide.
@@ -93,31 +92,6 @@ public fn require_power_of_two_workgroup()
 
 </div>
 
-### require_subgroup_config
-
-Module: `fisher::compute_config`
-
-Require a supplied, positive SUBGROUP_SIZE at pipeline creation.
-Invocation-local; available in all shader stages. Uses no shared resources.
-Available only with the WESL subgroups feature.
-Hardware support, size control, power-of-two and divisibility requirements
-remain the consumer's responsibility.
-
-<div class="fisher-variants" data-family="require_subgroup_config" data-axes="">
-
-<div class="fisher-variant" data-qualified-name="fisher::compute_config::require_subgroup_config">
-
-#### `require_subgroup_config`
-
-```wgsl
-@if(subgroups)
-public fn require_subgroup_config()
-```
-
-</div>
-
-</div>
-
 ### require_workgroup_config
 
 Module: `fisher::compute_config`
@@ -153,8 +127,10 @@ collectives or value types it calls.
 
 Each array is a size class measured in 32-bit words per invocation:
 scratch_1 holds one word, scratch_2 two, and scratch_4 four. Every array has
-WORKGROUP_SIZE elements, and the invocation with local_invocation_index lane
-owns element lane. Values of other 32-bit types are stored with bitcast,
+WORKGROUP_SIZE elements. A per-invocation stage writes element ctx.index;
+a subgroup stage elects one writer per ctx.subgroup_id and uses only the
+num_subgroups-element prefix. Each algorithm documents its layout and
+synchronizes changes between stages. Values of other 32-bit types use bitcast,
 which preserves their bits exactly. There is no three-word class; three-word
 values use scratch_4.
 
@@ -164,6 +140,6 @@ An entry point that uses both scratch_1 and scratch_2 pays for both.
 These arrays are for Fisher collectives. Application code that writes to
 them can corrupt a collective running in the same workgroup. Every Fisher
 function that uses scratch names its class, ends with a workgroup barrier,
-and leaves nothing behind for the next call, so collectives can be called
+and retains no live state across calls, so collectives can be called
 one after another.
 

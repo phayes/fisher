@@ -13,7 +13,7 @@ use wesl::{
 const WORKGROUP_SIZES: &[u32] = &[1, 2, 3, 7, 8, 31, 32, 64, 127, 128, 255, 256];
 
 pub fn compile(root: &Path, library: &Path) -> Result<TestPlan> {
-    compile_sizes(root, library, WORKGROUP_SIZES)
+    compile_mode(root, library, WORKGROUP_SIZES, false)
 }
 
 const OPTIONAL_WORKGROUP_SIZES: &[u32] = &[257, 511, 512, 1023, 1024];
@@ -29,7 +29,11 @@ fn workgroup_sizes(limits: &wgpu::Limits) -> Vec<u32> {
         .collect()
 }
 
-fn compile_sizes(root: &Path, library: &Path, sizes: &[u32]) -> Result<TestPlan> {
+pub fn compile_subgroups(root: &Path, library: &Path) -> Result<TestPlan> {
+    compile_mode(root, library, WORKGROUP_SIZES, true)
+}
+
+fn compile_mode(root: &Path, library: &Path, sizes: &[u32], subgroups: bool) -> Result<TestPlan> {
     let tests = generate::render(root, Templates::Tests)?;
     let mut resolver = Router::new();
     resolver.mount_resolver("fisher".parse()?, FileResolver::new(library));
@@ -59,7 +63,8 @@ fn compile_sizes(root: &Path, library: &Path, sizes: &[u32]) -> Result<TestPlan>
             .iter()
             .map(|&size| configuration(format!("workgroup_size={size}"), size))
             .collect(),
-        ..Default::default()
+        features: [("subgroups".to_owned(), subgroups)].into(),
+        enable_subgroups: subgroups,
     };
     Ok(test::compile(
         &TestInput {
@@ -73,6 +78,7 @@ fn compile_sizes(root: &Path, library: &Path, sizes: &[u32]) -> Result<TestPlan>
 pub fn run(root: &Path) -> Result<()> {
     let library = generate::render(root, Templates::Library)?;
     let plan = compile(root, library.path())?;
+    let subgroup_plan = compile_subgroups(root, library.path())?;
     // Compile the portable suite before adapter discovery, so missing hardware
     // cannot hide source errors. Larger configurations are adapter-dependent.
     let runner = pollster::block_on(test::Runner::new())?;
@@ -85,41 +91,48 @@ pub fn run(root: &Path) -> Result<()> {
             println!("SKIP workgroup_size={size}: exceeds device invocation or X-dimension limit");
         }
     }
-    let mut plan = if sizes.as_slice() == WORKGROUP_SIZES {
-        plan
-    } else {
-        compile_sizes(root, library.path(), &sizes)?
-    };
-    let omitted = omit_unsupported_optional(&mut plan, |test| runner.check_limits(test));
-    for (id, diagnostic) in &omitted {
-        println!(
-            "SKIP {}::{} [{}]: {diagnostic}",
-            id.module, id.function, id.configuration
-        );
-    }
-    if !omitted.is_empty() {
-        println!(
-            "{} optional test/configuration(s) omitted due to device resource limits.",
-            omitted.len()
-        );
-    }
-    let report = pollster::block_on(runner.run(&plan));
-    let report = match report {
-        Ok(report) => report,
-        Err(error) => {
-            print_report(&error.completed);
-            return Err(error.into());
+    for (subgroups, plan) in [(false, plan), (true, subgroup_plan)] {
+        if subgroups && !runner.supports_subgroups() {
+            println!("SKIP subgroups=true: adapter does not support SUBGROUP");
+            continue;
         }
-    };
-    print_report(&report);
-    let executed: BTreeSet<_> = report
-        .outcomes
-        .iter()
-        .filter_map(|outcome| outcome.id.configuration.strip_prefix("workgroup_size="))
-        .filter_map(|size| size.parse::<u32>().ok())
-        .collect();
-    println!("Executed workgroup sizes: {executed:?}");
-    ensure!(report.is_success(), "{} test(s) failed", report.failed());
+        println!("Subgroups enabled: {subgroups}");
+        let mut plan = if sizes.as_slice() == WORKGROUP_SIZES {
+            plan
+        } else {
+            compile_mode(root, library.path(), &sizes, subgroups)?
+        };
+        let omitted = omit_unsupported_optional(&mut plan, |test| runner.check_limits(test));
+        for (id, diagnostic) in &omitted {
+            println!(
+                "SKIP {}::{} [{}]: {diagnostic}",
+                id.module, id.function, id.configuration
+            );
+        }
+        if !omitted.is_empty() {
+            println!(
+                "{} optional test/configuration(s) omitted due to device resource limits.",
+                omitted.len()
+            );
+        }
+        let report = pollster::block_on(runner.run(&plan));
+        let report = match report {
+            Ok(report) => report,
+            Err(error) => {
+                print_report(&error.completed);
+                return Err(error.into());
+            }
+        };
+        print_report(&report);
+        let executed: BTreeSet<_> = report
+            .outcomes
+            .iter()
+            .filter_map(|outcome| outcome.id.configuration.strip_prefix("workgroup_size="))
+            .filter_map(|size| size.parse::<u32>().ok())
+            .collect();
+        println!("Executed workgroup sizes: {executed:?}");
+        ensure!(report.is_success(), "{} test(s) failed", report.failed());
+    }
     Ok(())
 }
 

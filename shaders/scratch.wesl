@@ -9,8 +9,10 @@
 //!
 //! Each array is a size class measured in 32-bit words per invocation:
 //! scratch_1 holds one word, scratch_2 two, and scratch_4 four. Every array has
-//! WORKGROUP_SIZE elements, and the invocation with local_invocation_index lane
-//! owns element lane. Values of other 32-bit types are stored with bitcast,
+//! WORKGROUP_SIZE elements. A per-invocation stage writes element ctx.index;
+//! a subgroup stage elects one writer per ctx.subgroup_id and uses only the
+//! num_subgroups-element prefix. Each algorithm documents its layout and
+//! synchronizes changes between stages. Values of other 32-bit types use bitcast,
 //! which preserves their bits exactly. There is no three-word class; three-word
 //! values use scratch_4.
 //!
@@ -20,7 +22,7 @@
 //! These arrays are for Fisher collectives. Application code that writes to
 //! them can corrupt a collective running in the same workgroup. Every Fisher
 //! function that uses scratch names its class, ends with a workgroup barrier,
-//! and leaves nothing behind for the next call, so collectives can be called
+//! and retains no live state across calls, so collectives can be called
 //! one after another.
 
 import fisher::compute_config::WORKGROUP_SIZE;

@@ -89,8 +89,45 @@ fn validate_options(input: &TestInput<'_>, options: &CompileOptions) -> Result<(
 
 struct Case {
     name: String,
-    takes_lane: bool,
+    argument: Argument,
     expected: Value,
+}
+
+enum Argument {
+    None,
+    Lane,
+    Context { ty: String, lane: String },
+}
+
+impl Argument {
+    fn is_workgroup(&self) -> bool {
+        !matches!(self, Self::None)
+    }
+}
+
+// Accept entry-point input structs without depending on a particular library's
+// context name or module path.
+fn context_argument(module: &naga::Module, ty: naga::Handle<naga::Type>) -> Result<Argument> {
+    let naga::TypeInner::Struct { members, .. } = &module.types[ty].inner else {
+        anyhow::bail!("expected a builtin context struct");
+    };
+    ensure!(
+        members
+            .iter()
+            .all(|m| matches!(m.binding, Some(naga::Binding::BuiltIn(_)))),
+        "every context member must have a builtin attribute"
+    );
+    let lane = members
+        .iter()
+        .find(|m| m.binding == Some(naga::Binding::BuiltIn(naga::BuiltIn::LocalInvocationIndex)))
+        .context("context requires a local_invocation_index member")?;
+    Ok(Argument::Context {
+        ty: module.types[ty]
+            .name
+            .clone()
+            .context("context must have a type name")?,
+        lane: lane.name.clone().context("context lane must have a name")?,
+    })
 }
 
 fn compile_module(
@@ -162,13 +199,17 @@ fn compile_module(
         else {
             continue;
         };
-        let takes_lane = match function.arguments.as_slice() {
-            [] => false,
+        let argument = match function.arguments.as_slice() {
+            [] => Argument::None,
             [arg] if module.types[arg.ty].inner == naga::TypeInner::Scalar(naga::Scalar::U32) => {
-                true
+                Argument::Lane
+            }
+            [arg] if matches!(module.types[arg.ty].inner, naga::TypeInner::Struct { .. }) => {
+                context_argument(&module, arg.ty)
+                    .with_context(|| format!("{name}: invalid test context"))?
             }
             _ => anyhow::bail!(
-                "{name}: test functions take no arguments, or one `lane: u32` argument for workgroup tests"
+                "{name}: test functions take no arguments, or one `lane: u32` argument, or one builtin context struct"
             ),
         };
         let result = function
@@ -184,7 +225,7 @@ fn compile_module(
             .with_context(|| format!("{name}: invalid expectation"))?;
         cases.push(Case {
             name: name.into(),
-            takes_lane,
+            argument,
             expected,
         });
     }
@@ -193,7 +234,7 @@ fn compile_module(
         "test module {module_name} has no test_ functions"
     );
     ensure!(
-        !options.workgroups.is_empty() || cases.iter().all(|c| !c.takes_lane),
+        !options.workgroups.is_empty() || cases.iter().all(|c| !c.argument.is_workgroup()),
         "workgroup tests require at least one configuration"
     );
     let mut tests = Vec::new();
@@ -202,7 +243,7 @@ fn compile_module(
     {
         let selected: Vec<_> = cases
             .iter()
-            .filter(|c| c.takes_lane == takes_lane)
+            .filter(|c| c.argument.is_workgroup() == takes_lane)
             .collect();
         if selected.is_empty() {
             continue;
@@ -210,7 +251,7 @@ fn compile_module(
         let harness = harness(&selected, config.workgroup_size, &linked);
         let wgsl: Arc<str> = format!("{linked}\n{harness}").into();
         let module = parse(&wgsl)?;
-        let info = validate(&module)?;
+        let info = validate_with_subgroups(&module, options.enable_subgroups)?;
         let constants: Vec<_> = config
             .constants
             .iter()
@@ -264,6 +305,7 @@ fn compile_module(
                 source_range: roots[&case.name].clone(),
                 workgroup_size: config.workgroup_size,
                 workgroup_storage_bytes,
+                enable_subgroups: options.enable_subgroups,
                 expected: case.expected.clone(),
                 wgsl: wgsl.clone(),
                 entry_point,
@@ -292,12 +334,23 @@ fn harness(cases: &[&Case], size: u32, linked: &str) -> String {
     let mut source =
         format!("@group(0) @binding(0) var<storage, read_write> {p}results: array<u32>;\n");
     for (index, case) in cases.iter().enumerate() {
-        let argument = if case.takes_lane {
-            format!("{p}lane")
-        } else {
-            String::new()
+        let (parameters, argument, lane) = match &case.argument {
+            Argument::Context { ty, lane } => (
+                format!("{p}ctx: {ty}"),
+                format!("{p}ctx"),
+                format!("{p}ctx.{lane}"),
+            ),
+            kind => (
+                format!("@builtin(local_invocation_index) {p}lane: u32"),
+                if matches!(kind, Argument::Lane) {
+                    format!("{p}lane")
+                } else {
+                    String::new()
+                },
+                format!("{p}lane"),
+            ),
         };
-        writeln!(source, "@compute @workgroup_size({size}) fn {}(@builtin(local_invocation_index) {p}lane: u32) {{\nlet {p}result = {}({argument});", entry_point(index, linked), case.name).unwrap();
+        writeln!(source, "@compute @workgroup_size({size}) fn {}({parameters}) {{\nlet {p}result = {}({argument});", entry_point(index, linked), case.name).unwrap();
         for (i, scalar) in case.expected.components.iter().enumerate() {
             let access = match case.expected.shape {
                 ValueShape::Scalar => format!("{p}result"),
@@ -311,7 +364,7 @@ fn harness(cases: &[&Case], size: u32, linked: &str) -> String {
             };
             writeln!(
                 source,
-                "{p}results[{p}lane * {}u + {i}u] = {encoded};",
+                "{p}results[{lane} * {}u + {i}u] = {encoded};",
                 case.expected.components.len()
             )
             .unwrap();
@@ -326,10 +379,19 @@ pub(super) fn parse(source: &str) -> Result<naga::Module> {
         .map_err(|e| anyhow::anyhow!("{}", e.emit_to_string(source)))
 }
 pub(super) fn validate(module: &naga::Module) -> Result<naga::valid::ModuleInfo> {
-    naga::valid::Validator::new(
-        naga::valid::ValidationFlags::all(),
-        naga::valid::Capabilities::empty(),
-    )
-    .validate(module)
-    .context("Naga validation failed")
+    validate_with_subgroups(module, false)
+}
+
+fn validate_with_subgroups(
+    module: &naga::Module,
+    subgroups: bool,
+) -> Result<naga::valid::ModuleInfo> {
+    let capabilities = if subgroups {
+        naga::valid::Capabilities::SUBGROUP
+    } else {
+        naga::valid::Capabilities::empty()
+    };
+    naga::valid::Validator::new(naga::valid::ValidationFlags::all(), capabilities)
+        .validate(module)
+        .context("Naga validation failed")
 }

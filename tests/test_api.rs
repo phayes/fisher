@@ -280,3 +280,54 @@ fn gpu_reports_values_and_isolates_private_and_workgroup_state() {
         vec![1, 3]
     );
 }
+
+#[test]
+fn builtin_context_is_forwarded_without_library_specific_names() {
+    // Compilation-only fixture: the expectation is deliberately not a GPU
+    // correctness assertion. Check feature gating and harness wiring below.
+    let source = "struct Inputs {
+        @builtin(local_invocation_index) index: u32,
+        @if(subgroups) @builtin(subgroup_id) group: u32,
+        @if(subgroups) @builtin(num_subgroups) count: u32,
+    }
+    @expects(0u) fn test_context(input: Inputs) -> u32 {
+        @if(subgroups) { return input.group + input.count + subgroupAdd(input.index); }
+        @if(!subgroups) { return input.index; }
+    }";
+    for enabled in [false, true] {
+        let options = CompileOptions {
+            workgroups: vec![Configuration::new("seven", 7)],
+            features: [("subgroups".to_owned(), enabled)].into(),
+            enable_subgroups: enabled,
+            ..Default::default()
+        };
+        let plan = compile_with(source, &options).unwrap();
+        assert_eq!(plan.tests().len(), 1);
+        let test = &plan.tests()[0];
+        assert_eq!(test.workgroup_size(), 7);
+        assert!(test.wgsl().contains("ctx.index * 1u"));
+        assert_eq!(test.wgsl().contains("@builtin(subgroup_id)"), enabled);
+        if enabled {
+            let disabled = CompileOptions {
+                enable_subgroups: false,
+                ..options
+            };
+            assert!(compile_with(source, &disabled).is_err());
+        }
+    }
+}
+
+#[test]
+fn context_requires_builtins_and_a_local_index() {
+    for members in [
+        "index: u32",
+        "@builtin(subgroup_id) group: u32",
+        "@builtin(local_invocation_index) index: u32, other: u32",
+        "@builtin(local_invocation_index) a: u32, @builtin(local_invocation_index) b: u32",
+    ] {
+        let source = format!(
+            "struct Inputs {{ {members} }} @expects(true) fn test_bad(ctx: Inputs) -> bool {{ return true; }}"
+        );
+        assert!(compile(&source).is_err(), "accepted {members}");
+    }
+}

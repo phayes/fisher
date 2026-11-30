@@ -150,7 +150,7 @@ call, also needs a `scratch(...)` tag listing its size classes:
 ```jinja2
 {{ variant("reduce_sum", type=t) }}
 {{ scratch(1) }}
-public fn reduce_sum_{{ t.name }}(value: {{ t.wgsl }}, lane: u32) -> {{ t.wgsl }} {
+public fn reduce_sum_{{ t.name }}(value: {{ t.wgsl }}, ctx: WorkgroupContext) -> {{ t.wgsl }} {
 ```
 
 `{{ scratch(1) }}` emits `/// @scratch 1`, and `{{ scratch(1, 2) }}` emits

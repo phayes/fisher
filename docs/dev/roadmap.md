@@ -5,8 +5,9 @@ Delete sections and revise roadmap as tasks are completed.
 
 2. Decide whether to add relative/combined tolerance and whole-value comparison
    APIs alongside the existing elementwise absolute `approx_eq` API. Define
-   overflow, subnormal, and tolerance behavior before implementation. Add
-   subgroup support to `reduce_sum` only after baseline benchmarks exist.
+   overflow, subnormal, and tolerance behavior before implementation. Benchmark
+   subgroup reductions against the workgroup baseline across backends and sizes;
+   measure whether a different second-stage algorithm improves performance.
 
 3. Allow `public import` re-exports in generated modules. The pinned wgslfmt
    parser rejects them, so rendering fails; update the pin once upstream
@@ -17,10 +18,10 @@ Delete sections and revise roadmap as tasks are completed.
   - Extract `fisher::compute_config` into a standalone, dependency-free package
     that independent compute libraries can share. Preserve one shared instance
     of its declarations across all consumers.
-  - Validate future subgroup-accelerated reductions against the workgroup
-    baseline. Gate subgroup declarations with `@if(subgroups)` and keep hardware
-    support, size selection, and divisibility checks in the host application.
-    The current wgpu API cannot request a fixed hardware subgroup size.
+  - Extend subgroup-context coverage beyond the pinned Naga toolchain's 1D
+    restriction and validate on Vulkan and DX12 in addition to available hardware.
+    Keep optional feature selection in the host; runtime subgroup topology comes
+    from WorkgroupContext rather than size assumptions.
 
 
 6. Implement full lib, including porting shaders from bevy and other sources compatible licensed sources.

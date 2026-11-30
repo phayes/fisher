@@ -149,7 +149,13 @@ Tests with no arguments run once. To test a cooperative workgroup operation,
 give the test one `lane: u32` argument. Fisher calls it on every lane at
 workgroup sizes **1, 2, 3, 7, 8, 31, 32, 64, 127, 128, 255, and 256**.
 Every lane must pass at every baseline size. `fisher check` compiles these
-baseline configurations without a GPU.
+baseline configurations without a GPU, with subgroups both disabled and enabled.
+`fisher test` executes both modes when the adapter supports `SUBGROUP`; otherwise
+it reports the subgroup mode as `SKIP` and still runs the baseline. Subgroup
+sizes are implementation-selected, not pipeline overrides. The reusable API's
+`CompileOptions.enable_subgroups` enables Naga's subgroup capability and marks
+tests as requiring `SUBGROUP`; WESL feature flags are configured separately in
+`CompileOptions.features`. Caller-owned devices must enable that device feature.
 
 On a capable adapter, `fisher test` also selects **257, 511, 512, 1023, and
 1024** invocations, subject to the device's invocation and X-dimension limits.
@@ -161,17 +167,23 @@ identifies the adapter/backend and the workgroup sizes actually executed.
 Skipped configurations do not establish correctness at those sizes.
 
 ```wesl
-import fisher::compute_config::WORKGROUP_SIZE;
+import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
 import fisher::math::reduction::workgroup::reduce_sum_u32;
 
 @expects(true)
-fn test_reduce_sum_lane_indices(lane: u32) -> bool {
+fn test_reduce_sum_lane_indices(ctx: WorkgroupContext) -> bool {
     let expected = WORKGROUP_SIZE * (WORKGROUP_SIZE - 1u) / 2u;
-    return reduce_sum_u32(lane, lane) == expected;
+    return reduce_sum_u32(ctx.index, ctx) == expected;
 }
 ```
 
-`lane` is the local invocation index, starting at zero. The `@expects` value
+A workgroup test can instead take one builtin input struct, such as
+`ctx: WorkgroupContext`. The harness receives the struct directly as an
+entry-point parameter and passes it unchanged to the test. Every member must have a builtin attribute,
+and the struct must contain `local_invocation_index` for result indexing. The
+runner does not depend on Fisher's type name or module path.
+
+`lane` (or `ctx.index`) is the local invocation index, starting at zero. The `@expects` value
 applies independently to each lane.
 
 Include behavior at size one and at odd sizes in your expectations. All lanes

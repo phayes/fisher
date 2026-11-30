@@ -4,20 +4,35 @@
 
 ## Module `math/float/comparison`
 
-Floating-point comparisons: elementwise absolute-tolerance approx_eq.
+Floating-point approximate equality.
+
+approx_eq, approx_eq_abs, and approx_eq_rel return a single bool that is true
+only when every component of a and b matches. approx_eq_each returns a
+per-component mask instead.
+
+A component matches when |a - b| <= max(abs_tol, rel_tol * max(|a|, |b|)).
+abs_tol is a fixed allowance, useful near zero; rel_tol scales with the
+larger magnitude, useful for large values. Swapping a and b never changes
+the result.
 
 ### approx_eq
 
 Module: `fisher::math::float::comparison`
 
+Returns true when every component of a and b satisfies
+|a - b| <= max(abs_tol, rel_tol * max(|a|, |b|)).
+
+rel_tol alone accepts only exact equality at zero and very little near it;
+give abs_tol a small positive value when values can be close to zero.
+
 Invocation-local; available in all shader stages. Uses no shared resources.
 
-Requires finite a and b, a finite nonnegative epsilon, and finite a - b in
-every component. NaNs and infinities are outside the supported input domain.
+Requires finite a and b and finite a - b in every component.
+Also requires a finite nonnegative abs_tol and a rel_tol from 0 to 1 inclusive.
+NaNs and infinities are outside the supported input domain.
 
-Comparisons follow WGSL f32 evaluation; subnormal inputs and differences may
-flush to zero. Positive and negative zero compare equal. This is an absolute
-tolerance comparison, not a relative-error or ULP comparison.
+Comparisons follow WGSL f32 evaluation; subnormal inputs, differences, and
+relative bounds may flush to zero. Positive and negative zero compare equal.
 
 <div class="fisher-variants" data-family="approx_eq" data-axes="type">
 
@@ -27,11 +42,8 @@ tolerance comparison, not a relative-error or ULP comparison.
 
 ```wgsl
 @must_use
-public fn approx_eq_f32(a: f32, b: f32, epsilon: f32) -> bool
+public fn approx_eq_f32(a: f32, b: f32, abs_tol: f32, rel_tol: f32) -> bool
 ```
-
-Returns true where a and b compare equal or their computed absolute difference
-is at most epsilon. Vectors compare each component separately.
 
 </div>
 
@@ -41,11 +53,8 @@ is at most epsilon. Vectors compare each component separately.
 
 ```wgsl
 @must_use
-public fn approx_eq_vec2f(a: vec2f, b: vec2f, epsilon: f32) -> vec2<bool>
+public fn approx_eq_vec2f(a: vec2f, b: vec2f, abs_tol: f32, rel_tol: f32) -> bool
 ```
-
-Returns true where a and b compare equal or their computed absolute difference
-is at most epsilon. Vectors compare each component separately.
 
 </div>
 
@@ -55,11 +64,8 @@ is at most epsilon. Vectors compare each component separately.
 
 ```wgsl
 @must_use
-public fn approx_eq_vec3f(a: vec3f, b: vec3f, epsilon: f32) -> vec3<bool>
+public fn approx_eq_vec3f(a: vec3f, b: vec3f, abs_tol: f32, rel_tol: f32) -> bool
 ```
-
-Returns true where a and b compare equal or their computed absolute difference
-is at most epsilon. Vectors compare each component separately.
 
 </div>
 
@@ -69,11 +75,8 @@ is at most epsilon. Vectors compare each component separately.
 
 ```wgsl
 @must_use
-public fn approx_eq_vec4f(a: vec4f, b: vec4f, epsilon: f32) -> vec4<bool>
+public fn approx_eq_vec4f(a: vec4f, b: vec4f, abs_tol: f32, rel_tol: f32) -> bool
 ```
-
-Returns true where a and b compare equal or their computed absolute difference
-is at most epsilon. Vectors compare each component separately.
 
 </div>
 
@@ -83,11 +86,8 @@ is at most epsilon. Vectors compare each component separately.
 
 ```wgsl
 @must_use
-public fn approx_eq_mat2x2f(a: mat2x2f, b: mat2x2f, epsilon: f32) -> mat2x2f
+public fn approx_eq_mat2x2f(a: mat2x2f, b: mat2x2f, abs_tol: f32, rel_tol: f32) -> bool
 ```
-
-Returns an elementwise numeric mask: 1.0 where a and b compare equal or their
-computed absolute difference is at most epsilon, and 0.0 elsewhere.
 
 </div>
 
@@ -97,11 +97,8 @@ computed absolute difference is at most epsilon, and 0.0 elsewhere.
 
 ```wgsl
 @must_use
-public fn approx_eq_mat2x3f(a: mat2x3f, b: mat2x3f, epsilon: f32) -> mat2x3f
+public fn approx_eq_mat2x3f(a: mat2x3f, b: mat2x3f, abs_tol: f32, rel_tol: f32) -> bool
 ```
-
-Returns an elementwise numeric mask: 1.0 where a and b compare equal or their
-computed absolute difference is at most epsilon, and 0.0 elsewhere.
 
 </div>
 
@@ -111,11 +108,8 @@ computed absolute difference is at most epsilon, and 0.0 elsewhere.
 
 ```wgsl
 @must_use
-public fn approx_eq_mat2x4f(a: mat2x4f, b: mat2x4f, epsilon: f32) -> mat2x4f
+public fn approx_eq_mat2x4f(a: mat2x4f, b: mat2x4f, abs_tol: f32, rel_tol: f32) -> bool
 ```
-
-Returns an elementwise numeric mask: 1.0 where a and b compare equal or their
-computed absolute difference is at most epsilon, and 0.0 elsewhere.
 
 </div>
 
@@ -125,11 +119,8 @@ computed absolute difference is at most epsilon, and 0.0 elsewhere.
 
 ```wgsl
 @must_use
-public fn approx_eq_mat3x2f(a: mat3x2f, b: mat3x2f, epsilon: f32) -> mat3x2f
+public fn approx_eq_mat3x2f(a: mat3x2f, b: mat3x2f, abs_tol: f32, rel_tol: f32) -> bool
 ```
-
-Returns an elementwise numeric mask: 1.0 where a and b compare equal or their
-computed absolute difference is at most epsilon, and 0.0 elsewhere.
 
 </div>
 
@@ -139,11 +130,8 @@ computed absolute difference is at most epsilon, and 0.0 elsewhere.
 
 ```wgsl
 @must_use
-public fn approx_eq_mat3x3f(a: mat3x3f, b: mat3x3f, epsilon: f32) -> mat3x3f
+public fn approx_eq_mat3x3f(a: mat3x3f, b: mat3x3f, abs_tol: f32, rel_tol: f32) -> bool
 ```
-
-Returns an elementwise numeric mask: 1.0 where a and b compare equal or their
-computed absolute difference is at most epsilon, and 0.0 elsewhere.
 
 </div>
 
@@ -153,11 +141,8 @@ computed absolute difference is at most epsilon, and 0.0 elsewhere.
 
 ```wgsl
 @must_use
-public fn approx_eq_mat3x4f(a: mat3x4f, b: mat3x4f, epsilon: f32) -> mat3x4f
+public fn approx_eq_mat3x4f(a: mat3x4f, b: mat3x4f, abs_tol: f32, rel_tol: f32) -> bool
 ```
-
-Returns an elementwise numeric mask: 1.0 where a and b compare equal or their
-computed absolute difference is at most epsilon, and 0.0 elsewhere.
 
 </div>
 
@@ -167,11 +152,8 @@ computed absolute difference is at most epsilon, and 0.0 elsewhere.
 
 ```wgsl
 @must_use
-public fn approx_eq_mat4x2f(a: mat4x2f, b: mat4x2f, epsilon: f32) -> mat4x2f
+public fn approx_eq_mat4x2f(a: mat4x2f, b: mat4x2f, abs_tol: f32, rel_tol: f32) -> bool
 ```
-
-Returns an elementwise numeric mask: 1.0 where a and b compare equal or their
-computed absolute difference is at most epsilon, and 0.0 elsewhere.
 
 </div>
 
@@ -181,11 +163,8 @@ computed absolute difference is at most epsilon, and 0.0 elsewhere.
 
 ```wgsl
 @must_use
-public fn approx_eq_mat4x3f(a: mat4x3f, b: mat4x3f, epsilon: f32) -> mat4x3f
+public fn approx_eq_mat4x3f(a: mat4x3f, b: mat4x3f, abs_tol: f32, rel_tol: f32) -> bool
 ```
-
-Returns an elementwise numeric mask: 1.0 where a and b compare equal or their
-computed absolute difference is at most epsilon, and 0.0 elsewhere.
 
 </div>
 
@@ -195,11 +174,537 @@ computed absolute difference is at most epsilon, and 0.0 elsewhere.
 
 ```wgsl
 @must_use
-public fn approx_eq_mat4x4f(a: mat4x4f, b: mat4x4f, epsilon: f32) -> mat4x4f
+public fn approx_eq_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: f32) -> bool
 ```
 
-Returns an elementwise numeric mask: 1.0 where a and b compare equal or their
-computed absolute difference is at most epsilon, and 0.0 elsewhere.
+</div>
+
+</div>
+
+### approx_eq_abs
+
+Module: `fisher::math::float::comparison`
+
+Returns true when every component of a and b satisfies |a - b| <= tol.
+
+Equivalent to approx_eq with abs_tol = tol and rel_tol = 0.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+Requires finite a and b and finite a - b in every component.
+Also requires a finite nonnegative tol.
+NaNs and infinities are outside the supported input domain.
+
+Comparisons follow WGSL f32 evaluation; subnormal inputs, differences, and
+relative bounds may flush to zero. Positive and negative zero compare equal.
+
+<div class="fisher-variants" data-family="approx_eq_abs" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::math::float::comparison::approx_eq_abs_f32">
+
+#### `approx_eq_abs_f32`
+
+```wgsl
+@must_use
+public fn approx_eq_abs_f32(a: f32, b: f32, tol: f32) -> bool
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::math::float::comparison::approx_eq_abs_vec2f">
+
+#### `approx_eq_abs_vec2f`
+
+```wgsl
+@must_use
+public fn approx_eq_abs_vec2f(a: vec2f, b: vec2f, tol: f32) -> bool
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::float::comparison::approx_eq_abs_vec3f">
+
+#### `approx_eq_abs_vec3f`
+
+```wgsl
+@must_use
+public fn approx_eq_abs_vec3f(a: vec3f, b: vec3f, tol: f32) -> bool
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::math::float::comparison::approx_eq_abs_vec4f">
+
+#### `approx_eq_abs_vec4f`
+
+```wgsl
+@must_use
+public fn approx_eq_abs_vec4f(a: vec4f, b: vec4f, tol: f32) -> bool
+```
+
+</div>
+
+<div class="fisher-variant" data-type="mat2x2f" data-qualified-name="fisher::math::float::comparison::approx_eq_abs_mat2x2f">
+
+#### `approx_eq_abs_mat2x2f`
+
+```wgsl
+@must_use
+public fn approx_eq_abs_mat2x2f(a: mat2x2f, b: mat2x2f, tol: f32) -> bool
+```
+
+</div>
+
+<div class="fisher-variant" data-type="mat2x3f" data-qualified-name="fisher::math::float::comparison::approx_eq_abs_mat2x3f">
+
+#### `approx_eq_abs_mat2x3f`
+
+```wgsl
+@must_use
+public fn approx_eq_abs_mat2x3f(a: mat2x3f, b: mat2x3f, tol: f32) -> bool
+```
+
+</div>
+
+<div class="fisher-variant" data-type="mat2x4f" data-qualified-name="fisher::math::float::comparison::approx_eq_abs_mat2x4f">
+
+#### `approx_eq_abs_mat2x4f`
+
+```wgsl
+@must_use
+public fn approx_eq_abs_mat2x4f(a: mat2x4f, b: mat2x4f, tol: f32) -> bool
+```
+
+</div>
+
+<div class="fisher-variant" data-type="mat3x2f" data-qualified-name="fisher::math::float::comparison::approx_eq_abs_mat3x2f">
+
+#### `approx_eq_abs_mat3x2f`
+
+```wgsl
+@must_use
+public fn approx_eq_abs_mat3x2f(a: mat3x2f, b: mat3x2f, tol: f32) -> bool
+```
+
+</div>
+
+<div class="fisher-variant" data-type="mat3x3f" data-qualified-name="fisher::math::float::comparison::approx_eq_abs_mat3x3f">
+
+#### `approx_eq_abs_mat3x3f`
+
+```wgsl
+@must_use
+public fn approx_eq_abs_mat3x3f(a: mat3x3f, b: mat3x3f, tol: f32) -> bool
+```
+
+</div>
+
+<div class="fisher-variant" data-type="mat3x4f" data-qualified-name="fisher::math::float::comparison::approx_eq_abs_mat3x4f">
+
+#### `approx_eq_abs_mat3x4f`
+
+```wgsl
+@must_use
+public fn approx_eq_abs_mat3x4f(a: mat3x4f, b: mat3x4f, tol: f32) -> bool
+```
+
+</div>
+
+<div class="fisher-variant" data-type="mat4x2f" data-qualified-name="fisher::math::float::comparison::approx_eq_abs_mat4x2f">
+
+#### `approx_eq_abs_mat4x2f`
+
+```wgsl
+@must_use
+public fn approx_eq_abs_mat4x2f(a: mat4x2f, b: mat4x2f, tol: f32) -> bool
+```
+
+</div>
+
+<div class="fisher-variant" data-type="mat4x3f" data-qualified-name="fisher::math::float::comparison::approx_eq_abs_mat4x3f">
+
+#### `approx_eq_abs_mat4x3f`
+
+```wgsl
+@must_use
+public fn approx_eq_abs_mat4x3f(a: mat4x3f, b: mat4x3f, tol: f32) -> bool
+```
+
+</div>
+
+<div class="fisher-variant" data-type="mat4x4f" data-qualified-name="fisher::math::float::comparison::approx_eq_abs_mat4x4f">
+
+#### `approx_eq_abs_mat4x4f`
+
+```wgsl
+@must_use
+public fn approx_eq_abs_mat4x4f(a: mat4x4f, b: mat4x4f, tol: f32) -> bool
+```
+
+</div>
+
+</div>
+
+### approx_eq_each
+
+Module: `fisher::math::float::comparison`
+
+Compares a and b component by component, accepting a component when
+|a - b| <= max(abs_tol, rel_tol * max(|a|, |b|)).
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+Requires finite a and b and finite a - b in every component.
+Also requires a finite nonnegative abs_tol and a rel_tol from 0 to 1 inclusive.
+NaNs and infinities are outside the supported input domain.
+
+Comparisons follow WGSL f32 evaluation; subnormal inputs, differences, and
+relative bounds may flush to zero. Positive and negative zero compare equal.
+
+<div class="fisher-variants" data-family="approx_eq_each" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::math::float::comparison::approx_eq_each_f32">
+
+#### `approx_eq_each_f32`
+
+```wgsl
+@must_use
+public fn approx_eq_each_f32(a: f32, b: f32, abs_tol: f32, rel_tol: f32) -> bool
+```
+
+Returns true when a and b match.
+
+</div>
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::math::float::comparison::approx_eq_each_vec2f">
+
+#### `approx_eq_each_vec2f`
+
+```wgsl
+@must_use
+public fn approx_eq_each_vec2f(a: vec2f, b: vec2f, abs_tol: f32, rel_tol: f32) -> vec2<bool>
+```
+
+Returns a mask that is true in each component where a and b match.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::float::comparison::approx_eq_each_vec3f">
+
+#### `approx_eq_each_vec3f`
+
+```wgsl
+@must_use
+public fn approx_eq_each_vec3f(a: vec3f, b: vec3f, abs_tol: f32, rel_tol: f32) -> vec3<bool>
+```
+
+Returns a mask that is true in each component where a and b match.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::math::float::comparison::approx_eq_each_vec4f">
+
+#### `approx_eq_each_vec4f`
+
+```wgsl
+@must_use
+public fn approx_eq_each_vec4f(a: vec4f, b: vec4f, abs_tol: f32, rel_tol: f32) -> vec4<bool>
+```
+
+Returns a mask that is true in each component where a and b match.
+
+</div>
+
+<div class="fisher-variant" data-type="mat2x2f" data-qualified-name="fisher::math::float::comparison::approx_eq_each_mat2x2f">
+
+#### `approx_eq_each_mat2x2f`
+
+```wgsl
+@must_use
+public fn approx_eq_each_mat2x2f(a: mat2x2f, b: mat2x2f, abs_tol: f32, rel_tol: f32) -> mat2x2f
+```
+
+Returns a numeric mask, since WGSL has no boolean matrices: 1.0 in each
+element where a and b match and 0.0 elsewhere.
+
+</div>
+
+<div class="fisher-variant" data-type="mat2x3f" data-qualified-name="fisher::math::float::comparison::approx_eq_each_mat2x3f">
+
+#### `approx_eq_each_mat2x3f`
+
+```wgsl
+@must_use
+public fn approx_eq_each_mat2x3f(a: mat2x3f, b: mat2x3f, abs_tol: f32, rel_tol: f32) -> mat2x3f
+```
+
+Returns a numeric mask, since WGSL has no boolean matrices: 1.0 in each
+element where a and b match and 0.0 elsewhere.
+
+</div>
+
+<div class="fisher-variant" data-type="mat2x4f" data-qualified-name="fisher::math::float::comparison::approx_eq_each_mat2x4f">
+
+#### `approx_eq_each_mat2x4f`
+
+```wgsl
+@must_use
+public fn approx_eq_each_mat2x4f(a: mat2x4f, b: mat2x4f, abs_tol: f32, rel_tol: f32) -> mat2x4f
+```
+
+Returns a numeric mask, since WGSL has no boolean matrices: 1.0 in each
+element where a and b match and 0.0 elsewhere.
+
+</div>
+
+<div class="fisher-variant" data-type="mat3x2f" data-qualified-name="fisher::math::float::comparison::approx_eq_each_mat3x2f">
+
+#### `approx_eq_each_mat3x2f`
+
+```wgsl
+@must_use
+public fn approx_eq_each_mat3x2f(a: mat3x2f, b: mat3x2f, abs_tol: f32, rel_tol: f32) -> mat3x2f
+```
+
+Returns a numeric mask, since WGSL has no boolean matrices: 1.0 in each
+element where a and b match and 0.0 elsewhere.
+
+</div>
+
+<div class="fisher-variant" data-type="mat3x3f" data-qualified-name="fisher::math::float::comparison::approx_eq_each_mat3x3f">
+
+#### `approx_eq_each_mat3x3f`
+
+```wgsl
+@must_use
+public fn approx_eq_each_mat3x3f(a: mat3x3f, b: mat3x3f, abs_tol: f32, rel_tol: f32) -> mat3x3f
+```
+
+Returns a numeric mask, since WGSL has no boolean matrices: 1.0 in each
+element where a and b match and 0.0 elsewhere.
+
+</div>
+
+<div class="fisher-variant" data-type="mat3x4f" data-qualified-name="fisher::math::float::comparison::approx_eq_each_mat3x4f">
+
+#### `approx_eq_each_mat3x4f`
+
+```wgsl
+@must_use
+public fn approx_eq_each_mat3x4f(a: mat3x4f, b: mat3x4f, abs_tol: f32, rel_tol: f32) -> mat3x4f
+```
+
+Returns a numeric mask, since WGSL has no boolean matrices: 1.0 in each
+element where a and b match and 0.0 elsewhere.
+
+</div>
+
+<div class="fisher-variant" data-type="mat4x2f" data-qualified-name="fisher::math::float::comparison::approx_eq_each_mat4x2f">
+
+#### `approx_eq_each_mat4x2f`
+
+```wgsl
+@must_use
+public fn approx_eq_each_mat4x2f(a: mat4x2f, b: mat4x2f, abs_tol: f32, rel_tol: f32) -> mat4x2f
+```
+
+Returns a numeric mask, since WGSL has no boolean matrices: 1.0 in each
+element where a and b match and 0.0 elsewhere.
+
+</div>
+
+<div class="fisher-variant" data-type="mat4x3f" data-qualified-name="fisher::math::float::comparison::approx_eq_each_mat4x3f">
+
+#### `approx_eq_each_mat4x3f`
+
+```wgsl
+@must_use
+public fn approx_eq_each_mat4x3f(a: mat4x3f, b: mat4x3f, abs_tol: f32, rel_tol: f32) -> mat4x3f
+```
+
+Returns a numeric mask, since WGSL has no boolean matrices: 1.0 in each
+element where a and b match and 0.0 elsewhere.
+
+</div>
+
+<div class="fisher-variant" data-type="mat4x4f" data-qualified-name="fisher::math::float::comparison::approx_eq_each_mat4x4f">
+
+#### `approx_eq_each_mat4x4f`
+
+```wgsl
+@must_use
+public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: f32) -> mat4x4f
+```
+
+Returns a numeric mask, since WGSL has no boolean matrices: 1.0 in each
+element where a and b match and 0.0 elsewhere.
+
+</div>
+
+</div>
+
+### approx_eq_rel
+
+Module: `fisher::math::float::comparison`
+
+Returns true when every component of a and b satisfies
+|a - b| <= tol * max(|a|, |b|).
+
+Equivalent to approx_eq with abs_tol = 0 and rel_tol = tol. At zero this
+accepts only exact equality, and the bound may flush to zero for values near
+zero; use approx_eq with a positive abs_tol when values can be close to zero.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+Requires finite a and b and finite a - b in every component.
+Also requires a tol from 0 to 1 inclusive.
+NaNs and infinities are outside the supported input domain.
+
+Comparisons follow WGSL f32 evaluation; subnormal inputs, differences, and
+relative bounds may flush to zero. Positive and negative zero compare equal.
+
+<div class="fisher-variants" data-family="approx_eq_rel" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::math::float::comparison::approx_eq_rel_f32">
+
+#### `approx_eq_rel_f32`
+
+```wgsl
+@must_use
+public fn approx_eq_rel_f32(a: f32, b: f32, tol: f32) -> bool
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::math::float::comparison::approx_eq_rel_vec2f">
+
+#### `approx_eq_rel_vec2f`
+
+```wgsl
+@must_use
+public fn approx_eq_rel_vec2f(a: vec2f, b: vec2f, tol: f32) -> bool
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::float::comparison::approx_eq_rel_vec3f">
+
+#### `approx_eq_rel_vec3f`
+
+```wgsl
+@must_use
+public fn approx_eq_rel_vec3f(a: vec3f, b: vec3f, tol: f32) -> bool
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::math::float::comparison::approx_eq_rel_vec4f">
+
+#### `approx_eq_rel_vec4f`
+
+```wgsl
+@must_use
+public fn approx_eq_rel_vec4f(a: vec4f, b: vec4f, tol: f32) -> bool
+```
+
+</div>
+
+<div class="fisher-variant" data-type="mat2x2f" data-qualified-name="fisher::math::float::comparison::approx_eq_rel_mat2x2f">
+
+#### `approx_eq_rel_mat2x2f`
+
+```wgsl
+@must_use
+public fn approx_eq_rel_mat2x2f(a: mat2x2f, b: mat2x2f, tol: f32) -> bool
+```
+
+</div>
+
+<div class="fisher-variant" data-type="mat2x3f" data-qualified-name="fisher::math::float::comparison::approx_eq_rel_mat2x3f">
+
+#### `approx_eq_rel_mat2x3f`
+
+```wgsl
+@must_use
+public fn approx_eq_rel_mat2x3f(a: mat2x3f, b: mat2x3f, tol: f32) -> bool
+```
+
+</div>
+
+<div class="fisher-variant" data-type="mat2x4f" data-qualified-name="fisher::math::float::comparison::approx_eq_rel_mat2x4f">
+
+#### `approx_eq_rel_mat2x4f`
+
+```wgsl
+@must_use
+public fn approx_eq_rel_mat2x4f(a: mat2x4f, b: mat2x4f, tol: f32) -> bool
+```
+
+</div>
+
+<div class="fisher-variant" data-type="mat3x2f" data-qualified-name="fisher::math::float::comparison::approx_eq_rel_mat3x2f">
+
+#### `approx_eq_rel_mat3x2f`
+
+```wgsl
+@must_use
+public fn approx_eq_rel_mat3x2f(a: mat3x2f, b: mat3x2f, tol: f32) -> bool
+```
+
+</div>
+
+<div class="fisher-variant" data-type="mat3x3f" data-qualified-name="fisher::math::float::comparison::approx_eq_rel_mat3x3f">
+
+#### `approx_eq_rel_mat3x3f`
+
+```wgsl
+@must_use
+public fn approx_eq_rel_mat3x3f(a: mat3x3f, b: mat3x3f, tol: f32) -> bool
+```
+
+</div>
+
+<div class="fisher-variant" data-type="mat3x4f" data-qualified-name="fisher::math::float::comparison::approx_eq_rel_mat3x4f">
+
+#### `approx_eq_rel_mat3x4f`
+
+```wgsl
+@must_use
+public fn approx_eq_rel_mat3x4f(a: mat3x4f, b: mat3x4f, tol: f32) -> bool
+```
+
+</div>
+
+<div class="fisher-variant" data-type="mat4x2f" data-qualified-name="fisher::math::float::comparison::approx_eq_rel_mat4x2f">
+
+#### `approx_eq_rel_mat4x2f`
+
+```wgsl
+@must_use
+public fn approx_eq_rel_mat4x2f(a: mat4x2f, b: mat4x2f, tol: f32) -> bool
+```
+
+</div>
+
+<div class="fisher-variant" data-type="mat4x3f" data-qualified-name="fisher::math::float::comparison::approx_eq_rel_mat4x3f">
+
+#### `approx_eq_rel_mat4x3f`
+
+```wgsl
+@must_use
+public fn approx_eq_rel_mat4x3f(a: mat4x3f, b: mat4x3f, tol: f32) -> bool
+```
+
+</div>
+
+<div class="fisher-variant" data-type="mat4x4f" data-qualified-name="fisher::math::float::comparison::approx_eq_rel_mat4x4f">
+
+#### `approx_eq_rel_mat4x4f`
+
+```wgsl
+@must_use
+public fn approx_eq_rel_mat4x4f(a: mat4x4f, b: mat4x4f, tol: f32) -> bool
+```
 
 </div>
 
@@ -575,18 +1080,24 @@ Each operation supports f32, i32, and u32 and returns its result to every lane.
 
 Module: `fisher::math::reduction::workgroup`
 
-Tree reduction returning the max to every lane.
+Reduction returning the max to every lane.
 Workgroup collective; compute stage only.
 
 Requires a positive WORKGROUP_SIZE matching the entry point's total invocations.
 Supports arbitrary sizes, including one and non-powers of two.
 All lanes must call in workgroup-uniform control flow and in the same order,
-using their local_invocation_index as lane.
+passing their entry-point WorkgroupContext unchanged as ctx.
+With the WESL subgroups feature, reduces within each subgroup first, then
+combines ctx.num_subgroups partials. Requires subgroup operations and IDs;
+the current Naga toolchain supports this path only for 1D workgroups.
+No fixed subgroup size, divisibility, or subgroup-size override is required.
+Without that feature, uses a workgroup tree for any dimensional shape.
 
 Device limits must cover the workgroup scratch this function uses plus your
 own workgroup allocations. Internal workgroup barriers synchronize scratch reads
-and writes. The final barrier allows sequential reuse; overlapping calls are
-unsupported.
+and writes. Every scratch-using path ends with a barrier for sequential reuse;
+overlapping calls are unsupported. Size one returns the input unchanged
+without arithmetic or scratch access.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1`).
 
@@ -597,7 +1108,7 @@ unsupported.
 #### `reduce_max_f32`
 
 ```wgsl
-public fn reduce_max_f32(value: f32, lane: u32) -> f32
+public fn reduce_max_f32(value: f32, ctx: WorkgroupContext) -> f32
 ```
 
 Requires finite inputs; NaNs and infinities are outside the input domain.
@@ -612,7 +1123,7 @@ Inactive logical lanes must participate with -3.4028234663852886e38f.
 #### `reduce_max_i32`
 
 ```wgsl
-public fn reduce_max_i32(value: i32, lane: u32) -> i32
+public fn reduce_max_i32(value: i32, ctx: WorkgroupContext) -> i32
 ```
 
 Compares integers exactly across the full input range.
@@ -626,7 +1137,7 @@ Inactive logical lanes must participate with (-2147483647i - 1i).
 #### `reduce_max_u32`
 
 ```wgsl
-public fn reduce_max_u32(value: u32, lane: u32) -> u32
+public fn reduce_max_u32(value: u32, ctx: WorkgroupContext) -> u32
 ```
 
 Compares integers exactly across the full input range.
@@ -641,18 +1152,24 @@ Inactive logical lanes must participate with 0u.
 
 Module: `fisher::math::reduction::workgroup`
 
-Tree reduction returning the min to every lane.
+Reduction returning the min to every lane.
 Workgroup collective; compute stage only.
 
 Requires a positive WORKGROUP_SIZE matching the entry point's total invocations.
 Supports arbitrary sizes, including one and non-powers of two.
 All lanes must call in workgroup-uniform control flow and in the same order,
-using their local_invocation_index as lane.
+passing their entry-point WorkgroupContext unchanged as ctx.
+With the WESL subgroups feature, reduces within each subgroup first, then
+combines ctx.num_subgroups partials. Requires subgroup operations and IDs;
+the current Naga toolchain supports this path only for 1D workgroups.
+No fixed subgroup size, divisibility, or subgroup-size override is required.
+Without that feature, uses a workgroup tree for any dimensional shape.
 
 Device limits must cover the workgroup scratch this function uses plus your
 own workgroup allocations. Internal workgroup barriers synchronize scratch reads
-and writes. The final barrier allows sequential reuse; overlapping calls are
-unsupported.
+and writes. Every scratch-using path ends with a barrier for sequential reuse;
+overlapping calls are unsupported. Size one returns the input unchanged
+without arithmetic or scratch access.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1`).
 
@@ -663,7 +1180,7 @@ unsupported.
 #### `reduce_min_f32`
 
 ```wgsl
-public fn reduce_min_f32(value: f32, lane: u32) -> f32
+public fn reduce_min_f32(value: f32, ctx: WorkgroupContext) -> f32
 ```
 
 Requires finite inputs; NaNs and infinities are outside the input domain.
@@ -678,7 +1195,7 @@ Inactive logical lanes must participate with 3.4028234663852886e38f.
 #### `reduce_min_i32`
 
 ```wgsl
-public fn reduce_min_i32(value: i32, lane: u32) -> i32
+public fn reduce_min_i32(value: i32, ctx: WorkgroupContext) -> i32
 ```
 
 Compares integers exactly across the full input range.
@@ -692,7 +1209,7 @@ Inactive logical lanes must participate with 2147483647i.
 #### `reduce_min_u32`
 
 ```wgsl
-public fn reduce_min_u32(value: u32, lane: u32) -> u32
+public fn reduce_min_u32(value: u32, ctx: WorkgroupContext) -> u32
 ```
 
 Compares integers exactly across the full input range.
@@ -707,18 +1224,24 @@ Inactive logical lanes must participate with 4294967295u.
 
 Module: `fisher::math::reduction::workgroup`
 
-Tree reduction returning the product to every lane.
+Reduction returning the product to every lane.
 Workgroup collective; compute stage only.
 
 Requires a positive WORKGROUP_SIZE matching the entry point's total invocations.
 Supports arbitrary sizes, including one and non-powers of two.
 All lanes must call in workgroup-uniform control flow and in the same order,
-using their local_invocation_index as lane.
+passing their entry-point WorkgroupContext unchanged as ctx.
+With the WESL subgroups feature, reduces within each subgroup first, then
+combines ctx.num_subgroups partials. Requires subgroup operations and IDs;
+the current Naga toolchain supports this path only for 1D workgroups.
+No fixed subgroup size, divisibility, or subgroup-size override is required.
+Without that feature, uses a workgroup tree for any dimensional shape.
 
 Device limits must cover the workgroup scratch this function uses plus your
 own workgroup allocations. Internal workgroup barriers synchronize scratch reads
-and writes. The final barrier allows sequential reuse; overlapping calls are
-unsupported.
+and writes. Every scratch-using path ends with a barrier for sequential reuse;
+overlapping calls are unsupported. Size one returns the input unchanged
+without arithmetic or scratch access.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1`).
 
@@ -729,7 +1252,7 @@ unsupported.
 #### `reduce_product_f32`
 
 ```wgsl
-public fn reduce_product_f32(value: f32, lane: u32) -> f32
+public fn reduce_product_f32(value: f32, ctx: WorkgroupContext) -> f32
 ```
 
 Requires finite inputs and finite intermediate products.
@@ -745,7 +1268,7 @@ Inactive logical lanes must participate with 1.0.
 #### `reduce_product_i32`
 
 ```wgsl
-public fn reduce_product_i32(value: i32, lane: u32) -> i32
+public fn reduce_product_i32(value: i32, ctx: WorkgroupContext) -> i32
 ```
 
 Integer products wrap modulo 2^32.
@@ -759,7 +1282,7 @@ Inactive logical lanes must participate with 1i.
 #### `reduce_product_u32`
 
 ```wgsl
-public fn reduce_product_u32(value: u32, lane: u32) -> u32
+public fn reduce_product_u32(value: u32, ctx: WorkgroupContext) -> u32
 ```
 
 Integer products wrap modulo 2^32.
@@ -774,18 +1297,24 @@ Inactive logical lanes must participate with 1u.
 
 Module: `fisher::math::reduction::workgroup`
 
-Tree reduction returning the sum to every lane.
+Reduction returning the sum to every lane.
 Workgroup collective; compute stage only.
 
 Requires a positive WORKGROUP_SIZE matching the entry point's total invocations.
 Supports arbitrary sizes, including one and non-powers of two.
 All lanes must call in workgroup-uniform control flow and in the same order,
-using their local_invocation_index as lane.
+passing their entry-point WorkgroupContext unchanged as ctx.
+With the WESL subgroups feature, reduces within each subgroup first, then
+combines ctx.num_subgroups partials. Requires subgroup operations and IDs;
+the current Naga toolchain supports this path only for 1D workgroups.
+No fixed subgroup size, divisibility, or subgroup-size override is required.
+Without that feature, uses a workgroup tree for any dimensional shape.
 
 Device limits must cover the workgroup scratch this function uses plus your
 own workgroup allocations. Internal workgroup barriers synchronize scratch reads
-and writes. The final barrier allows sequential reuse; overlapping calls are
-unsupported.
+and writes. Every scratch-using path ends with a barrier for sequential reuse;
+overlapping calls are unsupported. Size one returns the input unchanged
+without arithmetic or scratch access.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1`).
 
@@ -796,7 +1325,7 @@ unsupported.
 #### `reduce_sum_f32`
 
 ```wgsl
-public fn reduce_sum_f32(value: f32, lane: u32) -> f32
+public fn reduce_sum_f32(value: f32, ctx: WorkgroupContext) -> f32
 ```
 
 Requires finite inputs and finite intermediate sums.
@@ -812,7 +1341,7 @@ Inactive logical lanes must participate with 0.0.
 #### `reduce_sum_i32`
 
 ```wgsl
-public fn reduce_sum_i32(value: i32, lane: u32) -> i32
+public fn reduce_sum_i32(value: i32, ctx: WorkgroupContext) -> i32
 ```
 
 Integer sums wrap modulo 2^32.
@@ -826,7 +1355,7 @@ Inactive logical lanes must participate with 0i.
 #### `reduce_sum_u32`
 
 ```wgsl
-public fn reduce_sum_u32(value: u32, lane: u32) -> u32
+public fn reduce_sum_u32(value: u32, ctx: WorkgroupContext) -> u32
 ```
 
 Integer sums wrap modulo 2^32.

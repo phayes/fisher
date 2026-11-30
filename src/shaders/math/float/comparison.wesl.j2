@@ -1,46 +1,126 @@
-//! Floating-point comparisons: elementwise absolute-tolerance approx_eq.
+//! Floating-point approximate equality.
+//!
+//! approx_eq, approx_eq_abs, and approx_eq_rel return a single bool that is true
+//! only when every component of a and b matches. approx_eq_each returns a
+//! per-component mask instead.
+//!
+//! A component matches when |a - b| <= max(abs_tol, rel_tol * max(|a|, |b|)).
+//! abs_tol is a fixed allowance, useful near zero; rel_tol scales with the
+//! larger magnitude, useful for large values. Swapping a and b never changes
+//! the result.
 
-{% for t in types(kind="float") %}
-{% set tolerance = "epsilon" if t.lanes == 1 else t.wgsl ~ "(epsilon)" %}
-/// Returns true where a and b compare equal or their computed absolute difference
-/// is at most epsilon. Vectors compare each component separately.
-///
+{% macro contract(tolerances) -%}
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
-/// Requires finite a and b, a finite nonnegative epsilon, and finite a - b in
-/// every component. NaNs and infinities are outside the supported input domain.
+/// Requires finite a and b and finite a - b in every component.
+/// Also requires {{ tolerances }}.
+/// NaNs and infinities are outside the supported input domain.
 ///
-/// Comparisons follow WGSL f32 evaluation; subnormal inputs and differences may
-/// flush to zero. Positive and negative zero compare equal. This is an absolute
-/// tolerance comparison, not a relative-error or ULP comparison.
+/// Comparisons follow WGSL f32 evaluation; subnormal inputs, differences, and
+/// relative bounds may flush to zero. Positive and negative zero compare equal.
+{%- endmacro %}
+{% set combined_tolerances = "a finite nonnegative abs_tol and a rel_tol from 0 to 1 inclusive" %}
+{% for t in types(kind="float") %}
+{% set abs_bound = "abs_tol" if t.lanes == 1 else t.wgsl ~ "(abs_tol)" %}
+{% set result = "Returns true when a and b match." if t.lanes == 1 else "Returns a mask that is true in each component where a and b match." %}
+
+/// Compares a and b component by component, accepting a component when
+/// |a - b| <= max(abs_tol, rel_tol * max(|a|, |b|)).
+///
+/// {{ result }}
+///
+{{ contract(combined_tolerances) }}
+///
+{{ variant("approx_eq_each", type=t) }}
+@must_use
+public fn approx_eq_each_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}, abs_tol: f32, rel_tol: f32) -> {{ t.mask }} {
+    return abs(a - b) <= max({{ abs_bound }}, rel_tol * max(abs(a), abs(b)));
+}
+{% endfor %}
+{% for m in matrices %}
+
+/// Compares a and b component by component, accepting a component when
+/// |a - b| <= max(abs_tol, rel_tol * max(|a|, |b|)).
+///
+/// Returns a numeric mask, since WGSL has no boolean matrices: 1.0 in each
+/// element where a and b match and 0.0 elsewhere.
+///
+{{ contract(combined_tolerances) }}
+///
+{{ variant("approx_eq_each", type=m) }}
+@must_use
+public fn approx_eq_each_{{ m.name }}(a: {{ m.wgsl }}, b: {{ m.wgsl }}, abs_tol: f32, rel_tol: f32) -> {{ m.wgsl }} {
+    return {{ m.wgsl }}(
+        {% for c in range(m.columns) %}
+        select({{ m.column.zero }}, {{ m.column.one }}, approx_eq_each_{{ m.column.name }}(a[{{ c }}], b[{{ c }}], abs_tol, rel_tol)),
+        {% endfor %}
+    );
+}
+{% endfor %}
+{% for t in types(kind="float") %}
+
+/// Returns true when every component of a and b satisfies
+/// |a - b| <= max(abs_tol, rel_tol * max(|a|, |b|)).
+///
+/// rel_tol alone accepts only exact equality at zero and very little near it;
+/// give abs_tol a small positive value when values can be close to zero.
+///
+{{ contract(combined_tolerances) }}
 ///
 {{ variant("approx_eq", type=t) }}
 @must_use
-public fn approx_eq_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}, epsilon: f32) -> {{ t.mask }} {
-    return (a == b) | (abs(a - b) <= {{ tolerance }});
+public fn approx_eq_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}, abs_tol: f32, rel_tol: f32) -> bool {
+    {% if t.lanes == 1 %}
+    return approx_eq_each_{{ t.name }}(a, b, abs_tol, rel_tol);
+    {% else %}
+    return all(approx_eq_each_{{ t.name }}(a, b, abs_tol, rel_tol));
+    {% endif %}
 }
 {% endfor %}
-
 {% for m in matrices %}
-/// Returns an elementwise numeric mask: 1.0 where a and b compare equal or their
-/// computed absolute difference is at most epsilon, and 0.0 elsewhere.
+
+/// Returns true when every component of a and b satisfies
+/// |a - b| <= max(abs_tol, rel_tol * max(|a|, |b|)).
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// rel_tol alone accepts only exact equality at zero and very little near it;
+/// give abs_tol a small positive value when values can be close to zero.
 ///
-/// Requires finite a and b, a finite nonnegative epsilon, and finite a - b in
-/// every component. NaNs and infinities are outside the supported input domain.
-///
-/// Comparisons follow WGSL f32 evaluation; subnormal inputs and differences may
-/// flush to zero. Positive and negative zero compare equal. This is an absolute
-/// tolerance comparison, not a relative-error or ULP comparison.
+{{ contract(combined_tolerances) }}
 ///
 {{ variant("approx_eq", type=m) }}
 @must_use
-public fn approx_eq_{{ m.name }}(a: {{ m.wgsl }}, b: {{ m.wgsl }}, epsilon: f32) -> {{ m.wgsl }} {
-    return {{ m.wgsl }}(
-        {% for c in range(m.columns) %}
-        select({{ m.column.zero }}, {{ m.column.one }}, approx_eq_{{ m.column.name }}(a[{{ c }}], b[{{ c }}], epsilon)),
-        {% endfor %}
-    );
+public fn approx_eq_{{ m.name }}(a: {{ m.wgsl }}, b: {{ m.wgsl }}, abs_tol: f32, rel_tol: f32) -> bool {
+    return {% for c in range(m.columns) %}all(approx_eq_each_{{ m.column.name }}(a[{{ c }}], b[{{ c }}], abs_tol, rel_tol)){{ " && " if not loop.last }}{% endfor %};
+}
+{% endfor %}
+{% for t in types(kind="float") + matrices %}
+
+/// Returns true when every component of a and b satisfies |a - b| <= tol.
+///
+/// Equivalent to approx_eq with abs_tol = tol and rel_tol = 0.
+///
+{{ contract("a finite nonnegative tol") }}
+///
+{{ variant("approx_eq_abs", type=t) }}
+@must_use
+public fn approx_eq_abs_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}, tol: f32) -> bool {
+    return approx_eq_{{ t.name }}(a, b, tol, 0.0);
+}
+{% endfor %}
+{% for t in types(kind="float") + matrices %}
+
+/// Returns true when every component of a and b satisfies
+/// |a - b| <= tol * max(|a|, |b|).
+///
+/// Equivalent to approx_eq with abs_tol = 0 and rel_tol = tol. At zero this
+/// accepts only exact equality, and the bound may flush to zero for values near
+/// zero; use approx_eq with a positive abs_tol when values can be close to zero.
+///
+{{ contract("a tol from 0 to 1 inclusive") }}
+///
+{{ variant("approx_eq_rel", type=t) }}
+@must_use
+public fn approx_eq_rel_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}, tol: f32) -> bool {
+    return approx_eq_{{ t.name }}(a, b, 0.0, tol);
 }
 {% endfor %}

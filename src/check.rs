@@ -24,7 +24,10 @@ pub fn run(root: &Path) -> Result<()> {
         shader::validate(&wgsl).with_context(|| format!("in {}", fixture.display()))?;
         count += 1;
     }
-    let tests = crate::test_command::compile(root, &library)?.tests().len();
+    let tests = crate::test_command::compile(root, &library)?.tests().len()
+        + crate::test_command::compile_subgroups(root, &library)?
+            .tests()
+            .len();
     println!(
         "Generated sources are fresh. {scratch_functions} public function(s) match their @scratch tags. \
          {count} downstream shader fixture(s) and {tests} GPU test(s) compiled and validated."

@@ -2,10 +2,10 @@
 //! Workgroup reductions: reduce_sum, reduce_product, reduce_min, and reduce_max.
 //! Each operation supports f32, i32, and u32 and returns its result to every lane.
 
-import fisher::compute_config::{WORKGROUP_SIZE, require_workgroup_config};
+import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
 import fisher::scratch::scratch_1;
 
-/// Tree reduction returning the sum to every lane.
+/// Reduction returning the sum to every lane.
 /// Workgroup collective; compute stage only.
 ///
 /// Requires finite inputs and finite intermediate sums.
@@ -15,24 +15,51 @@ import fisher::scratch::scratch_1;
 /// Requires a positive WORKGROUP_SIZE matching the entry point's total invocations.
 /// Supports arbitrary sizes, including one and non-powers of two.
 /// All lanes must call in workgroup-uniform control flow and in the same order,
-/// using their local_invocation_index as lane.
+/// passing their entry-point WorkgroupContext unchanged as ctx.
+/// With the WESL subgroups feature, reduces within each subgroup first, then
+/// combines ctx.num_subgroups partials. Requires subgroup operations and IDs;
+/// the current Naga toolchain supports this path only for 1D workgroups.
+/// No fixed subgroup size, divisibility, or subgroup-size override is required.
+/// Without that feature, uses a workgroup tree for any dimensional shape.
 ///
 /// Inactive logical lanes must participate with 0.0.
 ///
 /// Device limits must cover the workgroup scratch this function uses plus your
 /// own workgroup allocations. Internal workgroup barriers synchronize scratch reads
-/// and writes. The final barrier allows sequential reuse; overlapping calls are
-/// unsupported.
+/// and writes. Every scratch-using path ends with a barrier for sequential reuse;
+/// overlapping calls are unsupported. Size one returns the input unchanged
+/// without arithmetic or scratch access.
 ///
 /// @family reduce_sum
 /// @variant type=f32
 /// @scratch 1
-public fn reduce_sum_f32(value: f32, lane: u32) -> f32 {
+public fn reduce_sum_f32(value: f32, ctx: WorkgroupContext) -> f32 {
     require_workgroup_config();
-    // Each lane stores its value's bits in its own scratch_1 element.
-    scratch_1[lane] = bitcast<u32>(value);
+    let lane = ctx.index;
+    // Preserve single-invocation values without floating-point arithmetic.
+    // This path uses no scratch and needs no barrier.
+    if WORKGROUP_SIZE == 1u {
+        return value;
+    }
+
+    @if(subgroups) {
+        let partial = subgroupAdd(value);
+        // One writer per subgroup; no assumption about local lane mapping.
+        // Naga 30 has no subgroupElect; elect the lane whose unique workgroup
+        // index is broadcast from the subgroup's first active invocation.
+        let leader = subgroupBroadcastFirst(lane);
+        if lane == leader {
+            scratch_1[ctx.subgroup_id] = bitcast<u32>(partial);
+        }
+    }
+    @if(!subgroups) {
+        scratch_1[lane] = bitcast<u32>(value);
+    }
     workgroupBarrier();
 
+    @if(subgroups)
+    var remaining_count = ctx.num_subgroups;
+    @if(!subgroups)
     var remaining_count = WORKGROUP_SIZE;
     while remaining_count > 1u {
         // Keep the unpaired element in the lower half when remaining_count is odd.
@@ -54,7 +81,7 @@ public fn reduce_sum_f32(value: f32, lane: u32) -> f32 {
     return result;
 }
 
-/// Tree reduction returning the sum to every lane.
+/// Reduction returning the sum to every lane.
 /// Workgroup collective; compute stage only.
 ///
 /// Integer sums wrap modulo 2^32.
@@ -62,24 +89,51 @@ public fn reduce_sum_f32(value: f32, lane: u32) -> f32 {
 /// Requires a positive WORKGROUP_SIZE matching the entry point's total invocations.
 /// Supports arbitrary sizes, including one and non-powers of two.
 /// All lanes must call in workgroup-uniform control flow and in the same order,
-/// using their local_invocation_index as lane.
+/// passing their entry-point WorkgroupContext unchanged as ctx.
+/// With the WESL subgroups feature, reduces within each subgroup first, then
+/// combines ctx.num_subgroups partials. Requires subgroup operations and IDs;
+/// the current Naga toolchain supports this path only for 1D workgroups.
+/// No fixed subgroup size, divisibility, or subgroup-size override is required.
+/// Without that feature, uses a workgroup tree for any dimensional shape.
 ///
 /// Inactive logical lanes must participate with 0i.
 ///
 /// Device limits must cover the workgroup scratch this function uses plus your
 /// own workgroup allocations. Internal workgroup barriers synchronize scratch reads
-/// and writes. The final barrier allows sequential reuse; overlapping calls are
-/// unsupported.
+/// and writes. Every scratch-using path ends with a barrier for sequential reuse;
+/// overlapping calls are unsupported. Size one returns the input unchanged
+/// without arithmetic or scratch access.
 ///
 /// @family reduce_sum
 /// @variant type=i32
 /// @scratch 1
-public fn reduce_sum_i32(value: i32, lane: u32) -> i32 {
+public fn reduce_sum_i32(value: i32, ctx: WorkgroupContext) -> i32 {
     require_workgroup_config();
-    // Each lane stores its value's bits in its own scratch_1 element.
-    scratch_1[lane] = bitcast<u32>(value);
+    let lane = ctx.index;
+    // Preserve single-invocation values without floating-point arithmetic.
+    // This path uses no scratch and needs no barrier.
+    if WORKGROUP_SIZE == 1u {
+        return value;
+    }
+
+    @if(subgroups) {
+        let partial = subgroupAdd(value);
+        // One writer per subgroup; no assumption about local lane mapping.
+        // Naga 30 has no subgroupElect; elect the lane whose unique workgroup
+        // index is broadcast from the subgroup's first active invocation.
+        let leader = subgroupBroadcastFirst(lane);
+        if lane == leader {
+            scratch_1[ctx.subgroup_id] = bitcast<u32>(partial);
+        }
+    }
+    @if(!subgroups) {
+        scratch_1[lane] = bitcast<u32>(value);
+    }
     workgroupBarrier();
 
+    @if(subgroups)
+    var remaining_count = ctx.num_subgroups;
+    @if(!subgroups)
     var remaining_count = WORKGROUP_SIZE;
     while remaining_count > 1u {
         // Keep the unpaired element in the lower half when remaining_count is odd.
@@ -101,7 +155,7 @@ public fn reduce_sum_i32(value: i32, lane: u32) -> i32 {
     return result;
 }
 
-/// Tree reduction returning the sum to every lane.
+/// Reduction returning the sum to every lane.
 /// Workgroup collective; compute stage only.
 ///
 /// Integer sums wrap modulo 2^32.
@@ -109,24 +163,51 @@ public fn reduce_sum_i32(value: i32, lane: u32) -> i32 {
 /// Requires a positive WORKGROUP_SIZE matching the entry point's total invocations.
 /// Supports arbitrary sizes, including one and non-powers of two.
 /// All lanes must call in workgroup-uniform control flow and in the same order,
-/// using their local_invocation_index as lane.
+/// passing their entry-point WorkgroupContext unchanged as ctx.
+/// With the WESL subgroups feature, reduces within each subgroup first, then
+/// combines ctx.num_subgroups partials. Requires subgroup operations and IDs;
+/// the current Naga toolchain supports this path only for 1D workgroups.
+/// No fixed subgroup size, divisibility, or subgroup-size override is required.
+/// Without that feature, uses a workgroup tree for any dimensional shape.
 ///
 /// Inactive logical lanes must participate with 0u.
 ///
 /// Device limits must cover the workgroup scratch this function uses plus your
 /// own workgroup allocations. Internal workgroup barriers synchronize scratch reads
-/// and writes. The final barrier allows sequential reuse; overlapping calls are
-/// unsupported.
+/// and writes. Every scratch-using path ends with a barrier for sequential reuse;
+/// overlapping calls are unsupported. Size one returns the input unchanged
+/// without arithmetic or scratch access.
 ///
 /// @family reduce_sum
 /// @variant type=u32
 /// @scratch 1
-public fn reduce_sum_u32(value: u32, lane: u32) -> u32 {
+public fn reduce_sum_u32(value: u32, ctx: WorkgroupContext) -> u32 {
     require_workgroup_config();
-    // Each lane stores its value's bits in its own scratch_1 element.
-    scratch_1[lane] = bitcast<u32>(value);
+    let lane = ctx.index;
+    // Preserve single-invocation values without floating-point arithmetic.
+    // This path uses no scratch and needs no barrier.
+    if WORKGROUP_SIZE == 1u {
+        return value;
+    }
+
+    @if(subgroups) {
+        let partial = subgroupAdd(value);
+        // One writer per subgroup; no assumption about local lane mapping.
+        // Naga 30 has no subgroupElect; elect the lane whose unique workgroup
+        // index is broadcast from the subgroup's first active invocation.
+        let leader = subgroupBroadcastFirst(lane);
+        if lane == leader {
+            scratch_1[ctx.subgroup_id] = bitcast<u32>(partial);
+        }
+    }
+    @if(!subgroups) {
+        scratch_1[lane] = bitcast<u32>(value);
+    }
     workgroupBarrier();
 
+    @if(subgroups)
+    var remaining_count = ctx.num_subgroups;
+    @if(!subgroups)
     var remaining_count = WORKGROUP_SIZE;
     while remaining_count > 1u {
         // Keep the unpaired element in the lower half when remaining_count is odd.
@@ -148,7 +229,7 @@ public fn reduce_sum_u32(value: u32, lane: u32) -> u32 {
     return result;
 }
 
-/// Tree reduction returning the product to every lane.
+/// Reduction returning the product to every lane.
 /// Workgroup collective; compute stage only.
 ///
 /// Requires finite inputs and finite intermediate products.
@@ -158,24 +239,51 @@ public fn reduce_sum_u32(value: u32, lane: u32) -> u32 {
 /// Requires a positive WORKGROUP_SIZE matching the entry point's total invocations.
 /// Supports arbitrary sizes, including one and non-powers of two.
 /// All lanes must call in workgroup-uniform control flow and in the same order,
-/// using their local_invocation_index as lane.
+/// passing their entry-point WorkgroupContext unchanged as ctx.
+/// With the WESL subgroups feature, reduces within each subgroup first, then
+/// combines ctx.num_subgroups partials. Requires subgroup operations and IDs;
+/// the current Naga toolchain supports this path only for 1D workgroups.
+/// No fixed subgroup size, divisibility, or subgroup-size override is required.
+/// Without that feature, uses a workgroup tree for any dimensional shape.
 ///
 /// Inactive logical lanes must participate with 1.0.
 ///
 /// Device limits must cover the workgroup scratch this function uses plus your
 /// own workgroup allocations. Internal workgroup barriers synchronize scratch reads
-/// and writes. The final barrier allows sequential reuse; overlapping calls are
-/// unsupported.
+/// and writes. Every scratch-using path ends with a barrier for sequential reuse;
+/// overlapping calls are unsupported. Size one returns the input unchanged
+/// without arithmetic or scratch access.
 ///
 /// @family reduce_product
 /// @variant type=f32
 /// @scratch 1
-public fn reduce_product_f32(value: f32, lane: u32) -> f32 {
+public fn reduce_product_f32(value: f32, ctx: WorkgroupContext) -> f32 {
     require_workgroup_config();
-    // Each lane stores its value's bits in its own scratch_1 element.
-    scratch_1[lane] = bitcast<u32>(value);
+    let lane = ctx.index;
+    // Preserve single-invocation values without floating-point arithmetic.
+    // This path uses no scratch and needs no barrier.
+    if WORKGROUP_SIZE == 1u {
+        return value;
+    }
+
+    @if(subgroups) {
+        let partial = subgroupMul(value);
+        // One writer per subgroup; no assumption about local lane mapping.
+        // Naga 30 has no subgroupElect; elect the lane whose unique workgroup
+        // index is broadcast from the subgroup's first active invocation.
+        let leader = subgroupBroadcastFirst(lane);
+        if lane == leader {
+            scratch_1[ctx.subgroup_id] = bitcast<u32>(partial);
+        }
+    }
+    @if(!subgroups) {
+        scratch_1[lane] = bitcast<u32>(value);
+    }
     workgroupBarrier();
 
+    @if(subgroups)
+    var remaining_count = ctx.num_subgroups;
+    @if(!subgroups)
     var remaining_count = WORKGROUP_SIZE;
     while remaining_count > 1u {
         // Keep the unpaired element in the lower half when remaining_count is odd.
@@ -197,7 +305,7 @@ public fn reduce_product_f32(value: f32, lane: u32) -> f32 {
     return result;
 }
 
-/// Tree reduction returning the product to every lane.
+/// Reduction returning the product to every lane.
 /// Workgroup collective; compute stage only.
 ///
 /// Integer products wrap modulo 2^32.
@@ -205,24 +313,51 @@ public fn reduce_product_f32(value: f32, lane: u32) -> f32 {
 /// Requires a positive WORKGROUP_SIZE matching the entry point's total invocations.
 /// Supports arbitrary sizes, including one and non-powers of two.
 /// All lanes must call in workgroup-uniform control flow and in the same order,
-/// using their local_invocation_index as lane.
+/// passing their entry-point WorkgroupContext unchanged as ctx.
+/// With the WESL subgroups feature, reduces within each subgroup first, then
+/// combines ctx.num_subgroups partials. Requires subgroup operations and IDs;
+/// the current Naga toolchain supports this path only for 1D workgroups.
+/// No fixed subgroup size, divisibility, or subgroup-size override is required.
+/// Without that feature, uses a workgroup tree for any dimensional shape.
 ///
 /// Inactive logical lanes must participate with 1i.
 ///
 /// Device limits must cover the workgroup scratch this function uses plus your
 /// own workgroup allocations. Internal workgroup barriers synchronize scratch reads
-/// and writes. The final barrier allows sequential reuse; overlapping calls are
-/// unsupported.
+/// and writes. Every scratch-using path ends with a barrier for sequential reuse;
+/// overlapping calls are unsupported. Size one returns the input unchanged
+/// without arithmetic or scratch access.
 ///
 /// @family reduce_product
 /// @variant type=i32
 /// @scratch 1
-public fn reduce_product_i32(value: i32, lane: u32) -> i32 {
+public fn reduce_product_i32(value: i32, ctx: WorkgroupContext) -> i32 {
     require_workgroup_config();
-    // Each lane stores its value's bits in its own scratch_1 element.
-    scratch_1[lane] = bitcast<u32>(value);
+    let lane = ctx.index;
+    // Preserve single-invocation values without floating-point arithmetic.
+    // This path uses no scratch and needs no barrier.
+    if WORKGROUP_SIZE == 1u {
+        return value;
+    }
+
+    @if(subgroups) {
+        let partial = subgroupMul(value);
+        // One writer per subgroup; no assumption about local lane mapping.
+        // Naga 30 has no subgroupElect; elect the lane whose unique workgroup
+        // index is broadcast from the subgroup's first active invocation.
+        let leader = subgroupBroadcastFirst(lane);
+        if lane == leader {
+            scratch_1[ctx.subgroup_id] = bitcast<u32>(partial);
+        }
+    }
+    @if(!subgroups) {
+        scratch_1[lane] = bitcast<u32>(value);
+    }
     workgroupBarrier();
 
+    @if(subgroups)
+    var remaining_count = ctx.num_subgroups;
+    @if(!subgroups)
     var remaining_count = WORKGROUP_SIZE;
     while remaining_count > 1u {
         // Keep the unpaired element in the lower half when remaining_count is odd.
@@ -244,7 +379,7 @@ public fn reduce_product_i32(value: i32, lane: u32) -> i32 {
     return result;
 }
 
-/// Tree reduction returning the product to every lane.
+/// Reduction returning the product to every lane.
 /// Workgroup collective; compute stage only.
 ///
 /// Integer products wrap modulo 2^32.
@@ -252,24 +387,51 @@ public fn reduce_product_i32(value: i32, lane: u32) -> i32 {
 /// Requires a positive WORKGROUP_SIZE matching the entry point's total invocations.
 /// Supports arbitrary sizes, including one and non-powers of two.
 /// All lanes must call in workgroup-uniform control flow and in the same order,
-/// using their local_invocation_index as lane.
+/// passing their entry-point WorkgroupContext unchanged as ctx.
+/// With the WESL subgroups feature, reduces within each subgroup first, then
+/// combines ctx.num_subgroups partials. Requires subgroup operations and IDs;
+/// the current Naga toolchain supports this path only for 1D workgroups.
+/// No fixed subgroup size, divisibility, or subgroup-size override is required.
+/// Without that feature, uses a workgroup tree for any dimensional shape.
 ///
 /// Inactive logical lanes must participate with 1u.
 ///
 /// Device limits must cover the workgroup scratch this function uses plus your
 /// own workgroup allocations. Internal workgroup barriers synchronize scratch reads
-/// and writes. The final barrier allows sequential reuse; overlapping calls are
-/// unsupported.
+/// and writes. Every scratch-using path ends with a barrier for sequential reuse;
+/// overlapping calls are unsupported. Size one returns the input unchanged
+/// without arithmetic or scratch access.
 ///
 /// @family reduce_product
 /// @variant type=u32
 /// @scratch 1
-public fn reduce_product_u32(value: u32, lane: u32) -> u32 {
+public fn reduce_product_u32(value: u32, ctx: WorkgroupContext) -> u32 {
     require_workgroup_config();
-    // Each lane stores its value's bits in its own scratch_1 element.
-    scratch_1[lane] = bitcast<u32>(value);
+    let lane = ctx.index;
+    // Preserve single-invocation values without floating-point arithmetic.
+    // This path uses no scratch and needs no barrier.
+    if WORKGROUP_SIZE == 1u {
+        return value;
+    }
+
+    @if(subgroups) {
+        let partial = subgroupMul(value);
+        // One writer per subgroup; no assumption about local lane mapping.
+        // Naga 30 has no subgroupElect; elect the lane whose unique workgroup
+        // index is broadcast from the subgroup's first active invocation.
+        let leader = subgroupBroadcastFirst(lane);
+        if lane == leader {
+            scratch_1[ctx.subgroup_id] = bitcast<u32>(partial);
+        }
+    }
+    @if(!subgroups) {
+        scratch_1[lane] = bitcast<u32>(value);
+    }
     workgroupBarrier();
 
+    @if(subgroups)
+    var remaining_count = ctx.num_subgroups;
+    @if(!subgroups)
     var remaining_count = WORKGROUP_SIZE;
     while remaining_count > 1u {
         // Keep the unpaired element in the lower half when remaining_count is odd.
@@ -291,7 +453,7 @@ public fn reduce_product_u32(value: u32, lane: u32) -> u32 {
     return result;
 }
 
-/// Tree reduction returning the min to every lane.
+/// Reduction returning the min to every lane.
 /// Workgroup collective; compute stage only.
 ///
 /// Requires finite inputs; NaNs and infinities are outside the input domain.
@@ -300,24 +462,51 @@ public fn reduce_product_u32(value: u32, lane: u32) -> u32 {
 /// Requires a positive WORKGROUP_SIZE matching the entry point's total invocations.
 /// Supports arbitrary sizes, including one and non-powers of two.
 /// All lanes must call in workgroup-uniform control flow and in the same order,
-/// using their local_invocation_index as lane.
+/// passing their entry-point WorkgroupContext unchanged as ctx.
+/// With the WESL subgroups feature, reduces within each subgroup first, then
+/// combines ctx.num_subgroups partials. Requires subgroup operations and IDs;
+/// the current Naga toolchain supports this path only for 1D workgroups.
+/// No fixed subgroup size, divisibility, or subgroup-size override is required.
+/// Without that feature, uses a workgroup tree for any dimensional shape.
 ///
 /// Inactive logical lanes must participate with 3.4028234663852886e38f.
 ///
 /// Device limits must cover the workgroup scratch this function uses plus your
 /// own workgroup allocations. Internal workgroup barriers synchronize scratch reads
-/// and writes. The final barrier allows sequential reuse; overlapping calls are
-/// unsupported.
+/// and writes. Every scratch-using path ends with a barrier for sequential reuse;
+/// overlapping calls are unsupported. Size one returns the input unchanged
+/// without arithmetic or scratch access.
 ///
 /// @family reduce_min
 /// @variant type=f32
 /// @scratch 1
-public fn reduce_min_f32(value: f32, lane: u32) -> f32 {
+public fn reduce_min_f32(value: f32, ctx: WorkgroupContext) -> f32 {
     require_workgroup_config();
-    // Each lane stores its value's bits in its own scratch_1 element.
-    scratch_1[lane] = bitcast<u32>(value);
+    let lane = ctx.index;
+    // Preserve single-invocation values without floating-point arithmetic.
+    // This path uses no scratch and needs no barrier.
+    if WORKGROUP_SIZE == 1u {
+        return value;
+    }
+
+    @if(subgroups) {
+        let partial = subgroupMin(value);
+        // One writer per subgroup; no assumption about local lane mapping.
+        // Naga 30 has no subgroupElect; elect the lane whose unique workgroup
+        // index is broadcast from the subgroup's first active invocation.
+        let leader = subgroupBroadcastFirst(lane);
+        if lane == leader {
+            scratch_1[ctx.subgroup_id] = bitcast<u32>(partial);
+        }
+    }
+    @if(!subgroups) {
+        scratch_1[lane] = bitcast<u32>(value);
+    }
     workgroupBarrier();
 
+    @if(subgroups)
+    var remaining_count = ctx.num_subgroups;
+    @if(!subgroups)
     var remaining_count = WORKGROUP_SIZE;
     while remaining_count > 1u {
         // Keep the unpaired element in the lower half when remaining_count is odd.
@@ -339,7 +528,7 @@ public fn reduce_min_f32(value: f32, lane: u32) -> f32 {
     return result;
 }
 
-/// Tree reduction returning the min to every lane.
+/// Reduction returning the min to every lane.
 /// Workgroup collective; compute stage only.
 ///
 /// Compares integers exactly across the full input range.
@@ -347,24 +536,51 @@ public fn reduce_min_f32(value: f32, lane: u32) -> f32 {
 /// Requires a positive WORKGROUP_SIZE matching the entry point's total invocations.
 /// Supports arbitrary sizes, including one and non-powers of two.
 /// All lanes must call in workgroup-uniform control flow and in the same order,
-/// using their local_invocation_index as lane.
+/// passing their entry-point WorkgroupContext unchanged as ctx.
+/// With the WESL subgroups feature, reduces within each subgroup first, then
+/// combines ctx.num_subgroups partials. Requires subgroup operations and IDs;
+/// the current Naga toolchain supports this path only for 1D workgroups.
+/// No fixed subgroup size, divisibility, or subgroup-size override is required.
+/// Without that feature, uses a workgroup tree for any dimensional shape.
 ///
 /// Inactive logical lanes must participate with 2147483647i.
 ///
 /// Device limits must cover the workgroup scratch this function uses plus your
 /// own workgroup allocations. Internal workgroup barriers synchronize scratch reads
-/// and writes. The final barrier allows sequential reuse; overlapping calls are
-/// unsupported.
+/// and writes. Every scratch-using path ends with a barrier for sequential reuse;
+/// overlapping calls are unsupported. Size one returns the input unchanged
+/// without arithmetic or scratch access.
 ///
 /// @family reduce_min
 /// @variant type=i32
 /// @scratch 1
-public fn reduce_min_i32(value: i32, lane: u32) -> i32 {
+public fn reduce_min_i32(value: i32, ctx: WorkgroupContext) -> i32 {
     require_workgroup_config();
-    // Each lane stores its value's bits in its own scratch_1 element.
-    scratch_1[lane] = bitcast<u32>(value);
+    let lane = ctx.index;
+    // Preserve single-invocation values without floating-point arithmetic.
+    // This path uses no scratch and needs no barrier.
+    if WORKGROUP_SIZE == 1u {
+        return value;
+    }
+
+    @if(subgroups) {
+        let partial = subgroupMin(value);
+        // One writer per subgroup; no assumption about local lane mapping.
+        // Naga 30 has no subgroupElect; elect the lane whose unique workgroup
+        // index is broadcast from the subgroup's first active invocation.
+        let leader = subgroupBroadcastFirst(lane);
+        if lane == leader {
+            scratch_1[ctx.subgroup_id] = bitcast<u32>(partial);
+        }
+    }
+    @if(!subgroups) {
+        scratch_1[lane] = bitcast<u32>(value);
+    }
     workgroupBarrier();
 
+    @if(subgroups)
+    var remaining_count = ctx.num_subgroups;
+    @if(!subgroups)
     var remaining_count = WORKGROUP_SIZE;
     while remaining_count > 1u {
         // Keep the unpaired element in the lower half when remaining_count is odd.
@@ -386,7 +602,7 @@ public fn reduce_min_i32(value: i32, lane: u32) -> i32 {
     return result;
 }
 
-/// Tree reduction returning the min to every lane.
+/// Reduction returning the min to every lane.
 /// Workgroup collective; compute stage only.
 ///
 /// Compares integers exactly across the full input range.
@@ -394,24 +610,51 @@ public fn reduce_min_i32(value: i32, lane: u32) -> i32 {
 /// Requires a positive WORKGROUP_SIZE matching the entry point's total invocations.
 /// Supports arbitrary sizes, including one and non-powers of two.
 /// All lanes must call in workgroup-uniform control flow and in the same order,
-/// using their local_invocation_index as lane.
+/// passing their entry-point WorkgroupContext unchanged as ctx.
+/// With the WESL subgroups feature, reduces within each subgroup first, then
+/// combines ctx.num_subgroups partials. Requires subgroup operations and IDs;
+/// the current Naga toolchain supports this path only for 1D workgroups.
+/// No fixed subgroup size, divisibility, or subgroup-size override is required.
+/// Without that feature, uses a workgroup tree for any dimensional shape.
 ///
 /// Inactive logical lanes must participate with 4294967295u.
 ///
 /// Device limits must cover the workgroup scratch this function uses plus your
 /// own workgroup allocations. Internal workgroup barriers synchronize scratch reads
-/// and writes. The final barrier allows sequential reuse; overlapping calls are
-/// unsupported.
+/// and writes. Every scratch-using path ends with a barrier for sequential reuse;
+/// overlapping calls are unsupported. Size one returns the input unchanged
+/// without arithmetic or scratch access.
 ///
 /// @family reduce_min
 /// @variant type=u32
 /// @scratch 1
-public fn reduce_min_u32(value: u32, lane: u32) -> u32 {
+public fn reduce_min_u32(value: u32, ctx: WorkgroupContext) -> u32 {
     require_workgroup_config();
-    // Each lane stores its value's bits in its own scratch_1 element.
-    scratch_1[lane] = bitcast<u32>(value);
+    let lane = ctx.index;
+    // Preserve single-invocation values without floating-point arithmetic.
+    // This path uses no scratch and needs no barrier.
+    if WORKGROUP_SIZE == 1u {
+        return value;
+    }
+
+    @if(subgroups) {
+        let partial = subgroupMin(value);
+        // One writer per subgroup; no assumption about local lane mapping.
+        // Naga 30 has no subgroupElect; elect the lane whose unique workgroup
+        // index is broadcast from the subgroup's first active invocation.
+        let leader = subgroupBroadcastFirst(lane);
+        if lane == leader {
+            scratch_1[ctx.subgroup_id] = bitcast<u32>(partial);
+        }
+    }
+    @if(!subgroups) {
+        scratch_1[lane] = bitcast<u32>(value);
+    }
     workgroupBarrier();
 
+    @if(subgroups)
+    var remaining_count = ctx.num_subgroups;
+    @if(!subgroups)
     var remaining_count = WORKGROUP_SIZE;
     while remaining_count > 1u {
         // Keep the unpaired element in the lower half when remaining_count is odd.
@@ -433,7 +676,7 @@ public fn reduce_min_u32(value: u32, lane: u32) -> u32 {
     return result;
 }
 
-/// Tree reduction returning the max to every lane.
+/// Reduction returning the max to every lane.
 /// Workgroup collective; compute stage only.
 ///
 /// Requires finite inputs; NaNs and infinities are outside the input domain.
@@ -442,24 +685,51 @@ public fn reduce_min_u32(value: u32, lane: u32) -> u32 {
 /// Requires a positive WORKGROUP_SIZE matching the entry point's total invocations.
 /// Supports arbitrary sizes, including one and non-powers of two.
 /// All lanes must call in workgroup-uniform control flow and in the same order,
-/// using their local_invocation_index as lane.
+/// passing their entry-point WorkgroupContext unchanged as ctx.
+/// With the WESL subgroups feature, reduces within each subgroup first, then
+/// combines ctx.num_subgroups partials. Requires subgroup operations and IDs;
+/// the current Naga toolchain supports this path only for 1D workgroups.
+/// No fixed subgroup size, divisibility, or subgroup-size override is required.
+/// Without that feature, uses a workgroup tree for any dimensional shape.
 ///
 /// Inactive logical lanes must participate with -3.4028234663852886e38f.
 ///
 /// Device limits must cover the workgroup scratch this function uses plus your
 /// own workgroup allocations. Internal workgroup barriers synchronize scratch reads
-/// and writes. The final barrier allows sequential reuse; overlapping calls are
-/// unsupported.
+/// and writes. Every scratch-using path ends with a barrier for sequential reuse;
+/// overlapping calls are unsupported. Size one returns the input unchanged
+/// without arithmetic or scratch access.
 ///
 /// @family reduce_max
 /// @variant type=f32
 /// @scratch 1
-public fn reduce_max_f32(value: f32, lane: u32) -> f32 {
+public fn reduce_max_f32(value: f32, ctx: WorkgroupContext) -> f32 {
     require_workgroup_config();
-    // Each lane stores its value's bits in its own scratch_1 element.
-    scratch_1[lane] = bitcast<u32>(value);
+    let lane = ctx.index;
+    // Preserve single-invocation values without floating-point arithmetic.
+    // This path uses no scratch and needs no barrier.
+    if WORKGROUP_SIZE == 1u {
+        return value;
+    }
+
+    @if(subgroups) {
+        let partial = subgroupMax(value);
+        // One writer per subgroup; no assumption about local lane mapping.
+        // Naga 30 has no subgroupElect; elect the lane whose unique workgroup
+        // index is broadcast from the subgroup's first active invocation.
+        let leader = subgroupBroadcastFirst(lane);
+        if lane == leader {
+            scratch_1[ctx.subgroup_id] = bitcast<u32>(partial);
+        }
+    }
+    @if(!subgroups) {
+        scratch_1[lane] = bitcast<u32>(value);
+    }
     workgroupBarrier();
 
+    @if(subgroups)
+    var remaining_count = ctx.num_subgroups;
+    @if(!subgroups)
     var remaining_count = WORKGROUP_SIZE;
     while remaining_count > 1u {
         // Keep the unpaired element in the lower half when remaining_count is odd.
@@ -481,7 +751,7 @@ public fn reduce_max_f32(value: f32, lane: u32) -> f32 {
     return result;
 }
 
-/// Tree reduction returning the max to every lane.
+/// Reduction returning the max to every lane.
 /// Workgroup collective; compute stage only.
 ///
 /// Compares integers exactly across the full input range.
@@ -489,24 +759,51 @@ public fn reduce_max_f32(value: f32, lane: u32) -> f32 {
 /// Requires a positive WORKGROUP_SIZE matching the entry point's total invocations.
 /// Supports arbitrary sizes, including one and non-powers of two.
 /// All lanes must call in workgroup-uniform control flow and in the same order,
-/// using their local_invocation_index as lane.
+/// passing their entry-point WorkgroupContext unchanged as ctx.
+/// With the WESL subgroups feature, reduces within each subgroup first, then
+/// combines ctx.num_subgroups partials. Requires subgroup operations and IDs;
+/// the current Naga toolchain supports this path only for 1D workgroups.
+/// No fixed subgroup size, divisibility, or subgroup-size override is required.
+/// Without that feature, uses a workgroup tree for any dimensional shape.
 ///
 /// Inactive logical lanes must participate with (-2147483647i - 1i).
 ///
 /// Device limits must cover the workgroup scratch this function uses plus your
 /// own workgroup allocations. Internal workgroup barriers synchronize scratch reads
-/// and writes. The final barrier allows sequential reuse; overlapping calls are
-/// unsupported.
+/// and writes. Every scratch-using path ends with a barrier for sequential reuse;
+/// overlapping calls are unsupported. Size one returns the input unchanged
+/// without arithmetic or scratch access.
 ///
 /// @family reduce_max
 /// @variant type=i32
 /// @scratch 1
-public fn reduce_max_i32(value: i32, lane: u32) -> i32 {
+public fn reduce_max_i32(value: i32, ctx: WorkgroupContext) -> i32 {
     require_workgroup_config();
-    // Each lane stores its value's bits in its own scratch_1 element.
-    scratch_1[lane] = bitcast<u32>(value);
+    let lane = ctx.index;
+    // Preserve single-invocation values without floating-point arithmetic.
+    // This path uses no scratch and needs no barrier.
+    if WORKGROUP_SIZE == 1u {
+        return value;
+    }
+
+    @if(subgroups) {
+        let partial = subgroupMax(value);
+        // One writer per subgroup; no assumption about local lane mapping.
+        // Naga 30 has no subgroupElect; elect the lane whose unique workgroup
+        // index is broadcast from the subgroup's first active invocation.
+        let leader = subgroupBroadcastFirst(lane);
+        if lane == leader {
+            scratch_1[ctx.subgroup_id] = bitcast<u32>(partial);
+        }
+    }
+    @if(!subgroups) {
+        scratch_1[lane] = bitcast<u32>(value);
+    }
     workgroupBarrier();
 
+    @if(subgroups)
+    var remaining_count = ctx.num_subgroups;
+    @if(!subgroups)
     var remaining_count = WORKGROUP_SIZE;
     while remaining_count > 1u {
         // Keep the unpaired element in the lower half when remaining_count is odd.
@@ -528,7 +825,7 @@ public fn reduce_max_i32(value: i32, lane: u32) -> i32 {
     return result;
 }
 
-/// Tree reduction returning the max to every lane.
+/// Reduction returning the max to every lane.
 /// Workgroup collective; compute stage only.
 ///
 /// Compares integers exactly across the full input range.
@@ -536,24 +833,51 @@ public fn reduce_max_i32(value: i32, lane: u32) -> i32 {
 /// Requires a positive WORKGROUP_SIZE matching the entry point's total invocations.
 /// Supports arbitrary sizes, including one and non-powers of two.
 /// All lanes must call in workgroup-uniform control flow and in the same order,
-/// using their local_invocation_index as lane.
+/// passing their entry-point WorkgroupContext unchanged as ctx.
+/// With the WESL subgroups feature, reduces within each subgroup first, then
+/// combines ctx.num_subgroups partials. Requires subgroup operations and IDs;
+/// the current Naga toolchain supports this path only for 1D workgroups.
+/// No fixed subgroup size, divisibility, or subgroup-size override is required.
+/// Without that feature, uses a workgroup tree for any dimensional shape.
 ///
 /// Inactive logical lanes must participate with 0u.
 ///
 /// Device limits must cover the workgroup scratch this function uses plus your
 /// own workgroup allocations. Internal workgroup barriers synchronize scratch reads
-/// and writes. The final barrier allows sequential reuse; overlapping calls are
-/// unsupported.
+/// and writes. Every scratch-using path ends with a barrier for sequential reuse;
+/// overlapping calls are unsupported. Size one returns the input unchanged
+/// without arithmetic or scratch access.
 ///
 /// @family reduce_max
 /// @variant type=u32
 /// @scratch 1
-public fn reduce_max_u32(value: u32, lane: u32) -> u32 {
+public fn reduce_max_u32(value: u32, ctx: WorkgroupContext) -> u32 {
     require_workgroup_config();
-    // Each lane stores its value's bits in its own scratch_1 element.
-    scratch_1[lane] = bitcast<u32>(value);
+    let lane = ctx.index;
+    // Preserve single-invocation values without floating-point arithmetic.
+    // This path uses no scratch and needs no barrier.
+    if WORKGROUP_SIZE == 1u {
+        return value;
+    }
+
+    @if(subgroups) {
+        let partial = subgroupMax(value);
+        // One writer per subgroup; no assumption about local lane mapping.
+        // Naga 30 has no subgroupElect; elect the lane whose unique workgroup
+        // index is broadcast from the subgroup's first active invocation.
+        let leader = subgroupBroadcastFirst(lane);
+        if lane == leader {
+            scratch_1[ctx.subgroup_id] = bitcast<u32>(partial);
+        }
+    }
+    @if(!subgroups) {
+        scratch_1[lane] = bitcast<u32>(value);
+    }
     workgroupBarrier();
 
+    @if(subgroups)
+    var remaining_count = ctx.num_subgroups;
+    @if(!subgroups)
     var remaining_count = WORKGROUP_SIZE;
     while remaining_count > 1u {
         // Keep the unpaired element in the lower half when remaining_count is odd.

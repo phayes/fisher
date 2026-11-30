@@ -75,7 +75,12 @@ resource bindings, and consumer imports.
 The Rust API in [`src/test/mod.rs`](../../src/test/mod.rs) owns test compilation,
 expectation parsing, GPU execution, and structured reports. Its implementation
 is split across `compile.rs`, `expectation.rs`, `gpu.rs`, and `report.rs` in
-that directory. It remains a module in the binary target.
+that directory. Tests accept no argument, a lane index, or a builtin input
+struct; the harness receives contexts directly as entry-point parameters
+and passes them unchanged to tests. Subgroup validation
+and device requirements are explicit compile options. Repository checks compile
+both subgroup modes, and GPU runs report unsupported subgroup coverage as skipped.
+It remains a module in the binary target.
 
 [`src/test_command.rs`](../../src/test_command.rs) is the API's repository-specific
 client: it renders Fisher's templates, supplies test configurations, and formats

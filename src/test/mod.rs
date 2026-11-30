@@ -46,10 +46,13 @@ impl Configuration {
 pub struct CompileOptions {
     /// No-argument tests run once with this configuration (size must be 1).
     pub invocation: Configuration,
-    /// Each lane-argument test runs at every configuration. Must not be empty
-    /// when lane-argument tests are present.
+    /// Each lane- or context-argument test runs at every configuration. Must not be empty
+    /// when workgroup tests are present.
     pub workgroups: Vec<Configuration>,
     pub features: BTreeMap<String, bool>,
+    /// Allow subgroup instructions/builtins in validation and require SUBGROUP
+    /// on the execution device. Independent of WESL conditional feature names.
+    pub enable_subgroups: bool,
 }
 
 impl Default for CompileOptions {
@@ -58,6 +61,7 @@ impl Default for CompileOptions {
             invocation: Configuration::new("invocation", 1),
             workgroups: vec![Configuration::new("workgroup_size=1", 1)],
             features: BTreeMap::new(),
+            enable_subgroups: false,
         }
     }
 }
@@ -78,6 +82,7 @@ pub struct PlannedTest {
     source_range: std::ops::Range<usize>,
     workgroup_size: u32,
     workgroup_storage_bytes: u64,
+    enable_subgroups: bool,
     expected: Value,
     wgsl: Arc<str>,
     entry_point: String,

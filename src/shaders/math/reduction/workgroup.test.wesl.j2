@@ -7,7 +7,7 @@ import fisher::math::reduction::workgroup::{reduce_sum_{{ t.name }}, reduce_prod
 
 @expects(true)
 fn test_reduce_sum_lane_indices_{{ t.name }}(ctx: WorkgroupContext) -> bool {
-    let lane = ctx.lane;
+    let lane = ctx.index;
     // Closed-form reference, independent of the reduction tree.
     let expected = {{ t.wgsl }}(WORKGROUP_SIZE * (WORKGROUP_SIZE - 1u) / 2u);
     return reduce_sum_{{ t.name }}({{ t.wgsl }}(lane), ctx) == expected;
@@ -15,7 +15,7 @@ fn test_reduce_sum_lane_indices_{{ t.name }}(ctx: WorkgroupContext) -> bool {
 
 @expects(true)
 fn test_reduce_sum_inactive_lanes_add_zero_{{ t.name }}(ctx: WorkgroupContext) -> bool {
-    let lane = ctx.lane;
+    let lane = ctx.index;
     let live = WORKGROUP_SIZE - min(3u, WORKGROUP_SIZE);
     let value = select({{ t.zero }}, {{ t.one }}, lane < live);
     return reduce_sum_{{ t.name }}(value, ctx) == {{ t.wgsl }}(live);
@@ -23,7 +23,7 @@ fn test_reduce_sum_inactive_lanes_add_zero_{{ t.name }}(ctx: WorkgroupContext) -
 
 @expects(true)
 fn test_reduce_sum_sequential_calls_reuse_scratch_{{ t.name }}(ctx: WorkgroupContext) -> bool {
-    let lane = ctx.lane;
+    let lane = ctx.index;
     let live = WORKGROUP_SIZE - min(3u, WORKGROUP_SIZE);
     let first = reduce_sum_{{ t.name }}(select({{ t.zero }}, {{ t.one }}, lane < live), ctx);
     let second = reduce_sum_{{ t.name }}(first, ctx);
@@ -33,7 +33,7 @@ fn test_reduce_sum_sequential_calls_reuse_scratch_{{ t.name }}(ctx: WorkgroupCon
 
 @expects(true)
 fn test_reduce_sum_negative_values_{{ t.name }}(ctx: WorkgroupContext) -> bool {
-    let lane = ctx.lane;
+    let lane = ctx.index;
     let expected = -{{ t.wgsl }}(WORKGROUP_SIZE * (WORKGROUP_SIZE - 1u) / 2u);
     return reduce_sum_{{ t.name }}(-{{ t.wgsl }}(lane), ctx) == expected;
 }
@@ -56,7 +56,7 @@ fn test_reduce_sum_integer_overflow_wraps_{{ t.name }}(ctx: WorkgroupContext) ->
 
 @expects(true)
 fn test_reduce_sum_mixed_types_reuse_shared_scratch(ctx: WorkgroupContext) -> bool {
-    let lane = ctx.lane;
+    let lane = ctx.index;
     // All three types share scratch_1; each call must leave it ready for the next.
     // Every total stays below 2^24, so the f32 sum is exact.
     let lane_total = WORKGROUP_SIZE * (WORKGROUP_SIZE - 1u) / 2u;
@@ -89,8 +89,8 @@ fn test_reduce_product_and_extrema_{{ t.name }}(ctx: WorkgroupContext) -> bool {
     // Include a logical tail of identities, and put the extrema in the last
     // invocation so partial final subgroups cannot silently lose them.
     let live_count = min(WORKGROUP_SIZE, 8u);
-    let product = reduce_product_{{ t.name }}(select({{ t.one }}, {{ literal(t, 2) }}, ctx.lane < live_count), ctx);
-    let value = {{ t.wgsl }}(ctx.lane + 1u);
+    let product = reduce_product_{{ t.name }}(select({{ t.one }}, {{ literal(t, 2) }}, ctx.index < live_count), ctx);
+    let value = {{ t.wgsl }}(ctx.index + 1u);
     let minimum = reduce_min_{{ t.name }}(value, ctx);
     let maximum = reduce_max_{{ t.name }}(value, ctx);
     let repeated = reduce_sum_{{ t.name }}(minimum, ctx);
@@ -106,7 +106,7 @@ fn test_reduce_sum_ignores_poisoned_scratch(ctx: WorkgroupContext) -> bool {
     // Poison every slot: stale or unused scratch must never enter the reduction.
     var correct = true;
     for (var repetition = 0u; repetition < 3u; repetition++) {
-        scratch_1[ctx.lane] = 0xffffffffu;
+        scratch_1[ctx.index] = 0xffffffffu;
         workgroupBarrier();
         let sum = reduce_sum_u32(1u, ctx);
         correct &= sum == WORKGROUP_SIZE;

@@ -1,10 +1,12 @@
 # Shared compute configuration
 
-`compute_config` is a minimal, dependency-free WESL module providing a shared pipeline configuration contract for portable compute libraries. Independent libraries can use the same workgroup and subgroup configuration without depending on the application's package name or entry point.
+`compute_config` is a minimal, dependency-free WESL module providing a shared pipeline configuration and runtime invocation contract for portable compute libraries. Independent libraries can use the same workgroup and subgroup configuration without depending on the application's package name or entry point.
 
 `compute_config` gives an entry point and its libraries a shared workgroup and
-subgroup configuration. The application sets values at pipeline creation;
+subgroup context. The application sets workgroup sizes at pipeline creation;
 libraries use them to size scratch memory and declare algorithm requirements.
+`WorkgroupContext` carries actual invocation and subgroup IDs from the entry
+point to library functions.
 
 Import it from `fisher::compute_config`. We expect to extract it into a small,
 dependency-free package that independent compute libraries can share. All
@@ -81,13 +83,11 @@ libraries use ordinary imports.
 
 ### Declare what an algorithm requires
 
-The module provides four helpers:
+The module provides three helpers:
 
 - `require_workgroup_config()`: positive total, in either mode.
 - `require_dimensional_config()`: positive X, rejecting scalar-only configuration.
 - `require_power_of_two_workgroup()`: positive, power-of-two total.
-- `require_subgroup_config()`: supplied, positive subgroup size; requires the
-  `subgroups` feature.
 
 Call helpers wherever their guarantees are needed:
 
@@ -111,35 +111,58 @@ and nested calls are safe.
 Valid checks have no observable runtime effect and are expected to be optimized
 away. Zero runtime instructions has not been verified across GPU backends.
 
-## Subgroup configuration
+## WorkgroupContext and subgroups
 
-Enable the `subgroups` feature when linking to include `SUBGROUP_SIZE` and
-`require_subgroup_config()`. For shaders supporting both paths, guard imports
-and calls with `@if(subgroups)`:
+Use `WorkgroupContext` as a compute entry-point parameter and pass it unchanged
+to Fisher's workgroup collectives. The implementation supplies its builtin
+members; the application does not construct subgroup IDs or counts.
 
 ```wesl
 public import fisher::compute_config::WORKGROUP_SIZE;
+import fisher::compute_config::WorkgroupContext;
+import fisher::math::reduction::workgroup::reduce_sum_u32;
 
-@if(subgroups)
-public import fisher::compute_config::SUBGROUP_SIZE;
-
-@if(subgroups)
-import fisher::compute_config::require_subgroup_config;
+@group(0) @binding(0) var<storage, read_write> output: array<u32>;
 
 @compute @workgroup_size(WORKGROUP_SIZE)
-fn main() {
-    @if(subgroups)
-    require_subgroup_config();
-    // Call your compute routines here.
+fn main(ctx: WorkgroupContext) {
+    output[ctx.index] = reduce_sum_u32(1u, ctx);
 }
 ```
 
-Set `options.features.set("subgroups", true)` in the Rust linker.
-`SUBGROUP_SIZE` has no default; supply it when the shader uses it.
+The same entry point works in both link modes:
 
-The constant does **not** select a hardware subgroup size. The application must
-establish that size and check support and divisibility; the helper checks only
-that the value is positive. See the [Rust subgroup example](#setting-up-subgroups-in-rust).
+- With `subgroups` disabled (the default), the context contains only `index`,
+  supplied by `local_invocation_index`. Reductions use a workgroup tree and
+  support scalar and multidimensional workgroups.
+- With `subgroups` enabled, the context also contains `subgroup_id` and
+  `num_subgroups`, supplied by those builtins. Reductions use subgroup arithmetic
+  first, then a workgroup tree over the partial results. The pinned Naga 30
+  toolchain requires one-dimensional workgroups for this context.
+
+Set `options.features.set("subgroups", true)` in the Rust linker and enable
+`wgpu::Features::SUBGROUP` on the device. Set the flag consistently across the
+linked shader. The flag chooses code at link time; it does not detect hardware.
+Unsupported devices must use the disabled mode. For browser WebGPU, also check
+`navigator.gpu.wgslLanguageFeatures.has("subgroup_id")`, enable the device's
+`"subgroups"` feature, and emit `enable subgroups;` in the linked WGSL.
+
+No subgroup-size pipeline override is needed. Hardware chooses the subgroup
+size, and reductions support partial subgroups and workgroups smaller than a
+subgroup. Do not derive subgroup IDs from `ctx.index`: their mapping is not part
+of the portable contract. `ctx.num_subgroups` counts the workgroup's subgroups;
+all invocations must reach a workgroup collective in uniform control flow, so
+all those subgroups participate. Logical padding contributes an identity value.
+
+Both modes share `scratch_1`, still allocated with `WORKGROUP_SIZE` elements.
+The subgroup path writes one partial per subgroup into the prefix indexed by
+`subgroup_id`, then reads only `num_subgroups` partials. Unused capacity is not
+read. The second-stage tree handles any positive count, including counts larger
+than a subgroup. Every scratch read finishes before the final reuse barrier.
+For a single-invocation workgroup, reductions return the input without arithmetic
+or scratch access. Floating-point evaluation order can differ between modes.
+
+See the [Rust subgroup example](#setting-up-subgroups-in-rust).
 
 ## Host Applications
 
@@ -276,29 +299,22 @@ dispatch counts to the dimensions; the launch example above is one-dimensional.
 ### Setting up subgroups in Rust
 
 The example enables the WESL `subgroups` flag and the device's
-`wgpu::Features::SUBGROUP`, then supplies `SUBGROUP_SIZE`.
-
-wgpu 30 [reports subgroup size bounds](https://docs.rs/wgpu/30.0.2/wgpu/struct.AdapterInfo.html)
-but cannot request a fixed hardware size. The example accepts the requested size
-only when both bounds equal it: requesting 32 accepts a 32–32 adapter and rejects
-a 32–64 adapter. Otherwise, use another adapter or a workgroup-only algorithm.
+`wgpu::Features::SUBGROUP`. It accepts implementation-selected subgroup sizes.
 
 Save this entry point as `app_shaders/main.wesl`. Every invocation writes the
-sum of one across its active subgroup into the output buffer:
+sum across the whole workgroup (128) into the output buffer:
 
 ```wesl
-public import fisher::compute_config::{WORKGROUP_SIZE, SUBGROUP_SIZE};
-import fisher::compute_config::{require_workgroup_config, require_subgroup_config};
-
+public import fisher::compute_config::WORKGROUP_SIZE;
+import fisher::compute_config::WorkgroupContext;
+import fisher::math::reduction::workgroup::reduce_sum_u32;
 
 @group(0) @binding(0)
 var<storage, read_write> output: array<u32>;
 
 @compute @workgroup_size(WORKGROUP_SIZE)
-fn main(@builtin(local_invocation_index) lane: u32) {
-    require_workgroup_config();
-    require_subgroup_config();
-    output[lane] = subgroupAdd(1u);
+fn main(ctx: WorkgroupContext) {
+    output[ctx.index] = reduce_sum_u32(1u, ctx);
 }
 ```
 
@@ -316,11 +332,8 @@ use wesl::{Mangler, mangler::EscapeMangler, resolver::{FileResolver, Router}};
 async fn create_subgroup_pipeline(
     fisher_shaders: &Path,
     app_shaders: &Path,
-    requested_size: u32,
 ) -> Result<(wgpu::Device, wgpu::Queue, wgpu::ComputePipeline)> {
     let workgroup_size = 128u32;
-    ensure!(requested_size.is_power_of_two(), "subgroup size must be a positive power of two");
-    ensure!(workgroup_size % requested_size == 0, "workgroup size must be a multiple of subgroup size");
 
     let instance = wgpu::Instance::default();
     let adapter = instance
@@ -329,12 +342,6 @@ async fn create_subgroup_pipeline(
         .context("no GPU adapter available")?;
     ensure!(adapter.features().contains(wgpu::Features::SUBGROUP), "adapter does not support subgroup operations");
 
-    let info = adapter.get_info();
-    ensure!(
-        info.subgroup_min_size == requested_size && info.subgroup_max_size == requested_size,
-        "{} reports subgroup sizes {}..={}; wgpu 30 cannot force size {}",
-        info.name, info.subgroup_min_size, info.subgroup_max_size, requested_size
-    );
     let limits = adapter.limits();
     ensure!(
         workgroup_size <= limits.max_compute_workgroup_size_x
@@ -360,11 +367,7 @@ async fn create_subgroup_pipeline(
 
     let config_module = "fisher::compute_config".parse()?;
     let workgroup_key = EscapeMangler.mangle(&config_module, "WORKGROUP_SIZE");
-    let subgroup_key = EscapeMangler.mangle(&config_module, "SUBGROUP_SIZE");
-    let constants = [
-        (workgroup_key.as_str(), f64::from(workgroup_size)),
-        (subgroup_key.as_str(), f64::from(requested_size)),
-    ];
+    let constants = [(workgroup_key.as_str(), f64::from(workgroup_size))];
 
     let scope = device.push_error_scope(wgpu::ErrorFilter::Validation);
     let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
@@ -372,7 +375,7 @@ async fn create_subgroup_pipeline(
         source: wgpu::ShaderSource::Wgsl(wgsl.into()),
     });
     let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
-        label: Some("fixed-size subgroup pipeline"),
+        label: Some("subgroup reduction pipeline"),
         layout: None,
         module: &module,
         entry_point: Some("main"),
@@ -389,13 +392,12 @@ async fn create_subgroup_pipeline(
 }
 ```
 
-For a requested size of 32, call it from synchronous Rust with:
+Call it from synchronous Rust with:
 
 ```rust
 let (device, queue, pipeline) = pollster::block_on(create_subgroup_pipeline(
     Path::new("shaders"),
     Path::new("app_shaders"),
-    32,
 ))?;
 ```
 
@@ -407,4 +409,5 @@ a matching one. Leave internal `valid_*` overrides unset so validation applies.
 
 An invalid requirement produces a division-by-zero error at pipeline creation.
 Check for a positive total, positive X when dimensions are required, a
-power-of-two total where required, and a positive subgroup size when used.
+power-of-two total where required. Subgroup hardware support is a device feature
+requirement, not a pipeline constant check.
