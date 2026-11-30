@@ -451,6 +451,16 @@ enum Kind {
     Function,
 }
 
+impl std::fmt::Display for Kind {
+    /// Labels a declaration as `struct` or `function` in error messages.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Self::Struct => "struct",
+            Self::Function => "function",
+        })
+    }
+}
+
 /// A struct or function and the documentation to display for it.
 /// It may stand alone or belong to a family of versions for different types.
 struct Entry {
@@ -523,33 +533,56 @@ fn render_section(section: &str, modules: Vec<Module>, names: &[String]) -> Resu
             .map(Entry::from)
             .chain(module.functions.into_iter().map(Entry::from));
         for entry in entries {
-            let (path, kind) = family_modules
+            // A family groups related versions of a struct or function for documentation.
+            // Its members must share a module and cannot mix structs with functions.
+            let (path, kind, first) = family_modules
                 .entry(entry.family.clone())
-                .or_insert_with(|| (module.path.clone(), entry.kind));
+                .or_insert_with(|| (module.path.clone(), entry.kind, entry.name.clone()));
             ensure!(
                 *path == module.path,
-                "family {} occurs in multiple modules",
-                entry.family
+                "family {} occurs in multiple modules: {kind} {first} in {path} and {} {} in {}",
+                entry.family,
+                entry.kind,
+                entry.name,
+                module.path
             );
             ensure!(
                 *kind == entry.kind,
-                "family {} names both a struct and a function",
-                entry.family
+                "{}: family {} names both {kind} {first} and {} {}",
+                module.path,
+                entry.family,
+                entry.kind,
+                entry.name
             );
+
+            // Each version in a family must have a distinct type label.
+            // A member without a type label must be the family's only member.
             let variants = families
                 .entry((entry.kind, entry.family.clone()))
                 .or_default();
-            ensure!(
-                !variants.iter().any(|v| v.ty == entry.ty),
-                "duplicate variant for family {}: {:?}",
-                entry.family,
-                entry.ty
-            );
-            if variants
+            if let Some(duplicate) = variants.iter().find(|v| v.ty == entry.ty) {
+                bail!(
+                    "{}: {}s {} and {} are both the {} variant of family {}",
+                    module.path,
+                    entry.kind,
+                    duplicate.name,
+                    entry.name,
+                    entry.ty.as_deref().unwrap_or("untyped"),
+                    entry.family
+                );
+            }
+            if let Some(other) = variants
                 .first()
-                .is_some_and(|v| v.ty.is_some() != entry.ty.is_some())
+                .filter(|v| v.ty.is_some() != entry.ty.is_some())
             {
-                bail!("family {} mixes typed and untyped variants", entry.family);
+                bail!(
+                    "{}: family {} mixes typed and untyped variants: {}s {} and {}",
+                    module.path,
+                    entry.family,
+                    entry.kind,
+                    other.name,
+                    entry.name
+                );
             }
             variants.push(entry);
         }

@@ -510,3 +510,122 @@ public const first = 1u;
     assert!(!page.contains("Private documentation"));
     assert!(!page.contains("OnlyInTests"));
 }
+
+#[test]
+fn family_conflicts_name_the_module_and_both_declarations() {
+    let repo = fixture("public fn alpha() {}");
+    let other = repo.path().join("src/shaders/math/other.wesl.j2");
+    for (example, expected) in [
+        (
+            "/// @family sample\n/// @variant type=u32\npublic struct S { a: u32 }\n\
+             /// @family sample\n/// @variant type=f32\npublic fn f() {}",
+            "math/example: family sample names both struct S and function f",
+        ),
+        (
+            "/// @family sample\n/// @variant type=u32\npublic struct S { a: u32 }\n\
+             /// @family sample\n/// @variant type=u32\npublic struct T { a: u32 }",
+            "math/example: structs S and T are both the u32 variant of family sample",
+        ),
+        (
+            "/// @family sample\n/// @variant type=u32\npublic fn f() {}\n\
+             /// @family sample\n/// @variant type=u32\npublic fn g() {}",
+            "math/example: functions f and g are both the u32 variant of family sample",
+        ),
+        (
+            "public fn sample() {}\n/// @family sample\n/// @variant type=u32\npublic fn f() {}",
+            "math/example: family sample mixes typed and untyped variants: \
+             functions sample and f",
+        ),
+    ] {
+        fs::write(
+            repo.path().join("src/shaders/math/example.wesl.j2"),
+            example,
+        )
+        .unwrap();
+        let result = run(repo.path(), "doc");
+        assert!(!result.status.success(), "accepted {example}");
+        let stderr = String::from_utf8_lossy(&result.stderr);
+        assert!(stderr.contains(expected), "{stderr}");
+    }
+
+    // When a family spans two modules, the error must identify both members and their modules
+    // so the author can find the conflicting declarations.
+    fs::write(
+        repo.path().join("src/shaders/math/example.wesl.j2"),
+        "public fn alpha() {}",
+    )
+    .unwrap();
+    fs::write(&other, "public struct alpha { a: u32 }").unwrap();
+    let result = run(repo.path(), "doc");
+    assert!(!result.status.success());
+    let stderr = String::from_utf8_lossy(&result.stderr);
+    assert!(
+        stderr.contains(
+            "family alpha occurs in multiple modules: function alpha in math/example \
+             and struct alpha in math/other"
+        ),
+        "{stderr}"
+    );
+}
+
+#[test]
+fn struct_fields_keep_nested_types_sizes_and_docs_across_a_blank_line() {
+    let repo = fixture(
+        r#"
+/// Struct documentation.
+
+public struct Layout {
+    /// Four lanes.
+
+    lanes: array<vec4<u32>, 4>,
+    /// A shared counter.
+    counter: atomic<u32>,
+    /// Padded to 16 bytes.
+    @size(16)
+    padded: f32,
+}
+"#,
+    );
+    success(run(repo.path(), "doc"));
+    let page = fs::read_to_string(repo.path().join("docs/lib/math.md")).unwrap();
+    let expected = r#"### Layout
+
+Module: `fisher::math::example`
+
+Struct documentation.
+
+<div class="fisher-variants" data-family="Layout" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::math::example::Layout">
+
+#### `Layout`
+
+```wgsl
+public struct Layout {
+    lanes: array<vec4<u32>, 4>,
+    counter: atomic<u32>,
+    @size(16) padded: f32,
+}
+```
+
+Fields:
+
+- `lanes: array<vec4<u32>, 4>`
+
+  Four lanes.
+
+- `counter: atomic<u32>`
+
+  A shared counter.
+
+- `@size(16) padded: f32`
+
+  Padded to 16 bytes.
+
+</div>
+
+</div>
+
+"#;
+    assert!(page.ends_with(expected), "{page}");
+}
