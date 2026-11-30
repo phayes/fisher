@@ -19,9 +19,9 @@ in `math/float/comparison.wesl`; workgroup reductions live in
 by their shared operation category and execution scope.
 
 Fundamental operations that belong directly under a domain can use two levels:
-`domain/module.wesl`. For example, the planned `math/const.wesl` module will hold
-basic mathematical constants without an extra topic directory. It is not yet
-implemented. Choose the extra level when it improves navigation; do not invent
+`domain/module.wesl`. For example, `math/consts.wesl` holds basic mathematical
+constants without an extra topic directory, imported as
+`fisher::math::consts::pi`. Choose the extra level when it improves navigation; do not invent
 an intermediate topic just to make every path the same depth. Shared
 infrastructure such as the root `compute_config.wesl` can live outside this
 domain hierarchy.

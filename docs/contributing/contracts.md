@@ -15,6 +15,15 @@ failure or out-of-domain behavior where the function defines it; otherwise,
 state a precondition. Do not imply that a precondition is checked at runtime
 unless it actually is.
 
+Explain parameters in prose, not in `@param` or `@returns` tags. WESL doc
+comments are Markdown with no parameter tags, and `fisher doc` already shows
+each function's signature, so repeating names and types adds nothing. Give
+every parameter whose meaning is not obvious from its name a sentence saying
+what it is, its units or range, and how it relates to the other parameters.
+For example, `remap` says that `in_a` maps to `out_a` and `in_b` to `out_b`,
+and `add_carry` says what to pass as `carry_in` for the first word. The
+operands of `midpoint(a, b)` need no sentences of their own.
+
 ## Describe execution scope separately from shader stage
 
 Classify an operation by who must cooperate:
@@ -278,6 +287,38 @@ claims to handle them, justify that claim for the specific operations and
 supported implementations. A test passing on one GPU does not establish a
 portable guarantee. For bit encodings, distinguish properties of stored
 integer bit patterns from floating-point arithmetic on those patterns.
+
+#### Subnormals and the sign of zero
+
+Do not promise that an f32 keeps a subnormal value or the sign of a zero. A
+value that is exact as a `u32` bit pattern stops being exact once it is an
+f32: an implementation may flush a subnormal to zero, including the result of
+`bitcast<f32>` itself, and may treat positive and negative zero
+interchangeably. Using only `bitcast` and integer operations inside a function
+does not avoid this, because the f32 argument or return value is still an f32.
+Separate expressions need not make the same choice, so observing that a value
+survived in one place says nothing about another.
+
+Write contracts and tests accordingly:
+
+- Promise exact bits only for normal values. For a subnormal, state the
+  permitted outcomes: the value itself or a zero. For a zero, either sign.
+- Guarantee a relation between two results, such as ordering, only when it
+  holds for every permitted outcome of both.
+- When exact handling of every bit pattern matters, take or return the bits as
+  `u32` (or the matching vector), as `is_nan_bits_u32` does, and say that the
+  f32 variant classifies whatever bits the implementation holds.
+- In tests, keep exact expectations for normal values and for integer-typed
+  variants. For subnormals and zeros passed through f32, accept each permitted
+  outcome using literal expected values. Do not derive the expectation from
+  the function under test or from a separate probe of whether the bits
+  survived.
+- Build non-finite and subnormal test inputs from bits at runtime, for example
+  through a helper that takes the `u32` as a parameter; a constant `bitcast`
+  to a non-finite value can be rejected when the shader is created.
+
+`bits/float/classify.test.wesl.j2` and `bits/float/ordered.test.wesl.j2` show
+these patterns.
 
 Choose test inputs and tolerances that support the stated accuracy. Explain
 why the tolerance is appropriate; do not loosen it merely to silence a
