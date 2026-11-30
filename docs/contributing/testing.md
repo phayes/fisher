@@ -69,7 +69,7 @@ fn test_div_ceil_components() -> vec2u {
 ```
 
 Supported results are `bool`, `i32`, `u32`, `f32`, vectors of those types,
-and f32 matrices. Arrays, structs, and functions without a return value are
+and `f32` matrices. Arrays, structs, and functions without a return value are
 not supported as test results.
 
 The expectation must match the result's type and shape. Every component must

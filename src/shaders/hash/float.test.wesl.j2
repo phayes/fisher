@@ -1,6 +1,6 @@
 // Expected values were calculated independently with a host C reference
 // using `(bits >> 8) / 2^24`, built with `cc -O2` (Apple clang 21, arm64).
-// All expected values are exact f32 values: integers below 2^24 times 2^-24.
+// All expected values are exact `f32` values: integers below 2^24 times 2^-24.
 
 import fisher::hash::float::{
     hash_to_unit_f32,
@@ -14,7 +14,7 @@ fn test_hash_to_unit_zero() -> f32 {
     return hash_to_unit_f32(0u);
 }
 
-// The largest u32 maps to the largest result, the f32 value just below 1.0.
+// The largest `u32` maps to the largest result, the `f32` value just below `1.0`.
 @expects(0.99999994)
 fn test_hash_to_unit_max() -> f32 {
     return hash_to_unit_f32(4294967295u);
@@ -25,14 +25,14 @@ fn test_hash_to_unit_max_below_one() -> bool {
     return hash_to_unit_f32(4294967295u) < 1.0;
 }
 
-// Ignoring the low 8 bits maps 255 to zero and 0xffffff00 to the maximum
-// result, just as for zero and the largest u32 respectively.
+// Ignoring the low 8 bits maps `255` to zero and `0xffffff00` to the maximum
+// result, just as for zero and the largest `u32` respectively.
 @expects(vec2f(0.0, 0.99999994))
 fn test_hash_to_unit_ignores_low_bits() -> vec2f {
     return vec2f(hash_to_unit_f32(255u), hash_to_unit_f32(0xffffff00u));
 }
 
-// The first input above 255 maps to the smallest positive result, 2^-24.
+// The first input above `255` maps to the smallest positive result, 2^-24.
 @expects(5.9604644775390625e-8)
 fn test_hash_to_unit_one_step() -> f32 {
     return hash_to_unit_f32(256u);
@@ -53,7 +53,7 @@ fn test_hash_to_unit_quarters() -> vec3f {
     );
 }
 
-// Discarding the low byte of 0x12345678 leaves 0x123456 to scale by 2^-24.
+// Discarding the low byte of `0x12345678` leaves `0x123456` to scale by 2^-24.
 @expects(0.07111108303070068359375)
 fn test_hash_to_unit_arbitrary() -> f32 {
     return hash_to_unit_f32(0x12345678u);

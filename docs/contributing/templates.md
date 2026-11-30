@@ -47,7 +47,7 @@ modules.
 
 The registry in `src/types.toml` contains `f32`, `i32`, and `u32`, plus their
 two-, three-, and four-component vectors. Boolean and half-precision types are
-not numeric registry entries. The template context also provides f32 matrices
+not numeric registry entries. The template context also provides `f32` matrices
 through `matrices`.
 
 Call `types()` to iterate over registered scalar and vector types in name
@@ -60,9 +60,9 @@ scalars and vectors:
 
 ```jinja2
 {% for t in types(kind="float") %}
-/// Returns the component-wise square of value.
+/// Returns the component-wise square of `value`.
 /// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Requires finite inputs whose squares remain in the finite f32 range.
+/// Requires finite inputs whose squares remain in the finite `f32` range.
 @must_use
 public fn square_{{ t.name }}(value: {{ t.wgsl }}) -> {{ t.wgsl }} {
     return value * value;
@@ -111,10 +111,10 @@ For a vector type `t`, `literal(t, [1, 2, 3, 4][:t.lanes])` constructs one
 value per lane. The component count must match the type.
 
 Integer values must be integral and in range. Floating-point fractions round
-to f32, while whole numbers must be exactly representable. The helper rejects
+to `f32`, while whole numbers must be exactly representable. The helper rejects
 non-numeric and non-finite values, overflow, underflow to zero, unsupported
 types, and mismatched dimensions. It preserves floating-point signed zero and
-spells the i32 minimum as `(-2147483647i - 1i)` to avoid an invalid positive
+spells the `i32` minimum as `(-2147483647i - 1i)` to avoid an invalid positive
 literal token.
 
 ## Document function families
@@ -122,14 +122,16 @@ literal token.
 Write public function contracts with `///` and module introductions with `//!`.
 Use a blank `///` line between paragraphs. `fisher doc` extracts signatures
 from parsed WESL and uses these comments to generate Markdown under `docs/lib/`.
+Put code terms in backticks, following
+[the contract guide](contracts.md#put-code-terms-in-backticks).
 
 Add family metadata at the end of each specialized function's doc comment:
 
 ```jinja2
-/// Returns the component-wise square of value.
+/// Returns the component-wise square of `value`.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Requires finite inputs whose squares remain in the finite f32 range.
+/// Requires finite inputs whose squares remain in the finite `f32` range.
 {{ variant("square", type=t) }}
 @must_use
 public fn square_{{ t.name }}(value: {{ t.wgsl }}) -> {{ t.wgsl }} {
@@ -188,7 +190,7 @@ GitHub Pages publishing remains planned.
 
 ## Work with matrices
 
-`matrices` contains the nine f32 matrix shapes, ordered by columns and then
+`matrices` contains the nine `f32` matrix shapes, ordered by columns and then
 rows: 2×2, 2×3, through 4×4. Each record exposes `name`, `wgsl`, `columns`,
 `rows`, and `column`. The `column` field is the full vector registry record.
 

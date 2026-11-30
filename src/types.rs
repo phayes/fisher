@@ -77,7 +77,7 @@ pub struct NamedType<'a> {
     pub properties: &'a ShaderType,
 }
 
-/// An f32 matrix type as templates see it, such as `mat2x3f`.
+/// An `f32` matrix type as templates see it, such as `mat2x3f`.
 #[derive(Serialize)]
 pub struct MatrixType<'a> {
     /// The WGSL name, such as `mat2x3f`. Same as `wgsl`.
@@ -152,7 +152,7 @@ impl Registry {
         Ok(())
     }
 
-    /// Every f32 matrix whose column type is a registered float vector, with
+    /// Every `f32` matrix whose column type is a registered float vector, with
     /// 2–4 columns, in the order 2×2, 2×3, …, 4×4.
     pub fn matrices(&self) -> Vec<MatrixType<'_>> {
         let mut matrices: Vec<_> = self

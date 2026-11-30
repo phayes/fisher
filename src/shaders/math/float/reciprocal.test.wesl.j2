@@ -180,7 +180,7 @@ const tiny_result_scale = 1.8446744073709552e19;
 {% for group, lanes in groups | items %}
 {% set scale = " * tiny_result_scale" if group == "tiny_results" else "" %}
 
-// Test `{{ family }}` with the {{ group }} cases.
+// Test `{{ family }}` with the `{{ group }}` cases.
 
 @expects(vec4<bool>(true))
 fn test_{{ family }}_{{ group }}_f32() -> vec4<bool> {

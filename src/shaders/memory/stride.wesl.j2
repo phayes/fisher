@@ -21,7 +21,7 @@
 
 /// Returns the strides for a grid stored in an array without gaps. Each stride
 /// is the distance in array elements for one step along an axis. `dims` gives
-/// the size of each axis. The `x` stride is 1; each later stride is the product
+/// the size of each axis. The `x` stride is `1`; each later stride is the product
 /// of the preceding components of `dims`.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
@@ -104,7 +104,7 @@ public fn wrap_index_{{ t.lanes }}d(coord: {{ t.wgsl }}, dims: {{ u.wgsl }}) -> 
     let forward = bitcast<{{ u.wgsl }}>(coord) % dims;
 
     // Count backwards from the last element for negative components of `coord`.
-    // The complement gives the distance from -1 without negating the minimum
+    // The complement gives the distance from `-1` without negating the minimum
     // `i32` value, which would overflow.
     let backward = dims - {{ u.one }} - bitcast<{{ u.wgsl }}>(~coord) % dims;
 
