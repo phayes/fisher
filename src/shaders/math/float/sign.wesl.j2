@@ -1,0 +1,32 @@
+//! Floating-point sign manipulation.
+//!
+//! copysign combines the magnitude of one value with the sign of another,
+//! reading and writing the IEEE-754 sign bit directly. Unlike a comparison
+//! such as `sign_from < 0.0`, it distinguishes negative zero from positive
+//! zero.
+{% for t in types(kind="float") %}
+{% set bits = named_types["vec" ~ t.lanes ~ "u"] if t.lanes > 1 else named_types.u32 %}
+
+/// Returns magnitude with its sign bit replaced by the sign bit of sign_from,
+/// component by component.
+///
+/// The result is |magnitude| when sign_from is positive or positive zero, and
+/// -|magnitude| when sign_from is negative or negative zero. A zero magnitude
+/// gives a zero of sign_from's sign. For normal and zero magnitudes, all other
+/// bits of magnitude are kept exactly.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+///
+/// Requires finite magnitude and sign_from; NaNs and infinities are outside the
+/// supported input domain. Subnormal inputs are accepted, but WGSL may flush
+/// subnormals to zero: a subnormal input may already be zero when passed, and
+/// a subnormal result may itself be returned as zero.
+///
+{{ variant("copysign", type=t) }}
+@must_use
+public fn copysign_{{ t.name }}(magnitude: {{ t.wgsl }}, sign_from: {{ t.wgsl }}) -> {{ t.wgsl }} {
+    let magnitude_bits = bitcast<{{ bits.wgsl }}>(magnitude) & {{ bits.wgsl }}(0x7fffffffu);
+    let sign_bits = bitcast<{{ bits.wgsl }}>(sign_from) & {{ bits.wgsl }}(0x80000000u);
+    return bitcast<{{ t.wgsl }}>(magnitude_bits | sign_bits);
+}
+{% endfor %}

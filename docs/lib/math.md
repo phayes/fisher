@@ -712,6 +712,82 @@ public fn approx_eq_rel_mat4x4f(a: mat4x4f, b: mat4x4f, tol: f32) -> bool
 
 </div>
 
+## Module `math/float/sign`
+
+Floating-point sign manipulation.
+
+copysign combines the magnitude of one value with the sign of another,
+reading and writing the IEEE-754 sign bit directly. Unlike a comparison
+such as `sign_from < 0.0`, it distinguishes negative zero from positive
+zero.
+
+### copysign
+
+Module: `fisher::math::float::sign`
+
+Returns magnitude with its sign bit replaced by the sign bit of sign_from,
+component by component.
+
+The result is |magnitude| when sign_from is positive or positive zero, and
+-|magnitude| when sign_from is negative or negative zero. A zero magnitude
+gives a zero of sign_from's sign. For normal and zero magnitudes, all other
+bits of magnitude are kept exactly.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+Requires finite magnitude and sign_from; NaNs and infinities are outside the
+supported input domain. Subnormal inputs are accepted, but WGSL may flush
+subnormals to zero: a subnormal input may already be zero when passed, and
+a subnormal result may itself be returned as zero.
+
+<div class="fisher-variants" data-family="copysign" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::math::float::sign::copysign_f32">
+
+#### `copysign_f32`
+
+```wgsl
+@must_use
+public fn copysign_f32(magnitude: f32, sign_from: f32) -> f32
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::math::float::sign::copysign_vec2f">
+
+#### `copysign_vec2f`
+
+```wgsl
+@must_use
+public fn copysign_vec2f(magnitude: vec2f, sign_from: vec2f) -> vec2f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::float::sign::copysign_vec3f">
+
+#### `copysign_vec3f`
+
+```wgsl
+@must_use
+public fn copysign_vec3f(magnitude: vec3f, sign_from: vec3f) -> vec3f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::math::float::sign::copysign_vec4f">
+
+#### `copysign_vec4f`
+
+```wgsl
+@must_use
+public fn copysign_vec4f(magnitude: vec4f, sign_from: vec4f) -> vec4f
+```
+
+</div>
+
+</div>
+
 ## Module `math/integer/division`
 
 Integer division and remainder: div_ceil, div_floor, div_euclid, and rem_euclid.
@@ -1307,6 +1383,157 @@ public fn sub_borrow_u32(a: u32, b: u32, borrow_in: u32) -> vec2u
 
 </div>
 
+## Module `math/interpolation`
+
+Linear interpolation helpers that complement WGSL's mix.
+
+inverse_lerp finds where a value lies between two endpoints: it returns t
+such that mix(a, b, t) equals value. remap moves a value from one range to
+another by applying inverse_lerp on the input range and mix on the output
+range. Both accept values outside their ranges and extrapolate linearly,
+and both accept reversed ranges, where the first endpoint is the larger.
+Vector variants work component by component with vector endpoints.
+
+### inverse_lerp
+
+Module: `fisher::math::interpolation`
+
+Returns (value - a) / (b - a) component by component: 0 at a, 1 at b, and a
+proportional value elsewhere, including outside the range from a to b.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+Requires finite a, b, and value, a finite value - a, and |b - a| from 2^-126
+to 2^126 inclusive in every component; in particular a must differ from b.
+The quotient (value - a) / (b - a) must also be finite. NaNs and infinities
+are outside the supported input domain.
+
+Follows WGSL f32 evaluation: both subtractions are correctly rounded and the
+division is within 2.5 ULP. The results at a and b are close to, but not
+guaranteed to equal, 0 and 1. A subnormal value - a may flush to zero.
+
+<div class="fisher-variants" data-family="inverse_lerp" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::math::interpolation::inverse_lerp_f32">
+
+#### `inverse_lerp_f32`
+
+```wgsl
+@must_use
+public fn inverse_lerp_f32(a: f32, b: f32, value: f32) -> f32
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::math::interpolation::inverse_lerp_vec2f">
+
+#### `inverse_lerp_vec2f`
+
+```wgsl
+@must_use
+public fn inverse_lerp_vec2f(a: vec2f, b: vec2f, value: vec2f) -> vec2f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::interpolation::inverse_lerp_vec3f">
+
+#### `inverse_lerp_vec3f`
+
+```wgsl
+@must_use
+public fn inverse_lerp_vec3f(a: vec3f, b: vec3f, value: vec3f) -> vec3f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::math::interpolation::inverse_lerp_vec4f">
+
+#### `inverse_lerp_vec4f`
+
+```wgsl
+@must_use
+public fn inverse_lerp_vec4f(a: vec4f, b: vec4f, value: vec4f) -> vec4f
+```
+
+</div>
+
+</div>
+
+### remap
+
+Module: `fisher::math::interpolation`
+
+Maps value from the range in_a to in_b onto the range out_a to out_b,
+component by component, so in_a maps to out_a and in_b maps to out_b.
+
+Computes t = inverse_lerp(in_a, in_b, value), then returns
+mix(out_a, out_b, t), mathematically out_a * (1 - t) + out_b * t.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+Requires the inverse_lerp domain for in_a, in_b, and value: finite inputs, a
+finite value - in_a, |in_b - in_a| from 2^-126 to 2^126 inclusive, and a
+finite t. Also requires finite out_a and out_b. WGSL implementations may
+evaluate mix as out_a * (1 - t) + out_b * t or as out_a + (out_b - out_a) * t,
+so every intermediate of both forms must be finite: out_a * (1 - t),
+out_b * t, out_b - out_a, (out_b - out_a) * t, and the result. This limits
+how far value may extrapolate. NaNs and infinities are outside the supported
+input domain.
+
+Follows WGSL f32 evaluation. The error in t, a few ULP, is scaled by
+|out_b - out_a|, and mix adds rounding of its own, so results near zero can
+have a large relative error. The results at in_a and in_b are close to, but
+not guaranteed to equal, out_a and out_b.
+
+<div class="fisher-variants" data-family="remap" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::math::interpolation::remap_f32">
+
+#### `remap_f32`
+
+```wgsl
+@must_use
+public fn remap_f32(value: f32, in_a: f32, in_b: f32, out_a: f32, out_b: f32) -> f32
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::math::interpolation::remap_vec2f">
+
+#### `remap_vec2f`
+
+```wgsl
+@must_use
+public fn remap_vec2f(value: vec2f, in_a: vec2f, in_b: vec2f, out_a: vec2f, out_b: vec2f) -> vec2f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::interpolation::remap_vec3f">
+
+#### `remap_vec3f`
+
+```wgsl
+@must_use
+public fn remap_vec3f(value: vec3f, in_a: vec3f, in_b: vec3f, out_a: vec3f, out_b: vec3f) -> vec3f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::math::interpolation::remap_vec4f">
+
+#### `remap_vec4f`
+
+```wgsl
+@must_use
+public fn remap_vec4f(value: vec4f, in_a: vec4f, in_b: vec4f, out_a: vec4f, out_b: vec4f) -> vec4f
+```
+
+</div>
+
+</div>
+
 ## Module `math/reduction/workgroup`
 
 Workgroup reductions: reduce_sum, reduce_product, reduce_min, and reduce_max.
@@ -1597,6 +1824,254 @@ public fn reduce_sum_u32(value: u32, ctx: WorkgroupContext) -> u32
 Integer sums wrap modulo 2^32.
 
 Inactive logical lanes must participate with 0u.
+
+</div>
+
+</div>
+
+## Module `math/vector`
+
+Floating-point vector length and normalization helpers.
+
+length_squared and distance_squared return a squared Euclidean length as an
+f32, avoiding the square root when only comparisons or sums are needed.
+normalize_or_zero and normalize_or return a unit-length vector, or a
+zero or caller-supplied fallback for vectors too short to normalize
+reliably.
+
+### distance_squared
+
+Module: `fisher::math::vector`
+
+Returns the squared Euclidean distance between a and b as an f32.
+
+The requirements below apply to the difference b - a, which must itself be
+finite in every component, as well as to a and b.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+Requires finite components whose squared length is finite: below about
+3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
+supported input domain.
+
+Follows WGSL f32 evaluation of dot. When every square and partial sum is
+exactly representable, as for small integer components, the result is exact.
+Components whose squares are subnormal, below 2^-126, may contribute zero.
+
+<div class="fisher-variants" data-family="distance_squared" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::math::vector::distance_squared_vec2f">
+
+#### `distance_squared_vec2f`
+
+```wgsl
+@must_use
+public fn distance_squared_vec2f(a: vec2f, b: vec2f) -> f32
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::vector::distance_squared_vec3f">
+
+#### `distance_squared_vec3f`
+
+```wgsl
+@must_use
+public fn distance_squared_vec3f(a: vec3f, b: vec3f) -> f32
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::math::vector::distance_squared_vec4f">
+
+#### `distance_squared_vec4f`
+
+```wgsl
+@must_use
+public fn distance_squared_vec4f(a: vec4f, b: vec4f) -> f32
+```
+
+</div>
+
+</div>
+
+### length_squared
+
+Module: `fisher::math::vector`
+
+Returns the squared Euclidean length of value, dot(value, value), as an f32.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+Requires finite components whose squared length is finite: below about
+3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
+supported input domain.
+
+Follows WGSL f32 evaluation of dot. When every square and partial sum is
+exactly representable, as for small integer components, the result is exact.
+Components whose squares are subnormal, below 2^-126, may contribute zero.
+
+<div class="fisher-variants" data-family="length_squared" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::math::vector::length_squared_vec2f">
+
+#### `length_squared_vec2f`
+
+```wgsl
+@must_use
+public fn length_squared_vec2f(value: vec2f) -> f32
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::vector::length_squared_vec3f">
+
+#### `length_squared_vec3f`
+
+```wgsl
+@must_use
+public fn length_squared_vec3f(value: vec3f) -> f32
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::math::vector::length_squared_vec4f">
+
+#### `length_squared_vec4f`
+
+```wgsl
+@must_use
+public fn length_squared_vec4f(value: vec4f) -> f32
+```
+
+</div>
+
+</div>
+
+### normalize_or
+
+Module: `fisher::math::vector`
+
+Returns value scaled to unit length, or fallback unchanged when value is too
+short to normalize reliably.
+
+fallback is returned as given; it need not have unit length.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+Requires finite components whose squared length is finite: below about
+3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
+supported input domain.
+
+A vector counts as too short when its computed squared length is below
+2^-102, about 1.97e-31, which is a length below 2^-51, about 4.4e-16. This
+covers exact zero, negative zero, and tiny nonzero vectors whose squares
+underflow or flush to zero. Tiny vectors are not rescaled: one shorter than
+2^-51 is treated as too short even though its direction is defined. Near
+the bound, rounding of the squared length decides which side a vector falls
+on.
+
+A normalized result has length within a few ULP of 1: WGSL computes the
+squared length with correctly rounded steps and inverseSqrt within 2 ULP,
+and any lanes lost to subnormal flushing change the length by at most 2^-23.
+
+<div class="fisher-variants" data-family="normalize_or" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::math::vector::normalize_or_vec2f">
+
+#### `normalize_or_vec2f`
+
+```wgsl
+@must_use
+public fn normalize_or_vec2f(value: vec2f, fallback: vec2f) -> vec2f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::vector::normalize_or_vec3f">
+
+#### `normalize_or_vec3f`
+
+```wgsl
+@must_use
+public fn normalize_or_vec3f(value: vec3f, fallback: vec3f) -> vec3f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::math::vector::normalize_or_vec4f">
+
+#### `normalize_or_vec4f`
+
+```wgsl
+@must_use
+public fn normalize_or_vec4f(value: vec4f, fallback: vec4f) -> vec4f
+```
+
+</div>
+
+</div>
+
+### normalize_or_zero
+
+Module: `fisher::math::vector`
+
+Returns value scaled to unit length, or the zero vector when value is too
+short to normalize reliably.
+
+The zero result is positive zero in every component, even for a negative
+zero input.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+Requires finite components whose squared length is finite: below about
+3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
+supported input domain.
+
+A vector counts as too short when its computed squared length is below
+2^-102, about 1.97e-31, which is a length below 2^-51, about 4.4e-16. This
+covers exact zero, negative zero, and tiny nonzero vectors whose squares
+underflow or flush to zero. Tiny vectors are not rescaled: one shorter than
+2^-51 is treated as too short even though its direction is defined. Near
+the bound, rounding of the squared length decides which side a vector falls
+on.
+
+A normalized result has length within a few ULP of 1: WGSL computes the
+squared length with correctly rounded steps and inverseSqrt within 2 ULP,
+and any lanes lost to subnormal flushing change the length by at most 2^-23.
+
+<div class="fisher-variants" data-family="normalize_or_zero" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::math::vector::normalize_or_zero_vec2f">
+
+#### `normalize_or_zero_vec2f`
+
+```wgsl
+@must_use
+public fn normalize_or_zero_vec2f(value: vec2f) -> vec2f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::vector::normalize_or_zero_vec3f">
+
+#### `normalize_or_zero_vec3f`
+
+```wgsl
+@must_use
+public fn normalize_or_zero_vec3f(value: vec3f) -> vec3f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::math::vector::normalize_or_zero_vec4f">
+
+#### `normalize_or_zero_vec4f`
+
+```wgsl
+@must_use
+public fn normalize_or_zero_vec4f(value: vec4f) -> vec4f
+```
 
 </div>
 
