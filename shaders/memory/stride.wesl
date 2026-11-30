@@ -8,8 +8,8 @@
 //! between rows or spacing between elements.
 //!
 //! Dense layouts use the same axis order as `fisher::memory::index`: `x` changes
-//! fastest, followed by `y`, `z`, then `w`. `flatten_4d` and `unflatten_4d` extend
-//! that module's coordinate-to-index conversions to four dimensions.
+//! fastest, followed by `y`, `z`, then `w`. That module converts between
+//! coordinates and array indices for dense grids.
 //!
 //! For neighbours outside a grid, `wrap_index` repeats the grid at each edge,
 //! while `clamp_index` uses the nearest edge coordinate. Both work independently
@@ -77,45 +77,6 @@
 @must_use public fn strides_4d(dims: vec4u) -> vec4u {
     let plane = dims.x * dims.y;
     return vec4u(1u, dims.x, plane, plane * dims.z);
-}
-
-/// Returns the linear index of `coord` in a grid of size `dims`, with `x` varying
-/// fastest: `coord.x + coord.y * dims.x + coord.z * dims.x * dims.y +
-/// coord.w * dims.x * dims.y * dims.z`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
-/// Requires `coord < dims` in every component, and the product of all components
-/// of `dims` to fit in `u32`. The result is then less than that product.
-///
-/// `dims.w` does not affect the result.
-@must_use public fn flatten_4d(coord: vec4u, dims: vec4u) -> u32 {
-    // Build the index from the slowest axis to the fastest. Under the input
-    // requirements, all intermediate values fit in `u32`.
-    return coord.x + dims.x * (coord.y + dims.y * (coord.z + dims.z * coord.w));
-}
-
-/// Returns the coordinate of linear `index` in a grid of size `dims`, with `x`
-/// varying fastest. This is the inverse of `flatten_4d`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
-/// Requires every component of `dims` to be positive and `index` to be less than
-/// the product of all components of `dims`. That product may exceed the `u32`
-/// range. The result is then less than `dims` in every component.
-///
-/// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
-/// compiler can miscompile `u32` division, which this function uses. The
-/// defect appears when `index` is a constant from `4294967168` to `4294967294`
-/// and `dims` is known only at run time. See
-/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
-@must_use public fn unflatten_4d(index: u32, dims: vec4u) -> vec4u {
-    // Divide out one axis at a time to avoid multiplying grid sizes, whose
-    // product may be too large for `u32`.
-    let row = index / dims.x;
-    let plane = row / dims.y;
-    let w = plane / dims.z;
-    return vec4u(index - row * dims.x, row - plane * dims.y, plane - w * dims.z, w);
 }
 
 /// Returns `coord` wrapped into a grid of size `dims`, treating each edge as

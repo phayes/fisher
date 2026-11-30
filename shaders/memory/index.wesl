@@ -1,12 +1,13 @@
 // Generated from src/shaders/memory/index.wesl.j2. Do not edit.
 //! Multidimensional indexing: convert between grid coordinates and linear indices.
 //!
-//! `flatten_2d` and `flatten_3d` turn a coordinate in a grid of size `dims` into the
-//! position of that element in a densely packed one-dimensional array.
-//! `unflatten_2d` and `unflatten_3d` do the reverse.
+//! `flatten_2d`, `flatten_3d`, and `flatten_4d` turn a coordinate in a grid of size
+//! `dims` into the position of that element in a densely packed one-dimensional
+//! array. `unflatten_2d`, `unflatten_3d`, and `unflatten_4d` do the reverse.
 //!
 //! The layout is row-major with `x` varying fastest: the linear index of `(x, y, z)`
-//! in a grid of size `(X, Y, Z)` is `x + y * X + z * X * Y`. This matches how WGSL
+//! in a grid of size `(X, Y, Z)` is `x + y * X + z * X * Y`, and a fourth axis `w`
+//! varies slowest. This matches how WGSL
 //! numbers the invocations of a workgroup, so `local_invocation_index` is the
 //! flattened `local_invocation_id` with `dims` equal to the workgroup size. See
 //! "Compute Shaders and Workgroups" in the WGSL specification
@@ -96,4 +97,47 @@
     let row = index / dims.x;
     let z = row / dims.y;
     return vec3u(index - row * dims.x, row - z * dims.y, z);
+}
+
+/// Returns the linear index of `coord` in a grid of size `dims`, with `x` varying
+/// fastest: `coord.x + coord.y * dims.x + coord.z * dims.x * dims.y +
+/// coord.w * dims.x * dims.y * dims.z`.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+///
+/// Requires `coord < dims` in every component, and the product of all components
+/// of `dims` to fit in `u32`. The result is then less than that product.
+///
+/// `dims.w` does not affect the result.
+///
+/// @family flatten
+/// @variant type=vec4u
+@must_use public fn flatten_4d(coord: vec4u, dims: vec4u) -> u32 {
+    // Nested form keeps every intermediate below the product of `dims`.
+    return coord.x + dims.x * (coord.y + dims.y * (coord.z + dims.z * coord.w));
+}
+
+/// Returns the coordinate of linear `index` in a grid of size `dims`, with `x`
+/// varying fastest. This is the inverse of `flatten_4d`.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+///
+/// Requires every component of `dims` to be positive and `index` to be less than
+/// the product of all components of `dims`. That product may exceed the `u32`
+/// range. The result is then less than `dims` in every component.
+///
+/// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+/// compiler can miscompile `u32` division, which this function uses. The
+/// result is wrong when `index` is a constant from `4294967168` to `4294967294`
+/// and `dims` is known only at run time. See
+/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+///
+/// @family unflatten
+/// @variant type=vec4u
+@must_use public fn unflatten_4d(index: u32, dims: vec4u) -> vec4u {
+    // Divide by each extent in turn, so no intermediate product is formed.
+    let row = index / dims.x;
+    let plane = row / dims.y;
+    let w = plane / dims.z;
+    return vec4u(index - row * dims.x, row - plane * dims.y, plane - w * dims.z, w);
 }

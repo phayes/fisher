@@ -49,6 +49,7 @@
 // `fisher::hash::integer::pcg_u32`.
 
 import fisher::hash::integer::pcg_u32;
+import fisher::hash::integer::hash_combine_u32;
 
 /// Returns two scrambled integers from `value` using the `pcg2d` hash.
 /// Both output components depend on both input components. Use it for 2D
@@ -88,7 +89,7 @@ import fisher::hash::integer::pcg_u32;
 /// @family hash
 /// @variant type=vec2u
 @must_use public fn hash_vec2u(value: vec2u) -> u32 {
-    return pcg_u32(value.x + pcg_u32(value.y));
+    return hash_combine_u32(value.x, value.y);
 }
 
 /// Returns one `u32` hash combining all three components of `value`.
@@ -103,7 +104,7 @@ import fisher::hash::integer::pcg_u32;
 /// @family hash
 /// @variant type=vec3u
 @must_use public fn hash_vec3u(value: vec3u) -> u32 {
-    return pcg_u32(value.x + pcg_u32(value.y + pcg_u32(value.z)));
+    return pcg_u32(value.x + hash_vec2u(value.yz));
 }
 
 /// Returns one `u32` hash combining all four components of `value`.
@@ -118,7 +119,7 @@ import fisher::hash::integer::pcg_u32;
 /// @family hash
 /// @variant type=vec4u
 @must_use public fn hash_vec4u(value: vec4u) -> u32 {
-    return pcg_u32(value.x + pcg_u32(value.y + pcg_u32(value.z + pcg_u32(value.w))));
+    return pcg_u32(value.x + hash_vec3u(value.yzw));
 }
 
 /// Returns a scrambled `u32` using `fmix32`, MurmurHash3's final mixing step.

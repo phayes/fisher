@@ -6,12 +6,13 @@
 
 Multidimensional indexing: convert between grid coordinates and linear indices.
 
-`flatten_2d` and `flatten_3d` turn a coordinate in a grid of size `dims` into the
-position of that element in a densely packed one-dimensional array.
-`unflatten_2d` and `unflatten_3d` do the reverse.
+`flatten_2d`, `flatten_3d`, and `flatten_4d` turn a coordinate in a grid of size
+`dims` into the position of that element in a densely packed one-dimensional
+array. `unflatten_2d`, `unflatten_3d`, and `unflatten_4d` do the reverse.
 
 The layout is row-major with `x` varying fastest: the linear index of `(x, y, z)`
-in a grid of size `(X, Y, Z)` is `x + y * X + z * X * Y`. This matches how WGSL
+in a grid of size `(X, Y, Z)` is `x + y * X + z * X * Y`, and a fourth axis `w`
+varies slowest. This matches how WGSL
 numbers the invocations of a workgroup, so `local_invocation_index` is the
 flattened `local_invocation_id` with `dims` equal to the workgroup size. See
 "Compute Shaders and Workgroups" in the WGSL specification
@@ -66,6 +67,23 @@ fastest: `coord.x + coord.y * dims.x + coord.z * dims.x * dims.y`.
 
 </div>
 
+<div class="fisher-variant" data-type="vec4u" data-qualified-name="fisher::memory::index::flatten_4d">
+
+#### `flatten_4d`
+
+```wgsl
+@must_use
+public fn flatten_4d(coord: vec4u, dims: vec4u) -> u32
+```
+
+Returns the linear index of `coord` in a grid of size `dims`, with `x` varying
+fastest: `coord.x + coord.y * dims.x + coord.z * dims.x * dims.y +
+coord.w * dims.x * dims.y * dims.z`.
+
+`dims.w` does not affect the result.
+
+</div>
+
 </div>
 
 ### unflatten
@@ -114,6 +132,20 @@ varying fastest. This is the inverse of `flatten_3d`.
 
 </div>
 
+<div class="fisher-variant" data-type="vec4u" data-qualified-name="fisher::memory::index::unflatten_4d">
+
+#### `unflatten_4d`
+
+```wgsl
+@must_use
+public fn unflatten_4d(index: u32, dims: vec4u) -> vec4u
+```
+
+Returns the coordinate of linear `index` in a grid of size `dims`, with `x`
+varying fastest. This is the inverse of `flatten_4d`.
+
+</div>
+
 </div>
 
 ## Module `memory/stride`
@@ -127,8 +159,8 @@ find the array index of a coordinate `coord` with WGSL's built-in
 between rows or spacing between elements.
 
 Dense layouts use the same axis order as `fisher::memory::index`: `x` changes
-fastest, followed by `y`, `z`, then `w`. `flatten_4d` and `unflatten_4d` extend
-that module's coordinate-to-index conversions to four dimensions.
+fastest, followed by `y`, `z`, then `w`. That module converts between
+coordinates and array indices for dense grids.
 
 For neighbours outside a grid, `wrap_index` repeats the grid at each edge,
 while `clamp_index` uses the nearest edge coordinate. Both work independently
@@ -171,36 +203,6 @@ public fn clamp_index_2d(coord: vec2i, dims: vec2u) -> vec2u
 ```wgsl
 @must_use
 public fn clamp_index_3d(coord: vec3i, dims: vec3u) -> vec3u
-```
-
-</div>
-
-</div>
-
-### flatten_4d
-
-Module: `fisher::memory::stride`
-
-Returns the linear index of `coord` in a grid of size `dims`, with `x` varying
-fastest: `coord.x + coord.y * dims.x + coord.z * dims.x * dims.y +
-coord.w * dims.x * dims.y * dims.z`.
-
-Invocation-local; available in all shader stages. Uses no shared resources.
-
-Requires `coord < dims` in every component, and the product of all components
-of `dims` to fit in `u32`. The result is then less than that product.
-
-`dims.w` does not affect the result.
-
-<div class="fisher-variants" data-family="flatten_4d" data-axes="">
-
-<div class="fisher-variant" data-qualified-name="fisher::memory::stride::flatten_4d">
-
-#### `flatten_4d`
-
-```wgsl
-@must_use
-public fn flatten_4d(coord: vec4u, dims: vec4u) -> u32
 ```
 
 </div>
@@ -256,40 +258,6 @@ public fn strides_3d(dims: vec3u) -> vec3u
 ```wgsl
 @must_use
 public fn strides_4d(dims: vec4u) -> vec4u
-```
-
-</div>
-
-</div>
-
-### unflatten_4d
-
-Module: `fisher::memory::stride`
-
-Returns the coordinate of linear `index` in a grid of size `dims`, with `x`
-varying fastest. This is the inverse of `flatten_4d`.
-
-Invocation-local; available in all shader stages. Uses no shared resources.
-
-Requires every component of `dims` to be positive and `index` to be less than
-the product of all components of `dims`. That product may exceed the `u32`
-range. The result is then less than `dims` in every component.
-
-Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
-compiler can miscompile `u32` division, which this function uses. The
-defect appears when `index` is a constant from `4294967168` to `4294967294`
-and `dims` is known only at run time. See
-[known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
-
-<div class="fisher-variants" data-family="unflatten_4d" data-axes="">
-
-<div class="fisher-variant" data-qualified-name="fisher::memory::stride::unflatten_4d">
-
-#### `unflatten_4d`
-
-```wgsl
-@must_use
-public fn unflatten_4d(index: u32, dims: vec4u) -> vec4u
 ```
 
 </div>
