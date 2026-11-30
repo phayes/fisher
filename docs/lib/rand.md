@@ -191,6 +191,42 @@ fn sample(index: u32, user_seed: u32) -> vec4f {
 If you already have random bits, for example from a hash, use the functions in
 `fisher::rand::distribution` to turn them into these distributions directly.
 
+### Pcg32
+
+Module: `fisher::rand::pcg`
+
+A PCG32 generator. Create it with `pcg32_from_seed` or `pcg32_from_seed_stream`,
+keep it in a function-scope `var`, and pass `&rng` to the `pcg32_*` functions.
+Change it only through those functions; editing its members by hand can break
+the sequence.
+
+<div class="fisher-variants" data-family="Pcg32" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::rand::pcg::Pcg32">
+
+#### `Pcg32`
+
+```wgsl
+public struct Pcg32 {
+    state: vec2u,
+    increment: vec2u,
+}
+```
+
+Fields:
+
+- `state: vec2u`
+
+  Position in the sequence. Every draw moves it forward.
+
+- `increment: vec2u`
+
+  Which stream the generator follows.
+
+</div>
+
+</div>
+
 ### pcg32_advance
 
 Module: `fisher::rand::pcg`

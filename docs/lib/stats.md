@@ -70,6 +70,210 @@ can lose those small differences and reduce accuracy. A large common offset
 can therefore affect the result even though it does not change the true
 variance or covariance. No error bound is promised.
 
+### OnlineCovariance_f32
+
+Module: `fisher::stats::online`
+
+A summary of paired `f32` samples for calculating their covariance.
+The module introduction explains `count`, `mean_x`, `mean_y` and `comoment`.
+
+<div class="fisher-variants" data-family="OnlineCovariance_f32" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::stats::online::OnlineCovariance_f32">
+
+#### `OnlineCovariance_f32`
+
+```wgsl
+public struct OnlineCovariance_f32 {
+    count: u32,
+    mean_x: f32,
+    mean_y: f32,
+    comoment: f32,
+}
+```
+
+</div>
+
+</div>
+
+### OnlineCovariance_vec2f
+
+Module: `fisher::stats::online`
+
+A summary of paired `vec2f` samples for calculating their covariance.
+The module introduction explains `count`, `mean_x`, `mean_y` and `comoment`.
+
+<div class="fisher-variants" data-family="OnlineCovariance_vec2f" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::stats::online::OnlineCovariance_vec2f">
+
+#### `OnlineCovariance_vec2f`
+
+```wgsl
+public struct OnlineCovariance_vec2f {
+    count: u32,
+    mean_x: vec2f,
+    mean_y: vec2f,
+    comoment: vec2f,
+}
+```
+
+</div>
+
+</div>
+
+### OnlineCovariance_vec3f
+
+Module: `fisher::stats::online`
+
+A summary of paired `vec3f` samples for calculating their covariance.
+The module introduction explains `count`, `mean_x`, `mean_y` and `comoment`.
+
+<div class="fisher-variants" data-family="OnlineCovariance_vec3f" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::stats::online::OnlineCovariance_vec3f">
+
+#### `OnlineCovariance_vec3f`
+
+```wgsl
+public struct OnlineCovariance_vec3f {
+    count: u32,
+    mean_x: vec3f,
+    mean_y: vec3f,
+    comoment: vec3f,
+}
+```
+
+</div>
+
+</div>
+
+### OnlineCovariance_vec4f
+
+Module: `fisher::stats::online`
+
+A summary of paired `vec4f` samples for calculating their covariance.
+The module introduction explains `count`, `mean_x`, `mean_y` and `comoment`.
+
+<div class="fisher-variants" data-family="OnlineCovariance_vec4f" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::stats::online::OnlineCovariance_vec4f">
+
+#### `OnlineCovariance_vec4f`
+
+```wgsl
+public struct OnlineCovariance_vec4f {
+    count: u32,
+    mean_x: vec4f,
+    mean_y: vec4f,
+    comoment: vec4f,
+}
+```
+
+</div>
+
+</div>
+
+### OnlineStats_f32
+
+Module: `fisher::stats::online`
+
+A summary of `f32` samples for calculating their mean and variance.
+The module introduction explains `count`, `mean` and `m2`.
+
+<div class="fisher-variants" data-family="OnlineStats_f32" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::stats::online::OnlineStats_f32">
+
+#### `OnlineStats_f32`
+
+```wgsl
+public struct OnlineStats_f32 {
+    count: u32,
+    mean: f32,
+    m2: f32,
+}
+```
+
+</div>
+
+</div>
+
+### OnlineStats_vec2f
+
+Module: `fisher::stats::online`
+
+A summary of `vec2f` samples for calculating their mean and variance.
+The module introduction explains `count`, `mean` and `m2`.
+
+<div class="fisher-variants" data-family="OnlineStats_vec2f" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::stats::online::OnlineStats_vec2f">
+
+#### `OnlineStats_vec2f`
+
+```wgsl
+public struct OnlineStats_vec2f {
+    count: u32,
+    mean: vec2f,
+    m2: vec2f,
+}
+```
+
+</div>
+
+</div>
+
+### OnlineStats_vec3f
+
+Module: `fisher::stats::online`
+
+A summary of `vec3f` samples for calculating their mean and variance.
+The module introduction explains `count`, `mean` and `m2`.
+
+<div class="fisher-variants" data-family="OnlineStats_vec3f" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::stats::online::OnlineStats_vec3f">
+
+#### `OnlineStats_vec3f`
+
+```wgsl
+public struct OnlineStats_vec3f {
+    count: u32,
+    mean: vec3f,
+    m2: vec3f,
+}
+```
+
+</div>
+
+</div>
+
+### OnlineStats_vec4f
+
+Module: `fisher::stats::online`
+
+A summary of `vec4f` samples for calculating their mean and variance.
+The module introduction explains `count`, `mean` and `m2`.
+
+<div class="fisher-variants" data-family="OnlineStats_vec4f" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::stats::online::OnlineStats_vec4f">
+
+#### `OnlineStats_vec4f`
+
+```wgsl
+public struct OnlineStats_vec4f {
+    count: u32,
+    mean: vec4f,
+    m2: vec4f,
+}
+```
+
+</div>
+
+</div>
+
 ### online_covariance_init
 
 Module: `fisher::stats::online`

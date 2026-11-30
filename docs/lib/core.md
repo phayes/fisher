@@ -47,6 +47,34 @@ We expect to extract this module into a small standalone `compute_config`
 package, shared as a foundation by independent compute libraries. Today its
 import path is `fisher::compute_config`. See `docs/compute_config.md` for a guide.
 
+### WorkgroupContext
+
+Module: `fisher::compute_config`
+
+Runtime compute inputs shared by entry points and workgroup collectives.
+Use as an entry-point parameter so the implementation supplies the builtins,
+then pass it unchanged to collectives. All callers must use the same WESL
+`subgroups` feature setting. With `subgroups` enabled, the current Naga toolchain
+requires a one-dimensional workgroup. No subgroup-size override is needed.
+
+<div class="fisher-variants" data-family="WorkgroupContext" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::compute_config::WorkgroupContext">
+
+#### `WorkgroupContext`
+
+```wgsl
+public struct WorkgroupContext {
+    @builtin(local_invocation_index) index: u32,
+    @if(subgroups) @builtin(subgroup_id) subgroup_id: u32,
+    @if(subgroups) @builtin(num_subgroups) num_subgroups: u32,
+}
+```
+
+</div>
+
+</div>
+
 ### require_dimensional_config
 
 Module: `fisher::compute_config`

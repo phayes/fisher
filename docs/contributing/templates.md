@@ -188,6 +188,40 @@ JavaScript and when printing. CSS/JS live in `docs/assets/`; changes to them
 should be checked in a browser, including keyboard and no-JavaScript behavior.
 GitHub Pages publishing remains planned.
 
+## Document structs
+
+Document a public struct like a function: write `///` lines directly above
+`public struct`, and add `{{ variant("Name", type=t) }}` at the end of that
+comment when a loop specializes the struct by type. The reference lists struct
+families after a module's constants and before its functions, with the same
+shared paragraphs and type variants as function families. A struct family and a
+function family can't share a name, and `scratch(...)` doesn't apply to structs.
+
+Document each field with `///` lines directly above it. Put the comment above
+the field's attributes, with no blank line in between:
+
+```jinja2
+/// A running total with the number of values added to it.
+{{ variant("Total", type=t) }}
+public struct Total_{{ t.name }} {
+    /// Sum of the values added so far.
+    ///
+    /// Starts at `{{ t.zero }}`.
+    sum: {{ t.wgsl }},
+
+    /// Number of values added so far.
+    @align(16)
+    count: u32,
+}
+```
+
+The reference shows the struct's declaration with every field and its
+attributes, without the comments. When at least one field is documented, a
+field list follows, giving each field's attributes, name, type, and comment.
+Undocumented fields appear in that list without text. Field comments can't
+contain `variant(...)` or `scratch(...)` tags. Describe fields here instead of
+in the `//!` module introduction.
+
 ## Work with matrices
 
 `matrices` contains the nine `f32` matrix shapes, ordered by columns and then
