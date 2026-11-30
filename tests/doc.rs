@@ -131,7 +131,7 @@ fn invalid_metadata_or_syntax_leave_existing_output_untouched() {
         "public struct S {\n/// @family sample\na: u32 }",
         "public struct S {\n/// @variant type=u32\na: u32 }",
         "public struct S {\n/// @scratch 1a\na: u32 }",
-        "{{ variant('sample', type='u32') }}\npublic struct S { a: u32 }\n{{ variant('sample', type='u32') }}\npublic struct T { a: u32 }",
+        "/// @family sample\n/// @variant type=u32\npublic struct S { a: u32 }\n/// @family sample\n/// @variant type=u32\npublic struct T { a: u32 }",
         "{{ variant('sample', type='u32') }}\npublic struct S { a: u32 }\n{{ variant('sample', type='f32') }}\npublic fn f() {}",
         "public fn broken( {",
     ] {
