@@ -1,21 +1,12 @@
 // Generated from src/shaders/compute/dispatch.wesl.j2. Do not edit.
 //! Size a dispatch for a one-dimensional job and find which item each invocation handles.
 //!
-//! Pass the entry point's `workgroup_id`, `num_workgroups` and
-//! `local_invocation_index` builtins, and `WORKGROUP_SIZE` from
-//! `fisher::compute_config` as `workgroup_size`:
-//!
 //! - `dispatch_size_1d`: workgroup counts that give each item its own invocation.
 //! - `linear_invocation_index`: the item index of the calling invocation.
 //! - `dispatch_invocation_count`: the stride for a grid-stride loop.
 //! - `grid_stride_next`: the next index in a grid-stride loop.
 //!
-//! A dispatch usually has more invocations than items, so check the index
-//! against the item count before using an item. Don't call workgroup
-//! collectives inside that check or loop; keep every invocation calling them.
-//!
-//! One invocation per item, with the dispatch sized on the GPU from a count
-//! written by an earlier pass, then launched indirectly:
+//! Size a dispatch on the GPU from an earlier pass's item count, then launch it indirectly:
 //!
 //! ```wesl
 //! public import fisher::compute_config::WORKGROUP_SIZE;
@@ -48,8 +39,7 @@
 //! }
 //! ```
 //!
-//! A grid-stride loop, where each invocation handles items one dispatch apart,
-//! so a dispatch of any size covers the job:
+//! Cover the job with any nonzero dispatch size using a grid-stride loop:
 //!
 //! ```wesl
 //! public import fisher::compute_config::WORKGROUP_SIZE;
@@ -78,6 +68,10 @@
 //! }
 //! ```
 //!
+//! - Check `index < count` before using an item; a dispatch can include extra invocations.
+//! - Keep workgroup collectives outside the bounds check and grid-stride loop so
+//!   every invocation participates.
+//!
 //! For a 2D or 3D grid of items, use these instead:
 //!
 //! - Workgroup counts per axis: `div_ceil_vec2u(item_dims, workgroup_dims)` or
@@ -94,8 +88,7 @@ import fisher::math::integer::arith::saturating_add_u32;
 import fisher::math::integer::division::div_ceil_u32;
 import fisher::math::integer::wide::mul_hi_u32;
 
-// Multiplies `a` and `b`, clamping products above the `u32` maximum to
-// `4294967295` instead of letting them wrap to a smaller value.
+// Returns `a * b`, clamped to `4294967295` instead of wrapping.
 fn saturating_mul_u32(a: u32, b: u32) -> u32 {
     return select(a * b, 4294967295u, mul_hi_u32(a, b) != 0u);
 }
@@ -113,10 +106,10 @@ fn saturating_mul_u32(a: u32, b: u32) -> u32 {
 /// Results:
 ///
 /// - An `item_count` of `0` returns `vec3u(0u)`, which launches nothing.
-/// - Counts that don't fit in `x` spill into `y`, then `z`. The last row or
-///   layer can then add extra workgroups: fewer than `x` when `z == 1`, fewer
-///   than `x * y` otherwise. Find each invocation's item with
-///   `linear_invocation_index` and skip indices at or above `item_count`.
+/// - Counts that don't fit in `x` spill into `y`, then `z`. This can add extra
+///   workgroups: fewer than `x` when `z == 1`, fewer than `x * y` otherwise.
+///   Find each invocation's item with `linear_invocation_index` and skip
+///   indices at or above `item_count`.
 /// - `x` and `y` never exceed `max_per_dimension`. `z` can, but only when
 ///   `max_per_dimension` is below `1626`; check `z` before dispatching then.
 /// - Every `item_count` works, up to `4294967295`, without overflow.
@@ -134,8 +127,7 @@ public fn dispatch_size_1d(item_count: u32, workgroup_size: u32, max_per_dimensi
         return vec3u(0u);
     }
 
-    // Fill `x`, then `y`, then `z`. Successive divisions avoid multiplying
-    // dimension limits, whose product could overflow `u32`.
+    // Fill `x`, then `y`, then `z` without overflowing a product of limits.
     let x = min(groups, max_per_dimension);
     let rows = div_ceil_u32(groups, x);
     let y = min(rows, max_per_dimension);
@@ -148,14 +140,14 @@ public fn dispatch_size_1d(item_count: u32, workgroup_size: u32, max_per_dimensi
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
-/// - `workgroup_id`, `num_workgroups`: the builtins of the same names.
+/// - `workgroup_id`, `num_workgroups`: the builtins of the same names; requires
+///   `workgroup_id < num_workgroups` on every axis.
 /// - `local_index`: the `local_invocation_index` builtin, or `ctx.index` from
-///   `WorkgroupContext`.
+///   `WorkgroupContext`; requires `local_index < workgroup_size`.
 /// - `workgroup_size`: invocations per workgroup, normally `WORKGROUP_SIZE`.
 ///
-/// Requires `workgroup_id < num_workgroups` on every axis and
-/// `local_index < workgroup_size`, which the builtins satisfy. Works for any
-/// workgroup shape.
+/// Works for any workgroup shape. The builtins satisfy these bounds when
+/// `workgroup_size` matches the entry point's total invocations per workgroup.
 ///
 /// In a dispatch sized by `dispatch_size_1d`, every item below `item_count`
 /// gets exactly one invocation; check `index < item_count` before using it. An
@@ -168,8 +160,7 @@ public fn linear_invocation_index(
     local_index: u32,
     workgroup_size: u32,
 ) -> u32 {
-    // Flatten the workgroup position, then add the lane. Each step saturates,
-    // so an index that passes `4294967295` stays there.
+    // Flatten the workgroup position and lane, saturating instead of wrapping.
     let slab = saturating_add_u32(
             workgroup_id.y,
             saturating_mul_u32(num_workgroups.y, workgroup_id.z),
@@ -187,8 +178,8 @@ public fn linear_invocation_index(
 /// - `workgroup_size`: invocations per workgroup, normally `WORKGROUP_SIZE`.
 ///
 /// Accepts any input. Returns `0` if any count is zero. A total above
-/// `4294967295` returns `4294967295`; a grid-stride loop with that stride still
-/// visits every item exactly once.
+/// `4294967295` returns `4294967295`; a grid-stride loop starting at
+/// `linear_invocation_index` with that stride still visits every item exactly once.
 @must_use public fn dispatch_invocation_count(num_workgroups: vec3u, workgroup_size: u32) -> u32 {
     let groups = saturating_mul_u32(
             saturating_mul_u32(num_workgroups.x, num_workgroups.y),
@@ -202,18 +193,17 @@ public fn linear_invocation_index(
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
-/// Use it as the update of a loop that runs while `index < count`. Unlike
-/// `index += stride`, it never wraps past `4294967295` back to a small index,
-/// so the loop always ends.
+/// Use as the update of a loop that runs while `index < count`, with a positive
+/// `stride` from `dispatch_invocation_count`. It never wraps past `4294967295`
+/// back to a small index, so a positive stride always ends the loop.
 ///
 /// Accepts any input:
 ///
 /// - An `index` at or beyond `count` returns `count`.
-/// - A `stride` of `0` returns `index` unchanged, so the loop never ends.
-///   `dispatch_invocation_count` is positive for any dispatch that runs.
+/// - A `stride` of `0` leaves `index` unchanged while `index < count`, so the
+///   loop never ends.
 @must_use public fn grid_stride_next(index: u32, stride: u32, count: u32) -> u32 {
-    // Take the sum only when the stride is shorter than the distance left to
-    // `count`, so a wrapped sum is never chosen.
+    // Check the remaining distance so a wrapped sum is never chosen.
     let in_range = index < count && stride < count - index;
     return select(count, index + stride, in_range);
 }
