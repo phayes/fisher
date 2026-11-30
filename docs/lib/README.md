@@ -3,6 +3,7 @@
 # Fisher library reference
 
 - [bits](bits.md)
+- [compute](compute.md)
 - [core](core.md)
 - [hash](hash.md)
 - [math](math.md)
