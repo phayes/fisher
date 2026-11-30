@@ -1800,6 +1800,661 @@ public fn rem_euclid_vec4i(value: vec4i, divisor: vec4i) -> vec4i
 
 </div>
 
+## Module `math/integer/numeric`
+
+Common divisors and multiples (`gcd`, `lcm`), square roots rounded down
+(`isqrt`), whole-number powers (`ipow`), and decimal logarithms rounded down
+(`ilog10`) for signed and unsigned integers, including vectors.
+
+These functions use integer arithmetic, avoiding the loss of precision from
+converting large integers to floating point. Results are exact within each
+function's input requirements and rounding rules; `lcm` and `ipow` wrap around
+when the result is too large to fit.
+
+Signed `gcd` and `lcm` ignore input signs and return the unsigned type of the
+same shape: a result of `2147483648` is one more than the largest `i32`.
+The function suffix names the input type, so `gcd_i32` returns `u32` and
+`lcm_vec3i` returns `vec3u`.
+
+### gcd
+
+Module: `fisher::math::integer::numeric`
+
+Returns the greatest common divisor of `a` and `b`: the largest positive
+integer that divides both without a remainder, with zero handled as below.
+Vectors work on each component separately.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+Accepts every input value.
+
+If either input is `0`, returns the absolute value of the other input
+(its value without a minus sign). Returns `0` when both inputs are `0`.
+
+Runs a loop of at most 46 steps per component.
+
+<div class="fisher-variants" data-family="gcd" data-axes="type">
+
+<div class="fisher-variant" data-type="i32" data-qualified-name="fisher::math::integer::numeric::gcd_i32">
+
+#### `gcd_i32`
+
+```wgsl
+@must_use
+public fn gcd_i32(a: i32, b: i32) -> u32
+```
+
+Ignores the signs of both inputs and returns a nonnegative result.
+
+Returns the unsigned type `u32` so results above `2147483647` fit:
+the greatest common divisor of `-2147483648` and `0` is `2147483648`.
+
+</div>
+
+<div class="fisher-variant" data-type="u32" data-qualified-name="fisher::math::integer::numeric::gcd_u32">
+
+#### `gcd_u32`
+
+```wgsl
+@must_use
+public fn gcd_u32(a: u32, b: u32) -> u32
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec2i" data-qualified-name="fisher::math::integer::numeric::gcd_vec2i">
+
+#### `gcd_vec2i`
+
+```wgsl
+@must_use
+public fn gcd_vec2i(a: vec2i, b: vec2i) -> vec2u
+```
+
+Ignores the signs of both inputs and returns a nonnegative result.
+
+Returns the unsigned type `vec2u` so results above `2147483647` fit:
+the greatest common divisor of `-2147483648` and `0` is `2147483648`.
+
+</div>
+
+<div class="fisher-variant" data-type="vec2u" data-qualified-name="fisher::math::integer::numeric::gcd_vec2u">
+
+#### `gcd_vec2u`
+
+```wgsl
+@must_use
+public fn gcd_vec2u(a: vec2u, b: vec2u) -> vec2u
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3i" data-qualified-name="fisher::math::integer::numeric::gcd_vec3i">
+
+#### `gcd_vec3i`
+
+```wgsl
+@must_use
+public fn gcd_vec3i(a: vec3i, b: vec3i) -> vec3u
+```
+
+Ignores the signs of both inputs and returns a nonnegative result.
+
+Returns the unsigned type `vec3u` so results above `2147483647` fit:
+the greatest common divisor of `-2147483648` and `0` is `2147483648`.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::math::integer::numeric::gcd_vec3u">
+
+#### `gcd_vec3u`
+
+```wgsl
+@must_use
+public fn gcd_vec3u(a: vec3u, b: vec3u) -> vec3u
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec4i" data-qualified-name="fisher::math::integer::numeric::gcd_vec4i">
+
+#### `gcd_vec4i`
+
+```wgsl
+@must_use
+public fn gcd_vec4i(a: vec4i, b: vec4i) -> vec4u
+```
+
+Ignores the signs of both inputs and returns a nonnegative result.
+
+Returns the unsigned type `vec4u` so results above `2147483647` fit:
+the greatest common divisor of `-2147483648` and `0` is `2147483648`.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4u" data-qualified-name="fisher::math::integer::numeric::gcd_vec4u">
+
+#### `gcd_vec4u`
+
+```wgsl
+@must_use
+public fn gcd_vec4u(a: vec4u, b: vec4u) -> vec4u
+```
+
+</div>
+
+</div>
+
+### ilog10
+
+Module: `fisher::math::integer::numeric`
+
+For positive `n`, returns its base-10 logarithm rounded down: one less than
+its number of decimal digits. For example, `999` returns `2` and `1000` returns `3`.
+Vectors work on each component separately.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+Accepts every input value.
+
+Uses no loop.
+
+<div class="fisher-variants" data-family="ilog10" data-axes="type">
+
+<div class="fisher-variant" data-type="i32" data-qualified-name="fisher::math::integer::numeric::ilog10_i32">
+
+#### `ilog10_i32`
+
+```wgsl
+@must_use
+public fn ilog10_i32(n: i32) -> i32
+```
+
+Returns `0` for zero and negative inputs, whose real logarithms are undefined.
+
+</div>
+
+<div class="fisher-variant" data-type="u32" data-qualified-name="fisher::math::integer::numeric::ilog10_u32">
+
+#### `ilog10_u32`
+
+```wgsl
+@must_use
+public fn ilog10_u32(n: u32) -> u32
+```
+
+Returns `0` for zero, whose logarithm is undefined.
+
+</div>
+
+<div class="fisher-variant" data-type="vec2i" data-qualified-name="fisher::math::integer::numeric::ilog10_vec2i">
+
+#### `ilog10_vec2i`
+
+```wgsl
+@must_use
+public fn ilog10_vec2i(n: vec2i) -> vec2i
+```
+
+Returns `0` for zero and negative inputs, whose real logarithms are undefined.
+
+</div>
+
+<div class="fisher-variant" data-type="vec2u" data-qualified-name="fisher::math::integer::numeric::ilog10_vec2u">
+
+#### `ilog10_vec2u`
+
+```wgsl
+@must_use
+public fn ilog10_vec2u(n: vec2u) -> vec2u
+```
+
+Returns `0` for zero, whose logarithm is undefined.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3i" data-qualified-name="fisher::math::integer::numeric::ilog10_vec3i">
+
+#### `ilog10_vec3i`
+
+```wgsl
+@must_use
+public fn ilog10_vec3i(n: vec3i) -> vec3i
+```
+
+Returns `0` for zero and negative inputs, whose real logarithms are undefined.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::math::integer::numeric::ilog10_vec3u">
+
+#### `ilog10_vec3u`
+
+```wgsl
+@must_use
+public fn ilog10_vec3u(n: vec3u) -> vec3u
+```
+
+Returns `0` for zero, whose logarithm is undefined.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4i" data-qualified-name="fisher::math::integer::numeric::ilog10_vec4i">
+
+#### `ilog10_vec4i`
+
+```wgsl
+@must_use
+public fn ilog10_vec4i(n: vec4i) -> vec4i
+```
+
+Returns `0` for zero and negative inputs, whose real logarithms are undefined.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4u" data-qualified-name="fisher::math::integer::numeric::ilog10_vec4u">
+
+#### `ilog10_vec4u`
+
+```wgsl
+@must_use
+public fn ilog10_vec4u(n: vec4u) -> vec4u
+```
+
+Returns `0` for zero, whose logarithm is undefined.
+
+</div>
+
+</div>
+
+### ipow
+
+Module: `fisher::math::integer::numeric`
+
+Returns `base` raised to the unsigned whole-number power `exponent`.
+Vectors work on each component separately: each base component uses the
+matching exponent component.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+Accepts every input value.
+
+Returns `1` when `exponent` is `0`, including when `base` is also `0`.
+
+Runs a loop of at most 32 steps per component.
+
+<div class="fisher-variants" data-family="ipow" data-axes="type">
+
+<div class="fisher-variant" data-type="i32" data-qualified-name="fisher::math::integer::numeric::ipow_i32">
+
+#### `ipow_i32`
+
+```wgsl
+@must_use
+public fn ipow_i32(base: i32, exponent: u32) -> i32
+```
+
+If the power does not fit in `i32`, it wraps modulo 2^32,
+interpreted as a signed two's-complement value in `-2147483648..=2147483647`.
+This value differs from the true power by a multiple of 2^32. For example,
+`2` to the power `31` returns `-2147483648`.
+
+</div>
+
+<div class="fisher-variant" data-type="u32" data-qualified-name="fisher::math::integer::numeric::ipow_u32">
+
+#### `ipow_u32`
+
+```wgsl
+@must_use
+public fn ipow_u32(base: u32, exponent: u32) -> u32
+```
+
+If the power exceeds `4294967295`, returns its remainder after division by
+2^32 (wrapping modulo 2^32). For example, `2` to the power `32` returns `0`.
+
+</div>
+
+<div class="fisher-variant" data-type="vec2i" data-qualified-name="fisher::math::integer::numeric::ipow_vec2i">
+
+#### `ipow_vec2i`
+
+```wgsl
+@must_use
+public fn ipow_vec2i(base: vec2i, exponent: vec2u) -> vec2i
+```
+
+If the power does not fit in `i32`, it wraps modulo 2^32,
+interpreted as a signed two's-complement value in `-2147483648..=2147483647`.
+This value differs from the true power by a multiple of 2^32. For example,
+`2` to the power `31` returns `-2147483648`.
+
+</div>
+
+<div class="fisher-variant" data-type="vec2u" data-qualified-name="fisher::math::integer::numeric::ipow_vec2u">
+
+#### `ipow_vec2u`
+
+```wgsl
+@must_use
+public fn ipow_vec2u(base: vec2u, exponent: vec2u) -> vec2u
+```
+
+If the power exceeds `4294967295`, returns its remainder after division by
+2^32 (wrapping modulo 2^32). For example, `2` to the power `32` returns `0`.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3i" data-qualified-name="fisher::math::integer::numeric::ipow_vec3i">
+
+#### `ipow_vec3i`
+
+```wgsl
+@must_use
+public fn ipow_vec3i(base: vec3i, exponent: vec3u) -> vec3i
+```
+
+If the power does not fit in `i32`, it wraps modulo 2^32,
+interpreted as a signed two's-complement value in `-2147483648..=2147483647`.
+This value differs from the true power by a multiple of 2^32. For example,
+`2` to the power `31` returns `-2147483648`.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::math::integer::numeric::ipow_vec3u">
+
+#### `ipow_vec3u`
+
+```wgsl
+@must_use
+public fn ipow_vec3u(base: vec3u, exponent: vec3u) -> vec3u
+```
+
+If the power exceeds `4294967295`, returns its remainder after division by
+2^32 (wrapping modulo 2^32). For example, `2` to the power `32` returns `0`.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4i" data-qualified-name="fisher::math::integer::numeric::ipow_vec4i">
+
+#### `ipow_vec4i`
+
+```wgsl
+@must_use
+public fn ipow_vec4i(base: vec4i, exponent: vec4u) -> vec4i
+```
+
+If the power does not fit in `i32`, it wraps modulo 2^32,
+interpreted as a signed two's-complement value in `-2147483648..=2147483647`.
+This value differs from the true power by a multiple of 2^32. For example,
+`2` to the power `31` returns `-2147483648`.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4u" data-qualified-name="fisher::math::integer::numeric::ipow_vec4u">
+
+#### `ipow_vec4u`
+
+```wgsl
+@must_use
+public fn ipow_vec4u(base: vec4u, exponent: vec4u) -> vec4u
+```
+
+If the power exceeds `4294967295`, returns its remainder after division by
+2^32 (wrapping modulo 2^32). For example, `2` to the power `32` returns `0`.
+
+</div>
+
+</div>
+
+### isqrt
+
+Module: `fisher::math::integer::numeric`
+
+Returns the square root of `n` rounded down to an integer: the largest
+integer whose square is at most `n`. This result is exact for every input
+that meets the requirements below. Vectors work on each component separately.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+Runs a loop of exactly 16 steps.
+
+<div class="fisher-variants" data-family="isqrt" data-axes="type">
+
+<div class="fisher-variant" data-type="i32" data-qualified-name="fisher::math::integer::numeric::isqrt_i32">
+
+#### `isqrt_i32`
+
+```wgsl
+@must_use
+public fn isqrt_i32(n: i32) -> i32
+```
+
+Requires `n` to be zero or positive in every component.
+
+</div>
+
+<div class="fisher-variant" data-type="u32" data-qualified-name="fisher::math::integer::numeric::isqrt_u32">
+
+#### `isqrt_u32`
+
+```wgsl
+@must_use
+public fn isqrt_u32(n: u32) -> u32
+```
+
+Accepts every input value.
+
+</div>
+
+<div class="fisher-variant" data-type="vec2i" data-qualified-name="fisher::math::integer::numeric::isqrt_vec2i">
+
+#### `isqrt_vec2i`
+
+```wgsl
+@must_use
+public fn isqrt_vec2i(n: vec2i) -> vec2i
+```
+
+Requires `n` to be zero or positive in every component.
+
+</div>
+
+<div class="fisher-variant" data-type="vec2u" data-qualified-name="fisher::math::integer::numeric::isqrt_vec2u">
+
+#### `isqrt_vec2u`
+
+```wgsl
+@must_use
+public fn isqrt_vec2u(n: vec2u) -> vec2u
+```
+
+Accepts every input value.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3i" data-qualified-name="fisher::math::integer::numeric::isqrt_vec3i">
+
+#### `isqrt_vec3i`
+
+```wgsl
+@must_use
+public fn isqrt_vec3i(n: vec3i) -> vec3i
+```
+
+Requires `n` to be zero or positive in every component.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::math::integer::numeric::isqrt_vec3u">
+
+#### `isqrt_vec3u`
+
+```wgsl
+@must_use
+public fn isqrt_vec3u(n: vec3u) -> vec3u
+```
+
+Accepts every input value.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4i" data-qualified-name="fisher::math::integer::numeric::isqrt_vec4i">
+
+#### `isqrt_vec4i`
+
+```wgsl
+@must_use
+public fn isqrt_vec4i(n: vec4i) -> vec4i
+```
+
+Requires `n` to be zero or positive in every component.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4u" data-qualified-name="fisher::math::integer::numeric::isqrt_vec4u">
+
+#### `isqrt_vec4u`
+
+```wgsl
+@must_use
+public fn isqrt_vec4u(n: vec4u) -> vec4u
+```
+
+Accepts every input value.
+
+</div>
+
+</div>
+
+### lcm
+
+Module: `fisher::math::integer::numeric`
+
+Returns the least common multiple of `a` and `b`: the smallest positive
+integer divisible by both, with zero and overflow handled as below.
+Vectors work on each component separately.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+Accepts every input value.
+
+If either input is `0`, returns `0`.
+
+If the true multiple exceeds `4294967295`, returns its remainder after division
+by 2^32 (wrapping modulo 2^32). For example, the least common multiple of
+`65536` and `65537` is `4295032832`, so the returned value is `65536`.
+
+Runs a loop of at most 46 steps per component.
+
+<div class="fisher-variants" data-family="lcm" data-axes="type">
+
+<div class="fisher-variant" data-type="i32" data-qualified-name="fisher::math::integer::numeric::lcm_i32">
+
+#### `lcm_i32`
+
+```wgsl
+@must_use
+public fn lcm_i32(a: i32, b: i32) -> u32
+```
+
+Ignores the signs of both inputs and returns a nonnegative result.
+
+Returns the unsigned type `u32` so results above `2147483647` fit:
+the least common multiple of `-2147483648` and `1` is `2147483648`.
+
+</div>
+
+<div class="fisher-variant" data-type="u32" data-qualified-name="fisher::math::integer::numeric::lcm_u32">
+
+#### `lcm_u32`
+
+```wgsl
+@must_use
+public fn lcm_u32(a: u32, b: u32) -> u32
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec2i" data-qualified-name="fisher::math::integer::numeric::lcm_vec2i">
+
+#### `lcm_vec2i`
+
+```wgsl
+@must_use
+public fn lcm_vec2i(a: vec2i, b: vec2i) -> vec2u
+```
+
+Ignores the signs of both inputs and returns a nonnegative result.
+
+Returns the unsigned type `vec2u` so results above `2147483647` fit:
+the least common multiple of `-2147483648` and `1` is `2147483648`.
+
+</div>
+
+<div class="fisher-variant" data-type="vec2u" data-qualified-name="fisher::math::integer::numeric::lcm_vec2u">
+
+#### `lcm_vec2u`
+
+```wgsl
+@must_use
+public fn lcm_vec2u(a: vec2u, b: vec2u) -> vec2u
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3i" data-qualified-name="fisher::math::integer::numeric::lcm_vec3i">
+
+#### `lcm_vec3i`
+
+```wgsl
+@must_use
+public fn lcm_vec3i(a: vec3i, b: vec3i) -> vec3u
+```
+
+Ignores the signs of both inputs and returns a nonnegative result.
+
+Returns the unsigned type `vec3u` so results above `2147483647` fit:
+the least common multiple of `-2147483648` and `1` is `2147483648`.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::math::integer::numeric::lcm_vec3u">
+
+#### `lcm_vec3u`
+
+```wgsl
+@must_use
+public fn lcm_vec3u(a: vec3u, b: vec3u) -> vec3u
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec4i" data-qualified-name="fisher::math::integer::numeric::lcm_vec4i">
+
+#### `lcm_vec4i`
+
+```wgsl
+@must_use
+public fn lcm_vec4i(a: vec4i, b: vec4i) -> vec4u
+```
+
+Ignores the signs of both inputs and returns a nonnegative result.
+
+Returns the unsigned type `vec4u` so results above `2147483647` fit:
+the least common multiple of `-2147483648` and `1` is `2147483648`.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4u" data-qualified-name="fisher::math::integer::numeric::lcm_vec4u">
+
+#### `lcm_vec4u`
+
+```wgsl
+@must_use
+public fn lcm_vec4u(a: vec4u, b: vec4u) -> vec4u
+```
+
+</div>
+
+</div>
+
 ## Module `math/integer/wide`
 
 Wide integer arithmetic: results that need more than 32 bits, split into 32-bit words.

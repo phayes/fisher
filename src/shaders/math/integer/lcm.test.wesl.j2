@@ -1,0 +1,75 @@
+{% for t in types(kind="integer") %}
+import fisher::math::integer::numeric::lcm_{{ t.name }};
+{% endfor %}
+{% for t in types(kind="integer") %}
+{% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
+{% set all_true = "true" if t.lanes == 1 else t.mask ~ "(true)" %}
+{% if t.signed %}
+{% set cases = [
+    ("zeros", 0, 0, 0),
+    ("zero_negative", 0, -5, 0),
+    ("negative_zero", -5, 0, 0),
+    ("zero_min", 0, t.min, 0),
+    ("ones", 1, 1, 1),
+    ("small", 6, 4, 12),
+    ("negative_a", -6, 4, 12),
+    ("negative_b", 6, -4, 12),
+    ("both_negative", -6, -4, 12),
+    ("equal_negative", -65536, -65536, 65536),
+    ("near_signed_max", -46341, 46340, 2147441940),
+    ("max_max", 2147483647, 2147483647, 2147483647),
+    ("max_two", 2147483647, 2, 4294967294),
+    ("min_one", t.min, 1, 2147483648),
+    ("min_minus_one", t.min, -1, 2147483648),
+    ("min_two", t.min, 2, 2147483648),
+    ("min_min", t.min, t.min, 2147483648),
+    ("min_three_wraps", t.min, 3, 2147483648),
+    ("min_max_wraps", t.min, 2147483647, 2147483648),
+    ("max_below_max_wraps", 2147483647, 2147483646, 2147483650),
+] %}
+{% else %}
+{% set cases = [
+    ("zeros", 0, 0, 0),
+    ("zero_left", 0, 5, 0),
+    ("zero_right", 5, 0, 0),
+    ("zero_max", 0, 4294967295, 0),
+    ("ones", 1, 1, 1),
+    ("one_max", 1, 4294967295, 4294967295),
+    ("max_max", 4294967295, 4294967295, 4294967295),
+    ("small", 6, 4, 12),
+    ("small_swapped", 4, 6, 12),
+    ("shared_factor", 21, 6, 42),
+    ("millions", 1000000, 1500000, 3000000),
+    ("equal_product_overflows", 65536, 65536, 65536),
+    ("equal_hundred_thousand", 100000, 100000, 100000),
+    ("fits_signed", 46341, 46340, 2147441940),
+    ("high_bit", 2147483648, 2, 2147483648),
+    ("below_max", 2147483647, 2, 4294967294),
+    ("exactly_max", 65535, 65537, 4294967295),
+    ("one_past_max_wraps", 65536, 65537, 65536),
+    ("high_bit_three_wraps", 2147483648, 3, 2147483648),
+    ("decimal_wraps", 99999, 100000, 1409965408),
+    ("max_below_max_wraps", 4294967295, 4294967294, 2),
+    ("large_primes_wrap", 4294967291, 4294967279, 85),
+] %}
+{% endif %}
+{% for name, a, b, expected in cases %}
+
+@expects({{ all_true }})
+fn test_lcm_{{ name }}_{{ t.name }}() -> {{ t.mask }} {
+    return lcm_{{ t.name }}({{ literal(t, a) }}, {{ literal(t, b) }}) == {{ literal(u, expected) }};
+}
+{% endfor %}
+{% if t.lanes > 1 %}
+{% set a = [-6, t.min, 0, 2147483647] if t.signed else [6, 65536, 0, 65535] %}
+{% set b = [4, 1, -9, 2] if t.signed else [4, 65537, 9, 65537] %}
+{% set expected = [12, 2147483648, 0, 4294967294] if t.signed else [12, 65536, 0, 4294967295] %}
+
+@expects({{ all_true }})
+fn test_lcm_each_component_{{ t.name }}() -> {{ t.mask }} {
+    let a = {{ literal(t, a[:t.lanes]) }};
+    let b = {{ literal(t, b[:t.lanes]) }};
+    return lcm_{{ t.name }}(a, b) == {{ literal(u, expected[:t.lanes]) }};
+}
+{% endif %}
+{% endfor %}
