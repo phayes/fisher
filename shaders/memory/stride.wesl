@@ -1,10 +1,11 @@
 // Generated from src/shaders/memory/stride.wesl.j2. Do not edit.
 //! Helpers for storing grids in arrays and handling coordinates at grid edges.
 //!
-//! A stride is the number of array elements between neighbours along one axis.
-//! `strides` computes these distances for a grid packed without gaps; `offset`
-//! uses them to find an element's position in the array. Custom strides can
-//! account for gaps between rows or spacing between elements.
+//! A stride is the distance in array elements for one step along a grid axis.
+//! `strides` computes these distances for a grid stored without gaps. Callers
+//! find the array index of a coordinate `coord` with WGSL's built-in
+//! `dot(coord, strides)`. This also works with custom strides for padding
+//! between rows or spacing between elements.
 //!
 //! Dense layouts use the same axis order as `fisher::memory::index`: `x` changes
 //! fastest, followed by `y`, `z`, then `w`. `flatten_4d` and `unflatten_4d` extend
@@ -17,17 +18,19 @@
 //! Inputs are not checked. Follow each function's requirements; results outside
 //! those requirements are unspecified unless overflow behaviour is stated.
 
-/// Returns the distance in array elements between neighbours along each axis
-/// of a densely packed grid of size `dims`. The `x` stride is 1; each later
-/// axis has a stride equal to the product of the preceding sizes in `dims`.
+/// Returns the strides for a grid stored in an array without gaps. Each stride
+/// is the distance in array elements for one step along an axis. `dims` gives
+/// the size of each axis. The `x` stride is 1; each later stride is the product
+/// of the preceding components of `dims`.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
-/// For strides that describe the grid without overflow, the product of all
-/// components of `dims` must fit in `u32`. Computed products that overflow wrap
-/// modulo 2^32 and no longer give the correct distance in the array.
+/// Every returned stride must fit in `u32` to give the correct array distance.
+/// A stride that is too large wraps modulo 2^32.
 ///
-/// The last component of `dims` does not affect the result.
+/// The last component of `dims` is never used, so the grid's total element count
+/// may exceed the `u32` range. A zero in any other component makes the stride
+/// of every later axis zero.
 ///
 /// @family strides
 /// @variant type=vec2u
@@ -35,17 +38,19 @@
     return vec2u(1u, dims.x);
 }
 
-/// Returns the distance in array elements between neighbours along each axis
-/// of a densely packed grid of size `dims`. The `x` stride is 1; each later
-/// axis has a stride equal to the product of the preceding sizes in `dims`.
+/// Returns the strides for a grid stored in an array without gaps. Each stride
+/// is the distance in array elements for one step along an axis. `dims` gives
+/// the size of each axis. The `x` stride is 1; each later stride is the product
+/// of the preceding components of `dims`.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
-/// For strides that describe the grid without overflow, the product of all
-/// components of `dims` must fit in `u32`. Computed products that overflow wrap
-/// modulo 2^32 and no longer give the correct distance in the array.
+/// Every returned stride must fit in `u32` to give the correct array distance.
+/// A stride that is too large wraps modulo 2^32.
 ///
-/// The last component of `dims` does not affect the result.
+/// The last component of `dims` is never used, so the grid's total element count
+/// may exceed the `u32` range. A zero in any other component makes the stride
+/// of every later axis zero.
 ///
 /// @family strides
 /// @variant type=vec3u
@@ -53,77 +58,25 @@
     return vec3u(1u, dims.x, dims.x * dims.y);
 }
 
-/// Returns the distance in array elements between neighbours along each axis
-/// of a densely packed grid of size `dims`. The `x` stride is 1; each later
-/// axis has a stride equal to the product of the preceding sizes in `dims`.
+/// Returns the strides for a grid stored in an array without gaps. Each stride
+/// is the distance in array elements for one step along an axis. `dims` gives
+/// the size of each axis. The `x` stride is 1; each later stride is the product
+/// of the preceding components of `dims`.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
-/// For strides that describe the grid without overflow, the product of all
-/// components of `dims` must fit in `u32`. Computed products that overflow wrap
-/// modulo 2^32 and no longer give the correct distance in the array.
+/// Every returned stride must fit in `u32` to give the correct array distance.
+/// A stride that is too large wraps modulo 2^32.
 ///
-/// The last component of `dims` does not affect the result.
+/// The last component of `dims` is never used, so the grid's total element count
+/// may exceed the `u32` range. A zero in any other component makes the stride
+/// of every later axis zero.
 ///
 /// @family strides
 /// @variant type=vec4u
 @must_use public fn strides_4d(dims: vec4u) -> vec4u {
     let plane = dims.x * dims.y;
     return vec4u(1u, dims.x, plane, plane * dims.z);
-}
-
-/// Returns the array offset of `coord` by multiplying each component by its
-/// matching component in `strides` and adding the results.
-///
-/// Each component of `strides` is the distance in array elements for one step
-/// along that axis. Use the corresponding `strides` function for a densely
-/// packed grid, or supply custom distances for padding or spaced elements.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
-/// The sum must fit in `u32` to give the exact offset. If it exceeds that range,
-/// the result wraps modulo 2^32. This function does not check grid bounds.
-///
-/// @family offset
-/// @variant type=vec2u
-@must_use public fn offset_2d(coord: vec2u, strides: vec2u) -> u32 {
-    return dot(coord, strides);
-}
-
-/// Returns the array offset of `coord` by multiplying each component by its
-/// matching component in `strides` and adding the results.
-///
-/// Each component of `strides` is the distance in array elements for one step
-/// along that axis. Use the corresponding `strides` function for a densely
-/// packed grid, or supply custom distances for padding or spaced elements.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
-/// The sum must fit in `u32` to give the exact offset. If it exceeds that range,
-/// the result wraps modulo 2^32. This function does not check grid bounds.
-///
-/// @family offset
-/// @variant type=vec3u
-@must_use public fn offset_3d(coord: vec3u, strides: vec3u) -> u32 {
-    return dot(coord, strides);
-}
-
-/// Returns the array offset of `coord` by multiplying each component by its
-/// matching component in `strides` and adding the results.
-///
-/// Each component of `strides` is the distance in array elements for one step
-/// along that axis. Use the corresponding `strides` function for a densely
-/// packed grid, or supply custom distances for padding or spaced elements.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
-/// The sum must fit in `u32` to give the exact offset. If it exceeds that range,
-/// the result wraps modulo 2^32. This function does not check grid bounds.
-///
-/// @family offset
-/// @variant type=vec4u
-@must_use public fn offset_4d(coord: vec4u, strides: vec4u) -> u32 {
-    return dot(coord, strides);
 }
 
 /// Returns the linear index of `coord` in a grid of size `dims`, with `x` varying

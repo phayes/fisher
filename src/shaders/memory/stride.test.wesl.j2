@@ -1,14 +1,28 @@
 import fisher::memory::stride::{
     strides_2d, strides_3d, strides_4d,
-    offset_2d, offset_3d, offset_4d,
     flatten_4d, unflatten_4d,
     wrap_index_2d, wrap_index_3d,
     clamp_index_2d, clamp_index_3d,
 };
 
-// Cases contain a name, `dims`, and expected `strides`. Literal expectations
-// check axis order, sizes of one, large grids, and products that wrap modulo 2^32.
+// Each case gives a name, grid sizes (`dims`), and expected `strides`.
+// Fixed expected values check axis order, axes of size one, large grids, and
+// strides that overflow and wrap modulo 2^32. The `last_ignored` cases show
+// that every stride can fit in `u32` even when the total element count does not.
+// The `zero` cases check how an axis of size zero affects later strides.
 {% set strides_cases = [
+    ("2d_last_ignored", [65536, 65536], [1, 65536]),
+    ("2d_zero_x", [0, 7], [1, 0]),
+    ("2d_zero_y", [7, 0], [1, 7]),
+    ("3d_last_ignored", [65536, 65535, 4294967295], [1, 65536, 4294901760]),
+    ("3d_zero_x", [0, 3, 4], [1, 0, 0]),
+    ("3d_zero_y", [5, 0, 4], [1, 5, 0]),
+    ("3d_zero_z", [5, 3, 0], [1, 5, 15]),
+    ("3d_zero_z_wraps", [65536, 65536, 0], [1, 65536, 0]),
+    ("4d_last_ignored", [256, 255, 257, 4294967295], [1, 256, 65280, 16776960]),
+    ("4d_zero_y", [5, 0, 4, 2], [1, 5, 0, 0]),
+    ("4d_zero_z", [5, 3, 0, 2], [1, 5, 15, 0]),
+    ("4d_zero_w", [5, 3, 4, 0], [1, 5, 15, 60]),
     ("2d_small", [5, 3], [1, 5]),
     ("2d_unit_x", [1, 7], [1, 1]),
     ("2d_unit_y", [7, 1], [1, 7]),
@@ -38,39 +52,6 @@ import fisher::memory::stride::{
 @expects({{ literal("vec" ~ n ~ "u", strides) }})
 fn test_strides_{{ name }}() -> vec{{ n }}u {
     return strides_{{ n }}d({{ literal("vec" ~ n ~ "u", dims) }});
-}
-{% endfor %}
-
-// Cases contain a name, `coord`, `strides`, and expected offset. They cover
-// dense and custom layouts, individual axes, and sums that wrap modulo 2^32.
-{% set offset_cases = [
-    ("2d_origin", [0, 0], [1, 5], 0),
-    ("2d_dense", [4, 2], [1, 5], 14),
-    ("2d_padded", [3, 2], [1, 8], 19),
-    ("2d_strided", [3, 2], [4, 64], 140),
-    ("2d_x_only", [9, 0], [3, 100], 27),
-    ("2d_y_only", [0, 9], [3, 100], 900),
-    ("2d_large", [65535, 65534], [1, 65536], 4294901759),
-    ("2d_wraps", [65536, 1], [65536, 5], 5),
-    ("3d_origin", [0, 0, 0], [1, 5, 15], 0),
-    ("3d_dense", [4, 2, 3], [1, 5, 15], 59),
-    ("3d_padded", [4, 2, 3], [2, 16, 64], 232),
-    ("3d_z_only", [0, 0, 9], [3, 100, 1000], 9000),
-    ("3d_large", [65536, 254, 256], [1, 65537, 16711935], 4294967294),
-    ("4d_origin", [0, 0, 0, 0], [1, 5, 15, 60], 0),
-    ("4d_dense", [4, 2, 3, 1], [1, 5, 15, 60], 119),
-    ("4d_padded", [1, 2, 3, 4], [7, 11, 13, 17], 136),
-    ("4d_w_only", [0, 0, 0, 9], [3, 100, 1000, 10000], 90000),
-    ("4d_large", [255, 254, 256, 250], [1, 256, 65280, 16776960], 4211016959),
-    ("4d_wraps", [3, 0, 0, 7], [1431655766, 1, 1, 2], 16),
-] %}
-
-{% for name, coord, strides, offset in offset_cases %}
-{% set n = coord | length %}
-
-@expects({{ offset }}u)
-fn test_offset_{{ name }}() -> u32 {
-    return offset_{{ n }}d({{ literal("vec" ~ n ~ "u", coord) }}, {{ literal("vec" ~ n ~ "u", strides) }});
 }
 {% endfor %}
 
