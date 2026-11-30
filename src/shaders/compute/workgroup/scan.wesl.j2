@@ -1,5 +1,5 @@
-//! Workgroup prefix scans: each invocation (lane) gets the running sum, minimum or
-//! maximum of the values passed by the lanes up to it, in `ctx.index` order.
+//! Running sums, minimums and maximums across a workgroup, in `ctx.index` order.
+//! Each invocation (lane) receives the running value at its own position.
 //!
 //! - `inclusive_scan_sum`, `exclusive_scan_sum`: running sums.
 //! - `inclusive_scan_min`, `exclusive_scan_min`: running minimums.
@@ -110,9 +110,11 @@ fn scan_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, lane: u32, span: u32) -> {{ t
 /// The identity is `{{ identity }}`.
 ///
 {% if t.kind == "float" and op == "sum" -%}
-/// Requires finite inputs and finite intermediate sums. Additions are grouped
-/// in parallel, so results can differ from a left-to-right sum, from other
-/// workgroup sizes and from other backends; no error bound is promised.
+/// Requires finite inputs and finite intermediate sums. Rounding can lose
+/// precision, especially when positive and negative values nearly cancel.
+/// Additions are grouped in parallel, so results can differ from a
+/// left-to-right sum, from other workgroup sizes and from other backends; no
+/// error bound is promised.
 /// Subnormal values may become zero, and the sign of a zero result is unspecified.
 {% elif t.kind == "float" -%}
 /// Requires finite inputs. Subnormal values may become zero, and the sign of a
@@ -129,11 +131,11 @@ fn scan_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, lane: u32, span: u32) -> {{ t
 /// Lane `0`, and the only lane of a one-invocation workgroup, receive `{{ identity }}`.
 {% endif -%}
 ///
-/// The WESL `subgroups` feature changes neither the result nor the order values
-/// are combined in. With it enabled, the current toolchain requires a
+/// The WESL `subgroups` feature changes neither the algorithm nor the order in
+/// which values are combined. With it enabled, the current toolchain requires a
 /// one-dimensional workgroup.
 ///
-/// Overwrites `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
+/// May overwrite `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
 /// Device limits must cover this scratch plus your own workgroup storage.
 ///
 {% if t.kind == "float" and op == "sum" -%}

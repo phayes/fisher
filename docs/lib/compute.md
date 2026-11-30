@@ -273,8 +273,8 @@ public fn linear_invocation_index(workgroup_id: vec3u, num_workgroups: vec3u, lo
 
 ## Module `compute/workgroup/scan`
 
-Workgroup prefix scans: each invocation (lane) gets the running sum, minimum or
-maximum of the values passed by the lanes up to it, in `ctx.index` order.
+Running sums, minimums and maximums across a workgroup, in `ctx.index` order.
+Each invocation (lane) receives the running value at its own position.
 
 - `inclusive_scan_sum`, `exclusive_scan_sum`: running sums.
 - `inclusive_scan_min`, `exclusive_scan_min`: running minimums.
@@ -341,11 +341,11 @@ The caller must:
 - pass the identity from lanes with nothing to contribute; they still receive
   their own result.
 
-The WESL `subgroups` feature changes neither the result nor the order values
-are combined in. With it enabled, the current toolchain requires a
+The WESL `subgroups` feature changes neither the algorithm nor the order in
+which values are combined. With it enabled, the current toolchain requires a
 one-dimensional workgroup.
 
-Overwrites `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
+May overwrite `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
 Device limits must cover this scratch plus your own workgroup storage.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
@@ -421,11 +421,11 @@ The caller must:
 - pass the identity from lanes with nothing to contribute; they still receive
   their own result.
 
-The WESL `subgroups` feature changes neither the result nor the order values
-are combined in. With it enabled, the current toolchain requires a
+The WESL `subgroups` feature changes neither the algorithm nor the order in
+which values are combined. With it enabled, the current toolchain requires a
 one-dimensional workgroup.
 
-Overwrites `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
+May overwrite `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
 Device limits must cover this scratch plus your own workgroup storage.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
@@ -501,11 +501,11 @@ The caller must:
 - pass the identity from lanes with nothing to contribute; they still receive
   their own result.
 
-The WESL `subgroups` feature changes neither the result nor the order values
-are combined in. With it enabled, the current toolchain requires a
+The WESL `subgroups` feature changes neither the algorithm nor the order in
+which values are combined. With it enabled, the current toolchain requires a
 one-dimensional workgroup.
 
-Overwrites `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
+May overwrite `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
 Device limits must cover this scratch plus your own workgroup storage.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
@@ -522,9 +522,11 @@ public fn exclusive_scan_sum_f32(value: f32, ctx: WorkgroupContext) -> f32
 
 The identity is `0.0`.
 
-Requires finite inputs and finite intermediate sums. Additions are grouped
-in parallel, so results can differ from a left-to-right sum, from other
-workgroup sizes and from other backends; no error bound is promised.
+Requires finite inputs and finite intermediate sums. Rounding can lose
+precision, especially when positive and negative values nearly cancel.
+Additions are grouped in parallel, so results can differ from a
+left-to-right sum, from other workgroup sizes and from other backends; no
+error bound is promised.
 Subnormal values may become zero, and the sign of a zero result is unspecified.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `0.0`.
@@ -589,11 +591,11 @@ The caller must:
 
 With one invocation, returns `value` unchanged.
 
-The WESL `subgroups` feature changes neither the result nor the order values
-are combined in. With it enabled, the current toolchain requires a
+The WESL `subgroups` feature changes neither the algorithm nor the order in
+which values are combined. With it enabled, the current toolchain requires a
 one-dimensional workgroup.
 
-Overwrites `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
+May overwrite `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
 Device limits must cover this scratch plus your own workgroup storage.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
@@ -665,11 +667,11 @@ The caller must:
 
 With one invocation, returns `value` unchanged.
 
-The WESL `subgroups` feature changes neither the result nor the order values
-are combined in. With it enabled, the current toolchain requires a
+The WESL `subgroups` feature changes neither the algorithm nor the order in
+which values are combined. With it enabled, the current toolchain requires a
 one-dimensional workgroup.
 
-Overwrites `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
+May overwrite `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
 Device limits must cover this scratch plus your own workgroup storage.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
@@ -741,11 +743,11 @@ The caller must:
 
 With one invocation, returns `value` unchanged.
 
-The WESL `subgroups` feature changes neither the result nor the order values
-are combined in. With it enabled, the current toolchain requires a
+The WESL `subgroups` feature changes neither the algorithm nor the order in
+which values are combined. With it enabled, the current toolchain requires a
 one-dimensional workgroup.
 
-Overwrites `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
+May overwrite `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
 Device limits must cover this scratch plus your own workgroup storage.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
@@ -762,9 +764,11 @@ public fn inclusive_scan_sum_f32(value: f32, ctx: WorkgroupContext) -> f32
 
 The identity is `0.0`.
 
-Requires finite inputs and finite intermediate sums. Additions are grouped
-in parallel, so results can differ from a left-to-right sum, from other
-workgroup sizes and from other backends; no error bound is promised.
+Requires finite inputs and finite intermediate sums. Rounding can lose
+precision, especially when positive and negative values nearly cancel.
+Additions are grouped in parallel, so results can differ from a
+left-to-right sum, from other workgroup sizes and from other backends; no
+error bound is promised.
 Subnormal values may become zero, and the sign of a zero result is unspecified.
 
 Known issue: on Metal through wgpu, fast math can reorder these additions or
