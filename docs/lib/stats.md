@@ -4,32 +4,22 @@
 
 ## Module `stats/online`
 
-Running mean, variance and covariance, updated one sample at a time without storing the samples.
+Running mean, variance and covariance without storing samples. Use these accumulators when
+you need variance or covariance, or samples arrive one at a time.
 
-Create an accumulator with `online_stats_init` for single values or `online_covariance_init`
-for pairs, then use:
-
+- `online_stats_init`: create an empty accumulator for single values.
 - `online_stats_push`: add one sample.
-- `online_stats_merge`: combine two accumulators, for example one per invocation.
-- `online_stats_population_variance`: the spread of the samples themselves.
-- `online_stats_sample_variance`: an estimate of the spread of the population they came from.
-- `online_covariance_push`, `online_covariance_merge`: the same for pairs `x`, `y`.
-- `online_covariance_population`, `online_covariance_sample`: population and sample covariance.
+- `online_stats_merge`: combine two accumulators.
+- `online_stats_population_variance`: variance of the samples.
+- `online_stats_sample_variance`: estimate the population's variance from samples.
+- `online_covariance_init`: create an empty accumulator for pairs.
+- `online_covariance_push`: add one pair.
+- `online_covariance_merge`: combine two paired accumulators.
+- `online_covariance_population`: covariance of the pairs.
+- `online_covariance_sample`: estimate the population's covariance from pairs.
 
-Each name ends in its type: `_f32`, `_vec2f`, `_vec3f` or `_vec4f`. Vector variants treat
-each component as a separate statistic and share one `count`.
-
-The fields can be read directly:
-
-- `OnlineStats_*`: `count`, the number of samples; `mean`; and `m2`, the sum of squared
-  differences from the mean.
-- `OnlineCovariance_*`: `count`; `mean_x` and `mean_y`; and `comoment`, the sum of
-  `(x - mean_x) * (y - mean_y)`.
-
-A `count` of zero marks an empty accumulator, and every function ignores its other fields.
-
-This example summarizes two halves of a dataset, merges them, and returns the mean and
-population variance of all four samples:
+This example merges two accumulators and returns the mean and population variance of all
+four samples:
 
 ```wesl
 import fisher::stats::online::{
@@ -56,10 +46,18 @@ fn summarize() -> vec2f {
 
 Notes:
 
-- Accuracy drops when the mean is large compared with the spread of the data. No error
-  bound is promised.
-- Pushing or merging the same samples in a different order can round differently.
-- Pushes use Welford's method; merges use the method of Chan, Golub and LeVeque.
+- Names end in `_f32`, `_vec2f`, `_vec3f` or `_vec4f`; vector components are separate
+  statistics sharing one `count`.
+- Read `OnlineStats_*` fields directly: `count` is the sample count, `mean` the mean,
+  and `m2` the sum of squared differences from the mean.
+- `OnlineCovariance_*` has pair count `count`, means `mean_x` and `mean_y`, and
+  `comoment`, the sum of `(x - mean_x) * (y - mean_y)`.
+- A zero `count` marks an empty accumulator; every function ignores its other fields.
+- Accuracy drops when the mean is large compared with the spread. No error bound is promised.
+- Different push and merge orders can round differently.
+- For a plain sum or mean across a workgroup, use `reduce_sum` in
+  `fisher::math::reduction::workgroup`.
+- Credits: Welford for pushes; Chan, Golub and LeVeque for merges.
 
 ### online_covariance_init
 
@@ -123,22 +121,22 @@ Module: `fisher::stats::online`
 
 Returns one accumulator holding the pairs of both `a` and `b`.
 
-If either is empty, returns the other unchanged. Otherwise the result matches pushing all
-the pairs into one accumulator, up to rounding.
-
 Invocation-local; available in all shader stages. Uses no shared resources.
 
 Requires:
 
-- finite samples, with their differences, products of differences and the running `m2` or
-  `comoment` sums all within the finite `f32` range. NaNs and infinities are not supported.
-- a total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
+- Finite samples, differences, products of differences, and running `m2` or `comoment`
+  sums within the finite `f32` range. NaNs and infinities are unsupported.
+- A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 
 Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
 below 2^-23.
 
-Known issue: on Metal through wgpu, fast math lets the compiler reorder this arithmetic, so
-results can differ in the last bits. The exact results described above are unaffected. See
+If either side is empty, returns the other unchanged. Otherwise, matches pushing all pairs
+into one accumulator, up to rounding.
+
+Known issue: on Metal through wgpu, fast math can change the last bits of results.
+The exact results described above are unaffected. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="online_covariance_merge" data-axes="type">
@@ -199,15 +197,15 @@ Vector components are separate statistics that share one `count`.
 
 Module: `fisher::stats::online`
 
-Returns the population covariance, `comoment / count`. It is positive when `x` and `y` tend to
-rise together and negative when one tends to fall as the other rises.
+Returns the population covariance, `comoment / count`.
+Positive means `x` and `y` tend to rise together; negative means they move oppositely.
 
 Returns exactly zero for fewer than two pairs.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
-Known issue: on Metal through wgpu, fast math lets the compiler reorder this arithmetic, so
-results can differ in the last bits. The exact results described above are unaffected. See
+Known issue: on Metal through wgpu, fast math can change the last bits of results.
+The exact results described above are unaffected. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="online_covariance_population" data-axes="type">
@@ -270,22 +268,21 @@ Module: `fisher::stats::online`
 
 Returns `cov` with the pair `x`, `y` added.
 
-Pushing into an empty accumulator gives `count` one, `mean_x` and `mean_y` exactly `x` and
-`y`, and `comoment` zero.
-
 Invocation-local; available in all shader stages. Uses no shared resources.
 
 Requires:
 
-- finite samples, with their differences, products of differences and the running `m2` or
-  `comoment` sums all within the finite `f32` range. NaNs and infinities are not supported.
-- a total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
+- Finite samples, differences, products of differences, and running `m2` or `comoment`
+  sums within the finite `f32` range. NaNs and infinities are unsupported.
+- A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 
 Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
 below 2^-23.
 
-Known issue: on Metal through wgpu, fast math lets the compiler reorder this arithmetic, so
-results can differ in the last bits. The exact results described above are unaffected. See
+For an empty accumulator, returns `count` one, means exactly `x` and `y`, and `comoment` zero.
+
+Known issue: on Metal through wgpu, fast math can change the last bits of results.
+The exact results described above are unaffected. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="online_covariance_push" data-axes="type">
@@ -346,15 +343,14 @@ Vector components are separate statistics that share one `count`.
 
 Module: `fisher::stats::online`
 
-Returns the sample covariance, `comoment / (count - 1)`: an estimate of the covariance of the
-population the pairs were drawn from.
+Returns the sample covariance, `comoment / (count - 1)`, estimating population covariance.
 
 Returns exactly zero for fewer than two pairs.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
-Known issue: on Metal through wgpu, fast math lets the compiler reorder this arithmetic, so
-results can differ in the last bits. The exact results described above are unaffected. See
+Known issue: on Metal through wgpu, fast math can change the last bits of results.
+The exact results described above are unaffected. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="online_covariance_sample" data-axes="type">
@@ -473,22 +469,22 @@ Module: `fisher::stats::online`
 
 Returns one accumulator holding the samples of both `a` and `b`.
 
-If either is empty, returns the other unchanged. Otherwise the result matches pushing all
-the samples into one accumulator, up to rounding.
-
 Invocation-local; available in all shader stages. Uses no shared resources.
 
 Requires:
 
-- finite samples, with their differences, products of differences and the running `m2` or
-  `comoment` sums all within the finite `f32` range. NaNs and infinities are not supported.
-- a total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
+- Finite samples, differences, products of differences, and running `m2` or `comoment`
+  sums within the finite `f32` range. NaNs and infinities are unsupported.
+- A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 
 Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
 below 2^-23.
 
-Known issue: on Metal through wgpu, fast math lets the compiler reorder this arithmetic, so
-results can differ in the last bits. The exact results described above are unaffected. See
+If either side is empty, returns the other unchanged. Otherwise, matches pushing all samples
+into one accumulator, up to rounding.
+
+Known issue: on Metal through wgpu, fast math can change the last bits of results.
+The exact results described above are unaffected. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="online_stats_merge" data-axes="type">
@@ -549,14 +545,14 @@ Vector components are separate statistics that share one `count`.
 
 Module: `fisher::stats::online`
 
-Returns the population variance, `m2 / count`: how far the samples spread around their mean.
+Returns the population variance, `m2 / count`.
 
 Returns exactly zero for fewer than two samples.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
-Known issue: on Metal through wgpu, fast math lets the compiler reorder this arithmetic, so
-results can differ in the last bits. The exact results described above are unaffected. See
+Known issue: on Metal through wgpu, fast math can change the last bits of results.
+The exact results described above are unaffected. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="online_stats_population_variance" data-axes="type">
@@ -619,21 +615,21 @@ Module: `fisher::stats::online`
 
 Returns `stats` with `value` added.
 
-Pushing into an empty accumulator gives `count` one, `mean` exactly `value`, and `m2` zero.
-
 Invocation-local; available in all shader stages. Uses no shared resources.
 
 Requires:
 
-- finite samples, with their differences, products of differences and the running `m2` or
-  `comoment` sums all within the finite `f32` range. NaNs and infinities are not supported.
-- a total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
+- Finite samples, differences, products of differences, and running `m2` or `comoment`
+  sums within the finite `f32` range. NaNs and infinities are unsupported.
+- A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 
 Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
 below 2^-23.
 
-Known issue: on Metal through wgpu, fast math lets the compiler reorder this arithmetic, so
-results can differ in the last bits. The exact results described above are unaffected. See
+For an empty accumulator, returns `count` one, `mean` exactly `value`, and `m2` zero.
+
+Known issue: on Metal through wgpu, fast math can change the last bits of results.
+The exact results described above are unaffected. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="online_stats_push" data-axes="type">
@@ -694,15 +690,14 @@ Vector components are separate statistics that share one `count`.
 
 Module: `fisher::stats::online`
 
-Returns the sample variance, `m2 / (count - 1)`: an estimate of the variance of the
-population the samples were drawn from.
+Returns the sample variance, `m2 / (count - 1)`, estimating the population variance.
 
 Returns exactly zero for fewer than two samples.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
-Known issue: on Metal through wgpu, fast math lets the compiler reorder this arithmetic, so
-results can differ in the last bits. The exact results described above are unaffected. See
+Known issue: on Metal through wgpu, fast math can change the last bits of results.
+The exact results described above are unaffected. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="online_stats_sample_variance" data-axes="type">
