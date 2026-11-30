@@ -9,7 +9,7 @@
 // - hash_combine: pcg(seed + pcg(value)) composed on the host from that pcg.
 // Built with `cc -O2` on macOS (Apple clang, arm64).
 
-import fisher::hash::integer::{hash_combine_u32, lowbias32_u32, pcg_u32};
+import fisher::hash::integer::{hash_combine_u32, lowbias32_u32, pcg3d_vec3u, pcg4d_vec4u, pcg_u32};
 
 @expects(129708002u)
 fn test_pcg_zero() -> u32 {
@@ -105,4 +105,60 @@ fn test_lowbias32_inverse_round_trip_hashed_inputs(lane: u32) -> bool {
         ok &= lowbias32_inverse(lowbias32_u32(input)) == input;
     }
     return ok;
+}
+
+// pcg3d and pcg4d expected values come from a host C transcription of the
+// listings in section 6.1 of Jarzynski and Olano, "Hash Functions for GPU
+// Rendering", JCGT 9(3), 2020, built with `cc -O2` on macOS (Apple clang,
+// arm64). Inputs have distinct components, and reversed inputs are checked
+// too, so swapping lanes changes the result.
+
+@expects(vec3u(2611992518u, 2833812075u, 1058359340u))
+fn test_pcg3d_zero() -> vec3u {
+    return pcg3d_vec3u(vec3u(0u));
+}
+
+@expects(vec3u(2784268096u, 2756918915u, 1364953698u))
+fn test_pcg3d_max() -> vec3u {
+    return pcg3d_vec3u(vec3u(4294967295u));
+}
+
+@expects(vec3u(4204755366u, 1223881804u, 1500469937u))
+fn test_pcg3d_ascending() -> vec3u {
+    return pcg3d_vec3u(vec3u(1u, 2u, 3u));
+}
+
+@expects(vec3u(365294266u, 1452460549u, 268391226u))
+fn test_pcg3d_descending() -> vec3u {
+    return pcg3d_vec3u(vec3u(3u, 2u, 1u));
+}
+
+@expects(vec3u(3692581436u, 2794899948u, 2382431686u))
+fn test_pcg3d_arbitrary() -> vec3u {
+    return pcg3d_vec3u(vec3u(12345u, 3735928559u, 7u));
+}
+
+@expects(vec4u(251852841u, 760645481u, 850445371u, 3542436074u))
+fn test_pcg4d_zero() -> vec4u {
+    return pcg4d_vec4u(vec4u(0u));
+}
+
+@expects(vec4u(2538526866u, 3222658151u, 2677364576u, 2713428488u))
+fn test_pcg4d_max() -> vec4u {
+    return pcg4d_vec4u(vec4u(4294967295u));
+}
+
+@expects(vec4u(908250390u, 4044648920u, 3775961919u, 45698095u))
+fn test_pcg4d_ascending() -> vec4u {
+    return pcg4d_vec4u(vec4u(1u, 2u, 3u, 4u));
+}
+
+@expects(vec4u(406666136u, 857181002u, 4106825518u, 1604313484u))
+fn test_pcg4d_descending() -> vec4u {
+    return pcg4d_vec4u(vec4u(4u, 3u, 2u, 1u));
+}
+
+@expects(vec4u(1586071831u, 1688341944u, 3186591678u, 2762310472u))
+fn test_pcg4d_arbitrary() -> vec4u {
+    return pcg4d_vec4u(vec4u(12345u, 3735928559u, 7u, 2147483648u));
 }
