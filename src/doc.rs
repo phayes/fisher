@@ -1,7 +1,7 @@
 //! Generate a Markdown API reference from library templates and their doc comments.
 use anyhow::{Context, Result, bail, ensure};
 use std::{collections::BTreeMap, fmt::Write, fs, path::Path};
-use wesl::syntax::{GlobalDeclaration, TranslationUnit, Visibility};
+use wesl::syntax::{DeclarationKind, GlobalDeclaration, TranslationUnit, Visibility};
 
 use crate::{generate, types::Registry, variant};
 
@@ -20,10 +20,22 @@ pub struct Function {
     paragraphs: Vec<String>,
 }
 
-/// A library module's documentation, with its public functions in source order.
+/// A documented public constant of a library module.
+#[derive(Debug)]
+pub struct Constant {
+    /// Constant name as declared in WESL.
+    pub name: String,
+    declaration: String,
+    paragraphs: Vec<String>,
+}
+
+/// A library module's documentation, with its public constants and functions
+/// in source order.
 pub struct Module {
     path: String,
     description: String,
+    /// Public constants in source order.
+    pub constants: Vec<Constant>,
     /// Public functions in source order.
     pub functions: Vec<Function>,
 }
@@ -108,6 +120,7 @@ pub fn run(root: &Path) -> Result<()> {
 /// ```
 pub fn parse_module(path: &str, source: &str, names: &[String]) -> Result<Module> {
     let syntax: TranslationUnit = source.parse().map_err(|error| anyhow::anyhow!("{error}"))?;
+    let mut constants = Vec::new();
     let mut functions = Vec::new();
     // Module documentation is extracted only outside declaration bodies.
     let mut description = Vec::new();
@@ -117,6 +130,20 @@ pub fn parse_module(path: &str, source: &str, names: &[String]) -> Result<Module
         let prefix = &source[previous_end..start];
         description.extend(doc_lines(prefix, "//!"));
         previous_end = declaration.span().end;
+        if let GlobalDeclaration::Declaration(constant) = declaration.node()
+            && constant.kind == DeclarationKind::Const
+            && constant.visibility == Visibility::Public
+        {
+            let name = constant.ident.to_string();
+            // Quote the source text so literals keep every digit as written.
+            let declaration = source[start..previous_end].trim().to_owned();
+            constants.push(Constant {
+                paragraphs: constant_paragraphs(&name, &attached_docs(prefix))?,
+                name,
+                declaration,
+            });
+            continue;
+        }
         let GlobalDeclaration::Function(function) = declaration.node() else {
             continue;
         };
@@ -153,8 +180,29 @@ pub fn parse_module(path: &str, source: &str, names: &[String]) -> Result<Module
     Ok(Module {
         path: path.to_owned(),
         description: description.join("\n").trim().to_owned(),
+        constants,
         functions,
     })
+}
+
+/// Splits a constant's doc comment into paragraphs. Constants have no variants
+/// and use no scratch, so the function-only doc tags are rejected.
+fn constant_paragraphs(name: &str, comments: &str) -> Result<Vec<String>> {
+    for line in comments.lines() {
+        let tag = line.trim();
+        ensure!(
+            !["@family", "@variant", "@scratch"]
+                .iter()
+                .any(|prefix| tag.starts_with(prefix)),
+            "{name}: {tag:?} is not allowed on a constant"
+        );
+    }
+    Ok(comments
+        .split("\n\n")
+        .map(str::trim)
+        .filter(|paragraph| !paragraph.is_empty())
+        .map(str::to_owned)
+        .collect())
 }
 
 /// Only standalone line comments count; ignore comment-looking text inside
@@ -288,6 +336,23 @@ fn render_section(section: &str, modules: Vec<Module>, names: &[String]) -> Resu
         let mut families: BTreeMap<String, Vec<Function>> = BTreeMap::new();
         if !module.description.is_empty() {
             writeln!(output, "{}\n", module.description)?;
+        }
+        if !module.constants.is_empty() {
+            writeln!(
+                output,
+                "### Constants\n\nModule: `fisher::{}`\n",
+                module.path.replace('/', "::")
+            )?;
+        }
+        for constant in module.constants {
+            writeln!(
+                output,
+                "#### `{}`\n\n```wgsl\n{}\n```\n",
+                constant.name, constant.declaration
+            )?;
+            for paragraph in &constant.paragraphs {
+                writeln!(output, "{paragraph}\n")?;
+            }
         }
         for function in module.functions {
             let path = family_modules

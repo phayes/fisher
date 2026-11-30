@@ -124,6 +124,8 @@ fn invalid_metadata_or_syntax_leave_existing_output_untouched() {
         "/// @scratch 1a 1a\npublic fn f() {}",
         "/// @scratch\npublic fn f() {}",
         "{{ scratch(3) }}\npublic fn f() {}",
+        "/// @scratch 1a\npublic const c = 1u;",
+        "{{ variant('sample', type='u32') }}\npublic const c = 1u;",
         "public fn broken( {",
     ] {
         fs::write(repo.path().join("src/shaders/math/example.wesl.j2"), source).unwrap();
@@ -190,6 +192,54 @@ public fn documented() {
     assert!(!page.contains("Private documentation"));
     assert!(page.contains("Public documentation."));
     assert!(page.contains("### bare\n"));
+}
+
+#[test]
+fn public_constants_are_listed_with_their_source_text_and_docs() {
+    let repo = fixture(
+        r#"//! Module introduction.
+
+/// First paragraph.
+///
+/// Second paragraph.
+public const long = 3.14159265358979323846264338327950288;
+
+public const bare: u32 = 7u;
+/// Private documentation.
+const hidden = 2u;
+/// Override documentation.
+public override tunable: u32 = 1u;
+/// Function documentation.
+public fn after() { }
+"#,
+    );
+    success(run(repo.path(), "doc"));
+    let page = fs::read_to_string(repo.path().join("docs/lib/math.md")).unwrap();
+    // The literal keeps every digit, beyond what an f64 round trip would print.
+    assert!(page.contains(
+        "#### `long`\n\n```wgsl\npublic const long = 3.14159265358979323846264338327950288;\n```\n\n\
+         First paragraph.\n\nSecond paragraph.\n"
+    ));
+    assert!(page.contains("#### `bare`\n\n```wgsl\npublic const bare: u32 = 7u;\n```\n"));
+    assert!(page.contains("### Constants\n\nModule: `fisher::math::example`\n"));
+    assert_eq!(page.matches("### Constants").count(), 1);
+    // Constants come after the module introduction and before the functions.
+    let constants = page.find("### Constants").unwrap();
+    assert!(page.find("Module introduction.").unwrap() < constants);
+    assert!(constants < page.find("### after\n").unwrap());
+    assert!(!page.contains("hidden"));
+    assert!(!page.contains("Private documentation"));
+    assert!(!page.contains("tunable"));
+    assert!(!page.contains("Override documentation"));
+    assert!(page.contains("Function documentation."));
+}
+
+#[test]
+fn modules_without_public_constants_have_no_constants_heading() {
+    let repo = fixture("const hidden = 2u;\npublic fn only() { }");
+    success(run(repo.path(), "doc"));
+    let page = fs::read_to_string(repo.path().join("docs/lib/math.md")).unwrap();
+    assert!(!page.contains("Constants"));
 }
 
 #[test]

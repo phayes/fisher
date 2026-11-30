@@ -13,6 +13,100 @@ is evaluated at full precision when the shader is compiled, and `pi * x`
 with an f32 x uses the f32 nearest to π. Write `f32(pi)` to name that f32
 value directly.
 
+### Constants
+
+Module: `fisher::math::consts`
+
+#### `pi`
+
+```wgsl
+public const pi = 3.14159265358979323846264338327950288;
+```
+
+Archimedes' constant (π)
+
+#### `tau`
+
+```wgsl
+public const tau = 6.28318530717958647692528676655900577;
+```
+
+The full circle constant (τ)
+
+Equal to 2π.
+
+#### `golden_ratio`
+
+```wgsl
+public const golden_ratio = 1.618033988749894848204586834365638118;
+```
+
+The golden ratio (φ)
+
+#### `euler_gamma`
+
+```wgsl
+public const euler_gamma = 0.577215664901532860606512090082402431;
+```
+
+The Euler-Mascheroni constant (γ)
+
+#### `e`
+
+```wgsl
+public const e = 2.7182818284590452353602874713526625;
+```
+
+Euler's number (e)
+
+#### `log2_10`
+
+```wgsl
+public const log2_10 = 3.32192809488736234787031942948939018;
+```
+
+log<sub>2</sub>(10)
+
+#### `log2_e`
+
+```wgsl
+public const log2_e = 1.44269504088896340735992468100189214;
+```
+
+log<sub>2</sub>(e)
+
+#### `log10_2`
+
+```wgsl
+public const log10_2 = 0.301029995663981195213738894724493027;
+```
+
+log<sub>10</sub>(2)
+
+#### `log10_e`
+
+```wgsl
+public const log10_e = 0.434294481903251827651128918916605082;
+```
+
+log<sub>10</sub>(e)
+
+#### `ln_2`
+
+```wgsl
+public const ln_2 = 0.693147180559945309417232121458176568;
+```
+
+ln(2)
+
+#### `ln_10`
+
+```wgsl
+public const ln_10 = 2.30258509299404568401799145468436421;
+```
+
+ln(10)
+
 ## Module `math/float/comparison`
 
 Floating-point approximate equality.
