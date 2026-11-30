@@ -38,6 +38,15 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// Returns the unsigned type `u32` so results above `2147483647` fit:
 /// the greatest common divisor of `-2147483648` and `0` is `2147483648`.
 ///
+/// Known issue: when using Metal on Apple Silicon before macOS 26.6, Apple's
+/// shader compiler (which translates shader code for the GPU) can generate
+/// incorrect code for `u32` remainder: the amount left over after dividing
+/// unsigned 32-bit integers. This affects constants written in the shader from
+/// `4294967168` to `4294967294` when they are the value being divided. Values
+/// computed while the shader runs are not affected. This function uses remainder,
+/// but no wrong result from this function has been observed.
+/// See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+///
 /// @family gcd
 /// @variant type=i32
 @must_use public fn gcd_i32(a: i32, b: i32) -> u32 {
@@ -56,14 +65,14 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 ///
 /// Runs a loop of at most 46 steps per component.
 ///
-/// On Apple GPUs running macOS before 26.6, passing a constant written in the
-/// shader from `4294967168` to `4294967294` as `a` or `b` can return a wrong
-/// result. Apple's Metal shader compiler, which translates shaders for the GPU,
-/// has a bug in unsigned 32-bit division and remainder (the amount left over
-/// after division) when the value being divided is a constant in this range.
-/// Values computed while the shader runs and other platforms are not affected.
-/// Apple fixed the compiler in macOS 26.6. The bug is publicly tracked as
-/// Chromium issue 517225032.
+/// Known issue: when using Metal on Apple Silicon before macOS 26.6, Apple's
+/// shader compiler (which translates shader code for the GPU) can generate
+/// incorrect code for `u32` remainder: the amount left over after dividing
+/// unsigned 32-bit integers. This affects constants written in the shader from
+/// `4294967168` to `4294967294` when they are the value being divided. Values
+/// computed while the shader runs are not affected. This function uses remainder,
+/// but no wrong result from this function has been observed.
+/// See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 ///
 /// @family gcd
 /// @variant type=u32
@@ -75,11 +84,12 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
     // their common divisors. When the remainder reaches zero, the other value
     // is the answer. At most 46 steps are needed for any pair of 32-bit inputs.
     //
-    // The remainder calculation below is intentionally left unchanged: this
-    // WGSL shader code is correct, and Apple fixed its Metal shader compiler
-    // in macOS 26.6. On older macOS versions, the compiler bug described above
-    // can make this calculation return a wrong result on Apple GPUs. The bug
-    // is publicly tracked as Chromium issue 517225032.
+    // The remainder calculation below is intentionally left unchanged because
+    // this WGSL shader code is correct, and Apple fixed its Metal shader compiler
+    // in macOS 26.6. On affected Macs, the compiler can generate incorrect code
+    // for remainder as described in the known issue above, although no wrong
+    // result from this function has been observed. The compiler bug is publicly
+    // tracked as Chromium issue 517225032.
     for(var iteration = 0u; iteration < 46u && smaller != 0u; iteration++) {
         let remainder = larger % smaller;
         larger = smaller;
@@ -105,6 +115,15 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// Returns the unsigned type `vec2u` so results above `2147483647` fit:
 /// the greatest common divisor of `-2147483648` and `0` is `2147483648`.
 ///
+/// Known issue: when using Metal on Apple Silicon before macOS 26.6, Apple's
+/// shader compiler (which translates shader code for the GPU) can generate
+/// incorrect code for `u32` remainder: the amount left over after dividing
+/// unsigned 32-bit integers. This affects constants written in the shader from
+/// `4294967168` to `4294967294` when they are the value being divided. Values
+/// computed while the shader runs are not affected. This function uses remainder,
+/// but no wrong result from this function has been observed.
+/// See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+///
 /// @family gcd
 /// @variant type=vec2i
 @must_use public fn gcd_vec2i(a: vec2i, b: vec2i) -> vec2u {
@@ -123,14 +142,14 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 ///
 /// Runs a loop of at most 46 steps per component.
 ///
-/// On Apple GPUs running macOS before 26.6, passing a constant written in the
-/// shader from `4294967168` to `4294967294` as `a` or `b` can return a wrong
-/// result. Apple's Metal shader compiler, which translates shaders for the GPU,
-/// has a bug in unsigned 32-bit division and remainder (the amount left over
-/// after division) when the value being divided is a constant in this range.
-/// Values computed while the shader runs and other platforms are not affected.
-/// Apple fixed the compiler in macOS 26.6. The bug is publicly tracked as
-/// Chromium issue 517225032.
+/// Known issue: when using Metal on Apple Silicon before macOS 26.6, Apple's
+/// shader compiler (which translates shader code for the GPU) can generate
+/// incorrect code for `u32` remainder: the amount left over after dividing
+/// unsigned 32-bit integers. This affects constants written in the shader from
+/// `4294967168` to `4294967294` when they are the value being divided. Values
+/// computed while the shader runs are not affected. This function uses remainder,
+/// but no wrong result from this function has been observed.
+/// See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 ///
 /// @family gcd
 /// @variant type=vec2u
@@ -155,6 +174,15 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// Returns the unsigned type `vec3u` so results above `2147483647` fit:
 /// the greatest common divisor of `-2147483648` and `0` is `2147483648`.
 ///
+/// Known issue: when using Metal on Apple Silicon before macOS 26.6, Apple's
+/// shader compiler (which translates shader code for the GPU) can generate
+/// incorrect code for `u32` remainder: the amount left over after dividing
+/// unsigned 32-bit integers. This affects constants written in the shader from
+/// `4294967168` to `4294967294` when they are the value being divided. Values
+/// computed while the shader runs are not affected. This function uses remainder,
+/// but no wrong result from this function has been observed.
+/// See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+///
 /// @family gcd
 /// @variant type=vec3i
 @must_use public fn gcd_vec3i(a: vec3i, b: vec3i) -> vec3u {
@@ -173,14 +201,14 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 ///
 /// Runs a loop of at most 46 steps per component.
 ///
-/// On Apple GPUs running macOS before 26.6, passing a constant written in the
-/// shader from `4294967168` to `4294967294` as `a` or `b` can return a wrong
-/// result. Apple's Metal shader compiler, which translates shaders for the GPU,
-/// has a bug in unsigned 32-bit division and remainder (the amount left over
-/// after division) when the value being divided is a constant in this range.
-/// Values computed while the shader runs and other platforms are not affected.
-/// Apple fixed the compiler in macOS 26.6. The bug is publicly tracked as
-/// Chromium issue 517225032.
+/// Known issue: when using Metal on Apple Silicon before macOS 26.6, Apple's
+/// shader compiler (which translates shader code for the GPU) can generate
+/// incorrect code for `u32` remainder: the amount left over after dividing
+/// unsigned 32-bit integers. This affects constants written in the shader from
+/// `4294967168` to `4294967294` when they are the value being divided. Values
+/// computed while the shader runs are not affected. This function uses remainder,
+/// but no wrong result from this function has been observed.
+/// See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 ///
 /// @family gcd
 /// @variant type=vec3u
@@ -205,6 +233,15 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// Returns the unsigned type `vec4u` so results above `2147483647` fit:
 /// the greatest common divisor of `-2147483648` and `0` is `2147483648`.
 ///
+/// Known issue: when using Metal on Apple Silicon before macOS 26.6, Apple's
+/// shader compiler (which translates shader code for the GPU) can generate
+/// incorrect code for `u32` remainder: the amount left over after dividing
+/// unsigned 32-bit integers. This affects constants written in the shader from
+/// `4294967168` to `4294967294` when they are the value being divided. Values
+/// computed while the shader runs are not affected. This function uses remainder,
+/// but no wrong result from this function has been observed.
+/// See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+///
 /// @family gcd
 /// @variant type=vec4i
 @must_use public fn gcd_vec4i(a: vec4i, b: vec4i) -> vec4u {
@@ -223,14 +260,14 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 ///
 /// Runs a loop of at most 46 steps per component.
 ///
-/// On Apple GPUs running macOS before 26.6, passing a constant written in the
-/// shader from `4294967168` to `4294967294` as `a` or `b` can return a wrong
-/// result. Apple's Metal shader compiler, which translates shaders for the GPU,
-/// has a bug in unsigned 32-bit division and remainder (the amount left over
-/// after division) when the value being divided is a constant in this range.
-/// Values computed while the shader runs and other platforms are not affected.
-/// Apple fixed the compiler in macOS 26.6. The bug is publicly tracked as
-/// Chromium issue 517225032.
+/// Known issue: when using Metal on Apple Silicon before macOS 26.6, Apple's
+/// shader compiler (which translates shader code for the GPU) can generate
+/// incorrect code for `u32` remainder: the amount left over after dividing
+/// unsigned 32-bit integers. This affects constants written in the shader from
+/// `4294967168` to `4294967294` when they are the value being divided. Values
+/// computed while the shader runs are not affected. This function uses remainder,
+/// but no wrong result from this function has been observed.
+/// See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 ///
 /// @family gcd
 /// @variant type=vec4u
@@ -258,6 +295,15 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// Returns the unsigned type `u32` so results above `2147483647` fit:
 /// the least common multiple of `-2147483648` and `1` is `2147483648`.
 ///
+/// Known issue: when using Metal on Apple Silicon before macOS 26.6, Apple's
+/// shader compiler (which translates shader code for the GPU) can generate
+/// incorrect code for `u32` division: division of unsigned 32-bit integers.
+/// This affects constants written in the shader from `4294967168` to `4294967294`
+/// when they are the value being divided. For example,
+/// `lcm_u32(4294967291u, 4294967279u)` returns `34` instead of `85`. Values
+/// computed while the shader runs are not affected.
+/// See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+///
 /// @family lcm
 /// @variant type=i32
 @must_use public fn lcm_i32(a: i32, b: i32) -> u32 {
@@ -279,14 +325,14 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 ///
 /// Runs a loop of at most 46 steps per component.
 ///
-/// On Apple GPUs running macOS before 26.6, passing a constant written in the
-/// shader from `4294967168` to `4294967294` as `a` or `b` can return a wrong
-/// result. Apple's Metal shader compiler, which translates shaders for the GPU,
-/// has a bug in unsigned 32-bit division and remainder (the amount left over
-/// after division) when the value being divided is a constant in this range.
-/// Values computed while the shader runs and other platforms are not affected.
-/// Apple fixed the compiler in macOS 26.6. The bug is publicly tracked as
-/// Chromium issue 517225032.
+/// Known issue: when using Metal on Apple Silicon before macOS 26.6, Apple's
+/// shader compiler (which translates shader code for the GPU) can generate
+/// incorrect code for `u32` division: division of unsigned 32-bit integers.
+/// This affects constants written in the shader from `4294967168` to `4294967294`
+/// when they are the value being divided. For example,
+/// `lcm_u32(4294967291u, 4294967279u)` returns `34` instead of `85`. Values
+/// computed while the shader runs are not affected.
+/// See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 ///
 /// @family lcm
 /// @variant type=u32
@@ -295,11 +341,12 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
     // the intermediate value. When both inputs are zero, use a divisor of one
     // to avoid division by zero; the product still gives the required zero.
     //
-    // This division is intentionally left unchanged: this WGSL shader code
-    // is correct, and Apple fixed its Metal shader compiler in macOS 26.6.
-    // The compiler bug described above is publicly tracked as Chromium issue
-    // 517225032. On an affected Mac, it causes the `large_primes_wrap` test in
-    // `lcm.test.wesl.j2` to fail; that failure is expected on those systems.
+    // This division is intentionally left unchanged because this WGSL shader
+    // code is correct, and Apple fixed its Metal shader compiler in macOS 26.6.
+    // The compiler bug described in the known issue above is publicly tracked
+    // as Chromium issue 517225032. On an affected Mac, the `large_primes_wrap`
+    // test in `lcm.test.wesl.j2` fails because of this bug; that failure is
+    // expected on those systems.
     return a / max(gcd_u32(a, b), 1u) * b;
 }
 
@@ -323,6 +370,15 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// Returns the unsigned type `vec2u` so results above `2147483647` fit:
 /// the least common multiple of `-2147483648` and `1` is `2147483648`.
 ///
+/// Known issue: when using Metal on Apple Silicon before macOS 26.6, Apple's
+/// shader compiler (which translates shader code for the GPU) can generate
+/// incorrect code for `u32` division: division of unsigned 32-bit integers.
+/// This affects constants written in the shader from `4294967168` to `4294967294`
+/// when they are the value being divided. For example,
+/// `lcm_u32(4294967291u, 4294967279u)` returns `34` instead of `85`. Values
+/// computed while the shader runs are not affected.
+/// See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+///
 /// @family lcm
 /// @variant type=vec2i
 @must_use public fn lcm_vec2i(a: vec2i, b: vec2i) -> vec2u {
@@ -344,14 +400,14 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 ///
 /// Runs a loop of at most 46 steps per component.
 ///
-/// On Apple GPUs running macOS before 26.6, passing a constant written in the
-/// shader from `4294967168` to `4294967294` as `a` or `b` can return a wrong
-/// result. Apple's Metal shader compiler, which translates shaders for the GPU,
-/// has a bug in unsigned 32-bit division and remainder (the amount left over
-/// after division) when the value being divided is a constant in this range.
-/// Values computed while the shader runs and other platforms are not affected.
-/// Apple fixed the compiler in macOS 26.6. The bug is publicly tracked as
-/// Chromium issue 517225032.
+/// Known issue: when using Metal on Apple Silicon before macOS 26.6, Apple's
+/// shader compiler (which translates shader code for the GPU) can generate
+/// incorrect code for `u32` division: division of unsigned 32-bit integers.
+/// This affects constants written in the shader from `4294967168` to `4294967294`
+/// when they are the value being divided. For example,
+/// `lcm_u32(4294967291u, 4294967279u)` returns `34` instead of `85`. Values
+/// computed while the shader runs are not affected.
+/// See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 ///
 /// @family lcm
 /// @variant type=vec2u
@@ -360,11 +416,12 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
     // the intermediate value. When both inputs are zero, use a divisor of one
     // to avoid division by zero; the product still gives the required zero.
     //
-    // This division is intentionally left unchanged: this WGSL shader code
-    // is correct, and Apple fixed its Metal shader compiler in macOS 26.6.
-    // The compiler bug described above is publicly tracked as Chromium issue
-    // 517225032. On an affected Mac, it causes the `large_primes_wrap` test in
-    // `lcm.test.wesl.j2` to fail; that failure is expected on those systems.
+    // This division is intentionally left unchanged because this WGSL shader
+    // code is correct, and Apple fixed its Metal shader compiler in macOS 26.6.
+    // The compiler bug described in the known issue above is publicly tracked
+    // as Chromium issue 517225032. On an affected Mac, the `large_primes_wrap`
+    // test in `lcm.test.wesl.j2` fails because of this bug; that failure is
+    // expected on those systems.
     return a / max(gcd_vec2u(a, b), vec2u(1u)) * b;
 }
 
@@ -388,6 +445,15 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// Returns the unsigned type `vec3u` so results above `2147483647` fit:
 /// the least common multiple of `-2147483648` and `1` is `2147483648`.
 ///
+/// Known issue: when using Metal on Apple Silicon before macOS 26.6, Apple's
+/// shader compiler (which translates shader code for the GPU) can generate
+/// incorrect code for `u32` division: division of unsigned 32-bit integers.
+/// This affects constants written in the shader from `4294967168` to `4294967294`
+/// when they are the value being divided. For example,
+/// `lcm_u32(4294967291u, 4294967279u)` returns `34` instead of `85`. Values
+/// computed while the shader runs are not affected.
+/// See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+///
 /// @family lcm
 /// @variant type=vec3i
 @must_use public fn lcm_vec3i(a: vec3i, b: vec3i) -> vec3u {
@@ -409,14 +475,14 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 ///
 /// Runs a loop of at most 46 steps per component.
 ///
-/// On Apple GPUs running macOS before 26.6, passing a constant written in the
-/// shader from `4294967168` to `4294967294` as `a` or `b` can return a wrong
-/// result. Apple's Metal shader compiler, which translates shaders for the GPU,
-/// has a bug in unsigned 32-bit division and remainder (the amount left over
-/// after division) when the value being divided is a constant in this range.
-/// Values computed while the shader runs and other platforms are not affected.
-/// Apple fixed the compiler in macOS 26.6. The bug is publicly tracked as
-/// Chromium issue 517225032.
+/// Known issue: when using Metal on Apple Silicon before macOS 26.6, Apple's
+/// shader compiler (which translates shader code for the GPU) can generate
+/// incorrect code for `u32` division: division of unsigned 32-bit integers.
+/// This affects constants written in the shader from `4294967168` to `4294967294`
+/// when they are the value being divided. For example,
+/// `lcm_u32(4294967291u, 4294967279u)` returns `34` instead of `85`. Values
+/// computed while the shader runs are not affected.
+/// See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 ///
 /// @family lcm
 /// @variant type=vec3u
@@ -425,11 +491,12 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
     // the intermediate value. When both inputs are zero, use a divisor of one
     // to avoid division by zero; the product still gives the required zero.
     //
-    // This division is intentionally left unchanged: this WGSL shader code
-    // is correct, and Apple fixed its Metal shader compiler in macOS 26.6.
-    // The compiler bug described above is publicly tracked as Chromium issue
-    // 517225032. On an affected Mac, it causes the `large_primes_wrap` test in
-    // `lcm.test.wesl.j2` to fail; that failure is expected on those systems.
+    // This division is intentionally left unchanged because this WGSL shader
+    // code is correct, and Apple fixed its Metal shader compiler in macOS 26.6.
+    // The compiler bug described in the known issue above is publicly tracked
+    // as Chromium issue 517225032. On an affected Mac, the `large_primes_wrap`
+    // test in `lcm.test.wesl.j2` fails because of this bug; that failure is
+    // expected on those systems.
     return a / max(gcd_vec3u(a, b), vec3u(1u)) * b;
 }
 
@@ -453,6 +520,15 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// Returns the unsigned type `vec4u` so results above `2147483647` fit:
 /// the least common multiple of `-2147483648` and `1` is `2147483648`.
 ///
+/// Known issue: when using Metal on Apple Silicon before macOS 26.6, Apple's
+/// shader compiler (which translates shader code for the GPU) can generate
+/// incorrect code for `u32` division: division of unsigned 32-bit integers.
+/// This affects constants written in the shader from `4294967168` to `4294967294`
+/// when they are the value being divided. For example,
+/// `lcm_u32(4294967291u, 4294967279u)` returns `34` instead of `85`. Values
+/// computed while the shader runs are not affected.
+/// See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+///
 /// @family lcm
 /// @variant type=vec4i
 @must_use public fn lcm_vec4i(a: vec4i, b: vec4i) -> vec4u {
@@ -474,14 +550,14 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 ///
 /// Runs a loop of at most 46 steps per component.
 ///
-/// On Apple GPUs running macOS before 26.6, passing a constant written in the
-/// shader from `4294967168` to `4294967294` as `a` or `b` can return a wrong
-/// result. Apple's Metal shader compiler, which translates shaders for the GPU,
-/// has a bug in unsigned 32-bit division and remainder (the amount left over
-/// after division) when the value being divided is a constant in this range.
-/// Values computed while the shader runs and other platforms are not affected.
-/// Apple fixed the compiler in macOS 26.6. The bug is publicly tracked as
-/// Chromium issue 517225032.
+/// Known issue: when using Metal on Apple Silicon before macOS 26.6, Apple's
+/// shader compiler (which translates shader code for the GPU) can generate
+/// incorrect code for `u32` division: division of unsigned 32-bit integers.
+/// This affects constants written in the shader from `4294967168` to `4294967294`
+/// when they are the value being divided. For example,
+/// `lcm_u32(4294967291u, 4294967279u)` returns `34` instead of `85`. Values
+/// computed while the shader runs are not affected.
+/// See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 ///
 /// @family lcm
 /// @variant type=vec4u
@@ -490,11 +566,12 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
     // the intermediate value. When both inputs are zero, use a divisor of one
     // to avoid division by zero; the product still gives the required zero.
     //
-    // This division is intentionally left unchanged: this WGSL shader code
-    // is correct, and Apple fixed its Metal shader compiler in macOS 26.6.
-    // The compiler bug described above is publicly tracked as Chromium issue
-    // 517225032. On an affected Mac, it causes the `large_primes_wrap` test in
-    // `lcm.test.wesl.j2` to fail; that failure is expected on those systems.
+    // This division is intentionally left unchanged because this WGSL shader
+    // code is correct, and Apple fixed its Metal shader compiler in macOS 26.6.
+    // The compiler bug described in the known issue above is publicly tracked
+    // as Chromium issue 517225032. On an affected Mac, the `large_primes_wrap`
+    // test in `lcm.test.wesl.j2` fails because of this bug; that failure is
+    // expected on those systems.
     return a / max(gcd_vec4u(a, b), vec4u(1u)) * b;
 }
 
