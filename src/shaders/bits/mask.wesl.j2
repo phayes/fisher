@@ -1,0 +1,164 @@
+//! Bit masks, rotation, and alignment for unsigned integers.
+//!
+//! low_mask builds a mask of the lowest n bits. rotate_left and rotate_right
+//! rotate bits, moving the bits shifted out of one end back in at the other.
+//! align_down and align_up round a value to a multiple of any nonzero
+//! alignment; align_down_pow2 and align_up_pow2 do the same faster when the
+//! alignment is a power of two.
+//!
+//! Every function works on u32 and on vectors of u32. Vector variants take a
+//! vector for every argument and treat each component separately, so each lane
+//! can use a different bit count, rotation amount, or alignment.
+
+{% for t in types(kind="integer", signed=false) %}
+
+/// Returns a mask with the lowest n bits set and all other bits clear.
+/// For example, n = 4 returns 0xF; n = 0 returns 0; n = 32 returns 0xFFFFFFFF.
+/// Vectors build a separate mask for each component.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Accepts any n; values of n above 32 also return 0xFFFFFFFF.
+///
+{{ variant("low_mask", type=t) }}
+@must_use
+public fn low_mask_{{ t.name }}(n: {{ t.wgsl }}) -> {{ t.wgsl }} {
+    // Shifting by 32 or more is not a portable way to get zero, so keep the
+    // shift amount below 32 and choose all ones separately for n >= 32.
+    let partial = ({{ t.one }} << (n & {{ literal(t, 31) }})) - {{ t.one }};
+    return select(partial, {{ literal(t, t.max) }}, n >= {{ literal(t, 32) }});
+}
+{% endfor %}
+
+{% for t in types(kind="integer", signed=false) %}
+
+/// Rotates the bits of value left (toward the most significant bit) by amount.
+/// Bits shifted out at the top reappear at the bottom. For example, rotating
+/// 0x80000001 left by 1 returns 0x00000003.
+/// Vectors rotate each component by the matching component of amount.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Accepts any amount. Rotation repeats every 32 bits, so an amount of 32 or
+/// more rotates by amount % 32; amounts 0 and 32 return value unchanged.
+///
+{{ variant("rotate_left", type=t) }}
+@must_use
+public fn rotate_left_{{ t.name }}(value: {{ t.wgsl }}, amount: {{ t.wgsl }}) -> {{ t.wgsl }} {
+    // Both shift amounts stay in 0..=31. When amount % 32 is 0, both are 0 and
+    // the result is value | value.
+    let left = amount & {{ literal(t, 31) }};
+    let right = ({{ literal(t, 32) }} - amount) & {{ literal(t, 31) }};
+    return (value << left) | (value >> right);
+}
+{% endfor %}
+
+{% for t in types(kind="integer", signed=false) %}
+
+/// Rotates the bits of value right (toward the least significant bit) by amount.
+/// Bits shifted out at the bottom reappear at the top. For example, rotating
+/// 0x80000001 right by 1 returns 0xC0000000.
+/// Vectors rotate each component by the matching component of amount.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Accepts any amount. Rotation repeats every 32 bits, so an amount of 32 or
+/// more rotates by amount % 32; amounts 0 and 32 return value unchanged.
+///
+{{ variant("rotate_right", type=t) }}
+@must_use
+public fn rotate_right_{{ t.name }}(value: {{ t.wgsl }}, amount: {{ t.wgsl }}) -> {{ t.wgsl }} {
+    // Both shift amounts stay in 0..=31. When amount % 32 is 0, both are 0 and
+    // the result is value | value.
+    let right = amount & {{ literal(t, 31) }};
+    let left = ({{ literal(t, 32) }} - amount) & {{ literal(t, 31) }};
+    return (value >> right) | (value << left);
+}
+{% endfor %}
+
+{% for t in types(kind="integer", signed=false) %}
+
+/// Rounds value down to the nearest multiple of alignment, which must be a
+/// power of two. For example, value 13 with alignment 4 returns 12.
+/// Values that are already multiples are returned unchanged.
+/// Vectors round each component to the matching component of alignment.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Requires every component of alignment to be a power of two (1, 2, 4, up to
+/// 2147483648). Other alignments, including 0, give meaningless results; this
+/// is not checked. Use align_down for alignments that are not powers of two.
+///
+{{ variant("align_down_pow2", type=t) }}
+@must_use
+public fn align_down_pow2_{{ t.name }}(value: {{ t.wgsl }}, alignment: {{ t.wgsl }}) -> {{ t.wgsl }} {
+    return value & ~(alignment - {{ t.one }});
+}
+{% endfor %}
+
+{% for t in types(kind="integer", signed=false) %}
+
+/// Rounds value up to the nearest multiple of alignment, which must be a
+/// power of two. For example, value 13 with alignment 4 returns 16.
+/// Values that are already multiples are returned unchanged.
+/// Vectors round each component to the matching component of alignment.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Requires every component of alignment to be a power of two (1, 2, 4, up to
+/// 2147483648). Other alignments, including 0, give meaningless results; this
+/// is not checked. Use align_up for alignments that are not powers of two.
+///
+/// When the rounded value would exceed 4294967295, the result wraps around to
+/// 0. This happens only for values above the largest aligned value,
+/// 4294967296 - alignment. A result smaller than value signals this overflow.
+///
+{{ variant("align_up_pow2", type=t) }}
+@must_use
+public fn align_up_pow2_{{ t.name }}(value: {{ t.wgsl }}, alignment: {{ t.wgsl }}) -> {{ t.wgsl }} {
+    // The sum can wrap, but alignment divides 2^32, so masking the wrapped sum
+    // still gives the true rounded value modulo 2^32.
+    let low_bits = alignment - {{ t.one }};
+    return (value + low_bits) & ~low_bits;
+}
+{% endfor %}
+
+{% for t in types(kind="integer", signed=false) %}
+
+/// Rounds value down to the nearest multiple of alignment. For example, value
+/// 13 with alignment 5 returns 10. Values that are already multiples are
+/// returned unchanged.
+/// Vectors round each component to the matching component of alignment.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Requires every component of alignment to be nonzero. Uses an integer
+/// remainder; align_down_pow2 is cheaper when the alignment is a power of two.
+///
+{{ variant("align_down", type=t) }}
+@must_use
+public fn align_down_{{ t.name }}(value: {{ t.wgsl }}, alignment: {{ t.wgsl }}) -> {{ t.wgsl }} {
+    return value - value % alignment;
+}
+{% endfor %}
+
+{% for t in types(kind="integer", signed=false) %}
+
+/// Rounds value up to the nearest multiple of alignment. For example, value 13
+/// with alignment 5 returns 15. Values that are already multiples are returned
+/// unchanged.
+/// Vectors round each component to the matching component of alignment.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Requires every component of alignment to be nonzero. Uses an integer
+/// remainder; align_up_pow2 is cheaper when the alignment is a power of two.
+///
+/// When the rounded value would exceed 4294967295, the result wraps modulo
+/// 2^32, giving a small value less than alignment. This happens only for values
+/// above the largest multiple of alignment that fits in u32. A result smaller
+/// than value signals this overflow.
+///
+{{ variant("align_up", type=t) }}
+@must_use
+public fn align_up_{{ t.name }}(value: {{ t.wgsl }}, alignment: {{ t.wgsl }}) -> {{ t.wgsl }} {
+    // Add only the distance to the next multiple. Unlike the usual
+    // (value + alignment - 1) / alignment * alignment, nothing wraps unless the
+    // rounded result itself is too large.
+    let remainder = value % alignment;
+    return select(value + (alignment - remainder), value, remainder == {{ t.zero }});
+}
+{% endfor %}

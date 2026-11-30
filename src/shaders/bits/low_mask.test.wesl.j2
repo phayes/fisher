@@ -1,0 +1,35 @@
+{% for t in types(kind="integer", signed=false) %}
+import fisher::bits::mask::low_mask_{{ t.name }};
+{% endfor %}
+
+{# (test name, n, expected mask) #}
+{% set cases = [
+    ("zero", "0u", "0x00000000u"),
+    ("one", "1u", "0x00000001u"),
+    ("four", "4u", "0x0000000Fu"),
+    ("sixteen", "16u", "0x0000FFFFu"),
+    ("thirty_one", "31u", "0x7FFFFFFFu"),
+    ("thirty_two", "32u", "0xFFFFFFFFu"),
+    ("thirty_three_saturates", "33u", "0xFFFFFFFFu"),
+    ("u32_max_saturates", "0xFFFFFFFFu", "0xFFFFFFFFu"),
+] %}
+{% for name, n, expected in cases %}
+
+@expects({{ expected }})
+fn test_low_mask_{{ name }}_u32() -> u32 {
+    return low_mask_u32({{ n }});
+}
+{% endfor %}
+
+{# Each lane uses a different n, so a lane mix-up changes the result. #}
+{% set lane_n = ["32u", "0u", "31u", "1u"] %}
+{% set lane_expected = ["0xFFFFFFFFu", "0x00000000u", "0x7FFFFFFFu", "0x00000001u"] %}
+{% for t in types(kind="integer", signed=false) %}
+{% if t.lanes > 1 %}
+
+@expects({{ t.wgsl }}({{ lane_expected[:t.lanes] | join(", ") }}))
+fn test_low_mask_per_lane_{{ t.name }}() -> {{ t.wgsl }} {
+    return low_mask_{{ t.name }}({{ t.wgsl }}({{ lane_n[:t.lanes] | join(", ") }}));
+}
+{% endif %}
+{% endfor %}

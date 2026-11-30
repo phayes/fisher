@@ -1,0 +1,57 @@
+{% for t in types(kind="integer", signed=false) %}
+import fisher::bits::mask::rotate_left_{{ t.name }};
+import fisher::bits::mask::rotate_right_{{ t.name }};
+{% endfor %}
+
+{# (value, amount, rotated left, rotated right) #}
+{% set cases = [
+    ("0x80000001u", "0u", "0x80000001u", "0x80000001u"),
+    ("0x80000001u", "1u", "0x00000003u", "0xC0000000u"),
+    ("0x80000001u", "4u", "0x00000018u", "0x18000000u"),
+    ("0x80000001u", "31u", "0xC0000000u", "0x00000003u"),
+    ("0x80000001u", "32u", "0x80000001u", "0x80000001u"),
+    ("0x80000001u", "33u", "0x00000003u", "0xC0000000u"),
+    ("0x12345678u", "0u", "0x12345678u", "0x12345678u"),
+    ("0x12345678u", "1u", "0x2468ACF0u", "0x091A2B3Cu"),
+    ("0x12345678u", "4u", "0x23456781u", "0x81234567u"),
+    ("0x12345678u", "31u", "0x091A2B3Cu", "0x2468ACF0u"),
+    ("0x12345678u", "32u", "0x12345678u", "0x12345678u"),
+    ("0x12345678u", "33u", "0x2468ACF0u", "0x091A2B3Cu"),
+    ("0x12345678u", "63u", "0x091A2B3Cu", "0x2468ACF0u"),
+    ("0x12345678u", "0xFFFFFFFFu", "0x091A2B3Cu", "0x2468ACF0u"),
+] %}
+{% for value, amount, left, right in cases %}
+{% set suffix = value[2:10] | lower ~ "_by_" ~ amount[:-1] | lower %}
+
+@expects({{ left }})
+fn test_rotate_left_{{ suffix }}_u32() -> u32 {
+    return rotate_left_u32({{ value }}, {{ amount }});
+}
+
+@expects({{ right }})
+fn test_rotate_right_{{ suffix }}_u32() -> u32 {
+    return rotate_right_u32({{ value }}, {{ amount }});
+}
+{% endfor %}
+
+{# Each lane uses a different value and amount, so a lane mix-up changes the result. #}
+{% set lane_value = ["0x12345678u", "0x80000001u", "0x12345678u", "0x80000001u"] %}
+{% set lane_amount = ["4u", "1u", "32u", "31u"] %}
+{% set lane_left = ["0x23456781u", "0x00000003u", "0x12345678u", "0xC0000000u"] %}
+{% set lane_right = ["0x81234567u", "0xC0000000u", "0x12345678u", "0x00000003u"] %}
+{% for t in types(kind="integer", signed=false) %}
+{% if t.lanes > 1 %}
+{% set value = t.wgsl ~ "(" ~ lane_value[:t.lanes] | join(", ") ~ ")" %}
+{% set amount = t.wgsl ~ "(" ~ lane_amount[:t.lanes] | join(", ") ~ ")" %}
+
+@expects({{ t.wgsl }}({{ lane_left[:t.lanes] | join(", ") }}))
+fn test_rotate_left_per_lane_{{ t.name }}() -> {{ t.wgsl }} {
+    return rotate_left_{{ t.name }}({{ value }}, {{ amount }});
+}
+
+@expects({{ t.wgsl }}({{ lane_right[:t.lanes] | join(", ") }}))
+fn test_rotate_right_per_lane_{{ t.name }}() -> {{ t.wgsl }} {
+    return rotate_right_{{ t.name }}({{ value }}, {{ amount }});
+}
+{% endif %}
+{% endfor %}

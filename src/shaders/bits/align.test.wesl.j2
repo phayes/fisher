@@ -1,0 +1,108 @@
+{% for t in types(kind="integer", signed=false) %}
+import fisher::bits::mask::align_down_pow2_{{ t.name }};
+import fisher::bits::mask::align_up_pow2_{{ t.name }};
+import fisher::bits::mask::align_down_{{ t.name }};
+import fisher::bits::mask::align_up_{{ t.name }};
+{% endfor %}
+
+{# Power-of-two alignment: (test name, value, alignment, rounded down, rounded up) #}
+{% set pow2_cases = [
+    ("zero", "0u", "16u", "0u", "0u"),
+    ("exact_multiple", "32u", "16u", "32u", "32u"),
+    ("one_past_multiple", "33u", "16u", "32u", "48u"),
+    ("one_below_multiple", "31u", "16u", "16u", "32u"),
+    ("alignment_one", "13u", "1u", "13u", "13u"),
+    ("alignment_one_at_max", "0xFFFFFFFFu", "1u", "0xFFFFFFFFu", "0xFFFFFFFFu"),
+    ("largest_aligned_value", "0xFFFFFFF0u", "16u", "0xFFFFFFF0u", "0xFFFFFFF0u"),
+    ("past_largest_wraps", "0xFFFFFFF1u", "16u", "0xFFFFFFF0u", "0u"),
+    ("max_wraps", "0xFFFFFFFFu", "16u", "0xFFFFFFF0u", "0u"),
+    ("largest_alignment", "1u", "0x80000000u", "0u", "0x80000000u"),
+    ("largest_alignment_wraps", "0x80000001u", "0x80000000u", "0x80000000u", "0u"),
+] %}
+{% for name, value, alignment, down, up in pow2_cases %}
+
+@expects({{ down }})
+fn test_align_down_pow2_{{ name }}_u32() -> u32 {
+    return align_down_pow2_u32({{ value }}, {{ alignment }});
+}
+
+@expects({{ up }})
+fn test_align_up_pow2_{{ name }}_u32() -> u32 {
+    return align_up_pow2_u32({{ value }}, {{ alignment }});
+}
+{% endfor %}
+
+{# Any nonzero alignment: (test name, value, alignment, rounded down, rounded up) #}
+{% set general_cases = [
+    ("zero", "0u", "12u", "0u", "0u"),
+    ("exact_multiple", "36u", "12u", "36u", "36u"),
+    ("one_past_multiple", "37u", "12u", "36u", "48u"),
+    ("one_below_multiple", "35u", "12u", "24u", "36u"),
+    ("odd_alignment", "5u", "3u", "3u", "6u"),
+    ("power_of_two_alignment", "17u", "16u", "16u", "32u"),
+    ("alignment_one", "13u", "1u", "13u", "13u"),
+    ("largest_multiple", "4294967292u", "12u", "4294967292u", "4294967292u"),
+    ("past_largest_wraps", "4294967293u", "12u", "4294967292u", "8u"),
+    ("max_alignment_exact", "0xFFFFFFFFu", "0xFFFFFFFFu", "0xFFFFFFFFu", "0xFFFFFFFFu"),
+    ("max_alignment_below", "0xFFFFFFFEu", "0xFFFFFFFFu", "0u", "0xFFFFFFFFu"),
+    ("max_alignment_small_value", "1u", "0xFFFFFFFFu", "0u", "0xFFFFFFFFu"),
+] %}
+{% for name, value, alignment, down, up in general_cases %}
+
+@expects({{ down }})
+fn test_align_down_{{ name }}_u32() -> u32 {
+    return align_down_u32({{ value }}, {{ alignment }});
+}
+
+@expects({{ up }})
+fn test_align_up_{{ name }}_u32() -> u32 {
+    return align_up_u32({{ value }}, {{ alignment }});
+}
+{% endfor %}
+
+{# Each lane uses a different value and alignment, so a lane mix-up changes the result. #}
+{% set pow2_value = ["37u", "13u", "0xFFFFFFF1u", "8u"] %}
+{% set pow2_alignment = ["16u", "4u", "16u", "8u"] %}
+{% set pow2_down = ["32u", "12u", "0xFFFFFFF0u", "8u"] %}
+{% set pow2_up = ["48u", "16u", "0u", "8u"] %}
+{% set general_value = ["37u", "13u", "4294967293u", "9u"] %}
+{% set general_alignment = ["12u", "5u", "12u", "3u"] %}
+{% set general_down = ["36u", "10u", "4294967292u", "9u"] %}
+{% set general_up = ["48u", "15u", "8u", "9u"] %}
+{% for t in types(kind="integer", signed=false) %}
+{% if t.lanes > 1 %}
+{% set lanes = t.lanes %}
+
+@expects({{ t.wgsl }}({{ pow2_down[:lanes] | join(", ") }}))
+fn test_align_down_pow2_per_lane_{{ t.name }}() -> {{ t.wgsl }} {
+    return align_down_pow2_{{ t.name }}(
+        {{ t.wgsl }}({{ pow2_value[:lanes] | join(", ") }}),
+        {{ t.wgsl }}({{ pow2_alignment[:lanes] | join(", ") }}),
+    );
+}
+
+@expects({{ t.wgsl }}({{ pow2_up[:lanes] | join(", ") }}))
+fn test_align_up_pow2_per_lane_{{ t.name }}() -> {{ t.wgsl }} {
+    return align_up_pow2_{{ t.name }}(
+        {{ t.wgsl }}({{ pow2_value[:lanes] | join(", ") }}),
+        {{ t.wgsl }}({{ pow2_alignment[:lanes] | join(", ") }}),
+    );
+}
+
+@expects({{ t.wgsl }}({{ general_down[:lanes] | join(", ") }}))
+fn test_align_down_per_lane_{{ t.name }}() -> {{ t.wgsl }} {
+    return align_down_{{ t.name }}(
+        {{ t.wgsl }}({{ general_value[:lanes] | join(", ") }}),
+        {{ t.wgsl }}({{ general_alignment[:lanes] | join(", ") }}),
+    );
+}
+
+@expects({{ t.wgsl }}({{ general_up[:lanes] | join(", ") }}))
+fn test_align_up_per_lane_{{ t.name }}() -> {{ t.wgsl }} {
+    return align_up_{{ t.name }}(
+        {{ t.wgsl }}({{ general_value[:lanes] | join(", ") }}),
+        {{ t.wgsl }}({{ general_alignment[:lanes] | join(", ") }}),
+    );
+}
+{% endif %}
+{% endfor %}
