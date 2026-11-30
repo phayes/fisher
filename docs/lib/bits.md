@@ -1072,3 +1072,519 @@ public fn rotate_right_vec4u(value: vec4u, amount: vec4u) -> vec4u
 
 </div>
 
+## Module `bits/power_of_two`
+
+Power-of-two tests and rounding: is_power_of_two, next_power_of_two,
+floor_log2, and ceil_log2.
+
+Use these to size buffers and textures, pick mip or tree levels, or check
+that a configured size meets a power-of-two requirement. Vector variants
+work on each component separately.
+
+How each function treats the edge cases for u32:
+
+| value | is_power_of_two | next_power_of_two | floor_log2 | ceil_log2 |
+|---|---|---|---|---|
+| 0 | false | 1 | precondition | precondition |
+| 1 | true | 1 | 0 | 0 |
+| 2^31 | true | 2^31 | 31 | 31 |
+| above 2^31 | false | 0 (doesn't fit) | 31 | 32 |
+
+The i32 variants accept the same calls on signed values. Negative values and
+zero are never powers of two, and their next power of two is 1. Because 2^31
+doesn't fit in i32, next_power_of_two returns 0 for values above 2^30. The
+logarithms require a positive value.
+
+### ceil_log2
+
+Module: `fisher::bits::power_of_two`
+
+Returns ceil(log2(value)): the exponent of the smallest power of two that is
+greater than or equal to value. Vectors work on each component separately.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+<div class="fisher-variants" data-family="ceil_log2" data-axes="type">
+
+<div class="fisher-variant" data-type="i32" data-qualified-name="fisher::bits::power_of_two::ceil_log2_i32">
+
+#### `ceil_log2_i32`
+
+```wgsl
+@must_use
+public fn ceil_log2_i32(value: i32) -> i32
+```
+
+Requires every component of value to be positive. Results range from 0 to 31.
+The result for zero or a negative value is unspecified.
+
+</div>
+
+<div class="fisher-variant" data-type="u32" data-qualified-name="fisher::bits::power_of_two::ceil_log2_u32">
+
+#### `ceil_log2_u32`
+
+```wgsl
+@must_use
+public fn ceil_log2_u32(value: u32) -> u32
+```
+
+Requires every component of value to be nonzero. Results range from 0 to 32;
+values above 2^31 = 2147483648 return 32.
+The result for zero is unspecified.
+
+</div>
+
+<div class="fisher-variant" data-type="vec2i" data-qualified-name="fisher::bits::power_of_two::ceil_log2_vec2i">
+
+#### `ceil_log2_vec2i`
+
+```wgsl
+@must_use
+public fn ceil_log2_vec2i(value: vec2i) -> vec2i
+```
+
+Requires every component of value to be positive. Results range from 0 to 31.
+The result for zero or a negative value is unspecified.
+
+</div>
+
+<div class="fisher-variant" data-type="vec2u" data-qualified-name="fisher::bits::power_of_two::ceil_log2_vec2u">
+
+#### `ceil_log2_vec2u`
+
+```wgsl
+@must_use
+public fn ceil_log2_vec2u(value: vec2u) -> vec2u
+```
+
+Requires every component of value to be nonzero. Results range from 0 to 32;
+values above 2^31 = 2147483648 return 32.
+The result for zero is unspecified.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3i" data-qualified-name="fisher::bits::power_of_two::ceil_log2_vec3i">
+
+#### `ceil_log2_vec3i`
+
+```wgsl
+@must_use
+public fn ceil_log2_vec3i(value: vec3i) -> vec3i
+```
+
+Requires every component of value to be positive. Results range from 0 to 31.
+The result for zero or a negative value is unspecified.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::bits::power_of_two::ceil_log2_vec3u">
+
+#### `ceil_log2_vec3u`
+
+```wgsl
+@must_use
+public fn ceil_log2_vec3u(value: vec3u) -> vec3u
+```
+
+Requires every component of value to be nonzero. Results range from 0 to 32;
+values above 2^31 = 2147483648 return 32.
+The result for zero is unspecified.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4i" data-qualified-name="fisher::bits::power_of_two::ceil_log2_vec4i">
+
+#### `ceil_log2_vec4i`
+
+```wgsl
+@must_use
+public fn ceil_log2_vec4i(value: vec4i) -> vec4i
+```
+
+Requires every component of value to be positive. Results range from 0 to 31.
+The result for zero or a negative value is unspecified.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4u" data-qualified-name="fisher::bits::power_of_two::ceil_log2_vec4u">
+
+#### `ceil_log2_vec4u`
+
+```wgsl
+@must_use
+public fn ceil_log2_vec4u(value: vec4u) -> vec4u
+```
+
+Requires every component of value to be nonzero. Results range from 0 to 32;
+values above 2^31 = 2147483648 return 32.
+The result for zero is unspecified.
+
+</div>
+
+</div>
+
+### floor_log2
+
+Module: `fisher::bits::power_of_two`
+
+Returns floor(log2(value)): the position of the highest set bit, counting
+from 0 for the lowest bit. Vectors work on each component separately.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+<div class="fisher-variants" data-family="floor_log2" data-axes="type">
+
+<div class="fisher-variant" data-type="i32" data-qualified-name="fisher::bits::power_of_two::floor_log2_i32">
+
+#### `floor_log2_i32`
+
+```wgsl
+@must_use
+public fn floor_log2_i32(value: i32) -> i32
+```
+
+Requires every component of value to be positive. Results range from 0 to 30.
+The result for zero or a negative value is unspecified.
+
+</div>
+
+<div class="fisher-variant" data-type="u32" data-qualified-name="fisher::bits::power_of_two::floor_log2_u32">
+
+#### `floor_log2_u32`
+
+```wgsl
+@must_use
+public fn floor_log2_u32(value: u32) -> u32
+```
+
+Requires every component of value to be nonzero. Results range from 0 to 31.
+The result for zero is unspecified.
+
+</div>
+
+<div class="fisher-variant" data-type="vec2i" data-qualified-name="fisher::bits::power_of_two::floor_log2_vec2i">
+
+#### `floor_log2_vec2i`
+
+```wgsl
+@must_use
+public fn floor_log2_vec2i(value: vec2i) -> vec2i
+```
+
+Requires every component of value to be positive. Results range from 0 to 30.
+The result for zero or a negative value is unspecified.
+
+</div>
+
+<div class="fisher-variant" data-type="vec2u" data-qualified-name="fisher::bits::power_of_two::floor_log2_vec2u">
+
+#### `floor_log2_vec2u`
+
+```wgsl
+@must_use
+public fn floor_log2_vec2u(value: vec2u) -> vec2u
+```
+
+Requires every component of value to be nonzero. Results range from 0 to 31.
+The result for zero is unspecified.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3i" data-qualified-name="fisher::bits::power_of_two::floor_log2_vec3i">
+
+#### `floor_log2_vec3i`
+
+```wgsl
+@must_use
+public fn floor_log2_vec3i(value: vec3i) -> vec3i
+```
+
+Requires every component of value to be positive. Results range from 0 to 30.
+The result for zero or a negative value is unspecified.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::bits::power_of_two::floor_log2_vec3u">
+
+#### `floor_log2_vec3u`
+
+```wgsl
+@must_use
+public fn floor_log2_vec3u(value: vec3u) -> vec3u
+```
+
+Requires every component of value to be nonzero. Results range from 0 to 31.
+The result for zero is unspecified.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4i" data-qualified-name="fisher::bits::power_of_two::floor_log2_vec4i">
+
+#### `floor_log2_vec4i`
+
+```wgsl
+@must_use
+public fn floor_log2_vec4i(value: vec4i) -> vec4i
+```
+
+Requires every component of value to be positive. Results range from 0 to 30.
+The result for zero or a negative value is unspecified.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4u" data-qualified-name="fisher::bits::power_of_two::floor_log2_vec4u">
+
+#### `floor_log2_vec4u`
+
+```wgsl
+@must_use
+public fn floor_log2_vec4u(value: vec4u) -> vec4u
+```
+
+Requires every component of value to be nonzero. Results range from 0 to 31.
+The result for zero is unspecified.
+
+</div>
+
+</div>
+
+### is_power_of_two
+
+Module: `fisher::bits::power_of_two`
+
+Returns true when value is a power of two (1, 2, 4, and so on): a positive
+value with exactly one bit set. Zero is not a power of two.
+Returns bool for a scalar; vectors check each component separately and
+return a vector of bool.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+Accepts every value.
+
+<div class="fisher-variants" data-family="is_power_of_two" data-axes="type">
+
+<div class="fisher-variant" data-type="i32" data-qualified-name="fisher::bits::power_of_two::is_power_of_two_i32">
+
+#### `is_power_of_two_i32`
+
+```wgsl
+@must_use
+public fn is_power_of_two_i32(value: i32) -> bool
+```
+
+Zero and negative values, including -2147483648, return false.
+
+</div>
+
+<div class="fisher-variant" data-type="u32" data-qualified-name="fisher::bits::power_of_two::is_power_of_two_u32">
+
+#### `is_power_of_two_u32`
+
+```wgsl
+@must_use
+public fn is_power_of_two_u32(value: u32) -> bool
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec2i" data-qualified-name="fisher::bits::power_of_two::is_power_of_two_vec2i">
+
+#### `is_power_of_two_vec2i`
+
+```wgsl
+@must_use
+public fn is_power_of_two_vec2i(value: vec2i) -> vec2<bool>
+```
+
+Zero and negative values, including -2147483648, return false.
+
+</div>
+
+<div class="fisher-variant" data-type="vec2u" data-qualified-name="fisher::bits::power_of_two::is_power_of_two_vec2u">
+
+#### `is_power_of_two_vec2u`
+
+```wgsl
+@must_use
+public fn is_power_of_two_vec2u(value: vec2u) -> vec2<bool>
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3i" data-qualified-name="fisher::bits::power_of_two::is_power_of_two_vec3i">
+
+#### `is_power_of_two_vec3i`
+
+```wgsl
+@must_use
+public fn is_power_of_two_vec3i(value: vec3i) -> vec3<bool>
+```
+
+Zero and negative values, including -2147483648, return false.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::bits::power_of_two::is_power_of_two_vec3u">
+
+#### `is_power_of_two_vec3u`
+
+```wgsl
+@must_use
+public fn is_power_of_two_vec3u(value: vec3u) -> vec3<bool>
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec4i" data-qualified-name="fisher::bits::power_of_two::is_power_of_two_vec4i">
+
+#### `is_power_of_two_vec4i`
+
+```wgsl
+@must_use
+public fn is_power_of_two_vec4i(value: vec4i) -> vec4<bool>
+```
+
+Zero and negative values, including -2147483648, return false.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4u" data-qualified-name="fisher::bits::power_of_two::is_power_of_two_vec4u">
+
+#### `is_power_of_two_vec4u`
+
+```wgsl
+@must_use
+public fn is_power_of_two_vec4u(value: vec4u) -> vec4<bool>
+```
+
+</div>
+
+</div>
+
+### next_power_of_two
+
+Module: `fisher::bits::power_of_two`
+
+Returns the smallest power of two that is greater than or equal to value.
+Vectors round each component separately.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+Accepts every value. Returns 0 when the result doesn't fit in the type, so
+check for 0 if inputs can be that large.
+
+<div class="fisher-variants" data-family="next_power_of_two" data-axes="type">
+
+<div class="fisher-variant" data-type="i32" data-qualified-name="fisher::bits::power_of_two::next_power_of_two_i32">
+
+#### `next_power_of_two_i32`
+
+```wgsl
+@must_use
+public fn next_power_of_two_i32(value: i32) -> i32
+```
+
+Values of 1 or less, including zero and negative values, return 1.
+Values above 2^30 = 1073741824 return 0, because 2^31 doesn't fit in i32.
+
+</div>
+
+<div class="fisher-variant" data-type="u32" data-qualified-name="fisher::bits::power_of_two::next_power_of_two_u32">
+
+#### `next_power_of_two_u32`
+
+```wgsl
+@must_use
+public fn next_power_of_two_u32(value: u32) -> u32
+```
+
+Zero returns 1. Values above 2^31 = 2147483648 return 0, because 2^32
+doesn't fit in u32.
+
+</div>
+
+<div class="fisher-variant" data-type="vec2i" data-qualified-name="fisher::bits::power_of_two::next_power_of_two_vec2i">
+
+#### `next_power_of_two_vec2i`
+
+```wgsl
+@must_use
+public fn next_power_of_two_vec2i(value: vec2i) -> vec2i
+```
+
+Values of 1 or less, including zero and negative values, return 1.
+Values above 2^30 = 1073741824 return 0, because 2^31 doesn't fit in i32.
+
+</div>
+
+<div class="fisher-variant" data-type="vec2u" data-qualified-name="fisher::bits::power_of_two::next_power_of_two_vec2u">
+
+#### `next_power_of_two_vec2u`
+
+```wgsl
+@must_use
+public fn next_power_of_two_vec2u(value: vec2u) -> vec2u
+```
+
+Zero returns 1. Values above 2^31 = 2147483648 return 0, because 2^32
+doesn't fit in u32.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3i" data-qualified-name="fisher::bits::power_of_two::next_power_of_two_vec3i">
+
+#### `next_power_of_two_vec3i`
+
+```wgsl
+@must_use
+public fn next_power_of_two_vec3i(value: vec3i) -> vec3i
+```
+
+Values of 1 or less, including zero and negative values, return 1.
+Values above 2^30 = 1073741824 return 0, because 2^31 doesn't fit in i32.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::bits::power_of_two::next_power_of_two_vec3u">
+
+#### `next_power_of_two_vec3u`
+
+```wgsl
+@must_use
+public fn next_power_of_two_vec3u(value: vec3u) -> vec3u
+```
+
+Zero returns 1. Values above 2^31 = 2147483648 return 0, because 2^32
+doesn't fit in u32.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4i" data-qualified-name="fisher::bits::power_of_two::next_power_of_two_vec4i">
+
+#### `next_power_of_two_vec4i`
+
+```wgsl
+@must_use
+public fn next_power_of_two_vec4i(value: vec4i) -> vec4i
+```
+
+Values of 1 or less, including zero and negative values, return 1.
+Values above 2^30 = 1073741824 return 0, because 2^31 doesn't fit in i32.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4u" data-qualified-name="fisher::bits::power_of_two::next_power_of_two_vec4u">
+
+#### `next_power_of_two_vec4u`
+
+```wgsl
+@must_use
+public fn next_power_of_two_vec4u(value: vec4u) -> vec4u
+```
+
+Zero returns 1. Values above 2^31 = 2147483648 return 0, because 2^32
+doesn't fit in u32.
+
+</div>
+
+</div>
+
