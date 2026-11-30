@@ -1,0 +1,266 @@
+import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
+import fisher::scratch::{scratch_1a, scratch_1b};
+import fisher::math::reduction::workgroup::reduce_sum_u32;
+{% for t in types(lanes=1) %}
+import fisher::compute::workgroup::scan::{inclusive_scan_sum_{{ t.name }}, exclusive_scan_sum_{{ t.name }}, inclusive_scan_min_{{ t.name }}, exclusive_scan_min_{{ t.name }}, inclusive_scan_max_{{ t.name }}, exclusive_scan_max_{{ t.name }}};
+{% endfor %}
+
+// Expected values are closed forms in `u32`. Every total stays below 2^24 at
+// the largest tested size of 1024 lanes, so the same values are exact in `f32`.
+
+// Returns the sum of integers from zero through `n - 1`, or zero for `n = 0`.
+fn triangular(n: u32) -> u32 {
+    return n * (n - min(n, 1u)) / 2u;
+}
+
+// Returns the expected sum for the first `n` lanes when lane `j` contributes
+// `j + 1`, except that lanes with `j % 3 == 1` contribute zero.
+// Subtract the skipped contributions from the sum for all lanes.
+fn active_weight_prefix(n: u32) -> u32 {
+    let skipped = (n + 1u) / 3u;
+    return triangular(n + 1u) - (3u * triangular(skipped) + 2u * skipped);
+}
+
+// Selects lanes that contribute input: skip every third lane starting at lane
+// `1`, and skip the last three lanes. This tests both gaps and trailing padding.
+// Workgroups of three or fewer lanes have no active inputs.
+fn is_active(lane: u32) -> bool {
+    return (lane % 3u != 1u) && (lane + 3u < WORKGROUP_SIZE);
+}
+
+// Caps a prefix length at the start of the trailing padding used by `is_active`.
+// This excludes the padded lanes when calculating expected results.
+fn active_range(n: u32) -> u32 {
+    return min(n, WORKGROUP_SIZE - min(3u, WORKGROUP_SIZE));
+}
+{% for t in types(lanes=1) %}
+
+@expects(true)
+fn test_scan_sum_ascending_values_{{ t.name }}(ctx: WorkgroupContext) -> bool {
+    // Increasing inputs give a different expected sum at each lane, checking
+    // that prefixes follow local invocation order.
+    let lane = ctx.index;
+    let value = {{ t.wgsl }}(lane + 1u);
+    let inclusive = inclusive_scan_sum_{{ t.name }}(value, ctx);
+    let exclusive = exclusive_scan_sum_{{ t.name }}(value, ctx);
+    return (inclusive == {{ t.wgsl }}(triangular(lane + 2u)))
+        & (exclusive == {{ t.wgsl }}(triangular(lane + 1u)));
+}
+
+@expects(true)
+fn test_scan_sum_inactive_lanes_pass_zero_{{ t.name }}(ctx: WorkgroupContext) -> bool {
+    let lane = ctx.index;
+    let value = select({{ t.zero }}, {{ t.wgsl }}(lane + 1u), is_active(lane));
+    let inclusive = inclusive_scan_sum_{{ t.name }}(value, ctx);
+    let exclusive = exclusive_scan_sum_{{ t.name }}(value, ctx);
+    return (inclusive == {{ t.wgsl }}(active_weight_prefix(active_range(lane + 1u))))
+        & (exclusive == {{ t.wgsl }}(active_weight_prefix(active_range(lane))));
+}
+
+@expects(true)
+fn test_scan_sum_sequential_calls_reuse_scratch_{{ t.name }}(ctx: WorkgroupContext) -> bool {
+    // Check repeated scans and a reduction that share `scratch_1a`.
+    // The exclusive scan uses the first scan's result as its input.
+    let lane = ctx.index;
+    let counted = inclusive_scan_sum_{{ t.name }}({{ t.one }}, ctx);
+    let total = reduce_sum_u32(1u, ctx);
+    let before = exclusive_scan_sum_{{ t.name }}(counted, ctx);
+    let again = inclusive_scan_sum_{{ t.name }}({{ t.one }}, ctx);
+    return (counted == {{ t.wgsl }}(lane + 1u))
+        & (total == WORKGROUP_SIZE)
+        & (before == {{ t.wgsl }}(triangular(lane + 1u)))
+        & (again == {{ t.wgsl }}(lane + 1u));
+}
+{% if t.signed %}
+
+@expects(true)
+fn test_scan_sum_alternating_signs_{{ t.name }}(ctx: WorkgroupContext) -> bool {
+    // Inputs alternate in sign with increasing magnitude. Pairing adjacent
+    // inputs gives the expected prefix without calling another scan.
+    let lane = ctx.index;
+    let odd = (lane & 1u) == 1u;
+    let magnitude = {{ t.wgsl }}(lane + 1u);
+    let value = select(magnitude, -magnitude, odd);
+    let through = select({{ t.wgsl }}((lane + 2u) / 2u), -{{ t.wgsl }}((lane + 1u) / 2u), odd);
+    // The exclusive result stops one lane earlier and is zero at lane `0`.
+    let before = select(-{{ t.wgsl }}(lane / 2u), {{ t.wgsl }}((lane + 1u) / 2u), odd);
+    let inclusive = inclusive_scan_sum_{{ t.name }}(value, ctx);
+    let exclusive = exclusive_scan_sum_{{ t.name }}(value, ctx);
+    return (inclusive == through) & (exclusive == before);
+}
+
+@expects(true)
+fn test_scan_sum_negative_values_{{ t.name }}(ctx: WorkgroupContext) -> bool {
+    let lane = ctx.index;
+    let value = -{{ t.wgsl }}(lane + 1u);
+    let inclusive = inclusive_scan_sum_{{ t.name }}(value, ctx);
+    let exclusive = exclusive_scan_sum_{{ t.name }}(value, ctx);
+    return (inclusive == -{{ t.wgsl }}(triangular(lane + 2u)))
+        & (exclusive == -{{ t.wgsl }}(triangular(lane + 1u)));
+}
+{% endif %}
+{% if t.kind == "integer" %}
+
+@expects(true)
+fn test_scan_sum_integer_overflow_wraps_{{ t.name }}(ctx: WorkgroupContext) -> bool {
+    // Repeated maximum values force overflow as soon as a prefix has two lanes.
+    // Calculate the expected wrapped sums independently of the scan.
+    let lane = ctx.index;
+    {% if t.signed %}
+    // For a prefix of `n` lanes, `n * (2^31 - 1)` equals `n * 2^31 - n`.
+    // Modulo 2^32, the first term is 2^31 for odd `n` and zero for even `n`.
+    let inclusive_bits = ((lane + 1u) % 2u) * 2147483648u - (lane + 1u);
+    let exclusive_bits = (lane % 2u) * 2147483648u - lane;
+    let expected_inclusive = bitcast<i32>(inclusive_bits);
+    let expected_exclusive = bitcast<i32>(exclusive_bits);
+    {% else %}
+    // Adding the unsigned maximum `n` times gives `-n` modulo 2^32.
+    let expected_inclusive = 0u - (lane + 1u);
+    let expected_exclusive = 0u - lane;
+    {% endif %}
+    let inclusive = inclusive_scan_sum_{{ t.name }}({{ literal(t, t.max) }}, ctx);
+    let exclusive = exclusive_scan_sum_{{ t.name }}({{ literal(t, t.max) }}, ctx);
+    return (inclusive == expected_inclusive) & (exclusive == expected_exclusive);
+}
+{% endif %}
+
+@expects(true)
+fn test_scan_min_max_ascending_and_descending_{{ t.name }}(ctx: WorkgroupContext) -> bool {
+    // Increasing inputs make each inclusive maximum equal the current input;
+    // decreasing inputs do the same for the minimum. Exclusive results lag by
+    // one lane, with the identity at lane `0`.
+    let lane = ctx.index;
+    let ascending = {{ t.wgsl }}(lane + 1u);
+    let descending = {{ t.wgsl }}(WORKGROUP_SIZE - lane);
+    let max_through = inclusive_scan_max_{{ t.name }}(ascending, ctx);
+    let max_before = exclusive_scan_max_{{ t.name }}(ascending, ctx);
+    let min_through = inclusive_scan_min_{{ t.name }}(descending, ctx);
+    let min_before = exclusive_scan_min_{{ t.name }}(descending, ctx);
+    let first_lane = lane == 0u;
+    {% if t.kind == "float" %}
+    let max_identity = -3.4028234663852886e38f;
+    let min_identity = 3.4028234663852886e38f;
+    {% else %}
+    let max_identity = {{ literal(t, t.min) }};
+    let min_identity = {{ literal(t, t.max) }};
+    {% endif %}
+    return (max_through == {{ t.wgsl }}(lane + 1u))
+        & (max_before == select({{ t.wgsl }}(lane), max_identity, first_lane))
+        & (min_through == {{ t.wgsl }}(WORKGROUP_SIZE - lane))
+        & (min_before == select({{ t.wgsl }}(WORKGROUP_SIZE + 1u - lane), min_identity, first_lane));
+}
+
+@expects(true)
+fn test_scan_min_max_inactive_lanes_pass_identity_{{ t.name }}(ctx: WorkgroupContext) -> bool {
+    // Active lanes contribute increasing values; skipped lanes contribute the
+    // identity. A nonempty prefix has minimum `1` and maximum equal to the
+    // contribution of its last active lane.
+    let lane = ctx.index;
+    let participating = is_active(lane);
+    {% if t.kind == "float" %}
+    let max_identity = -3.4028234663852886e38f;
+    let min_identity = 3.4028234663852886e38f;
+    {% else %}
+    let max_identity = {{ literal(t, t.min) }};
+    let min_identity = {{ literal(t, t.max) }};
+    {% endif %}
+    let value = {{ t.wgsl }}(lane + 1u);
+    let max_through = inclusive_scan_max_{{ t.name }}(select(max_identity, value, participating), ctx);
+    let min_through = inclusive_scan_min_{{ t.name }}(select(min_identity, value, participating), ctx);
+    // Remove trailing padding, then step back if the final lane is a gap.
+    // `highest` is the last active lane's contribution, not its index.
+    // An empty prefix keeps the identity for both operations.
+    let last = active_range(lane + 1u);
+    let highest = select(last, last - 1u, (last - min(last, 1u)) % 3u == 1u);
+    let any_active = last > 0u;
+    return (max_through == select(max_identity, {{ t.wgsl }}(highest), any_active))
+        & (min_through == select(min_identity, {{ t.one }}, any_active));
+}
+{% if t.signed %}
+
+@expects(true)
+fn test_scan_min_max_negative_values_{{ t.name }}(ctx: WorkgroupContext) -> bool {
+    let lane = ctx.index;
+    let value = -{{ t.wgsl }}(lane);
+    let min_through = inclusive_scan_min_{{ t.name }}(value, ctx);
+    let max_before = exclusive_scan_max_{{ t.name }}(value, ctx);
+    {% if t.kind == "float" %}
+    let max_identity = -3.4028234663852886e38f;
+    {% else %}
+    let max_identity = {{ literal(t, t.min) }};
+    {% endif %}
+    return (min_through == -{{ t.wgsl }}(lane))
+        & (max_before == select({{ t.zero }}, max_identity, lane == 0u));
+}
+{% endif %}
+{% endfor %}
+
+@expects(true)
+fn test_scan_sum_mixed_types_reuse_shared_scratch(ctx: WorkgroupContext) -> bool {
+    // Check that switching between `f32`, `u32`, and `i32` scans safely reuses
+    // their shared `scratch_1a` storage.
+    let lane = ctx.index;
+    let float_sum = inclusive_scan_sum_f32(f32(lane + 1u), ctx);
+    let unsigned_sum = exclusive_scan_sum_u32(2u * lane + 1u, ctx);
+    let signed_sum = inclusive_scan_sum_i32(-i32(lane + 1u), ctx);
+    // The exclusive sum of these odd inputs is the square of `lane`.
+    return (float_sum == f32(triangular(lane + 2u)))
+        & (unsigned_sum == lane * lane)
+        & (signed_sum == -i32(triangular(lane + 2u)));
+}
+
+@expects(true)
+fn test_scan_sum_preserves_scratch_1b(ctx: WorkgroupContext) -> bool {
+    // A scan must preserve a parent collective's state in `scratch_1b`.
+    // Read the next lane's slot to check shared storage, rather than a local
+    // copy of the value written by this lane.
+    let lane = ctx.index;
+    scratch_1b[lane] = 0xa5000000u + lane;
+    workgroupBarrier();
+    let sum = inclusive_scan_sum_u32(lane + 1u, ctx);
+    let neighbour = (lane + 1u) % WORKGROUP_SIZE;
+    let kept = scratch_1b[neighbour] == 0xa5000000u + neighbour;
+    workgroupBarrier();
+    return (sum == triangular(lane + 2u)) & kept;
+}
+
+@expects(true)
+fn test_scan_sum_ignores_poisoned_scratch(ctx: WorkgroupContext) -> bool {
+    // Fill scratch with values that would change the result if the scan read
+    // them before writing its own inputs.
+    let lane = ctx.index;
+    var correct = true;
+    for (var repetition = 0u; repetition < 3u; repetition++) {
+        scratch_1a[lane] = 0xffffffffu;
+        workgroupBarrier();
+        correct &= exclusive_scan_sum_u32(1u, ctx) == lane;
+        scratch_1a[lane] = 0xffffffffu;
+        workgroupBarrier();
+        correct &= inclusive_scan_sum_u32(1u, ctx) == lane + 1u;
+    }
+    return correct;
+}
+
+// Builds an `f32` from its bits at run time. A subnormal result may already be
+// flushed to zero here.
+fn from_bits(bits: u32) -> f32 {
+    return bitcast<f32>(bits);
+}
+
+@expects(true)
+fn test_scan_single_lane_preserves_f32_bits(ctx: WorkgroupContext) -> bool {
+    // With one lane, the inclusive scan returns its input unchanged. Normal
+    // values must keep their exact bits. WGSL lets any `f32` flush a subnormal
+    // to zero and lose the sign of a zero, so those inputs also accept either
+    // zero. Larger sizes are not checked by this test.
+    let patterns = array(0x3fc00000u, 0xc0300000u, 0x80000000u, 0x00000001u, 0x807fffffu);
+    let normal = array(true, true, false, false, false);
+    var exact = true;
+    for (var i = 0u; i < 5u; i++) {
+        let bits = bitcast<u32>(inclusive_scan_sum_f32(from_bits(patterns[i]), ctx));
+        let flushed = (bits == 0x00000000u) | (bits == 0x80000000u);
+        let permitted = (bits == patterns[i]) | (!normal[i] & flushed);
+        exact &= (WORKGROUP_SIZE != 1u) | permitted;
+    }
+    return exact;
+}
