@@ -20,9 +20,10 @@
 //! doesn't fit in i32, next_power_of_two returns 0 for values above 2^30. The
 //! logarithms require a positive value.
 
-/// Returns true when value is a power of two: exactly one bit set, so 1, 2, 4,
-/// and so on. Zero is not a power of two.
-/// Vectors check each component separately.
+/// Returns true when value is a power of two (1, 2, 4, and so on): a positive
+/// value with exactly one bit set. Zero is not a power of two.
+/// Returns bool for a scalar; vectors check each component separately and
+/// return a vector of bool.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every value.
@@ -37,9 +38,10 @@
     return (value > 0i) & (countOneBits(value) == 1i);
 }
 
-/// Returns true when value is a power of two: exactly one bit set, so 1, 2, 4,
-/// and so on. Zero is not a power of two.
-/// Vectors check each component separately.
+/// Returns true when value is a power of two (1, 2, 4, and so on): a positive
+/// value with exactly one bit set. Zero is not a power of two.
+/// Returns bool for a scalar; vectors check each component separately and
+/// return a vector of bool.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every value.
@@ -50,9 +52,10 @@
     return countOneBits(value) == 1u;
 }
 
-/// Returns true when value is a power of two: exactly one bit set, so 1, 2, 4,
-/// and so on. Zero is not a power of two.
-/// Vectors check each component separately.
+/// Returns true when value is a power of two (1, 2, 4, and so on): a positive
+/// value with exactly one bit set. Zero is not a power of two.
+/// Returns bool for a scalar; vectors check each component separately and
+/// return a vector of bool.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every value.
@@ -67,9 +70,10 @@
     return (value > vec2i(0i)) & (countOneBits(value) == vec2i(1i));
 }
 
-/// Returns true when value is a power of two: exactly one bit set, so 1, 2, 4,
-/// and so on. Zero is not a power of two.
-/// Vectors check each component separately.
+/// Returns true when value is a power of two (1, 2, 4, and so on): a positive
+/// value with exactly one bit set. Zero is not a power of two.
+/// Returns bool for a scalar; vectors check each component separately and
+/// return a vector of bool.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every value.
@@ -80,9 +84,10 @@
     return countOneBits(value) == vec2u(1u);
 }
 
-/// Returns true when value is a power of two: exactly one bit set, so 1, 2, 4,
-/// and so on. Zero is not a power of two.
-/// Vectors check each component separately.
+/// Returns true when value is a power of two (1, 2, 4, and so on): a positive
+/// value with exactly one bit set. Zero is not a power of two.
+/// Returns bool for a scalar; vectors check each component separately and
+/// return a vector of bool.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every value.
@@ -97,9 +102,10 @@
     return (value > vec3i(0i)) & (countOneBits(value) == vec3i(1i));
 }
 
-/// Returns true when value is a power of two: exactly one bit set, so 1, 2, 4,
-/// and so on. Zero is not a power of two.
-/// Vectors check each component separately.
+/// Returns true when value is a power of two (1, 2, 4, and so on): a positive
+/// value with exactly one bit set. Zero is not a power of two.
+/// Returns bool for a scalar; vectors check each component separately and
+/// return a vector of bool.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every value.
@@ -110,9 +116,10 @@
     return countOneBits(value) == vec3u(1u);
 }
 
-/// Returns true when value is a power of two: exactly one bit set, so 1, 2, 4,
-/// and so on. Zero is not a power of two.
-/// Vectors check each component separately.
+/// Returns true when value is a power of two (1, 2, 4, and so on): a positive
+/// value with exactly one bit set. Zero is not a power of two.
+/// Returns bool for a scalar; vectors check each component separately and
+/// return a vector of bool.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every value.
@@ -127,9 +134,10 @@
     return (value > vec4i(0i)) & (countOneBits(value) == vec4i(1i));
 }
 
-/// Returns true when value is a power of two: exactly one bit set, so 1, 2, 4,
-/// and so on. Zero is not a power of two.
-/// Vectors check each component separately.
+/// Returns true when value is a power of two (1, 2, 4, and so on): a positive
+/// value with exactly one bit set. Zero is not a power of two.
+/// Returns bool for a scalar; vectors check each component separately and
+/// return a vector of bool.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every value.
@@ -157,7 +165,9 @@
     // value - 1. It reaches the bit width when value - 1 wraps or the result
     // doesn't fit, so mask the shift amount into range; the selects below
     // replace those results.
+
     let exponent = u32(32i - countLeadingZeros(value - 1i));
+
     let power = 1i << (exponent & 31u);
     let at_most_one = value <= 1i;
     let too_large = value > 1073741824i;
@@ -181,7 +191,9 @@
     // value - 1. It reaches the bit width when value - 1 wraps or the result
     // doesn't fit, so mask the shift amount into range; the selects below
     // replace those results.
-    let exponent = u32(32u - countLeadingZeros(value - 1u));
+
+    let exponent = 32u - countLeadingZeros(value - 1u);
+
     let power = 1u << (exponent & 31u);
     let at_most_one = value <= 1u;
     let too_large = value > 2147483648u;
@@ -205,7 +217,9 @@
     // value - 1. It reaches the bit width when value - 1 wraps or the result
     // doesn't fit, so mask the shift amount into range; the selects below
     // replace those results.
+
     let exponent = vec2u(vec2i(32i) - countLeadingZeros(value - vec2i(1i)));
+
     let power = vec2i(1i) << (exponent & vec2u(31u));
     let at_most_one = value <= vec2i(1i);
     let too_large = value > vec2i(1073741824i);
@@ -229,7 +243,9 @@
     // value - 1. It reaches the bit width when value - 1 wraps or the result
     // doesn't fit, so mask the shift amount into range; the selects below
     // replace those results.
-    let exponent = vec2u(vec2u(32u) - countLeadingZeros(value - vec2u(1u)));
+
+    let exponent = vec2u(32u) - countLeadingZeros(value - vec2u(1u));
+
     let power = vec2u(1u) << (exponent & vec2u(31u));
     let at_most_one = value <= vec2u(1u);
     let too_large = value > vec2u(2147483648u);
@@ -253,7 +269,9 @@
     // value - 1. It reaches the bit width when value - 1 wraps or the result
     // doesn't fit, so mask the shift amount into range; the selects below
     // replace those results.
+
     let exponent = vec3u(vec3i(32i) - countLeadingZeros(value - vec3i(1i)));
+
     let power = vec3i(1i) << (exponent & vec3u(31u));
     let at_most_one = value <= vec3i(1i);
     let too_large = value > vec3i(1073741824i);
@@ -277,7 +295,9 @@
     // value - 1. It reaches the bit width when value - 1 wraps or the result
     // doesn't fit, so mask the shift amount into range; the selects below
     // replace those results.
-    let exponent = vec3u(vec3u(32u) - countLeadingZeros(value - vec3u(1u)));
+
+    let exponent = vec3u(32u) - countLeadingZeros(value - vec3u(1u));
+
     let power = vec3u(1u) << (exponent & vec3u(31u));
     let at_most_one = value <= vec3u(1u);
     let too_large = value > vec3u(2147483648u);
@@ -301,7 +321,9 @@
     // value - 1. It reaches the bit width when value - 1 wraps or the result
     // doesn't fit, so mask the shift amount into range; the selects below
     // replace those results.
+
     let exponent = vec4u(vec4i(32i) - countLeadingZeros(value - vec4i(1i)));
+
     let power = vec4i(1i) << (exponent & vec4u(31u));
     let at_most_one = value <= vec4i(1i);
     let too_large = value > vec4i(1073741824i);
@@ -325,7 +347,9 @@
     // value - 1. It reaches the bit width when value - 1 wraps or the result
     // doesn't fit, so mask the shift amount into range; the selects below
     // replace those results.
-    let exponent = vec4u(vec4u(32u) - countLeadingZeros(value - vec4u(1u)));
+
+    let exponent = vec4u(32u) - countLeadingZeros(value - vec4u(1u));
+
     let power = vec4u(1u) << (exponent & vec4u(31u));
     let at_most_one = value <= vec4u(1u);
     let too_large = value > vec4u(2147483648u);

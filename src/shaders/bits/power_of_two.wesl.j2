@@ -20,9 +20,10 @@
 //! logarithms require a positive value.
 
 {% for t in types(kind="integer") %}
-/// Returns true when value is a power of two: exactly one bit set, so 1, 2, 4,
-/// and so on. Zero is not a power of two.
-/// Vectors check each component separately.
+/// Returns true when value is a power of two (1, 2, 4, and so on): a positive
+/// value with exactly one bit set. Zero is not a power of two.
+/// Returns bool for a scalar; vectors check each component separately and
+/// return a vector of bool.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every value.
@@ -69,7 +70,11 @@ public fn next_power_of_two_{{ t.name }}(value: {{ t.wgsl }}) -> {{ t.wgsl }} {
     // value - 1. It reaches the bit width when value - 1 wraps or the result
     // doesn't fit, so mask the shift amount into range; the selects below
     // replace those results.
+    {% if t.signed %}
     let exponent = {{ shift_t.wgsl }}({{ literal(t, t.bits) }} - countLeadingZeros(value - {{ t.one }}));
+    {% else %}
+    let exponent = {{ literal(t, t.bits) }} - countLeadingZeros(value - {{ t.one }});
+    {% endif %}
     let power = {{ t.one }} << (exponent & {{ literal(shift_t, t.bits - 1) }});
     let at_most_one = value <= {{ t.one }};
     let too_large = value > {{ literal(t, largest_power) }};

@@ -283,9 +283,10 @@ The result for zero is unspecified.
 
 Module: `fisher::bits::power_of_two`
 
-Returns true when value is a power of two: exactly one bit set, so 1, 2, 4,
-and so on. Zero is not a power of two.
-Vectors check each component separately.
+Returns true when value is a power of two (1, 2, 4, and so on): a positive
+value with exactly one bit set. Zero is not a power of two.
+Returns bool for a scalar; vectors check each component separately and
+return a vector of bool.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 Accepts every value.
