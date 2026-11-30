@@ -2604,10 +2604,11 @@ Runs a loop of at most 46 steps per component.
 Known issue: when using Metal on Apple Silicon before macOS 26.6, Apple's
 shader compiler (which translates shader code for the GPU) can generate
 incorrect code for `u32` remainder: the amount left over after dividing
-unsigned 32-bit integers. This affects constants written in the shader from
-`4294967168` to `4294967294` when they are the value being divided. Values
-computed while the shader runs are not affected. This function uses remainder,
-but no wrong result from this function has been observed.
+unsigned 32-bit integers. In testing, this affected constants written in the
+shader from `4294967168` to `4294967294` when they were the value being
+divided, and did not affect values computed while the shader runs. This
+function uses remainder, but no wrong result from this function has been
+observed.
 See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 <div class="fisher-variants" data-family="gcd" data-axes="type">
@@ -3124,10 +3125,10 @@ Runs a loop of at most 46 steps per component.
 Known issue: when using Metal on Apple Silicon before macOS 26.6, Apple's
 shader compiler (which translates shader code for the GPU) can generate
 incorrect code for `u32` division: division of unsigned 32-bit integers.
-This affects constants written in the shader from `4294967168` to `4294967294`
-when they are the value being divided. For example,
-`lcm_u32(4294967291u, 4294967279u)` returns `34` instead of `85`. Values
-computed while the shader runs are not affected.
+In testing, this affected constants written in the shader from `4294967168`
+to `4294967294` when they were the value being divided, and did not affect
+values computed while the shader runs. For example,
+`lcm_u32(4294967291u, 4294967279u)` returns `34` instead of `85`.
 See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 <div class="fisher-variants" data-family="lcm" data-axes="type">

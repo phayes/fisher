@@ -86,7 +86,7 @@ works around the same defect with its `metal_fix_u32_div_mod` toggle
 (Chromium issue 517225032); Naga 30.0.2, which wgpu uses, has no equivalent.
 The fix in macOS 26.6 is taken from that issue and has not been checked here.
 
-**Trigger.** A `u32` `/` or `%` returns a wrong value when the dividend is a
+**Trigger, as observed.** A `u32` `/` or `%` returns a wrong value when the dividend is a
 constant the compiler can see, from `4294967168` to `4294967294`, and the
 divisor is known only at run time. Scalars and vectors behave the same. These
 cases were checked and are correct: a dividend computed at run time, a constant
@@ -116,4 +116,6 @@ the affected range and a run-time divisor gave these results:
 **What callers can do.** Update to macOS 26.6 or later. On earlier versions,
 avoid passing a constant from `4294967168` to `4294967294` as the dividend of a
 `u32` division or remainder on Apple Silicon, in Fisher functions and in your
-own shader code alike. Values computed while the shader runs are not affected.
+own shader code alike. Values computed while the shader runs were not affected
+in testing. These conditions come from probes on one adapter, not from a
+diagnosis of the compiler, so treat them as observed, not exhaustive.
