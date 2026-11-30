@@ -1,16 +1,13 @@
 // Generated from src/shaders/rand/distribution.wesl.j2. Do not edit.
-//! Convert random bits into values in a chosen range or a bell-shaped distribution.
+//! Turn random bits into random values with a chosen distribution.
 //!
-//! These functions keep no generator state. Supply well-mixed `u32` values from a
-//! hash in `fisher::hash::integer` or a generator such as `fisher::rand::pcg`.
-//! Results depend on the supplied bits, so use hashed or generated bits rather than
-//! raw counters or coordinates. The same bits always give the same result.
+//! - `uniform_range`: a value spread evenly between two endpoints.
+//! - `normal_pair`: two standard normal (Gaussian) values.
 //!
-//! - `uniform_range` spreads values between two endpoints. For values in [0, 1),
-//!   use `fisher::hash::float::hash_to_unit` directly.
-//! - `normal_pair` produces two independent standard normal (Gaussian) values:
-//!   a bell-shaped distribution with mean zero and standard deviation one.
-//!   It uses the Box–Muller method to transform two random words into a pair.
+//! Pass well-mixed bits, such as a hash from `fisher::hash::integer`, not raw counters
+//! or coordinates. To draw from a `Pcg32` generator instead, use
+//! `pcg32_next_range_f32` and `pcg32_next_normal_pair_vec2f` in `fisher::rand::pcg`.
+//! For a value in [0, 1), use `fisher::hash::float::hash_to_unit`.
 
 import fisher::hash::float::{
     hash_to_unit_f32,
@@ -23,32 +20,29 @@ import fisher::hash::float::{
 // this value keeps angles in [-pi, pi], where WGSL bounds `cos` and `sin` error.
 const below_pi: f32 = 3.1415925025939941;
 
-/// Maps random `bits` to a value between `low` and `high`. Well-mixed bits spread
-/// results across the range. Vectors use each component's own bits and endpoints.
+/// Returns a value chosen by `bits`, spread evenly from `low` to `high`.
+/// Vectors use each component's own bits and endpoints.
 ///
-/// Computes `low + (high - low) * hash_to_unit(bits)` and clamps the rounded result
-/// to the range, so it is never below `low` or above `high`. When the top 24 bits of
-/// `bits` are zero, the result is exactly `low`.
+/// Requires, per component:
 ///
-/// Rounding can produce `high` even when the unrounded value is below it. A value
-/// within half an `f32` step of `high` can round up to that endpoint, especially
-/// when the range contains few `f32` values. For example, with `low = 1.0` and
-/// `high = 2.0`, all-ones bits can give `2.0`. Use
-/// `select(result, low, result == high)` or reject such results if `high` must be
-/// excluded. There are only 2^24 possible positions, evenly spaced across the range,
-/// so results are not spread evenly over the range's `f32` values: in a wide range
-/// many of them are never returned, and in a narrow one some are returned more often
-/// than others.
+/// - `low <= high`.
+/// - `low`, `high` and `high - low` are finite.
 ///
-/// Subnormal endpoints (nonzero values smaller in magnitude than 2^-126) may be
-/// treated as zero, because WGSL lets an implementation flush them. The range and
-/// exact-`low` guarantees above then hold for the endpoints as the implementation
-/// treats them: a subnormal `low` can give `0.0` instead of `low`. A zero result may
-/// have either sign.
+/// Results:
+///
+/// - The result is never below `low` or above `high`.
+/// - Bits whose top 24 bits are zero give exactly `low`.
+/// - Rounding can return `high` itself; for example, all-ones bits with `low = 1.0`
+///   and `high = 2.0` can give `2.0`. To exclude `high`, use
+///   `select(result, low, result == high)` or draw again.
+/// - Samples start from 2^24 evenly spaced positions in the range. After rounding to
+///   `f32`, the results need not be equally likely or evenly spaced, particularly in
+///   narrow ranges, and in wide ranges many `f32` values never occur.
+/// - A subnormal endpoint (nonzero, smaller in magnitude than 2^-126) may be treated
+///   as zero, and the guarantees above then apply to zero: a subnormal `low` can give
+///   `0.0`. A zero result may have either sign.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Requires `low <= high`, with finite `low`, `high` and `high - low` in every
-/// component.
 ///
 /// @family uniform_range
 /// @variant type=f32
@@ -59,32 +53,29 @@ const below_pi: f32 = 3.1415925025939941;
     return clamp(low + (high - low) * unit, low, high);
 }
 
-/// Maps random `bits` to a value between `low` and `high`. Well-mixed bits spread
-/// results across the range. Vectors use each component's own bits and endpoints.
+/// Returns a value chosen by `bits`, spread evenly from `low` to `high`.
+/// Vectors use each component's own bits and endpoints.
 ///
-/// Computes `low + (high - low) * hash_to_unit(bits)` and clamps the rounded result
-/// to the range, so it is never below `low` or above `high`. When the top 24 bits of
-/// `bits` are zero, the result is exactly `low`.
+/// Requires, per component:
 ///
-/// Rounding can produce `high` even when the unrounded value is below it. A value
-/// within half an `f32` step of `high` can round up to that endpoint, especially
-/// when the range contains few `f32` values. For example, with `low = 1.0` and
-/// `high = 2.0`, all-ones bits can give `2.0`. Use
-/// `select(result, low, result == high)` or reject such results if `high` must be
-/// excluded. There are only 2^24 possible positions, evenly spaced across the range,
-/// so results are not spread evenly over the range's `f32` values: in a wide range
-/// many of them are never returned, and in a narrow one some are returned more often
-/// than others.
+/// - `low <= high`.
+/// - `low`, `high` and `high - low` are finite.
 ///
-/// Subnormal endpoints (nonzero values smaller in magnitude than 2^-126) may be
-/// treated as zero, because WGSL lets an implementation flush them. The range and
-/// exact-`low` guarantees above then hold for the endpoints as the implementation
-/// treats them: a subnormal `low` can give `0.0` instead of `low`. A zero result may
-/// have either sign.
+/// Results:
+///
+/// - The result is never below `low` or above `high`.
+/// - Bits whose top 24 bits are zero give exactly `low`.
+/// - Rounding can return `high` itself; for example, all-ones bits with `low = 1.0`
+///   and `high = 2.0` can give `2.0`. To exclude `high`, use
+///   `select(result, low, result == high)` or draw again.
+/// - Samples start from 2^24 evenly spaced positions in the range. After rounding to
+///   `f32`, the results need not be equally likely or evenly spaced, particularly in
+///   narrow ranges, and in wide ranges many `f32` values never occur.
+/// - A subnormal endpoint (nonzero, smaller in magnitude than 2^-126) may be treated
+///   as zero, and the guarantees above then apply to zero: a subnormal `low` can give
+///   `0.0`. A zero result may have either sign.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Requires `low <= high`, with finite `low`, `high` and `high - low` in every
-/// component.
 ///
 /// @family uniform_range
 /// @variant type=vec2f
@@ -95,32 +86,29 @@ const below_pi: f32 = 3.1415925025939941;
     return clamp(low + (high - low) * unit, low, high);
 }
 
-/// Maps random `bits` to a value between `low` and `high`. Well-mixed bits spread
-/// results across the range. Vectors use each component's own bits and endpoints.
+/// Returns a value chosen by `bits`, spread evenly from `low` to `high`.
+/// Vectors use each component's own bits and endpoints.
 ///
-/// Computes `low + (high - low) * hash_to_unit(bits)` and clamps the rounded result
-/// to the range, so it is never below `low` or above `high`. When the top 24 bits of
-/// `bits` are zero, the result is exactly `low`.
+/// Requires, per component:
 ///
-/// Rounding can produce `high` even when the unrounded value is below it. A value
-/// within half an `f32` step of `high` can round up to that endpoint, especially
-/// when the range contains few `f32` values. For example, with `low = 1.0` and
-/// `high = 2.0`, all-ones bits can give `2.0`. Use
-/// `select(result, low, result == high)` or reject such results if `high` must be
-/// excluded. There are only 2^24 possible positions, evenly spaced across the range,
-/// so results are not spread evenly over the range's `f32` values: in a wide range
-/// many of them are never returned, and in a narrow one some are returned more often
-/// than others.
+/// - `low <= high`.
+/// - `low`, `high` and `high - low` are finite.
 ///
-/// Subnormal endpoints (nonzero values smaller in magnitude than 2^-126) may be
-/// treated as zero, because WGSL lets an implementation flush them. The range and
-/// exact-`low` guarantees above then hold for the endpoints as the implementation
-/// treats them: a subnormal `low` can give `0.0` instead of `low`. A zero result may
-/// have either sign.
+/// Results:
+///
+/// - The result is never below `low` or above `high`.
+/// - Bits whose top 24 bits are zero give exactly `low`.
+/// - Rounding can return `high` itself; for example, all-ones bits with `low = 1.0`
+///   and `high = 2.0` can give `2.0`. To exclude `high`, use
+///   `select(result, low, result == high)` or draw again.
+/// - Samples start from 2^24 evenly spaced positions in the range. After rounding to
+///   `f32`, the results need not be equally likely or evenly spaced, particularly in
+///   narrow ranges, and in wide ranges many `f32` values never occur.
+/// - A subnormal endpoint (nonzero, smaller in magnitude than 2^-126) may be treated
+///   as zero, and the guarantees above then apply to zero: a subnormal `low` can give
+///   `0.0`. A zero result may have either sign.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Requires `low <= high`, with finite `low`, `high` and `high - low` in every
-/// component.
 ///
 /// @family uniform_range
 /// @variant type=vec3f
@@ -131,32 +119,29 @@ const below_pi: f32 = 3.1415925025939941;
     return clamp(low + (high - low) * unit, low, high);
 }
 
-/// Maps random `bits` to a value between `low` and `high`. Well-mixed bits spread
-/// results across the range. Vectors use each component's own bits and endpoints.
+/// Returns a value chosen by `bits`, spread evenly from `low` to `high`.
+/// Vectors use each component's own bits and endpoints.
 ///
-/// Computes `low + (high - low) * hash_to_unit(bits)` and clamps the rounded result
-/// to the range, so it is never below `low` or above `high`. When the top 24 bits of
-/// `bits` are zero, the result is exactly `low`.
+/// Requires, per component:
 ///
-/// Rounding can produce `high` even when the unrounded value is below it. A value
-/// within half an `f32` step of `high` can round up to that endpoint, especially
-/// when the range contains few `f32` values. For example, with `low = 1.0` and
-/// `high = 2.0`, all-ones bits can give `2.0`. Use
-/// `select(result, low, result == high)` or reject such results if `high` must be
-/// excluded. There are only 2^24 possible positions, evenly spaced across the range,
-/// so results are not spread evenly over the range's `f32` values: in a wide range
-/// many of them are never returned, and in a narrow one some are returned more often
-/// than others.
+/// - `low <= high`.
+/// - `low`, `high` and `high - low` are finite.
 ///
-/// Subnormal endpoints (nonzero values smaller in magnitude than 2^-126) may be
-/// treated as zero, because WGSL lets an implementation flush them. The range and
-/// exact-`low` guarantees above then hold for the endpoints as the implementation
-/// treats them: a subnormal `low` can give `0.0` instead of `low`. A zero result may
-/// have either sign.
+/// Results:
+///
+/// - The result is never below `low` or above `high`.
+/// - Bits whose top 24 bits are zero give exactly `low`.
+/// - Rounding can return `high` itself; for example, all-ones bits with `low = 1.0`
+///   and `high = 2.0` can give `2.0`. To exclude `high`, use
+///   `select(result, low, result == high)` or draw again.
+/// - Samples start from 2^24 evenly spaced positions in the range. After rounding to
+///   `f32`, the results need not be equally likely or evenly spaced, particularly in
+///   narrow ranges, and in wide ranges many `f32` values never occur.
+/// - A subnormal endpoint (nonzero, smaller in magnitude than 2^-126) may be treated
+///   as zero, and the guarantees above then apply to zero: a subnormal `low` can give
+///   `0.0`. A zero result may have either sign.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Requires `low <= high`, with finite `low`, `high` and `high - low` in every
-/// component.
 ///
 /// @family uniform_range
 /// @variant type=vec4f
@@ -167,29 +152,22 @@ const below_pi: f32 = 3.1415925025939941;
     return clamp(low + (high - low) * unit, low, high);
 }
 
-/// Transforms the two words of `bits` into two independent standard normal values
-/// using the Box–Muller method. The distribution has mean zero and standard
-/// deviation one.
+/// Returns two independent standard normal values (mean `0.0`, standard deviation
+/// `1.0`) chosen by the two words of `bits`.
 ///
-/// `bits.x` chooses the pair's distance from zero, `sqrt(-2 * log(u))`, with
-/// `u = 1 - hash_to_unit_f32(bits.x)` in (0, 1]. This avoids taking the logarithm
-/// of zero and keeps the result finite. The exact distance is at most
-/// sqrt(48 * ln 2), about 5.768, so values farther from zero occur only through the
-/// rounding error described below. A true normal value exceeds this cutoff with
-/// probability about 8e-9. `bits.y` chooses the angle, giving
-/// `distance * vec2f(cos(angle), sin(angle))`.
+/// Accepts every bit pattern.
 ///
-/// When the top 24 bits of `bits.x` are zero, `u` is `1.0` and the ideal distance
-/// is zero. WGSL allows an error of up to 2^-21 in `log(1.0)`, so either component
-/// can instead be up to about 0.001 from zero.
-///
-/// Each component is within 0.003 of the exact Box–Muller value for the same bits
-/// when operations are evaluated in source order. Most of this allowance comes
-/// from WGSL's permitted absolute error of 2^-11 for `cos` and `sin`; actual
-/// implementations are often more accurate.
+/// - The result is always finite.
+/// - Each component is within 0.003 of the exact Box–Muller value for the same bits,
+///   when operations are evaluated in source order.
+/// - The exact pair's distance from zero is at most `sqrt(48 * ln 2)`, about 5.768,
+///   so neither exact component is farther from zero than that; computed components
+///   can exceed it only by the error above. A true normal value is farther with
+///   probability about 8e-9.
+/// - When the top 24 bits of `bits.x` are zero, both components are within about
+///   0.001 of zero.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts every bit pattern.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled, allowing the compiler to reorder this function's arithmetic or combine
