@@ -1,5 +1,7 @@
 # Shared compute configuration
 
+`compute_config` is a minimal, dependency-free WESL module providing a shared pipeline configuration contract for portable compute libraries. Independent libraries can use the same workgroup and subgroup configuration without depending on the application's package name or entry point.
+
 `compute_config` gives an entry point and its libraries a shared workgroup and
 subgroup configuration. The application sets values at pipeline creation;
 libraries use them to size scratch memory and declare algorithm requirements.

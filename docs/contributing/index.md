@@ -1,0 +1,99 @@
+# Contributing to Fisher
+
+Fisher is a portable WESL library of reusable shader functions. A contribution
+should give callers a useful operation, a clear account of when it is safe to
+use, and tests that exercise its promises. The library is independent of any
+engine or host GPU API.
+
+This guide covers the development workflow. For details, read:
+
+- [Writing shader templates](templates.md) for module organization, type
+  specialization, and template helpers.
+- [Writing shader contracts](contracts.md) for execution, resources, and
+  numerical correctness.
+- [Writing tests](testing.md) for shader tests, expectations, and GPU execution.
+- [Architecture](architecture.md) for the generator, validator, and Rust test
+  runner.
+- [Compute configuration](../compute_config.md) for shared workgroup and
+  subgroup settings and host integration examples.
+
+## Work from the source templates
+
+Author shaders in `src/shaders/`. Each library template ends in `.wesl.j2`;
+its generated WESL is committed under `shaders/`. Even a module that needs no
+substitutions belongs in a template. Never edit generated files directly.
+
+For example, `src/shaders/math/div_ceil.wesl.j2` produces
+`shaders/math/div_ceil.wesl`. Its functions are imported as
+`fisher::math::div_ceil::div_ceil_u32`, with other suffixes for other types.
+Tests live beside the template in `div_ceil.test.wesl.j2` and are excluded
+from the generated library.
+
+Use Rust and Cargo to build the tooling. Run commands from the repository root
+or a directory beneath it; Fisher discovers the root automatically. Dependencies
+are pinned in `Cargo.lock`, and generation does not require Python.
+
+```sh
+cargo run --locked -- generate
+cargo run --locked -- check
+cargo run --locked -- test
+```
+
+`generate` updates the committed shaders. `check` rejects stale output and
+compiles shader tests and consumer fixtures without a GPU. `test` executes the
+shader tests and requires a GPU. It renders the current templates itself, so
+it can run before generation. See [writing tests](testing.md) for interpreting
+results, including a run where no GPU is available.
+
+## Add or change a function
+
+Start by deciding what the function promises. Identify its supported types,
+input domain, result, execution scope, and any resources it uses. Write those
+promises as public documentation alongside the implementation, following the
+[contract guide](contracts.md).
+
+Choose a module named after the function family and specialize only for types
+where the operation makes sense. Keep shared type facts in `src/types.toml`;
+keep decisions about which types an operation supports in its template. The
+[template guide](templates.md) explains the naming rules and available helpers.
+
+Add tests that call every specialization you introduce. Cover ordinary use and
+the boundaries of the documented contract, including integer overflow or
+collective participation where relevant. An unused import is not enough:
+linking can remove unused code before validation. Use consumer fixtures under
+`tests/shaders/` when you need resource bindings or an entry point that the
+shader test format cannot express. See [writing tests](testing.md) for the
+supported test forms.
+
+Regenerate, inspect the WESL diff, and check that the public comments still
+make sense after substitution. Commit the templates, tests, and generated
+library together.
+
+## Check your change
+
+Before submitting code changes, run the same checks as CI:
+
+```sh
+cargo fmt --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo test --locked
+cargo run --locked -- check
+```
+
+For shader changes, also run `cargo run --locked -- test`. Compilation checks
+and Rust tests do not replace GPU correctness tests. Report which checks ran
+and any that could not run. When making portability claims, identify the
+adapters and backends actually tested.
+
+Keep documentation about the current behavior. Fisher is in greenfield
+development: update examples and contracts when behavior changes instead of
+adding migration notes. Planned work belongs in the [roadmap](../dev/roadmap.md).
+
+## Reuse code with its provenance intact
+
+Original Fisher code, templates, and generated shaders use `MIT OR Apache-2.0`.
+Before porting an implementation, check its license and any upstream notices,
+confirm that its terms permit the contribution, and preserve required
+attribution. A compatible algorithm still needs a general API: remove
+application-specific bindings, ownership rules, and assumptions, then document
+and test the resulting contract.

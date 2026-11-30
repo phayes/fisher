@@ -1,0 +1,94 @@
+# Fisher architecture
+
+[Contributor guide](index.md)
+
+Fisher separates shader authoring from shader consumption. Contributors write
+MiniJinja templates; the Rust CLI generates concrete WESL modules. Applications
+import those modules without depending on the CLI, its template engine, or its
+GPU test runner.
+
+## Source and generated library
+
+The four main paths are:
+
+- `src/shaders/`: library templates, shader test templates, and shared includes.
+- `src/types.toml`: the scalar and vector type registry.
+- `shaders/`: generated, committed library modules.
+- `src/`: the Rust CLI and supporting tooling.
+
+`wesl.toml` names `shaders/` as the WESL root. Specialization happens offline
+by type; workgroup sizes are supplied at pipeline creation through the shared
+`fisher::compute_config` module. See [writing templates](templates.md) for
+module organization and helpers, and [compute configuration](../compute_config.md)
+for the pipeline contract.
+
+The registry holds reusable facts about types. Each template selects the types
+its operation supports. This keeps operation-specific rules next to the
+algorithm while allowing literal formatting and type queries to share one
+validated source of truth.
+
+## CLI and generation
+
+[`src/main.rs`](../../src/main.rs) dispatches the commands defined in
+[`src/cli.rs`](../../src/cli.rs). Repository discovery is handled by
+[`src/repository.rs`](../../src/repository.rs). Commands find the repository
+from the current directory and its ancestors, and return nonzero on failure.
+
+[`src/generate.rs`](../../src/generate.rs) discovers and renders templates.
+[`src/types.rs`](../../src/types.rs) loads and validates the registry;
+[`src/query.rs`](../../src/query.rs) and
+[`src/literal.rs`](../../src/literal.rs) provide template helpers. MiniJinja
+runs with strict undefined-variable handling.
+
+Generation first renders a complete temporary tree, then updates changed
+library files and removes obsolete ones. Output is deterministic and contains
+no timestamps or machine-specific paths. The [template guide](templates.md#generate-and-inspect-the-result)
+describes output ownership and the limits of that update process.
+
+## Validation and GPU execution
+
+[`src/check.rs`](../../src/check.rs) compares generated output with the
+committed library and validates consumer fixtures and shader tests without a
+GPU. [`src/shader.rs`](../../src/shader.rs) provides shared WESL linking and
+Naga validation. Fixtures under `tests/shaders/` exercise entry points,
+resource bindings, and consumer imports.
+
+The Rust API in [`src/test/mod.rs`](../../src/test/mod.rs) owns test compilation,
+expectation parsing, GPU execution, and structured reports. Its implementation
+is split across `compile.rs`, `expectation.rs`, `gpu.rs`, and `report.rs` in
+that directory. It remains a module in the binary target.
+
+[`src/test_command.rs`](../../src/test_command.rs) is the API's repository-specific
+client: it renders Fisher's templates, supplies test configurations, and formats
+terminal output. [`tests/test_api.rs`](../../tests/test_api.rs) contains Rust
+client examples. For shader authors, [writing tests](testing.md) describes the
+supported test format and execution behavior.
+
+[CI](../../.github/workflows/ci.yml) runs formatting, Clippy, Rust tests, and
+`fisher check`. It does not run the shader correctness suite on a GPU. Passing
+CI therefore does not establish GPU correctness or portability across backends.
+
+## Shader primitives and host coordination
+
+The library exposes reusable operations without fixing an application's
+bindings or host GPU API. Invocation-local functions and workgroup collectives
+can be composed within a shader. Device-wide algorithms may also need multiple
+kernels, temporary buffers, and host scheduling.
+
+Keep that orchestration separate from the portable shader modules. A Rust/wgpu
+application and a JavaScript/WebGPU application should be able to coordinate
+the same kernels. The [contract guide](contracts.md) explains how to document
+execution scope, resources, and synchronization across this boundary.
+
+## Distribution boundary
+
+`fisher package cargo` and `fisher package npm` are reserved commands. They
+currently run validation and then report that packaging is unimplemented;
+they do not produce distribution artifacts.
+
+The intended packages consume the same generated WESL tree and preserve the
+`fisher` shader namespace. Neither should require the CLI or template engine
+in a downstream application. Packaging work must verify imports in clean
+consumers, keep versions and license metadata consistent, and include the
+required license files and third-party notices. See the
+[roadmap](../dev/roadmap.md) for outstanding distribution work.

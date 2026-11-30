@@ -1,0 +1,145 @@
+# Writing shader templates
+
+[Contributor guide](index.md)
+
+Fisher uses MiniJinja to turn one maintained algorithm into concrete WESL
+functions. The templates are the source of truth; callers use ordinary WESL
+and do not need a template engine.
+
+## Give each family a module
+
+Name a module after its function family. For example,
+`math/div_ceil.wesl.j2` defines `div_ceil_u32`, `div_ceil_vec2i`, and the other
+supported specializations. The repeated name in
+`fisher::math::div_ceil::div_ceil_u32` makes a function easy to locate.
+
+Functions defined in terms of each other can share a module. The
+`div_euclid` module contains both the quotient and its matching `rem_euclid`;
+an encode/decode pair belongs in a module named after the encoder; a struct
+and its operations belong in a module named after the struct. Start such a
+template with a comment listing the families it contains.
+
+Related topics alone are not a reason to share a module. Ceiling and floor
+division should have separate modules, rather than becoming an `integer` or
+`math_utils` module. To share implementation text, use a `.j2` include or
+macro. Includes resolve relative to `src/shaders/`, and files ending only in
+`.j2` do not produce shader modules.
+
+## Select the types the operation supports
+
+The registry in `src/types.toml` contains `f32`, `i32`, and `u32`, plus their
+two-, three-, and four-component vectors. Boolean and half-precision types are
+not numeric registry entries. The template context also provides f32 matrices
+through `matrices`.
+
+Call `types()` to iterate over registered scalar and vector types in name
+order. Filter with `kind` (`"float"` or `"integer"`), `signed` (`true` or
+`false`), and `lanes` (`1` through `4`). Filters match exactly and combine;
+unknown arguments, invalid values, and queries with no matches fail rendering.
+
+For example, this template defines a square operation for floating-point
+scalars and vectors:
+
+```jinja2
+{% for t in types(kind="float") %}
+/// Returns the component-wise square of value.
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Requires finite inputs whose squares remain in the finite f32 range.
+@must_use
+public fn square_{{ t.name }}(value: {{ t.wgsl }}) -> {{ t.wgsl }} {
+    return value * value;
+}
+{% endfor %}
+```
+
+This produces `square_f32`, `square_vec2f`, `square_vec3f`, and `square_vec4f`.
+Use `@must_use` on pure functions so accidentally discarding the result is
+reported. Public comments describe the caller's contract; ordinary `//`
+comments explain the implementation. See [shader contracts](contracts.md).
+
+## Read type properties from the registry
+
+Each type record exposes `name`, `wgsl`, `kind`, `bits`, `lanes`, `signed`,
+`scalar`, `zero`, and `one`. `bits` is the width of a component, not a vector's
+memory size. Vectors name their component type in `scalar`. `zero` and `one`
+are ready-to-use WESL expressions of the correct shape.
+
+The derived `mask` field is the result type of an equality comparison: `bool`
+for a scalar or `vecN<bool>` for a vector. Integer records also expose numeric
+`min` and `max` component values. For example, both `i32` and `vec3i` have
+`min = -2147483648`. Float records have no `min` or `max`; accessing either
+fails rendering.
+
+Use `named_types` when you need one particular record, such as
+`named_types.vec3u`. Do not duplicate registry facts in each template or assume
+that every operation applies to every registered type.
+
+## Write literals directly when you can
+
+Write a fixed WESL constant directly when its spelling is already known:
+`32u`, `0.5`, or `vec3u(1u, 2u, 3u)`. Use `t.zero` and `t.one` for the
+registry's typed constants. Use `literal(type, value)` when the type, shape,
+or value depends on template data.
+
+```jinja2
+{% for t in types(kind="integer") %}
+const upper_half_{{ t.name }} = {{ literal(t, t.max // 2 + 1) }};
+{% endfor %}
+```
+
+The helper accepts a registry record, a matrix record, or a supported type-name
+string. A scalar value splats across a vector; a list supplies its components.
+For a vector type `t`, `literal(t, [1, 2, 3, 4][:t.lanes])` constructs one
+value per lane. The component count must match the type.
+
+Integer values must be integral and in range. Floating-point fractions round
+to f32, while whole numbers must be exactly representable. The helper rejects
+non-numeric and non-finite values, overflow, underflow to zero, unsupported
+types, and mismatched dimensions. It preserves floating-point signed zero and
+spells the i32 minimum as `(-2147483647i - 1i)` to avoid an invalid positive
+literal token.
+
+## Work with matrices
+
+`matrices` contains the nine f32 matrix shapes, ordered by columns and then
+rows: 2×2, 2×3, through 4×4. Each record exposes `name`, `wgsl`, `columns`,
+`rows`, and `column`. The `column` field is the full vector registry record.
+
+For example, this emits an all-ones constant for each matrix shape:
+
+```jinja2
+{% for m in matrices %}
+const ones_{{ m.name }} = {{ m.wgsl }}(
+{% for c in range(m.columns) %}
+    {{ m.column.one }}{{ "," if not loop.last }}
+{% endfor %}
+);
+{% endfor %}
+```
+
+`literal(m, values)` accepts a list of columns, each with exactly `m.rows`
+components. Thus `literal("mat2x3f", [[1, 2, 3], [4, 5, 6]])` produces a
+matrix with two columns of three values.
+
+## Generate and inspect the result
+
+Run `cargo run --locked -- generate` after changing templates or the registry.
+Library `.wesl.j2` files map to `.wesl` files under `shaders/`, preserving
+subdirectories. `.test.wesl.j2` files are rendered separately by the test
+tooling; see [writing tests](testing.md).
+
+Generation uses strict undefined-variable handling and emits UTF-8 text with
+LF endings and a generated-source header. Write templates so both the algorithm
+and the generated WESL are readable. There is no automatic shader-formatting
+step in the generator.
+
+The entire output tree is generator-owned. Generation renders into a temporary
+directory before updating changed files and removing obsolete files. Render
+errors leave existing output untouched, and unchanged files retain their
+modification times. The final filesystem update is not transactional against
+I/O failures or concurrent generators. Symlinks are rejected in template and
+output trees.
+
+Workgroup dimensions are pipeline configuration, not type specializations.
+Use the shared module described in [compute configuration](../compute_config.md)
+when an algorithm needs workgroup sizes or scratch arrays.

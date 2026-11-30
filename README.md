@@ -10,4 +10,5 @@ cargo test
 ```
 
 See the [compute configuration guide](docs/compute_config.md) for shared workgroup and subgroup configuration.
-See [writing tests](docs/testing.md) for `fisher test`, `@expects`, and workgroup tests.
+See the [contributor guide](docs/contributing/index.md) for the development workflow and shader standards.
+See [writing tests](docs/contributing/testing.md) for `fisher test`, `@expects`, and workgroup tests.

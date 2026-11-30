@@ -76,22 +76,13 @@ Delete sections and revise roadmap as tasks are completed.
      - plain mmarkdown users dont get the tabs and tats fine
      - mdbook is not commited to the repo. It'll become a github page
 
-2. Rewrite contributors guide.  Write now it's dense claude slop. Needs to be re-written for clarity for human readers with sections and examples. A bunch of architecture.md gets moved into contributing.md.
-  
-   - **Execution contracts —**  Ensure document has details on how to classify functions as invocation-local, subgroup collective, workgroup collective or device-wide algorithms. Standards to Record shader-stage restrictions independently. Specify uniform control flow, participation, workgroup size, scratch requirements and
-   synchronization.
+3. Do a sweep of existing WESL against the [contributor standards](../contributing/contracts.md).
 
-  - **Resource contracts —** Ensure document has details on how to document buffer layout, alignment, texture formats, atomic semantics, scratch ownership, aliasing and resource lifetime. Device-wide algorithms may require multiple dispatches and explicit host coordination.
-
-  - **Numerical correctness —** Ensure document has details on how document  floating-point NaN and infinity behavior against WGSL guarantees rather than assuming IEEE behavior in every implementation. Preserve integer edge-case tests, including overflow and signed division.
-
-3. Do a sweep of existing wesl against the new contributing standards.
-
-4. Clarify, in either contributing.md or architecture.md that the literal() function is for when you cannot simply write down the literal. If you can simply write the literal, do so!  Sweep all wesl to adhere to this pattern. 
+4. Sweep WESL templates to follow the [literal guidance](../contributing/templates.md#write-literals-directly-when-you-can): write fixed literals directly and use `literal()` when the type, shape, or value depends on template data.
 
 5. Extend workgroup test coverage above 256 invocations on adapters that support
 larger groups. The CLI exercises selected sizes up to 256, including odd and
-prime sizes. See [writing tests](../testing.md#testing-a-workgroup) for the
+prime sizes. See [writing tests](../contributing/testing.md#testing-a-workgroup) for the
 current configurations and test-writing conventions.
 
 5. Finish up existing wesl - approx_eq variants, and div_floor. Add sub-group support (conditional compilation) to reduce_sum. All pure functions must be @must_use. 
