@@ -22,6 +22,13 @@ fn f32_from_bits(bits: u32) -> f32 {
 // Every divisor below is exactly representable as `f32`.
 const quotient_tol = 0.0000004;
 
+// Scale factor of 2^64 for `tiny_results`. Each result is multiplied by this
+// before comparison with an expected value that is already scaled. Near
+// 2^-120, small differences are subnormal and may be replaced with zero,
+// making an unscaled comparison unreliable. Scaling keeps those differences
+// large enough to compare reliably.
+const tiny_result_scale = 1.8446744073709552e19;
+
 {#
     Zero and subnormal inputs exercise the fallback. Powers of two provide
     exact inputs and expected results, including the 2^-126 divisor boundary.
@@ -35,6 +42,9 @@ const quotient_tol = 0.0000004;
 {% set p_neg125 = "2.350988701644575e-38" %}
 {% set p_neg120 = "7.52316384526264e-37" %}
 {% set p_neg100 = "7.888609052210118e-31" %}
+{% set p_neg61 = "4.336808689942018e-19" %}
+{% set p_neg56 = "1.3877787807814457e-17" %}
+{% set p_80 = "1.2089258196146292e24" %}
 {% set p_neg20 = "9.5367431640625e-07" %}
 {% set p_20 = "1048576.0" %}
 {% set p_100 = "1.2676506002282294e30" %}
@@ -52,6 +62,12 @@ const quotient_tol = 0.0000004;
     followed by the expected quotient. An expected value of `none` means the
     divisor should trigger the fallback. Scalar tests check all four cases;
     vector tests use the first two, three, or four cases as their components.
+
+    Results near 2^-100 need no scaling for comparison. One ULP (the spacing
+    between representable values) is 2^-123 there, and the allowed difference
+    is about 2^-121. Both are normal values, so neither can be replaced with
+    zero as a subnormal. For the smaller results in `tiny_results`, expected
+    values are the exact quotients multiplied by 2^64.
 #}
 {% set recip_groups = {
     "ordinary": [
@@ -91,10 +107,16 @@ const quotient_tol = 0.0000004;
         ([negative_smallest_subnormal], none),
     ],
     "extreme_magnitudes": [
-        ([p_125], p_neg125),
         (["-" ~ p_neg125], "-" ~ p_125),
-        (["-" ~ p_100], "-" ~ p_neg100),
         ([p_neg100], p_100),
+        (["-" ~ p_100], "-" ~ p_neg100),
+        ([p_neg120], p_120),
+    ],
+    "tiny_results": [
+        ([p_125], p_neg61),
+        (["-" ~ p_125], "-" ~ p_neg61),
+        ([p_120], p_neg56),
+        (["-" ~ p_120], "-" ~ p_neg56),
     ],
 } %}
 {% set div_groups = {
@@ -136,9 +158,15 @@ const quotient_tol = 0.0000004;
     ],
     "extreme_magnitudes": [
         ([p_100, p_neg20], p_120),
-        (["-" ~ p_neg100, p_20], "-" ~ p_neg120),
+        (["-" ~ p_100, p_20], "-" ~ p_80),
         ([p_100, "-" ~ p_100], "-1.0"),
         (["-" ~ p_neg100, "-" ~ p_neg100], "1.0"),
+    ],
+    "tiny_results": [
+        (["-" ~ p_neg100, p_20], "-" ~ p_neg56),
+        (["1.0", p_125], p_neg61),
+        ([p_neg100, "-" ~ p_20], "-" ~ p_neg56),
+        (["-1.0", "-" ~ p_120], p_neg56),
     ],
 } %}
 {% set cases = {
@@ -150,6 +178,7 @@ const quotient_tol = 0.0000004;
 {% for family, (groups, takes_fallback) in cases | items %}
 {% set arity = groups["ordinary"][0][0] | length %}
 {% for group, lanes in groups | items %}
+{% set scale = " * tiny_result_scale" if group == "tiny_results" else "" %}
 
 // Test `{{ family }}` with the {{ group }} cases.
 
@@ -162,7 +191,7 @@ fn test_{{ family }}_{{ group }}_f32() -> vec4<bool> {
         {% if quotient is none %}
         {{ call }} == {{ fallback }},
         {% else %}
-        approx_eq_rel_f32({{ call }}, {{ quotient }}, quotient_tol),
+        approx_eq_rel_f32({{ call }}{{ scale }}, {{ quotient }}, quotient_tol),
         {% endif %}
         {% endfor %}
     );
@@ -178,9 +207,9 @@ fn test_{{ family }}_{{ group }}_{{ t.name }}() -> vec{{ n }}<bool> {
     {% endfor %}
     {% if takes_fallback %}
     let fallback = {{ t.wgsl }}({{ fallbacks[:n] | join(", ") }});
-    let result = {{ family }}_{{ t.name }}({% for i in range(arity) %}arg_{{ i }}, {% endfor %}fallback);
+    let result = {{ family }}_{{ t.name }}({% for i in range(arity) %}arg_{{ i }}, {% endfor %}fallback){{ scale }};
     {% else %}
-    let result = {{ family }}_{{ t.name }}({% for i in range(arity) %}arg_{{ i }}{{ ", " if not loop.last }}{% endfor %});
+    let result = {{ family }}_{{ t.name }}({% for i in range(arity) %}arg_{{ i }}{{ ", " if not loop.last }}{% endfor %}){{ scale }};
     {% endif %}
     let expected = {{ t.wgsl }}(
         {% for args, quotient in used %}
@@ -198,5 +227,52 @@ fn test_{{ family }}_{{ group }}_{{ t.name }}() -> vec{{ n }}<bool> {
     );
 }
 {% endfor %}
+{% endfor %}
+{% endfor %}
+{#
+    These numerators are subnormal: nonzero values with magnitude below
+    2^-126. Each case lists the numerator's bits, the denominator, and the
+    exact quotient. The denominator's magnitude is 2^-126, so division is
+    used instead of the fallback. The tests accept either a result close to
+    the exact quotient or zero, since WGSL may treat the numerator as zero
+    before dividing.
+#}
+{% set subnormal_numerators = [
+    ("0x00400000u", p_neg126, "0.5"),
+    ("0x80400000u", p_neg126, "-0.5"),
+    ("0x00200000u", "-" ~ p_neg126, "-0.25"),
+    ("0x80200000u", "-" ~ p_neg126, "0.25"),
+] %}
+{% for family, takes_fallback in [("div_or", true), ("div_or_zero", false)] %}
+
+// Test `{{ family }}` with very small numerators, allowing the quotient or zero.
+
+@expects(vec4<bool>(true))
+fn test_{{ family }}_subnormal_numerator_f32() -> vec4<bool> {
+    {% for bits, denominator, quotient in subnormal_numerators %}
+    let result_{{ loop.index0 }} = {{ family }}_f32(f32_from_bits({{ bits }}), {{ denominator }}{{ ", " ~ fallbacks[loop.index0] if takes_fallback }});
+    {% endfor %}
+    return vec4<bool>(
+        {% for bits, denominator, quotient in subnormal_numerators %}
+        approx_eq_rel_f32(result_{{ loop.index0 }}, {{ quotient }}, quotient_tol) || result_{{ loop.index0 }} == 0.0,
+        {% endfor %}
+    );
+}
+{% for t in types(kind="float") if t.lanes > 1 %}
+{% set n = t.lanes %}
+{% set used = subnormal_numerators[:n] %}
+
+@expects(vec{{ n }}<bool>(true))
+fn test_{{ family }}_subnormal_numerator_{{ t.name }}() -> vec{{ n }}<bool> {
+    let numerator = {{ t.wgsl }}({% for bits, denominator, quotient in used %}f32_from_bits({{ bits }}){{ ", " if not loop.last }}{% endfor %});
+    let denominator = {{ t.wgsl }}({% for bits, denominator, quotient in used %}{{ denominator }}{{ ", " if not loop.last }}{% endfor %});
+    {% if takes_fallback %}
+    let result = {{ family }}_{{ t.name }}(numerator, denominator, {{ t.wgsl }}({{ fallbacks[:n] | join(", ") }}));
+    {% else %}
+    let result = {{ family }}_{{ t.name }}(numerator, denominator);
+    {% endif %}
+    let quotient = {{ t.wgsl }}({% for bits, denominator, quotient in used %}{{ quotient }}{{ ", " if not loop.last }}{% endfor %});
+    return approx_eq_each_{{ t.name }}(result, quotient, 0.0, quotient_tol) | (result == {{ t.zero }});
+}
 {% endfor %}
 {% endfor %}

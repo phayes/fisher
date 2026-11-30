@@ -289,11 +289,17 @@ const min_divisor = 1.1754943508222875e-38;
 /// checked and does not trigger the fallback. For example, `1e30 / 1e-30`
 /// overflows even though its denominator passes the check.
 ///
-/// For divisor magnitudes in [2^-126, 2^126], WGSL division allows an error
-/// of up to 2.5 ULP. ULP means "unit in the last place", a measure of the
-/// spacing between representable floating-point values. Above 2^126, WGSL
-/// provides no accuracy bound. A nonzero quotient with magnitude below
-/// 2^-126 is subnormal and may be returned as zero.
+/// A very small `numerator` may be treated as zero before division. This can
+/// happen for subnormal values: nonzero values with magnitude below 2^-126.
+/// Even when the exact quotient is much larger, the result may therefore be
+/// zero. For example, 2^-127 / 2^-126 is exactly 0.5 but may return zero.
+///
+/// WGSL division allows an error of up to 2.5 ULP only when `numerator` is
+/// zero or normal (magnitude at least 2^-126) and the divisor's magnitude is
+/// in [2^-126, 2^126]. ULP means "unit in the last place" and measures the
+/// spacing between representable floating-point values. For divisor magnitudes
+/// above 2^126, WGSL gives no accuracy bound. A nonzero quotient with magnitude
+/// below 2^-126 is subnormal and may be returned as zero.
 ///
 /// @family div_or
 /// @variant type=f32
@@ -330,11 +336,17 @@ const min_divisor = 1.1754943508222875e-38;
 /// checked and does not trigger the fallback. For example, `1e30 / 1e-30`
 /// overflows even though its denominator passes the check.
 ///
-/// For divisor magnitudes in [2^-126, 2^126], WGSL division allows an error
-/// of up to 2.5 ULP. ULP means "unit in the last place", a measure of the
-/// spacing between representable floating-point values. Above 2^126, WGSL
-/// provides no accuracy bound. A nonzero quotient with magnitude below
-/// 2^-126 is subnormal and may be returned as zero.
+/// A very small `numerator` may be treated as zero before division. This can
+/// happen for subnormal values: nonzero values with magnitude below 2^-126.
+/// Even when the exact quotient is much larger, the result may therefore be
+/// zero. For example, 2^-127 / 2^-126 is exactly 0.5 but may return zero.
+///
+/// WGSL division allows an error of up to 2.5 ULP only when `numerator` is
+/// zero or normal (magnitude at least 2^-126) and the divisor's magnitude is
+/// in [2^-126, 2^126]. ULP means "unit in the last place" and measures the
+/// spacing between representable floating-point values. For divisor magnitudes
+/// above 2^126, WGSL gives no accuracy bound. A nonzero quotient with magnitude
+/// below 2^-126 is subnormal and may be returned as zero.
 ///
 /// @family div_or
 /// @variant type=vec2f
@@ -371,11 +383,17 @@ const min_divisor = 1.1754943508222875e-38;
 /// checked and does not trigger the fallback. For example, `1e30 / 1e-30`
 /// overflows even though its denominator passes the check.
 ///
-/// For divisor magnitudes in [2^-126, 2^126], WGSL division allows an error
-/// of up to 2.5 ULP. ULP means "unit in the last place", a measure of the
-/// spacing between representable floating-point values. Above 2^126, WGSL
-/// provides no accuracy bound. A nonzero quotient with magnitude below
-/// 2^-126 is subnormal and may be returned as zero.
+/// A very small `numerator` may be treated as zero before division. This can
+/// happen for subnormal values: nonzero values with magnitude below 2^-126.
+/// Even when the exact quotient is much larger, the result may therefore be
+/// zero. For example, 2^-127 / 2^-126 is exactly 0.5 but may return zero.
+///
+/// WGSL division allows an error of up to 2.5 ULP only when `numerator` is
+/// zero or normal (magnitude at least 2^-126) and the divisor's magnitude is
+/// in [2^-126, 2^126]. ULP means "unit in the last place" and measures the
+/// spacing between representable floating-point values. For divisor magnitudes
+/// above 2^126, WGSL gives no accuracy bound. A nonzero quotient with magnitude
+/// below 2^-126 is subnormal and may be returned as zero.
 ///
 /// @family div_or
 /// @variant type=vec3f
@@ -412,11 +430,17 @@ const min_divisor = 1.1754943508222875e-38;
 /// checked and does not trigger the fallback. For example, `1e30 / 1e-30`
 /// overflows even though its denominator passes the check.
 ///
-/// For divisor magnitudes in [2^-126, 2^126], WGSL division allows an error
-/// of up to 2.5 ULP. ULP means "unit in the last place", a measure of the
-/// spacing between representable floating-point values. Above 2^126, WGSL
-/// provides no accuracy bound. A nonzero quotient with magnitude below
-/// 2^-126 is subnormal and may be returned as zero.
+/// A very small `numerator` may be treated as zero before division. This can
+/// happen for subnormal values: nonzero values with magnitude below 2^-126.
+/// Even when the exact quotient is much larger, the result may therefore be
+/// zero. For example, 2^-127 / 2^-126 is exactly 0.5 but may return zero.
+///
+/// WGSL division allows an error of up to 2.5 ULP only when `numerator` is
+/// zero or normal (magnitude at least 2^-126) and the divisor's magnitude is
+/// in [2^-126, 2^126]. ULP means "unit in the last place" and measures the
+/// spacing between representable floating-point values. For divisor magnitudes
+/// above 2^126, WGSL gives no accuracy bound. A nonzero quotient with magnitude
+/// below 2^-126 is subnormal and may be returned as zero.
 ///
 /// @family div_or
 /// @variant type=vec4f
@@ -449,11 +473,17 @@ const min_divisor = 1.1754943508222875e-38;
 /// checked and does not trigger the fallback. For example, `1e30 / 1e-30`
 /// overflows even though its denominator passes the check.
 ///
-/// For divisor magnitudes in [2^-126, 2^126], WGSL division allows an error
-/// of up to 2.5 ULP. ULP means "unit in the last place", a measure of the
-/// spacing between representable floating-point values. Above 2^126, WGSL
-/// provides no accuracy bound. A nonzero quotient with magnitude below
-/// 2^-126 is subnormal and may be returned as zero.
+/// A very small `numerator` may be treated as zero before division. This can
+/// happen for subnormal values: nonzero values with magnitude below 2^-126.
+/// Even when the exact quotient is much larger, the result may therefore be
+/// zero. For example, 2^-127 / 2^-126 is exactly 0.5 but may return zero.
+///
+/// WGSL division allows an error of up to 2.5 ULP only when `numerator` is
+/// zero or normal (magnitude at least 2^-126) and the divisor's magnitude is
+/// in [2^-126, 2^126]. ULP means "unit in the last place" and measures the
+/// spacing between representable floating-point values. For divisor magnitudes
+/// above 2^126, WGSL gives no accuracy bound. A nonzero quotient with magnitude
+/// below 2^-126 is subnormal and may be returned as zero.
 ///
 /// @family div_or_zero
 /// @variant type=f32
@@ -482,11 +512,17 @@ const min_divisor = 1.1754943508222875e-38;
 /// checked and does not trigger the fallback. For example, `1e30 / 1e-30`
 /// overflows even though its denominator passes the check.
 ///
-/// For divisor magnitudes in [2^-126, 2^126], WGSL division allows an error
-/// of up to 2.5 ULP. ULP means "unit in the last place", a measure of the
-/// spacing between representable floating-point values. Above 2^126, WGSL
-/// provides no accuracy bound. A nonzero quotient with magnitude below
-/// 2^-126 is subnormal and may be returned as zero.
+/// A very small `numerator` may be treated as zero before division. This can
+/// happen for subnormal values: nonzero values with magnitude below 2^-126.
+/// Even when the exact quotient is much larger, the result may therefore be
+/// zero. For example, 2^-127 / 2^-126 is exactly 0.5 but may return zero.
+///
+/// WGSL division allows an error of up to 2.5 ULP only when `numerator` is
+/// zero or normal (magnitude at least 2^-126) and the divisor's magnitude is
+/// in [2^-126, 2^126]. ULP means "unit in the last place" and measures the
+/// spacing between representable floating-point values. For divisor magnitudes
+/// above 2^126, WGSL gives no accuracy bound. A nonzero quotient with magnitude
+/// below 2^-126 is subnormal and may be returned as zero.
 ///
 /// @family div_or_zero
 /// @variant type=vec2f
@@ -515,11 +551,17 @@ const min_divisor = 1.1754943508222875e-38;
 /// checked and does not trigger the fallback. For example, `1e30 / 1e-30`
 /// overflows even though its denominator passes the check.
 ///
-/// For divisor magnitudes in [2^-126, 2^126], WGSL division allows an error
-/// of up to 2.5 ULP. ULP means "unit in the last place", a measure of the
-/// spacing between representable floating-point values. Above 2^126, WGSL
-/// provides no accuracy bound. A nonzero quotient with magnitude below
-/// 2^-126 is subnormal and may be returned as zero.
+/// A very small `numerator` may be treated as zero before division. This can
+/// happen for subnormal values: nonzero values with magnitude below 2^-126.
+/// Even when the exact quotient is much larger, the result may therefore be
+/// zero. For example, 2^-127 / 2^-126 is exactly 0.5 but may return zero.
+///
+/// WGSL division allows an error of up to 2.5 ULP only when `numerator` is
+/// zero or normal (magnitude at least 2^-126) and the divisor's magnitude is
+/// in [2^-126, 2^126]. ULP means "unit in the last place" and measures the
+/// spacing between representable floating-point values. For divisor magnitudes
+/// above 2^126, WGSL gives no accuracy bound. A nonzero quotient with magnitude
+/// below 2^-126 is subnormal and may be returned as zero.
 ///
 /// @family div_or_zero
 /// @variant type=vec3f
@@ -548,11 +590,17 @@ const min_divisor = 1.1754943508222875e-38;
 /// checked and does not trigger the fallback. For example, `1e30 / 1e-30`
 /// overflows even though its denominator passes the check.
 ///
-/// For divisor magnitudes in [2^-126, 2^126], WGSL division allows an error
-/// of up to 2.5 ULP. ULP means "unit in the last place", a measure of the
-/// spacing between representable floating-point values. Above 2^126, WGSL
-/// provides no accuracy bound. A nonzero quotient with magnitude below
-/// 2^-126 is subnormal and may be returned as zero.
+/// A very small `numerator` may be treated as zero before division. This can
+/// happen for subnormal values: nonzero values with magnitude below 2^-126.
+/// Even when the exact quotient is much larger, the result may therefore be
+/// zero. For example, 2^-127 / 2^-126 is exactly 0.5 but may return zero.
+///
+/// WGSL division allows an error of up to 2.5 ULP only when `numerator` is
+/// zero or normal (magnitude at least 2^-126) and the divisor's magnitude is
+/// in [2^-126, 2^126]. ULP means "unit in the last place" and measures the
+/// spacing between representable floating-point values. For divisor magnitudes
+/// above 2^126, WGSL gives no accuracy bound. A nonzero quotient with magnitude
+/// below 2^-126 is subnormal and may be returned as zero.
 ///
 /// @family div_or_zero
 /// @variant type=vec4f
