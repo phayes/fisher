@@ -1,21 +1,15 @@
-//! Store a 3D direction, such as a surface normal, as two numbers instead of three.
+//! Store a 3D direction, such as a surface normal, as two coordinates or one `u32`.
 //!
-//! Octahedral encoding projects the direction onto an octahedron, an eight-sided
-//! shape with corners on the axes, then unfolds it into the square [-1, 1] x [-1, 1].
-//! Directions with `z >= 0` map to the inner diamond, where `|x| + |y| <= 1`;
-//! directions with `z < 0` map to the four corner triangles. The centre represents
-//! `(0, 0, 1)`, and all four corners represent `(0, 0, -1)`.
+//! - `octahedral_encode`: convert a direction to a point in [-1, 1]^2.
+//! - `octahedral_decode`: recover a unit-length direction from a point.
+//! - `octahedral_pack`: store a direction in one `u32`.
+//! - `octahedral_unpack`: recover a unit-length direction from a packed value.
 //!
-//! `octahedral_encode` converts a direction to a point in this square, and
-//! `octahedral_decode` converts it back to a unit-length direction. To store a
-//! direction in one `u32`, use `octahedral_pack` and read it with `octahedral_unpack`.
-//! Choose the number of bits per coordinate to control the storage precision.
-//! Rounding to the available codes adds error to the recovered direction. Nearby
-//! directions can map to opposite edges of the square where the mapping joins.
+//! Packed coordinates support `2..=16` bits each; fewer bits save space but add
+//! angular error. Nearby directions can map to opposite edges of the square.
 //!
-//! These examples store and recover a surface normal, the direction a surface
-//! faces. The first uses two floats; the second uses one `u32` with 16 bits per
-//! coordinate:
+//! These examples store and recover a normal using two floats or 16 bits per
+//! packed coordinate:
 //!
 //! ```wesl
 //! import fisher::encoding::octahedral::{
@@ -39,150 +33,125 @@
 //! For the example input, both functions recover approximately
 //! `vec3f(0.0, 0.6, -0.8)`; storing and recovering a direction can add rounding error.
 //!
-//! The mapping follows Meyer et al., "On Floating-Point Normal Vectors" (2010), and
-//! Cigolle et al., "A Survey of Efficient Representations for Independent Unit
-//! Vectors" (2014).
+//! To store an encoded point without `octahedral_pack`, use `pack2x16snorm` or
+//! `fisher::encoding::quantize`.
+//!
+//! Octahedral mapping: Meyer et al. (2010); Cigolle et al. (2014).
 
 import fisher::encoding::quantize::unpack_snorm_vec2f;
 import fisher::encoding::quantize::dequantize_snorm_vec2f;
 
-// Returns `1.0` for nonnegative components of `value` and `-1.0` for negative
-// components. Unlike WGSL's `sign`, this never returns zero. Both `0.0` and `-0.0`
-// compare as nonnegative.
+// Return `1.0` for nonnegative components (including both zeros), else `-1.0`.
 fn sign_not_zero(value: vec2f) -> vec2f {
     return select(vec2f(-1.0), vec2f(1.0), value >= vec2f(0.0));
 }
 
-// Folds a point between the square's inner diamond and its corner triangles. This
-// lets encoding and decoding use the same formula for directions below the equator.
+// Fold between the square's inner diamond and its corner triangles.
 fn fold(point: vec2f) -> vec2f {
     return (vec2f(1.0) - abs(point.yx)) * sign_not_zero(point);
 }
 
-/// Returns a two-coordinate representation of `direction` in the square [-1, 1] x
-/// [-1, 1]. Each result component stays in [-1, 1], including after rounding.
+/// Returns a point in [-1, 1]^2 representing the orientation of `direction`.
 ///
-/// Only orientation matters; `direction` need not have unit length. When
-/// `direction.z >= 0`, zero input components in `x` or `y` give exactly zero
-/// coordinates. For `direction.z < 0`, the mapping folds these coordinates toward
-/// the square's edges, so they need not remain zero. The poles map exactly:
-/// `(0, 0, 1)` to `(0, 0)`, and `(0, 0, -1)` to `(1, 1)`. Directions in the
-/// `z = 0` plane lie on the inner diamond's edge: for example, `(1, 0, 0)` maps
-/// to `(1, 0)`, up to rounding in the first coordinate.
+/// - Components must be finite; NaN and infinity are outside the supported domain.
+/// - Length must be from 2^-60 to 2^60; unit length is not required. The zero
+///   vector gives an unspecified result.
 ///
-/// In tests on an Apple M1 Max through Metal, decoding the result with
-/// `octahedral_decode` recovered the input direction with an angular error no
-/// greater than 2^-20 radians (about 9.5e-7). This is an observed bound, not a
-/// guarantee for every input or device. Tests covered the axes, the poles, the
-/// boundaries between the eight sign combinations, and a grid of 8,320 directions
-/// over the sphere.
+/// Coordinates stay in [-1, 1] after rounding. The upper half maps to the diamond
+/// `|x| + |y| <= 1`; the lower half folds into corner triangles. When
+/// `direction.z >= 0`, zero `x` or `y` gives an exactly zero coordinate; below the
+/// equator it need not.
+/// The poles map exactly: `(0, 0, 1)` to `(0, 0)`, and `(0, 0, -1)` to `(1, 1)`.
+/// Directions in the `z = 0` plane lie on the inner diamond's edge; `(1, 0, 0)`
+/// maps to `(1, 0)`, up to rounding in the first coordinate.
+///
+/// Observed on an Apple M1 Max through Metal: decoding with `octahedral_decode`
+/// recovered the direction within 2^-20 radians (about 9.5e-7). This is not a
+/// guarantee for every input or device. Tests covered axes, poles, octant
+/// boundaries and a grid of 8,320 directions over the sphere.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
-/// Requires finite components and a length from 2^-60 to 2^60. The zero vector has no
-/// direction, and its result is unspecified. NaN and infinity are outside the
-/// supported input domain.
-///
-/// Known issue: wgpu enables fast math on Metal, allowing the compiler to reorder
-/// calculations or multiply by a reciprocal instead of dividing. Results may
-/// therefore differ in their last bits from calculations in source order. The
-/// observed bound above was measured with fast math enabled. The exact-zero
-/// behavior described above and the [-1, 1] coordinate range still hold. See
+/// Known issue: wgpu enables fast math on Metal; reordered arithmetic or division
+/// replaced by reciprocal multiplication can change the last bits. The observed
+/// bound above was measured with fast math enabled. Exact zeros and the [-1, 1]
+/// coordinate range are unaffected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 @must_use
 public fn octahedral_encode(direction: vec3f) -> vec2f {
-    // Project onto the octahedron `|x| + |y| + |z| = 1`. Its first two coordinates
-    // already encode directions in the upper half.
-    // Select exact zeros before folding; division alone does not guarantee them.
+    // Project onto the octahedron, preserving exact zeros before folding.
     let l1_length = abs(direction.x) + abs(direction.y) + abs(direction.z);
     let upper = select(direction.xy / l1_length, vec2f(0.0), direction.xy == vec2f(0.0));
 
-    // Fold lower-half directions into the corner triangles, then clamp any rounding
-    // error at the square's edges.
+    // Fold the lower half into corner triangles; clamp rounding at the edges.
     let point = select(upper, fold(upper), direction.z < 0.0);
     return clamp(point, vec2f(-1.0), vec2f(1.0));
 }
 
-/// Returns the unit-length direction represented by the octahedral coordinates in
-/// `point`. Use this to decode a result from `octahedral_encode`.
+/// Returns the unit-length direction represented by the octahedral `point`.
 ///
-/// Clamps each component of `point` to [-1, 1] first, so every finite input gives a
-/// direction. `(0, 0)` maps to `(0, 0, 1)`, and all four corners map to `(0, 0, -1)`.
-/// Points on an outer edge that mirror each other across an axis, such as `(1, 0.5)`
-/// and `(1, -0.5)`, represent the same direction.
+/// Pass finite components, such as a result from `octahedral_encode`; NaN and
+/// infinity are outside the supported domain.
 ///
-/// The result is normalized with WGSL's `normalize`; its length is within a few ULP
-/// of `1.0`. ULP measures error in units of floating-point spacing. Components that
-/// are exactly zero before normalization remain exactly zero in the result.
-/// This includes `x` and `y` at both poles.
+/// Clamps to [-1, 1], so every finite input gives a direction. `(0, 0)` maps to
+/// `(0, 0, 1)`; all four corners map to `(0, 0, -1)`. Mirrored outer-edge points,
+/// such as `(1, 0.5)` and `(1, -0.5)`, give the same direction.
+///
+/// Length is within a few ULP of `1.0` (ULP is floating-point spacing). Components
+/// exactly zero before normalization stay exactly zero, including `x` and `y` at
+/// both poles.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
-/// Requires finite components. NaN and infinity are outside the supported input
-/// domain.
-///
-/// Known issue: wgpu enables fast math on Metal. The compiler may reorder arithmetic,
-/// changing the last bits of the result. See [known
-/// issues](../known_issues.md#fast-math-on-metal).
+/// Known issue: wgpu enables fast math on Metal. Reordered arithmetic can change
+/// the last bits; exact zeros are unaffected. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 @must_use
 public fn octahedral_decode(point: vec2f) -> vec3f {
-    // Clamp to the square, recover the height, and fold points outside the inner
-    // diamond back onto the octahedron's lower half.
+    // Clamp to the square, recover height, and unfold the lower half.
     let inside = clamp(point, vec2f(-1.0), vec2f(1.0));
     let z = 1.0 - abs(inside.x) - abs(inside.y);
     let xy = select(inside, fold(inside), z < 0.0);
 
-    // Restore exact zeros after normalization; `normalize` alone does not
-    // guarantee that zero components stay zero.
+    // Restore exact zeros after normalization.
     let unnormalized = vec3f(xy, z);
     return select(normalize(unnormalized), vec3f(0.0), unnormalized == vec3f(0.0));
 }
 
-/// Stores `direction` in one `u32`, using `bits` bits for each of its two
-/// octahedral coordinates. Only orientation is stored, not length. Read the result
-/// with `octahedral_unpack`, passing the same `bits`.
+/// Returns one `u32` storing the orientation of `direction` as two coordinates.
 ///
-/// Each coordinate uses a signed integer code to represent a value in [-1, 1],
-/// following the format described by `quantize_snorm`. Codes use two's complement:
-/// the first occupies bits `0` to `bits - 1`, and the second occupies the next
-/// `bits` bits. Higher bits are zero. With `bits = 16`, for example, `(0, 0, 1)`
-/// gives `0x00000000` and `(0, 0, -1)` gives `0x7FFF7FFF`.
+/// - `bits` is the width of each coordinate, in `2..=16`; other counts give
+///   unspecified results. Pass the same `bits` to `octahedral_unpack`.
+/// - Components must be finite; NaN and infinity are outside the supported domain.
+/// - Length must be from 2^-60 to 2^60; only orientation is stored. The zero vector
+///   gives an unspecified result.
 ///
-/// Rather than rounding each coordinate separately, this tries the four codes
-/// around the encoded point and keeps the one whose decoded direction is closest
-/// to `direction`. That gives a smaller error than quantizing the result of
-/// `octahedral_encode` directly.
+/// Fields use two's complement snorm codes for [-1, 1], as in `quantize_snorm`.
+/// The first occupies bits `0` to `bits - 1`, the second sits directly above it,
+/// and higher bits are zero. With `bits = 16`, `(0, 0, 1)` gives `0x00000000` and
+/// `(0, 0, -1)` gives `0x7FFF7FFF`.
 ///
-/// In tests on an Apple M1 Max through Metal, unpacking the result recovered the
-/// input direction with an angular error no greater than
-/// `1.5 / (2^(bits - 1) - 1)` radians for every `bits` from `2` to `16`. For example,
-/// the error was within about 0.0118 radians for `bits = 8` and 4.6e-5 for `bits = 16`.
-/// This is an observed bound,
-/// not a guarantee for every input or device. Tests covered the axes, the poles,
-/// the boundaries between the eight sign combinations, and a grid of 8,320
-/// directions over the sphere.
+/// Picks the best of four neighbouring codes by decoded direction error, improving
+/// on quantizing `octahedral_encode`'s output directly.
+///
+/// Observed on an Apple M1 Max through Metal: unpacking recovered the direction
+/// within `1.5 / (2^(bits - 1) - 1)` radians for every `bits` in `2..=16`. That is
+/// about 0.0118 at `bits = 8` and 4.6e-5 at `bits = 16`. This is not a guarantee for
+/// every input or device. Tests covered axes, poles, octant boundaries and a grid
+/// of 8,320 directions over the sphere.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
-/// Requires `bits` from `2` to `16`, finite components of `direction`, and a
-/// length from 2^-60 to 2^60. Other bit counts give an unspecified result. The zero
-/// vector has no direction, so its result is unspecified. NaN and infinity are
-/// outside the supported input domain.
-///
-/// Known issue: wgpu enables fast math on Metal, allowing the compiler to reorder
-/// calculations or multiply by a reciprocal instead of dividing. Small rounding
-/// differences can change the stored code when two choices recover nearly equally
-/// accurate directions. The observed bound above was measured with fast math
-/// enabled. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Known issue: wgpu enables fast math on Metal; reordered arithmetic or division
+/// replaced by reciprocal multiplication can change the chosen code when two
+/// candidates nearly tie. The observed bound above was measured with fast math
+/// enabled. See [known issues](../known_issues.md#fast-math-on-metal).
 @must_use
 public fn octahedral_pack(direction: vec3f, bits: u32) -> u32 {
     let scale = i32((1u << (bits - 1u)) - 1u);
     let unit = normalize(direction);
 
-    // Start with the code at or below each coordinate and try all four combinations
-    // of that code and the next one, clamping at the largest code. Choose the decoded
-    // direction closest to `unit`; keep the first candidate on a tie.
+    // Try the four neighbouring codes; keep the closest direction, first on ties.
     let point = octahedral_encode(direction);
     let base = clamp(vec2i(floor(point * f32(scale))), vec2i(-scale), vec2i(scale));
     var best = base;
@@ -199,26 +168,25 @@ public fn octahedral_pack(direction: vec3f, bits: u32) -> u32 {
         }
     }
 
-    // Write each signed code into its own `bits`-wide field in two's complement.
+    // Pack the two's complement fields.
     let fields = bitcast<vec2u>(best);
     return insertBits(insertBits(0u, fields.x, 0u, bits), fields.y, bits, bits);
 }
 
-/// Recovers a unit-length direction from `packed`. To read a result from
-/// `octahedral_pack`, pass the same `bits` used to pack it.
+/// Returns the unit-length direction stored in `packed`.
 ///
-/// The first coordinate occupies bits `0` to `bits - 1`, and the second occupies
-/// the next `bits` bits. Higher bits are ignored. Each signed integer code is
-/// converted to a coordinate in [-1, 1] as described by `dequantize_snorm`, then
-/// the pair is decoded with `octahedral_decode`. The most negative code,
-/// `-2^(bits - 1)`, reads as `-1.0`, although `octahedral_pack` never writes it.
+/// Pass `bits` in `2..=16`, matching the width used by `octahedral_pack`; other
+/// counts give unspecified results.
+///
+/// The first coordinate occupies bits `0` to `bits - 1`, the second sits directly
+/// above it, and higher bits are ignored. Fields use two's complement snorm codes,
+/// converted to [-1, 1] by `dequantize_snorm`, then decoded by `octahedral_decode`.
+/// Code `-2^(bits - 1)` reads as `-1.0`, though `octahedral_pack` never writes it.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
-/// Requires `bits` from `2` to `16`. Other bit counts give an unspecified result.
-///
-/// Known issue: wgpu enables fast math on Metal. The compiler may reorder
-/// arithmetic, changing the last bits of the result. See
+/// Known issue: wgpu enables fast math on Metal. Reordered arithmetic can change
+/// the last bits of the result. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 @must_use
 public fn octahedral_unpack(packed: u32, bits: u32) -> vec3f {

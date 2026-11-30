@@ -4,24 +4,18 @@
 
 ## Module `encoding/octahedral`
 
-Store a 3D direction, such as a surface normal, as two numbers instead of three.
+Store a 3D direction, such as a surface normal, as two coordinates or one `u32`.
 
-Octahedral encoding projects the direction onto an octahedron, an eight-sided
-shape with corners on the axes, then unfolds it into the square [-1, 1] x [-1, 1].
-Directions with `z >= 0` map to the inner diamond, where `|x| + |y| <= 1`;
-directions with `z < 0` map to the four corner triangles. The centre represents
-`(0, 0, 1)`, and all four corners represent `(0, 0, -1)`.
+- `octahedral_encode`: convert a direction to a point in [-1, 1]^2.
+- `octahedral_decode`: recover a unit-length direction from a point.
+- `octahedral_pack`: store a direction in one `u32`.
+- `octahedral_unpack`: recover a unit-length direction from a packed value.
 
-`octahedral_encode` converts a direction to a point in this square, and
-`octahedral_decode` converts it back to a unit-length direction. To store a
-direction in one `u32`, use `octahedral_pack` and read it with `octahedral_unpack`.
-Choose the number of bits per coordinate to control the storage precision.
-Rounding to the available codes adds error to the recovered direction. Nearby
-directions can map to opposite edges of the square where the mapping joins.
+Packed coordinates support `2..=16` bits each; fewer bits save space but add
+angular error. Nearby directions can map to opposite edges of the square.
 
-These examples store and recover a surface normal, the direction a surface
-faces. The first uses two floats; the second uses one `u32` with 16 bits per
-coordinate:
+These examples store and recover a normal using two floats or 16 bits per
+packed coordinate:
 
 ```wesl
 import fisher::encoding::octahedral::{
@@ -45,35 +39,33 @@ fn packed_normal_round_trip(normal: vec3f) -> vec3f {
 For the example input, both functions recover approximately
 `vec3f(0.0, 0.6, -0.8)`; storing and recovering a direction can add rounding error.
 
-The mapping follows Meyer et al., "On Floating-Point Normal Vectors" (2010), and
-Cigolle et al., "A Survey of Efficient Representations for Independent Unit
-Vectors" (2014).
+To store an encoded point without `octahedral_pack`, use `pack2x16snorm` or
+`fisher::encoding::quantize`.
+
+Octahedral mapping: Meyer et al. (2010); Cigolle et al. (2014).
 
 ### octahedral_decode
 
 Module: `fisher::encoding::octahedral`
 
-Returns the unit-length direction represented by the octahedral coordinates in
-`point`. Use this to decode a result from `octahedral_encode`.
+Returns the unit-length direction represented by the octahedral `point`.
 
-Clamps each component of `point` to [-1, 1] first, so every finite input gives a
-direction. `(0, 0)` maps to `(0, 0, 1)`, and all four corners map to `(0, 0, -1)`.
-Points on an outer edge that mirror each other across an axis, such as `(1, 0.5)`
-and `(1, -0.5)`, represent the same direction.
+Pass finite components, such as a result from `octahedral_encode`; NaN and
+infinity are outside the supported domain.
 
-The result is normalized with WGSL's `normalize`; its length is within a few ULP
-of `1.0`. ULP measures error in units of floating-point spacing. Components that
-are exactly zero before normalization remain exactly zero in the result.
-This includes `x` and `y` at both poles.
+Clamps to [-1, 1], so every finite input gives a direction. `(0, 0)` maps to
+`(0, 0, 1)`; all four corners map to `(0, 0, -1)`. Mirrored outer-edge points,
+such as `(1, 0.5)` and `(1, -0.5)`, give the same direction.
+
+Length is within a few ULP of `1.0` (ULP is floating-point spacing). Components
+exactly zero before normalization stay exactly zero, including `x` and `y` at
+both poles.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
-Requires finite components. NaN and infinity are outside the supported input
-domain.
-
-Known issue: wgpu enables fast math on Metal. The compiler may reorder arithmetic,
-changing the last bits of the result. See [known
-issues](../known_issues.md#fast-math-on-metal).
+Known issue: wgpu enables fast math on Metal. Reordered arithmetic can change
+the last bits; exact zeros are unaffected. See
+[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="octahedral_decode" data-axes="">
 
@@ -94,35 +86,31 @@ public fn octahedral_decode(point: vec2f) -> vec3f
 
 Module: `fisher::encoding::octahedral`
 
-Returns a two-coordinate representation of `direction` in the square [-1, 1] x
-[-1, 1]. Each result component stays in [-1, 1], including after rounding.
+Returns a point in [-1, 1]^2 representing the orientation of `direction`.
 
-Only orientation matters; `direction` need not have unit length. When
-`direction.z >= 0`, zero input components in `x` or `y` give exactly zero
-coordinates. For `direction.z < 0`, the mapping folds these coordinates toward
-the square's edges, so they need not remain zero. The poles map exactly:
-`(0, 0, 1)` to `(0, 0)`, and `(0, 0, -1)` to `(1, 1)`. Directions in the
-`z = 0` plane lie on the inner diamond's edge: for example, `(1, 0, 0)` maps
-to `(1, 0)`, up to rounding in the first coordinate.
+- Components must be finite; NaN and infinity are outside the supported domain.
+- Length must be from 2^-60 to 2^60; unit length is not required. The zero
+  vector gives an unspecified result.
 
-In tests on an Apple M1 Max through Metal, decoding the result with
-`octahedral_decode` recovered the input direction with an angular error no
-greater than 2^-20 radians (about 9.5e-7). This is an observed bound, not a
-guarantee for every input or device. Tests covered the axes, the poles, the
-boundaries between the eight sign combinations, and a grid of 8,320 directions
-over the sphere.
+Coordinates stay in [-1, 1] after rounding. The upper half maps to the diamond
+`|x| + |y| <= 1`; the lower half folds into corner triangles. When
+`direction.z >= 0`, zero `x` or `y` gives an exactly zero coordinate; below the
+equator it need not.
+The poles map exactly: `(0, 0, 1)` to `(0, 0)`, and `(0, 0, -1)` to `(1, 1)`.
+Directions in the `z = 0` plane lie on the inner diamond's edge; `(1, 0, 0)`
+maps to `(1, 0)`, up to rounding in the first coordinate.
+
+Observed on an Apple M1 Max through Metal: decoding with `octahedral_decode`
+recovered the direction within 2^-20 radians (about 9.5e-7). This is not a
+guarantee for every input or device. Tests covered axes, poles, octant
+boundaries and a grid of 8,320 directions over the sphere.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
-Requires finite components and a length from 2^-60 to 2^60. The zero vector has no
-direction, and its result is unspecified. NaN and infinity are outside the
-supported input domain.
-
-Known issue: wgpu enables fast math on Metal, allowing the compiler to reorder
-calculations or multiply by a reciprocal instead of dividing. Results may
-therefore differ in their last bits from calculations in source order. The
-observed bound above was measured with fast math enabled. The exact-zero
-behavior described above and the [-1, 1] coordinate range still hold. See
+Known issue: wgpu enables fast math on Metal; reordered arithmetic or division
+replaced by reciprocal multiplication can change the last bits. The observed
+bound above was measured with fast math enabled. Exact zeros and the [-1, 1]
+coordinate range are unaffected. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="octahedral_encode" data-axes="">
@@ -144,43 +132,34 @@ public fn octahedral_encode(direction: vec3f) -> vec2f
 
 Module: `fisher::encoding::octahedral`
 
-Stores `direction` in one `u32`, using `bits` bits for each of its two
-octahedral coordinates. Only orientation is stored, not length. Read the result
-with `octahedral_unpack`, passing the same `bits`.
+Returns one `u32` storing the orientation of `direction` as two coordinates.
 
-Each coordinate uses a signed integer code to represent a value in [-1, 1],
-following the format described by `quantize_snorm`. Codes use two's complement:
-the first occupies bits `0` to `bits - 1`, and the second occupies the next
-`bits` bits. Higher bits are zero. With `bits = 16`, for example, `(0, 0, 1)`
-gives `0x00000000` and `(0, 0, -1)` gives `0x7FFF7FFF`.
+- `bits` is the width of each coordinate, in `2..=16`; other counts give
+  unspecified results. Pass the same `bits` to `octahedral_unpack`.
+- Components must be finite; NaN and infinity are outside the supported domain.
+- Length must be from 2^-60 to 2^60; only orientation is stored. The zero vector
+  gives an unspecified result.
 
-Rather than rounding each coordinate separately, this tries the four codes
-around the encoded point and keeps the one whose decoded direction is closest
-to `direction`. That gives a smaller error than quantizing the result of
-`octahedral_encode` directly.
+Fields use two's complement snorm codes for [-1, 1], as in `quantize_snorm`.
+The first occupies bits `0` to `bits - 1`, the second sits directly above it,
+and higher bits are zero. With `bits = 16`, `(0, 0, 1)` gives `0x00000000` and
+`(0, 0, -1)` gives `0x7FFF7FFF`.
 
-In tests on an Apple M1 Max through Metal, unpacking the result recovered the
-input direction with an angular error no greater than
-`1.5 / (2^(bits - 1) - 1)` radians for every `bits` from `2` to `16`. For example,
-the error was within about 0.0118 radians for `bits = 8` and 4.6e-5 for `bits = 16`.
-This is an observed bound,
-not a guarantee for every input or device. Tests covered the axes, the poles,
-the boundaries between the eight sign combinations, and a grid of 8,320
-directions over the sphere.
+Picks the best of four neighbouring codes by decoded direction error, improving
+on quantizing `octahedral_encode`'s output directly.
+
+Observed on an Apple M1 Max through Metal: unpacking recovered the direction
+within `1.5 / (2^(bits - 1) - 1)` radians for every `bits` in `2..=16`. That is
+about 0.0118 at `bits = 8` and 4.6e-5 at `bits = 16`. This is not a guarantee for
+every input or device. Tests covered axes, poles, octant boundaries and a grid
+of 8,320 directions over the sphere.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
-Requires `bits` from `2` to `16`, finite components of `direction`, and a
-length from 2^-60 to 2^60. Other bit counts give an unspecified result. The zero
-vector has no direction, so its result is unspecified. NaN and infinity are
-outside the supported input domain.
-
-Known issue: wgpu enables fast math on Metal, allowing the compiler to reorder
-calculations or multiply by a reciprocal instead of dividing. Small rounding
-differences can change the stored code when two choices recover nearly equally
-accurate directions. The observed bound above was measured with fast math
-enabled. See
-[known issues](../known_issues.md#fast-math-on-metal).
+Known issue: wgpu enables fast math on Metal; reordered arithmetic or division
+replaced by reciprocal multiplication can change the chosen code when two
+candidates nearly tie. The observed bound above was measured with fast math
+enabled. See [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="octahedral_pack" data-axes="">
 
@@ -201,21 +180,20 @@ public fn octahedral_pack(direction: vec3f, bits: u32) -> u32
 
 Module: `fisher::encoding::octahedral`
 
-Recovers a unit-length direction from `packed`. To read a result from
-`octahedral_pack`, pass the same `bits` used to pack it.
+Returns the unit-length direction stored in `packed`.
 
-The first coordinate occupies bits `0` to `bits - 1`, and the second occupies
-the next `bits` bits. Higher bits are ignored. Each signed integer code is
-converted to a coordinate in [-1, 1] as described by `dequantize_snorm`, then
-the pair is decoded with `octahedral_decode`. The most negative code,
-`-2^(bits - 1)`, reads as `-1.0`, although `octahedral_pack` never writes it.
+Pass `bits` in `2..=16`, matching the width used by `octahedral_pack`; other
+counts give unspecified results.
+
+The first coordinate occupies bits `0` to `bits - 1`, the second sits directly
+above it, and higher bits are ignored. Fields use two's complement snorm codes,
+converted to [-1, 1] by `dequantize_snorm`, then decoded by `octahedral_decode`.
+Code `-2^(bits - 1)` reads as `-1.0`, though `octahedral_pack` never writes it.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
-Requires `bits` from `2` to `16`. Other bit counts give an unspecified result.
-
-Known issue: wgpu enables fast math on Metal. The compiler may reorder
-arithmetic, changing the last bits of the result. See
+Known issue: wgpu enables fast math on Metal. Reordered arithmetic can change
+the last bits of the result. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="octahedral_unpack" data-axes="">
@@ -235,36 +213,24 @@ public fn octahedral_unpack(packed: u32, bits: u32) -> vec3f
 
 ## Module `encoding/quantize`
 
-Store values in [0, 1] or [-1, 1] as small integers, optionally packing several
+Store values in [0, 1] or [-1, 1] as small integer codes, optionally packed
 into one `u32`.
 
-A normalized integer represents a value in one of these ranges with a whole-number
-code. Converting a float to a code is called quantization; converting it back is
-dequantization. Fewer bits save space but leave fewer distinct values to choose
-from.
+- `quantize_unorm`: convert floats in [0, 1] to unsigned codes.
+- `quantize_snorm`: convert floats in [-1, 1] to signed codes.
+- `dequantize_unorm`: recover floats from unsigned codes.
+- `dequantize_snorm`: recover floats from signed codes.
+- `pack_unorm`: pack unsigned normalized values into one `u32`.
+- `pack_snorm`: pack signed normalized values into one `u32`.
+- `unpack_unorm`: recover floats from packed unsigned codes.
+- `unpack_snorm`: recover floats from packed signed codes.
 
-Unsigned normalized integers (unorm) use `n` bits for codes from `0` to `2^n - 1`,
-representing [0, 1]. Signed normalized integers (snorm) use codes from
-`-(2^(n-1) - 1)` to `2^(n-1) - 1`, representing [-1, 1]. Code `0` represents zero, and the
-largest code represents one.
+Unorm supports `1..=16` bits per code; snorm supports `2..=16`.
+A one-bit snorm code cannot represent one. Each vector component can have its
+own width, allowing layouts such as 10-10-10-2 or 5-6-5; fewer bits save space
+but reduce precision. Packed widths must sum to at most 32 bits.
 
-`quantize_unorm` and `quantize_snorm` convert floats to codes; `dequantize_unorm`
-and `dequantize_snorm` convert codes back to floats. `pack_unorm` and `pack_snorm`
-also place a vector's codes in one `u32`; `unpack_unorm` and `unpack_snorm` read
-them back. Each component can have its own bit count, allowing layouts such as
-10-10-10-2 or 5-6-5. For four 8-bit or two 16-bit fields, WGSL also provides
-builtins such as `pack4x8unorm` and `pack2x16snorm`.
-
-Unorm supports 1 to 16 bits per code; snorm supports 2 to 16 bits. A one-bit snorm
-code cannot represent one.
-
-Quantization rounds the exact product of the clamped value and the largest code,
-without floating-point rounding error. Halfway cases round away from zero, as in
-the Direct3D conversion rules; Vulkan allows either neighbouring code. The
-resulting codes do not depend on the GPU or its compiler settings.
-
-These examples store and recover a roughness value using 8 bits, and an RGBA
-colour using 10 bits each for red, green and blue and 2 bits for alpha:
+These examples store and recover an 8-bit roughness and a 10-10-10-2 RGBA colour:
 
 ```wesl
 import fisher::encoding::quantize::{
@@ -288,33 +254,35 @@ fn colour_round_trip(colour: vec4f) -> vec4f {
 }
 ```
 
+For fixed layouts, use WGSL's `pack4x8unorm`, `pack4x8snorm`, `pack2x16unorm`,
+or `pack2x16snorm` and their matching unpack builtins.
+
 ### dequantize_snorm
 
 Module: `fisher::encoding::quantize`
 
-Returns the floating-point value represented by signed normalized `code`:
-`code / (2^(bits - 1) - 1)`, clamped to [-1, 1]. Vectors convert each component using its
-matching component of `bits`.
+Returns the floating-point value `code / (2^(bits - 1) - 1)`, clamped to [-1, 1].
 
-Code `0` returns exactly `0.0`. The largest code, `2^(bits - 1) - 1`, and all
-larger codes return exactly `1.0`. Its negation and all smaller codes return
-exactly `-1.0`. Thus both `-(2^(bits - 1) - 1)` and the most negative `bits`-bit
-integer, `-2^(bits - 1)`, represent `-1.0`, as in Direct3D and Vulkan.
-Other codes return `code` divided by the largest code, within 2.5 ULP of the exact
-quotient, as specified for WGSL `f32` division. ULP measures error in units of
-floating-point spacing.
-For codes from `-(2^(bits - 1) - 1)` to `2^(bits - 1) - 1`, this accuracy lets
-`quantize_snorm` recover the original code with the same `bits`. The extra code
-`-2^(bits - 1)` instead becomes `-(2^(bits - 1) - 1)`.
+Each component of `bits` must be in `2..=16`; other counts give unspecified
+results. Vectors use matching components of `bits`.
+
+Code `0` returns exactly `0.0`. The largest code, `2^(bits - 1) - 1`, and larger
+codes return exactly `1.0`; its negation and smaller codes return exactly
+`-1.0`. Both `-(2^(bits - 1) - 1)` and `-2^(bits - 1)` therefore mean `-1.0`, as
+in Direct3D and Vulkan.
+
+Other codes return `code` divided by the largest code, within 2.5 ULP of the
+exact quotient under WGSL's `f32` division rules (ULP is floating-point spacing).
+
+With the same `bits`, `quantize_snorm` recovers every code from
+`-(2^(bits - 1) - 1)` to `2^(bits - 1) - 1`. The extra code `-2^(bits - 1)`
+comes back as `-(2^(bits - 1) - 1)`.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
-Each component of `bits` must be from `2` to `16`. Results for other bit counts
-are unspecified.
-
 Known issue: wgpu enables fast math on Metal. The compiler may replace division
 with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not
-guaranteed. Exact results at zero and at the clamped endpoints are unaffected. See
+guaranteed. Exact zero and clamped endpoint results are unaffected. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="dequantize_snorm" data-axes="type">
@@ -369,26 +337,25 @@ public fn dequantize_snorm_vec4f(code: vec4i, bits: vec4u) -> vec4f
 
 Module: `fisher::encoding::quantize`
 
-Returns the floating-point value represented by unsigned normalized `code`:
-`code / (2^bits - 1)`, clamped to [0, 1]. Vectors convert each component using its
-matching component of `bits`.
+Returns the floating-point value `code / (2^bits - 1)`, clamped to [0, 1].
 
-Code `0` returns exactly `0.0`. The largest code, `2^bits - 1`, and all larger
-codes return exactly `1.0`.
-Other codes return `code` divided by the largest code, within 2.5 ULP of the exact
-quotient, as specified for WGSL `f32` division. ULP measures error in units of
-floating-point spacing.
-For codes from `0` to `2^bits - 1`, this accuracy lets `quantize_unorm` recover
-the original code with the same `bits`.
+Each component of `bits` must be in `1..=16`; other counts give unspecified
+results. Vectors use matching components of `bits`.
+
+Code `0` returns exactly `0.0`; `2^bits - 1` and larger codes return exactly
+`1.0`.
+
+Other codes return `code` divided by the largest code, within 2.5 ULP of the
+exact quotient under WGSL's `f32` division rules (ULP is floating-point spacing).
+
+With the same `bits`, `quantize_unorm` recovers every code from `0` to
+`2^bits - 1`.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
-Each component of `bits` must be from `1` to `16`. Results for other bit counts
-are unspecified.
-
 Known issue: wgpu enables fast math on Metal. The compiler may replace division
 with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not
-guaranteed. Exact results at zero and at the clamped endpoints are unaffected. See
+guaranteed. Exact zero and clamped endpoint results are unaffected. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="dequantize_unorm" data-axes="type">
@@ -443,20 +410,22 @@ public fn dequantize_unorm_vec4f(code: vec4u, bits: vec4u) -> vec4f
 
 Module: `fisher::encoding::quantize`
 
-Returns one `u32` containing signed normalized codes for the components of
-`value`. Each component is converted by `quantize_snorm` using its matching
-component of `bits`. Each field stores its code in two's complement, the binary
-representation used for signed integers.
+Returns one `u32` containing signed normalized codes for `value`.
 
-Fields are stored in component order, starting at bit `0`. The first field uses
-`bits.x` bits; each later field starts immediately above the previous one. Packing
-sets bits above the last field to zero; unpacking ignores them.
+- Each component of `bits` must be in `2..=16`, with a sum at most `32`;
+  other widths give unspecified results.
+- Each component of `value` must be finite; NaN and infinity are outside the
+  supported domain.
+
+Each component uses `quantize_snorm` with its matching component of `bits`,
+including its clamping and exact rounding rules.
+Fields use two's complement.
+
+The first component uses the lowest `bits.x` bits, starting at bit `0`; each
+next field sits directly above the previous one. Packing zeros bits above the
+last field; unpacking ignores them.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
-
-Each component of `bits` must be from `2` to `16`, and their sum must be at most
-`32`. Each component of `value` must be finite. Results for other bit counts are
-unspecified. NaN and infinity are outside the supported input domain.
 
 <div class="fisher-variants" data-family="pack_snorm" data-axes="type">
 
@@ -511,19 +480,21 @@ For example, with `bits` of
 
 Module: `fisher::encoding::quantize`
 
-Returns one `u32` containing unsigned normalized codes for the components of
-`value`. Each component is converted by `quantize_unorm` using its matching
-component of `bits`.
+Returns one `u32` containing unsigned normalized codes for `value`.
 
-Fields are stored in component order, starting at bit `0`. The first field uses
-`bits.x` bits; each later field starts immediately above the previous one. Packing
-sets bits above the last field to zero; unpacking ignores them.
+- Each component of `bits` must be in `1..=16`, with a sum at most `32`;
+  other widths give unspecified results.
+- Each component of `value` must be finite; NaN and infinity are outside the
+  supported domain.
+
+Each component uses `quantize_unorm` with its matching component of `bits`,
+including its clamping and exact rounding rules.
+
+The first component uses the lowest `bits.x` bits, starting at bit `0`; each
+next field sits directly above the previous one. Packing zeros bits above the
+last field; unpacking ignores them.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
-
-Each component of `bits` must be from `1` to `16`, and their sum must be at most
-`32`. Each component of `value` must be finite. Results for other bit counts are
-unspecified. NaN and infinity are outside the supported input domain.
 
 <div class="fisher-variants" data-family="pack_unorm" data-axes="type">
 
@@ -578,26 +549,26 @@ For example, with `bits` of
 
 Module: `fisher::encoding::quantize`
 
-Returns a signed integer code representing `value` in [-1, 1]. Clamps `value` to
-that range, multiplies by `2^(bits - 1) - 1`, then rounds to the nearest integer.
-Vectors convert each component using its matching component of `bits`.
+Returns the nearest signed normalized code for `value` in [-1, 1].
 
-Rounding uses the exact product, without floating-point error. Halfway cases round
-away from zero, so `quantize_snorm(-value)` equals `-quantize_snorm(value)`. With
-`bits = 8`, `0.5` gives `64`, `-0.5` gives `-64`, and `-1.0` gives `-127`. This is
-the Direct3D snorm conversion rule, with exact rounding. It also meets the
-Vulkan rule, which fixes the clamping and the codes for `-1.0`, `0.0` and `1.0`
-but lets halfway cases round either way.
+- Each component of `bits` must be in `2..=16`; other counts give unspecified
+  results.
+- Each component of `value` must be finite; NaN and infinity are outside the
+  supported domain.
+
+Clamps to [-1, 1] and scales by `2^(bits - 1) - 1`; rounding is exact and does
+not depend on the GPU or compiler settings. Ties round away from zero, so
+`quantize_snorm(-value)` equals `-quantize_snorm(value)`. With `bits = 8`, `0.5`
+gives `64`, `-0.5` gives `-64`, and `-1.0` gives `-127`.
+
+This follows Direct3D's rule. Vulkan allows either neighbour for ties but fixes
+clamping and the codes for `-1.0`, `0.0` and `1.0`.
 
 Values below `-1.0` give `-(2^(bits - 1) - 1)`; values above `1.0` give
-`2^(bits - 1) - 1`. The most negative `bits`-bit integer, `-2^(bits - 1)`, is never returned.
-Zeros and subnormal values give `0`.
+`2^(bits - 1) - 1`. Never returns `-2^(bits - 1)`. Zeros and subnormals give `0`.
+Vectors use matching components of `bits`.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
-
-Each component of `bits` must be from `2` to `16`, and each component of `value`
-must be finite. Results for other bit counts are unspecified. NaN and infinity are
-outside the supported input domain.
 
 <div class="fisher-variants" data-family="quantize_snorm" data-axes="type">
 
@@ -651,20 +622,22 @@ public fn quantize_snorm_vec4f(value: vec4f, bits: vec4u) -> vec4i
 
 Module: `fisher::encoding::quantize`
 
-Returns an unsigned integer code representing `value` in [0, 1]. Clamps `value` to
-that range, multiplies by `2^bits - 1`, then rounds to the nearest integer.
-Vectors convert each component using its matching component of `bits`.
+Returns the nearest unsigned normalized code for `value` in [0, 1].
 
-Rounding uses the exact product, without floating-point error. Halfway cases round
-up: with `bits = 8`, `0.5` gives `128` and `1.0` gives `255`. Values below `0.0`
-give `0`; values above `1.0` give `2^bits - 1`. Zeros and subnormal values give
-`0`.
+- Each component of `bits` must be in `1..=16`; other counts give unspecified
+  results.
+- Each component of `value` must be finite; NaN and infinity are outside the
+  supported domain.
+
+Clamps to [0, 1] and scales by `2^bits - 1`; rounding is exact and does not
+depend on the GPU or compiler settings. Ties round up: with `bits = 8`, `0.5`
+gives `128` and `1.0` gives `255`. Values below `0.0`, zeros and subnormals give
+`0`; values above `1.0` give `2^bits - 1`.
+
+This follows Direct3D's tie rule. Vulkan allows either neighbour for ties but
+fixes clamping and the endpoint codes. Vectors use matching components of `bits`.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
-
-Each component of `bits` must be from `1` to `16`, and each component of `value`
-must be finite. Results for other bit counts are unspecified. NaN and infinity are
-outside the supported input domain.
 
 <div class="fisher-variants" data-family="quantize_unorm" data-axes="type">
 
@@ -718,24 +691,26 @@ public fn quantize_unorm_vec4f(value: vec4f, bits: vec4u) -> vec4u
 
 Module: `fisher::encoding::quantize`
 
-Reads signed normalized codes in two's complement from `packed` and returns their
-floating-point values. Each field is converted by `dequantize_snorm` using its
-matching component of `bits`. Use the same `bits` as in `pack_snorm` to read back
-the stored values. A field containing `-2^(bits - 1)` returns `-1.0`, although
+Returns the floating-point values of the signed normalized codes in `packed`.
+
+- Each component of `bits` must be in `2..=16`, with a sum at most `32`;
+  other widths give unspecified results.
+- Use the same `bits` as in `pack_snorm` to read back the stored values.
+
+Each field uses `dequantize_snorm` with its matching component of `bits`,
+including its exact zero and endpoint results and 2.5 ULP bound for other codes.
+Fields use two's complement; `-2^(bits - 1)` returns `-1.0`, although
 `pack_snorm` never writes that code.
 
-Fields are stored in component order, starting at bit `0`. The first field uses
-`bits.x` bits; each later field starts immediately above the previous one. Packing
-sets bits above the last field to zero; unpacking ignores them.
+The first component uses the lowest `bits.x` bits, starting at bit `0`; each
+next field sits directly above the previous one. Packing zeros bits above the
+last field; unpacking ignores them.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
-Each component of `bits` must be from `2` to `16`, and their sum must be at most
-`32`. Results for other bit counts are unspecified.
-
 Known issue: wgpu enables fast math on Metal. The compiler may replace division
 with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not
-guaranteed. Exact results at zero and at the clamped endpoints are unaffected. See
+guaranteed. Exact zero and clamped endpoint results are unaffected. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="unpack_snorm" data-axes="type">
@@ -791,22 +766,24 @@ For example, with `bits` of
 
 Module: `fisher::encoding::quantize`
 
-Reads unsigned normalized codes from `packed` and returns their floating-point
-values. Each field is converted by `dequantize_unorm` using its matching component
-of `bits`. Use the same `bits` as in `pack_unorm` to read back the stored values.
+Returns the floating-point values of the unsigned normalized codes in `packed`.
 
-Fields are stored in component order, starting at bit `0`. The first field uses
-`bits.x` bits; each later field starts immediately above the previous one. Packing
-sets bits above the last field to zero; unpacking ignores them.
+- Each component of `bits` must be in `1..=16`, with a sum at most `32`;
+  other widths give unspecified results.
+- Use the same `bits` as in `pack_unorm` to read back the stored values.
+
+Each field uses `dequantize_unorm` with its matching component of `bits`,
+including its exact zero and endpoint results and 2.5 ULP bound for other codes.
+
+The first component uses the lowest `bits.x` bits, starting at bit `0`; each
+next field sits directly above the previous one. Packing zeros bits above the
+last field; unpacking ignores them.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
-Each component of `bits` must be from `1` to `16`, and their sum must be at most
-`32`. Results for other bit counts are unspecified.
-
 Known issue: wgpu enables fast math on Metal. The compiler may replace division
 with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not
-guaranteed. Exact results at zero and at the clamped endpoints are unaffected. See
+guaranteed. Exact zero and clamped endpoint results are unaffected. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="unpack_unorm" data-axes="type">
