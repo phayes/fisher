@@ -38,7 +38,10 @@ from the current directory and its ancestors, and return nonzero on failure.
 [`src/types.rs`](../../src/types.rs) loads and validates the registry;
 [`src/query.rs`](../../src/query.rs) and
 [`src/literal.rs`](../../src/literal.rs) provide template helpers. MiniJinja
-runs with strict undefined-variable handling.
+runs with strict undefined-variable handling. Each rendered module is then
+formatted by wgslfmt, the formatter from wgsl-analyzer, pinned to one commit as
+a git dependency. All commands render through this one path, so `generate`,
+`check`, `doc`, and `test` all see the same formatted WESL.
 
 Generation first renders a complete temporary tree, then updates changed
 library files and removes obsolete ones. Output is deterministic and contains
@@ -62,7 +65,10 @@ planned.
 
 [`src/check.rs`](../../src/check.rs) compares generated output with the
 committed library and validates consumer fixtures and shader tests without a
-GPU. [`src/shader.rs`](../../src/shader.rs) provides shared WESL linking and
+GPU. It also links each library module and uses Naga's analysis to confirm
+that every public function's `@scratch` tag lists exactly the shared scratch
+classes it reaches. [`src/scratch.rs`](../../src/scratch.rs) holds those
+classes and the `scratch(...)` template helper. [`src/shader.rs`](../../src/shader.rs) provides shared WESL linking and
 Naga validation. Fixtures under `tests/shaders/` exercise entry points,
 resource bindings, and consumer imports.
 

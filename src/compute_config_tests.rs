@@ -122,7 +122,10 @@ fn dimensional_sizes_derive_total_and_default_yz() {
     ] {
         let module = specialize(source, &values).unwrap();
         assert_eq!(module.entry_points[0].workgroup_size, expected);
-        assert_eq!(scratch_elements(&module), expected.into_iter().product());
+        assert_eq!(
+            scratch_elements(&module),
+            expected.into_iter().product::<u32>()
+        );
     }
     assert!(specialize(source, &[]).is_err());
 }
@@ -274,4 +277,109 @@ fn reduction_specializes_from_scalar_or_dimensional_configuration() {
     }
     assert!(specialize(source, &[]).is_err());
     assert!(specialize(source, &[("WORKGROUP_SIZE", 0.0)]).is_err());
+}
+
+// Names (as declared in `fisher::scratch`) and byte sizes of the workgroup
+// variables that survive linking and specialization.
+fn scratch_classes(module: &naga::Module) -> Vec<(String, u32)> {
+    let scratch_module = "fisher::scratch".parse().unwrap();
+    let mut classes: Vec<_> = module
+        .global_variables
+        .iter()
+        .filter(|(_, variable)| variable.space == naga::AddressSpace::WorkGroup)
+        .map(|(_, variable)| {
+            let name = variable.name.as_deref().unwrap();
+            let item = match wesl::mangler::EscapeMangler.unmangle(name) {
+                Some((path, item)) if path == scratch_module => item,
+                _ => panic!("unexpected workgroup variable {name}"),
+            };
+            (item, module.types[variable.ty].inner.size(module.to_ctx()))
+        })
+        .collect();
+    classes.sort();
+    classes
+}
+
+#[test]
+fn entry_points_retain_only_the_scratch_classes_they_use() {
+    // Mixed reduction types and operations all share the one-word class.
+    let reductions = "public import fisher::compute_config::WORKGROUP_SIZE;
+        import fisher::math::reduction::workgroup::{reduce_sum_f32, reduce_sum_i32, reduce_max_u32};
+        @group(0) @binding(0) var<storage, read_write> result: u32;
+        @compute @workgroup_size(WORKGROUP_SIZE)
+        fn main(@builtin(local_invocation_index) lane: u32) {
+            let a = bitcast<u32>(reduce_sum_f32(1.0, lane));
+            let b = bitcast<u32>(reduce_sum_i32(1i, lane));
+            let c = reduce_max_u32(lane, lane);
+            if lane == 0u { result = a + b + c; }
+        }";
+    let module = specialize(reductions, &[("WORKGROUP_SIZE", 7.0)]).unwrap();
+    assert_eq!(scratch_classes(&module), [("scratch_1".to_owned(), 28)]);
+    // The linker itself drops unused classes, before any backend sees them.
+    let linked = link(reductions, &[]).unwrap();
+    assert!(!linked.contains("scratch_2") && !linked.contains("scratch_4"));
+
+    // Using a second class adds only that class.
+    let two_classes = "public import fisher::compute_config::WORKGROUP_SIZE;
+        import fisher::math::reduction::workgroup::reduce_sum_u32;
+        import fisher::scratch::scratch_2;
+        @group(0) @binding(0) var<storage, read_write> result: u32;
+        @compute @workgroup_size(WORKGROUP_SIZE)
+        fn main(@builtin(local_invocation_index) lane: u32) {
+            scratch_2[lane] = vec2u(lane);
+            workgroupBarrier();
+            let sum = reduce_sum_u32(scratch_2[lane].x, lane);
+            if lane == 0u { result = sum; }
+        }";
+    let module = specialize(two_classes, &[("WORKGROUP_SIZE", 7.0)]).unwrap();
+    assert_eq!(
+        scratch_classes(&module),
+        [("scratch_1".to_owned(), 28), ("scratch_2".to_owned(), 56)]
+    );
+}
+
+#[test]
+fn scratch_module_declares_exactly_the_known_classes() {
+    // The @scratch helper and check accept crate::scratch::CLASSES; the
+    // generated module must declare the same classes, each N words per lane.
+    let uses: String = crate::scratch::CLASSES
+        .iter()
+        .map(|class| format!("_ = scratch_{class}[0];\n"))
+        .collect();
+    let imports: Vec<_> = crate::scratch::CLASSES
+        .iter()
+        .map(|class| format!("scratch_{class}"))
+        .collect();
+    let source = format!(
+        "public import fisher::compute_config::WORKGROUP_SIZE;
+        import fisher::scratch::{{{}}};
+        @compute @workgroup_size(WORKGROUP_SIZE)
+        fn main() {{ {uses} }}",
+        imports.join(", ")
+    );
+    let module = specialize(&source, &[("WORKGROUP_SIZE", 3.0)]).unwrap();
+    let expected: Vec<_> = crate::scratch::CLASSES
+        .iter()
+        .map(|class| (format!("scratch_{class}"), class * 4 * 3))
+        .collect();
+    assert_eq!(scratch_classes(&module), expected);
+
+    // Linking the module itself keeps every declaration, so no extra class
+    // can hide behind the stripping above.
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let library = generate::render(root, generate::Templates::Library).unwrap();
+    let linker = shader::Linker::for_library(library.path(), &[]).unwrap();
+    let declared = shader::parse(&linker.link(Path::new("scratch.wesl")).unwrap()).unwrap();
+    let mut names: Vec<_> = declared
+        .global_variables
+        .iter()
+        .map(|(_, variable)| variable.name.clone().unwrap())
+        .collect();
+    names.sort();
+    let mut expected: Vec<_> = crate::scratch::CLASSES
+        .iter()
+        .map(|class| format!("scratch_{class}"))
+        .collect();
+    expected.sort();
+    assert_eq!(names, expected);
 }

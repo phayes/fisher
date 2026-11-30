@@ -141,3 +141,29 @@ public fn require_workgroup_config()
 
 </div>
 
+## Module `scratch`
+
+Workgroup scratch memory shared by Fisher's workgroup collectives.
+
+Collectives such as reductions need a little workgroup memory to exchange
+values between invocations. Instead of each function declaring its own
+array, every Fisher collective borrows one of these shared arrays. A shader
+pays only for the arrays its entry point actually uses, however many
+collectives or value types it calls.
+
+Each array is a size class measured in 32-bit words per invocation:
+scratch_1 holds one word, scratch_2 two, and scratch_4 four. Every array has
+WORKGROUP_SIZE elements, and the invocation with local_invocation_index lane
+owns element lane. Values of other 32-bit types are stored with bitcast,
+which preserves their bits exactly. There is no three-word class; three-word
+values use scratch_4.
+
+Using an array costs 4 * words * WORKGROUP_SIZE bytes of workgroup memory.
+An entry point that uses both scratch_1 and scratch_2 pays for both.
+
+These arrays are for Fisher collectives. Application code that writes to
+them can corrupt a collective running in the same workgroup. Every Fisher
+function that uses scratch names its class, ends with a workgroup barrier,
+and leaves nothing behind for the next call, so collectives can be called
+one after another.
+

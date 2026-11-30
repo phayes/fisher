@@ -2,6 +2,7 @@
 import fisher::math::integer::division::div_floor_{{ t.name }};
 {% endfor %}
 {% for t in types(kind="integer") %}
+{% set all_true = "true" if t.lanes == 1 else t.mask ~ "(true)" %}
 {% set cases = [
     ("positive_inexact", 10, 3, 3),
     ("positive_exact", 9, 3, 3),
@@ -36,7 +37,7 @@ import fisher::math::integer::division::div_floor_{{ t.name }};
 {% endif %}
 {% for name, value, divisor, expected in cases %}
 
-@expects({% if t.lanes == 1 %}true{% else %}{{ t.mask }}(true){% endif %})
+@expects({{ all_true }})
 fn test_div_floor_{{ name }}_{{ t.name }}() -> {{ t.mask }} {
     return div_floor_{{ t.name }}({{ literal(t, value) }}, {{ literal(t, divisor) }}) == {{ literal(t, expected) }};
 }
@@ -46,7 +47,7 @@ fn test_div_floor_{{ name }}_{{ t.name }}() -> {{ t.mask }} {
 {% set divisors = [3, -3, -3, 3] if t.signed else [3, 3, 7, 2] %}
 {% set expected = [-4, -4, 3, 3] if t.signed else [3, 3, 0, t.max // 2] %}
 
-@expects({{ t.mask }}(true))
+@expects({{ all_true }})
 fn test_div_floor_each_component_{{ t.name }}() -> {{ t.mask }} {
     let value = {{ literal(t, values[:t.lanes]) }};
     let divisor = {{ literal(t, divisors[:t.lanes]) }};

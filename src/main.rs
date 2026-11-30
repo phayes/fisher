@@ -8,6 +8,7 @@ mod literal;
 mod package;
 mod query;
 mod repository;
+mod scratch;
 mod shader;
 pub mod test;
 mod test_command;

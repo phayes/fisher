@@ -55,8 +55,7 @@ public override WORKGROUP_SIZE_Z: u32 = 1u;
 
 /// Total invocations per workgroup. Supply this directly in scalar mode.
 /// In dimensional mode, leave it unset so it derives the total from X, Y and Z.
-public override WORKGROUP_SIZE: u32 =
-    WORKGROUP_SIZE_X * WORKGROUP_SIZE_Y * WORKGROUP_SIZE_Z;
+public override WORKGROUP_SIZE: u32 = WORKGROUP_SIZE_X * WORKGROUP_SIZE_Y * WORKGROUP_SIZE_Z;
 
 /// Subgroup size required by the algorithm, with no default.
 /// Available with the WESL subgroups feature. Required only when statically
@@ -70,10 +69,8 @@ public override SUBGROUP_SIZE: u32;
 // Unreferenced requirements are removed by the linker.
 override valid_workgroup: u32 = 1u / u32(WORKGROUP_SIZE > 0u);
 override valid_dimensions: u32 = 1u / u32(WORKGROUP_SIZE_X > 0u);
-override valid_power_of_two_workgroup: u32 = 1u / u32(
-    WORKGROUP_SIZE > 0u &&
-    (WORKGROUP_SIZE & (WORKGROUP_SIZE - 1u)) == 0u
-);
+override valid_power_of_two_workgroup: u32 = 1u
+    / u32(WORKGROUP_SIZE > 0u && (WORKGROUP_SIZE & (WORKGROUP_SIZE - 1u)) == 0u);
 @if(subgroups)
 override valid_subgroup: u32 = 1u / u32(SUBGROUP_SIZE > 0u);
 

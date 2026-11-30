@@ -28,13 +28,13 @@ fn test_approx_eq_zero_epsilon_is_exact_f32() -> bool {
 {% set n = t.lanes %}
 {% set a = [1, 2, 3, 4][:n] %}
 
-@expects({% if t.lanes == 1 %}true{% else %}{{ t.mask }}(true){% endif %})
+@expects({{ t.mask }}(true))
 fn test_approx_eq_within_epsilon_{{ t.name }}() -> {{ t.mask }} {
     let a = {{ literal(t, a) }};
     return approx_eq_{{ t.name }}(a, a + {{ literal(t, 0.0005) }}, 0.001);
 }
 
-@expects({% if t.lanes == 1 %}true{% else %}{{ t.mask }}(true){% endif %})
+@expects({{ t.mask }}(true))
 fn test_approx_eq_each_component_{{ t.name }}() -> {{ t.mask }} {
     let a = {{ literal(t, a) }};
     let b = {{ literal(t, a) }} + {{ literal(t, [0, 0.5, 0, 0][:n]) }};
@@ -68,12 +68,14 @@ fn test_approx_eq_each_element_{{ m.name }}() -> {{ m.wgsl }} {
 {% endfor %}
 
 {% for t in types(kind="float") %}
-@expects({% if t.lanes == 1 %}true{% else %}{{ t.mask }}(true){% endif %})
+{% set all_true = "true" if t.lanes == 1 else t.mask ~ "(true)" %}
+
+@expects({{ all_true }})
 fn test_approx_eq_signed_zero_{{ t.name }}() -> {{ t.mask }} {
     return approx_eq_{{ t.name }}({{ t.zero }}, -{{ t.zero }}, 0.0);
 }
 
-@expects({% if t.lanes == 1 %}true{% else %}{{ t.mask }}(true){% endif %})
+@expects({{ all_true }})
 fn test_approx_eq_absolute_boundary_{{ t.name }}() -> {{ t.mask }} {
     // Binary fractions make these differences exact, isolating the inclusive boundary.
     let at_boundary = approx_eq_{{ t.name }}({{ literal(t, -0.25) }}, {{ literal(t, 0.25) }}, 0.5);

@@ -38,13 +38,40 @@ fn test_reduce_sum_negative_values_{{ t.name }}(lane: u32) -> bool {
 @expects(true)
 fn test_reduce_sum_integer_overflow_wraps_{{ t.name }}(lane: u32) -> bool {
     // Sum in modular arithmetic; odd signed sizes retain the high bit.
-{% if t.signed %}
+    {% if t.signed %}
     let expected_bits = (WORKGROUP_SIZE % 2u) * 2147483648u - WORKGROUP_SIZE;
     let expected = bitcast<i32>(expected_bits);
-{% else %}
+    {% else %}
     let expected = 0u - WORKGROUP_SIZE;
-{% endif %}
+    {% endif %}
     return reduce_sum_{{ t.name }}({{ literal(t, t.max) }}, lane) == expected;
 }
 {% endif %}
 {% endfor %}
+
+@expects(true)
+fn test_reduce_sum_mixed_types_reuse_shared_scratch(lane: u32) -> bool {
+    // All three types share scratch_1; each call must leave it ready for the next.
+    // Every total stays below 2^24, so the f32 sum is exact.
+    let lane_total = WORKGROUP_SIZE * (WORKGROUP_SIZE - 1u) / 2u;
+    let float_sum = reduce_sum_f32(f32(lane), lane);
+    let unsigned_sum = reduce_sum_u32(2u * lane + 1u, lane);
+    let signed_sum = reduce_sum_i32(-i32(lane), lane);
+    return (float_sum == f32(lane_total))
+        & (unsigned_sum == 2u * lane_total + WORKGROUP_SIZE)
+        & (signed_sum == -i32(lane_total));
+}
+
+@expects(true)
+fn test_reduce_sum_single_lane_preserves_f32_bits(lane: u32) -> bool {
+    // With one lane no addition happens, so the result is the stored value
+    // read back from scratch: negative zero and subnormals must survive exactly.
+    // Larger sizes add values, where subnormals may be flushed by contract.
+    let patterns = array(0x80000000u, 0x00000001u, 0x807fffffu, 0x3fc00000u);
+    var exact = true;
+    for (var i = 0u; i < 4u; i++) {
+        let result = reduce_sum_f32(bitcast<f32>(patterns[i]), lane);
+        exact &= (WORKGROUP_SIZE != 1u) | (bitcast<u32>(result) == patterns[i]);
+    }
+    return exact;
+}

@@ -180,7 +180,8 @@ call a reduction only inside `if lane == 0u`.
 
 Tests start with fresh private and workgroup state. If you want to check that
 an operation can safely reuse scratch storage, call it more than once inside
-the same test. Do not rely on a previous test having run first.
+the same test, and call it back to back with other collectives that share its
+`fisher::scratch` class. Do not rely on a previous test having run first.
 
 Write ordinary functions, not `@compute` entry points. Test modules cannot
 declare resource bindings. See the [compute configuration guide](../compute_config.md)

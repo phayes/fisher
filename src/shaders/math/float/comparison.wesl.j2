@@ -38,9 +38,9 @@ public fn approx_eq_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}, epsilon: f32)
 @must_use
 public fn approx_eq_{{ m.name }}(a: {{ m.wgsl }}, b: {{ m.wgsl }}, epsilon: f32) -> {{ m.wgsl }} {
     return {{ m.wgsl }}(
-{% for c in range(m.columns) %}
+        {% for c in range(m.columns) %}
         select({{ m.column.zero }}, {{ m.column.one }}, approx_eq_{{ m.column.name }}(a[{{ c }}], b[{{ c }}], epsilon)),
-{% endfor %}
+        {% endfor %}
     );
 }
 {% endfor %}

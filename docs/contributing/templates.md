@@ -144,6 +144,24 @@ must be unique. Workgroup sizes are pipeline configuration, not variant axes.
 A module may contain several families, such as `div_euclid` and `rem_euclid`.
 Public functions without tags are documented as standalone families.
 
+A function that uses Fisher's shared workgroup scratch, directly or through a
+call, also needs a `scratch(...)` tag listing its size classes:
+
+```jinja2
+{{ variant("reduce_sum", type=t) }}
+{{ scratch(1) }}
+public fn reduce_sum_{{ t.name }}(value: {{ t.wgsl }}, lane: u32) -> {{ t.wgsl }} {
+```
+
+`{{ scratch(1) }}` emits `/// @scratch 1`, and `{{ scratch(1, 2) }}` emits
+`/// @scratch 1 2`. The helper accepts only the classes in `fisher::scratch`
+(1, 2, and 4), each at most once. `fisher doc` turns the tag into a sentence
+giving the words and bytes per invocation and the arrays used, so don't write
+the scratch size by hand. `fisher check` rejects a public function whose tag
+does not list exactly the classes it uses. See
+[synchronization and scratch reuse](contracts.md#synchronization-and-scratch-reuse)
+for the rules every scratch user follows.
+
 Paragraphs identical across every variant appear once in the family overview;
 other paragraphs stay with their variant. Keep shared wording identical and
 separate type-specific requirements into their own paragraphs. Avoid putting a
@@ -196,9 +214,8 @@ subdirectories. `.test.wesl.j2` files are rendered separately by the test
 tooling; see [writing tests](testing.md).
 
 Generation uses strict undefined-variable handling and emits UTF-8 text with
-LF endings and a generated-source header. Write templates so both the algorithm
-and the generated WESL are readable. There is no automatic shader-formatting
-step in the generator.
+LF endings and a generated-source header. Every rendered module is formatted
+by wgslfmt first; see [write templates for template authors](#write-templates-for-template-authors).
 
 The entire output tree is generator-owned. Generation renders into a temporary
 directory before updating changed files and removing obsolete files. Render
@@ -210,3 +227,41 @@ output trees.
 Workgroup dimensions are pipeline configuration, not type specializations.
 Use the shared module described in [compute configuration](../compute_config.md)
 when an algorithm needs workgroup sizes or scratch arrays.
+
+## Write templates for template authors
+
+Write each template so a template author can follow the algorithm and the
+Jinja control flow. Don't contort a template to make its output look right.
+Every rendered module, library and test alike, passes through wgslfmt before
+Fisher writes, checks, documents, or tests it. wgslfmt is the formatter from
+[wgsl-analyzer](https://github.com/wgsl-analyzer/wgsl-analyzer). It is pinned
+to one commit in `Cargo.toml`, so the same templates always produce the same
+output. It applies these changes to the generated WESL:
+
+- It re-indents code to four spaces and wraps lines at 100 columns.
+- It collapses runs of blank lines left by Jinja tags.
+- It normalizes spacing around operators and punctuation.
+- It places attributes such as `@must_use` on the same line as `public fn`.
+
+It copies comments, including `///` and `//!` documentation and the `variant()`
+metadata, exactly as written.
+
+In practice:
+
+- Put each Jinja block tag (`{% for %}`, `{% if %}`, `{% set %}`, `{% endfor %}`)
+  on its own line, indented to match the WESL around it. wgslfmt removes the
+  extra blank lines and indentation those tags leave behind.
+- Keep one blank line before each declaration in a loop body. wgslfmt never
+  adds blank lines between declarations, so without one, consecutive
+  functions end up directly against each other.
+- Use whitespace control (`{%-`, `-%}`) only where the output's text, not its
+  layout, depends on it. The main case is inside a `///` comment block, where a
+  leftover empty line would split one doc paragraph into two.
+- Lay out WESL code in the template however reads best. wgslfmt decides the
+  final layout, including how long expressions break across lines.
+- Keep comment text readable as written. wgslfmt doesn't rewrap comments.
+
+Rendering fails if a module isn't valid WESL that wgslfmt can parse. The error
+names the template and quotes the offending line of rendered output. wgslfmt doesn't yet accept `public import`
+re-exports, so generated modules can't use them. Hand-written consumer fixtures
+under `tests/shaders/` aren't formatted and may use them.

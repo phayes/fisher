@@ -2,16 +2,25 @@
 //! Each operation supports f32, i32, and u32 and returns its result to every lane.
 
 import fisher::compute_config::{WORKGROUP_SIZE, require_workgroup_config};
+import fisher::scratch::scratch_1;
 
 {% for op in ["sum", "product", "min", "max"] %}
 {% for t in types(lanes=1) %}
-{% set identity = t.zero if op == "sum" else t.one %}
-{% if op == "min" %}
-{% set identity = "3.4028234663852886e38f" if t.kind == "float" else literal(t, t.max) %}
-{% elif op == "max" %}
-{% set identity = "-3.4028234663852886e38f" if t.kind == "float" else literal(t, t.min) %}
+{# identity: the value that leaves a result unchanged; combined: one pairwise step. #}
+{% set f32_max = "3.4028234663852886e38f" %}
+{% if op == "sum" %}
+    {% set identity = t.zero %}
+    {% set combined = "lower + upper" %}
+{% elif op == "product" %}
+    {% set identity = t.one %}
+    {% set combined = "lower * upper" %}
+{% elif op == "min" %}
+    {% set identity = f32_max if t.kind == "float" else literal(t, t.max) %}
+    {% set combined = "min(lower, upper)" %}
+{% else %}
+    {% set identity = "-" ~ f32_max if t.kind == "float" else literal(t, t.min) %}
+    {% set combined = "max(lower, upper)" %}
 {% endif %}
-var<workgroup> scratch_{{ op }}_{{ t.name }}: array<{{ t.wgsl }}, WORKGROUP_SIZE>;
 
 /// Tree reduction returning the {{ op }} to every lane.
 /// Workgroup collective; compute stage only.
@@ -38,15 +47,17 @@ var<workgroup> scratch_{{ op }}_{{ t.name }}: array<{{ t.wgsl }}, WORKGROUP_SIZE
 ///
 /// Inactive logical lanes must participate with {{ identity }}.
 ///
-/// Uses 4 * WORKGROUP_SIZE bytes of module-owned workgroup scratch for this operation and type.
-/// Device limits must cover all retained operation/type pairs plus other workgroup allocations.
-/// Internal workgroup barriers synchronize scratch reads and writes.
-/// The final barrier allows sequential reuse; overlapping calls are unsupported.
+/// Device limits must cover the workgroup scratch this function uses plus your
+/// own workgroup allocations. Internal workgroup barriers synchronize scratch reads
+/// and writes. The final barrier allows sequential reuse; overlapping calls are
+/// unsupported.
 ///
 {{ variant("reduce_" ~ op, type=t) }}
+{{ scratch(1) }}
 public fn reduce_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, lane: u32) -> {{ t.wgsl }} {
     require_workgroup_config();
-    scratch_{{ op }}_{{ t.name }}[lane] = value;
+    // Each lane stores its value's bits in its own scratch_1 element.
+    scratch_1[lane] = bitcast<u32>(value);
     workgroupBarrier();
 
     var remaining_count = WORKGROUP_SIZE;
@@ -56,17 +67,16 @@ public fn reduce_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, lane: u32) -> {{ t.w
         let pairs = remaining_count / 2u;
         let remaining = remaining_count - pairs;
         if lane < pairs {
-{% if op in ["sum", "product"] %}
-            scratch_{{ op }}_{{ t.name }}[lane] {{ "+=" if op == "sum" else "*=" }} scratch_{{ op }}_{{ t.name }}[lane + remaining];
-{% else %}
-            scratch_{{ op }}_{{ t.name }}[lane] = {{ op }}(scratch_{{ op }}_{{ t.name }}[lane], scratch_{{ op }}_{{ t.name }}[lane + remaining]);
-{% endif %}
+            let lower = bitcast<{{ t.wgsl }}>(scratch_1[lane]);
+            let upper = bitcast<{{ t.wgsl }}>(scratch_1[lane + remaining]);
+            scratch_1[lane] = bitcast<u32>({{ combined }});
         }
         workgroupBarrier();
         remaining_count = remaining;
     }
 
-    let result = scratch_{{ op }}_{{ t.name }}[0];
+    let result = bitcast<{{ t.wgsl }}>(scratch_1[0]);
+    // Every lane reads the result before any later collective reuses scratch_1.
     workgroupBarrier();
     return result;
 }

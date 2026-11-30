@@ -18,7 +18,7 @@ The main risk is expanding the catalogue before settling numerical semantics, pu
 | High | The current CI workflow validates shaders but does not run the GPU correctness suite. | Add GPU execution to CI when practical; evaluate a software Vulkan adapter for routine tests and use real hardware for release validation. |
 | Medium | Approximate equality returns different kinds of masks for scalars, vectors and matrices. | Decide whether whole-value comparisons and elementwise comparisons should be separate public API families. |
 | Medium | GPU test execution uses an indefinite device poll. | Consider configurable timeouts and process isolation as concurrent algorithms become more complex. |
-| Deferred | Each retained reduction type owns a module-level scratch array sized by WORKGROUP_SIZE. | Retain internal scratch allocation and document composition contracts. Defer caller-provided scratch until `unrestricted_pointer_parameters` is more widely available; review NVIDIA CUB for design ideas. |
+| Deferred | Scratch composition: resolved by `fisher::scratch`, whose shared one-, two-, and four-word size classes replace per-type arrays; an entry point pays once per class it uses. Caller-provided scratch remains open. | Keep library-owned scratch and the scratch-user rules in the contract guide. Defer caller-provided scratch until `unrestricted_pointer_parameters` is more widely available; review NVIDIA CUB for design ideas. |
 
 ### 1.1 Approximate equality
 
@@ -64,13 +64,13 @@ Sources: [reduction.wesl.j2](https://github.com/phayes/fisher/blob/master/src/sh
 
 The reduction tree supports any positive workgroup total within device limits, carrying an unpaired element into the next round for odd sizes. `reduce_sum_f32`, `reduce_sum_i32`, and `reduce_sum_u32` use `WORKGROUP_SIZE` from `fisher::compute_config` and call `require_workgroup_config()`. The final barrier protects sequential scratch reuse by ensuring all invocations have read the result before any invocation reuses the allocation. Existing tests cover inactive logical lanes, repeated calls, negative values and integer overflow.
 
-The main design issue is composition: separate live scratch arrays across different collective functions and specializations can increase workgroup memory consumption. Actual consumption depends on which declarations survive linking and compilation. Verify this with real consumer shaders rather than assuming every generated variant consumes memory.
+The original composition issue, separate live scratch arrays for each collective function and specialization, is resolved. Every reduction now stores bitcast values in the shared `fisher::scratch::scratch_1` array, and other collectives must use the smallest of the shared size classes that fits. A Rust test links consumer shaders and confirms that the linker and Naga retain only the classes an entry point uses.
 
-Keep the convenient self-contained collective API with module-level scratch allocation. Explicitly defer caller-provided scratch and related scratch-sharing interfaces until the WGSL language extension [`unrestricted_pointer_parameters`](https://www.w3.org/TR/WGSL/#language-extension-unrestricted_pointer_parameters) is more widely available across Fisher’s target toolchains and implementations, and real consumer workloads justify the additional complexity.
+Keep the convenient self-contained collective API with library-owned scratch allocation. Explicitly defer caller-provided scratch and related scratch-sharing interfaces until the WGSL language extension [`unrestricted_pointer_parameters`](https://www.w3.org/TR/WGSL/#language-extension-unrestricted_pointer_parameters) is more widely available across Fisher’s target toolchains and implementations, and real consumer workloads justify the additional complexity.
 
 Review [NVIDIA CUB](https://nvidia.github.io/cccl/cub/) for design ideas, particularly its block-level collectives, internally allocated versus caller-provided temporary storage, storage reuse, and synchronization contracts. Treat CUB as an API design reference rather than a direct implementation model, since CUDA and WGSL have different memory and pointer capabilities.
 
-Each retained scalar type uses `4 * WORKGROUP_SIZE` bytes of scratch. The host supplies the total directly or derives it from X/Y/Z; it must match the entry point’s invocation count. Tests cover one-lane, odd, prime, and power-of-two totals, as well as dimensional consumers. The CLI configuration matrix lives in `src/test_command.rs`; it is test coverage, not a restriction on library sizes.
+All reductions together use `4 * WORKGROUP_SIZE` bytes of shared scratch, whatever their types and operations. The host supplies the total directly or derives it from X/Y/Z; it must match the entry point’s invocation count. Tests cover one-lane, odd, prime, and power-of-two totals, as well as dimensional consumers. The CLI configuration matrix lives in `src/test_command.rs`; it is test coverage, not a restriction on library sizes.
 
 ## 2. Architecture and public API
 

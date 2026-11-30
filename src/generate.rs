@@ -1,4 +1,4 @@
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, anyhow, bail, ensure};
 use minijinja::{Environment, UndefinedBehavior, context};
 use std::{
     collections::BTreeMap,
@@ -50,6 +50,7 @@ pub fn render(root: &Path, templates: Templates) -> Result<TempDir> {
     crate::literal::register(&mut env, &registry);
     crate::query::register(&mut env, &registry);
     crate::variant::register(&mut env, &registry);
+    crate::scratch::register(&mut env);
     env.set_undefined_behavior(UndefinedBehavior::Strict);
     env.set_keep_trailing_newline(true);
     let mut outputs = BTreeMap::new();
@@ -96,15 +97,50 @@ pub fn render(root: &Path, templates: Templates) -> Result<TempDir> {
             .get_template(&template)?
             .render(&context)
             .with_context(|| format!("rendering {template}"))?;
+        let formatted = format_wesl(&rendered).with_context(|| format!("formatting {template}"))?;
         let content = format!(
             "// Generated from src/shaders/{template}. Do not edit.\n{}\n",
-            rendered.trim_end()
+            formatted.trim_end()
         );
         let destination = stage.path().join(output);
         fs::create_dir_all(destination.parent().unwrap())?;
         fs::write(destination, content)?;
     }
     Ok(stage)
+}
+
+/// Formats WESL source with wgslfmt's default style and returns the result.
+///
+/// Comments are kept verbatim. Fails, without returning partial output, if the
+/// source does not parse as WESL or contains syntax the formatter does not support.
+fn format_wesl(source: &str) -> Result<String> {
+    // Parse with the WESL edition so `import`, `public`, and `@if` are accepted.
+    let parsed = parser::parse_entrypoint_with_capabilities(
+        source,
+        parser::ParseEntryPoint::File,
+        parser::Edition::Wesl2025Unstable,
+        parser::Capabilities::default(),
+    );
+    // Report the first error with the rendered line, which the author never sees on disk.
+    if let Some(error) = parsed.errors().first() {
+        let start = usize::from(error.range.start());
+        let line_start = source[..start].rfind('\n').map_or(0, |i| i + 1);
+        let line_end = source[start..]
+            .find('\n')
+            .map_or(source.len(), |i| start + i);
+        bail!(
+            "invalid WESL in rendered line {:?}: {}",
+            source[line_start..line_end].trim(),
+            error.message
+        );
+    }
+
+    // Lay out the syntax tree with the formatter's default options.
+    wgsl_formatter::format_node(
+        &parsed.syntax(),
+        &wgsl_formatter::FormattingOptions::default(),
+    )
+    .map_err(|error| anyhow!("wgslfmt could not format the source: {error}"))
 }
 
 pub fn check(root: &Path) -> Result<()> {
@@ -147,4 +183,37 @@ pub fn run(root: &Path) -> Result<()> {
     }
     println!("Generated {} WESL modules.", expected.len());
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::format_wesl;
+
+    #[test]
+    fn formatting_keeps_wesl_syntax_and_is_idempotent() {
+        let source = "//! Module docs.\nimport fisher::compute_config::WORKGROUP_SIZE;\n\n\n\n\
+            /// Doc line.\n/// @family square\n/// @variant type=f32\n@must_use\n\
+            public fn square_f32(value: f32) -> f32 {\n        return value*value;\n}\n\n\
+            @if(subgroups)\npublic override SUBGROUP_SIZE: u32;\n";
+        let once = format_wesl(source).unwrap();
+        assert_eq!(format_wesl(&once).unwrap(), once);
+        for kept in [
+            "//! Module docs.\n",
+            "import fisher::compute_config::WORKGROUP_SIZE;\n\n///",
+            "/// Doc line.\n/// @family square\n/// @variant type=f32\n",
+            "@must_use public fn square_f32(value: f32) -> f32 {\n    return value * value;\n}",
+            "@if(subgroups)\npublic override SUBGROUP_SIZE: u32;",
+        ] {
+            assert!(once.contains(kept), "missing {kept:?} in:\n{once}");
+        }
+    }
+
+    #[test]
+    fn formatting_rejects_invalid_wesl() {
+        let error = format_wesl("fn ok() {}\n\nfn broken( {\n").unwrap_err();
+        assert!(
+            error.to_string().contains("rendered line \"fn broken( {\""),
+            "{error}"
+        );
+    }
 }

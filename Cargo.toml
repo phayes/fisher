@@ -15,6 +15,9 @@ anyhow = "1.0"
 clap = { version = "4.6", features = ["derive"] }
 minijinja = { version = "2.12", features = ["loader"] }
 naga = { version = "30.0", features = ["wgsl-in"] }
+# wgsl-analyzer's WGSL/WESL parser and formatter (wgslfmt) are not published on
+# crates.io; both are pinned to the same commit so generated output stays stable.
+parser = { git = "https://github.com/wgsl-analyzer/wgsl-analyzer", rev = "80733ae34d7b972a45a185df68ca9c2adf5bda5b" }
 pollster = "1.0"
 serde = { version = "1.0", features = ["derive"] }
 tempfile = "3.27"
@@ -22,3 +25,4 @@ toml = "1.1"
 walkdir = "2.5"
 wesl = "=0.6.0"
 wgpu = "30.0"
+wgsl-formatter = { git = "https://github.com/wgsl-analyzer/wgsl-analyzer", rev = "80733ae34d7b972a45a185df68ca9c2adf5bda5b" }

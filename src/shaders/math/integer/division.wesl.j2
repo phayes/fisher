@@ -23,16 +23,16 @@
 {{ variant("div_ceil", type=t) }}
 @must_use
 public fn div_ceil_{{ t.name }}(value: {{ t.wgsl }}, divisor: {{ t.wgsl }}) -> {{ t.wgsl }} {
-{%- if t.signed %}
+    {% if t.signed %}
     // `/` rounds toward zero, so only a positive, inexact quotient needs one
     // added. The remainder takes the sign of value, so that happens when the
     // remainder and divisor have the same sign.
     let remainder = value % divisor;
     let round_up = (remainder != {{ t.zero }}) & ((remainder > {{ t.zero }}) == (divisor > {{ t.zero }}));
     return value / divisor + select({{ t.zero }}, {{ t.one }}, round_up);
-{%- else %}
+    {% else %}
     return value / divisor + select({{ t.zero }}, {{ t.one }}, value % divisor != {{ t.zero }});
-{%- endif %}
+    {% endif %}
 }
 {% endfor %}
 
@@ -51,15 +51,15 @@ public fn div_ceil_{{ t.name }}(value: {{ t.wgsl }}, divisor: {{ t.wgsl }}) -> {
 {{ variant("div_floor", type=t) }}
 @must_use
 public fn div_floor_{{ t.name }}(value: {{ t.wgsl }}, divisor: {{ t.wgsl }}) -> {{ t.wgsl }} {
-{%- if t.signed %}
+    {% if t.signed %}
     // Truncating division needs correction only for a negative, inexact quotient.
     // Compare signs without multiplying or negating either operand.
     let remainder = value % divisor;
     let round_down = (remainder != {{ t.zero }}) & ((remainder < {{ t.zero }}) != (divisor < {{ t.zero }}));
     return value / divisor - select({{ t.zero }}, {{ t.one }}, round_down);
-{%- else %}
+    {% else %}
     return value / divisor;
-{%- endif %}
+    {% endif %}
 }
 {% endfor %}
 

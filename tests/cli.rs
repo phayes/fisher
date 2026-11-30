@@ -13,6 +13,7 @@ fn fixture() -> TempDir {
         "wesl.toml",
         "src/types.toml",
         "src/shaders/compute_config.wesl.j2",
+        "src/shaders/scratch.wesl.j2",
         "tests/shaders/compute_config.wesl",
         "tests/shaders/compute_config_dimensional.wesl",
         "tests/shaders/reduce_sum_dimensional.wesl",

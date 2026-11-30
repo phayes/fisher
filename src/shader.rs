@@ -20,10 +20,30 @@ impl Linker {
         package: &Path,
         features: &[(&str, bool)],
     ) -> Result<Self> {
+        Self::with_options(library, package, features, false)
+    }
+
+    /// Creates a linker for analyzing the library itself: `package::...` also
+    /// resolves to `library`, and [`Linker::link`] keeps every declaration of
+    /// the linked module, not only what entry points reach. Declarations it
+    /// imports from other modules are kept only when used.
+    pub fn for_library(library: &Path, features: &[(&str, bool)]) -> Result<Self> {
+        Self::with_options(library, library, features, true)
+    }
+
+    fn with_options(
+        library: &Path,
+        package: &Path,
+        features: &[(&str, bool)],
+        keep_main: bool,
+    ) -> Result<Self> {
         let mut router = Router::new();
         router.mount_resolver("fisher".parse()?, FileResolver::new(library));
         router.mount_resolver("package".parse()?, FileResolver::new(package));
-        let mut options = wesl::CompileOptions::default();
+        let mut options = wesl::CompileOptions {
+            keep_main,
+            ..Default::default()
+        };
         for &(name, enabled) in features {
             options.features.set(name, enabled);
         }
@@ -65,12 +85,21 @@ pub fn parse(wgsl: &str) -> Result<naga::Module> {
 ///
 /// Fails if the source does not parse or does not pass validation.
 pub fn validate(wgsl: &str) -> Result<naga::Module> {
+    validate_with(wgsl, naga::valid::Capabilities::empty()).map(|(module, _)| module)
+}
+
+/// Parses and fully validates WGSL source with Naga, allowing the given
+/// optional GPU capabilities. Returns the module with Naga's analysis of it,
+/// which records the globals each function uses, including through calls.
+///
+/// Fails if the source does not parse or does not pass validation.
+pub fn validate_with(
+    wgsl: &str,
+    capabilities: naga::valid::Capabilities,
+) -> Result<(naga::Module, naga::valid::ModuleInfo)> {
     let module = parse(wgsl)?;
-    naga::valid::Validator::new(
-        naga::valid::ValidationFlags::all(),
-        naga::valid::Capabilities::empty(),
-    )
-    .validate(&module)
-    .context("Naga validation failed")?;
-    Ok(module)
+    let info = naga::valid::Validator::new(naga::valid::ValidationFlags::all(), capabilities)
+        .validate(&module)
+        .context("Naga validation failed")?;
+    Ok((module, info))
 }

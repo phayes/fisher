@@ -583,10 +583,12 @@ Supports arbitrary sizes, including one and non-powers of two.
 All lanes must call in workgroup-uniform control flow and in the same order,
 using their local_invocation_index as lane.
 
-Uses 4 * WORKGROUP_SIZE bytes of module-owned workgroup scratch for this operation and type.
-Device limits must cover all retained operation/type pairs plus other workgroup allocations.
-Internal workgroup barriers synchronize scratch reads and writes.
-The final barrier allows sequential reuse; overlapping calls are unsupported.
+Device limits must cover the workgroup scratch this function uses plus your
+own workgroup allocations. Internal workgroup barriers synchronize scratch reads
+and writes. The final barrier allows sequential reuse; overlapping calls are
+unsupported.
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1`).
 
 <div class="fisher-variants" data-family="reduce_max" data-axes="type">
 
@@ -647,10 +649,12 @@ Supports arbitrary sizes, including one and non-powers of two.
 All lanes must call in workgroup-uniform control flow and in the same order,
 using their local_invocation_index as lane.
 
-Uses 4 * WORKGROUP_SIZE bytes of module-owned workgroup scratch for this operation and type.
-Device limits must cover all retained operation/type pairs plus other workgroup allocations.
-Internal workgroup barriers synchronize scratch reads and writes.
-The final barrier allows sequential reuse; overlapping calls are unsupported.
+Device limits must cover the workgroup scratch this function uses plus your
+own workgroup allocations. Internal workgroup barriers synchronize scratch reads
+and writes. The final barrier allows sequential reuse; overlapping calls are
+unsupported.
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1`).
 
 <div class="fisher-variants" data-family="reduce_min" data-axes="type">
 
@@ -711,10 +715,12 @@ Supports arbitrary sizes, including one and non-powers of two.
 All lanes must call in workgroup-uniform control flow and in the same order,
 using their local_invocation_index as lane.
 
-Uses 4 * WORKGROUP_SIZE bytes of module-owned workgroup scratch for this operation and type.
-Device limits must cover all retained operation/type pairs plus other workgroup allocations.
-Internal workgroup barriers synchronize scratch reads and writes.
-The final barrier allows sequential reuse; overlapping calls are unsupported.
+Device limits must cover the workgroup scratch this function uses plus your
+own workgroup allocations. Internal workgroup barriers synchronize scratch reads
+and writes. The final barrier allows sequential reuse; overlapping calls are
+unsupported.
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1`).
 
 <div class="fisher-variants" data-family="reduce_product" data-axes="type">
 
@@ -776,10 +782,12 @@ Supports arbitrary sizes, including one and non-powers of two.
 All lanes must call in workgroup-uniform control flow and in the same order,
 using their local_invocation_index as lane.
 
-Uses 4 * WORKGROUP_SIZE bytes of module-owned workgroup scratch for this operation and type.
-Device limits must cover all retained operation/type pairs plus other workgroup allocations.
-Internal workgroup barriers synchronize scratch reads and writes.
-The final barrier allows sequential reuse; overlapping calls are unsupported.
+Device limits must cover the workgroup scratch this function uses plus your
+own workgroup allocations. Internal workgroup barriers synchronize scratch reads
+and writes. The final barrier allows sequential reuse; overlapping calls are
+unsupported.
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1`).
 
 <div class="fisher-variants" data-family="reduce_sum" data-axes="type">
 

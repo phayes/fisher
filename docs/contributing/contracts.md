@@ -93,14 +93,44 @@ For example, an appropriate contract for `reduce_sum_u32` is:
 /// local_invocation_index as lane. Logical padding must contribute zero.
 /// Requires a positive WORKGROUP_SIZE equal to the entry point's total
 /// invocations. Supports one invocation and non-power-of-two sizes.
-/// Uses 4 * WORKGROUP_SIZE bytes of module-owned workgroup scratch for u32.
 /// Internal workgroup barriers synchronize scratch reads and writes. A final
 /// barrier permits sequential calls to reuse it; overlapping use is unsupported.
+/// @scratch 1
 ```
 
-Include the aggregate scratch cost when multiple specializations are retained.
-Each retained reduction type has its own scratch array. Device limits must
-cover their combined allocation as well as other workgroup storage.
+The `@scratch 1` tag, written in the template as `{{ scratch(1) }}`, makes the
+reference say that the function uses one word (4 bytes) per invocation of the
+shared `fisher::scratch::scratch_1` array.
+
+Fisher collectives do not declare their own workgroup arrays. They share the
+size classes in `fisher::scratch`: `scratch_1`, `scratch_2`, and `scratch_4`
+hold one, two, and four 32-bit words per lane, as `u32`, `vec2<u32>`, and
+`vec4<u32>` arrays of `WORKGROUP_SIZE` elements. Store other 32-bit types with
+`bitcast<u32>` and load them with `bitcast<T>`; bitcast preserves every bit,
+including negative zero and subnormals. There is no three-word class, because
+`vec3<u32>` has a 16-byte stride in arrays; three-word values use `scratch_4`.
+An entry point pays only for the classes it statically uses, so calling
+reductions of several types or operations costs one `scratch_1` allocation.
+
+Every scratch user must follow these rules:
+
+1. Call from workgroup-uniform control flow. WGSL's uniformity analysis
+   enforces this through calls to functions containing barriers.
+2. Write and read only through the documented lane layout: lane `i` owns
+   element `i` of each class, and other lanes read it only between barriers.
+3. End with a `workgroupBarrier()` after the last scratch read. The compiler
+   cannot check this rule. Because every user ends with a barrier, no user
+   needs a leading barrier.
+4. Never keep intermediate scratch state across a call to another collective;
+   that call may overwrite any class.
+5. Use the smallest class that fits, and document the classes with the
+   `scratch(...)` template helper, which generates the size sentence in the
+   reference. `fisher check` fails when a public function's tag does not list
+   exactly the classes it uses, directly or through calls. See
+   [documenting function families](templates.md#document-function-families).
+
+Device limits must cover the classes an entry point uses as well as the
+caller's own workgroup storage.
 
 A workgroup barrier is not a device-wide rendezvous. For an algorithm spanning
 workgroups, specify the host-side dependency between dispatches rather than

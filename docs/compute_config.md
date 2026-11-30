@@ -68,6 +68,13 @@ import fisher::compute_config::WORKGROUP_SIZE;
 var<workgroup> scratch: array<f32, WORKGROUP_SIZE>;
 ```
 
+Fisher's own collectives do not declare arrays like this. They share the
+one-, two-, and four-word size classes in `fisher::scratch`, each sized by
+`WORKGROUP_SIZE`, so an entry point pays for each class it uses once, however
+many Fisher collectives it calls. See
+[synchronization and scratch reuse](contributing/contracts.md#synchronization-and-scratch-reuse)
+for the rules every scratch user follows.
+
 Libraries that need X/Y/Z should call `require_dimensional_config()`.
 Expose host-configurable values through `public import` in the entry point;
 libraries use ordinary imports.
