@@ -1859,6 +1859,15 @@ the greatest common divisor of `-2147483648` and `0` is `2147483648`.
 public fn gcd_u32(a: u32, b: u32) -> u32
 ```
 
+On Apple GPUs running macOS before 26.6, passing a constant written in the
+shader from `4294967168` to `4294967294` as `a` or `b` can return a wrong
+result. Apple's Metal shader compiler, which translates shaders for the GPU,
+has a bug in unsigned 32-bit division and remainder (the amount left over
+after division) when the value being divided is a constant in this range.
+Values computed while the shader runs and other platforms are not affected.
+Apple fixed the compiler in macOS 26.6. The bug is publicly tracked as
+Chromium issue 517225032.
+
 </div>
 
 <div class="fisher-variant" data-type="vec2i" data-qualified-name="fisher::math::integer::numeric::gcd_vec2i">
@@ -1885,6 +1894,15 @@ the greatest common divisor of `-2147483648` and `0` is `2147483648`.
 @must_use
 public fn gcd_vec2u(a: vec2u, b: vec2u) -> vec2u
 ```
+
+On Apple GPUs running macOS before 26.6, passing a constant written in the
+shader from `4294967168` to `4294967294` as `a` or `b` can return a wrong
+result. Apple's Metal shader compiler, which translates shaders for the GPU,
+has a bug in unsigned 32-bit division and remainder (the amount left over
+after division) when the value being divided is a constant in this range.
+Values computed while the shader runs and other platforms are not affected.
+Apple fixed the compiler in macOS 26.6. The bug is publicly tracked as
+Chromium issue 517225032.
 
 </div>
 
@@ -1913,6 +1931,15 @@ the greatest common divisor of `-2147483648` and `0` is `2147483648`.
 public fn gcd_vec3u(a: vec3u, b: vec3u) -> vec3u
 ```
 
+On Apple GPUs running macOS before 26.6, passing a constant written in the
+shader from `4294967168` to `4294967294` as `a` or `b` can return a wrong
+result. Apple's Metal shader compiler, which translates shaders for the GPU,
+has a bug in unsigned 32-bit division and remainder (the amount left over
+after division) when the value being divided is a constant in this range.
+Values computed while the shader runs and other platforms are not affected.
+Apple fixed the compiler in macOS 26.6. The bug is publicly tracked as
+Chromium issue 517225032.
+
 </div>
 
 <div class="fisher-variant" data-type="vec4i" data-qualified-name="fisher::math::integer::numeric::gcd_vec4i">
@@ -1939,6 +1966,15 @@ the greatest common divisor of `-2147483648` and `0` is `2147483648`.
 @must_use
 public fn gcd_vec4u(a: vec4u, b: vec4u) -> vec4u
 ```
+
+On Apple GPUs running macOS before 26.6, passing a constant written in the
+shader from `4294967168` to `4294967294` as `a` or `b` can return a wrong
+result. Apple's Metal shader compiler, which translates shaders for the GPU,
+has a bug in unsigned 32-bit division and remainder (the amount left over
+after division) when the value being divided is a constant in this range.
+Values computed while the shader runs and other platforms are not affected.
+Apple fixed the compiler in macOS 26.6. The bug is publicly tracked as
+Chromium issue 517225032.
 
 </div>
 
@@ -2370,6 +2406,15 @@ the least common multiple of `-2147483648` and `1` is `2147483648`.
 public fn lcm_u32(a: u32, b: u32) -> u32
 ```
 
+On Apple GPUs running macOS before 26.6, passing a constant written in the
+shader from `4294967168` to `4294967294` as `a` or `b` can return a wrong
+result. Apple's Metal shader compiler, which translates shaders for the GPU,
+has a bug in unsigned 32-bit division and remainder (the amount left over
+after division) when the value being divided is a constant in this range.
+Values computed while the shader runs and other platforms are not affected.
+Apple fixed the compiler in macOS 26.6. The bug is publicly tracked as
+Chromium issue 517225032.
+
 </div>
 
 <div class="fisher-variant" data-type="vec2i" data-qualified-name="fisher::math::integer::numeric::lcm_vec2i">
@@ -2396,6 +2441,15 @@ the least common multiple of `-2147483648` and `1` is `2147483648`.
 @must_use
 public fn lcm_vec2u(a: vec2u, b: vec2u) -> vec2u
 ```
+
+On Apple GPUs running macOS before 26.6, passing a constant written in the
+shader from `4294967168` to `4294967294` as `a` or `b` can return a wrong
+result. Apple's Metal shader compiler, which translates shaders for the GPU,
+has a bug in unsigned 32-bit division and remainder (the amount left over
+after division) when the value being divided is a constant in this range.
+Values computed while the shader runs and other platforms are not affected.
+Apple fixed the compiler in macOS 26.6. The bug is publicly tracked as
+Chromium issue 517225032.
 
 </div>
 
@@ -2424,6 +2478,15 @@ the least common multiple of `-2147483648` and `1` is `2147483648`.
 public fn lcm_vec3u(a: vec3u, b: vec3u) -> vec3u
 ```
 
+On Apple GPUs running macOS before 26.6, passing a constant written in the
+shader from `4294967168` to `4294967294` as `a` or `b` can return a wrong
+result. Apple's Metal shader compiler, which translates shaders for the GPU,
+has a bug in unsigned 32-bit division and remainder (the amount left over
+after division) when the value being divided is a constant in this range.
+Values computed while the shader runs and other platforms are not affected.
+Apple fixed the compiler in macOS 26.6. The bug is publicly tracked as
+Chromium issue 517225032.
+
 </div>
 
 <div class="fisher-variant" data-type="vec4i" data-qualified-name="fisher::math::integer::numeric::lcm_vec4i">
@@ -2450,6 +2513,15 @@ the least common multiple of `-2147483648` and `1` is `2147483648`.
 @must_use
 public fn lcm_vec4u(a: vec4u, b: vec4u) -> vec4u
 ```
+
+On Apple GPUs running macOS before 26.6, passing a constant written in the
+shader from `4294967168` to `4294967294` as `a` or `b` can return a wrong
+result. Apple's Metal shader compiler, which translates shaders for the GPU,
+has a bug in unsigned 32-bit division and remainder (the amount left over
+after division) when the value being divided is a constant in this range.
+Values computed while the shader runs and other platforms are not affected.
+Apple fixed the compiler in macOS 26.6. The bug is publicly tracked as
+Chromium issue 517225032.
 
 </div>
 

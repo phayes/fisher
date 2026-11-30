@@ -36,6 +36,16 @@ import fisher::math::integer::arith::unsigned_abs_{{ t.name }};
 ///
 /// Returns the unsigned type `{{ u.name }}` so results above `{{ t.max }}` fit:
 /// the greatest common divisor of `{{ t.min }}` and `0` is `{{ t.max + 1 }}`.
+{%- else %}
+///
+/// On Apple GPUs running macOS before 26.6, passing a constant written in the
+/// shader from `4294967168` to `4294967294` as `a` or `b` can return a wrong
+/// result. Apple's Metal shader compiler, which translates shaders for the GPU,
+/// has a bug in unsigned 32-bit division and remainder (the amount left over
+/// after division) when the value being divided is a constant in this range.
+/// Values computed while the shader runs and other platforms are not affected.
+/// Apple fixed the compiler in macOS 26.6. The bug is publicly tracked as
+/// Chromium issue 517225032.
 {%- endif %}
 ///
 {{ variant("gcd", type=t) }}
@@ -56,6 +66,12 @@ public fn gcd_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}) -> {{ u.wgsl }} {
     // Replacing the pair with the second value and the remainder preserves
     // their common divisors. When the remainder reaches zero, the other value
     // is the answer. At most 46 steps are needed for any pair of 32-bit inputs.
+    //
+    // The remainder calculation below is intentionally left unchanged: this
+    // WGSL shader code is correct, and Apple fixed its Metal shader compiler
+    // in macOS 26.6. On older macOS versions, the compiler bug described above
+    // can make this calculation return a wrong result on Apple GPUs. The bug
+    // is publicly tracked as Chromium issue 517225032.
     for (var iteration = 0u; iteration < 46u && smaller != 0u; iteration++) {
         let remainder = larger % smaller;
         larger = smaller;
@@ -88,6 +104,16 @@ public fn gcd_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}) -> {{ u.wgsl }} {
 ///
 /// Returns the unsigned type `{{ u.name }}` so results above `{{ t.max }}` fit:
 /// the least common multiple of `{{ t.min }}` and `1` is `{{ t.max + 1 }}`.
+{%- else %}
+///
+/// On Apple GPUs running macOS before 26.6, passing a constant written in the
+/// shader from `4294967168` to `4294967294` as `a` or `b` can return a wrong
+/// result. Apple's Metal shader compiler, which translates shaders for the GPU,
+/// has a bug in unsigned 32-bit division and remainder (the amount left over
+/// after division) when the value being divided is a constant in this range.
+/// Values computed while the shader runs and other platforms are not affected.
+/// Apple fixed the compiler in macOS 26.6. The bug is publicly tracked as
+/// Chromium issue 517225032.
 {%- endif %}
 ///
 {{ variant("lcm", type=t) }}
@@ -99,6 +125,12 @@ public fn lcm_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}) -> {{ u.wgsl }} {
     // Divide out the common factor before multiplying to avoid overflow in
     // the intermediate value. When both inputs are zero, use a divisor of one
     // to avoid division by zero; the product still gives the required zero.
+    //
+    // This division is intentionally left unchanged: this WGSL shader code
+    // is correct, and Apple fixed its Metal shader compiler in macOS 26.6.
+    // The compiler bug described above is publicly tracked as Chromium issue
+    // 517225032. On an affected Mac, it causes the `large_primes_wrap` test in
+    // `lcm.test.wesl.j2` to fail; that failure is expected on those systems.
     return a / max(gcd_{{ t.name }}(a, b), {{ t.one }}) * b;
     {% endif %}
 }

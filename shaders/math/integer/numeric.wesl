@@ -56,6 +56,15 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 ///
 /// Runs a loop of at most 46 steps per component.
 ///
+/// On Apple GPUs running macOS before 26.6, passing a constant written in the
+/// shader from `4294967168` to `4294967294` as `a` or `b` can return a wrong
+/// result. Apple's Metal shader compiler, which translates shaders for the GPU,
+/// has a bug in unsigned 32-bit division and remainder (the amount left over
+/// after division) when the value being divided is a constant in this range.
+/// Values computed while the shader runs and other platforms are not affected.
+/// Apple fixed the compiler in macOS 26.6. The bug is publicly tracked as
+/// Chromium issue 517225032.
+///
 /// @family gcd
 /// @variant type=u32
 @must_use public fn gcd_u32(a: u32, b: u32) -> u32 {
@@ -65,6 +74,12 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
     // Replacing the pair with the second value and the remainder preserves
     // their common divisors. When the remainder reaches zero, the other value
     // is the answer. At most 46 steps are needed for any pair of 32-bit inputs.
+    //
+    // The remainder calculation below is intentionally left unchanged: this
+    // WGSL shader code is correct, and Apple fixed its Metal shader compiler
+    // in macOS 26.6. On older macOS versions, the compiler bug described above
+    // can make this calculation return a wrong result on Apple GPUs. The bug
+    // is publicly tracked as Chromium issue 517225032.
     for(var iteration = 0u; iteration < 46u && smaller != 0u; iteration++) {
         let remainder = larger % smaller;
         larger = smaller;
@@ -108,6 +123,15 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 ///
 /// Runs a loop of at most 46 steps per component.
 ///
+/// On Apple GPUs running macOS before 26.6, passing a constant written in the
+/// shader from `4294967168` to `4294967294` as `a` or `b` can return a wrong
+/// result. Apple's Metal shader compiler, which translates shaders for the GPU,
+/// has a bug in unsigned 32-bit division and remainder (the amount left over
+/// after division) when the value being divided is a constant in this range.
+/// Values computed while the shader runs and other platforms are not affected.
+/// Apple fixed the compiler in macOS 26.6. The bug is publicly tracked as
+/// Chromium issue 517225032.
+///
 /// @family gcd
 /// @variant type=vec2u
 @must_use public fn gcd_vec2u(a: vec2u, b: vec2u) -> vec2u {
@@ -149,6 +173,15 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 ///
 /// Runs a loop of at most 46 steps per component.
 ///
+/// On Apple GPUs running macOS before 26.6, passing a constant written in the
+/// shader from `4294967168` to `4294967294` as `a` or `b` can return a wrong
+/// result. Apple's Metal shader compiler, which translates shaders for the GPU,
+/// has a bug in unsigned 32-bit division and remainder (the amount left over
+/// after division) when the value being divided is a constant in this range.
+/// Values computed while the shader runs and other platforms are not affected.
+/// Apple fixed the compiler in macOS 26.6. The bug is publicly tracked as
+/// Chromium issue 517225032.
+///
 /// @family gcd
 /// @variant type=vec3u
 @must_use public fn gcd_vec3u(a: vec3u, b: vec3u) -> vec3u {
@@ -189,6 +222,15 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// (its value without a minus sign). Returns `0` when both inputs are `0`.
 ///
 /// Runs a loop of at most 46 steps per component.
+///
+/// On Apple GPUs running macOS before 26.6, passing a constant written in the
+/// shader from `4294967168` to `4294967294` as `a` or `b` can return a wrong
+/// result. Apple's Metal shader compiler, which translates shaders for the GPU,
+/// has a bug in unsigned 32-bit division and remainder (the amount left over
+/// after division) when the value being divided is a constant in this range.
+/// Values computed while the shader runs and other platforms are not affected.
+/// Apple fixed the compiler in macOS 26.6. The bug is publicly tracked as
+/// Chromium issue 517225032.
 ///
 /// @family gcd
 /// @variant type=vec4u
@@ -237,12 +279,27 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 ///
 /// Runs a loop of at most 46 steps per component.
 ///
+/// On Apple GPUs running macOS before 26.6, passing a constant written in the
+/// shader from `4294967168` to `4294967294` as `a` or `b` can return a wrong
+/// result. Apple's Metal shader compiler, which translates shaders for the GPU,
+/// has a bug in unsigned 32-bit division and remainder (the amount left over
+/// after division) when the value being divided is a constant in this range.
+/// Values computed while the shader runs and other platforms are not affected.
+/// Apple fixed the compiler in macOS 26.6. The bug is publicly tracked as
+/// Chromium issue 517225032.
+///
 /// @family lcm
 /// @variant type=u32
 @must_use public fn lcm_u32(a: u32, b: u32) -> u32 {
     // Divide out the common factor before multiplying to avoid overflow in
     // the intermediate value. When both inputs are zero, use a divisor of one
     // to avoid division by zero; the product still gives the required zero.
+    //
+    // This division is intentionally left unchanged: this WGSL shader code
+    // is correct, and Apple fixed its Metal shader compiler in macOS 26.6.
+    // The compiler bug described above is publicly tracked as Chromium issue
+    // 517225032. On an affected Mac, it causes the `large_primes_wrap` test in
+    // `lcm.test.wesl.j2` to fail; that failure is expected on those systems.
     return a / max(gcd_u32(a, b), 1u) * b;
 }
 
@@ -287,12 +344,27 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 ///
 /// Runs a loop of at most 46 steps per component.
 ///
+/// On Apple GPUs running macOS before 26.6, passing a constant written in the
+/// shader from `4294967168` to `4294967294` as `a` or `b` can return a wrong
+/// result. Apple's Metal shader compiler, which translates shaders for the GPU,
+/// has a bug in unsigned 32-bit division and remainder (the amount left over
+/// after division) when the value being divided is a constant in this range.
+/// Values computed while the shader runs and other platforms are not affected.
+/// Apple fixed the compiler in macOS 26.6. The bug is publicly tracked as
+/// Chromium issue 517225032.
+///
 /// @family lcm
 /// @variant type=vec2u
 @must_use public fn lcm_vec2u(a: vec2u, b: vec2u) -> vec2u {
     // Divide out the common factor before multiplying to avoid overflow in
     // the intermediate value. When both inputs are zero, use a divisor of one
     // to avoid division by zero; the product still gives the required zero.
+    //
+    // This division is intentionally left unchanged: this WGSL shader code
+    // is correct, and Apple fixed its Metal shader compiler in macOS 26.6.
+    // The compiler bug described above is publicly tracked as Chromium issue
+    // 517225032. On an affected Mac, it causes the `large_primes_wrap` test in
+    // `lcm.test.wesl.j2` to fail; that failure is expected on those systems.
     return a / max(gcd_vec2u(a, b), vec2u(1u)) * b;
 }
 
@@ -337,12 +409,27 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 ///
 /// Runs a loop of at most 46 steps per component.
 ///
+/// On Apple GPUs running macOS before 26.6, passing a constant written in the
+/// shader from `4294967168` to `4294967294` as `a` or `b` can return a wrong
+/// result. Apple's Metal shader compiler, which translates shaders for the GPU,
+/// has a bug in unsigned 32-bit division and remainder (the amount left over
+/// after division) when the value being divided is a constant in this range.
+/// Values computed while the shader runs and other platforms are not affected.
+/// Apple fixed the compiler in macOS 26.6. The bug is publicly tracked as
+/// Chromium issue 517225032.
+///
 /// @family lcm
 /// @variant type=vec3u
 @must_use public fn lcm_vec3u(a: vec3u, b: vec3u) -> vec3u {
     // Divide out the common factor before multiplying to avoid overflow in
     // the intermediate value. When both inputs are zero, use a divisor of one
     // to avoid division by zero; the product still gives the required zero.
+    //
+    // This division is intentionally left unchanged: this WGSL shader code
+    // is correct, and Apple fixed its Metal shader compiler in macOS 26.6.
+    // The compiler bug described above is publicly tracked as Chromium issue
+    // 517225032. On an affected Mac, it causes the `large_primes_wrap` test in
+    // `lcm.test.wesl.j2` to fail; that failure is expected on those systems.
     return a / max(gcd_vec3u(a, b), vec3u(1u)) * b;
 }
 
@@ -387,12 +474,27 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 ///
 /// Runs a loop of at most 46 steps per component.
 ///
+/// On Apple GPUs running macOS before 26.6, passing a constant written in the
+/// shader from `4294967168` to `4294967294` as `a` or `b` can return a wrong
+/// result. Apple's Metal shader compiler, which translates shaders for the GPU,
+/// has a bug in unsigned 32-bit division and remainder (the amount left over
+/// after division) when the value being divided is a constant in this range.
+/// Values computed while the shader runs and other platforms are not affected.
+/// Apple fixed the compiler in macOS 26.6. The bug is publicly tracked as
+/// Chromium issue 517225032.
+///
 /// @family lcm
 /// @variant type=vec4u
 @must_use public fn lcm_vec4u(a: vec4u, b: vec4u) -> vec4u {
     // Divide out the common factor before multiplying to avoid overflow in
     // the intermediate value. When both inputs are zero, use a divisor of one
     // to avoid division by zero; the product still gives the required zero.
+    //
+    // This division is intentionally left unchanged: this WGSL shader code
+    // is correct, and Apple fixed its Metal shader compiler in macOS 26.6.
+    // The compiler bug described above is publicly tracked as Chromium issue
+    // 517225032. On an affected Mac, it causes the `large_primes_wrap` test in
+    // `lcm.test.wesl.j2` to fail; that failure is expected on those systems.
     return a / max(gcd_vec4u(a, b), vec4u(1u)) * b;
 }
 
