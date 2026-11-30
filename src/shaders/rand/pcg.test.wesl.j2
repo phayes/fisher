@@ -1,3 +1,5 @@
+import fisher::hash::integer::hash_combine_u32;
+import fisher::rand::distribution::{normal_pair_vec2f, uniform_range_f32};
 import fisher::rand::pcg::{
     Pcg32,
     pcg32_advance,
@@ -164,3 +166,31 @@ fn test_pcg32_next_bounded_u32_{{ name }}() -> vec2u {
     return vec2u(value, rng.state.x);
 }
 {% endfor %}
+
+// The example in the `fisher::rand::pcg` module documentation, copied exactly. Keep
+// the two in step. With `index = 7` and `user_seed = 12345` the seed is
+// `0xd916d7cc` and the four draws are `0x7bb60c9c`, `0xa5493266`, `0xed0d21c8` and
+// `0x49ff7397`. The normal pair's ranges come from the same WGSL accuracy rules as
+// the `normal_pair` tests; its exact value is (0.55432988, -2.21350424).
+fn sample(index: u32, user_seed: u32) -> vec4f {
+    var rng = pcg32_from_seed(vec2u(hash_combine_u32(user_seed, index), 0u));
+    let id = pcg32_next_u32(&rng);
+    let height = uniform_range_f32(pcg32_next_u32(&rng), -1.0, 1.0);
+    let first = pcg32_next_u32(&rng);
+    let second = pcg32_next_u32(&rng);
+    let offset = normal_pair_vec2f(vec2u(first, second));
+    return vec4f(f32(id & 0xffu), height, offset);
+}
+
+@expects(vec4<bool>(true))
+fn test_module_example() -> vec4<bool> {
+    let result = sample(7u, 12345u);
+    let x = bitcast<u32>(result.z);
+    let y = bitcast<u32>(result.w);
+    return vec4(
+        result.x == 156.0,
+        result.y == 0.2912962436676025390625,
+        x >= 0x3f0d9f79u && x <= 0x3f0e31a7u,
+        y >= 0xc00d97bfu && y <= 0xc00dbc5cu,
+    );
+}

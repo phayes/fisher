@@ -165,6 +165,27 @@ hash in `fisher::hash::integer`. Despite the shared PCG name, that hash uses
 32-bit state and returns one value per input. Neither is cryptographic: do not
 use them where predictable output could be exploited.
 
+This example gives each invocation its own generator, seeded from a hash of its
+index and a caller-chosen seed, then draws a raw `u32`, a uniform value and a pair
+of normal values from it. The functions in `fisher::rand::distribution` turn the
+drawn bits into those distributions.
+
+```wesl
+import fisher::hash::integer::hash_combine_u32;
+import fisher::rand::distribution::{normal_pair_vec2f, uniform_range_f32};
+import fisher::rand::pcg::{pcg32_from_seed, pcg32_next_u32};
+
+fn sample(index: u32, user_seed: u32) -> vec4f {
+    var rng = pcg32_from_seed(vec2u(hash_combine_u32(user_seed, index), 0u));
+    let id = pcg32_next_u32(&rng);
+    let height = uniform_range_f32(pcg32_next_u32(&rng), -1.0, 1.0);
+    let first = pcg32_next_u32(&rng);
+    let second = pcg32_next_u32(&rng);
+    let offset = normal_pair_vec2f(vec2u(first, second));
+    return vec4f(f32(id & 0xffu), height, offset);
+}
+```
+
 ### pcg32_advance
 
 Module: `fisher::rand::pcg`
