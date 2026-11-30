@@ -51,12 +51,14 @@ describes output ownership and the limits of that update process.
 ## Library documentation
 
 `fisher doc` renders the current library templates and parses the WESL to
-extract public function signatures. It combines source `///` and `//!` comments
-with family/type metadata emitted by the `variant()` template helper, then
-writes a deterministic Markdown reference under `docs/lib/`. Common paragraphs
-appear once per family; type-specific paragraphs remain with their variants.
+extract public constants, struct declarations, and function signatures. It
+combines source `///` and `//!` comments with family/type metadata emitted by
+the `variant()` template helper, then writes a deterministic Markdown reference
+under `docs/lib/`. Each module lists its constants, then its structs, then its
+functions. Common paragraphs appear once per family; type-specific paragraphs
+remain with their variants.
 See [documenting function families](templates.md#document-function-families)
-for authoring guidance. `book.toml` and `docs/SUMMARY.md` configure mdBook
+and [documenting structs](templates.md#document-structs) for authoring guidance. `book.toml` and `docs/SUMMARY.md` configure mdBook
 rendering into `target/book/`. The assets in `docs/assets/` add progressive type
 tabs without changing the Markdown output. GitHub Pages publishing remains
 planned.
