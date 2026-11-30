@@ -207,7 +207,7 @@ Module: `fisher::memory::stride`
 
 Returns the strides for a grid stored in an array without gaps. Each stride
 is the distance in array elements for one step along an axis. `dims` gives
-the size of each axis. The `x` stride is 1; each later stride is the product
+the size of each axis. The `x` stride is `1`; each later stride is the product
 of the preceding components of `dims`.
 
 Invocation-local; available in all shader stages. Uses no shared resources.

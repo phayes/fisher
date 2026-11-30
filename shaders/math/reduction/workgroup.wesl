@@ -16,7 +16,7 @@ import fisher::scratch::scratch_1a;
 /// Supports arbitrary sizes, including one and non-powers of two.
 /// All lanes must call in workgroup-uniform control flow and in the same order,
 /// passing their entry-point `WorkgroupContext` unchanged as `ctx`.
-/// With the WESL subgroups feature, reduces within each subgroup first, then
+/// With the WESL `subgroups` feature, reduces within each subgroup first, then
 /// combines `ctx.num_subgroups` partials. Requires subgroup operations and IDs;
 /// the current Naga toolchain supports this path only for 1D workgroups.
 /// No fixed subgroup size, divisibility, or subgroup-size override is required.
@@ -90,7 +90,7 @@ public fn reduce_sum_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 /// Supports arbitrary sizes, including one and non-powers of two.
 /// All lanes must call in workgroup-uniform control flow and in the same order,
 /// passing their entry-point `WorkgroupContext` unchanged as `ctx`.
-/// With the WESL subgroups feature, reduces within each subgroup first, then
+/// With the WESL `subgroups` feature, reduces within each subgroup first, then
 /// combines `ctx.num_subgroups` partials. Requires subgroup operations and IDs;
 /// the current Naga toolchain supports this path only for 1D workgroups.
 /// No fixed subgroup size, divisibility, or subgroup-size override is required.
@@ -164,7 +164,7 @@ public fn reduce_sum_i32(value: i32, ctx: WorkgroupContext) -> i32 {
 /// Supports arbitrary sizes, including one and non-powers of two.
 /// All lanes must call in workgroup-uniform control flow and in the same order,
 /// passing their entry-point `WorkgroupContext` unchanged as `ctx`.
-/// With the WESL subgroups feature, reduces within each subgroup first, then
+/// With the WESL `subgroups` feature, reduces within each subgroup first, then
 /// combines `ctx.num_subgroups` partials. Requires subgroup operations and IDs;
 /// the current Naga toolchain supports this path only for 1D workgroups.
 /// No fixed subgroup size, divisibility, or subgroup-size override is required.
@@ -240,7 +240,7 @@ public fn reduce_sum_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 /// Supports arbitrary sizes, including one and non-powers of two.
 /// All lanes must call in workgroup-uniform control flow and in the same order,
 /// passing their entry-point `WorkgroupContext` unchanged as `ctx`.
-/// With the WESL subgroups feature, reduces within each subgroup first, then
+/// With the WESL `subgroups` feature, reduces within each subgroup first, then
 /// combines `ctx.num_subgroups` partials. Requires subgroup operations and IDs;
 /// the current Naga toolchain supports this path only for 1D workgroups.
 /// No fixed subgroup size, divisibility, or subgroup-size override is required.
@@ -314,7 +314,7 @@ public fn reduce_product_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 /// Supports arbitrary sizes, including one and non-powers of two.
 /// All lanes must call in workgroup-uniform control flow and in the same order,
 /// passing their entry-point `WorkgroupContext` unchanged as `ctx`.
-/// With the WESL subgroups feature, reduces within each subgroup first, then
+/// With the WESL `subgroups` feature, reduces within each subgroup first, then
 /// combines `ctx.num_subgroups` partials. Requires subgroup operations and IDs;
 /// the current Naga toolchain supports this path only for 1D workgroups.
 /// No fixed subgroup size, divisibility, or subgroup-size override is required.
@@ -388,7 +388,7 @@ public fn reduce_product_i32(value: i32, ctx: WorkgroupContext) -> i32 {
 /// Supports arbitrary sizes, including one and non-powers of two.
 /// All lanes must call in workgroup-uniform control flow and in the same order,
 /// passing their entry-point `WorkgroupContext` unchanged as `ctx`.
-/// With the WESL subgroups feature, reduces within each subgroup first, then
+/// With the WESL `subgroups` feature, reduces within each subgroup first, then
 /// combines `ctx.num_subgroups` partials. Requires subgroup operations and IDs;
 /// the current Naga toolchain supports this path only for 1D workgroups.
 /// No fixed subgroup size, divisibility, or subgroup-size override is required.
@@ -463,7 +463,7 @@ public fn reduce_product_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 /// Supports arbitrary sizes, including one and non-powers of two.
 /// All lanes must call in workgroup-uniform control flow and in the same order,
 /// passing their entry-point `WorkgroupContext` unchanged as `ctx`.
-/// With the WESL subgroups feature, reduces within each subgroup first, then
+/// With the WESL `subgroups` feature, reduces within each subgroup first, then
 /// combines `ctx.num_subgroups` partials. Requires subgroup operations and IDs;
 /// the current Naga toolchain supports this path only for 1D workgroups.
 /// No fixed subgroup size, divisibility, or subgroup-size override is required.
@@ -537,7 +537,7 @@ public fn reduce_min_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 /// Supports arbitrary sizes, including one and non-powers of two.
 /// All lanes must call in workgroup-uniform control flow and in the same order,
 /// passing their entry-point `WorkgroupContext` unchanged as `ctx`.
-/// With the WESL subgroups feature, reduces within each subgroup first, then
+/// With the WESL `subgroups` feature, reduces within each subgroup first, then
 /// combines `ctx.num_subgroups` partials. Requires subgroup operations and IDs;
 /// the current Naga toolchain supports this path only for 1D workgroups.
 /// No fixed subgroup size, divisibility, or subgroup-size override is required.
@@ -611,7 +611,7 @@ public fn reduce_min_i32(value: i32, ctx: WorkgroupContext) -> i32 {
 /// Supports arbitrary sizes, including one and non-powers of two.
 /// All lanes must call in workgroup-uniform control flow and in the same order,
 /// passing their entry-point `WorkgroupContext` unchanged as `ctx`.
-/// With the WESL subgroups feature, reduces within each subgroup first, then
+/// With the WESL `subgroups` feature, reduces within each subgroup first, then
 /// combines `ctx.num_subgroups` partials. Requires subgroup operations and IDs;
 /// the current Naga toolchain supports this path only for 1D workgroups.
 /// No fixed subgroup size, divisibility, or subgroup-size override is required.
@@ -686,7 +686,7 @@ public fn reduce_min_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 /// Supports arbitrary sizes, including one and non-powers of two.
 /// All lanes must call in workgroup-uniform control flow and in the same order,
 /// passing their entry-point `WorkgroupContext` unchanged as `ctx`.
-/// With the WESL subgroups feature, reduces within each subgroup first, then
+/// With the WESL `subgroups` feature, reduces within each subgroup first, then
 /// combines `ctx.num_subgroups` partials. Requires subgroup operations and IDs;
 /// the current Naga toolchain supports this path only for 1D workgroups.
 /// No fixed subgroup size, divisibility, or subgroup-size override is required.
@@ -760,7 +760,7 @@ public fn reduce_max_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 /// Supports arbitrary sizes, including one and non-powers of two.
 /// All lanes must call in workgroup-uniform control flow and in the same order,
 /// passing their entry-point `WorkgroupContext` unchanged as `ctx`.
-/// With the WESL subgroups feature, reduces within each subgroup first, then
+/// With the WESL `subgroups` feature, reduces within each subgroup first, then
 /// combines `ctx.num_subgroups` partials. Requires subgroup operations and IDs;
 /// the current Naga toolchain supports this path only for 1D workgroups.
 /// No fixed subgroup size, divisibility, or subgroup-size override is required.
@@ -834,7 +834,7 @@ public fn reduce_max_i32(value: i32, ctx: WorkgroupContext) -> i32 {
 /// Supports arbitrary sizes, including one and non-powers of two.
 /// All lanes must call in workgroup-uniform control flow and in the same order,
 /// passing their entry-point `WorkgroupContext` unchanged as `ctx`.
-/// With the WESL subgroups feature, reduces within each subgroup first, then
+/// With the WESL `subgroups` feature, reduces within each subgroup first, then
 /// combines `ctx.num_subgroups` partials. Requires subgroup operations and IDs;
 /// the current Naga toolchain supports this path only for 1D workgroups.
 /// No fixed subgroup size, divisibility, or subgroup-size override is required.

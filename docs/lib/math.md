@@ -2541,7 +2541,7 @@ Requires a positive `WORKGROUP_SIZE` matching the entry point's total invocation
 Supports arbitrary sizes, including one and non-powers of two.
 All lanes must call in workgroup-uniform control flow and in the same order,
 passing their entry-point `WorkgroupContext` unchanged as `ctx`.
-With the WESL subgroups feature, reduces within each subgroup first, then
+With the WESL `subgroups` feature, reduces within each subgroup first, then
 combines `ctx.num_subgroups` partials. Requires subgroup operations and IDs;
 the current Naga toolchain supports this path only for 1D workgroups.
 No fixed subgroup size, divisibility, or subgroup-size override is required.
@@ -2613,7 +2613,7 @@ Requires a positive `WORKGROUP_SIZE` matching the entry point's total invocation
 Supports arbitrary sizes, including one and non-powers of two.
 All lanes must call in workgroup-uniform control flow and in the same order,
 passing their entry-point `WorkgroupContext` unchanged as `ctx`.
-With the WESL subgroups feature, reduces within each subgroup first, then
+With the WESL `subgroups` feature, reduces within each subgroup first, then
 combines `ctx.num_subgroups` partials. Requires subgroup operations and IDs;
 the current Naga toolchain supports this path only for 1D workgroups.
 No fixed subgroup size, divisibility, or subgroup-size override is required.
@@ -2685,7 +2685,7 @@ Requires a positive `WORKGROUP_SIZE` matching the entry point's total invocation
 Supports arbitrary sizes, including one and non-powers of two.
 All lanes must call in workgroup-uniform control flow and in the same order,
 passing their entry-point `WorkgroupContext` unchanged as `ctx`.
-With the WESL subgroups feature, reduces within each subgroup first, then
+With the WESL `subgroups` feature, reduces within each subgroup first, then
 combines `ctx.num_subgroups` partials. Requires subgroup operations and IDs;
 the current Naga toolchain supports this path only for 1D workgroups.
 No fixed subgroup size, divisibility, or subgroup-size override is required.
@@ -2758,7 +2758,7 @@ Requires a positive `WORKGROUP_SIZE` matching the entry point's total invocation
 Supports arbitrary sizes, including one and non-powers of two.
 All lanes must call in workgroup-uniform control flow and in the same order,
 passing their entry-point `WorkgroupContext` unchanged as `ctx`.
-With the WESL subgroups feature, reduces within each subgroup first, then
+With the WESL `subgroups` feature, reduces within each subgroup first, then
 combines `ctx.num_subgroups` partials. Requires subgroup operations and IDs;
 the current Naga toolchain supports this path only for 1D workgroups.
 No fixed subgroup size, divisibility, or subgroup-size override is required.

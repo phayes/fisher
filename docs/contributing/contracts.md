@@ -24,6 +24,46 @@ For example, `remap` says that `in_a` maps to `out_a` and `in_b` to `out_b`,
 and `add_carry` says what to pass as `carry_in` for the first word. The
 operands of `midpoint(a, b)` need no sentences of their own.
 
+## Put code terms in backticks
+
+Wrap anything a reader could type into a shader in backticks. This applies to
+every comment in a template: `//!`, `///`, ordinary `//`, and Jinja `{# #}`
+comments, in library and test files alike.
+
+Backtick these:
+
+- Type names: `f32`, `vec3u`, `vec2<bool>`, `mat4x4f`, `atomic<u32>`.
+- Names of functions, constants, parameters, struct members, modules, and
+  files: `div_ceil_u32`, `WORKGROUP_SIZE`, `carry_in`, `ctx.index`,
+  `fisher::math::consts`, `docs/compute_config.md`. Family names without a
+  type suffix count too, such as `div_ceil`.
+- WGSL and WESL builtins, keywords, attributes, and feature flags used as code:
+  `bitcast`, `select`, `@must_use`, `public import`, `subgroups`.
+- Values a caller passes or receives, and code expressions: `0`, `true`,
+  `-0.0`, `0xFFFFFFFF`, `n = 4`, `amount % 32`, `floor(log2(value))`, `0..=31`.
+- Template expressions that render to any of the above: `` `{{ t.wgsl }}` ``,
+  `` `{{ t.min }}` ``.
+
+Leave these as plain text:
+
+- Mathematical quantities and bounds, however they are spelled: 2^32, 2^-126,
+  "wraps modulo 2^32", "about 3.4e38", "within 2.5 ULP", "in [-1, 1]". When a
+  power of two is paired with the value a caller sees, backtick only the
+  value: "above 2^31 = `2147483648`".
+- Counts and sizes with a unit: "32 bits", "four bytes", "128 invocations",
+  "a 16-byte stride", "32-bit words".
+- Numbers written as words, and ordinary words that happen to match an
+  identifier: "returns zero", "a positive value", "the divisor's sign". Use
+  backticks only when the sentence names the parameter itself: "the sign of
+  `divisor`".
+- Proper names and standards: WGSL, IEEE-754, NaN, ULP, Naga, PCG.
+- Licence notices and text quoted from an upstream source. Keep them verbatim.
+
+The `variant(...)` and `scratch(...)` helpers write their own tag lines; do
+not add backticks to those. The same convention applies to this guide and to
+Rust doc comments in the tooling, except the command descriptions in
+`src/cli.rs`, which `fisher --help` prints as plain text.
+
 ## Describe execution scope separately from shader stage
 
 Classify an operation by who must cooperate:
@@ -100,8 +140,8 @@ For example, an appropriate contract for `reduce_sum_u32` is:
 /// Returns the sum to every invocation in the workgroup, modulo 2^32.
 /// Workgroup collective; compute stage only.
 /// All invocations must call in workgroup-uniform control flow, passing their
-/// entry-point WorkgroupContext unchanged. Logical padding must contribute zero.
-/// Requires a positive WORKGROUP_SIZE equal to the entry point's total
+/// entry-point `WorkgroupContext` unchanged. Logical padding must contribute zero.
+/// Requires a positive `WORKGROUP_SIZE` equal to the entry point's total
 /// invocations. Supports one invocation and non-power-of-two sizes.
 /// Internal workgroup barriers synchronize scratch reads and writes. A final
 /// barrier permits sequential calls to reuse it; overlapping use is unsupported.
@@ -290,12 +330,12 @@ integer bit patterns from floating-point arithmetic on those patterns.
 
 #### Subnormals and the sign of zero
 
-Do not promise that an f32 keeps a subnormal value or the sign of a zero. A
+Do not promise that an `f32` keeps a subnormal value or the sign of a zero. A
 value that is exact as a `u32` bit pattern stops being exact once it is an
-f32: an implementation may flush a subnormal to zero, including the result of
+`f32`: an implementation may flush a subnormal to zero, including the result of
 `bitcast<f32>` itself, and may treat positive and negative zero
 interchangeably. Using only `bitcast` and integer operations inside a function
-does not avoid this, because the f32 argument or return value is still an f32.
+does not avoid this, because the `f32` argument or return value is still an `f32`.
 Separate expressions need not make the same choice, so observing that a value
 survived in one place says nothing about another.
 
@@ -307,9 +347,9 @@ Write contracts and tests accordingly:
   holds for every permitted outcome of both.
 - When exact handling of every bit pattern matters, take or return the bits as
   `u32` (or the matching vector), as `is_nan_bits_u32` does, and say that the
-  f32 variant classifies whatever bits the implementation holds.
+  `f32` variant classifies whatever bits the implementation holds.
 - In tests, keep exact expectations for normal values and for integer-typed
-  variants. For subnormals and zeros passed through f32, accept each permitted
+  variants. For subnormals and zeros passed through `f32`, accept each permitted
   outcome using literal expected values. Do not derive the expectation from
   the function under test or from a separate probe of whether the bits
   survived.

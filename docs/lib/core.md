@@ -32,7 +32,7 @@ even inside a runtime branch. Unused helpers impose no requirements. Repeated
 calls are safe; valid checks have no observable runtime effect and are
 expected to be optimized away, though backend code elimination is not proven.
 
-Re-export host-configurable values from the entry point with public import.
+Re-export host-configurable values from the entry point with `public import`.
 WESL 0.6 still mangles imported override names, so host pipeline constants must
 use the actual linked names. Never supply the internal `valid_*` overrides:
 overriding them bypasses the requirement checks.
@@ -43,7 +43,7 @@ and pass `ctx` to collectives. Its `index` member is `local_invocation_index`; w
 subgroups enabled it also contains `subgroup_id` and `num_subgroups`. These values
 describe actual execution and require no subgroup-size override. The current
 Naga toolchain supports subgroup contexts only for one-dimensional workgroups.
-We expect to extract this module into a small standalone compute_config
+We expect to extract this module into a small standalone `compute_config`
 package, shared as a foundation by independent compute libraries. Today its
 import path is `fisher::compute_config`. See `docs/compute_config.md` for a guide.
 

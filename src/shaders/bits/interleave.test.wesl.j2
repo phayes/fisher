@@ -148,8 +148,8 @@ fn test_compact_bits_3d_{{ name }}() -> u32 {
 }
 {% endfor %}
 
-{# Each case gives a name, x, y, and the expected combined value.
-   Cases with unequal components check that x and y use the correct bit positions. #}
+{# Each case gives a name, `x`, `y`, and the expected combined value.
+   Cases with unequal components check that `x` and `y` use the correct bit positions. #}
 {% set interleave_2d_cases = [
     ("zero", "0x0000u", "0x0000u", "0x00000000u"),
     ("x_bit_0", "0x0001u", "0x0000u", "0x00000001u"),
@@ -193,7 +193,7 @@ fn test_deinterleave_2d_dense() -> vec2u {
     return deinterleave_2d(0x8B9B0E64u);
 }
 
-{# Each case gives a name, x, y, z, and the expected combined value. #}
+{# Each case gives a name, `x`, `y`, `z`, and the expected combined value. #}
 {% set interleave_3d_cases = [
     ("zero", "0x000u", "0x000u", "0x000u", "0x00000000u"),
     ("x_bit_0", "0x001u", "0x000u", "0x000u", "0x00000001u"),

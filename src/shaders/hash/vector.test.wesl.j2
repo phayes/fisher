@@ -79,7 +79,7 @@ fn test_hash_vec3u_max() -> u32 {
     return hash_vec3u(vec3u(4294967295u));
 }
 
-// These four arrangements of (1, 2, 3) have different reference hashes.
+// These four arrangements of `(1, 2, 3)` have different reference hashes.
 @expects(vec4u(3847790828u, 3404032338u, 1135851198u, 46372460u))
 fn test_hash_vec3u_order_matters() -> vec4u {
     return vec4u(
@@ -105,7 +105,7 @@ fn test_hash_vec4u_max() -> u32 {
     return hash_vec4u(vec4u(4294967295u));
 }
 
-// These four arrangements of (1, 2, 3, 4) have different reference hashes.
+// These four arrangements of `(1, 2, 3, 4)` have different reference hashes.
 @expects(vec4u(2917755029u, 1787075052u, 694728585u, 4273655205u))
 fn test_hash_vec4u_order_matters() -> vec4u {
     return vec4u(

@@ -20,7 +20,7 @@
 
 /// Returns the strides for a grid stored in an array without gaps. Each stride
 /// is the distance in array elements for one step along an axis. `dims` gives
-/// the size of each axis. The `x` stride is 1; each later stride is the product
+/// the size of each axis. The `x` stride is `1`; each later stride is the product
 /// of the preceding components of `dims`.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
@@ -40,7 +40,7 @@
 
 /// Returns the strides for a grid stored in an array without gaps. Each stride
 /// is the distance in array elements for one step along an axis. `dims` gives
-/// the size of each axis. The `x` stride is 1; each later stride is the product
+/// the size of each axis. The `x` stride is `1`; each later stride is the product
 /// of the preceding components of `dims`.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
@@ -60,7 +60,7 @@
 
 /// Returns the strides for a grid stored in an array without gaps. Each stride
 /// is the distance in array elements for one step along an axis. `dims` gives
-/// the size of each axis. The `x` stride is 1; each later stride is the product
+/// the size of each axis. The `x` stride is `1`; each later stride is the product
 /// of the preceding components of `dims`.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
@@ -131,7 +131,7 @@
     let forward = bitcast<vec2u>(coord) % dims;
 
     // Count backwards from the last element for negative components of `coord`.
-    // The complement gives the distance from -1 without negating the minimum
+    // The complement gives the distance from `-1` without negating the minimum
     // `i32` value, which would overflow.
     let backward = dims - vec2u(1u) - bitcast<vec2u>(~coord) % dims;
 
@@ -157,7 +157,7 @@
     let forward = bitcast<vec3u>(coord) % dims;
 
     // Count backwards from the last element for negative components of `coord`.
-    // The complement gives the distance from -1 without negating the minimum
+    // The complement gives the distance from `-1` without negating the minimum
     // `i32` value, which would overflow.
     let backward = dims - vec3u(1u) - bitcast<vec3u>(~coord) % dims;
 

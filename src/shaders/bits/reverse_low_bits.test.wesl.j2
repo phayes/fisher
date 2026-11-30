@@ -4,7 +4,7 @@ import fisher::bits::field::reverse_low_bits_{{ t.name }};
 
 {#
   Each case gives an input value, a bit count, and the expected result.
-  For most partial reversals (counts 2 through 31) of the two mixed-bit values,
+  For most partial reversals (counts `2` through `31`) of the two mixed-bit values,
   reversing the low bits, clearing the upper bits, and returning the input
   unchanged each give a different result. Boundary cases and bit patterns that
   read the same in reverse also check when some of these results coincide.
