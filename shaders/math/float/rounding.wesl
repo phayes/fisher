@@ -178,6 +178,13 @@ const min_normal = 1.1754943508222875e-38;
 /// The multiple is the greatest one at or below `value`, except that an input
 /// within `E` of a multiple may round to that multiple or the one below it.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math enabled,
+/// an optimization mode that can change rounding. Division by `step` may become
+/// multiplication by its reciprocal (`1 / step`), and arithmetic may be recombined.
+/// Near a multiple of `step` or halfway between two multiples, these changes can
+/// produce a result one multiple away from the documented result.
+/// See [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family floor_to_multiple
 /// @variant type=f32
 @must_use public fn floor_to_multiple_f32(value: f32, step: f32) -> f32 {
@@ -233,6 +240,13 @@ const min_normal = 1.1754943508222875e-38;
 /// and is just over a quarter of `step` at 2^21 steps from zero.
 /// The multiple is the greatest one at or below `value`, except that an input
 /// within `E` of a multiple may round to that multiple or the one below it.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math enabled,
+/// an optimization mode that can change rounding. Division by `step` may become
+/// multiplication by its reciprocal (`1 / step`), and arithmetic may be recombined.
+/// Near a multiple of `step` or halfway between two multiples, these changes can
+/// produce a result one multiple away from the documented result.
+/// See [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family floor_to_multiple
 /// @variant type=vec2f
@@ -290,6 +304,13 @@ const min_normal = 1.1754943508222875e-38;
 /// The multiple is the greatest one at or below `value`, except that an input
 /// within `E` of a multiple may round to that multiple or the one below it.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math enabled,
+/// an optimization mode that can change rounding. Division by `step` may become
+/// multiplication by its reciprocal (`1 / step`), and arithmetic may be recombined.
+/// Near a multiple of `step` or halfway between two multiples, these changes can
+/// produce a result one multiple away from the documented result.
+/// See [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family floor_to_multiple
 /// @variant type=vec3f
 @must_use public fn floor_to_multiple_vec3f(value: vec3f, step: vec3f) -> vec3f {
@@ -346,6 +367,13 @@ const min_normal = 1.1754943508222875e-38;
 /// The multiple is the greatest one at or below `value`, except that an input
 /// within `E` of a multiple may round to that multiple or the one below it.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math enabled,
+/// an optimization mode that can change rounding. Division by `step` may become
+/// multiplication by its reciprocal (`1 / step`), and arithmetic may be recombined.
+/// Near a multiple of `step` or halfway between two multiples, these changes can
+/// produce a result one multiple away from the documented result.
+/// See [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family floor_to_multiple
 /// @variant type=vec4f
 @must_use public fn floor_to_multiple_vec4f(value: vec4f, step: vec4f) -> vec4f {
@@ -401,6 +429,13 @@ const min_normal = 1.1754943508222875e-38;
 /// and is just over a quarter of `step` at 2^21 steps from zero.
 /// The multiple is the least one at or above `value`, except that an input
 /// within `E` of a multiple may round to that multiple or the one above it.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math enabled,
+/// an optimization mode that can change rounding. Division by `step` may become
+/// multiplication by its reciprocal (`1 / step`), and arithmetic may be recombined.
+/// Near a multiple of `step` or halfway between two multiples, these changes can
+/// produce a result one multiple away from the documented result.
+/// See [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family ceil_to_multiple
 /// @variant type=f32
@@ -462,6 +497,13 @@ const min_normal = 1.1754943508222875e-38;
 /// The multiple is the least one at or above `value`, except that an input
 /// within `E` of a multiple may round to that multiple or the one above it.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math enabled,
+/// an optimization mode that can change rounding. Division by `step` may become
+/// multiplication by its reciprocal (`1 / step`), and arithmetic may be recombined.
+/// Near a multiple of `step` or halfway between two multiples, these changes can
+/// produce a result one multiple away from the documented result.
+/// See [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family ceil_to_multiple
 /// @variant type=vec2f
 @must_use public fn ceil_to_multiple_vec2f(value: vec2f, step: vec2f) -> vec2f {
@@ -522,6 +564,13 @@ const min_normal = 1.1754943508222875e-38;
 /// The multiple is the least one at or above `value`, except that an input
 /// within `E` of a multiple may round to that multiple or the one above it.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math enabled,
+/// an optimization mode that can change rounding. Division by `step` may become
+/// multiplication by its reciprocal (`1 / step`), and arithmetic may be recombined.
+/// Near a multiple of `step` or halfway between two multiples, these changes can
+/// produce a result one multiple away from the documented result.
+/// See [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family ceil_to_multiple
 /// @variant type=vec3f
 @must_use public fn ceil_to_multiple_vec3f(value: vec3f, step: vec3f) -> vec3f {
@@ -581,6 +630,13 @@ const min_normal = 1.1754943508222875e-38;
 /// and is just over a quarter of `step` at 2^21 steps from zero.
 /// The multiple is the least one at or above `value`, except that an input
 /// within `E` of a multiple may round to that multiple or the one above it.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math enabled,
+/// an optimization mode that can change rounding. Division by `step` may become
+/// multiplication by its reciprocal (`1 / step`), and arithmetic may be recombined.
+/// Near a multiple of `step` or halfway between two multiples, these changes can
+/// produce a result one multiple away from the documented result.
+/// See [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family ceil_to_multiple
 /// @variant type=vec4f
@@ -643,6 +699,13 @@ const min_normal = 1.1754943508222875e-38;
 /// The multiple is the nearest one to `value`, except that an input within
 /// `4 * E` of a halfway point may round to either neighbouring multiple.
 /// An exact halfway value is not guaranteed to round away from zero.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math enabled,
+/// an optimization mode that can change rounding. Division by `step` may become
+/// multiplication by its reciprocal (`1 / step`), and arithmetic may be recombined.
+/// Near a multiple of `step` or halfway between two multiples, these changes can
+/// produce a result one multiple away from the documented result.
+/// See [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family round_to_multiple
 /// @variant type=f32
@@ -711,6 +774,13 @@ const min_normal = 1.1754943508222875e-38;
 /// `4 * E` of a halfway point may round to either neighbouring multiple.
 /// An exact halfway value is not guaranteed to round away from zero.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math enabled,
+/// an optimization mode that can change rounding. Division by `step` may become
+/// multiplication by its reciprocal (`1 / step`), and arithmetic may be recombined.
+/// Near a multiple of `step` or halfway between two multiples, these changes can
+/// produce a result one multiple away from the documented result.
+/// See [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family round_to_multiple
 /// @variant type=vec2f
 @must_use public fn round_to_multiple_vec2f(value: vec2f, step: vec2f) -> vec2f {
@@ -778,6 +848,13 @@ const min_normal = 1.1754943508222875e-38;
 /// `4 * E` of a halfway point may round to either neighbouring multiple.
 /// An exact halfway value is not guaranteed to round away from zero.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math enabled,
+/// an optimization mode that can change rounding. Division by `step` may become
+/// multiplication by its reciprocal (`1 / step`), and arithmetic may be recombined.
+/// Near a multiple of `step` or halfway between two multiples, these changes can
+/// produce a result one multiple away from the documented result.
+/// See [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family round_to_multiple
 /// @variant type=vec3f
 @must_use public fn round_to_multiple_vec3f(value: vec3f, step: vec3f) -> vec3f {
@@ -844,6 +921,13 @@ const min_normal = 1.1754943508222875e-38;
 /// The multiple is the nearest one to `value`, except that an input within
 /// `4 * E` of a halfway point may round to either neighbouring multiple.
 /// An exact halfway value is not guaranteed to round away from zero.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math enabled,
+/// an optimization mode that can change rounding. Division by `step` may become
+/// multiplication by its reciprocal (`1 / step`), and arithmetic may be recombined.
+/// Near a multiple of `step` or halfway between two multiples, these changes can
+/// produce a result one multiple away from the documented result.
+/// See [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family round_to_multiple
 /// @variant type=vec4f

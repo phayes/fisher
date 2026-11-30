@@ -862,6 +862,13 @@ and is just over a quarter of `step` at 2^21 steps from zero.
 The multiple is the least one at or above `value`, except that an input
 within `E` of a multiple may round to that multiple or the one above it.
 
+Known issue: on Metal through wgpu, shaders are compiled with fast math enabled,
+an optimization mode that can change rounding. Division by `step` may become
+multiplication by its reciprocal (`1 / step`), and arithmetic may be recombined.
+Near a multiple of `step` or halfway between two multiples, these changes can
+produce a result one multiple away from the documented result.
+See [known issues](../known_issues.md#fast-math-on-metal).
+
 <div class="fisher-variants" data-family="ceil_to_multiple" data-axes="type">
 
 <div class="fisher-variant" data-type="f32" data-qualified-name="fisher::math::float::rounding::ceil_to_multiple_f32">
@@ -936,6 +943,13 @@ multiple of `step`. This error allowance grows with the distance from zero
 and is just over a quarter of `step` at 2^21 steps from zero.
 The multiple is the greatest one at or below `value`, except that an input
 within `E` of a multiple may round to that multiple or the one below it.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math enabled,
+an optimization mode that can change rounding. Division by `step` may become
+multiplication by its reciprocal (`1 / step`), and arithmetic may be recombined.
+Near a multiple of `step` or halfway between two multiples, these changes can
+produce a result one multiple away from the documented result.
+See [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="floor_to_multiple" data-axes="type">
 
@@ -1078,6 +1092,13 @@ and is just over a quarter of `step` at 2^21 steps from zero.
 The multiple is the nearest one to `value`, except that an input within
 `4 * E` of a halfway point may round to either neighbouring multiple.
 An exact halfway value is not guaranteed to round away from zero.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math enabled,
+an optimization mode that can change rounding. Division by `step` may become
+multiplication by its reciprocal (`1 / step`), and arithmetic may be recombined.
+Near a multiple of `step` or halfway between two multiples, these changes can
+produce a result one multiple away from the documented result.
+See [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="round_to_multiple" data-axes="type">
 

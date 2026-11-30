@@ -36,6 +36,14 @@ const min_normal = 1.1754943508222875e-38;
 /// multiple of `step`. This error allowance grows with the distance from zero
 /// and is just over a quarter of `step` at 2^21 steps from zero.
 {%- endmacro %}
+{% macro fast_math_issue() -%}
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math enabled,
+/// an optimization mode that can change rounding. Division by `step` may become
+/// multiplication by its reciprocal (`1 / step`), and arithmetic may be recombined.
+/// Near a multiple of `step` or halfway between two multiples, these changes can
+/// produce a result one multiple away from the documented result.
+/// See [known issues](../known_issues.md#fast-math-on-metal).
+{%- endmacro %}
 {% macro neighbouring_multiples(t, with_upper) -%}
     {% set ints = named_types["vec" ~ t.lanes ~ "i"] if t.lanes > 1 else named_types.i32 %}
     // Replace subnormal inputs with zero before rounding. This gives the same
@@ -156,6 +164,8 @@ public fn round_half_away_{{ t.name }}(value: {{ t.wgsl }}) -> {{ t.wgsl }} {
 /// The multiple is the greatest one at or below `value`, except that an input
 /// within `E` of a multiple may round to that multiple or the one below it.
 ///
+{{ fast_math_issue() }}
+///
 {{ variant("floor_to_multiple", type=t) }}
 @must_use
 public fn floor_to_multiple_{{ t.name }}(value: {{ t.wgsl }}, step: {{ t.wgsl }}) -> {{ t.wgsl }} {
@@ -178,6 +188,8 @@ public fn floor_to_multiple_{{ t.name }}(value: {{ t.wgsl }}, step: {{ t.wgsl }}
 {{ inexact_bound() }}
 /// The multiple is the least one at or above `value`, except that an input
 /// within `E` of a multiple may round to that multiple or the one above it.
+///
+{{ fast_math_issue() }}
 ///
 {{ variant("ceil_to_multiple", type=t) }}
 @must_use
@@ -203,6 +215,8 @@ public fn ceil_to_multiple_{{ t.name }}(value: {{ t.wgsl }}, step: {{ t.wgsl }})
 /// The multiple is the nearest one to `value`, except that an input within
 /// `4 * E` of a halfway point may round to either neighbouring multiple.
 /// An exact halfway value is not guaranteed to round away from zero.
+///
+{{ fast_math_issue() }}
 ///
 {{ variant("round_to_multiple", type=t) }}
 @must_use
