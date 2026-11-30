@@ -1,0 +1,263 @@
+//! Common divisors and multiples (`gcd`, `lcm`), square roots rounded down
+//! (`isqrt`), whole-number powers (`ipow`), and decimal logarithms rounded down
+//! (`ilog10`) for signed and unsigned integers, including vectors.
+//!
+//! These functions use integer arithmetic, avoiding the loss of precision from
+//! converting large integers to floating point. Results are exact within each
+//! function's input requirements and rounding rules; `lcm` and `ipow` wrap around
+//! when the result is too large to fit.
+//!
+//! Signed `gcd` and `lcm` ignore input signs and return the unsigned type of the
+//! same shape: a result of `2147483648` is one more than the largest `i32`.
+//! The function suffix names the input type, so `gcd_i32` returns `u32` and
+//! `lcm_vec3i` returns `vec3u`.
+
+{% for t in types(kind="integer", signed=true) %}
+import fisher::math::integer::arith::unsigned_abs_{{ t.name }};
+{% endfor %}
+
+{% for t in types(kind="integer") %}
+{% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
+{% set axes = ["x", "y", "z", "w"][:t.lanes] %}
+/// Returns the greatest common divisor of `a` and `b`: the largest positive
+/// integer that divides both without a remainder, with zero handled as below.
+/// Vectors work on each component separately.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Accepts every input value.
+///
+/// If either input is `0`, returns the absolute value of the other input
+/// (its value without a minus sign). Returns `0` when both inputs are `0`.
+///
+/// Runs a loop of at most 46 steps per component.
+{%- if t.signed %}
+///
+/// Ignores the signs of both inputs and returns a nonnegative result.
+///
+/// Returns the unsigned type `{{ u.name }}` so results above `{{ t.max }}` fit:
+/// the greatest common divisor of `{{ t.min }}` and `0` is `{{ t.max + 1 }}`.
+{%- endif %}
+///
+/// Known issue: when using Metal on Apple Silicon before macOS 26.6, Apple's
+/// shader compiler (which translates shader code for the GPU) can generate
+/// incorrect code for `u32` remainder: the amount left over after dividing
+/// unsigned 32-bit integers. This affects constants written in the shader from
+/// `4294967168` to `4294967294` when they are the value being divided. Values
+/// computed while the shader runs are not affected. This function uses remainder,
+/// but no wrong result from this function has been observed.
+/// See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+///
+{{ variant("gcd", type=t) }}
+@must_use
+public fn gcd_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}) -> {{ u.wgsl }} {
+    {% if t.signed %}
+    return gcd_{{ u.name }}(unsigned_abs_{{ t.name }}(a), unsigned_abs_{{ t.name }}(b));
+    {% elif t.lanes > 1 %}
+    return {{ t.wgsl }}(
+        {% for axis in axes %}
+        gcd_{{ t.scalar }}(a.{{ axis }}, b.{{ axis }}){{ "," if not loop.last }}
+        {% endfor %}
+    );
+    {% else %}
+    var larger = a;
+    var smaller = b;
+
+    // Replacing the pair with the second value and the remainder preserves
+    // their common divisors. When the remainder reaches zero, the other value
+    // is the answer. At most 46 steps are needed for any pair of 32-bit inputs.
+    //
+    // The remainder calculation below is intentionally left unchanged because
+    // this WGSL shader code is correct, and Apple fixed its Metal shader compiler
+    // in macOS 26.6. On affected Macs, the compiler can generate incorrect code
+    // for remainder as described in the known issue above, although no wrong
+    // result from this function has been observed. The compiler bug is publicly
+    // tracked as Chromium issue 517225032.
+    for (var iteration = 0u; iteration < 46u && smaller != 0u; iteration++) {
+        let remainder = larger % smaller;
+        larger = smaller;
+        smaller = remainder;
+    }
+    return larger;
+    {% endif %}
+}
+{% endfor %}
+
+{% for t in types(kind="integer") %}
+{% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
+/// Returns the least common multiple of `a` and `b`: the smallest positive
+/// integer divisible by both, with zero and overflow handled as below.
+/// Vectors work on each component separately.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Accepts every input value.
+///
+/// If either input is `0`, returns `0`.
+///
+/// If the true multiple exceeds `{{ u.max }}`, returns its remainder after division
+/// by 2^32 (wrapping modulo 2^32). For example, the least common multiple of
+/// `65536` and `65537` is `4295032832`, so the returned value is `65536`.
+///
+/// Runs a loop of at most 46 steps per component.
+{%- if t.signed %}
+///
+/// Ignores the signs of both inputs and returns a nonnegative result.
+///
+/// Returns the unsigned type `{{ u.name }}` so results above `{{ t.max }}` fit:
+/// the least common multiple of `{{ t.min }}` and `1` is `{{ t.max + 1 }}`.
+{%- endif %}
+///
+/// Known issue: when using Metal on Apple Silicon before macOS 26.6, Apple's
+/// shader compiler (which translates shader code for the GPU) can generate
+/// incorrect code for `u32` division: division of unsigned 32-bit integers.
+/// This affects constants written in the shader from `4294967168` to `4294967294`
+/// when they are the value being divided. For example,
+/// `lcm_u32(4294967291u, 4294967279u)` returns `34` instead of `85`. Values
+/// computed while the shader runs are not affected.
+/// See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+///
+{{ variant("lcm", type=t) }}
+@must_use
+public fn lcm_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}) -> {{ u.wgsl }} {
+    {% if t.signed %}
+    return lcm_{{ u.name }}(unsigned_abs_{{ t.name }}(a), unsigned_abs_{{ t.name }}(b));
+    {% else %}
+    // Divide out the common factor before multiplying to avoid overflow in
+    // the intermediate value. When both inputs are zero, use a divisor of one
+    // to avoid division by zero; the product still gives the required zero.
+    //
+    // This division is intentionally left unchanged because this WGSL shader
+    // code is correct, and Apple fixed its Metal shader compiler in macOS 26.6.
+    // The compiler bug described in the known issue above is publicly tracked
+    // as Chromium issue 517225032. On an affected Mac, the `large_primes_wrap`
+    // test in `lcm.test.wesl.j2` fails because of this bug; that failure is
+    // expected on those systems.
+    return a / max(gcd_{{ t.name }}(a, b), {{ t.one }}) * b;
+    {% endif %}
+}
+{% endfor %}
+
+{% for t in types(kind="integer") %}
+{% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
+/// Returns the square root of `n` rounded down to an integer: the largest
+/// integer whose square is at most `n`. This result is exact for every input
+/// that meets the requirements below. Vectors work on each component separately.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+///
+{%- if t.signed %}
+/// Requires `n` to be zero or positive in every component.
+{%- else %}
+/// Accepts every input value.
+{%- endif %}
+///
+/// Runs a loop of exactly 16 steps.
+///
+{{ variant("isqrt", type=t) }}
+@must_use
+public fn isqrt_{{ t.name }}(n: {{ t.wgsl }}) -> {{ t.wgsl }} {
+    {% if t.signed %}
+    return bitcast<{{ t.wgsl }}>(isqrt_{{ u.name }}(bitcast<{{ u.wgsl }}>(n)));
+    {% else %}
+    var remainder = n;
+    var root = {{ t.zero }};
+
+    // Build the square root one binary digit at a time, from highest to lowest.
+    // Keep each digit only if the remainder covers its contribution to the
+    // square. The 32-bit input needs exactly 16 such steps.
+    for (var bit = 1u << 30u; bit != 0u; bit >>= 2u) {
+        let place = {{ t.wgsl }}(bit);
+        let trial = root + place;
+        let keep = remainder >= trial;
+        remainder -= select({{ t.zero }}, trial, keep);
+        root = (root >> {{ literal(t, 1) }}) + select({{ t.zero }}, place, keep);
+    }
+    return root;
+    {% endif %}
+}
+{% endfor %}
+
+{% for t in types(kind="integer") %}
+{% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
+{% set axes = ["x", "y", "z", "w"][:t.lanes] %}
+/// Returns `base` raised to the unsigned whole-number power `exponent`.
+/// Vectors work on each component separately: each base component uses the
+/// matching exponent component.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Accepts every input value.
+///
+/// Returns `1` when `exponent` is `0`, including when `base` is also `0`.
+///
+/// Runs a loop of at most 32 steps per component.
+///
+{%- if t.signed %}
+/// If the power does not fit in `{{ t.scalar or t.name }}`, it wraps modulo 2^32,
+/// interpreted as a signed two's-complement value in `{{ t.min }}..={{ t.max }}`.
+/// This value differs from the true power by a multiple of 2^32. For example,
+/// `2` to the power `31` returns `{{ t.min }}`.
+{%- else %}
+/// If the power exceeds `{{ t.max }}`, returns its remainder after division by
+/// 2^32 (wrapping modulo 2^32). For example, `2` to the power `32` returns `0`.
+{%- endif %}
+///
+{{ variant("ipow", type=t) }}
+@must_use
+public fn ipow_{{ t.name }}(base: {{ t.wgsl }}, exponent: {{ u.wgsl }}) -> {{ t.wgsl }} {
+    {% if t.signed %}
+    // Compute with unsigned bits to preserve wrapping, then interpret the
+    // result as signed. Multiplication keeps the same low 32 bits either way.
+    return bitcast<{{ t.wgsl }}>(ipow_{{ u.name }}(bitcast<{{ u.wgsl }}>(base), exponent));
+    {% elif t.lanes > 1 %}
+    return {{ t.wgsl }}(
+        {% for axis in axes %}
+        ipow_{{ t.scalar }}(base.{{ axis }}, exponent.{{ axis }}){{ "," if not loop.last }}
+        {% endfor %}
+    );
+    {% else %}
+    var result = 1u;
+    var factor = base;
+    var remaining = exponent;
+
+    // Read one exponent bit per step. Multiply by the current factor when
+    // that bit is set, then square the factor for the next bit. This takes
+    // at most 32 steps, one for each bit of the unsigned exponent.
+    while remaining != 0u {
+        if (remaining & 1u) != 0u {
+            result *= factor;
+        }
+        factor *= factor;
+        remaining >>= 1u;
+    }
+    return result;
+    {% endif %}
+}
+{% endfor %}
+
+{% for t in types(kind="integer") %}
+{% set thresholds = [10, 100, 1000, 10000, 100000, 1000000, 10000000, 100000000, 1000000000] %}
+/// For positive `n`, returns its base-10 logarithm rounded down: one less than
+/// its number of decimal digits. For example, `999` returns `2` and `1000` returns `3`.
+/// Vectors work on each component separately.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Accepts every input value.
+///
+{%- if t.signed %}
+/// Returns `0` for zero and negative inputs, whose real logarithms are undefined.
+{%- else %}
+/// Returns `0` for zero, whose logarithm is undefined.
+{%- endif %}
+///
+/// Uses no loop.
+///
+{{ variant("ilog10", type=t) }}
+@must_use
+public fn ilog10_{{ t.name }}(n: {{ t.wgsl }}) -> {{ t.wgsl }} {
+    // Each threshold adds one for another decimal digit beyond the first.
+    // Zero and negative inputs meet no thresholds, so their result is zero.
+    return
+        {% for threshold in thresholds %}
+        select({{ t.zero }}, {{ t.one }}, n >= {{ literal(t, threshold) }}){{ " +" if not loop.last else ";" }}
+        {% endfor %}
+}
+{% endfor %}

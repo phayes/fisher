@@ -1,0 +1,91 @@
+{% for t in types(kind="integer") %}
+import fisher::math::integer::numeric::ipow_{{ t.name }};
+{% endfor %}
+{% for t in types(kind="integer") %}
+{% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
+{% set all_true = "true" if t.lanes == 1 else t.mask ~ "(true)" %}
+{% if t.signed %}
+{% set cases = [
+    ("zero_to_zero", 0, 0, 1),
+    ("zero_to_one", 0, 1, 0),
+    ("seven_to_zero", 7, 0, 1),
+    ("seven_to_one", 7, 1, 7),
+    ("min_to_zero", t.min, 0, 1),
+    ("min_to_one", t.min, 1, t.min),
+    ("min_squared_wraps", t.min, 2, 0),
+    ("max_to_one", 2147483647, 1, 2147483647),
+    ("max_squared_wraps", 2147483647, 2, 1),
+    ("minus_one_to_odd_max", -1, 4294967295, -1),
+    ("minus_one_to_even", -1, 4294967294, 1),
+    ("negative_odd_power", -2, 3, -8),
+    ("negative_even_power", -3, 4, 81),
+    ("two_last_fitting", 2, 30, 1073741824),
+    ("two_first_wrapping", 2, 31, t.min),
+    ("minus_two_to_30", -2, 30, 1073741824),
+    ("minus_two_to_31_is_min", -2, 31, t.min),
+    ("minus_two_to_32_wraps", -2, 32, 0),
+    ("three_last_fitting", 3, 19, 1162261467),
+    ("three_first_wrapping", 3, 20, -808182895),
+    ("minus_three_last_fitting", -3, 19, -1162261467),
+    ("minus_three_first_wrapping", -3, 20, -808182895),
+    ("ten_last_fitting", 10, 9, 1000000000),
+    ("ten_first_wrapping", 10, 10, 1410065408),
+    ("minus_ten_last_fitting", -10, 9, -1000000000),
+    ("minus_seven_last_fitting", -7, 11, -1977326743),
+    ("minus_seven_first_wrapping", -7, 12, 956385313),
+    ("square_last_fitting", 46340, 2, 2147395600),
+    ("square_first_wrapping", 46341, 2, -2147479015),
+    ("negative_square_first_wrapping", -46341, 2, -2147479015),
+    ("minus_three_to_max_exponent", -3, 4294967295, 1431655765),
+] %}
+{% else %}
+{% set cases = [
+    ("zero_to_zero", 0, 0, 1),
+    ("zero_to_one", 0, 1, 0),
+    ("zero_to_max", 0, 4294967295, 0),
+    ("one_to_zero", 1, 0, 1),
+    ("one_to_max", 1, 4294967295, 1),
+    ("seven_to_zero", 7, 0, 1),
+    ("seven_to_one", 7, 1, 7),
+    ("max_to_zero", 4294967295, 0, 1),
+    ("max_to_one", 4294967295, 1, 4294967295),
+    ("max_squared_wraps", 4294967295, 2, 1),
+    ("max_cubed_wraps", 4294967295, 3, 4294967295),
+    ("two_to_ten", 2, 10, 1024),
+    ("three_to_five", 3, 5, 243),
+    ("two_last_fitting", 2, 31, 2147483648),
+    ("two_first_wrapping", 2, 32, 0),
+    ("two_to_max", 2, 4294967295, 0),
+    ("three_last_fitting", 3, 20, 3486784401),
+    ("three_first_wrapping", 3, 21, 1870418611),
+    ("five_last_fitting", 5, 13, 1220703125),
+    ("five_first_wrapping", 5, 14, 1808548329),
+    ("seven_last_fitting", 7, 11, 1977326743),
+    ("seven_first_wrapping", 7, 12, 956385313),
+    ("ten_last_fitting", 10, 9, 1000000000),
+    ("ten_first_wrapping", 10, 10, 1410065408),
+    ("square_last_fitting", 65535, 2, 4294836225),
+    ("square_first_wrapping", 65536, 2, 0),
+    ("three_to_max_exponent", 3, 4294967295, 2863311531),
+] %}
+{% endif %}
+{% for name, base, exponent, expected in cases %}
+
+@expects({{ all_true }})
+fn test_ipow_{{ name }}_{{ t.name }}() -> {{ t.mask }} {
+    return ipow_{{ t.name }}({{ literal(t, base) }}, {{ literal(u, exponent) }}) == {{ literal(t, expected) }};
+}
+{% endfor %}
+{% if t.lanes > 1 %}
+{% set base = [-2, 3, -10, 46341] if t.signed else [2, 3, 10, 4294967295] %}
+{% set exponent = [31, 20, 9, 2] if t.signed else [10, 21, 9, 3] %}
+{% set expected = [t.min, -808182895, -1000000000, -2147479015] if t.signed else [1024, 1870418611, 1000000000, 4294967295] %}
+
+@expects({{ all_true }})
+fn test_ipow_each_component_{{ t.name }}() -> {{ t.mask }} {
+    let base = {{ literal(t, base[:t.lanes]) }};
+    let exponent = {{ literal(u, exponent[:t.lanes]) }};
+    return ipow_{{ t.name }}(base, exponent) == {{ literal(t, expected[:t.lanes]) }};
+}
+{% endif %}
+{% endfor %}
