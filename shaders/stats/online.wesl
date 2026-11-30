@@ -36,7 +36,12 @@
 //! the mean and population variance of all four samples:
 //!
 //! ```wesl
-//! import fisher::stats::online::{online_stats_init_f32, online_stats_push_f32, online_stats_merge_f32, online_stats_population_variance_f32};
+//! import fisher::stats::online::{
+//!     online_stats_init_f32,
+//!     online_stats_push_f32,
+//!     online_stats_merge_f32,
+//!     online_stats_population_variance_f32,
+//! };
 //!
 //! fn summarize() -> vec2f {
 //!     var first = online_stats_init_f32();
@@ -93,7 +98,7 @@ public struct OnlineStats_f32 {
 ///
 /// Keep the total sample count at or below `4294967295`. A larger count wraps
 /// around and makes the statistics invalid. Above 2^24 = `16777216`, converting
-/// a count to `f32` may round it, with relative error up to about 6e-8. This
+/// a count to `f32` may round it, with relative error below 2^-23 (about 1.2e-7). This
 /// rounding also affects the weights used to update the statistics.
 ///
 /// Known issue: wgpu enables fast math when compiling shaders for Metal.
@@ -136,7 +141,7 @@ public struct OnlineStats_f32 {
 ///
 /// Keep the total sample count at or below `4294967295`. A larger count wraps
 /// around and makes the statistics invalid. Above 2^24 = `16777216`, converting
-/// a count to `f32` may round it, with relative error up to about 6e-8. This
+/// a count to `f32` may round it, with relative error below 2^-23 (about 1.2e-7). This
 /// rounding also affects the weights used to update the statistics.
 ///
 /// Known issue: wgpu enables fast math when compiling shaders for Metal.
@@ -250,7 +255,7 @@ public struct OnlineStats_vec2f {
 ///
 /// Keep the total sample count at or below `4294967295`. A larger count wraps
 /// around and makes the statistics invalid. Above 2^24 = `16777216`, converting
-/// a count to `f32` may round it, with relative error up to about 6e-8. This
+/// a count to `f32` may round it, with relative error below 2^-23 (about 1.2e-7). This
 /// rounding also affects the weights used to update the statistics.
 ///
 /// Vector components are summarized independently and share one `count`.
@@ -296,7 +301,7 @@ public fn online_stats_push_vec2f(stats: OnlineStats_vec2f, value: vec2f) -> Onl
 ///
 /// Keep the total sample count at or below `4294967295`. A larger count wraps
 /// around and makes the statistics invalid. Above 2^24 = `16777216`, converting
-/// a count to `f32` may round it, with relative error up to about 6e-8. This
+/// a count to `f32` may round it, with relative error below 2^-23 (about 1.2e-7). This
 /// rounding also affects the weights used to update the statistics.
 ///
 /// Vector components are summarized independently and share one `count`.
@@ -419,7 +424,7 @@ public struct OnlineStats_vec3f {
 ///
 /// Keep the total sample count at or below `4294967295`. A larger count wraps
 /// around and makes the statistics invalid. Above 2^24 = `16777216`, converting
-/// a count to `f32` may round it, with relative error up to about 6e-8. This
+/// a count to `f32` may round it, with relative error below 2^-23 (about 1.2e-7). This
 /// rounding also affects the weights used to update the statistics.
 ///
 /// Vector components are summarized independently and share one `count`.
@@ -465,7 +470,7 @@ public fn online_stats_push_vec3f(stats: OnlineStats_vec3f, value: vec3f) -> Onl
 ///
 /// Keep the total sample count at or below `4294967295`. A larger count wraps
 /// around and makes the statistics invalid. Above 2^24 = `16777216`, converting
-/// a count to `f32` may round it, with relative error up to about 6e-8. This
+/// a count to `f32` may round it, with relative error below 2^-23 (about 1.2e-7). This
 /// rounding also affects the weights used to update the statistics.
 ///
 /// Vector components are summarized independently and share one `count`.
@@ -588,7 +593,7 @@ public struct OnlineStats_vec4f {
 ///
 /// Keep the total sample count at or below `4294967295`. A larger count wraps
 /// around and makes the statistics invalid. Above 2^24 = `16777216`, converting
-/// a count to `f32` may round it, with relative error up to about 6e-8. This
+/// a count to `f32` may round it, with relative error below 2^-23 (about 1.2e-7). This
 /// rounding also affects the weights used to update the statistics.
 ///
 /// Vector components are summarized independently and share one `count`.
@@ -634,7 +639,7 @@ public fn online_stats_push_vec4f(stats: OnlineStats_vec4f, value: vec4f) -> Onl
 ///
 /// Keep the total sample count at or below `4294967295`. A larger count wraps
 /// around and makes the statistics invalid. Above 2^24 = `16777216`, converting
-/// a count to `f32` may round it, with relative error up to about 6e-8. This
+/// a count to `f32` may round it, with relative error below 2^-23 (about 1.2e-7). This
 /// rounding also affects the weights used to update the statistics.
 ///
 /// Vector components are summarized independently and share one `count`.
@@ -759,7 +764,7 @@ public struct OnlineCovariance_f32 {
 ///
 /// Keep the total sample count at or below `4294967295`. A larger count wraps
 /// around and makes the statistics invalid. Above 2^24 = `16777216`, converting
-/// a count to `f32` may round it, with relative error up to about 6e-8. This
+/// a count to `f32` may round it, with relative error below 2^-23 (about 1.2e-7). This
 /// rounding also affects the weights used to update the statistics.
 ///
 /// Known issue: wgpu enables fast math when compiling shaders for Metal.
@@ -809,7 +814,7 @@ public fn online_covariance_push_f32(
 ///
 /// Keep the total sample count at or below `4294967295`. A larger count wraps
 /// around and makes the statistics invalid. Above 2^24 = `16777216`, converting
-/// a count to `f32` may round it, with relative error up to about 6e-8. This
+/// a count to `f32` may round it, with relative error below 2^-23 (about 1.2e-7). This
 /// rounding also affects the weights used to update the statistics.
 ///
 /// Known issue: wgpu enables fast math when compiling shaders for Metal.
@@ -931,7 +936,7 @@ public struct OnlineCovariance_vec2f {
 ///
 /// Keep the total sample count at or below `4294967295`. A larger count wraps
 /// around and makes the statistics invalid. Above 2^24 = `16777216`, converting
-/// a count to `f32` may round it, with relative error up to about 6e-8. This
+/// a count to `f32` may round it, with relative error below 2^-23 (about 1.2e-7). This
 /// rounding also affects the weights used to update the statistics.
 ///
 /// Vector components are summarized independently and share one `count`.
@@ -983,7 +988,7 @@ public fn online_covariance_push_vec2f(
 ///
 /// Keep the total sample count at or below `4294967295`. A larger count wraps
 /// around and makes the statistics invalid. Above 2^24 = `16777216`, converting
-/// a count to `f32` may round it, with relative error up to about 6e-8. This
+/// a count to `f32` may round it, with relative error below 2^-23 (about 1.2e-7). This
 /// rounding also affects the weights used to update the statistics.
 ///
 /// Vector components are summarized independently and share one `count`.
@@ -1111,7 +1116,7 @@ public struct OnlineCovariance_vec3f {
 ///
 /// Keep the total sample count at or below `4294967295`. A larger count wraps
 /// around and makes the statistics invalid. Above 2^24 = `16777216`, converting
-/// a count to `f32` may round it, with relative error up to about 6e-8. This
+/// a count to `f32` may round it, with relative error below 2^-23 (about 1.2e-7). This
 /// rounding also affects the weights used to update the statistics.
 ///
 /// Vector components are summarized independently and share one `count`.
@@ -1163,7 +1168,7 @@ public fn online_covariance_push_vec3f(
 ///
 /// Keep the total sample count at or below `4294967295`. A larger count wraps
 /// around and makes the statistics invalid. Above 2^24 = `16777216`, converting
-/// a count to `f32` may round it, with relative error up to about 6e-8. This
+/// a count to `f32` may round it, with relative error below 2^-23 (about 1.2e-7). This
 /// rounding also affects the weights used to update the statistics.
 ///
 /// Vector components are summarized independently and share one `count`.
@@ -1291,7 +1296,7 @@ public struct OnlineCovariance_vec4f {
 ///
 /// Keep the total sample count at or below `4294967295`. A larger count wraps
 /// around and makes the statistics invalid. Above 2^24 = `16777216`, converting
-/// a count to `f32` may round it, with relative error up to about 6e-8. This
+/// a count to `f32` may round it, with relative error below 2^-23 (about 1.2e-7). This
 /// rounding also affects the weights used to update the statistics.
 ///
 /// Vector components are summarized independently and share one `count`.
@@ -1343,7 +1348,7 @@ public fn online_covariance_push_vec4f(
 ///
 /// Keep the total sample count at or below `4294967295`. A larger count wraps
 /// around and makes the statistics invalid. Above 2^24 = `16777216`, converting
-/// a count to `f32` may round it, with relative error up to about 6e-8. This
+/// a count to `f32` may round it, with relative error below 2^-23 (about 1.2e-7). This
 /// rounding also affects the weights used to update the statistics.
 ///
 /// Vector components are summarized independently and share one `count`.
