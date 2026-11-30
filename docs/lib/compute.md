@@ -55,7 +55,7 @@ Module: `fisher::compute::workgroup::scan`
 
 Returns the running max of the values passed by earlier lanes, excluding this lane.
 Lanes are ordered by `ctx.index`. Each lane passes its contribution as `value`.
-This is a workgroup collective, available only in compute shaders.
+Workgroup collective; compute stage only.
 
 Set `WORKGROUP_SIZE` to the entry point's total number of invocations.
 Any positive size is supported, including one and non-powers of two.
@@ -139,7 +139,7 @@ Module: `fisher::compute::workgroup::scan`
 
 Returns the running min of the values passed by earlier lanes, excluding this lane.
 Lanes are ordered by `ctx.index`. Each lane passes its contribution as `value`.
-This is a workgroup collective, available only in compute shaders.
+Workgroup collective; compute stage only.
 
 Set `WORKGROUP_SIZE` to the entry point's total number of invocations.
 Any positive size is supported, including one and non-powers of two.
@@ -223,7 +223,7 @@ Module: `fisher::compute::workgroup::scan`
 
 Returns the running sum of the values passed by earlier lanes, excluding this lane.
 Lanes are ordered by `ctx.index`. Each lane passes its contribution as `value`.
-This is a workgroup collective, available only in compute shaders.
+Workgroup collective; compute stage only.
 
 Set `WORKGROUP_SIZE` to the entry point's total number of invocations.
 Any positive size is supported, including one and non-powers of two.
@@ -259,7 +259,8 @@ sign of a zero result is unspecified.
 
 The scan groups additions in parallel rather than adding values one at a
 time from left to right. In source order, it works in rounds with offsets
-`1`, `2`, `4`, and so on, up to below `WORKGROUP_SIZE`. In each round, every
+`1`, `2`, `4`, and so on, up to below `WORKGROUP_SIZE - 1`, applied to the
+inputs shifted up one lane (lane `0` starts from zero). In each round, every
 lane at or above `offset` adds the partial sum held by the lane `offset`
 positions below it, placing that earlier partial sum on the left. The
 grouping therefore depends only on the lane and `WORKGROUP_SIZE`, but
@@ -323,7 +324,7 @@ Module: `fisher::compute::workgroup::scan`
 
 Returns the running max of the values passed by this lane and all earlier lanes.
 Lanes are ordered by `ctx.index`. Each lane passes its contribution as `value`.
-This is a workgroup collective, available only in compute shaders.
+Workgroup collective; compute stage only.
 
 Set `WORKGROUP_SIZE` to the entry point's total number of invocations.
 Any positive size is supported, including one and non-powers of two.
@@ -400,7 +401,7 @@ Module: `fisher::compute::workgroup::scan`
 
 Returns the running min of the values passed by this lane and all earlier lanes.
 Lanes are ordered by `ctx.index`. Each lane passes its contribution as `value`.
-This is a workgroup collective, available only in compute shaders.
+Workgroup collective; compute stage only.
 
 Set `WORKGROUP_SIZE` to the entry point's total number of invocations.
 Any positive size is supported, including one and non-powers of two.
@@ -477,7 +478,7 @@ Module: `fisher::compute::workgroup::scan`
 
 Returns the running sum of the values passed by this lane and all earlier lanes.
 Lanes are ordered by `ctx.index`. Each lane passes its contribution as `value`.
-This is a workgroup collective, available only in compute shaders.
+Workgroup collective; compute stage only.
 
 Set `WORKGROUP_SIZE` to the entry point's total number of invocations.
 Any positive size is supported, including one and non-powers of two.

@@ -61,15 +61,18 @@ import fisher::scratch::scratch_1a;
     {% set combined = "max(earlier, running)" %}
 {% endif %}
 
-// Computes an inclusive prefix for each `lane`. All lanes must call together,
-// with `lane` equal to their local invocation index and `WORKGROUP_SIZE` at
-// least two. Uses `scratch_1a` and releases it with a final workgroup barrier.
-fn scan_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, lane: u32) -> {{ t.wgsl }} {
+// Computes an inclusive prefix for each `lane`, combining at most `span`
+// values: each lane covers itself and up to `span - 1` lanes below it. Pass
+// `WORKGROUP_SIZE` to cover every lane. All lanes must call together, with
+// `lane` equal to their local invocation index and the same `span`. Uses
+// `scratch_1a`. When `span` is above one, the last round ends with a workgroup
+// barrier after the final scratch read; otherwise no scratch is touched.
+fn scan_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, lane: u32, span: u32) -> {{ t.wgsl }} {
     var running = value;
     // Each round combines two adjacent ranges, doubling the covered range.
     // The first barrier makes every lane's partial result available to readers;
     // the second prevents the next round from overwriting it before they finish.
-    for (var offset = 1u; offset < WORKGROUP_SIZE; offset *= 2u) {
+    for (var offset = 1u; offset < span; offset *= 2u) {
         scratch_1a[lane] = bitcast<u32>(running);
         workgroupBarrier();
         if lane >= offset {
@@ -89,7 +92,7 @@ fn scan_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, lane: u32) -> {{ t.wgsl }} {
 /// Returns the running {{ op }} of the values passed by earlier lanes, excluding this lane.
 {%- endif %}
 /// Lanes are ordered by `ctx.index`. Each lane passes its contribution as `value`.
-/// This is a workgroup collective, available only in compute shaders.
+/// Workgroup collective; compute stage only.
 ///
 {% if t.kind == "float" -%}
 {% if op == "sum" -%}
@@ -100,7 +103,12 @@ fn scan_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, lane: u32) -> {{ t.wgsl }} {
 ///
 /// The scan groups additions in parallel rather than adding values one at a
 /// time from left to right. In source order, it works in rounds with offsets
+{% if kind == "inclusive" -%}
 /// `1`, `2`, `4`, and so on, up to below `WORKGROUP_SIZE`. In each round, every
+{% else -%}
+/// `1`, `2`, `4`, and so on, up to below `WORKGROUP_SIZE - 1`, applied to the
+/// inputs shifted up one lane (lane `0` starts from zero). In each round, every
+{% endif -%}
 /// lane at or above `offset` adds the partial sum held by the lane `offset`
 /// positions below it, placing that earlier partial sum on the left. The
 /// grouping therefore depends only on the lane and `WORKGROUP_SIZE`, but
@@ -156,12 +164,15 @@ public fn {{ kind }}_scan_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, ctx: Workgr
         return {{ "value" if kind == "inclusive" else identity }};
     }
 {% if kind == "inclusive" %}
-    return scan_{{ op }}_{{ t.name }}(value, lane);
+    return scan_{{ op }}_{{ t.name }}(value, lane, WORKGROUP_SIZE);
 {% else %}
 
     // Give each lane the preceding lane's input, with the identity in lane `0`.
     // An inclusive scan of these shifted inputs produces the exclusive result.
-    // Finish reading before the helper reuses `scratch_1a`.
+    // Lane `0` already holds the identity, so the last lane needs only the
+    // `WORKGROUP_SIZE - 1` shifted values above it. This barrier finishes the
+    // reads before the helper reuses `scratch_1a`, and is the final barrier
+    // when the helper runs no rounds.
     scratch_1a[lane] = bitcast<u32>(value);
     workgroupBarrier();
     var shifted = {{ identity }};
@@ -169,7 +180,7 @@ public fn {{ kind }}_scan_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, ctx: Workgr
         shifted = bitcast<{{ t.wgsl }}>(scratch_1a[lane - 1u]);
     }
     workgroupBarrier();
-    return scan_{{ op }}_{{ t.name }}(shifted, lane);
+    return scan_{{ op }}_{{ t.name }}(shifted, lane, WORKGROUP_SIZE - 1u);
 {% endif %}
 }
 {% endfor %}

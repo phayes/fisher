@@ -47,15 +47,18 @@
 import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
 import fisher::scratch::scratch_1a;
 
-// Computes an inclusive prefix for each `lane`. All lanes must call together,
-// with `lane` equal to their local invocation index and `WORKGROUP_SIZE` at
-// least two. Uses `scratch_1a` and releases it with a final workgroup barrier.
-fn scan_sum_f32(value: f32, lane: u32) -> f32 {
+// Computes an inclusive prefix for each `lane`, combining at most `span`
+// values: each lane covers itself and up to `span - 1` lanes below it. Pass
+// `WORKGROUP_SIZE` to cover every lane. All lanes must call together, with
+// `lane` equal to their local invocation index and the same `span`. Uses
+// `scratch_1a`. When `span` is above one, the last round ends with a workgroup
+// barrier after the final scratch read; otherwise no scratch is touched.
+fn scan_sum_f32(value: f32, lane: u32, span: u32) -> f32 {
     var running = value;
     // Each round combines two adjacent ranges, doubling the covered range.
     // The first barrier makes every lane's partial result available to readers;
     // the second prevents the next round from overwriting it before they finish.
-    for(var offset = 1u; offset < WORKGROUP_SIZE; offset *= 2u) {
+    for(var offset = 1u; offset < span; offset *= 2u) {
         scratch_1a[lane] = bitcast<u32>(running);
         workgroupBarrier();
         if lane >= offset {
@@ -69,7 +72,7 @@ fn scan_sum_f32(value: f32, lane: u32) -> f32 {
 
 /// Returns the running sum of the values passed by this lane and all earlier lanes.
 /// Lanes are ordered by `ctx.index`. Each lane passes its contribution as `value`.
-/// This is a workgroup collective, available only in compute shaders.
+/// Workgroup collective; compute stage only.
 ///
 /// Requires finite inputs and finite intermediate sums. Rounding can lose
 /// precision, especially when positive and negative values nearly cancel.
@@ -121,12 +124,12 @@ public fn inclusive_scan_sum_f32(value: f32, ctx: WorkgroupContext) -> f32 {
         return value;
     }
 
-    return scan_sum_f32(value, lane);
+    return scan_sum_f32(value, lane, WORKGROUP_SIZE);
 }
 
 /// Returns the running sum of the values passed by earlier lanes, excluding this lane.
 /// Lanes are ordered by `ctx.index`. Each lane passes its contribution as `value`.
-/// This is a workgroup collective, available only in compute shaders.
+/// Workgroup collective; compute stage only.
 ///
 /// Requires finite inputs and finite intermediate sums. Rounding can lose
 /// precision, especially when positive and negative values nearly cancel.
@@ -135,7 +138,8 @@ public fn inclusive_scan_sum_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 ///
 /// The scan groups additions in parallel rather than adding values one at a
 /// time from left to right. In source order, it works in rounds with offsets
-/// `1`, `2`, `4`, and so on, up to below `WORKGROUP_SIZE`. In each round, every
+/// `1`, `2`, `4`, and so on, up to below `WORKGROUP_SIZE - 1`, applied to the
+/// inputs shifted up one lane (lane `0` starts from zero). In each round, every
 /// lane at or above `offset` adds the partial sum held by the lane `offset`
 /// positions below it, placing that earlier partial sum on the left. The
 /// grouping therefore depends only on the lane and `WORKGROUP_SIZE`, but
@@ -181,7 +185,10 @@ public fn exclusive_scan_sum_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 
     // Give each lane the preceding lane's input, with the identity in lane `0`.
     // An inclusive scan of these shifted inputs produces the exclusive result.
-    // Finish reading before the helper reuses `scratch_1a`.
+    // Lane `0` already holds the identity, so the last lane needs only the
+    // `WORKGROUP_SIZE - 1` shifted values above it. This barrier finishes the
+    // reads before the helper reuses `scratch_1a`, and is the final barrier
+    // when the helper runs no rounds.
     scratch_1a[lane] = bitcast<u32>(value);
     workgroupBarrier();
     var shifted = 0.0;
@@ -189,18 +196,21 @@ public fn exclusive_scan_sum_f32(value: f32, ctx: WorkgroupContext) -> f32 {
         shifted = bitcast<f32>(scratch_1a[lane - 1u]);
     }
     workgroupBarrier();
-    return scan_sum_f32(shifted, lane);
+    return scan_sum_f32(shifted, lane, WORKGROUP_SIZE - 1u);
 }
 
-// Computes an inclusive prefix for each `lane`. All lanes must call together,
-// with `lane` equal to their local invocation index and `WORKGROUP_SIZE` at
-// least two. Uses `scratch_1a` and releases it with a final workgroup barrier.
-fn scan_sum_i32(value: i32, lane: u32) -> i32 {
+// Computes an inclusive prefix for each `lane`, combining at most `span`
+// values: each lane covers itself and up to `span - 1` lanes below it. Pass
+// `WORKGROUP_SIZE` to cover every lane. All lanes must call together, with
+// `lane` equal to their local invocation index and the same `span`. Uses
+// `scratch_1a`. When `span` is above one, the last round ends with a workgroup
+// barrier after the final scratch read; otherwise no scratch is touched.
+fn scan_sum_i32(value: i32, lane: u32, span: u32) -> i32 {
     var running = value;
     // Each round combines two adjacent ranges, doubling the covered range.
     // The first barrier makes every lane's partial result available to readers;
     // the second prevents the next round from overwriting it before they finish.
-    for(var offset = 1u; offset < WORKGROUP_SIZE; offset *= 2u) {
+    for(var offset = 1u; offset < span; offset *= 2u) {
         scratch_1a[lane] = bitcast<u32>(running);
         workgroupBarrier();
         if lane >= offset {
@@ -214,7 +224,7 @@ fn scan_sum_i32(value: i32, lane: u32) -> i32 {
 
 /// Returns the running sum of the values passed by this lane and all earlier lanes.
 /// Lanes are ordered by `ctx.index`. Each lane passes its contribution as `value`.
-/// This is a workgroup collective, available only in compute shaders.
+/// Workgroup collective; compute stage only.
 ///
 /// Integer sums wrap modulo 2^32 on overflow.
 ///
@@ -249,12 +259,12 @@ public fn inclusive_scan_sum_i32(value: i32, ctx: WorkgroupContext) -> i32 {
         return value;
     }
 
-    return scan_sum_i32(value, lane);
+    return scan_sum_i32(value, lane, WORKGROUP_SIZE);
 }
 
 /// Returns the running sum of the values passed by earlier lanes, excluding this lane.
 /// Lanes are ordered by `ctx.index`. Each lane passes its contribution as `value`.
-/// This is a workgroup collective, available only in compute shaders.
+/// Workgroup collective; compute stage only.
 ///
 /// Integer sums wrap modulo 2^32 on overflow.
 ///
@@ -292,7 +302,10 @@ public fn exclusive_scan_sum_i32(value: i32, ctx: WorkgroupContext) -> i32 {
 
     // Give each lane the preceding lane's input, with the identity in lane `0`.
     // An inclusive scan of these shifted inputs produces the exclusive result.
-    // Finish reading before the helper reuses `scratch_1a`.
+    // Lane `0` already holds the identity, so the last lane needs only the
+    // `WORKGROUP_SIZE - 1` shifted values above it. This barrier finishes the
+    // reads before the helper reuses `scratch_1a`, and is the final barrier
+    // when the helper runs no rounds.
     scratch_1a[lane] = bitcast<u32>(value);
     workgroupBarrier();
     var shifted = 0i;
@@ -300,18 +313,21 @@ public fn exclusive_scan_sum_i32(value: i32, ctx: WorkgroupContext) -> i32 {
         shifted = bitcast<i32>(scratch_1a[lane - 1u]);
     }
     workgroupBarrier();
-    return scan_sum_i32(shifted, lane);
+    return scan_sum_i32(shifted, lane, WORKGROUP_SIZE - 1u);
 }
 
-// Computes an inclusive prefix for each `lane`. All lanes must call together,
-// with `lane` equal to their local invocation index and `WORKGROUP_SIZE` at
-// least two. Uses `scratch_1a` and releases it with a final workgroup barrier.
-fn scan_sum_u32(value: u32, lane: u32) -> u32 {
+// Computes an inclusive prefix for each `lane`, combining at most `span`
+// values: each lane covers itself and up to `span - 1` lanes below it. Pass
+// `WORKGROUP_SIZE` to cover every lane. All lanes must call together, with
+// `lane` equal to their local invocation index and the same `span`. Uses
+// `scratch_1a`. When `span` is above one, the last round ends with a workgroup
+// barrier after the final scratch read; otherwise no scratch is touched.
+fn scan_sum_u32(value: u32, lane: u32, span: u32) -> u32 {
     var running = value;
     // Each round combines two adjacent ranges, doubling the covered range.
     // The first barrier makes every lane's partial result available to readers;
     // the second prevents the next round from overwriting it before they finish.
-    for(var offset = 1u; offset < WORKGROUP_SIZE; offset *= 2u) {
+    for(var offset = 1u; offset < span; offset *= 2u) {
         scratch_1a[lane] = bitcast<u32>(running);
         workgroupBarrier();
         if lane >= offset {
@@ -325,7 +341,7 @@ fn scan_sum_u32(value: u32, lane: u32) -> u32 {
 
 /// Returns the running sum of the values passed by this lane and all earlier lanes.
 /// Lanes are ordered by `ctx.index`. Each lane passes its contribution as `value`.
-/// This is a workgroup collective, available only in compute shaders.
+/// Workgroup collective; compute stage only.
 ///
 /// Integer sums wrap modulo 2^32 on overflow.
 ///
@@ -360,12 +376,12 @@ public fn inclusive_scan_sum_u32(value: u32, ctx: WorkgroupContext) -> u32 {
         return value;
     }
 
-    return scan_sum_u32(value, lane);
+    return scan_sum_u32(value, lane, WORKGROUP_SIZE);
 }
 
 /// Returns the running sum of the values passed by earlier lanes, excluding this lane.
 /// Lanes are ordered by `ctx.index`. Each lane passes its contribution as `value`.
-/// This is a workgroup collective, available only in compute shaders.
+/// Workgroup collective; compute stage only.
 ///
 /// Integer sums wrap modulo 2^32 on overflow.
 ///
@@ -403,7 +419,10 @@ public fn exclusive_scan_sum_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 
     // Give each lane the preceding lane's input, with the identity in lane `0`.
     // An inclusive scan of these shifted inputs produces the exclusive result.
-    // Finish reading before the helper reuses `scratch_1a`.
+    // Lane `0` already holds the identity, so the last lane needs only the
+    // `WORKGROUP_SIZE - 1` shifted values above it. This barrier finishes the
+    // reads before the helper reuses `scratch_1a`, and is the final barrier
+    // when the helper runs no rounds.
     scratch_1a[lane] = bitcast<u32>(value);
     workgroupBarrier();
     var shifted = 0u;
@@ -411,18 +430,21 @@ public fn exclusive_scan_sum_u32(value: u32, ctx: WorkgroupContext) -> u32 {
         shifted = bitcast<u32>(scratch_1a[lane - 1u]);
     }
     workgroupBarrier();
-    return scan_sum_u32(shifted, lane);
+    return scan_sum_u32(shifted, lane, WORKGROUP_SIZE - 1u);
 }
 
-// Computes an inclusive prefix for each `lane`. All lanes must call together,
-// with `lane` equal to their local invocation index and `WORKGROUP_SIZE` at
-// least two. Uses `scratch_1a` and releases it with a final workgroup barrier.
-fn scan_min_f32(value: f32, lane: u32) -> f32 {
+// Computes an inclusive prefix for each `lane`, combining at most `span`
+// values: each lane covers itself and up to `span - 1` lanes below it. Pass
+// `WORKGROUP_SIZE` to cover every lane. All lanes must call together, with
+// `lane` equal to their local invocation index and the same `span`. Uses
+// `scratch_1a`. When `span` is above one, the last round ends with a workgroup
+// barrier after the final scratch read; otherwise no scratch is touched.
+fn scan_min_f32(value: f32, lane: u32, span: u32) -> f32 {
     var running = value;
     // Each round combines two adjacent ranges, doubling the covered range.
     // The first barrier makes every lane's partial result available to readers;
     // the second prevents the next round from overwriting it before they finish.
-    for(var offset = 1u; offset < WORKGROUP_SIZE; offset *= 2u) {
+    for(var offset = 1u; offset < span; offset *= 2u) {
         scratch_1a[lane] = bitcast<u32>(running);
         workgroupBarrier();
         if lane >= offset {
@@ -436,7 +458,7 @@ fn scan_min_f32(value: f32, lane: u32) -> f32 {
 
 /// Returns the running min of the values passed by this lane and all earlier lanes.
 /// Lanes are ordered by `ctx.index`. Each lane passes its contribution as `value`.
-/// This is a workgroup collective, available only in compute shaders.
+/// Workgroup collective; compute stage only.
 ///
 /// Requires finite inputs; NaNs and infinities are unsupported. Subnormal
 /// values may become zero, and the sign of a zero result is unspecified.
@@ -472,12 +494,12 @@ public fn inclusive_scan_min_f32(value: f32, ctx: WorkgroupContext) -> f32 {
         return value;
     }
 
-    return scan_min_f32(value, lane);
+    return scan_min_f32(value, lane, WORKGROUP_SIZE);
 }
 
 /// Returns the running min of the values passed by earlier lanes, excluding this lane.
 /// Lanes are ordered by `ctx.index`. Each lane passes its contribution as `value`.
-/// This is a workgroup collective, available only in compute shaders.
+/// Workgroup collective; compute stage only.
 ///
 /// Requires finite inputs; NaNs and infinities are unsupported. Subnormal
 /// values may become zero, and the sign of a zero result is unspecified.
@@ -516,7 +538,10 @@ public fn exclusive_scan_min_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 
     // Give each lane the preceding lane's input, with the identity in lane `0`.
     // An inclusive scan of these shifted inputs produces the exclusive result.
-    // Finish reading before the helper reuses `scratch_1a`.
+    // Lane `0` already holds the identity, so the last lane needs only the
+    // `WORKGROUP_SIZE - 1` shifted values above it. This barrier finishes the
+    // reads before the helper reuses `scratch_1a`, and is the final barrier
+    // when the helper runs no rounds.
     scratch_1a[lane] = bitcast<u32>(value);
     workgroupBarrier();
     var shifted = 3.4028234663852886e38f;
@@ -524,18 +549,21 @@ public fn exclusive_scan_min_f32(value: f32, ctx: WorkgroupContext) -> f32 {
         shifted = bitcast<f32>(scratch_1a[lane - 1u]);
     }
     workgroupBarrier();
-    return scan_min_f32(shifted, lane);
+    return scan_min_f32(shifted, lane, WORKGROUP_SIZE - 1u);
 }
 
-// Computes an inclusive prefix for each `lane`. All lanes must call together,
-// with `lane` equal to their local invocation index and `WORKGROUP_SIZE` at
-// least two. Uses `scratch_1a` and releases it with a final workgroup barrier.
-fn scan_min_i32(value: i32, lane: u32) -> i32 {
+// Computes an inclusive prefix for each `lane`, combining at most `span`
+// values: each lane covers itself and up to `span - 1` lanes below it. Pass
+// `WORKGROUP_SIZE` to cover every lane. All lanes must call together, with
+// `lane` equal to their local invocation index and the same `span`. Uses
+// `scratch_1a`. When `span` is above one, the last round ends with a workgroup
+// barrier after the final scratch read; otherwise no scratch is touched.
+fn scan_min_i32(value: i32, lane: u32, span: u32) -> i32 {
     var running = value;
     // Each round combines two adjacent ranges, doubling the covered range.
     // The first barrier makes every lane's partial result available to readers;
     // the second prevents the next round from overwriting it before they finish.
-    for(var offset = 1u; offset < WORKGROUP_SIZE; offset *= 2u) {
+    for(var offset = 1u; offset < span; offset *= 2u) {
         scratch_1a[lane] = bitcast<u32>(running);
         workgroupBarrier();
         if lane >= offset {
@@ -549,7 +577,7 @@ fn scan_min_i32(value: i32, lane: u32) -> i32 {
 
 /// Returns the running min of the values passed by this lane and all earlier lanes.
 /// Lanes are ordered by `ctx.index`. Each lane passes its contribution as `value`.
-/// This is a workgroup collective, available only in compute shaders.
+/// Workgroup collective; compute stage only.
 ///
 /// Integer comparisons are exact for all values of the input type.
 ///
@@ -584,12 +612,12 @@ public fn inclusive_scan_min_i32(value: i32, ctx: WorkgroupContext) -> i32 {
         return value;
     }
 
-    return scan_min_i32(value, lane);
+    return scan_min_i32(value, lane, WORKGROUP_SIZE);
 }
 
 /// Returns the running min of the values passed by earlier lanes, excluding this lane.
 /// Lanes are ordered by `ctx.index`. Each lane passes its contribution as `value`.
-/// This is a workgroup collective, available only in compute shaders.
+/// Workgroup collective; compute stage only.
 ///
 /// Integer comparisons are exact for all values of the input type.
 ///
@@ -627,7 +655,10 @@ public fn exclusive_scan_min_i32(value: i32, ctx: WorkgroupContext) -> i32 {
 
     // Give each lane the preceding lane's input, with the identity in lane `0`.
     // An inclusive scan of these shifted inputs produces the exclusive result.
-    // Finish reading before the helper reuses `scratch_1a`.
+    // Lane `0` already holds the identity, so the last lane needs only the
+    // `WORKGROUP_SIZE - 1` shifted values above it. This barrier finishes the
+    // reads before the helper reuses `scratch_1a`, and is the final barrier
+    // when the helper runs no rounds.
     scratch_1a[lane] = bitcast<u32>(value);
     workgroupBarrier();
     var shifted = 2147483647i;
@@ -635,18 +666,21 @@ public fn exclusive_scan_min_i32(value: i32, ctx: WorkgroupContext) -> i32 {
         shifted = bitcast<i32>(scratch_1a[lane - 1u]);
     }
     workgroupBarrier();
-    return scan_min_i32(shifted, lane);
+    return scan_min_i32(shifted, lane, WORKGROUP_SIZE - 1u);
 }
 
-// Computes an inclusive prefix for each `lane`. All lanes must call together,
-// with `lane` equal to their local invocation index and `WORKGROUP_SIZE` at
-// least two. Uses `scratch_1a` and releases it with a final workgroup barrier.
-fn scan_min_u32(value: u32, lane: u32) -> u32 {
+// Computes an inclusive prefix for each `lane`, combining at most `span`
+// values: each lane covers itself and up to `span - 1` lanes below it. Pass
+// `WORKGROUP_SIZE` to cover every lane. All lanes must call together, with
+// `lane` equal to their local invocation index and the same `span`. Uses
+// `scratch_1a`. When `span` is above one, the last round ends with a workgroup
+// barrier after the final scratch read; otherwise no scratch is touched.
+fn scan_min_u32(value: u32, lane: u32, span: u32) -> u32 {
     var running = value;
     // Each round combines two adjacent ranges, doubling the covered range.
     // The first barrier makes every lane's partial result available to readers;
     // the second prevents the next round from overwriting it before they finish.
-    for(var offset = 1u; offset < WORKGROUP_SIZE; offset *= 2u) {
+    for(var offset = 1u; offset < span; offset *= 2u) {
         scratch_1a[lane] = bitcast<u32>(running);
         workgroupBarrier();
         if lane >= offset {
@@ -660,7 +694,7 @@ fn scan_min_u32(value: u32, lane: u32) -> u32 {
 
 /// Returns the running min of the values passed by this lane and all earlier lanes.
 /// Lanes are ordered by `ctx.index`. Each lane passes its contribution as `value`.
-/// This is a workgroup collective, available only in compute shaders.
+/// Workgroup collective; compute stage only.
 ///
 /// Integer comparisons are exact for all values of the input type.
 ///
@@ -695,12 +729,12 @@ public fn inclusive_scan_min_u32(value: u32, ctx: WorkgroupContext) -> u32 {
         return value;
     }
 
-    return scan_min_u32(value, lane);
+    return scan_min_u32(value, lane, WORKGROUP_SIZE);
 }
 
 /// Returns the running min of the values passed by earlier lanes, excluding this lane.
 /// Lanes are ordered by `ctx.index`. Each lane passes its contribution as `value`.
-/// This is a workgroup collective, available only in compute shaders.
+/// Workgroup collective; compute stage only.
 ///
 /// Integer comparisons are exact for all values of the input type.
 ///
@@ -738,7 +772,10 @@ public fn exclusive_scan_min_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 
     // Give each lane the preceding lane's input, with the identity in lane `0`.
     // An inclusive scan of these shifted inputs produces the exclusive result.
-    // Finish reading before the helper reuses `scratch_1a`.
+    // Lane `0` already holds the identity, so the last lane needs only the
+    // `WORKGROUP_SIZE - 1` shifted values above it. This barrier finishes the
+    // reads before the helper reuses `scratch_1a`, and is the final barrier
+    // when the helper runs no rounds.
     scratch_1a[lane] = bitcast<u32>(value);
     workgroupBarrier();
     var shifted = 4294967295u;
@@ -746,18 +783,21 @@ public fn exclusive_scan_min_u32(value: u32, ctx: WorkgroupContext) -> u32 {
         shifted = bitcast<u32>(scratch_1a[lane - 1u]);
     }
     workgroupBarrier();
-    return scan_min_u32(shifted, lane);
+    return scan_min_u32(shifted, lane, WORKGROUP_SIZE - 1u);
 }
 
-// Computes an inclusive prefix for each `lane`. All lanes must call together,
-// with `lane` equal to their local invocation index and `WORKGROUP_SIZE` at
-// least two. Uses `scratch_1a` and releases it with a final workgroup barrier.
-fn scan_max_f32(value: f32, lane: u32) -> f32 {
+// Computes an inclusive prefix for each `lane`, combining at most `span`
+// values: each lane covers itself and up to `span - 1` lanes below it. Pass
+// `WORKGROUP_SIZE` to cover every lane. All lanes must call together, with
+// `lane` equal to their local invocation index and the same `span`. Uses
+// `scratch_1a`. When `span` is above one, the last round ends with a workgroup
+// barrier after the final scratch read; otherwise no scratch is touched.
+fn scan_max_f32(value: f32, lane: u32, span: u32) -> f32 {
     var running = value;
     // Each round combines two adjacent ranges, doubling the covered range.
     // The first barrier makes every lane's partial result available to readers;
     // the second prevents the next round from overwriting it before they finish.
-    for(var offset = 1u; offset < WORKGROUP_SIZE; offset *= 2u) {
+    for(var offset = 1u; offset < span; offset *= 2u) {
         scratch_1a[lane] = bitcast<u32>(running);
         workgroupBarrier();
         if lane >= offset {
@@ -771,7 +811,7 @@ fn scan_max_f32(value: f32, lane: u32) -> f32 {
 
 /// Returns the running max of the values passed by this lane and all earlier lanes.
 /// Lanes are ordered by `ctx.index`. Each lane passes its contribution as `value`.
-/// This is a workgroup collective, available only in compute shaders.
+/// Workgroup collective; compute stage only.
 ///
 /// Requires finite inputs; NaNs and infinities are unsupported. Subnormal
 /// values may become zero, and the sign of a zero result is unspecified.
@@ -807,12 +847,12 @@ public fn inclusive_scan_max_f32(value: f32, ctx: WorkgroupContext) -> f32 {
         return value;
     }
 
-    return scan_max_f32(value, lane);
+    return scan_max_f32(value, lane, WORKGROUP_SIZE);
 }
 
 /// Returns the running max of the values passed by earlier lanes, excluding this lane.
 /// Lanes are ordered by `ctx.index`. Each lane passes its contribution as `value`.
-/// This is a workgroup collective, available only in compute shaders.
+/// Workgroup collective; compute stage only.
 ///
 /// Requires finite inputs; NaNs and infinities are unsupported. Subnormal
 /// values may become zero, and the sign of a zero result is unspecified.
@@ -851,7 +891,10 @@ public fn exclusive_scan_max_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 
     // Give each lane the preceding lane's input, with the identity in lane `0`.
     // An inclusive scan of these shifted inputs produces the exclusive result.
-    // Finish reading before the helper reuses `scratch_1a`.
+    // Lane `0` already holds the identity, so the last lane needs only the
+    // `WORKGROUP_SIZE - 1` shifted values above it. This barrier finishes the
+    // reads before the helper reuses `scratch_1a`, and is the final barrier
+    // when the helper runs no rounds.
     scratch_1a[lane] = bitcast<u32>(value);
     workgroupBarrier();
     var shifted = -3.4028234663852886e38f;
@@ -859,18 +902,21 @@ public fn exclusive_scan_max_f32(value: f32, ctx: WorkgroupContext) -> f32 {
         shifted = bitcast<f32>(scratch_1a[lane - 1u]);
     }
     workgroupBarrier();
-    return scan_max_f32(shifted, lane);
+    return scan_max_f32(shifted, lane, WORKGROUP_SIZE - 1u);
 }
 
-// Computes an inclusive prefix for each `lane`. All lanes must call together,
-// with `lane` equal to their local invocation index and `WORKGROUP_SIZE` at
-// least two. Uses `scratch_1a` and releases it with a final workgroup barrier.
-fn scan_max_i32(value: i32, lane: u32) -> i32 {
+// Computes an inclusive prefix for each `lane`, combining at most `span`
+// values: each lane covers itself and up to `span - 1` lanes below it. Pass
+// `WORKGROUP_SIZE` to cover every lane. All lanes must call together, with
+// `lane` equal to their local invocation index and the same `span`. Uses
+// `scratch_1a`. When `span` is above one, the last round ends with a workgroup
+// barrier after the final scratch read; otherwise no scratch is touched.
+fn scan_max_i32(value: i32, lane: u32, span: u32) -> i32 {
     var running = value;
     // Each round combines two adjacent ranges, doubling the covered range.
     // The first barrier makes every lane's partial result available to readers;
     // the second prevents the next round from overwriting it before they finish.
-    for(var offset = 1u; offset < WORKGROUP_SIZE; offset *= 2u) {
+    for(var offset = 1u; offset < span; offset *= 2u) {
         scratch_1a[lane] = bitcast<u32>(running);
         workgroupBarrier();
         if lane >= offset {
@@ -884,7 +930,7 @@ fn scan_max_i32(value: i32, lane: u32) -> i32 {
 
 /// Returns the running max of the values passed by this lane and all earlier lanes.
 /// Lanes are ordered by `ctx.index`. Each lane passes its contribution as `value`.
-/// This is a workgroup collective, available only in compute shaders.
+/// Workgroup collective; compute stage only.
 ///
 /// Integer comparisons are exact for all values of the input type.
 ///
@@ -919,12 +965,12 @@ public fn inclusive_scan_max_i32(value: i32, ctx: WorkgroupContext) -> i32 {
         return value;
     }
 
-    return scan_max_i32(value, lane);
+    return scan_max_i32(value, lane, WORKGROUP_SIZE);
 }
 
 /// Returns the running max of the values passed by earlier lanes, excluding this lane.
 /// Lanes are ordered by `ctx.index`. Each lane passes its contribution as `value`.
-/// This is a workgroup collective, available only in compute shaders.
+/// Workgroup collective; compute stage only.
 ///
 /// Integer comparisons are exact for all values of the input type.
 ///
@@ -962,7 +1008,10 @@ public fn exclusive_scan_max_i32(value: i32, ctx: WorkgroupContext) -> i32 {
 
     // Give each lane the preceding lane's input, with the identity in lane `0`.
     // An inclusive scan of these shifted inputs produces the exclusive result.
-    // Finish reading before the helper reuses `scratch_1a`.
+    // Lane `0` already holds the identity, so the last lane needs only the
+    // `WORKGROUP_SIZE - 1` shifted values above it. This barrier finishes the
+    // reads before the helper reuses `scratch_1a`, and is the final barrier
+    // when the helper runs no rounds.
     scratch_1a[lane] = bitcast<u32>(value);
     workgroupBarrier();
     var shifted = (-2147483647i - 1i);
@@ -970,18 +1019,21 @@ public fn exclusive_scan_max_i32(value: i32, ctx: WorkgroupContext) -> i32 {
         shifted = bitcast<i32>(scratch_1a[lane - 1u]);
     }
     workgroupBarrier();
-    return scan_max_i32(shifted, lane);
+    return scan_max_i32(shifted, lane, WORKGROUP_SIZE - 1u);
 }
 
-// Computes an inclusive prefix for each `lane`. All lanes must call together,
-// with `lane` equal to their local invocation index and `WORKGROUP_SIZE` at
-// least two. Uses `scratch_1a` and releases it with a final workgroup barrier.
-fn scan_max_u32(value: u32, lane: u32) -> u32 {
+// Computes an inclusive prefix for each `lane`, combining at most `span`
+// values: each lane covers itself and up to `span - 1` lanes below it. Pass
+// `WORKGROUP_SIZE` to cover every lane. All lanes must call together, with
+// `lane` equal to their local invocation index and the same `span`. Uses
+// `scratch_1a`. When `span` is above one, the last round ends with a workgroup
+// barrier after the final scratch read; otherwise no scratch is touched.
+fn scan_max_u32(value: u32, lane: u32, span: u32) -> u32 {
     var running = value;
     // Each round combines two adjacent ranges, doubling the covered range.
     // The first barrier makes every lane's partial result available to readers;
     // the second prevents the next round from overwriting it before they finish.
-    for(var offset = 1u; offset < WORKGROUP_SIZE; offset *= 2u) {
+    for(var offset = 1u; offset < span; offset *= 2u) {
         scratch_1a[lane] = bitcast<u32>(running);
         workgroupBarrier();
         if lane >= offset {
@@ -995,7 +1047,7 @@ fn scan_max_u32(value: u32, lane: u32) -> u32 {
 
 /// Returns the running max of the values passed by this lane and all earlier lanes.
 /// Lanes are ordered by `ctx.index`. Each lane passes its contribution as `value`.
-/// This is a workgroup collective, available only in compute shaders.
+/// Workgroup collective; compute stage only.
 ///
 /// Integer comparisons are exact for all values of the input type.
 ///
@@ -1030,12 +1082,12 @@ public fn inclusive_scan_max_u32(value: u32, ctx: WorkgroupContext) -> u32 {
         return value;
     }
 
-    return scan_max_u32(value, lane);
+    return scan_max_u32(value, lane, WORKGROUP_SIZE);
 }
 
 /// Returns the running max of the values passed by earlier lanes, excluding this lane.
 /// Lanes are ordered by `ctx.index`. Each lane passes its contribution as `value`.
-/// This is a workgroup collective, available only in compute shaders.
+/// Workgroup collective; compute stage only.
 ///
 /// Integer comparisons are exact for all values of the input type.
 ///
@@ -1073,7 +1125,10 @@ public fn exclusive_scan_max_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 
     // Give each lane the preceding lane's input, with the identity in lane `0`.
     // An inclusive scan of these shifted inputs produces the exclusive result.
-    // Finish reading before the helper reuses `scratch_1a`.
+    // Lane `0` already holds the identity, so the last lane needs only the
+    // `WORKGROUP_SIZE - 1` shifted values above it. This barrier finishes the
+    // reads before the helper reuses `scratch_1a`, and is the final barrier
+    // when the helper runs no rounds.
     scratch_1a[lane] = bitcast<u32>(value);
     workgroupBarrier();
     var shifted = 0u;
@@ -1081,5 +1136,5 @@ public fn exclusive_scan_max_u32(value: u32, ctx: WorkgroupContext) -> u32 {
         shifted = bitcast<u32>(scratch_1a[lane - 1u]);
     }
     workgroupBarrier();
-    return scan_max_u32(shifted, lane);
+    return scan_max_u32(shifted, lane, WORKGROUP_SIZE - 1u);
 }
