@@ -77,8 +77,8 @@ magnitude - {{ u.one }} < {{ splat(u, "0x007fffffu") }}
 /// [known issues](../known_issues.md#fast-math-on-metal).
 {%- endif %}
 {%- else -%}
-/// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
-/// bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+/// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
+/// bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 {%- endif %}
 {%- endset %}
 

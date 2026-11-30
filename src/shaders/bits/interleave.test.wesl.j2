@@ -42,7 +42,7 @@ fn test_compact_bits_3d_ignores_bits_{{ 3 * i + 1 }}_{{ 3 * i + 2 }}() -> vec2u 
     return vec2u(compact_bits_3d({{ 2 * 8 ** i }}u), compact_bits_3d({{ 4 * 8 ** i }}u));
 }
 {% endfor %}
-{# Check that each input bit above bit 15 is ignored when spreading 16 bits. #}
+{# Check that each input bit above bit `15` is ignored when spreading 16 bits. #}
 {% for i in range(16, 32) %}
 
 @expects(0u)
@@ -50,7 +50,7 @@ fn test_spread_bits_2d_ignores_bit_{{ i }}() -> u32 {
     return spread_bits_2d({{ 2 ** i }}u);
 }
 {% endfor %}
-{# Check that each input bit above bit 9 is ignored when spreading 10 bits. #}
+{# Check that each input bit above bit `9` is ignored when spreading 10 bits. #}
 {% for i in range(10, 32) %}
 
 @expects(0u)
@@ -177,7 +177,7 @@ fn test_deinterleave_2d_{{ name }}() -> vec2u {
 }
 {% endfor %}
 
-// Setting bits 16 to 31 of either component must not change the result.
+// Setting bits `16` to `31` of either component must not change the result.
 @expects(vec3u(0x00000000u, 0x898EA5B2u, 0xFFFFFFFFu))
 fn test_interleave_2d_ignores_high_bits() -> vec3u {
     return vec3u(
@@ -224,8 +224,8 @@ fn test_deinterleave_3d_{{ name }}() -> vec3u {
 }
 {% endfor %}
 
-// Setting bits 10 to 31 of any component must not change the result.
-// Output bits 30 and 31 must remain zero, even when all input bits are set.
+// Setting bits `10` to `31` of any component must not change the result.
+// Output bits `30` and `31` must remain zero, even when all input bits are set.
 @expects(vec3u(0x00000000u, 0x15CAC5ABu, 0x3FFFFFFFu))
 fn test_interleave_3d_ignores_high_bits() -> vec3u {
     return vec3u(
@@ -235,7 +235,7 @@ fn test_interleave_3d_ignores_high_bits() -> vec3u {
     );
 }
 
-// An input with only bits 30 and 31 set must produce three zero components.
+// An input with only bits `30` and `31` set must produce three zero components.
 @expects(vec3u(0u))
 fn test_deinterleave_3d_ignores_top_two_bits() -> vec3u {
     return deinterleave_3d(0xC0000000u);

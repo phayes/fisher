@@ -10,12 +10,12 @@
 //! - Scalar: use `@workgroup_size(WORKGROUP_SIZE)` and supply `WORKGROUP_SIZE`.
 //!   For example, `128` selects a one-dimensional workgroup of 128 invocations.
 //! - Dimensional: use `@workgroup_size(WORKGROUP_SIZE_X, WORKGROUP_SIZE_Y,`
-//!   `WORKGROUP_SIZE_Z)`, supply X, and optionally supply Y and Z (default: `1`).
+//!   `WORKGROUP_SIZE_Z)`, supply `X`, and optionally supply `Y` and `Z` (default: `1`).
 //!   `WORKGROUP_SIZE` is then derived as `X * Y * Z`; do not also override it.
 //!   For example, `X = 16` and `Y = 8` gives 128 invocations.
 //!
-//! X defaults to zero so missing workgroup configuration fails pipeline creation
-//! when the entry point uses these dimensions. Scalar mode leaves X at zero;
+//! `X` defaults to zero so missing workgroup configuration fails pipeline creation
+//! when the entry point uses these dimensions. Scalar mode leaves `X` at zero;
 //! libraries that need dimensional metadata must require dimensional mode.
 //! All imports must resolve to the same module instance, and the host must keep
 //! the entry point's dimensions consistent with the chosen configuration mode.
@@ -35,7 +35,7 @@
 //! Pipeline configuration values are fixed at pipeline creation.
 //! `WorkgroupContext` instead receives runtime builtins: use `main(ctx: WorkgroupContext)`
 //! and pass `ctx` to collectives. Its `index` member is `local_invocation_index`; with
-//! subgroups enabled it also contains `subgroup_id` and `num_subgroups`. These values
+//! `subgroups` enabled it also contains `subgroup_id` and `num_subgroups`. These values
 //! describe actual execution and require no subgroup-size override. The current
 //! Naga toolchain supports subgroup contexts only for one-dimensional workgroups.
 //! We expect to extract this module into a small standalone `compute_config`
@@ -45,7 +45,7 @@
 /// Runtime compute inputs shared by entry points and workgroup collectives.
 /// Use as an entry-point parameter so the implementation supplies the builtins,
 /// then pass it unchanged to collectives. All callers must use the same WESL
-/// `subgroups` feature setting. With subgroups enabled, the current Naga toolchain
+/// `subgroups` feature setting. With `subgroups` enabled, the current Naga toolchain
 /// requires a one-dimensional workgroup. No subgroup-size override is needed.
 public struct WorkgroupContext {
     @builtin(local_invocation_index) index: u32,
@@ -68,7 +68,7 @@ public override WORKGROUP_SIZE_Y: u32 = 1u;
 public override WORKGROUP_SIZE_Z: u32 = 1u;
 
 /// Total invocations per workgroup. Supply this directly in scalar mode.
-/// In dimensional mode, leave it unset so it derives the total from X, Y and Z.
+/// In dimensional mode, leave it unset so it derives the total from `X`, `Y` and `Z`.
 public override WORKGROUP_SIZE: u32 = WORKGROUP_SIZE_X * WORKGROUP_SIZE_Y * WORKGROUP_SIZE_Z;
 
 // Internal validation values. Keep division in override initializers: Naga 30
@@ -90,7 +90,7 @@ public fn require_workgroup_config() {
 
 /// Require dimensional configuration: `WORKGROUP_SIZE_X` must be positive.
 /// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Call in any function that needs X/Y/Z metadata, including internal helpers.
+/// Call in any function that needs `X`/`Y`/`Z` metadata, including internal helpers.
 /// A reachable call rejects scalar-only configuration at pipeline creation.
 public fn require_dimensional_config() {
     _ = valid_dimensions;

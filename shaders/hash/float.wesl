@@ -13,7 +13,7 @@
 /// below `1.0`. For vectors, converts each component separately.
 ///
 /// Uses the top 24 bits and ignores the low 8 bits. The result is exactly
-/// `(bits >> 8) * 2^-24`, with a step of 2^-24 (about `5.96e-8`) between
+/// `(bits >> 8) * 2^-24`, with a step of 2^-24 (about 5.96e-8) between
 /// possible values. Every result is an exact whole multiple of that step,
 /// with no rounding. The largest result is `0.99999994` (`1 - 2^-24`).
 /// Uniformly distributed input bits give equal chances for each of the 2^24
@@ -34,7 +34,7 @@
 /// below `1.0`. For vectors, converts each component separately.
 ///
 /// Uses the top 24 bits and ignores the low 8 bits. The result is exactly
-/// `(bits >> 8) * 2^-24`, with a step of 2^-24 (about `5.96e-8`) between
+/// `(bits >> 8) * 2^-24`, with a step of 2^-24 (about 5.96e-8) between
 /// possible values. Every result is an exact whole multiple of that step,
 /// with no rounding. The largest result is `0.99999994` (`1 - 2^-24`).
 /// Uniformly distributed input bits give equal chances for each of the 2^24
@@ -55,7 +55,7 @@
 /// below `1.0`. For vectors, converts each component separately.
 ///
 /// Uses the top 24 bits and ignores the low 8 bits. The result is exactly
-/// `(bits >> 8) * 2^-24`, with a step of 2^-24 (about `5.96e-8`) between
+/// `(bits >> 8) * 2^-24`, with a step of 2^-24 (about 5.96e-8) between
 /// possible values. Every result is an exact whole multiple of that step,
 /// with no rounding. The largest result is `0.99999994` (`1 - 2^-24`).
 /// Uniformly distributed input bits give equal chances for each of the 2^24
@@ -76,7 +76,7 @@
 /// below `1.0`. For vectors, converts each component separately.
 ///
 /// Uses the top 24 bits and ignores the low 8 bits. The result is exactly
-/// `(bits >> 8) * 2^-24`, with a step of 2^-24 (about `5.96e-8`) between
+/// `(bits >> 8) * 2^-24`, with a step of 2^-24 (about 5.96e-8) between
 /// possible values. Every result is an exact whole multiple of that step,
 /// with no rounding. The largest result is `0.99999994` (`1 - 2^-24`).
 /// Uniformly distributed input bits give equal chances for each of the 2^24

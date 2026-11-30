@@ -394,8 +394,8 @@ public fn is_finite_bits_u32(bits: u32) -> bool
 
 Returns `true` when the encoding is finite.
 
-Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
-bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
+bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 
 </div>
 
@@ -434,8 +434,8 @@ public fn is_finite_bits_vec2u(bits: vec2u) -> vec2<bool>
 
 Returns a mask that is `true` in each component whose encoding is finite.
 
-Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
-bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
+bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 
 </div>
 
@@ -474,8 +474,8 @@ public fn is_finite_bits_vec3u(bits: vec3u) -> vec3<bool>
 
 Returns a mask that is `true` in each component whose encoding is finite.
 
-Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
-bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
+bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 
 </div>
 
@@ -514,8 +514,8 @@ public fn is_finite_bits_vec4u(bits: vec4u) -> vec4<bool>
 
 Returns a mask that is `true` in each component whose encoding is finite.
 
-Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
-bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
+bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 
 </div>
 
@@ -568,8 +568,8 @@ public fn is_inf_bits_u32(bits: u32) -> bool
 
 Returns `true` when the encoding is an infinity.
 
-Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
-bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
+bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 
 </div>
 
@@ -608,8 +608,8 @@ public fn is_inf_bits_vec2u(bits: vec2u) -> vec2<bool>
 
 Returns a mask that is `true` in each component whose encoding is an infinity.
 
-Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
-bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
+bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 
 </div>
 
@@ -648,8 +648,8 @@ public fn is_inf_bits_vec3u(bits: vec3u) -> vec3<bool>
 
 Returns a mask that is `true` in each component whose encoding is an infinity.
 
-Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
-bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
+bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 
 </div>
 
@@ -688,8 +688,8 @@ public fn is_inf_bits_vec4u(bits: vec4u) -> vec4<bool>
 
 Returns a mask that is `true` in each component whose encoding is an infinity.
 
-Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
-bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
+bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 
 </div>
 
@@ -742,8 +742,8 @@ public fn is_nan_bits_u32(bits: u32) -> bool
 
 Returns `true` when the encoding is a NaN.
 
-Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
-bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
+bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 
 </div>
 
@@ -782,8 +782,8 @@ public fn is_nan_bits_vec2u(bits: vec2u) -> vec2<bool>
 
 Returns a mask that is `true` in each component whose encoding is a NaN.
 
-Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
-bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
+bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 
 </div>
 
@@ -822,8 +822,8 @@ public fn is_nan_bits_vec3u(bits: vec3u) -> vec3<bool>
 
 Returns a mask that is `true` in each component whose encoding is a NaN.
 
-Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
-bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
+bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 
 </div>
 
@@ -862,8 +862,8 @@ public fn is_nan_bits_vec4u(bits: vec4u) -> vec4<bool>
 
 Returns a mask that is `true` in each component whose encoding is a NaN.
 
-Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
-bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
+bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 
 </div>
 
@@ -910,8 +910,8 @@ public fn is_subnormal_bits_u32(bits: u32) -> bool
 
 Returns `true` when the encoding is subnormal.
 
-Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
-bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
+bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 
 </div>
 
@@ -944,8 +944,8 @@ public fn is_subnormal_bits_vec2u(bits: vec2u) -> vec2<bool>
 
 Returns a mask that is `true` in each component whose encoding is subnormal.
 
-Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
-bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
+bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 
 </div>
 
@@ -978,8 +978,8 @@ public fn is_subnormal_bits_vec3u(bits: vec3u) -> vec3<bool>
 
 Returns a mask that is `true` in each component whose encoding is subnormal.
 
-Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
-bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
+bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 
 </div>
 
@@ -1012,8 +1012,8 @@ public fn is_subnormal_bits_vec4u(bits: vec4u) -> vec4<bool>
 
 Returns a mask that is `true` in each component whose encoding is subnormal.
 
-Interprets `bits` as IEEE-754 binary32 encodings: sign in bit 31, exponent in
-bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
+bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 
 </div>
 

@@ -88,7 +88,7 @@
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 @must_use public fn compact_bits_3d(value: u32) -> u32 {
-    // Keep input bits 0, 3, ..., 27, then shift and mask to bring them together.
+    // Keep input bits `0`, `3`, ..., `27`, then shift and mask to bring them together.
     var bits = value & 0x09249249u;
     bits = (bits | (bits >> 2u)) & 0x030C30C3u;
     bits = (bits | (bits >> 4u)) & 0x0300F00Fu;

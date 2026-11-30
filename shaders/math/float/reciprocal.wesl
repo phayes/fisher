@@ -340,7 +340,7 @@ const min_divisor = 1.1754943508222875e-38;
 /// A very small `numerator` may be treated as zero before division. This can
 /// happen for subnormal values: nonzero values with magnitude below 2^-126.
 /// Even when the exact quotient is much larger, the result may therefore be
-/// zero. For example, 2^-127 / 2^-126 is exactly 0.5 but may return zero.
+/// zero. For example, 2^-127 / 2^-126 is exactly `0.5` but may return zero.
 ///
 /// WGSL division allows an error of up to 2.5 ULP only when `numerator` is
 /// zero or normal (magnitude at least 2^-126) and the divisor's magnitude is
@@ -393,7 +393,7 @@ const min_divisor = 1.1754943508222875e-38;
 /// A very small `numerator` may be treated as zero before division. This can
 /// happen for subnormal values: nonzero values with magnitude below 2^-126.
 /// Even when the exact quotient is much larger, the result may therefore be
-/// zero. For example, 2^-127 / 2^-126 is exactly 0.5 but may return zero.
+/// zero. For example, 2^-127 / 2^-126 is exactly `0.5` but may return zero.
 ///
 /// WGSL division allows an error of up to 2.5 ULP only when `numerator` is
 /// zero or normal (magnitude at least 2^-126) and the divisor's magnitude is
@@ -446,7 +446,7 @@ const min_divisor = 1.1754943508222875e-38;
 /// A very small `numerator` may be treated as zero before division. This can
 /// happen for subnormal values: nonzero values with magnitude below 2^-126.
 /// Even when the exact quotient is much larger, the result may therefore be
-/// zero. For example, 2^-127 / 2^-126 is exactly 0.5 but may return zero.
+/// zero. For example, 2^-127 / 2^-126 is exactly `0.5` but may return zero.
 ///
 /// WGSL division allows an error of up to 2.5 ULP only when `numerator` is
 /// zero or normal (magnitude at least 2^-126) and the divisor's magnitude is
@@ -499,7 +499,7 @@ const min_divisor = 1.1754943508222875e-38;
 /// A very small `numerator` may be treated as zero before division. This can
 /// happen for subnormal values: nonzero values with magnitude below 2^-126.
 /// Even when the exact quotient is much larger, the result may therefore be
-/// zero. For example, 2^-127 / 2^-126 is exactly 0.5 but may return zero.
+/// zero. For example, 2^-127 / 2^-126 is exactly `0.5` but may return zero.
 ///
 /// WGSL division allows an error of up to 2.5 ULP only when `numerator` is
 /// zero or normal (magnitude at least 2^-126) and the divisor's magnitude is
@@ -548,7 +548,7 @@ const min_divisor = 1.1754943508222875e-38;
 /// A very small `numerator` may be treated as zero before division. This can
 /// happen for subnormal values: nonzero values with magnitude below 2^-126.
 /// Even when the exact quotient is much larger, the result may therefore be
-/// zero. For example, 2^-127 / 2^-126 is exactly 0.5 but may return zero.
+/// zero. For example, 2^-127 / 2^-126 is exactly `0.5` but may return zero.
 ///
 /// WGSL division allows an error of up to 2.5 ULP only when `numerator` is
 /// zero or normal (magnitude at least 2^-126) and the divisor's magnitude is
@@ -593,7 +593,7 @@ const min_divisor = 1.1754943508222875e-38;
 /// A very small `numerator` may be treated as zero before division. This can
 /// happen for subnormal values: nonzero values with magnitude below 2^-126.
 /// Even when the exact quotient is much larger, the result may therefore be
-/// zero. For example, 2^-127 / 2^-126 is exactly 0.5 but may return zero.
+/// zero. For example, 2^-127 / 2^-126 is exactly `0.5` but may return zero.
 ///
 /// WGSL division allows an error of up to 2.5 ULP only when `numerator` is
 /// zero or normal (magnitude at least 2^-126) and the divisor's magnitude is
@@ -638,7 +638,7 @@ const min_divisor = 1.1754943508222875e-38;
 /// A very small `numerator` may be treated as zero before division. This can
 /// happen for subnormal values: nonzero values with magnitude below 2^-126.
 /// Even when the exact quotient is much larger, the result may therefore be
-/// zero. For example, 2^-127 / 2^-126 is exactly 0.5 but may return zero.
+/// zero. For example, 2^-127 / 2^-126 is exactly `0.5` but may return zero.
 ///
 /// WGSL division allows an error of up to 2.5 ULP only when `numerator` is
 /// zero or normal (magnitude at least 2^-126) and the divisor's magnitude is
@@ -683,7 +683,7 @@ const min_divisor = 1.1754943508222875e-38;
 /// A very small `numerator` may be treated as zero before division. This can
 /// happen for subnormal values: nonzero values with magnitude below 2^-126.
 /// Even when the exact quotient is much larger, the result may therefore be
-/// zero. For example, 2^-127 / 2^-126 is exactly 0.5 but may return zero.
+/// zero. For example, 2^-127 / 2^-126 is exactly `0.5` but may return zero.
 ///
 /// WGSL division allows an error of up to 2.5 ULP only when `numerator` is
 /// zero or normal (magnitude at least 2^-126) and the divisor's magnitude is
