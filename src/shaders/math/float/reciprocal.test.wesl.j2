@@ -1,0 +1,202 @@
+{% set families = ["recip_or", "recip_or_zero", "div_or", "div_or_zero"] %}
+{% for family in families %}
+{% for t in types(kind="float") %}
+import fisher::math::float::reciprocal::{{ family }}_{{ t.name }};
+{% endfor %}
+{% endfor %}
+import fisher::math::float::comparison::approx_eq_rel_f32;
+{% for t in types(kind="float") if t.lanes > 1 %}
+import fisher::math::float::comparison::approx_eq_each_{{ t.name }};
+{% endfor %}
+
+// Builds an `f32` test input from its bit pattern at runtime. WGSL still
+// permits subnormals to become zero and either sign of zero to be used.
+fn f32_from_bits(bits: u32) -> f32 {
+    return bitcast<f32>(bits);
+}
+
+// Allow for division rounding and rounding of the expected value. For these
+// test inputs, WGSL allows 2.5 ULP of division error; rounding the expected
+// literal adds at most 0.5 ULP. ULP measures the spacing between representable
+// values. Here, 3 ULP is at most 3.6e-7 relative error, covered by this tolerance.
+// Every divisor below is exactly representable as `f32`.
+const quotient_tol = 0.0000004;
+
+{#
+    Zero and subnormal inputs exercise the fallback. Powers of two provide
+    exact inputs and expected results, including the 2^-126 divisor boundary.
+#}
+{% set negative_zero = "f32_from_bits(0x80000000u)" %}
+{% set smallest_subnormal = "f32_from_bits(0x00000001u)" %}
+{% set negative_smallest_subnormal = "f32_from_bits(0x80000001u)" %}
+{% set largest_subnormal = "f32_from_bits(0x007fffffu)" %}
+{% set negative_largest_subnormal = "f32_from_bits(0x807fffffu)" %}
+{% set p_neg126 = "1.1754943508222875e-38" %}
+{% set p_neg125 = "2.350988701644575e-38" %}
+{% set p_neg120 = "7.52316384526264e-37" %}
+{% set p_neg100 = "7.888609052210118e-31" %}
+{% set p_neg20 = "9.5367431640625e-07" %}
+{% set p_20 = "1048576.0" %}
+{% set p_100 = "1.2676506002282294e30" %}
+{% set p_120 = "1.329227995784916e36" %}
+{% set p_125 = "4.253529586511731e37" %}
+{% set p_126 = "8.507059173023462e37" %}
+{#
+    Distinct fallback values make it possible to detect a result that uses
+    the wrong component, returns zero, or divides instead of using the fallback.
+    None of these values equals an expected quotient.
+#}
+{% set fallbacks = ["7.0", "-9.0", "11.0", "-13.0"] %}
+{#
+    Each group contains four cases: the function arguments without `fallback`,
+    followed by the expected quotient. An expected value of `none` means the
+    divisor should trigger the fallback. Scalar tests check all four cases;
+    vector tests use the first two, three, or four cases as their components.
+#}
+{% set recip_groups = {
+    "ordinary": [
+        (["3.0"], "0.3333333333333333"),
+        (["-5.0"], "-0.2"),
+        (["0.5"], "2.0"),
+        (["-0.125"], "-8.0"),
+    ],
+    "zero_divisors": [
+        (["0.0"], none),
+        ([negative_zero], none),
+        ([negative_zero], none),
+        (["0.0"], none),
+    ],
+    "fallback_per_component": [
+        (["0.0"], none),
+        (["-4.0"], "-0.25"),
+        (["3.0"], "0.3333333333333333"),
+        ([negative_zero], none),
+    ],
+    "fallback_per_component_reversed": [
+        (["8.0"], "0.125"),
+        ([negative_zero], none),
+        (["0.0"], none),
+        (["-3.0"], "-0.3333333333333333"),
+    ],
+    "bound": [
+        ([p_neg126], p_126),
+        ([largest_subnormal], none),
+        (["-" ~ p_neg126], "-" ~ p_126),
+        ([negative_largest_subnormal], none),
+    ],
+    "negative_bound": [
+        (["-" ~ p_neg126], "-" ~ p_126),
+        ([negative_largest_subnormal], none),
+        ([smallest_subnormal], none),
+        ([negative_smallest_subnormal], none),
+    ],
+    "extreme_magnitudes": [
+        ([p_125], p_neg125),
+        (["-" ~ p_neg125], "-" ~ p_125),
+        (["-" ~ p_100], "-" ~ p_neg100),
+        ([p_neg100], p_100),
+    ],
+} %}
+{% set div_groups = {
+    "ordinary": [
+        (["6.0", "3.0"], "2.0"),
+        (["-7.0", "2.0"], "-3.5"),
+        (["1.0", "-3.0"], "-0.3333333333333333"),
+        (["-10.0", "-4.0"], "2.5"),
+    ],
+    "zero_divisors": [
+        (["5.0", "0.0"], none),
+        (["-5.0", negative_zero], none),
+        (["0.0", "0.0"], none),
+        (["3.0", negative_zero], none),
+    ],
+    "fallback_per_component": [
+        (["5.0", "0.0"], none),
+        (["9.0", "-3.0"], "-3.0"),
+        (["-1.0", "4.0"], "-0.25"),
+        (["2.0", negative_zero], none),
+    ],
+    "fallback_per_component_reversed": [
+        (["3.0", "8.0"], "0.375"),
+        (["-2.0", negative_zero], none),
+        (["6.0", "0.0"], none),
+        (["-5.0", "-2.0"], "2.5"),
+    ],
+    "bound": [
+        (["0.5", p_neg126], p_125),
+        (["0.5", largest_subnormal], none),
+        (["-0.5", "-" ~ p_neg126], p_125),
+        (["-0.5", negative_largest_subnormal], none),
+    ],
+    "negative_bound": [
+        (["0.25", "-" ~ p_neg126], "-" ~ p_125 ~ " * 0.5"),
+        (["0.25", negative_largest_subnormal], none),
+        (["3.0", smallest_subnormal], none),
+        (["-3.0", negative_smallest_subnormal], none),
+    ],
+    "extreme_magnitudes": [
+        ([p_100, p_neg20], p_120),
+        (["-" ~ p_neg100, p_20], "-" ~ p_neg120),
+        ([p_100, "-" ~ p_100], "-1.0"),
+        (["-" ~ p_neg100, "-" ~ p_neg100], "1.0"),
+    ],
+} %}
+{% set cases = {
+    "recip_or": (recip_groups, true),
+    "recip_or_zero": (recip_groups, false),
+    "div_or": (div_groups, true),
+    "div_or_zero": (div_groups, false),
+} %}
+{% for family, (groups, takes_fallback) in cases | items %}
+{% set arity = groups["ordinary"][0][0] | length %}
+{% for group, lanes in groups | items %}
+
+// Test `{{ family }}` with the {{ group }} cases.
+
+@expects(vec4<bool>(true))
+fn test_{{ family }}_{{ group }}_f32() -> vec4<bool> {
+    return vec4<bool>(
+        {% for args, quotient in lanes %}
+        {% set fallback = fallbacks[loop.index0] if takes_fallback else "0.0" %}
+        {% set call = family ~ "_f32(" ~ ((args + [fallback]) if takes_fallback else args) | join(", ") ~ ")" %}
+        {% if quotient is none %}
+        {{ call }} == {{ fallback }},
+        {% else %}
+        approx_eq_rel_f32({{ call }}, {{ quotient }}, quotient_tol),
+        {% endif %}
+        {% endfor %}
+    );
+}
+{% for t in types(kind="float") if t.lanes > 1 %}
+{% set n = t.lanes %}
+{% set used = lanes[:n] %}
+
+@expects(vec{{ n }}<bool>(true))
+fn test_{{ family }}_{{ group }}_{{ t.name }}() -> vec{{ n }}<bool> {
+    {% for i in range(arity) %}
+    let arg_{{ i }} = {{ t.wgsl }}({% for args, quotient in used %}{{ args[i] }}{{ ", " if not loop.last }}{% endfor %});
+    {% endfor %}
+    {% if takes_fallback %}
+    let fallback = {{ t.wgsl }}({{ fallbacks[:n] | join(", ") }});
+    let result = {{ family }}_{{ t.name }}({% for i in range(arity) %}arg_{{ i }}, {% endfor %}fallback);
+    {% else %}
+    let result = {{ family }}_{{ t.name }}({% for i in range(arity) %}arg_{{ i }}{{ ", " if not loop.last }}{% endfor %});
+    {% endif %}
+    let expected = {{ t.wgsl }}(
+        {% for args, quotient in used %}
+        {{ quotient if quotient is not none else (fallbacks[loop.index0] if takes_fallback else "0.0") }},
+        {% endfor %}
+    );
+    // Compare fallback values with exact equality (either sign of zero passes).
+    // Allow rounding error only for components that perform division.
+    let exact = result == expected;
+    let close = approx_eq_each_{{ t.name }}(result, expected, 0.0, quotient_tol);
+    return vec{{ n }}<bool>(
+        {% for args, quotient in used %}
+        {{ "exact" if quotient is none else "close" }}[{{ loop.index0 }}],
+        {% endfor %}
+    );
+}
+{% endfor %}
+{% endfor %}
+{% endfor %}

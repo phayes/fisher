@@ -815,6 +815,334 @@ public fn approx_eq_rel_mat4x4f(a: mat4x4f, b: mat4x4f, tol: f32) -> bool
 
 </div>
 
+## Module `math/float/reciprocal`
+
+Reciprocals and division with a fallback for zero or very small divisors.
+
+`recip_or` computes `1 / value`, and `div_or` computes
+`numerator / denominator`. Both use your chosen fallback when the divisor's
+magnitude is below 2^-126 (about 1.18e-38). The `recip_or_zero` and
+`div_or_zero` versions use zero as the fallback.
+These functions support `f32` scalars and vectors, handling each vector
+component independently.
+
+### div_or
+
+Module: `fisher::math::float::reciprocal`
+
+Returns `numerator / denominator`, using `fallback` wherever the
+denominator is too small. For vectors, each result uses the corresponding
+input components.
+
+`fallback` is the finite value to return instead of dividing; it is not
+divided or rescaled.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+A `denominator` magnitude below 2^-126 (about 1.18e-38, the smallest normal
+`f32`) uses the fallback. This includes zero of either sign and all
+subnormals: nonzero values smaller in magnitude than the smallest normal
+`f32`. A magnitude of exactly 2^-126 is divided by. For vectors, this check
+applies to each component independently, so a result can contain both
+computed values and fallback values.
+
+All inputs must be finite; NaN and infinity are outside the supported
+domain. Subnormal results may be returned as zero. The sign of any zero
+result is unspecified.
+
+Wherever division is used, you must keep the quotient within the finite
+`f32` range (up to about 3.4e38 in magnitude). Quotient overflow is not
+checked and does not trigger the fallback. For example, `1e30 / 1e-30`
+overflows even though its denominator passes the check.
+
+For divisor magnitudes in [2^-126, 2^126], WGSL division allows an error
+of up to 2.5 ULP. ULP means "unit in the last place", a measure of the
+spacing between representable floating-point values. Above 2^126, WGSL
+provides no accuracy bound. A nonzero quotient with magnitude below
+2^-126 is subnormal and may be returned as zero.
+
+<div class="fisher-variants" data-family="div_or" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::math::float::reciprocal::div_or_f32">
+
+#### `div_or_f32`
+
+```wgsl
+@must_use
+public fn div_or_f32(numerator: f32, denominator: f32, fallback: f32) -> f32
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::math::float::reciprocal::div_or_vec2f">
+
+#### `div_or_vec2f`
+
+```wgsl
+@must_use
+public fn div_or_vec2f(numerator: vec2f, denominator: vec2f, fallback: vec2f) -> vec2f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::float::reciprocal::div_or_vec3f">
+
+#### `div_or_vec3f`
+
+```wgsl
+@must_use
+public fn div_or_vec3f(numerator: vec3f, denominator: vec3f, fallback: vec3f) -> vec3f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::math::float::reciprocal::div_or_vec4f">
+
+#### `div_or_vec4f`
+
+```wgsl
+@must_use
+public fn div_or_vec4f(numerator: vec4f, denominator: vec4f, fallback: vec4f) -> vec4f
+```
+
+</div>
+
+</div>
+
+### div_or_zero
+
+Module: `fisher::math::float::reciprocal`
+
+Returns `numerator / denominator`, using zero wherever the denominator
+is too small. For vectors, each component is handled independently.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+A `denominator` magnitude below 2^-126 (about 1.18e-38, the smallest normal
+`f32`) uses the fallback. This includes zero of either sign and all
+subnormals: nonzero values smaller in magnitude than the smallest normal
+`f32`. A magnitude of exactly 2^-126 is divided by. For vectors, this check
+applies to each component independently, so a result can contain both
+computed values and fallback values.
+
+All inputs must be finite; NaN and infinity are outside the supported
+domain. Subnormal results may be returned as zero. The sign of any zero
+result is unspecified.
+
+Wherever division is used, you must keep the quotient within the finite
+`f32` range (up to about 3.4e38 in magnitude). Quotient overflow is not
+checked and does not trigger the fallback. For example, `1e30 / 1e-30`
+overflows even though its denominator passes the check.
+
+For divisor magnitudes in [2^-126, 2^126], WGSL division allows an error
+of up to 2.5 ULP. ULP means "unit in the last place", a measure of the
+spacing between representable floating-point values. Above 2^126, WGSL
+provides no accuracy bound. A nonzero quotient with magnitude below
+2^-126 is subnormal and may be returned as zero.
+
+<div class="fisher-variants" data-family="div_or_zero" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::math::float::reciprocal::div_or_zero_f32">
+
+#### `div_or_zero_f32`
+
+```wgsl
+@must_use
+public fn div_or_zero_f32(numerator: f32, denominator: f32) -> f32
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::math::float::reciprocal::div_or_zero_vec2f">
+
+#### `div_or_zero_vec2f`
+
+```wgsl
+@must_use
+public fn div_or_zero_vec2f(numerator: vec2f, denominator: vec2f) -> vec2f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::float::reciprocal::div_or_zero_vec3f">
+
+#### `div_or_zero_vec3f`
+
+```wgsl
+@must_use
+public fn div_or_zero_vec3f(numerator: vec3f, denominator: vec3f) -> vec3f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::math::float::reciprocal::div_or_zero_vec4f">
+
+#### `div_or_zero_vec4f`
+
+```wgsl
+@must_use
+public fn div_or_zero_vec4f(numerator: vec4f, denominator: vec4f) -> vec4f
+```
+
+</div>
+
+</div>
+
+### recip_or
+
+Module: `fisher::math::float::reciprocal`
+
+Returns `1 / value`, using `fallback` wherever `value` is too small.
+For vectors, each result uses the corresponding input components.
+
+`fallback` is the finite value to return instead of dividing; it is not
+divided or rescaled.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+A `value` magnitude below 2^-126 (about 1.18e-38, the smallest normal
+`f32`) uses the fallback. This includes zero of either sign and all
+subnormals: nonzero values smaller in magnitude than the smallest normal
+`f32`. A magnitude of exactly 2^-126 is divided by. For vectors, this check
+applies to each component independently, so a result can contain both
+computed values and fallback values.
+
+All inputs must be finite; NaN and infinity are outside the supported
+domain. Subnormal results may be returned as zero. The sign of any zero
+result is unspecified.
+
+When division is used, the reciprocal's magnitude is at most 2^126
+(about 8.5e37), so it cannot overflow.
+
+For divisor magnitudes in [2^-126, 2^126], WGSL division allows an error
+of up to 2.5 ULP. ULP means "unit in the last place", a measure of the
+spacing between representable floating-point values. Above 2^126, WGSL
+provides no accuracy bound; the reciprocal is subnormal and may become zero.
+
+<div class="fisher-variants" data-family="recip_or" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::math::float::reciprocal::recip_or_f32">
+
+#### `recip_or_f32`
+
+```wgsl
+@must_use
+public fn recip_or_f32(value: f32, fallback: f32) -> f32
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::math::float::reciprocal::recip_or_vec2f">
+
+#### `recip_or_vec2f`
+
+```wgsl
+@must_use
+public fn recip_or_vec2f(value: vec2f, fallback: vec2f) -> vec2f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::float::reciprocal::recip_or_vec3f">
+
+#### `recip_or_vec3f`
+
+```wgsl
+@must_use
+public fn recip_or_vec3f(value: vec3f, fallback: vec3f) -> vec3f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::math::float::reciprocal::recip_or_vec4f">
+
+#### `recip_or_vec4f`
+
+```wgsl
+@must_use
+public fn recip_or_vec4f(value: vec4f, fallback: vec4f) -> vec4f
+```
+
+</div>
+
+</div>
+
+### recip_or_zero
+
+Module: `fisher::math::float::reciprocal`
+
+Returns `1 / value`, using zero wherever `value` is too small.
+For vectors, each component is handled independently.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+A `value` magnitude below 2^-126 (about 1.18e-38, the smallest normal
+`f32`) uses the fallback. This includes zero of either sign and all
+subnormals: nonzero values smaller in magnitude than the smallest normal
+`f32`. A magnitude of exactly 2^-126 is divided by. For vectors, this check
+applies to each component independently, so a result can contain both
+computed values and fallback values.
+
+All inputs must be finite; NaN and infinity are outside the supported
+domain. Subnormal results may be returned as zero. The sign of any zero
+result is unspecified.
+
+When division is used, the reciprocal's magnitude is at most 2^126
+(about 8.5e37), so it cannot overflow.
+
+For divisor magnitudes in [2^-126, 2^126], WGSL division allows an error
+of up to 2.5 ULP. ULP means "unit in the last place", a measure of the
+spacing between representable floating-point values. Above 2^126, WGSL
+provides no accuracy bound; the reciprocal is subnormal and may become zero.
+
+<div class="fisher-variants" data-family="recip_or_zero" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::math::float::reciprocal::recip_or_zero_f32">
+
+#### `recip_or_zero_f32`
+
+```wgsl
+@must_use
+public fn recip_or_zero_f32(value: f32) -> f32
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::math::float::reciprocal::recip_or_zero_vec2f">
+
+#### `recip_or_zero_vec2f`
+
+```wgsl
+@must_use
+public fn recip_or_zero_vec2f(value: vec2f) -> vec2f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::float::reciprocal::recip_or_zero_vec3f">
+
+#### `recip_or_zero_vec3f`
+
+```wgsl
+@must_use
+public fn recip_or_zero_vec3f(value: vec3f) -> vec3f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::math::float::reciprocal::recip_or_zero_vec4f">
+
+#### `recip_or_zero_vec4f`
+
+```wgsl
+@must_use
+public fn recip_or_zero_vec4f(value: vec4f) -> vec4f
+```
+
+</div>
+
+</div>
+
 ## Module `math/float/sign`
 
 Floating-point sign manipulation.
