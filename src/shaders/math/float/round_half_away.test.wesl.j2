@@ -1,0 +1,72 @@
+{% for t in types(kind="float") %}
+import fisher::math::float::rounding::round_half_away_{{ t.name }};
+{% endfor %}
+
+// Each row contains (`value`, expected result) for one component. Expected
+// results are fixed literals, and zero accepts either sign.
+//
+// Exact halfway values round away from zero, for positive and negative inputs.
+{% set halves = [
+    ["0.5", "1.0"],
+    ["-0.5", "-1.0"],
+    ["2.5", "3.0"],
+    ["-2.5", "-3.0"],
+] %}
+// Values just short of halfway round toward zero. These catch accidental
+// rounding up caused by adding `0.5` before rounding down.
+{% set below_half = [
+    ["0.49999997", "0.0"],
+    ["-0.49999997", "0.0"],
+    ["1.4999999", "1.0"],
+    ["-1.4999999", "-1.0"],
+] %}
+// Zero and integers stay unchanged; a fraction beyond halfway rounds away
+// from zero.
+{% set ordinary = [
+    ["0.0", "0.0"],
+    ["2.0", "2.0"],
+    ["-7.0", "-7.0"],
+    ["-3.7", "-4.0"],
+] %}
+// Near 2^23, the largest representable half-integers still round away from
+// zero. Larger values are already integers and must stay unchanged.
+{% set large = [
+    ["8388607.5", "8388608.0"],
+    ["-8388607.5", "-8388608.0"],
+    ["8388609.0", "8388609.0"],
+    ["-16777215.0", "-16777215.0"],
+] %}
+// The largest finite positive and negative values stay unchanged. A tiny
+// value rounds to zero, and a large halfway value rounds up.
+{% set extremes = [
+    ["3.4028234e38", "3.4028234e38"],
+    ["-3.4028234e38", "-3.4028234e38"],
+    ["1.0e-30", "0.0"],
+    ["4194303.5", "4194304.0"],
+] %}
+{% set cases = {
+    "halves": halves,
+    "below_half": below_half,
+    "ordinary": ordinary,
+    "large": large,
+    "extremes": extremes,
+} %}
+{% for name, lanes in cases | items %}
+
+@expects(vec4f({% for lane in lanes %}{{ lane[1] }}{{ ", " if not loop.last }}{% endfor %}))
+fn test_round_half_away_{{ name }}_f32() -> vec4f {
+    return vec4f(
+        {% for lane in lanes %}
+        round_half_away_f32({{ lane[0] }}),
+        {% endfor %}
+    );
+}
+{% for t in types(kind="float") if t.lanes > 1 %}
+{% set used = lanes[:t.lanes] %}
+
+@expects({{ t.wgsl }}({% for lane in used %}{{ lane[1] }}{{ ", " if not loop.last }}{% endfor %}))
+fn test_round_half_away_{{ name }}_{{ t.name }}() -> {{ t.wgsl }} {
+    return round_half_away_{{ t.name }}({{ t.wgsl }}({% for lane in used %}{{ lane[0] }}{{ ", " if not loop.last }}{% endfor %}));
+}
+{% endfor %}
+{% endfor %}

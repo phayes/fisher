@@ -815,6 +815,304 @@ public fn approx_eq_rel_mat4x4f(a: mat4x4f, b: mat4x4f, tol: f32) -> bool
 
 </div>
 
+## Module `math/float/rounding`
+
+Round values to integers or to evenly spaced steps, such as a grid spacing.
+
+`round_half_away` rounds to the nearest integer, with halfway values rounded
+away from zero. `floor_to_multiple` rounds down to a multiple of `step`,
+`ceil_to_multiple` rounds up, and `round_to_multiple` chooses the nearest
+multiple, with halfway values rounded away from zero. Vector variants apply
+the operation to each component, using the corresponding component of `step`.
+
+A multiple means the `f32` product `k * step` for an integer `k`. This is the
+true multiple when the product is exactly representable. Otherwise, rounding
+during multiplication affects which values count as multiples. For example, the
+stored value of `0.9` is slightly below the product `9 * 0.1`, so rounding it
+down to a multiple of `0.1` gives `0.8`. The function contracts give the input
+limits within which the results are exact.
+
+### ceil_to_multiple
+
+Module: `fisher::math::float::rounding`
+
+Rounds `value` up to the least multiple of `step` at or above it,
+component by component. The result is never less than `value`. A value that
+is already a multiple is returned unchanged.
+
+A multiple means the `f32` product `k * step` for an integer `k`. It is the
+true multiple when that product is exactly representable.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+Requires a finite `value` and a positive `step` from 2^-126 to 2^126,
+inclusive, in every component. `|value|` must be at most 2^21 (`2097152`)
+times `step`, and `|value| + 3 * step` must be finite. NaN and infinity are
+outside the supported input domain.
+
+Results are exact within this domain. Beyond 2^21 steps from zero, the result
+is unspecified. A subnormal `value` (a nonzero value smaller in magnitude than the
+smallest normal positive number) may be treated as zero. A zero result may
+have either sign.
+
+<div class="fisher-variants" data-family="ceil_to_multiple" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::math::float::rounding::ceil_to_multiple_f32">
+
+#### `ceil_to_multiple_f32`
+
+```wgsl
+@must_use
+public fn ceil_to_multiple_f32(value: f32, step: f32) -> f32
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::math::float::rounding::ceil_to_multiple_vec2f">
+
+#### `ceil_to_multiple_vec2f`
+
+```wgsl
+@must_use
+public fn ceil_to_multiple_vec2f(value: vec2f, step: vec2f) -> vec2f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::float::rounding::ceil_to_multiple_vec3f">
+
+#### `ceil_to_multiple_vec3f`
+
+```wgsl
+@must_use
+public fn ceil_to_multiple_vec3f(value: vec3f, step: vec3f) -> vec3f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::math::float::rounding::ceil_to_multiple_vec4f">
+
+#### `ceil_to_multiple_vec4f`
+
+```wgsl
+@must_use
+public fn ceil_to_multiple_vec4f(value: vec4f, step: vec4f) -> vec4f
+```
+
+</div>
+
+</div>
+
+### floor_to_multiple
+
+Module: `fisher::math::float::rounding`
+
+Rounds `value` down to the greatest multiple of `step` at or below it,
+component by component. The result never exceeds `value`. A value that is
+already a multiple is returned unchanged.
+
+A multiple means the `f32` product `k * step` for an integer `k`. It is the
+true multiple when that product is exactly representable.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+Requires a finite `value` and a positive `step` from 2^-126 to 2^126,
+inclusive, in every component. `|value|` must be at most 2^21 (`2097152`)
+times `step`, and `|value| + 3 * step` must be finite. NaN and infinity are
+outside the supported input domain.
+
+Results are exact within this domain. Beyond 2^21 steps from zero, the result
+is unspecified. A subnormal `value` (a nonzero value smaller in magnitude than the
+smallest normal positive number) may be treated as zero. A zero result may
+have either sign.
+
+<div class="fisher-variants" data-family="floor_to_multiple" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::math::float::rounding::floor_to_multiple_f32">
+
+#### `floor_to_multiple_f32`
+
+```wgsl
+@must_use
+public fn floor_to_multiple_f32(value: f32, step: f32) -> f32
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::math::float::rounding::floor_to_multiple_vec2f">
+
+#### `floor_to_multiple_vec2f`
+
+```wgsl
+@must_use
+public fn floor_to_multiple_vec2f(value: vec2f, step: vec2f) -> vec2f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::float::rounding::floor_to_multiple_vec3f">
+
+#### `floor_to_multiple_vec3f`
+
+```wgsl
+@must_use
+public fn floor_to_multiple_vec3f(value: vec3f, step: vec3f) -> vec3f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::math::float::rounding::floor_to_multiple_vec4f">
+
+#### `floor_to_multiple_vec4f`
+
+```wgsl
+@must_use
+public fn floor_to_multiple_vec4f(value: vec4f, step: vec4f) -> vec4f
+```
+
+</div>
+
+</div>
+
+### round_half_away
+
+Module: `fisher::math::float::rounding`
+
+Returns the nearest integer to `value`, component by component. Exact
+halfway values round away from zero: `2.5` becomes `3`, and `-2.5` becomes
+`-3`. WGSL's `round` instead chooses the even integer at a tie.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+Requires finite input. NaN and infinity are outside the supported input
+domain.
+
+The result is exact for every finite input. Values with magnitude at least
+2^23 (`8388608`) are already integers and are returned unchanged. A zero
+result may have either sign.
+
+<div class="fisher-variants" data-family="round_half_away" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::math::float::rounding::round_half_away_f32">
+
+#### `round_half_away_f32`
+
+```wgsl
+@must_use
+public fn round_half_away_f32(value: f32) -> f32
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::math::float::rounding::round_half_away_vec2f">
+
+#### `round_half_away_vec2f`
+
+```wgsl
+@must_use
+public fn round_half_away_vec2f(value: vec2f) -> vec2f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::float::rounding::round_half_away_vec3f">
+
+#### `round_half_away_vec3f`
+
+```wgsl
+@must_use
+public fn round_half_away_vec3f(value: vec3f) -> vec3f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::math::float::rounding::round_half_away_vec4f">
+
+#### `round_half_away_vec4f`
+
+```wgsl
+@must_use
+public fn round_half_away_vec4f(value: vec4f) -> vec4f
+```
+
+</div>
+
+</div>
+
+### round_to_multiple
+
+Module: `fisher::math::float::rounding`
+
+Returns the nearest multiple of `step` to `value`, component by component.
+Exact halfway values round away from zero: with `step` equal to `10`, `25`
+becomes `30`, and `-25` becomes `-30`. A value that is already a multiple is
+returned unchanged.
+
+A multiple means the `f32` product `k * step` for an integer `k`. It is the
+true multiple when that product is exactly representable. A halfway value
+is exactly the same distance from the two neighbouring products; these
+products determine the rounding even when `step` is not exactly representable.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+Requires a finite `value` and a positive `step` from 2^-102 to 2^126,
+inclusive, in every component. `|value|` must be at most 2^21 (`2097152`)
+times `step`, and `|value| + 3 * step` must be finite. NaN and infinity are
+outside the supported input domain.
+
+Results are exact within this domain. Beyond 2^21 steps from zero, the result
+is unspecified. A subnormal `value` (a nonzero value smaller in magnitude than the
+smallest normal positive number) may be treated as zero. A zero result may
+have either sign.
+
+<div class="fisher-variants" data-family="round_to_multiple" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::math::float::rounding::round_to_multiple_f32">
+
+#### `round_to_multiple_f32`
+
+```wgsl
+@must_use
+public fn round_to_multiple_f32(value: f32, step: f32) -> f32
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::math::float::rounding::round_to_multiple_vec2f">
+
+#### `round_to_multiple_vec2f`
+
+```wgsl
+@must_use
+public fn round_to_multiple_vec2f(value: vec2f, step: vec2f) -> vec2f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::float::rounding::round_to_multiple_vec3f">
+
+#### `round_to_multiple_vec3f`
+
+```wgsl
+@must_use
+public fn round_to_multiple_vec3f(value: vec3f, step: vec3f) -> vec3f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::math::float::rounding::round_to_multiple_vec4f">
+
+#### `round_to_multiple_vec4f`
+
+```wgsl
+@must_use
+public fn round_to_multiple_vec4f(value: vec4f, step: vec4f) -> vec4f
+```
+
+</div>
+
+</div>
+
 ## Module `math/float/sign`
 
 Floating-point sign manipulation.
