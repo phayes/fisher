@@ -8,3 +8,5 @@
 - [hash](hash.md)
 - [math](math.md)
 - [memory](memory.md)
+- [rand](rand.md)
+- [stats](stats.md)

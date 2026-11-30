@@ -1,0 +1,187 @@
+//! Repeatable sample points that fill [0, 1) with fewer clumps and gaps than random
+//! samples. These are called low-discrepancy sequences.
+//!
+//! Pass a sample index to get a point with every component in [0, 1). Consecutive
+//! indices spread points across the range, helping averages over the first `n`
+//! samples usually converge faster. Use them for sample patterns, stratified
+//! jitter, or numerical integration. The same index always gives the same point.
+//!
+//! - `van_der_corput` produces the base 2 sequence `0`, `0.5`, `0.25`, `0.75`, and
+//!   so on. `radical_inverse_base3`, `radical_inverse_base5` and
+//!   `radical_inverse_base7` use the same construction in bases 3, 5 and 7.
+//! - `halton` combines bases 2, 3, 5 and 7 into points with two to four dimensions.
+//! - `kronecker` adds a fixed step for each index and wraps at one. `r1` and `r2`
+//!   use steps from Martin Roberts' R sequences, which spread points well for
+//!   every number of samples.
+//!
+//! Offset or scramble a sequence when using it for several independent purposes.
+//! For example, use a different `offset` with `kronecker` for each purpose.
+
+// Provenance:
+//
+// The steps used by `r1` and `r2` follow Martin Roberts, "The Unreasonable Effectiveness of
+// Quasirandom Sequences", 2018,
+// https://extremelearning.com.au/unreasonable-effectiveness-of-quasirandom-sequences/:
+// R2 uses `g^-k` for component `k`, where the plastic number `g` is the real
+// root of `x^3 = x + 1`. R1 uses the golden ratio. To store these steps as
+// fixed-point integers, multiply by 2^32 and round to the nearest integer.
+
+import fisher::hash::float::{
+    hash_to_unit_f32,
+    hash_to_unit_vec2f,
+    hash_to_unit_vec3f,
+    hash_to_unit_vec4f,
+};
+
+/// Returns sample `index` of the base 2 van der Corput sequence. Reverse the binary
+/// digits of `index` and place them after the binary point: for example, `6`
+/// (binary `110`) becomes binary `0.011`, or `0.375`.
+///
+/// Returns an exact multiple of 2^-24 in [0, 1). Indices below 2^24 produce distinct,
+/// exact values. Only the low 24 bits of `index` are used, so the sequence repeats
+/// every 2^24 indices: `index` and `index + 2^24` produce the same value.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Accepts every `index`.
+///
+{{ variant("van_der_corput", type=named_types.f32) }}
+@must_use
+public fn van_der_corput_f32(index: u32) -> f32 {
+    return hash_to_unit_f32(reverseBits(index));
+}
+
+{% set prime_bases = [
+    {"base": 3, "digits": 20, "period": 3486784401},
+    {"base": 5, "digits": 13, "period": 1220703125},
+    {"base": 7, "digits": 11, "period": 1977326743},
+] %}
+{% macro fast_math_note() -%}
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, allowing the compiler to reorder this function's arithmetic or combine
+/// it with arithmetic in the code that calls it. This function's tests pass on
+/// that backend, but the error bound above is not guaranteed there. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+{%- endmacro %}
+{% for p in prime_bases %}
+
+/// Returns sample `index` of the base {{ p.base }} van der Corput sequence. Reverse
+/// the base {{ p.base }} digits of `index` and place them after the point. For example,
+/// `index = 1` gives 1/{{ p.base }}, and `index = {{ p.base }}` gives 1/{{ p.base * p.base }}.
+///
+/// Returns a value in [0, 1). Only the lowest {{ p.digits }} base {{ p.base }} digits
+/// of `index` are used, so the sequence repeats every {{ p.base }}^{{ p.digits }} =
+/// {{ p.period }} indices. If rounding would produce `1.0`, returns `0.99999994`,
+/// the largest `f32` below it.
+///
+/// The result is within 7 ULP of the exact reversed-digit value when operations
+/// are evaluated in source order.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Accepts every `index`.
+///
+{{ fast_math_note() }}
+///
+@must_use
+public fn radical_inverse_base{{ p.base }}_f32(index: u32) -> f32 {
+    // Store the reversed digits in `mirrored` and their scale in `denominator`,
+    // a power of {{ p.base }}. Both are at most {{ p.period }}, which fits in a `u32`.
+    var remaining = index % {{ p.period }}u;
+    var mirrored = 0u;
+    var denominator = 1u;
+    while remaining != 0u {
+        mirrored = mirrored * {{ p.base }}u + remaining % {{ p.base }}u;
+        denominator *= {{ p.base }}u;
+        remaining /= {{ p.base }}u;
+    }
+    return min(f32(mirrored) / f32(denominator), 0.99999994);
+}
+{% endfor %}
+{% set halton_bases = ["van_der_corput_f32", "radical_inverse_base3_f32", "radical_inverse_base5_f32", "radical_inverse_base7_f32"] %}
+{% for t in types(kind="float") if t.lanes > 1 %}
+
+/// Returns sample `index` of the {{ t.lanes }}-dimensional Halton sequence. Each
+/// component uses a van der Corput sequence with a different prime base:
+/// {{ [2, 3, 5, 7][:t.lanes] | join(", ") }}, in component order.
+///
+/// Every component is in [0, 1). The `x` component uses `van_der_corput_f32(index)`;
+/// the others use the corresponding `radical_inverse_base*` functions. Each has
+/// its source function's period and accuracy. The `x` component repeats first,
+/// every 2^24 indices.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Accepts every `index`.
+///
+{{ fast_math_note() }}
+///
+{{ variant("halton", type=t) }}
+@must_use
+public fn halton_{{ t.name }}(index: u32) -> {{ t.wgsl }} {
+    return {{ t.wgsl }}(
+{% for f in halton_bases[:t.lanes] %}
+        {{ f }}(index){{ "," if not loop.last }}
+{% endfor %}
+    );
+}
+{% endfor %}
+{% for t in types(kind="float") %}
+{% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
+
+/// Returns sample `index` of a sequence that starts at `offset`, adds `step` for
+/// each index, and wraps at one. This is a Kronecker sequence. Vectors compute
+/// each component separately.
+///
+/// Pass `step` and `offset` as 32-bit fixed-point fractions: an integer `v` represents
+/// `v / 2^32`. The fractional part of `offset + index * step` is computed exactly
+/// with wrapping `u32` arithmetic, then converted with `hash_to_unit`. The result
+/// is an exact multiple of 2^-24 in [0, 1). The sequence repeats after at most
+/// 2^32 indices.
+///
+/// The choice of `step` controls how evenly points spread. Use a value close to an
+/// irrational number that is poorly approximated by fractions, such as the golden
+/// ratio's fractional part. Vector steps must not be related by simple fractions.
+/// `r1_f32` and `r2_vec2f` provide suitable steps. A random `offset` shifts the whole
+/// sequence to give independent-looking copies.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Accepts every `index`, `step` and `offset`. Arithmetic wraps modulo 2^32.
+///
+{{ variant("kronecker", type=t) }}
+@must_use
+public fn kronecker_{{ t.name }}(index: u32, step: {{ u.wgsl }}, offset: {{ u.wgsl }}) -> {{ t.wgsl }} {
+    return hash_to_unit_{{ t.name }}(offset + index * step);
+}
+{% endfor %}
+
+/// Returns sample `index` of R1, a one-dimensional Kronecker sequence starting at
+/// `0.0`. Its step is the golden ratio's fractional part, about 0.618034, stored
+/// as `0x9e3779b9`.
+///
+/// Equivalent to `kronecker_f32(index, 0x9e3779b9u, 0u)`, with the same exact
+/// results and range.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Accepts every `index`.
+///
+{{ variant("r1", type=named_types.f32) }}
+@must_use
+public fn r1_f32(index: u32) -> f32 {
+    return kronecker_f32(index, 0x9e3779b9u, 0u);
+}
+
+/// Returns sample `index` of Martin Roberts' R2 sequence, a two-dimensional
+/// Kronecker sequence starting at `vec2f(0.0)`. Its steps, about 0.754878 and
+/// 0.569840, are the first two negative powers of the plastic number. They are
+/// stored as `vec2u(0xc13fa9a9u, 0x91e10da6u)`.
+///
+/// R2 spreads samples evenly across the unit square without requiring a sample
+/// count in advance. It is equivalent to `kronecker_vec2f(index, step, vec2u(0u))`
+/// with the steps above, and has the same exact results and range.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Accepts every `index`.
+///
+{{ variant("r2", type=named_types.vec2f) }}
+@must_use
+public fn r2_vec2f(index: u32) -> vec2f {
+    return kronecker_vec2f(index, vec2u(0xc13fa9a9u, 0x91e10da6u), vec2u(0u));
+}

@@ -2,6 +2,838 @@
 
 # compute
 
+## Module `compute/dispatch`
+
+Choose how many workgroups to launch and assign items to their invocations.
+
+A dispatch launches workgroups; each workgroup runs several shader invocations.
+For a one-dimensional job, the items to process have indices below `item_count`.
+These helpers distribute those items across the dispatch:
+
+- `dispatch_size_1d` chooses workgroup counts for one invocation per item,
+  using the other dispatch dimensions when the job is too large for one axis.
+  A shader can write these counts to a buffer for an indirect dispatch, where
+  the GPU reads the launch size from that buffer.
+- `linear_invocation_index` assigns each invocation an item index, keeping
+  the items within each workgroup together.
+- `dispatch_invocation_count` and `grid_stride_next` let a smaller dispatch
+  process a larger job. In this grid-stride loop, each invocation starts at
+  its own index and repeatedly advances by the total number of invocations.
+
+Pass the entry point's `workgroup_id`, `num_workgroups`, and
+`local_invocation_index` builtins, and pass `WORKGROUP_SIZE` from
+`fisher::compute_config` as the workgroup's total invocation count.
+
+A dispatch can launch more invocations than there are items. Check the
+index against the item count before accessing an item, as both examples
+below do.
+Invocations can skip work or take different numbers of loop iterations, so
+do not call operations that need the whole workgroup to cooperate inside
+that check or loop. When using such operations elsewhere, keep invocations
+without an item participating as required by the operation's contract.
+
+This example doubles every item, with one invocation per item. The first
+entry point sizes the dispatch on the GPU from a count written by an earlier
+pass, and the second processes the items:
+
+```wesl
+public import fisher::compute_config::WORKGROUP_SIZE;
+import fisher::compute::dispatch::{dispatch_size_1d, linear_invocation_index};
+
+@group(0) @binding(0) var<storage, read_write> items: array<u32>;
+@group(0) @binding(1) var<storage, read> item_count: u32;
+@group(0) @binding(2) var<storage, read_write> indirect_args: array<u32, 3>;
+
+// Run as one invocation before `process`. Create both pipelines with the same
+// `WORKGROUP_SIZE`, then dispatch `process` indirectly from `indirect_args`.
+@compute @workgroup_size(1)
+fn size_dispatch() {
+    let groups = dispatch_size_1d(item_count, WORKGROUP_SIZE, 65535u);
+    indirect_args[0] = groups.x;
+    indirect_args[1] = groups.y;
+    indirect_args[2] = groups.z;
+}
+
+@compute @workgroup_size(WORKGROUP_SIZE)
+fn process(
+    @builtin(workgroup_id) workgroup_id: vec3u,
+    @builtin(num_workgroups) num_workgroups: vec3u,
+    @builtin(local_invocation_index) local_index: u32,
+) {
+    let i = linear_invocation_index(workgroup_id, num_workgroups, local_index, WORKGROUP_SIZE);
+    if i < item_count {
+        items[i] = items[i] * 2u;
+    }
+}
+```
+
+This example doubles every item with a grid-stride loop, which works for a
+dispatch of any size:
+
+```wesl
+public import fisher::compute_config::WORKGROUP_SIZE;
+import fisher::compute::dispatch::{
+    dispatch_invocation_count,
+    grid_stride_next,
+    linear_invocation_index
+};
+
+@group(0) @binding(0) var<storage, read_write> items: array<u32>;
+
+// Dispatch any number of workgroups; each invocation handles every item
+// `stride` apart from its first one.
+@compute @workgroup_size(WORKGROUP_SIZE)
+fn process_all(
+    @builtin(workgroup_id) workgroup_id: vec3u,
+    @builtin(num_workgroups) num_workgroups: vec3u,
+    @builtin(local_invocation_index) local_index: u32,
+) {
+    let count = arrayLength(&items);
+    let stride = dispatch_invocation_count(num_workgroups, WORKGROUP_SIZE);
+    var i = linear_invocation_index(workgroup_id, num_workgroups, local_index, WORKGROUP_SIZE);
+    for (; i < count; i = grid_stride_next(i, stride, count)) {
+        items[i] = items[i] * 2u;
+    }
+}
+```
+
+For jobs whose items form a 2D or 3D grid:
+
+- Compute workgroup counts on each axis with
+  `div_ceil_vec2u(item_dims, workgroup_dims)` or `div_ceil_vec3u` from
+  `fisher::math::integer::division`.
+- Use the `global_invocation_id` builtin for an invocation's grid coordinate.
+  It equals `workgroup_id * workgroup_dims + local_invocation_id`.
+- Skip invocations outside the grid by checking every axis, with
+  `all(global_invocation_id.xy < item_dims)` or
+  `all(global_invocation_id < item_dims)`, before flattening the coordinate
+  or accessing an item. Rounding up on each axis adds padding on every row,
+  not only at the end, so a linear check such as `index < count` is not
+  enough. For example, with `item_dims = vec2u(3u, 2u)` and
+  `workgroup_dims = vec2u(2u, 1u)`, the padding coordinate `(3, 0)` would
+  flatten to index `3`, which belongs to the real item `(0, 1)`.
+- Convert a coordinate inside the grid to a linear index with `flatten_2d` or
+  `flatten_3d` from `fisher::memory::index`.
+
+### dispatch_invocation_count
+
+Module: `fisher::compute::dispatch`
+
+Returns the total number of invocations in the dispatch, clamped to
+`4294967295` if it exceeds the `u32` range. Use this as the stride for
+`grid_stride_next`, so each invocation advances past the items assigned to
+the other invocations.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+Pass the `num_workgroups` builtin and the total invocations per workgroup
+as `workgroup_size`, normally `WORKGROUP_SIZE`. Every input is supported.
+If any component of `num_workgroups` or `workgroup_size` is zero, returns `0`.
+
+A clamped stride still works with `linear_invocation_index` and
+`grid_stride_next`: for a job with a `u32` item count, a dispatch this large
+already gives every item its own invocation, so no second iteration is needed.
+
+<div class="fisher-variants" data-family="dispatch_invocation_count" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::compute::dispatch::dispatch_invocation_count">
+
+#### `dispatch_invocation_count`
+
+```wgsl
+@must_use
+public fn dispatch_invocation_count(num_workgroups: vec3u, workgroup_size: u32) -> u32
+```
+
+</div>
+
+</div>
+
+### dispatch_size_1d
+
+Module: `fisher::compute::dispatch`
+
+Returns workgroup counts `vec3u(x, y, z)` large enough to give each of
+`item_count` items its own invocation. Pass the total invocations per
+workgroup as `workgroup_size` and the device's workgroup limit per dispatch
+dimension as `max_per_dimension`.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+Both `workgroup_size` and `max_per_dimension` must be positive. Every `u32`
+item count is supported, up to `4294967295`, without intermediate overflow.
+An empty job (`item_count == 0`) returns `vec3u(0u)` to launch no workgroups.
+
+The required workgroup count is `ceil(item_count / workgroup_size)`. If it
+fits on one axis, the result has that count in `x` and `1` in `y` and `z`.
+Otherwise, `x` is `max_per_dimension`, and the workgroups fill rows along
+`y`, then layers along `z`. Rounding up the last row or layer adds fewer
+than `x` extra workgroups when `z == 1`, or fewer than `x * y` otherwise.
+Use `linear_invocation_index` and process only indices below `item_count`
+to skip these extra workgroups and unused invocations in the final group.
+
+The returned `x` and `y` never exceed `max_per_dimension`. The returned `z`
+exceeds it only if the required workgroup count is greater than
+`max_per_dimension` cubed. A limit of at least `1626` accommodates every
+supported item count; for smaller limits, check `z` before dispatching.
+
+Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+compiler can produce incorrect `u32` division results. Counts can be wrong
+when `item_count`, or the required workgroup count, is a constant from
+`4294967168` to `4294967294` and the corresponding divisor (`workgroup_size`
+or `max_per_dimension`) is known only when the shader runs. See
+[known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+
+<div class="fisher-variants" data-family="dispatch_size_1d" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::compute::dispatch::dispatch_size_1d">
+
+#### `dispatch_size_1d`
+
+```wgsl
+@must_use
+public fn dispatch_size_1d(item_count: u32, workgroup_size: u32, max_per_dimension: u32) -> vec3u
+```
+
+</div>
+
+</div>
+
+### grid_stride_next
+
+Module: `fisher::compute::dispatch`
+
+Advances from `index` by `stride` items, returning `count` when the next
+index would reach or pass the end. Here `count` is the number of items,
+so returning it ends a loop whose condition is `index < count`.
+Unlike a plain `index += stride`, this cannot wrap to a smaller index and
+revisit items when the addition exceeds `4294967295`.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+Every input is supported. If `index` is already at or beyond `count`,
+returns `count`. Otherwise, a `stride` of `0` leaves `index` unchanged.
+Use a positive stride to ensure the loop ends; `dispatch_invocation_count`
+provides one for any dispatch that actually runs invocations.
+
+<div class="fisher-variants" data-family="grid_stride_next" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::compute::dispatch::grid_stride_next">
+
+#### `grid_stride_next`
+
+```wgsl
+@must_use
+public fn grid_stride_next(index: u32, stride: u32, count: u32) -> u32
+```
+
+</div>
+
+</div>
+
+### linear_invocation_index
+
+Module: `fisher::compute::dispatch`
+
+Returns a linear item index for this invocation. Workgroups are ordered
+with `x` changing fastest, then `y`, then `z`. Each workgroup gets a
+consecutive run of `workgroup_size` indices, ordered by `local_index`.
+With a dispatch sized by `dispatch_size_1d`, every index below `item_count`
+belongs to exactly one invocation. Check that bound before accessing an item.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+Pass the entry point's `workgroup_id` and `num_workgroups` builtins. For
+`local_index`, pass `local_invocation_index`, or `ctx.index` from
+`WorkgroupContext`. Set `workgroup_size` to the workgroup's total invocation
+count, normally `WORKGROUP_SIZE`. Requires `workgroup_id < num_workgroups`
+in every component and `local_index < workgroup_size`; using the builtins
+and the matching workgroup size satisfies these requirements.
+
+Supports any workgroup shape and dispatch size. Indices above `4294967295`
+are clamped to `4294967295` rather than wrapping to another item's index.
+This can happen in the extra workgroups of a dispatch for nearly 2^32 items.
+Since `item_count` is a `u32`, the check `index < item_count` also rejects
+every clamped index.
+
+<div class="fisher-variants" data-family="linear_invocation_index" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::compute::dispatch::linear_invocation_index">
+
+#### `linear_invocation_index`
+
+```wgsl
+@must_use
+public fn linear_invocation_index(workgroup_id: vec3u, num_workgroups: vec3u, local_index: u32, workgroup_size: u32) -> u32
+```
+
+</div>
+
+</div>
+
+## Module `compute/workgroup/scan`
+
+Workgroup prefix scans: `inclusive_scan_sum`, `exclusive_scan_sum`,
+`inclusive_scan_min`, `exclusive_scan_min`, `inclusive_scan_max` and
+`exclusive_scan_max`, each for `f32`, `i32` and `u32`.
+
+A prefix scan computes a running sum, minimum, or maximum within one workgroup.
+Each invocation (also called a lane) receives a result for the values up to
+its position in `ctx.index` order. An inclusive scan includes the lane's own
+value; an exclusive scan includes only earlier lanes. For inputs `3`, `1`,
+`4`, `1`, the inclusive sums are `3`, `4`, `8`, `9`, and the exclusive sums
+are `0`, `3`, `4`, `8`.
+
+An exclusive sum can turn item counts into starting offsets in a packed
+output buffer. Each lane's offset is the total count from earlier lanes.
+This example computes offsets for up to `WORKGROUP_SIZE` counts:
+
+```wesl
+public import fisher::compute_config::WORKGROUP_SIZE;
+import fisher::compute_config::WorkgroupContext;
+import fisher::compute::workgroup::scan::exclusive_scan_sum_u32;
+
+@group(0) @binding(0) var<storage, read> counts: array<u32>;
+@group(0) @binding(1) var<storage, read_write> offsets: array<u32>;
+
+@compute @workgroup_size(WORKGROUP_SIZE)
+fn main(ctx: WorkgroupContext) {
+    // Lanes with no count pass zero so they contribute nothing to the sum.
+    let in_range = ctx.index < arrayLength(&counts);
+    var count = 0u;
+    if in_range {
+        count = counts[ctx.index];
+    }
+    // All lanes must call the scan, including those that skip the buffer accesses.
+    let offset = exclusive_scan_sum_u32(count, ctx);
+    if in_range {
+        offsets[ctx.index] = offset;
+    }
+}
+```
+
+Dispatch exactly one workgroup. Bind at most `WORKGROUP_SIZE` elements in
+`counts` and at least as many elements in `offsets`. For counts `3`, `1`,
+`4`, `1`, the example writes offsets `0`, `3`, `4`, `8`; it does not copy
+the items themselves. Every lane must reach the scan, including lanes with
+no count to read. Do not return early or put the scan inside `if in_range`.
+
+### exclusive_scan_max
+
+Module: `fisher::compute::workgroup::scan`
+
+Returns the running max of the values passed by earlier lanes, excluding this lane.
+Lanes are ordered by `ctx.index`. Each lane passes its contribution as `value`.
+Workgroup collective; compute stage only.
+
+Set `WORKGROUP_SIZE` to the entry point's total number of invocations.
+Any positive size is supported, including one and non-powers of two.
+The scan supports any workgroup shape. Every lane must call in the same
+order and in workgroup-uniform control flow: no lane may skip a call or
+leave a surrounding loop early. Pass the entry-point `WorkgroupContext`
+unchanged as `ctx`. Enabling the WESL `subgroups` feature does not change
+the scan's algorithm or the order in which it combines values. With that
+feature enabled, the current toolchain requires a one-dimensional workgroup.
+
+Device limits must cover this function's workgroup scratch and any workgroup
+storage allocated by the caller. Internal workgroup barriers make scratch
+writes visible to other lanes and finish all reads before scratch is reused.
+Sequential calls need no extra barrier for scratch reuse. Do not rely on
+`scratch_1a` contents surviving a call; other scratch banks are preserved.
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
+
+<div class="fisher-variants" data-family="exclusive_scan_max" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::compute::workgroup::scan::exclusive_scan_max_f32">
+
+#### `exclusive_scan_max_f32`
+
+```wgsl
+public fn exclusive_scan_max_f32(value: f32, ctx: WorkgroupContext) -> f32
+```
+
+Requires finite inputs; NaNs and infinities are unsupported. Subnormal
+values may become zero, and the sign of a zero result is unspecified.
+
+Lanes with no input must still call, passing `-3.4028234663852886e38f` as the identity
+(the contribution used for an empty prefix). They receive a prefix result too.
+
+Lane `0` receives `-3.4028234663852886e38f`. With one invocation, returns this identity
+without scratch access.
+
+</div>
+
+<div class="fisher-variant" data-type="i32" data-qualified-name="fisher::compute::workgroup::scan::exclusive_scan_max_i32">
+
+#### `exclusive_scan_max_i32`
+
+```wgsl
+public fn exclusive_scan_max_i32(value: i32, ctx: WorkgroupContext) -> i32
+```
+
+Integer comparisons are exact for all values of the input type.
+
+Lanes with no input must still call, passing `(-2147483647i - 1i)` as the identity
+(the contribution used for an empty prefix). They receive a prefix result too.
+
+Lane `0` receives `(-2147483647i - 1i)`. With one invocation, returns this identity
+without scratch access.
+
+</div>
+
+<div class="fisher-variant" data-type="u32" data-qualified-name="fisher::compute::workgroup::scan::exclusive_scan_max_u32">
+
+#### `exclusive_scan_max_u32`
+
+```wgsl
+public fn exclusive_scan_max_u32(value: u32, ctx: WorkgroupContext) -> u32
+```
+
+Integer comparisons are exact for all values of the input type.
+
+Lanes with no input must still call, passing `0u` as the identity
+(the contribution used for an empty prefix). They receive a prefix result too.
+
+Lane `0` receives `0u`. With one invocation, returns this identity
+without scratch access.
+
+</div>
+
+</div>
+
+### exclusive_scan_min
+
+Module: `fisher::compute::workgroup::scan`
+
+Returns the running min of the values passed by earlier lanes, excluding this lane.
+Lanes are ordered by `ctx.index`. Each lane passes its contribution as `value`.
+Workgroup collective; compute stage only.
+
+Set `WORKGROUP_SIZE` to the entry point's total number of invocations.
+Any positive size is supported, including one and non-powers of two.
+The scan supports any workgroup shape. Every lane must call in the same
+order and in workgroup-uniform control flow: no lane may skip a call or
+leave a surrounding loop early. Pass the entry-point `WorkgroupContext`
+unchanged as `ctx`. Enabling the WESL `subgroups` feature does not change
+the scan's algorithm or the order in which it combines values. With that
+feature enabled, the current toolchain requires a one-dimensional workgroup.
+
+Device limits must cover this function's workgroup scratch and any workgroup
+storage allocated by the caller. Internal workgroup barriers make scratch
+writes visible to other lanes and finish all reads before scratch is reused.
+Sequential calls need no extra barrier for scratch reuse. Do not rely on
+`scratch_1a` contents surviving a call; other scratch banks are preserved.
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
+
+<div class="fisher-variants" data-family="exclusive_scan_min" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::compute::workgroup::scan::exclusive_scan_min_f32">
+
+#### `exclusive_scan_min_f32`
+
+```wgsl
+public fn exclusive_scan_min_f32(value: f32, ctx: WorkgroupContext) -> f32
+```
+
+Requires finite inputs; NaNs and infinities are unsupported. Subnormal
+values may become zero, and the sign of a zero result is unspecified.
+
+Lanes with no input must still call, passing `3.4028234663852886e38f` as the identity
+(the contribution used for an empty prefix). They receive a prefix result too.
+
+Lane `0` receives `3.4028234663852886e38f`. With one invocation, returns this identity
+without scratch access.
+
+</div>
+
+<div class="fisher-variant" data-type="i32" data-qualified-name="fisher::compute::workgroup::scan::exclusive_scan_min_i32">
+
+#### `exclusive_scan_min_i32`
+
+```wgsl
+public fn exclusive_scan_min_i32(value: i32, ctx: WorkgroupContext) -> i32
+```
+
+Integer comparisons are exact for all values of the input type.
+
+Lanes with no input must still call, passing `2147483647i` as the identity
+(the contribution used for an empty prefix). They receive a prefix result too.
+
+Lane `0` receives `2147483647i`. With one invocation, returns this identity
+without scratch access.
+
+</div>
+
+<div class="fisher-variant" data-type="u32" data-qualified-name="fisher::compute::workgroup::scan::exclusive_scan_min_u32">
+
+#### `exclusive_scan_min_u32`
+
+```wgsl
+public fn exclusive_scan_min_u32(value: u32, ctx: WorkgroupContext) -> u32
+```
+
+Integer comparisons are exact for all values of the input type.
+
+Lanes with no input must still call, passing `4294967295u` as the identity
+(the contribution used for an empty prefix). They receive a prefix result too.
+
+Lane `0` receives `4294967295u`. With one invocation, returns this identity
+without scratch access.
+
+</div>
+
+</div>
+
+### exclusive_scan_sum
+
+Module: `fisher::compute::workgroup::scan`
+
+Returns the running sum of the values passed by earlier lanes, excluding this lane.
+Lanes are ordered by `ctx.index`. Each lane passes its contribution as `value`.
+Workgroup collective; compute stage only.
+
+Set `WORKGROUP_SIZE` to the entry point's total number of invocations.
+Any positive size is supported, including one and non-powers of two.
+The scan supports any workgroup shape. Every lane must call in the same
+order and in workgroup-uniform control flow: no lane may skip a call or
+leave a surrounding loop early. Pass the entry-point `WorkgroupContext`
+unchanged as `ctx`. Enabling the WESL `subgroups` feature does not change
+the scan's algorithm or the order in which it combines values. With that
+feature enabled, the current toolchain requires a one-dimensional workgroup.
+
+Device limits must cover this function's workgroup scratch and any workgroup
+storage allocated by the caller. Internal workgroup barriers make scratch
+writes visible to other lanes and finish all reads before scratch is reused.
+Sequential calls need no extra barrier for scratch reuse. Do not rely on
+`scratch_1a` contents surviving a call; other scratch banks are preserved.
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
+
+<div class="fisher-variants" data-family="exclusive_scan_sum" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::compute::workgroup::scan::exclusive_scan_sum_f32">
+
+#### `exclusive_scan_sum_f32`
+
+```wgsl
+public fn exclusive_scan_sum_f32(value: f32, ctx: WorkgroupContext) -> f32
+```
+
+Requires finite inputs and finite intermediate sums. Rounding can lose
+precision, especially when positive and negative values nearly cancel.
+No fixed error bound is promised. Subnormal values may become zero, and the
+sign of a zero result is unspecified.
+
+The scan groups additions in parallel rather than adding values one at a
+time from left to right. In source order, it works in rounds with offsets
+`1`, `2`, `4`, and so on, up to below `WORKGROUP_SIZE - 1`, applied to the
+inputs shifted up one lane (lane `0` starts from zero). In each round, every
+lane at or above `offset` adds the partial sum held by the lane `offset`
+positions below it, placing that earlier partial sum on the left. The
+grouping therefore depends only on the lane and `WORKGROUP_SIZE`, but
+compiler transformations can change the evaluation. Do not rely on matching
+a sequential sum, another workgroup size, or results from another backend.
+
+Known issue: on Metal through wgpu, fast math allows the compiler to reorder
+additions or combine them with the caller's arithmetic. This can change
+rounding and the returned sum. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+Lanes with no input must still call, passing `0.0` as the identity
+(the contribution used for an empty prefix). They receive a prefix result too.
+
+Lane `0` receives `0.0`. With one invocation, returns this identity
+without scratch access.
+
+</div>
+
+<div class="fisher-variant" data-type="i32" data-qualified-name="fisher::compute::workgroup::scan::exclusive_scan_sum_i32">
+
+#### `exclusive_scan_sum_i32`
+
+```wgsl
+public fn exclusive_scan_sum_i32(value: i32, ctx: WorkgroupContext) -> i32
+```
+
+Integer sums wrap modulo 2^32 on overflow.
+
+Lanes with no input must still call, passing `0i` as the identity
+(the contribution used for an empty prefix). They receive a prefix result too.
+
+Lane `0` receives `0i`. With one invocation, returns this identity
+without scratch access.
+
+</div>
+
+<div class="fisher-variant" data-type="u32" data-qualified-name="fisher::compute::workgroup::scan::exclusive_scan_sum_u32">
+
+#### `exclusive_scan_sum_u32`
+
+```wgsl
+public fn exclusive_scan_sum_u32(value: u32, ctx: WorkgroupContext) -> u32
+```
+
+Integer sums wrap modulo 2^32 on overflow.
+
+Lanes with no input must still call, passing `0u` as the identity
+(the contribution used for an empty prefix). They receive a prefix result too.
+
+Lane `0` receives `0u`. With one invocation, returns this identity
+without scratch access.
+
+</div>
+
+</div>
+
+### inclusive_scan_max
+
+Module: `fisher::compute::workgroup::scan`
+
+Returns the running max of the values passed by this lane and all earlier lanes.
+Lanes are ordered by `ctx.index`. Each lane passes its contribution as `value`.
+Workgroup collective; compute stage only.
+
+Set `WORKGROUP_SIZE` to the entry point's total number of invocations.
+Any positive size is supported, including one and non-powers of two.
+The scan supports any workgroup shape. Every lane must call in the same
+order and in workgroup-uniform control flow: no lane may skip a call or
+leave a surrounding loop early. Pass the entry-point `WorkgroupContext`
+unchanged as `ctx`. Enabling the WESL `subgroups` feature does not change
+the scan's algorithm or the order in which it combines values. With that
+feature enabled, the current toolchain requires a one-dimensional workgroup.
+
+Device limits must cover this function's workgroup scratch and any workgroup
+storage allocated by the caller. Internal workgroup barriers make scratch
+writes visible to other lanes and finish all reads before scratch is reused.
+Sequential calls need no extra barrier for scratch reuse. Do not rely on
+`scratch_1a` contents surviving a call; other scratch banks are preserved.
+
+With one invocation, returns `value` directly without arithmetic or scratch access.
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
+
+<div class="fisher-variants" data-family="inclusive_scan_max" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::compute::workgroup::scan::inclusive_scan_max_f32">
+
+#### `inclusive_scan_max_f32`
+
+```wgsl
+public fn inclusive_scan_max_f32(value: f32, ctx: WorkgroupContext) -> f32
+```
+
+Requires finite inputs; NaNs and infinities are unsupported. Subnormal
+values may become zero, and the sign of a zero result is unspecified.
+
+Lanes with no input must still call, passing `-3.4028234663852886e38f` as the identity
+(the contribution used for an empty prefix). They receive a prefix result too.
+
+</div>
+
+<div class="fisher-variant" data-type="i32" data-qualified-name="fisher::compute::workgroup::scan::inclusive_scan_max_i32">
+
+#### `inclusive_scan_max_i32`
+
+```wgsl
+public fn inclusive_scan_max_i32(value: i32, ctx: WorkgroupContext) -> i32
+```
+
+Integer comparisons are exact for all values of the input type.
+
+Lanes with no input must still call, passing `(-2147483647i - 1i)` as the identity
+(the contribution used for an empty prefix). They receive a prefix result too.
+
+</div>
+
+<div class="fisher-variant" data-type="u32" data-qualified-name="fisher::compute::workgroup::scan::inclusive_scan_max_u32">
+
+#### `inclusive_scan_max_u32`
+
+```wgsl
+public fn inclusive_scan_max_u32(value: u32, ctx: WorkgroupContext) -> u32
+```
+
+Integer comparisons are exact for all values of the input type.
+
+Lanes with no input must still call, passing `0u` as the identity
+(the contribution used for an empty prefix). They receive a prefix result too.
+
+</div>
+
+</div>
+
+### inclusive_scan_min
+
+Module: `fisher::compute::workgroup::scan`
+
+Returns the running min of the values passed by this lane and all earlier lanes.
+Lanes are ordered by `ctx.index`. Each lane passes its contribution as `value`.
+Workgroup collective; compute stage only.
+
+Set `WORKGROUP_SIZE` to the entry point's total number of invocations.
+Any positive size is supported, including one and non-powers of two.
+The scan supports any workgroup shape. Every lane must call in the same
+order and in workgroup-uniform control flow: no lane may skip a call or
+leave a surrounding loop early. Pass the entry-point `WorkgroupContext`
+unchanged as `ctx`. Enabling the WESL `subgroups` feature does not change
+the scan's algorithm or the order in which it combines values. With that
+feature enabled, the current toolchain requires a one-dimensional workgroup.
+
+Device limits must cover this function's workgroup scratch and any workgroup
+storage allocated by the caller. Internal workgroup barriers make scratch
+writes visible to other lanes and finish all reads before scratch is reused.
+Sequential calls need no extra barrier for scratch reuse. Do not rely on
+`scratch_1a` contents surviving a call; other scratch banks are preserved.
+
+With one invocation, returns `value` directly without arithmetic or scratch access.
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
+
+<div class="fisher-variants" data-family="inclusive_scan_min" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::compute::workgroup::scan::inclusive_scan_min_f32">
+
+#### `inclusive_scan_min_f32`
+
+```wgsl
+public fn inclusive_scan_min_f32(value: f32, ctx: WorkgroupContext) -> f32
+```
+
+Requires finite inputs; NaNs and infinities are unsupported. Subnormal
+values may become zero, and the sign of a zero result is unspecified.
+
+Lanes with no input must still call, passing `3.4028234663852886e38f` as the identity
+(the contribution used for an empty prefix). They receive a prefix result too.
+
+</div>
+
+<div class="fisher-variant" data-type="i32" data-qualified-name="fisher::compute::workgroup::scan::inclusive_scan_min_i32">
+
+#### `inclusive_scan_min_i32`
+
+```wgsl
+public fn inclusive_scan_min_i32(value: i32, ctx: WorkgroupContext) -> i32
+```
+
+Integer comparisons are exact for all values of the input type.
+
+Lanes with no input must still call, passing `2147483647i` as the identity
+(the contribution used for an empty prefix). They receive a prefix result too.
+
+</div>
+
+<div class="fisher-variant" data-type="u32" data-qualified-name="fisher::compute::workgroup::scan::inclusive_scan_min_u32">
+
+#### `inclusive_scan_min_u32`
+
+```wgsl
+public fn inclusive_scan_min_u32(value: u32, ctx: WorkgroupContext) -> u32
+```
+
+Integer comparisons are exact for all values of the input type.
+
+Lanes with no input must still call, passing `4294967295u` as the identity
+(the contribution used for an empty prefix). They receive a prefix result too.
+
+</div>
+
+</div>
+
+### inclusive_scan_sum
+
+Module: `fisher::compute::workgroup::scan`
+
+Returns the running sum of the values passed by this lane and all earlier lanes.
+Lanes are ordered by `ctx.index`. Each lane passes its contribution as `value`.
+Workgroup collective; compute stage only.
+
+Set `WORKGROUP_SIZE` to the entry point's total number of invocations.
+Any positive size is supported, including one and non-powers of two.
+The scan supports any workgroup shape. Every lane must call in the same
+order and in workgroup-uniform control flow: no lane may skip a call or
+leave a surrounding loop early. Pass the entry-point `WorkgroupContext`
+unchanged as `ctx`. Enabling the WESL `subgroups` feature does not change
+the scan's algorithm or the order in which it combines values. With that
+feature enabled, the current toolchain requires a one-dimensional workgroup.
+
+Device limits must cover this function's workgroup scratch and any workgroup
+storage allocated by the caller. Internal workgroup barriers make scratch
+writes visible to other lanes and finish all reads before scratch is reused.
+Sequential calls need no extra barrier for scratch reuse. Do not rely on
+`scratch_1a` contents surviving a call; other scratch banks are preserved.
+
+With one invocation, returns `value` directly without arithmetic or scratch access.
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
+
+<div class="fisher-variants" data-family="inclusive_scan_sum" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::compute::workgroup::scan::inclusive_scan_sum_f32">
+
+#### `inclusive_scan_sum_f32`
+
+```wgsl
+public fn inclusive_scan_sum_f32(value: f32, ctx: WorkgroupContext) -> f32
+```
+
+Requires finite inputs and finite intermediate sums. Rounding can lose
+precision, especially when positive and negative values nearly cancel.
+No fixed error bound is promised. Subnormal values may become zero, and the
+sign of a zero result is unspecified.
+
+The scan groups additions in parallel rather than adding values one at a
+time from left to right. In source order, it works in rounds with offsets
+`1`, `2`, `4`, and so on, up to below `WORKGROUP_SIZE`. In each round, every
+lane at or above `offset` adds the partial sum held by the lane `offset`
+positions below it, placing that earlier partial sum on the left. The
+grouping therefore depends only on the lane and `WORKGROUP_SIZE`, but
+compiler transformations can change the evaluation. Do not rely on matching
+a sequential sum, another workgroup size, or results from another backend.
+
+Known issue: on Metal through wgpu, fast math allows the compiler to reorder
+additions or combine them with the caller's arithmetic. This can change
+rounding and the returned sum. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+Lanes with no input must still call, passing `0.0` as the identity
+(the contribution used for an empty prefix). They receive a prefix result too.
+
+</div>
+
+<div class="fisher-variant" data-type="i32" data-qualified-name="fisher::compute::workgroup::scan::inclusive_scan_sum_i32">
+
+#### `inclusive_scan_sum_i32`
+
+```wgsl
+public fn inclusive_scan_sum_i32(value: i32, ctx: WorkgroupContext) -> i32
+```
+
+Integer sums wrap modulo 2^32 on overflow.
+
+Lanes with no input must still call, passing `0i` as the identity
+(the contribution used for an empty prefix). They receive a prefix result too.
+
+</div>
+
+<div class="fisher-variant" data-type="u32" data-qualified-name="fisher::compute::workgroup::scan::inclusive_scan_sum_u32">
+
+#### `inclusive_scan_sum_u32`
+
+```wgsl
+public fn inclusive_scan_sum_u32(value: u32, ctx: WorkgroupContext) -> u32
+```
+
+Integer sums wrap modulo 2^32 on overflow.
+
+Lanes with no input must still call, passing `0u` as the identity
+(the contribution used for an empty prefix). They receive a prefix result too.
+
+</div>
+
+</div>
+
 ## Module `compute/workgroup/vote`
 
 Workgroup collectives that share one lane's value or combine a `bool` from every lane.

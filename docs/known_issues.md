@@ -61,7 +61,11 @@ failure. Every listed function passes its tests on that adapter as written.
 | `length_squared`, `distance_squared`, `normalize_or`, `normalize_or_zero` | `math::vector` | Sums of products can be fused or reordered. Expect differences in the last bits. The fallback threshold in `normalize_or` is not affected. |
 | `is_nan_bits`, `is_inf_bits`, `is_finite_bits` (`f32` and float vector variants) | `bits::float::classify` | The compiler may assume a float is never a NaN or an infinity before the function sees it. The `u32` variants classify stored bits and are not affected. |
 | `copysign` | `math::float::sign` | A sign taken from a zero may be either sign. The contract already leaves the sign of zero unspecified. |
+| `normal_pair`, `pcg32_next_normal_pair_vec2f` | `rand::distribution`, `rand::pcg` | The logarithm, square root and angle products can be fused or reordered. Expect differences in the last bits; the documented error bound is not guaranteed. The result stays finite, because the logarithm's argument is never zero. |
+| `radical_inverse_base3`, `radical_inverse_base5`, `radical_inverse_base7`, `halton` | `rand::sequence` | The final division can become a reciprocal multiply. Expect a few ULP of extra error; the documented error bound is not guaranteed. Results stay below `1.0`. The base 2 component of `halton` is exact and not affected. |
 | `reduce_sum`, `reduce_product` (`f32`) | `math::reduction::workgroup` | Not affected beyond the contract: the order of a tree reduction is already unspecified. |
+| `online_stats_push`, `online_stats_merge`, `online_stats_population_variance`, `online_stats_sample_variance`, `online_covariance_push`, `online_covariance_merge`, `online_covariance_population`, `online_covariance_sample` | `stats::online` | Updates can be reordered or fused, and divisions can become reciprocal multiplies. Expect differences in the last bits. The module promises no error bound. The exact results for empty and single-sample accumulators, and for merges with an empty side, are not affected. |
+| `inclusive_scan_sum`, `exclusive_scan_sum` (`f32`) | `compute::workgroup::scan` | Fast math can reorder additions or combine them with the caller's arithmetic, changing rounding and the returned sum. The contract provides no fixed error bound or guarantee of matching other backends. This risk is inferred from the arithmetic; no scan failure was observed. |
 
 Functions that use only integer operations on bit patterns, and
 `hash_to_unit`, whose single multiplication by a power of two is exact, are not
@@ -111,7 +115,10 @@ the affected range and a run-time divisor gave these results:
 | `align_down`, `align_up` | `bits::mask` | Wrong result observed: `align_down_u32(4294967291u, 7u)` returned `4294967292`, expected `4294967285`. The `_pow2` variants use masks and are not affected. |
 | `unflatten_2d`, `unflatten_3d` | `memory::index` | Wrong result observed: `unflatten_2d(4294967291u, vec2u(7u, 1u))` returned `(4294967295, 613566756)`, expected `(6, 613566755)`. |
 | `unflatten_4d` | `memory::index` | Uses the same division as `unflatten_3d`. Not probed. |
+| `dispatch_size_1d` | `compute::dispatch` | Uses `div_ceil_u32` on `item_count` and on the workgroup count derived from it. Not probed. |
 | `wrap_index_2d`, `wrap_index_3d` | `memory::stride` | Not affected: the remainder whose result is returned always has a dividend below 2^31. |
+| `pcg32_next_bounded_u32` | `rand::pcg` | Not affected, by reading its arithmetic; not probed. Its one remainder is `(0 - bound) % bound`: the dividend is a constant only when `bound` is, and then the divisor is a constant too. |
+| `radical_inverse_base3`, `radical_inverse_base5`, `radical_inverse_base7`, `halton` | `rand::sequence` | Not affected, by reading their arithmetic; not probed. Every division and remainder has a constant divisor. |
 
 **What callers can do.** Update to macOS 26.6 or later. On earlier versions,
 avoid passing a constant from `4294967168` to `4294967294` as the dividend of a
