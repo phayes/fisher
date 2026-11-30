@@ -1,0 +1,125 @@
+{% for t in types(kind="float") %}
+import fisher::bits::float::ordered::{encode_ordered_{{ t.name }}, decode_ordered_{{ t.name }}};
+{% endfor %}
+
+{#
+  Reference points in ascending numeric order: (label, f32 bits, kind, expected key).
+  Keys are written out by hand: ~bits for negative values, bits | 0x80000000 otherwise.
+  The kind says what a test may assert portably, since WGSL lets an implementation
+  flush a subnormal to zero when bitcast reinterprets it and ignore the sign of a zero:
+  - "normal": bits always survive, so the key and round trip are exact.
+  - "zero": the sign may be lost, so either zero key or zero encoding is accepted.
+  - "subnormal": the value may become a zero of either sign, so its own key or bits
+    and both zero keys or encodings are accepted.
+#}
+{% set points = [
+    ("neg_max", "0xff7fffffu", "normal", "0x00800000u"),
+    ("neg_123_456", "0xc2f6e979u", "normal", "0x3d091686u"),
+    ("neg_one", "0xbf800000u", "normal", "0x407fffffu"),
+    ("neg_min_normal", "0x80800000u", "normal", "0x7f7fffffu"),
+    ("neg_max_subnormal", "0x807fffffu", "subnormal", "0x7f800000u"),
+    ("neg_min_subnormal", "0x80000001u", "subnormal", "0x7ffffffeu"),
+    ("neg_zero", "0x80000000u", "zero", "0x7fffffffu"),
+    ("pos_zero", "0x00000000u", "zero", "0x80000000u"),
+    ("min_subnormal", "0x00000001u", "subnormal", "0x80000001u"),
+    ("max_subnormal", "0x007fffffu", "subnormal", "0x807fffffu"),
+    ("min_normal", "0x00800000u", "normal", "0x80800000u"),
+    ("one", "0x3f800000u", "normal", "0xbf800000u"),
+    ("pi", "0x40490fdbu", "normal", "0xc0490fdbu"),
+    ("max", "0x7f7fffffu", "normal", "0xff7fffffu"),
+] %}
+{% set bits_field = 1 %}
+{% set key_field = 3 %}
+{% set zero_keys = ["0x7fffffffu", "0x80000000u"] %}
+{% set zero_bits = ["0x80000000u", "0x00000000u"] %}
+
+{# Pairs (lower, higher) whose order the contract guarantees: see the ordering tests. #}
+{% set neg_min_normal = points | selectattr(0, "eq", "neg_min_normal") | first %}
+{% set min_normal = points | selectattr(0, "eq", "min_normal") | first %}
+{% set pairs = namespace(list=[]) %}
+{% for i in range(points | length - 1) %}
+{% if points[i][2] == "normal" or points[i + 1][2] == "normal" %}
+{% set pairs.list = pairs.list + [[points[i], points[i + 1]]] %}
+{% endif %}
+{% endfor %}
+{% for p in points if p[2] != "normal" %}
+{% set pairs.list = pairs.list + [[neg_min_normal, p], [p, min_normal]] %}
+{% endfor %}
+{% set ordered_pairs = pairs.list %}
+
+{#
+  Renders one value of type name per point in chunk, taken from field. With slot 0
+  every lane gets its exact value; slots 1 and 2 give non-normal lanes the two zero
+  alternatives from zeros and repeat the exact value for normal lanes.
+#}
+{% macro lanes(name, chunk, field, zeros=none, slot=0) -%}
+{% if chunk | length > 1 %}{{ name }}({% endif %}
+{%- for p in chunk -%}
+{% if slot == 0 or p[2] == "normal" %}{{ p[field] }}{% else %}{{ zeros[slot - 1] }}{% endif %}
+{{- ", " if not loop.last -}}
+{%- endfor -%}
+{% if chunk | length > 1 %}){% endif %}
+{%- endmacro %}
+
+{# Renders a lane mask: true where actual equals any value its point accepts. #}
+{% macro accepts(actual, name, chunk, field, zeros) -%}
+({{ actual }} == {{ lanes(name, chunk, field) }})
+| ({{ actual }} == {{ lanes(name, chunk, field, zeros, 1) }})
+| ({{ actual }} == {{ lanes(name, chunk, field, zeros, 2) }})
+{%- endmacro %}
+
+{% for t in types(kind="float") %}
+{% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
+{% set n = t.lanes %}
+{% set mask = "bool" if n == 1 else "vec" ~ n ~ "<bool>" %}
+{% set all_true = "true" if n == 1 else mask ~ "(true)" %}
+
+// Reinterprets bits as {{ t.wgsl }}. Taking bits as a parameter keeps the bitcast a
+// runtime expression.
+fn {{ t.name }}_from_bits(bits: {{ u.wgsl }}) -> {{ t.wgsl }} {
+    return bitcast<{{ t.wgsl }}>(bits);
+}
+{#
+  Each point encodes to its hand-written key, its key decodes to its bits, and the
+  round trip restores its bits, within what its kind accepts. Points go into chunks
+  of n lanes; the last chunk wraps around to the first points to fill its lanes.
+#}
+{% for start in range(0, points | length, n) %}
+{% set chunk = (points + points)[start:start + n] %}
+
+@expects({{ all_true }})
+fn test_encode_ordered_keys_{{ t.name }}_{{ start }}() -> {{ mask }} {
+    let key = encode_ordered_{{ t.name }}({{ t.name }}_from_bits({{ lanes(u.wgsl, chunk, bits_field) }}));
+    return {{ accepts("key", u.wgsl, chunk, key_field, zero_keys) }};
+}
+
+@expects({{ all_true }})
+fn test_decode_ordered_keys_{{ t.name }}_{{ start }}() -> {{ mask }} {
+    let bits = bitcast<{{ u.wgsl }}>(decode_ordered_{{ t.name }}({{ lanes(u.wgsl, chunk, key_field) }}));
+    return {{ accepts("bits", u.wgsl, chunk, bits_field, zero_bits) }};
+}
+
+@expects({{ all_true }})
+fn test_ordered_round_trip_{{ t.name }}_{{ start }}() -> {{ mask }} {
+    let value = {{ t.name }}_from_bits({{ lanes(u.wgsl, chunk, bits_field) }});
+    let bits = bitcast<{{ u.wgsl }}>(decode_ordered_{{ t.name }}(encode_ordered_{{ t.name }}(value)));
+    return {{ accepts("bits", u.wgsl, chunk, bits_field, zero_bits) }};
+}
+{% endfor %}
+{#
+  Each lane checks that the lower point of a pair encodes strictly below the higher
+  one. Only pairs with a normal point are checked, since the contract leaves the
+  order among zeros and subnormals open. The pairs are neighbouring points, plus
+  every zero and subnormal against the negative and positive normals next to them.
+#}
+{% for start in range(0, ordered_pairs | length, n) %}
+{% set chunk = (ordered_pairs + ordered_pairs)[start:start + n] %}
+
+@expects({{ all_true }})
+fn test_encode_ordered_strictly_increasing_{{ t.name }}_{{ start }}() -> {{ mask }} {
+    let lower = encode_ordered_{{ t.name }}({{ t.name }}_from_bits({{ lanes(u.wgsl, chunk | map(attribute=0) | list, bits_field) }}));
+    let higher = encode_ordered_{{ t.name }}({{ t.name }}_from_bits({{ lanes(u.wgsl, chunk | map(attribute=1) | list, bits_field) }}));
+    return lower < higher;
+}
+{% endfor %}
+{% endfor %}
