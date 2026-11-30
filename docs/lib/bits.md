@@ -11,8 +11,11 @@ float's numeric order: if a < b, then encode(a) < encode(b). Keys like this let
 integer-only tools work on floats: atomicMin and atomicMax on u32 storage, or a radix
 sort over the key's bits. decode_ordered turns a key back into the original float.
 
-These functions reinterpret stored bit patterns with bitcast and do no floating-point
-arithmetic, so subnormal values keep their exact bits instead of flushing to zero.
+The key transform itself is exact: it rearranges bit patterns and does no arithmetic.
+Passing values through f32 is not always exact, though. WGSL lets an implementation
+flush a subnormal to zero when bitcast reinterprets it, and lets it ignore the sign of
+a zero. Normal values always keep their bits; subnormals and zeros may not. Each
+function's contract spells out what that means for its result.
 
 ### decode_ordered
 
@@ -21,9 +24,13 @@ Module: `fisher::bits::float::ordered`
 Decodes a key from encode_ordered back into its float value.
 Vectors decode each component separately.
 
-decode_ordered(encode_ordered(value)) returns the exact bit pattern of value for every
-finite input, including subnormals and the sign of zero. Keys below 0x80000000 decode
-to negative values, and keys at or above it decode to nonnegative values.
+For a normal value, decode_ordered(encode_ordered(value)) returns the exact bits of
+value. Keys below 0x80000000 decode to negative values, and keys at or above it decode
+to nonnegative values.
+
+WGSL lets an implementation flush a subnormal to zero and ignore the sign of a zero. A
+key for a subnormal therefore decodes either to that subnormal or to a zero of either
+sign, and a key for a zero decodes to a zero of either sign.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
@@ -86,15 +93,19 @@ Module: `fisher::bits::float::ordered`
 Encodes value as an unsigned key whose integer order follows numeric order.
 Vectors encode each component separately.
 
-For finite inputs, if a < b then the key for a is less than the key for b, and two
-inputs get equal keys only when their bits are identical. Negative zero and positive
-zero get two different, adjacent keys: -0.0 encodes to 0x7fffffff, just below +0.0 at
-0x80000000. Sorting keys therefore puts -0.0 before +0.0, even though the two compare
-equal as floats. Negative values encode below 0x80000000 and positive values at or
-above it. Keys of finite values lie in 0x00800000 through 0xff7fffff inclusive.
+When two inputs keep their bits, a < b implies that the key for a is less than the key
+for b, and equal keys mean identical bits. Negative zero and positive zero get two
+different, adjacent keys: -0.0 encodes to 0x7fffffff, just below +0.0 at 0x80000000.
+Sorting keys therefore puts -0.0 before +0.0, even though the two compare equal as
+floats. Negative values encode below 0x80000000 and positive values at or above it.
+Keys of finite values lie in 0x00800000 through 0xff7fffff inclusive.
 
-decode_ordered returns the original bit pattern for every finite input, including
-subnormals and the sign of zero.
+Normal values always keep their bits, so their keys are exact and strictly ordered.
+WGSL lets an implementation flush a subnormal to zero and ignore the sign of a zero.
+A subnormal therefore encodes either to its own key or to one of the two zero keys,
+and a zero encodes to either zero key. Zeros and subnormals still encode above every
+negative normal value and below every positive one, but their order among themselves
+is not guaranteed.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
