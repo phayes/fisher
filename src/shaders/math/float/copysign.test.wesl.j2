@@ -1,0 +1,48 @@
+{% for t in types(kind="float") %}
+import fisher::math::float::sign::copysign_{{ t.name }};
+{% endfor %}
+
+// Each case is a lane: (magnitude bits, sign_from bits, expected result bits).
+// Inputs are built from bit patterns so negative zero survives constant
+// handling, and results are compared as bits so the sign of zero is checked.
+//
+// Mixed signs: 1.5 with -1, -2.25 with -0, 0.75 with +0, -3.5 with 7.
+// The -0 lane fails for an implementation that tests sign_from < 0.
+{% set mixed = [
+    ["0x3fc00000u", "0xbf800000u", "0xbfc00000u"],
+    ["0xc0100000u", "0x80000000u", "0xc0100000u"],
+    ["0x3f400000u", "0x00000000u", "0x3f400000u"],
+    ["0xc0600000u", "0x40e00000u", "0x40600000u"],
+] %}
+// Zero magnitudes: +0 with -2, -0 with 3, -0 with -0, +0 with +0.
+{% set zeros = [
+    ["0x00000000u", "0xc0000000u", "0x80000000u"],
+    ["0x80000000u", "0x40400000u", "0x00000000u"],
+    ["0x80000000u", "0x80000000u", "0x80000000u"],
+    ["0x00000000u", "0x00000000u", "0x00000000u"],
+] %}
+// 1.0 with -0 in every lane gives -1.0.
+{% set one_negative_zero = [["0x3f800000u", "0x80000000u", "0xbf800000u"]] * 4 %}
+{% set cases = {"mixed": mixed, "zeros": zeros, "one_negative_zero": one_negative_zero} %}
+{% for name, lanes in cases | items %}
+
+@expects(vec4u({% for lane in lanes %}{{ lane[2] }}{{ ", " if not loop.last }}{% endfor %}))
+fn test_copysign_{{ name }}_f32() -> vec4u {
+    return vec4u(
+        {% for lane in lanes %}
+        bitcast<u32>(copysign_f32(bitcast<f32>({{ lane[0] }}), bitcast<f32>({{ lane[1] }}))),
+        {% endfor %}
+    );
+}
+{% for t in types(kind="float") if t.lanes > 1 %}
+{% set n = t.lanes %}
+{% set used = lanes[:n] %}
+
+@expects(vec{{ n }}u({% for lane in used %}{{ lane[2] }}{{ ", " if not loop.last }}{% endfor %}))
+fn test_copysign_{{ name }}_{{ t.name }}() -> vec{{ n }}u {
+    let magnitude = bitcast<{{ t.wgsl }}>(vec{{ n }}u({% for lane in used %}{{ lane[0] }}{{ ", " if not loop.last }}{% endfor %}));
+    let sign_from = bitcast<{{ t.wgsl }}>(vec{{ n }}u({% for lane in used %}{{ lane[1] }}{{ ", " if not loop.last }}{% endfor %}));
+    return bitcast<vec{{ n }}u>(copysign_{{ t.name }}(magnitude, sign_from));
+}
+{% endfor %}
+{% endfor %}

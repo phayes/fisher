@@ -1,0 +1,163 @@
+{% set vectors = types(kind="float") | selectattr("lanes", "gt", 1) | list %}
+{% for family in ["length_squared", "distance_squared", "normalize_or_zero", "normalize_or"] %}
+{% for t in vectors %}
+import fisher::math::vector::{{ family }}_{{ t.name }};
+{% endfor %}
+{% endfor %}
+import fisher::math::float::comparison::{approx_eq_abs_vec2f, approx_eq_abs_vec3f, approx_eq_abs_vec4f};
+
+// Normalized results lie in [-1, 1]. Their error is at most 2 ULP from
+// inverseSqrt plus 0.5 ULP from the final multiply, relative to the result, and
+// 0.5 ULP for rounding the expected decimal literal; the squared lengths below
+// are exact. 4.2 * 2^-23 covers that with a small margin.
+const unit_tol = 0.0000005;
+
+// 2^61 and its products with small integers are exact f32 values whose squares
+// stay exact, giving squared lengths of 25 * 2^122, about 1.33e38, within a
+// factor of 2.6 of the f32 maximum.
+const big = 2305843009213693952.0;
+{% set big_sq25 = "1.329227995784916e38" %}
+{% for t in vectors %}
+{% set n = t.lanes %}
+{% set pad = [0] * (n - 2) %}
+{# A Pythagorean vector per width, with an exact integer length. #}
+{% set pyth = {2: [3, 4], 3: [2, -3, 6], 4: [1, -2, 2, 4]}[n] %}
+{% set pyth_len = {2: 5, 3: 7, 4: 5}[n] %}
+{% set pyth_sq = pyth_len * pyth_len %}
+{% set unit_pyth = {2: [0.6, 0.8], 3: [0.2857142857142857, -0.42857142857142855, 0.8571428571428571], 4: [0.2, -0.4, 0.4, 0.8]}[n] %}
+
+// length_squared, {{ t.name }}.
+
+@expects(0.0)
+fn test_length_squared_zero_{{ t.name }}() -> f32 {
+    return length_squared_{{ t.name }}({{ t.zero }});
+}
+
+@expects(vec2f(1.0, 1.0))
+fn test_length_squared_unit_axes_{{ t.name }}() -> vec2f {
+    // The first and last axes, one of them negative.
+    return vec2f(
+        length_squared_{{ t.name }}({{ literal(t, [1] + [0] * (n - 1)) }}),
+        length_squared_{{ t.name }}({{ literal(t, [0] * (n - 1) + [-1]) }}),
+    );
+}
+
+@expects({{ pyth_sq }}.0)
+fn test_length_squared_exact_{{ t.name }}() -> f32 {
+    return length_squared_{{ t.name }}({{ literal(t, pyth) }});
+}
+
+@expects({{ big_sq25 }})
+fn test_length_squared_near_overflow_{{ t.name }}() -> f32 {
+    // (3 * 2^61)^2 + (4 * 2^61)^2 = 25 * 2^122.
+    return length_squared_{{ t.name }}({{ t.wgsl }}(3.0 * big, -4.0 * big{% for _ in pad %}, 0.0{% endfor %}));
+}
+
+// distance_squared, {{ t.name }}.
+
+@expects(0.0)
+fn test_distance_squared_same_point_{{ t.name }}() -> f32 {
+    let p = {{ literal(t, [1, -2, 3, -4][:n]) }};
+    return distance_squared_{{ t.name }}(p, p);
+}
+
+@expects(vec2f({{ pyth_sq }}.0))
+fn test_distance_squared_exact_{{ t.name }}() -> vec2f {
+    // Offsetting both points from the origin catches a sum used for the difference.
+    let a = {{ literal(t, [1, -2, 3, -4][:n]) }};
+    let b = a + {{ literal(t, pyth) }};
+    return vec2f(distance_squared_{{ t.name }}(a, b), distance_squared_{{ t.name }}(b, a));
+}
+
+@expects({{ big_sq25 }})
+fn test_distance_squared_near_overflow_{{ t.name }}() -> f32 {
+    // b - a = (3 * 2^61, -4 * 2^61, 0, ...) although each point is half as large.
+    let a = {{ t.wgsl }}(-1.5 * big, 2.0 * big{% for _ in pad %}, 0.0{% endfor %});
+    let b = {{ t.wgsl }}(1.5 * big, -2.0 * big{% for _ in pad %}, 0.0{% endfor %});
+    return distance_squared_{{ t.name }}(a, b);
+}
+
+// normalize_or_zero, {{ t.name }}.
+
+@expects({{ t.zero }})
+fn test_normalize_or_zero_zero_{{ t.name }}() -> {{ t.wgsl }} {
+    return normalize_or_zero_{{ t.name }}({{ t.zero }});
+}
+
+@expects(vec{{ n }}u(0u))
+fn test_normalize_or_zero_negative_zero_is_positive_zero_{{ t.name }}() -> vec{{ n }}u {
+    let negative_zero = bitcast<{{ t.wgsl }}>(vec{{ n }}u(0x80000000u));
+    return bitcast<vec{{ n }}u>(normalize_or_zero_{{ t.name }}(negative_zero));
+}
+
+@expects(vec{{ n }}<bool>(true))
+fn test_normalize_or_zero_unit_axes_{{ t.name }}() -> vec{{ n }}<bool> {
+    // Scaled axis vectors normalize to the axis, keeping their sign.
+    return vec{{ n }}<bool>(
+        {% for i in range(n) %}
+        {% set sign = -1 if i % 2 == 1 else 1 %}
+        approx_eq_abs_{{ t.name }}(normalize_or_zero_{{ t.name }}({{ literal(t, [0] * i + [sign * 4] + [0] * (n - i - 1)) }}), {{ literal(t, [0] * i + [sign] + [0] * (n - i - 1)) }}, unit_tol),
+        {% endfor %}
+    );
+}
+
+@expects(true)
+fn test_normalize_or_zero_exact_length_{{ t.name }}() -> bool {
+    // Divides each component by {{ pyth_len }}.
+    return approx_eq_abs_{{ t.name }}(normalize_or_zero_{{ t.name }}({{ literal(t, pyth) }}), {{ literal(t, unit_pyth) }}, unit_tol);
+}
+
+@expects(true)
+fn test_normalize_or_zero_near_overflow_{{ t.name }}() -> bool {
+    let value = {{ t.wgsl }}(3.0 * big, -4.0 * big{% for _ in pad %}, 0.0{% endfor %});
+    return approx_eq_abs_{{ t.name }}(normalize_or_zero_{{ t.name }}(value), {{ literal(t, [0.6, -0.8] + pad) }}, unit_tol);
+}
+
+@expects(vec4<bool>(true))
+fn test_normalize_or_zero_threshold_{{ t.name }}() -> vec4<bool> {
+    // Squared lengths of exactly 2^-102 and 1.5625 * 2^-102 normalize; 2^-104
+    // and 0.390625 * 2^-102 are too short. Every nonzero square here is a
+    // normal f32, so subnormal flushing cannot change the outcome.
+    let at_bound = {{ literal(t, [0] * (n - 1) + [4.440892098500626e-16]) }};
+    let below_bound = {{ literal(t, [0] * (n - 1) + [2.220446049250313e-16]) }};
+    let above_two_lanes = {{ literal(t, [3.3306690738754696e-16, 4.440892098500626e-16] + pad) }};
+    let below_two_lanes = {{ literal(t, [1.6653345369377348e-16, 2.220446049250313e-16] + pad) }};
+    return vec4(
+        approx_eq_abs_{{ t.name }}(normalize_or_zero_{{ t.name }}(at_bound), {{ literal(t, [0] * (n - 1) + [1]) }}, unit_tol),
+        all(normalize_or_zero_{{ t.name }}(below_bound) == {{ t.zero }}),
+        approx_eq_abs_{{ t.name }}(normalize_or_zero_{{ t.name }}(above_two_lanes), {{ literal(t, [0.6, 0.8] + pad) }}, unit_tol),
+        all(normalize_or_zero_{{ t.name }}(below_two_lanes) == {{ t.zero }}),
+    );
+}
+
+// normalize_or, {{ t.name }}.
+
+@expects({{ literal(t, [7, -0.5, 3, 0.25][:n]) }})
+fn test_normalize_or_zero_input_returns_fallback_{{ t.name }}() -> {{ t.wgsl }} {
+    // The fallback need not be a unit vector and is returned unchanged.
+    return normalize_or_{{ t.name }}({{ t.zero }}, {{ literal(t, [7, -0.5, 3, 0.25][:n]) }});
+}
+
+@expects({{ literal(t, [7, -0.5, 3, 0.25][:n]) }})
+fn test_normalize_or_below_bound_returns_fallback_{{ t.name }}() -> {{ t.wgsl }} {
+    // Length 2^-52: nonzero, but below the 2^-51 bound.
+    let value = {{ literal(t, [2.220446049250313e-16] + [0] * (n - 1)) }};
+    return normalize_or_{{ t.name }}(value, {{ literal(t, [7, -0.5, 3, 0.25][:n]) }});
+}
+
+@expects(vec2<bool>(true))
+fn test_normalize_or_ignores_fallback_{{ t.name }}() -> vec2<bool> {
+    let fallback = {{ literal(t, [7, -0.5, 3, 0.25][:n]) }};
+    let at_bound = {{ literal(t, [4.440892098500626e-16] + [0] * (n - 1)) }};
+    return vec2(
+        approx_eq_abs_{{ t.name }}(normalize_or_{{ t.name }}({{ literal(t, pyth) }}, fallback), {{ literal(t, unit_pyth) }}, unit_tol),
+        approx_eq_abs_{{ t.name }}(normalize_or_{{ t.name }}(at_bound, fallback), {{ literal(t, [1] + [0] * (n - 1)) }}, unit_tol),
+    );
+}
+
+@expects(true)
+fn test_normalize_or_near_overflow_{{ t.name }}() -> bool {
+    let value = {{ t.wgsl }}(-4.0 * big, 3.0 * big{% for _ in pad %}, 0.0{% endfor %});
+    return approx_eq_abs_{{ t.name }}(normalize_or_{{ t.name }}(value, {{ t.zero }}), {{ literal(t, [-0.8, 0.6] + pad) }}, unit_tol);
+}
+{% endfor %}

@@ -1,0 +1,142 @@
+{% for family in ["inverse_lerp", "remap"] %}
+{% for t in types(kind="float") %}
+import fisher::math::interpolation::{{ family }}_{{ t.name }};
+{% endfor %}
+{% endfor %}
+import fisher::math::float::comparison::{approx_eq_f32, approx_eq_vec2f, approx_eq_vec3f, approx_eq_vec4f};
+import fisher::math::float::comparison::{approx_eq_abs_f32, approx_eq_abs_vec2f, approx_eq_abs_vec3f, approx_eq_abs_vec4f};
+
+// inverse_lerp tolerance. In these cases both subtractions are exact, so the
+// only error is the division's 2.5 ULP. One ULP is at most 2^-23 relative, so a
+// relative bound of 4e-7 (about 3.4 ULP) covers it. Results that should be 0
+// come from 0 / (b - a), which needs the small absolute floor instead.
+const lerp_abs = 0.0000001;
+const lerp_rel = 0.0000004;
+
+// remap tolerances. t carries up to 3 ULP of error, scaled by |out_b - out_a|;
+// mix adds up to about 2 ULP of the largest of |out_a|, |out_b|, and the result.
+// Output range 100 to 200 with results up to 250: 3 ULP of t <= 1.5 is at most
+// 3.6e-7, times 100 is 3.6e-5; 2 ULP of 250 is 3.1e-5; total 6.7e-5.
+const remap_hundreds_tol = 0.00008;
+// Outputs within [-1, 1]: t = 0.8 over a range of 1 and t = 0.25 over a range
+// of 2 each contribute 3 * 2^-24 = 1.8e-7; 2 ULP of 1 is 2.4e-7; total 4.2e-7.
+const remap_unit_tol = 0.0000007;
+
+// inverse_lerp, f32.
+
+@expects(vec2<bool>(true))
+fn test_inverse_lerp_endpoints_f32() -> vec2<bool> {
+    return vec2(
+        approx_eq_abs_f32(inverse_lerp_f32(2.0, 6.0, 2.0), 0.0, lerp_abs),
+        approx_eq_f32(inverse_lerp_f32(2.0, 6.0, 6.0), 1.0, lerp_abs, lerp_rel),
+    );
+}
+
+@expects(true)
+fn test_inverse_lerp_midpoint_f32() -> bool {
+    return approx_eq_f32(inverse_lerp_f32(2.0, 6.0, 4.0), 0.5, lerp_abs, lerp_rel);
+}
+
+@expects(vec2<bool>(true))
+fn test_inverse_lerp_extrapolates_f32() -> vec2<bool> {
+    return vec2(
+        approx_eq_f32(inverse_lerp_f32(2.0, 6.0, -2.0), -1.0, lerp_abs, lerp_rel),
+        approx_eq_f32(inverse_lerp_f32(2.0, 6.0, 12.0), 2.5, lerp_abs, lerp_rel),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_inverse_lerp_reversed_range_f32() -> vec2<bool> {
+    return vec2(
+        approx_eq_f32(inverse_lerp_f32(6.0, 2.0, 3.0), 0.75, lerp_abs, lerp_rel),
+        approx_eq_f32(inverse_lerp_f32(6.0, 2.0, 2.0), 1.0, lerp_abs, lerp_rel),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_inverse_lerp_range_limits_f32() -> vec2<bool> {
+    // |b - a| at the documented limits: 2^126 and 2^-126.
+    let two_pow_126 = 85070591730234615865843651857942052864.0;
+    let two_pow_125 = 42535295865117307932921825928971026432.0;
+    let two_pow_neg_126 = 1.1754943508222875e-38;
+    let two_pow_neg_125 = 2.350988701644575e-38;
+    return vec2(
+        approx_eq_f32(inverse_lerp_f32(-two_pow_125, two_pow_125, two_pow_125 * 0.5), 0.75, lerp_abs, lerp_rel),
+        approx_eq_f32(inverse_lerp_f32(two_pow_neg_126, two_pow_neg_125, 3.0 * two_pow_neg_126), 2.0, lerp_abs, lerp_rel),
+    );
+}
+{% for t in types(kind="float") if t.lanes > 1 %}
+{% set n = t.lanes %}
+
+// inverse_lerp, {{ t.name }}.
+
+@expects(true)
+fn test_inverse_lerp_lanes_{{ t.name }}() -> bool {
+    // Lanes: midpoint; extrapolation below; reversed range beyond its end;
+    // the b endpoint of a negative-going range.
+    let a = {{ literal(t, [2, -1, 8, 0][:n]) }};
+    let b = {{ literal(t, [6, 3, 4, -0.5][:n]) }};
+    let value = {{ literal(t, [4, -3, 2, -0.5][:n]) }};
+    return approx_eq_{{ t.name }}(inverse_lerp_{{ t.name }}(a, b, value), {{ literal(t, [0.5, -0.5, 1.5, 1][:n]) }}, lerp_abs, lerp_rel);
+}
+
+@expects(true)
+fn test_inverse_lerp_a_endpoint_{{ t.name }}() -> bool {
+    let a = {{ literal(t, [2, -1, 8, 0][:n]) }};
+    let b = {{ literal(t, [6, 3, 4, -0.5][:n]) }};
+    return approx_eq_abs_{{ t.name }}(inverse_lerp_{{ t.name }}(a, b, a), {{ t.zero }}, lerp_abs);
+}
+{% endfor %}
+
+// remap, f32.
+
+@expects(vec3<bool>(true))
+fn test_remap_endpoints_and_midpoint_f32() -> vec3<bool> {
+    return vec3(
+        approx_eq_abs_f32(remap_f32(0.0, 0.0, 10.0, 100.0, 200.0), 100.0, remap_hundreds_tol),
+        approx_eq_abs_f32(remap_f32(10.0, 0.0, 10.0, 100.0, 200.0), 200.0, remap_hundreds_tol),
+        approx_eq_abs_f32(remap_f32(5.0, 0.0, 10.0, 100.0, 200.0), 150.0, remap_hundreds_tol),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_remap_extrapolates_f32() -> vec2<bool> {
+    return vec2(
+        approx_eq_abs_f32(remap_f32(15.0, 0.0, 10.0, 100.0, 200.0), 250.0, remap_hundreds_tol),
+        approx_eq_abs_f32(remap_f32(-5.0, 0.0, 10.0, 100.0, 200.0), 50.0, remap_hundreds_tol),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_remap_reversed_ranges_f32() -> vec2<bool> {
+    // A reversed input range (t = 0.8) and a reversed output range (t = 0.25).
+    return vec2(
+        approx_eq_abs_f32(remap_f32(2.0, 10.0, 0.0, 0.0, 1.0), 0.8, remap_unit_tol),
+        approx_eq_abs_f32(remap_f32(0.25, 0.0, 1.0, 1.0, -1.0), 0.5, remap_unit_tol),
+    );
+}
+{% for t in types(kind="float") if t.lanes > 1 %}
+{% set n = t.lanes %}
+
+// remap, {{ t.name }}.
+
+// Lanes: midpoint of 10 to 20; the in_a endpoint with a reversed output;
+// extrapolation to t = 2; a reversed input range at t = 0.75. The worst lane
+// bound is lane 0 at value = in_b: 3 ULP of t = 1 is 3.6e-7, times 10 is
+// 3.6e-6, plus 2 ULP of 20, 3.8e-6, for 7.4e-6.
+const remap_lanes_tol_{{ t.name }} = 0.000008;
+
+@expects(vec2<bool>(true))
+fn test_remap_lanes_{{ t.name }}() -> vec2<bool> {
+    let in_a = {{ literal(t, [0, -2, 1, 1][:n]) }};
+    let in_b = {{ literal(t, [10, 2, 2, 0][:n]) }};
+    let out_a = {{ literal(t, [10, 10, 0, -1][:n]) }};
+    let out_b = {{ literal(t, [20, -10, 4, 1][:n]) }};
+    let value = {{ literal(t, [5, -2, 3, 0.25][:n]) }};
+    return vec2(
+        approx_eq_abs_{{ t.name }}(remap_{{ t.name }}(value, in_a, in_b, out_a, out_b), {{ literal(t, [15, 10, 8, 0.5][:n]) }}, remap_lanes_tol_{{ t.name }}),
+        // value = in_b maps to out_b.
+        approx_eq_abs_{{ t.name }}(remap_{{ t.name }}(in_b, in_a, in_b, out_a, out_b), out_b, remap_lanes_tol_{{ t.name }}),
+    );
+}
+{% endfor %}
