@@ -35,8 +35,9 @@ import fisher::hash::float::{
 ///
 /// Accepts every `index`.
 ///
+/// - The result is an exact multiple of 2^-24 in [0, 1).
 /// - Only the low 24 bits of `index` are used, so the sequence repeats every 2^24
-///   indices. Indices below 2^24 give exact, distinct values in [0, 1).
+///   indices. Indices below 2^24 give exact, distinct values.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
@@ -66,9 +67,11 @@ public fn van_der_corput_f32(index: u32) -> f32 {
 ///
 /// Accepts every `index`.
 ///
-/// - The result is in [0, 1), within 7 ULP (float spacings) of the exact value
-///   when evaluated in source order.
-/// - The sequence repeats every {{ p.base }}^{{ p.digits }} = {{ p.period }} indices.
+/// - Only the lowest {{ p.digits }} base {{ p.base }} digits of `index` are used, so the
+///   sequence repeats every {{ p.base }}^{{ p.digits }} = {{ p.period }} indices.
+/// - The result is in [0, 1), within 7 ULP (float spacings) of the exact mirrored
+///   value of those digits when evaluated in source order. A result that would round
+///   to `1.0` is returned as `0.99999994`.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///

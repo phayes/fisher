@@ -35,8 +35,9 @@ const below_pi: f32 = 3.1415925025939941;
 /// - Rounding can return `high` itself; for example, all-ones bits with `low = 1.0`
 ///   and `high = 2.0` can give `2.0`. To exclude `high`, use
 ///   `select(result, low, result == high)` or draw again.
-/// - The result is one of 2^24 evenly spaced positions, so not every `f32` in a wide
-///   range can occur.
+/// - Samples start from 2^24 evenly spaced positions in the range. After rounding to
+///   `f32`, the results need not be equally likely or evenly spaced, particularly in
+///   narrow ranges, and in wide ranges many `f32` values never occur.
 /// - A subnormal endpoint (nonzero, smaller in magnitude than 2^-126) may be treated
 ///   as zero, and the guarantees above then apply to zero: a subnormal `low` can give
 ///   `0.0`. A zero result may have either sign.
@@ -67,8 +68,9 @@ const below_pi: f32 = 3.1415925025939941;
 /// - Rounding can return `high` itself; for example, all-ones bits with `low = 1.0`
 ///   and `high = 2.0` can give `2.0`. To exclude `high`, use
 ///   `select(result, low, result == high)` or draw again.
-/// - The result is one of 2^24 evenly spaced positions, so not every `f32` in a wide
-///   range can occur.
+/// - Samples start from 2^24 evenly spaced positions in the range. After rounding to
+///   `f32`, the results need not be equally likely or evenly spaced, particularly in
+///   narrow ranges, and in wide ranges many `f32` values never occur.
 /// - A subnormal endpoint (nonzero, smaller in magnitude than 2^-126) may be treated
 ///   as zero, and the guarantees above then apply to zero: a subnormal `low` can give
 ///   `0.0`. A zero result may have either sign.
@@ -99,8 +101,9 @@ const below_pi: f32 = 3.1415925025939941;
 /// - Rounding can return `high` itself; for example, all-ones bits with `low = 1.0`
 ///   and `high = 2.0` can give `2.0`. To exclude `high`, use
 ///   `select(result, low, result == high)` or draw again.
-/// - The result is one of 2^24 evenly spaced positions, so not every `f32` in a wide
-///   range can occur.
+/// - Samples start from 2^24 evenly spaced positions in the range. After rounding to
+///   `f32`, the results need not be equally likely or evenly spaced, particularly in
+///   narrow ranges, and in wide ranges many `f32` values never occur.
 /// - A subnormal endpoint (nonzero, smaller in magnitude than 2^-126) may be treated
 ///   as zero, and the guarantees above then apply to zero: a subnormal `low` can give
 ///   `0.0`. A zero result may have either sign.
@@ -131,8 +134,9 @@ const below_pi: f32 = 3.1415925025939941;
 /// - Rounding can return `high` itself; for example, all-ones bits with `low = 1.0`
 ///   and `high = 2.0` can give `2.0`. To exclude `high`, use
 ///   `select(result, low, result == high)` or draw again.
-/// - The result is one of 2^24 evenly spaced positions, so not every `f32` in a wide
-///   range can occur.
+/// - Samples start from 2^24 evenly spaced positions in the range. After rounding to
+///   `f32`, the results need not be equally likely or evenly spaced, particularly in
+///   narrow ranges, and in wide ranges many `f32` values never occur.
 /// - A subnormal endpoint (nonzero, smaller in magnitude than 2^-126) may be treated
 ///   as zero, and the guarantees above then apply to zero: a subnormal `low` can give
 ///   `0.0`. A zero result may have either sign.
@@ -156,8 +160,10 @@ const below_pi: f32 = 3.1415925025939941;
 /// - The result is always finite.
 /// - Each component is within 0.003 of the exact Box–Muller value for the same bits,
 ///   when operations are evaluated in source order.
-/// - Values are never farther than about 5.768 from zero, apart from that error. A
-///   true normal value is farther with probability about 8e-9.
+/// - The exact pair's distance from zero is at most `sqrt(48 * ln 2)`, about 5.768,
+///   so neither exact component is farther from zero than that; computed components
+///   can exceed it only by the error above. A true normal value is farther with
+///   probability about 8e-9.
 /// - When the top 24 bits of `bits.x` are zero, both components are within about
 ///   0.001 of zero.
 ///

@@ -36,8 +36,9 @@ import fisher::hash::float::{
 ///
 /// Accepts every `index`.
 ///
+/// - The result is an exact multiple of 2^-24 in [0, 1).
 /// - Only the low 24 bits of `index` are used, so the sequence repeats every 2^24
-///   indices. Indices below 2^24 give exact, distinct values in [0, 1).
+///   indices. Indices below 2^24 give exact, distinct values.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
@@ -53,9 +54,11 @@ import fisher::hash::float::{
 ///
 /// Accepts every `index`.
 ///
-/// - The result is in [0, 1), within 7 ULP (float spacings) of the exact value
-///   when evaluated in source order.
-/// - The sequence repeats every 3^20 = 3486784401 indices.
+/// - Only the lowest 20 base 3 digits of `index` are used, so the
+///   sequence repeats every 3^20 = 3486784401 indices.
+/// - The result is in [0, 1), within 7 ULP (float spacings) of the exact mirrored
+///   value of those digits when evaluated in source order. A result that would round
+///   to `1.0` is returned as `0.99999994`.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
@@ -85,9 +88,11 @@ import fisher::hash::float::{
 ///
 /// Accepts every `index`.
 ///
-/// - The result is in [0, 1), within 7 ULP (float spacings) of the exact value
-///   when evaluated in source order.
-/// - The sequence repeats every 5^13 = 1220703125 indices.
+/// - Only the lowest 13 base 5 digits of `index` are used, so the
+///   sequence repeats every 5^13 = 1220703125 indices.
+/// - The result is in [0, 1), within 7 ULP (float spacings) of the exact mirrored
+///   value of those digits when evaluated in source order. A result that would round
+///   to `1.0` is returned as `0.99999994`.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
@@ -117,9 +122,11 @@ import fisher::hash::float::{
 ///
 /// Accepts every `index`.
 ///
-/// - The result is in [0, 1), within 7 ULP (float spacings) of the exact value
-///   when evaluated in source order.
-/// - The sequence repeats every 7^11 = 1977326743 indices.
+/// - Only the lowest 11 base 7 digits of `index` are used, so the
+///   sequence repeats every 7^11 = 1977326743 indices.
+/// - The result is in [0, 1), within 7 ULP (float spacings) of the exact mirrored
+///   value of those digits when evaluated in source order. A result that would round
+///   to `1.0` is returned as `0.99999994`.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///

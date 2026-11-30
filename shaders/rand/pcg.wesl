@@ -125,9 +125,10 @@ fn pcg32_step(state: vec2u, increment: vec2u) -> vec2u {
 /// Accepts every `seed`.
 ///
 /// `seed` is a 64-bit value passed as `vec2u(low_word, high_word)`; for a 32-bit
-/// value, pass `vec2u(value, 0u)`. Generators with different seeds share one
-/// sequence and only start at different points in it. For independent generators,
-/// use `pcg32_from_seed_stream`.
+/// value, pass `vec2u(value, 0u)`. Equivalent to
+/// `pcg32_from_seed_stream(seed, vec2u(0x7bb3c0a7u, 0x0a02bdbfu))`. Generators with
+/// different seeds share one sequence and only start at different points in it. For
+/// independent generators, use `pcg32_from_seed_stream`.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
@@ -135,7 +136,8 @@ fn pcg32_step(state: vec2u, increment: vec2u) -> vec2u {
     return pcg32_from_seed_stream(seed, vec2u(0x7bb3c0a7u, 0x0a02bdbfu));
 }
 
-/// Returns the next `u32` from `rng`, using one step. Every `u32` is equally likely.
+/// Returns the next `u32` from `rng`, using one step. Over the generator's full period,
+/// every `u32` occurs equally often.
 ///
 /// `rng` must point to a generator created by `pcg32_from_seed` or `pcg32_from_seed_stream`.
 ///
@@ -241,7 +243,8 @@ fn pcg32_step(state: vec2u, increment: vec2u) -> vec2u {
 /// `rng` must point to a generator created by `pcg32_from_seed` or
 /// `pcg32_from_seed_stream`. Accepts every `steps`; `0` leaves `rng` unchanged.
 ///
-/// The cost is at most 32 loop iterations, however large `steps` is. To give each
+/// The cost grows with the number of bits in `steps`, at most 32 loop iterations,
+/// not with `steps` itself. To give each
 /// invocation its own block of `count` values from one sequence, create the same
 /// generator in each and advance it by `index * count`, keeping that product below
 /// 2^32.

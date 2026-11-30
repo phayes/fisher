@@ -26,8 +26,10 @@ Accepts every bit pattern.
 - The result is always finite.
 - Each component is within 0.003 of the exact Box–Muller value for the same bits,
   when operations are evaluated in source order.
-- Values are never farther than about 5.768 from zero, apart from that error. A
-  true normal value is farther with probability about 8e-9.
+- The exact pair's distance from zero is at most `sqrt(48 * ln 2)`, about 5.768,
+  so neither exact component is farther from zero than that; computed components
+  can exceed it only by the error above. A true normal value is farther with
+  probability about 8e-9.
 - When the top 24 bits of `bits.x` are zero, both components are within about
   0.001 of zero.
 
@@ -73,8 +75,9 @@ Results:
 - Rounding can return `high` itself; for example, all-ones bits with `low = 1.0`
   and `high = 2.0` can give `2.0`. To exclude `high`, use
   `select(result, low, result == high)` or draw again.
-- The result is one of 2^24 evenly spaced positions, so not every `f32` in a wide
-  range can occur.
+- Samples start from 2^24 evenly spaced positions in the range. After rounding to
+  `f32`, the results need not be equally likely or evenly spaced, particularly in
+  narrow ranges, and in wide ranges many `f32` values never occur.
 - A subnormal endpoint (nonzero, smaller in magnitude than 2^-126) may be treated
   as zero, and the guarantees above then apply to zero: a subnormal `low` can give
   `0.0`. A zero result may have either sign.
@@ -217,7 +220,8 @@ many times, without computing the skipped values.
 `rng` must point to a generator created by `pcg32_from_seed` or
 `pcg32_from_seed_stream`. Accepts every `steps`; `0` leaves `rng` unchanged.
 
-The cost is at most 32 loop iterations, however large `steps` is. To give each
+The cost grows with the number of bits in `steps`, at most 32 loop iterations,
+not with `steps` itself. To give each
 invocation its own block of `count` values from one sequence, create the same
 generator in each and advance it by `index * count`, keeping that product below
 2^32.
@@ -248,9 +252,10 @@ Returns a generator for `seed` on the default stream, matching the reference C++
 Accepts every `seed`.
 
 `seed` is a 64-bit value passed as `vec2u(low_word, high_word)`; for a 32-bit
-value, pass `vec2u(value, 0u)`. Generators with different seeds share one
-sequence and only start at different points in it. For independent generators,
-use `pcg32_from_seed_stream`.
+value, pass `vec2u(value, 0u)`. Equivalent to
+`pcg32_from_seed_stream(seed, vec2u(0x7bb3c0a7u, 0x0a02bdbfu))`. Generators with
+different seeds share one sequence and only start at different points in it. For
+independent generators, use `pcg32_from_seed_stream`.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
@@ -436,7 +441,8 @@ public fn pcg32_next_range_f32(rng: ptr<function, Pcg32>, low: f32, high: f32) -
 
 Module: `fisher::rand::pcg`
 
-Returns the next `u32` from `rng`, using one step. Every `u32` is equally likely.
+Returns the next `u32` from `rng`, using one step. Over the generator's full period,
+every `u32` occurs equally often.
 
 `rng` must point to a generator created by `pcg32_from_seed` or `pcg32_from_seed_stream`.
 
@@ -672,9 +678,11 @@ gives 1/3, and `index = 3` gives 1/9.
 
 Accepts every `index`.
 
-- The result is in [0, 1), within 7 ULP (float spacings) of the exact value
-  when evaluated in source order.
-- The sequence repeats every 3^20 = 3486784401 indices.
+- Only the lowest 20 base 3 digits of `index` are used, so the
+  sequence repeats every 3^20 = 3486784401 indices.
+- The result is in [0, 1), within 7 ULP (float spacings) of the exact mirrored
+  value of those digits when evaluated in source order. A result that would round
+  to `1.0` is returned as `0.99999994`.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
@@ -709,9 +717,11 @@ gives 1/5, and `index = 5` gives 1/25.
 
 Accepts every `index`.
 
-- The result is in [0, 1), within 7 ULP (float spacings) of the exact value
-  when evaluated in source order.
-- The sequence repeats every 5^13 = 1220703125 indices.
+- Only the lowest 13 base 5 digits of `index` are used, so the
+  sequence repeats every 5^13 = 1220703125 indices.
+- The result is in [0, 1), within 7 ULP (float spacings) of the exact mirrored
+  value of those digits when evaluated in source order. A result that would round
+  to `1.0` is returned as `0.99999994`.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
@@ -746,9 +756,11 @@ gives 1/7, and `index = 7` gives 1/49.
 
 Accepts every `index`.
 
-- The result is in [0, 1), within 7 ULP (float spacings) of the exact value
-  when evaluated in source order.
-- The sequence repeats every 7^11 = 1977326743 indices.
+- Only the lowest 11 base 7 digits of `index` are used, so the
+  sequence repeats every 7^11 = 1977326743 indices.
+- The result is in [0, 1), within 7 ULP (float spacings) of the exact mirrored
+  value of those digits when evaluated in source order. A result that would round
+  to `1.0` is returned as `0.99999994`.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
@@ -783,8 +795,9 @@ binary `0.011`, which is `0.375`.
 
 Accepts every `index`.
 
+- The result is an exact multiple of 2^-24 in [0, 1).
 - Only the low 24 bits of `index` are used, so the sequence repeats every 2^24
-  indices. Indices below 2^24 give exact, distinct values in [0, 1).
+  indices. Indices below 2^24 give exact, distinct values.
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
