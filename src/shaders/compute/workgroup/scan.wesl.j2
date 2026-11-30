@@ -1,5 +1,5 @@
 //! Workgroup prefix scans: each invocation (lane) gets the running sum, minimum or
-//! maximum of the values passed by the lanes before it, in `ctx.index` order.
+//! maximum of the values passed by the lanes up to it, in `ctx.index` order.
 //!
 //! - `inclusive_scan_sum`, `exclusive_scan_sum`: running sums.
 //! - `inclusive_scan_min`, `exclusive_scan_min`: running minimums.
@@ -74,9 +74,7 @@ import fisher::scratch::scratch_1a;
 // barrier after the final scratch read; otherwise no scratch is touched.
 fn scan_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, lane: u32, span: u32) -> {{ t.wgsl }} {
     var running = value;
-    // Each round combines two adjacent ranges, doubling the covered range.
-    // The first barrier makes every lane's partial result available to readers;
-    // the second prevents the next round from overwriting it before they finish.
+    // Double the covered range; barriers protect scratch reads and reuse.
     for (var offset = 1u; offset < span; offset *= 2u) {
         scratch_1a[lane] = bitcast<u32>(running);
         workgroupBarrier();
@@ -105,10 +103,11 @@ fn scan_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, lane: u32, span: u32) -> {{ t
 ///   size and any workgroup shape);
 /// - call from every lane, in the same order and in workgroup-uniform control
 ///   flow, without returning early or leaving a surrounding loop early;
-/// - pass the entry-point `WorkgroupContext` unchanged as `ctx`.
+/// - pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+/// - pass the identity from lanes with nothing to contribute; they still receive
+///   their own result.
 ///
-/// Lanes with nothing to contribute must still call, passing `{{ identity }}`.
-/// They receive their own result too.
+/// The identity is `{{ identity }}`.
 ///
 {% if t.kind == "float" and op == "sum" -%}
 /// Requires finite inputs and finite intermediate sums. Additions are grouped
@@ -134,9 +133,8 @@ fn scan_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, lane: u32, span: u32) -> {{ t
 /// are combined in. With it enabled, the current toolchain requires a
 /// one-dimensional workgroup.
 ///
-/// Overwrites `scratch_1a`; other scratch banks are preserved, and back-to-back
-/// calls need no extra barrier. Device limits must cover this scratch plus your
-/// own workgroup storage.
+/// Overwrites `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
+/// Device limits must cover this scratch plus your own workgroup storage.
 ///
 {% if t.kind == "float" and op == "sum" -%}
 /// Known issue: on Metal through wgpu, fast math can reorder these additions or
@@ -157,12 +155,9 @@ public fn {{ kind }}_scan_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, ctx: Workgr
     return scan_{{ op }}_{{ t.name }}(value, lane, WORKGROUP_SIZE);
 {% else %}
 
-    // Give each lane the preceding lane's input, with the identity in lane `0`.
-    // An inclusive scan of these shifted inputs produces the exclusive result.
-    // Lane `0` already holds the identity, so the last lane needs only the
-    // `WORKGROUP_SIZE - 1` shifted values above it. This barrier finishes the
-    // reads before the helper reuses `scratch_1a`, and is the final barrier
-    // when the helper runs no rounds.
+    // Shift inputs by one lane, with the identity in lane `0`, then scan.
+    // Only `WORKGROUP_SIZE - 1` shifted values are needed above the identity.
+    // Finish scratch reads before the helper reuses the bank, even with no rounds.
     scratch_1a[lane] = bitcast<u32>(value);
     workgroupBarrier();
     var shifted = {{ identity }};

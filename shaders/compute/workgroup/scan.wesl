@@ -1,6 +1,6 @@
 // Generated from src/shaders/compute/workgroup/scan.wesl.j2. Do not edit.
 //! Workgroup prefix scans: each invocation (lane) gets the running sum, minimum or
-//! maximum of the values passed by the lanes before it, in `ctx.index` order.
+//! maximum of the values passed by the lanes up to it, in `ctx.index` order.
 //!
 //! - `inclusive_scan_sum`, `exclusive_scan_sum`: running sums.
 //! - `inclusive_scan_min`, `exclusive_scan_min`: running minimums.
@@ -60,9 +60,7 @@ import fisher::scratch::scratch_1a;
 // barrier after the final scratch read; otherwise no scratch is touched.
 fn scan_sum_f32(value: f32, lane: u32, span: u32) -> f32 {
     var running = value;
-    // Each round combines two adjacent ranges, doubling the covered range.
-    // The first barrier makes every lane's partial result available to readers;
-    // the second prevents the next round from overwriting it before they finish.
+    // Double the covered range; barriers protect scratch reads and reuse.
     for(var offset = 1u; offset < span; offset *= 2u) {
         scratch_1a[lane] = bitcast<u32>(running);
         workgroupBarrier();
@@ -85,10 +83,11 @@ fn scan_sum_f32(value: f32, lane: u32, span: u32) -> f32 {
 ///   size and any workgroup shape);
 /// - call from every lane, in the same order and in workgroup-uniform control
 ///   flow, without returning early or leaving a surrounding loop early;
-/// - pass the entry-point `WorkgroupContext` unchanged as `ctx`.
+/// - pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+/// - pass the identity from lanes with nothing to contribute; they still receive
+///   their own result.
 ///
-/// Lanes with nothing to contribute must still call, passing `0.0`.
-/// They receive their own result too.
+/// The identity is `0.0`.
 ///
 /// Requires finite inputs and finite intermediate sums. Additions are grouped
 /// in parallel, so results can differ from a left-to-right sum, from other
@@ -101,9 +100,8 @@ fn scan_sum_f32(value: f32, lane: u32, span: u32) -> f32 {
 /// are combined in. With it enabled, the current toolchain requires a
 /// one-dimensional workgroup.
 ///
-/// Overwrites `scratch_1a`; other scratch banks are preserved, and back-to-back
-/// calls need no extra barrier. Device limits must cover this scratch plus your
-/// own workgroup storage.
+/// Overwrites `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
+/// Device limits must cover this scratch plus your own workgroup storage.
 ///
 /// Known issue: on Metal through wgpu, fast math can reorder these additions or
 /// merge them with your own arithmetic, changing the rounded result. See
@@ -133,10 +131,11 @@ public fn inclusive_scan_sum_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 ///   size and any workgroup shape);
 /// - call from every lane, in the same order and in workgroup-uniform control
 ///   flow, without returning early or leaving a surrounding loop early;
-/// - pass the entry-point `WorkgroupContext` unchanged as `ctx`.
+/// - pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+/// - pass the identity from lanes with nothing to contribute; they still receive
+///   their own result.
 ///
-/// Lanes with nothing to contribute must still call, passing `0.0`.
-/// They receive their own result too.
+/// The identity is `0.0`.
 ///
 /// Requires finite inputs and finite intermediate sums. Additions are grouped
 /// in parallel, so results can differ from a left-to-right sum, from other
@@ -149,9 +148,8 @@ public fn inclusive_scan_sum_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 /// are combined in. With it enabled, the current toolchain requires a
 /// one-dimensional workgroup.
 ///
-/// Overwrites `scratch_1a`; other scratch banks are preserved, and back-to-back
-/// calls need no extra barrier. Device limits must cover this scratch plus your
-/// own workgroup storage.
+/// Overwrites `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
+/// Device limits must cover this scratch plus your own workgroup storage.
 ///
 /// Known issue: on Metal through wgpu, fast math can reorder these additions or
 /// merge them with your own arithmetic, changing the rounded result. See
@@ -168,12 +166,9 @@ public fn exclusive_scan_sum_f32(value: f32, ctx: WorkgroupContext) -> f32 {
         return 0.0;
     }
 
-    // Give each lane the preceding lane's input, with the identity in lane `0`.
-    // An inclusive scan of these shifted inputs produces the exclusive result.
-    // Lane `0` already holds the identity, so the last lane needs only the
-    // `WORKGROUP_SIZE - 1` shifted values above it. This barrier finishes the
-    // reads before the helper reuses `scratch_1a`, and is the final barrier
-    // when the helper runs no rounds.
+    // Shift inputs by one lane, with the identity in lane `0`, then scan.
+    // Only `WORKGROUP_SIZE - 1` shifted values are needed above the identity.
+    // Finish scratch reads before the helper reuses the bank, even with no rounds.
     scratch_1a[lane] = bitcast<u32>(value);
     workgroupBarrier();
     var shifted = 0.0;
@@ -192,9 +187,7 @@ public fn exclusive_scan_sum_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 // barrier after the final scratch read; otherwise no scratch is touched.
 fn scan_sum_i32(value: i32, lane: u32, span: u32) -> i32 {
     var running = value;
-    // Each round combines two adjacent ranges, doubling the covered range.
-    // The first barrier makes every lane's partial result available to readers;
-    // the second prevents the next round from overwriting it before they finish.
+    // Double the covered range; barriers protect scratch reads and reuse.
     for(var offset = 1u; offset < span; offset *= 2u) {
         scratch_1a[lane] = bitcast<u32>(running);
         workgroupBarrier();
@@ -217,10 +210,11 @@ fn scan_sum_i32(value: i32, lane: u32, span: u32) -> i32 {
 ///   size and any workgroup shape);
 /// - call from every lane, in the same order and in workgroup-uniform control
 ///   flow, without returning early or leaving a surrounding loop early;
-/// - pass the entry-point `WorkgroupContext` unchanged as `ctx`.
+/// - pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+/// - pass the identity from lanes with nothing to contribute; they still receive
+///   their own result.
 ///
-/// Lanes with nothing to contribute must still call, passing `0i`.
-/// They receive their own result too.
+/// The identity is `0i`.
 ///
 /// Integer sums wrap modulo 2^32.
 ///
@@ -230,9 +224,8 @@ fn scan_sum_i32(value: i32, lane: u32, span: u32) -> i32 {
 /// are combined in. With it enabled, the current toolchain requires a
 /// one-dimensional workgroup.
 ///
-/// Overwrites `scratch_1a`; other scratch banks are preserved, and back-to-back
-/// calls need no extra barrier. Device limits must cover this scratch plus your
-/// own workgroup storage.
+/// Overwrites `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
+/// Device limits must cover this scratch plus your own workgroup storage.
 ///
 /// @family inclusive_scan_sum
 /// @variant type=i32
@@ -258,10 +251,11 @@ public fn inclusive_scan_sum_i32(value: i32, ctx: WorkgroupContext) -> i32 {
 ///   size and any workgroup shape);
 /// - call from every lane, in the same order and in workgroup-uniform control
 ///   flow, without returning early or leaving a surrounding loop early;
-/// - pass the entry-point `WorkgroupContext` unchanged as `ctx`.
+/// - pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+/// - pass the identity from lanes with nothing to contribute; they still receive
+///   their own result.
 ///
-/// Lanes with nothing to contribute must still call, passing `0i`.
-/// They receive their own result too.
+/// The identity is `0i`.
 ///
 /// Integer sums wrap modulo 2^32.
 ///
@@ -271,9 +265,8 @@ public fn inclusive_scan_sum_i32(value: i32, ctx: WorkgroupContext) -> i32 {
 /// are combined in. With it enabled, the current toolchain requires a
 /// one-dimensional workgroup.
 ///
-/// Overwrites `scratch_1a`; other scratch banks are preserved, and back-to-back
-/// calls need no extra barrier. Device limits must cover this scratch plus your
-/// own workgroup storage.
+/// Overwrites `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
+/// Device limits must cover this scratch plus your own workgroup storage.
 ///
 /// @family exclusive_scan_sum
 /// @variant type=i32
@@ -286,12 +279,9 @@ public fn exclusive_scan_sum_i32(value: i32, ctx: WorkgroupContext) -> i32 {
         return 0i;
     }
 
-    // Give each lane the preceding lane's input, with the identity in lane `0`.
-    // An inclusive scan of these shifted inputs produces the exclusive result.
-    // Lane `0` already holds the identity, so the last lane needs only the
-    // `WORKGROUP_SIZE - 1` shifted values above it. This barrier finishes the
-    // reads before the helper reuses `scratch_1a`, and is the final barrier
-    // when the helper runs no rounds.
+    // Shift inputs by one lane, with the identity in lane `0`, then scan.
+    // Only `WORKGROUP_SIZE - 1` shifted values are needed above the identity.
+    // Finish scratch reads before the helper reuses the bank, even with no rounds.
     scratch_1a[lane] = bitcast<u32>(value);
     workgroupBarrier();
     var shifted = 0i;
@@ -310,9 +300,7 @@ public fn exclusive_scan_sum_i32(value: i32, ctx: WorkgroupContext) -> i32 {
 // barrier after the final scratch read; otherwise no scratch is touched.
 fn scan_sum_u32(value: u32, lane: u32, span: u32) -> u32 {
     var running = value;
-    // Each round combines two adjacent ranges, doubling the covered range.
-    // The first barrier makes every lane's partial result available to readers;
-    // the second prevents the next round from overwriting it before they finish.
+    // Double the covered range; barriers protect scratch reads and reuse.
     for(var offset = 1u; offset < span; offset *= 2u) {
         scratch_1a[lane] = bitcast<u32>(running);
         workgroupBarrier();
@@ -335,10 +323,11 @@ fn scan_sum_u32(value: u32, lane: u32, span: u32) -> u32 {
 ///   size and any workgroup shape);
 /// - call from every lane, in the same order and in workgroup-uniform control
 ///   flow, without returning early or leaving a surrounding loop early;
-/// - pass the entry-point `WorkgroupContext` unchanged as `ctx`.
+/// - pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+/// - pass the identity from lanes with nothing to contribute; they still receive
+///   their own result.
 ///
-/// Lanes with nothing to contribute must still call, passing `0u`.
-/// They receive their own result too.
+/// The identity is `0u`.
 ///
 /// Integer sums wrap modulo 2^32.
 ///
@@ -348,9 +337,8 @@ fn scan_sum_u32(value: u32, lane: u32, span: u32) -> u32 {
 /// are combined in. With it enabled, the current toolchain requires a
 /// one-dimensional workgroup.
 ///
-/// Overwrites `scratch_1a`; other scratch banks are preserved, and back-to-back
-/// calls need no extra barrier. Device limits must cover this scratch plus your
-/// own workgroup storage.
+/// Overwrites `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
+/// Device limits must cover this scratch plus your own workgroup storage.
 ///
 /// @family inclusive_scan_sum
 /// @variant type=u32
@@ -376,10 +364,11 @@ public fn inclusive_scan_sum_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 ///   size and any workgroup shape);
 /// - call from every lane, in the same order and in workgroup-uniform control
 ///   flow, without returning early or leaving a surrounding loop early;
-/// - pass the entry-point `WorkgroupContext` unchanged as `ctx`.
+/// - pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+/// - pass the identity from lanes with nothing to contribute; they still receive
+///   their own result.
 ///
-/// Lanes with nothing to contribute must still call, passing `0u`.
-/// They receive their own result too.
+/// The identity is `0u`.
 ///
 /// Integer sums wrap modulo 2^32.
 ///
@@ -389,9 +378,8 @@ public fn inclusive_scan_sum_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 /// are combined in. With it enabled, the current toolchain requires a
 /// one-dimensional workgroup.
 ///
-/// Overwrites `scratch_1a`; other scratch banks are preserved, and back-to-back
-/// calls need no extra barrier. Device limits must cover this scratch plus your
-/// own workgroup storage.
+/// Overwrites `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
+/// Device limits must cover this scratch plus your own workgroup storage.
 ///
 /// @family exclusive_scan_sum
 /// @variant type=u32
@@ -404,12 +392,9 @@ public fn exclusive_scan_sum_u32(value: u32, ctx: WorkgroupContext) -> u32 {
         return 0u;
     }
 
-    // Give each lane the preceding lane's input, with the identity in lane `0`.
-    // An inclusive scan of these shifted inputs produces the exclusive result.
-    // Lane `0` already holds the identity, so the last lane needs only the
-    // `WORKGROUP_SIZE - 1` shifted values above it. This barrier finishes the
-    // reads before the helper reuses `scratch_1a`, and is the final barrier
-    // when the helper runs no rounds.
+    // Shift inputs by one lane, with the identity in lane `0`, then scan.
+    // Only `WORKGROUP_SIZE - 1` shifted values are needed above the identity.
+    // Finish scratch reads before the helper reuses the bank, even with no rounds.
     scratch_1a[lane] = bitcast<u32>(value);
     workgroupBarrier();
     var shifted = 0u;
@@ -428,9 +413,7 @@ public fn exclusive_scan_sum_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 // barrier after the final scratch read; otherwise no scratch is touched.
 fn scan_min_f32(value: f32, lane: u32, span: u32) -> f32 {
     var running = value;
-    // Each round combines two adjacent ranges, doubling the covered range.
-    // The first barrier makes every lane's partial result available to readers;
-    // the second prevents the next round from overwriting it before they finish.
+    // Double the covered range; barriers protect scratch reads and reuse.
     for(var offset = 1u; offset < span; offset *= 2u) {
         scratch_1a[lane] = bitcast<u32>(running);
         workgroupBarrier();
@@ -453,10 +436,11 @@ fn scan_min_f32(value: f32, lane: u32, span: u32) -> f32 {
 ///   size and any workgroup shape);
 /// - call from every lane, in the same order and in workgroup-uniform control
 ///   flow, without returning early or leaving a surrounding loop early;
-/// - pass the entry-point `WorkgroupContext` unchanged as `ctx`.
+/// - pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+/// - pass the identity from lanes with nothing to contribute; they still receive
+///   their own result.
 ///
-/// Lanes with nothing to contribute must still call, passing `3.4028234663852886e38f`.
-/// They receive their own result too.
+/// The identity is `3.4028234663852886e38f`.
 ///
 /// Requires finite inputs. Subnormal values may become zero, and the sign of a
 /// zero result is unspecified.
@@ -467,9 +451,8 @@ fn scan_min_f32(value: f32, lane: u32, span: u32) -> f32 {
 /// are combined in. With it enabled, the current toolchain requires a
 /// one-dimensional workgroup.
 ///
-/// Overwrites `scratch_1a`; other scratch banks are preserved, and back-to-back
-/// calls need no extra barrier. Device limits must cover this scratch plus your
-/// own workgroup storage.
+/// Overwrites `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
+/// Device limits must cover this scratch plus your own workgroup storage.
 ///
 /// @family inclusive_scan_min
 /// @variant type=f32
@@ -495,10 +478,11 @@ public fn inclusive_scan_min_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 ///   size and any workgroup shape);
 /// - call from every lane, in the same order and in workgroup-uniform control
 ///   flow, without returning early or leaving a surrounding loop early;
-/// - pass the entry-point `WorkgroupContext` unchanged as `ctx`.
+/// - pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+/// - pass the identity from lanes with nothing to contribute; they still receive
+///   their own result.
 ///
-/// Lanes with nothing to contribute must still call, passing `3.4028234663852886e38f`.
-/// They receive their own result too.
+/// The identity is `3.4028234663852886e38f`.
 ///
 /// Requires finite inputs. Subnormal values may become zero, and the sign of a
 /// zero result is unspecified.
@@ -509,9 +493,8 @@ public fn inclusive_scan_min_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 /// are combined in. With it enabled, the current toolchain requires a
 /// one-dimensional workgroup.
 ///
-/// Overwrites `scratch_1a`; other scratch banks are preserved, and back-to-back
-/// calls need no extra barrier. Device limits must cover this scratch plus your
-/// own workgroup storage.
+/// Overwrites `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
+/// Device limits must cover this scratch plus your own workgroup storage.
 ///
 /// @family exclusive_scan_min
 /// @variant type=f32
@@ -524,12 +507,9 @@ public fn exclusive_scan_min_f32(value: f32, ctx: WorkgroupContext) -> f32 {
         return 3.4028234663852886e38f;
     }
 
-    // Give each lane the preceding lane's input, with the identity in lane `0`.
-    // An inclusive scan of these shifted inputs produces the exclusive result.
-    // Lane `0` already holds the identity, so the last lane needs only the
-    // `WORKGROUP_SIZE - 1` shifted values above it. This barrier finishes the
-    // reads before the helper reuses `scratch_1a`, and is the final barrier
-    // when the helper runs no rounds.
+    // Shift inputs by one lane, with the identity in lane `0`, then scan.
+    // Only `WORKGROUP_SIZE - 1` shifted values are needed above the identity.
+    // Finish scratch reads before the helper reuses the bank, even with no rounds.
     scratch_1a[lane] = bitcast<u32>(value);
     workgroupBarrier();
     var shifted = 3.4028234663852886e38f;
@@ -548,9 +528,7 @@ public fn exclusive_scan_min_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 // barrier after the final scratch read; otherwise no scratch is touched.
 fn scan_min_i32(value: i32, lane: u32, span: u32) -> i32 {
     var running = value;
-    // Each round combines two adjacent ranges, doubling the covered range.
-    // The first barrier makes every lane's partial result available to readers;
-    // the second prevents the next round from overwriting it before they finish.
+    // Double the covered range; barriers protect scratch reads and reuse.
     for(var offset = 1u; offset < span; offset *= 2u) {
         scratch_1a[lane] = bitcast<u32>(running);
         workgroupBarrier();
@@ -573,10 +551,11 @@ fn scan_min_i32(value: i32, lane: u32, span: u32) -> i32 {
 ///   size and any workgroup shape);
 /// - call from every lane, in the same order and in workgroup-uniform control
 ///   flow, without returning early or leaving a surrounding loop early;
-/// - pass the entry-point `WorkgroupContext` unchanged as `ctx`.
+/// - pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+/// - pass the identity from lanes with nothing to contribute; they still receive
+///   their own result.
 ///
-/// Lanes with nothing to contribute must still call, passing `2147483647i`.
-/// They receive their own result too.
+/// The identity is `2147483647i`.
 ///
 /// Integer comparisons are exact across the full input range.
 ///
@@ -586,9 +565,8 @@ fn scan_min_i32(value: i32, lane: u32, span: u32) -> i32 {
 /// are combined in. With it enabled, the current toolchain requires a
 /// one-dimensional workgroup.
 ///
-/// Overwrites `scratch_1a`; other scratch banks are preserved, and back-to-back
-/// calls need no extra barrier. Device limits must cover this scratch plus your
-/// own workgroup storage.
+/// Overwrites `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
+/// Device limits must cover this scratch plus your own workgroup storage.
 ///
 /// @family inclusive_scan_min
 /// @variant type=i32
@@ -614,10 +592,11 @@ public fn inclusive_scan_min_i32(value: i32, ctx: WorkgroupContext) -> i32 {
 ///   size and any workgroup shape);
 /// - call from every lane, in the same order and in workgroup-uniform control
 ///   flow, without returning early or leaving a surrounding loop early;
-/// - pass the entry-point `WorkgroupContext` unchanged as `ctx`.
+/// - pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+/// - pass the identity from lanes with nothing to contribute; they still receive
+///   their own result.
 ///
-/// Lanes with nothing to contribute must still call, passing `2147483647i`.
-/// They receive their own result too.
+/// The identity is `2147483647i`.
 ///
 /// Integer comparisons are exact across the full input range.
 ///
@@ -627,9 +606,8 @@ public fn inclusive_scan_min_i32(value: i32, ctx: WorkgroupContext) -> i32 {
 /// are combined in. With it enabled, the current toolchain requires a
 /// one-dimensional workgroup.
 ///
-/// Overwrites `scratch_1a`; other scratch banks are preserved, and back-to-back
-/// calls need no extra barrier. Device limits must cover this scratch plus your
-/// own workgroup storage.
+/// Overwrites `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
+/// Device limits must cover this scratch plus your own workgroup storage.
 ///
 /// @family exclusive_scan_min
 /// @variant type=i32
@@ -642,12 +620,9 @@ public fn exclusive_scan_min_i32(value: i32, ctx: WorkgroupContext) -> i32 {
         return 2147483647i;
     }
 
-    // Give each lane the preceding lane's input, with the identity in lane `0`.
-    // An inclusive scan of these shifted inputs produces the exclusive result.
-    // Lane `0` already holds the identity, so the last lane needs only the
-    // `WORKGROUP_SIZE - 1` shifted values above it. This barrier finishes the
-    // reads before the helper reuses `scratch_1a`, and is the final barrier
-    // when the helper runs no rounds.
+    // Shift inputs by one lane, with the identity in lane `0`, then scan.
+    // Only `WORKGROUP_SIZE - 1` shifted values are needed above the identity.
+    // Finish scratch reads before the helper reuses the bank, even with no rounds.
     scratch_1a[lane] = bitcast<u32>(value);
     workgroupBarrier();
     var shifted = 2147483647i;
@@ -666,9 +641,7 @@ public fn exclusive_scan_min_i32(value: i32, ctx: WorkgroupContext) -> i32 {
 // barrier after the final scratch read; otherwise no scratch is touched.
 fn scan_min_u32(value: u32, lane: u32, span: u32) -> u32 {
     var running = value;
-    // Each round combines two adjacent ranges, doubling the covered range.
-    // The first barrier makes every lane's partial result available to readers;
-    // the second prevents the next round from overwriting it before they finish.
+    // Double the covered range; barriers protect scratch reads and reuse.
     for(var offset = 1u; offset < span; offset *= 2u) {
         scratch_1a[lane] = bitcast<u32>(running);
         workgroupBarrier();
@@ -691,10 +664,11 @@ fn scan_min_u32(value: u32, lane: u32, span: u32) -> u32 {
 ///   size and any workgroup shape);
 /// - call from every lane, in the same order and in workgroup-uniform control
 ///   flow, without returning early or leaving a surrounding loop early;
-/// - pass the entry-point `WorkgroupContext` unchanged as `ctx`.
+/// - pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+/// - pass the identity from lanes with nothing to contribute; they still receive
+///   their own result.
 ///
-/// Lanes with nothing to contribute must still call, passing `4294967295u`.
-/// They receive their own result too.
+/// The identity is `4294967295u`.
 ///
 /// Integer comparisons are exact across the full input range.
 ///
@@ -704,9 +678,8 @@ fn scan_min_u32(value: u32, lane: u32, span: u32) -> u32 {
 /// are combined in. With it enabled, the current toolchain requires a
 /// one-dimensional workgroup.
 ///
-/// Overwrites `scratch_1a`; other scratch banks are preserved, and back-to-back
-/// calls need no extra barrier. Device limits must cover this scratch plus your
-/// own workgroup storage.
+/// Overwrites `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
+/// Device limits must cover this scratch plus your own workgroup storage.
 ///
 /// @family inclusive_scan_min
 /// @variant type=u32
@@ -732,10 +705,11 @@ public fn inclusive_scan_min_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 ///   size and any workgroup shape);
 /// - call from every lane, in the same order and in workgroup-uniform control
 ///   flow, without returning early or leaving a surrounding loop early;
-/// - pass the entry-point `WorkgroupContext` unchanged as `ctx`.
+/// - pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+/// - pass the identity from lanes with nothing to contribute; they still receive
+///   their own result.
 ///
-/// Lanes with nothing to contribute must still call, passing `4294967295u`.
-/// They receive their own result too.
+/// The identity is `4294967295u`.
 ///
 /// Integer comparisons are exact across the full input range.
 ///
@@ -745,9 +719,8 @@ public fn inclusive_scan_min_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 /// are combined in. With it enabled, the current toolchain requires a
 /// one-dimensional workgroup.
 ///
-/// Overwrites `scratch_1a`; other scratch banks are preserved, and back-to-back
-/// calls need no extra barrier. Device limits must cover this scratch plus your
-/// own workgroup storage.
+/// Overwrites `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
+/// Device limits must cover this scratch plus your own workgroup storage.
 ///
 /// @family exclusive_scan_min
 /// @variant type=u32
@@ -760,12 +733,9 @@ public fn exclusive_scan_min_u32(value: u32, ctx: WorkgroupContext) -> u32 {
         return 4294967295u;
     }
 
-    // Give each lane the preceding lane's input, with the identity in lane `0`.
-    // An inclusive scan of these shifted inputs produces the exclusive result.
-    // Lane `0` already holds the identity, so the last lane needs only the
-    // `WORKGROUP_SIZE - 1` shifted values above it. This barrier finishes the
-    // reads before the helper reuses `scratch_1a`, and is the final barrier
-    // when the helper runs no rounds.
+    // Shift inputs by one lane, with the identity in lane `0`, then scan.
+    // Only `WORKGROUP_SIZE - 1` shifted values are needed above the identity.
+    // Finish scratch reads before the helper reuses the bank, even with no rounds.
     scratch_1a[lane] = bitcast<u32>(value);
     workgroupBarrier();
     var shifted = 4294967295u;
@@ -784,9 +754,7 @@ public fn exclusive_scan_min_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 // barrier after the final scratch read; otherwise no scratch is touched.
 fn scan_max_f32(value: f32, lane: u32, span: u32) -> f32 {
     var running = value;
-    // Each round combines two adjacent ranges, doubling the covered range.
-    // The first barrier makes every lane's partial result available to readers;
-    // the second prevents the next round from overwriting it before they finish.
+    // Double the covered range; barriers protect scratch reads and reuse.
     for(var offset = 1u; offset < span; offset *= 2u) {
         scratch_1a[lane] = bitcast<u32>(running);
         workgroupBarrier();
@@ -809,10 +777,11 @@ fn scan_max_f32(value: f32, lane: u32, span: u32) -> f32 {
 ///   size and any workgroup shape);
 /// - call from every lane, in the same order and in workgroup-uniform control
 ///   flow, without returning early or leaving a surrounding loop early;
-/// - pass the entry-point `WorkgroupContext` unchanged as `ctx`.
+/// - pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+/// - pass the identity from lanes with nothing to contribute; they still receive
+///   their own result.
 ///
-/// Lanes with nothing to contribute must still call, passing `-3.4028234663852886e38f`.
-/// They receive their own result too.
+/// The identity is `-3.4028234663852886e38f`.
 ///
 /// Requires finite inputs. Subnormal values may become zero, and the sign of a
 /// zero result is unspecified.
@@ -823,9 +792,8 @@ fn scan_max_f32(value: f32, lane: u32, span: u32) -> f32 {
 /// are combined in. With it enabled, the current toolchain requires a
 /// one-dimensional workgroup.
 ///
-/// Overwrites `scratch_1a`; other scratch banks are preserved, and back-to-back
-/// calls need no extra barrier. Device limits must cover this scratch plus your
-/// own workgroup storage.
+/// Overwrites `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
+/// Device limits must cover this scratch plus your own workgroup storage.
 ///
 /// @family inclusive_scan_max
 /// @variant type=f32
@@ -851,10 +819,11 @@ public fn inclusive_scan_max_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 ///   size and any workgroup shape);
 /// - call from every lane, in the same order and in workgroup-uniform control
 ///   flow, without returning early or leaving a surrounding loop early;
-/// - pass the entry-point `WorkgroupContext` unchanged as `ctx`.
+/// - pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+/// - pass the identity from lanes with nothing to contribute; they still receive
+///   their own result.
 ///
-/// Lanes with nothing to contribute must still call, passing `-3.4028234663852886e38f`.
-/// They receive their own result too.
+/// The identity is `-3.4028234663852886e38f`.
 ///
 /// Requires finite inputs. Subnormal values may become zero, and the sign of a
 /// zero result is unspecified.
@@ -865,9 +834,8 @@ public fn inclusive_scan_max_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 /// are combined in. With it enabled, the current toolchain requires a
 /// one-dimensional workgroup.
 ///
-/// Overwrites `scratch_1a`; other scratch banks are preserved, and back-to-back
-/// calls need no extra barrier. Device limits must cover this scratch plus your
-/// own workgroup storage.
+/// Overwrites `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
+/// Device limits must cover this scratch plus your own workgroup storage.
 ///
 /// @family exclusive_scan_max
 /// @variant type=f32
@@ -880,12 +848,9 @@ public fn exclusive_scan_max_f32(value: f32, ctx: WorkgroupContext) -> f32 {
         return -3.4028234663852886e38f;
     }
 
-    // Give each lane the preceding lane's input, with the identity in lane `0`.
-    // An inclusive scan of these shifted inputs produces the exclusive result.
-    // Lane `0` already holds the identity, so the last lane needs only the
-    // `WORKGROUP_SIZE - 1` shifted values above it. This barrier finishes the
-    // reads before the helper reuses `scratch_1a`, and is the final barrier
-    // when the helper runs no rounds.
+    // Shift inputs by one lane, with the identity in lane `0`, then scan.
+    // Only `WORKGROUP_SIZE - 1` shifted values are needed above the identity.
+    // Finish scratch reads before the helper reuses the bank, even with no rounds.
     scratch_1a[lane] = bitcast<u32>(value);
     workgroupBarrier();
     var shifted = -3.4028234663852886e38f;
@@ -904,9 +869,7 @@ public fn exclusive_scan_max_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 // barrier after the final scratch read; otherwise no scratch is touched.
 fn scan_max_i32(value: i32, lane: u32, span: u32) -> i32 {
     var running = value;
-    // Each round combines two adjacent ranges, doubling the covered range.
-    // The first barrier makes every lane's partial result available to readers;
-    // the second prevents the next round from overwriting it before they finish.
+    // Double the covered range; barriers protect scratch reads and reuse.
     for(var offset = 1u; offset < span; offset *= 2u) {
         scratch_1a[lane] = bitcast<u32>(running);
         workgroupBarrier();
@@ -929,10 +892,11 @@ fn scan_max_i32(value: i32, lane: u32, span: u32) -> i32 {
 ///   size and any workgroup shape);
 /// - call from every lane, in the same order and in workgroup-uniform control
 ///   flow, without returning early or leaving a surrounding loop early;
-/// - pass the entry-point `WorkgroupContext` unchanged as `ctx`.
+/// - pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+/// - pass the identity from lanes with nothing to contribute; they still receive
+///   their own result.
 ///
-/// Lanes with nothing to contribute must still call, passing `(-2147483647i - 1i)`.
-/// They receive their own result too.
+/// The identity is `(-2147483647i - 1i)`.
 ///
 /// Integer comparisons are exact across the full input range.
 ///
@@ -942,9 +906,8 @@ fn scan_max_i32(value: i32, lane: u32, span: u32) -> i32 {
 /// are combined in. With it enabled, the current toolchain requires a
 /// one-dimensional workgroup.
 ///
-/// Overwrites `scratch_1a`; other scratch banks are preserved, and back-to-back
-/// calls need no extra barrier. Device limits must cover this scratch plus your
-/// own workgroup storage.
+/// Overwrites `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
+/// Device limits must cover this scratch plus your own workgroup storage.
 ///
 /// @family inclusive_scan_max
 /// @variant type=i32
@@ -970,10 +933,11 @@ public fn inclusive_scan_max_i32(value: i32, ctx: WorkgroupContext) -> i32 {
 ///   size and any workgroup shape);
 /// - call from every lane, in the same order and in workgroup-uniform control
 ///   flow, without returning early or leaving a surrounding loop early;
-/// - pass the entry-point `WorkgroupContext` unchanged as `ctx`.
+/// - pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+/// - pass the identity from lanes with nothing to contribute; they still receive
+///   their own result.
 ///
-/// Lanes with nothing to contribute must still call, passing `(-2147483647i - 1i)`.
-/// They receive their own result too.
+/// The identity is `(-2147483647i - 1i)`.
 ///
 /// Integer comparisons are exact across the full input range.
 ///
@@ -983,9 +947,8 @@ public fn inclusive_scan_max_i32(value: i32, ctx: WorkgroupContext) -> i32 {
 /// are combined in. With it enabled, the current toolchain requires a
 /// one-dimensional workgroup.
 ///
-/// Overwrites `scratch_1a`; other scratch banks are preserved, and back-to-back
-/// calls need no extra barrier. Device limits must cover this scratch plus your
-/// own workgroup storage.
+/// Overwrites `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
+/// Device limits must cover this scratch plus your own workgroup storage.
 ///
 /// @family exclusive_scan_max
 /// @variant type=i32
@@ -998,12 +961,9 @@ public fn exclusive_scan_max_i32(value: i32, ctx: WorkgroupContext) -> i32 {
         return -2147483647i - 1i;
     }
 
-    // Give each lane the preceding lane's input, with the identity in lane `0`.
-    // An inclusive scan of these shifted inputs produces the exclusive result.
-    // Lane `0` already holds the identity, so the last lane needs only the
-    // `WORKGROUP_SIZE - 1` shifted values above it. This barrier finishes the
-    // reads before the helper reuses `scratch_1a`, and is the final barrier
-    // when the helper runs no rounds.
+    // Shift inputs by one lane, with the identity in lane `0`, then scan.
+    // Only `WORKGROUP_SIZE - 1` shifted values are needed above the identity.
+    // Finish scratch reads before the helper reuses the bank, even with no rounds.
     scratch_1a[lane] = bitcast<u32>(value);
     workgroupBarrier();
     var shifted = (-2147483647i - 1i);
@@ -1022,9 +982,7 @@ public fn exclusive_scan_max_i32(value: i32, ctx: WorkgroupContext) -> i32 {
 // barrier after the final scratch read; otherwise no scratch is touched.
 fn scan_max_u32(value: u32, lane: u32, span: u32) -> u32 {
     var running = value;
-    // Each round combines two adjacent ranges, doubling the covered range.
-    // The first barrier makes every lane's partial result available to readers;
-    // the second prevents the next round from overwriting it before they finish.
+    // Double the covered range; barriers protect scratch reads and reuse.
     for(var offset = 1u; offset < span; offset *= 2u) {
         scratch_1a[lane] = bitcast<u32>(running);
         workgroupBarrier();
@@ -1047,10 +1005,11 @@ fn scan_max_u32(value: u32, lane: u32, span: u32) -> u32 {
 ///   size and any workgroup shape);
 /// - call from every lane, in the same order and in workgroup-uniform control
 ///   flow, without returning early or leaving a surrounding loop early;
-/// - pass the entry-point `WorkgroupContext` unchanged as `ctx`.
+/// - pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+/// - pass the identity from lanes with nothing to contribute; they still receive
+///   their own result.
 ///
-/// Lanes with nothing to contribute must still call, passing `0u`.
-/// They receive their own result too.
+/// The identity is `0u`.
 ///
 /// Integer comparisons are exact across the full input range.
 ///
@@ -1060,9 +1019,8 @@ fn scan_max_u32(value: u32, lane: u32, span: u32) -> u32 {
 /// are combined in. With it enabled, the current toolchain requires a
 /// one-dimensional workgroup.
 ///
-/// Overwrites `scratch_1a`; other scratch banks are preserved, and back-to-back
-/// calls need no extra barrier. Device limits must cover this scratch plus your
-/// own workgroup storage.
+/// Overwrites `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
+/// Device limits must cover this scratch plus your own workgroup storage.
 ///
 /// @family inclusive_scan_max
 /// @variant type=u32
@@ -1088,10 +1046,11 @@ public fn inclusive_scan_max_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 ///   size and any workgroup shape);
 /// - call from every lane, in the same order and in workgroup-uniform control
 ///   flow, without returning early or leaving a surrounding loop early;
-/// - pass the entry-point `WorkgroupContext` unchanged as `ctx`.
+/// - pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+/// - pass the identity from lanes with nothing to contribute; they still receive
+///   their own result.
 ///
-/// Lanes with nothing to contribute must still call, passing `0u`.
-/// They receive their own result too.
+/// The identity is `0u`.
 ///
 /// Integer comparisons are exact across the full input range.
 ///
@@ -1101,9 +1060,8 @@ public fn inclusive_scan_max_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 /// are combined in. With it enabled, the current toolchain requires a
 /// one-dimensional workgroup.
 ///
-/// Overwrites `scratch_1a`; other scratch banks are preserved, and back-to-back
-/// calls need no extra barrier. Device limits must cover this scratch plus your
-/// own workgroup storage.
+/// Overwrites `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
+/// Device limits must cover this scratch plus your own workgroup storage.
 ///
 /// @family exclusive_scan_max
 /// @variant type=u32
@@ -1116,12 +1074,9 @@ public fn exclusive_scan_max_u32(value: u32, ctx: WorkgroupContext) -> u32 {
         return 0u;
     }
 
-    // Give each lane the preceding lane's input, with the identity in lane `0`.
-    // An inclusive scan of these shifted inputs produces the exclusive result.
-    // Lane `0` already holds the identity, so the last lane needs only the
-    // `WORKGROUP_SIZE - 1` shifted values above it. This barrier finishes the
-    // reads before the helper reuses `scratch_1a`, and is the final barrier
-    // when the helper runs no rounds.
+    // Shift inputs by one lane, with the identity in lane `0`, then scan.
+    // Only `WORKGROUP_SIZE - 1` shifted values are needed above the identity.
+    // Finish scratch reads before the helper reuses the bank, even with no rounds.
     scratch_1a[lane] = bitcast<u32>(value);
     workgroupBarrier();
     var shifted = 0u;
