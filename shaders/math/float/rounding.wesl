@@ -120,8 +120,8 @@ const min_normal = 1.1754943508222875e-38;
 // Here one ULP (the spacing between neighbouring floating-point values) is at
 // most 0.25. WGSL's division error of at most 2.5 ULP is therefore at most
 // 0.625. Rounding the quotient down can only give `K - 1`, `K`, or `K + 1`.
-// All integers used by the correction have magnitude below 2^24, so adding
-// or subtracting 1 or 2 is exact.
+// The count and its neighbours are integers with magnitude below 2^22, so
+// conversion to `f32` loses no precision; multiplying each by `step` rounds once.
 //
 // Next, consider exactly representable neighbouring multiples. If `m(K)` and
 // `m(K + 1)` can be stored exactly, their products have the same value under
@@ -189,10 +189,19 @@ const min_normal = 1.1754943508222875e-38;
     // rounding it down, check nearby products to correct a one-step error.
     // WGSL permits 2.5 ULP of division error; the derivation below shows why
     // checking one step in each direction is enough.
-    let quotient = floor(input / step);
-    let at = quotient * step;
-    let below = (quotient - 1.0) * step;
-    let above = (quotient + 1.0) * step;
+    //
+    // The step count is the number of steps from zero, stored as an `i32`
+    // or integer vector. Each neighbouring count is converted to `f32` before
+    // one multiplication by `step`. This prevents the compiler from rewriting
+    // the product as `count * step + step`, which rounds twice and can change
+    // the result. For supported inputs, all these counts have magnitude below
+    // 2^22, so conversion to `f32` loses no precision. Outside that domain,
+    // float-to-integer conversion clamps to the integer range and integer
+    // arithmetic wraps on overflow; results there are unspecified anyway.
+    let count = i32(floor(input / step));
+    let at = f32(count) * step;
+    let below = f32(count - 1) * step;
+    let above = f32(count + 1) * step;
     let too_high = at > input;
     let too_low = above <= input;
 
@@ -236,10 +245,19 @@ const min_normal = 1.1754943508222875e-38;
     // rounding it down, check nearby products to correct a one-step error.
     // WGSL permits 2.5 ULP of division error; the derivation below shows why
     // checking one step in each direction is enough.
-    let quotient = floor(input / step);
-    let at = quotient * step;
-    let below = (quotient - 1.0) * step;
-    let above = (quotient + 1.0) * step;
+    //
+    // The step count is the number of steps from zero, stored as an `i32`
+    // or integer vector. Each neighbouring count is converted to `f32` before
+    // one multiplication by `step`. This prevents the compiler from rewriting
+    // the product as `count * step + step`, which rounds twice and can change
+    // the result. For supported inputs, all these counts have magnitude below
+    // 2^22, so conversion to `f32` loses no precision. Outside that domain,
+    // float-to-integer conversion clamps to the integer range and integer
+    // arithmetic wraps on overflow; results there are unspecified anyway.
+    let count = vec2i(floor(input / step));
+    let at = vec2f(count) * step;
+    let below = vec2f(count - 1) * step;
+    let above = vec2f(count + 1) * step;
     let too_high = at > input;
     let too_low = above <= input;
 
@@ -283,10 +301,19 @@ const min_normal = 1.1754943508222875e-38;
     // rounding it down, check nearby products to correct a one-step error.
     // WGSL permits 2.5 ULP of division error; the derivation below shows why
     // checking one step in each direction is enough.
-    let quotient = floor(input / step);
-    let at = quotient * step;
-    let below = (quotient - 1.0) * step;
-    let above = (quotient + 1.0) * step;
+    //
+    // The step count is the number of steps from zero, stored as an `i32`
+    // or integer vector. Each neighbouring count is converted to `f32` before
+    // one multiplication by `step`. This prevents the compiler from rewriting
+    // the product as `count * step + step`, which rounds twice and can change
+    // the result. For supported inputs, all these counts have magnitude below
+    // 2^22, so conversion to `f32` loses no precision. Outside that domain,
+    // float-to-integer conversion clamps to the integer range and integer
+    // arithmetic wraps on overflow; results there are unspecified anyway.
+    let count = vec3i(floor(input / step));
+    let at = vec3f(count) * step;
+    let below = vec3f(count - 1) * step;
+    let above = vec3f(count + 1) * step;
     let too_high = at > input;
     let too_low = above <= input;
 
@@ -330,10 +357,19 @@ const min_normal = 1.1754943508222875e-38;
     // rounding it down, check nearby products to correct a one-step error.
     // WGSL permits 2.5 ULP of division error; the derivation below shows why
     // checking one step in each direction is enough.
-    let quotient = floor(input / step);
-    let at = quotient * step;
-    let below = (quotient - 1.0) * step;
-    let above = (quotient + 1.0) * step;
+    //
+    // The step count is the number of steps from zero, stored as an `i32`
+    // or integer vector. Each neighbouring count is converted to `f32` before
+    // one multiplication by `step`. This prevents the compiler from rewriting
+    // the product as `count * step + step`, which rounds twice and can change
+    // the result. For supported inputs, all these counts have magnitude below
+    // 2^22, so conversion to `f32` loses no precision. Outside that domain,
+    // float-to-integer conversion clamps to the integer range and integer
+    // arithmetic wraps on overflow; results there are unspecified anyway.
+    let count = vec4i(floor(input / step));
+    let at = vec4f(count) * step;
+    let below = vec4f(count - 1) * step;
+    let above = vec4f(count + 1) * step;
     let too_high = at > input;
     let too_low = above <= input;
 
@@ -377,10 +413,19 @@ const min_normal = 1.1754943508222875e-38;
     // rounding it down, check nearby products to correct a one-step error.
     // WGSL permits 2.5 ULP of division error; the derivation below shows why
     // checking one step in each direction is enough.
-    let quotient = floor(input / step);
-    let at = quotient * step;
-    let below = (quotient - 1.0) * step;
-    let above = (quotient + 1.0) * step;
+    //
+    // The step count is the number of steps from zero, stored as an `i32`
+    // or integer vector. Each neighbouring count is converted to `f32` before
+    // one multiplication by `step`. This prevents the compiler from rewriting
+    // the product as `count * step + step`, which rounds twice and can change
+    // the result. For supported inputs, all these counts have magnitude below
+    // 2^22, so conversion to `f32` loses no precision. Outside that domain,
+    // float-to-integer conversion clamps to the integer range and integer
+    // arithmetic wraps on overflow; results there are unspecified anyway.
+    let count = i32(floor(input / step));
+    let at = f32(count) * step;
+    let below = f32(count - 1) * step;
+    let above = f32(count + 1) * step;
     let too_high = at > input;
     let too_low = above <= input;
 
@@ -388,7 +433,7 @@ const min_normal = 1.1754943508222875e-38;
     let lower = select(select(at, above, too_low), below, too_high);
 
     // Select the product one step above the lower candidate.
-    let above_twice = (quotient + 2.0) * step;
+    let above_twice = f32(count + 2) * step;
     let upper = select(select(above, above_twice, too_low), at, too_high);
 
     return select(upper, lower, lower == input);
@@ -428,10 +473,19 @@ const min_normal = 1.1754943508222875e-38;
     // rounding it down, check nearby products to correct a one-step error.
     // WGSL permits 2.5 ULP of division error; the derivation below shows why
     // checking one step in each direction is enough.
-    let quotient = floor(input / step);
-    let at = quotient * step;
-    let below = (quotient - 1.0) * step;
-    let above = (quotient + 1.0) * step;
+    //
+    // The step count is the number of steps from zero, stored as an `i32`
+    // or integer vector. Each neighbouring count is converted to `f32` before
+    // one multiplication by `step`. This prevents the compiler from rewriting
+    // the product as `count * step + step`, which rounds twice and can change
+    // the result. For supported inputs, all these counts have magnitude below
+    // 2^22, so conversion to `f32` loses no precision. Outside that domain,
+    // float-to-integer conversion clamps to the integer range and integer
+    // arithmetic wraps on overflow; results there are unspecified anyway.
+    let count = vec2i(floor(input / step));
+    let at = vec2f(count) * step;
+    let below = vec2f(count - 1) * step;
+    let above = vec2f(count + 1) * step;
     let too_high = at > input;
     let too_low = above <= input;
 
@@ -439,7 +493,7 @@ const min_normal = 1.1754943508222875e-38;
     let lower = select(select(at, above, too_low), below, too_high);
 
     // Select the product one step above the lower candidate.
-    let above_twice = (quotient + 2.0) * step;
+    let above_twice = vec2f(count + 2) * step;
     let upper = select(select(above, above_twice, too_low), at, too_high);
 
     return select(upper, lower, lower == input);
@@ -479,10 +533,19 @@ const min_normal = 1.1754943508222875e-38;
     // rounding it down, check nearby products to correct a one-step error.
     // WGSL permits 2.5 ULP of division error; the derivation below shows why
     // checking one step in each direction is enough.
-    let quotient = floor(input / step);
-    let at = quotient * step;
-    let below = (quotient - 1.0) * step;
-    let above = (quotient + 1.0) * step;
+    //
+    // The step count is the number of steps from zero, stored as an `i32`
+    // or integer vector. Each neighbouring count is converted to `f32` before
+    // one multiplication by `step`. This prevents the compiler from rewriting
+    // the product as `count * step + step`, which rounds twice and can change
+    // the result. For supported inputs, all these counts have magnitude below
+    // 2^22, so conversion to `f32` loses no precision. Outside that domain,
+    // float-to-integer conversion clamps to the integer range and integer
+    // arithmetic wraps on overflow; results there are unspecified anyway.
+    let count = vec3i(floor(input / step));
+    let at = vec3f(count) * step;
+    let below = vec3f(count - 1) * step;
+    let above = vec3f(count + 1) * step;
     let too_high = at > input;
     let too_low = above <= input;
 
@@ -490,7 +553,7 @@ const min_normal = 1.1754943508222875e-38;
     let lower = select(select(at, above, too_low), below, too_high);
 
     // Select the product one step above the lower candidate.
-    let above_twice = (quotient + 2.0) * step;
+    let above_twice = vec3f(count + 2) * step;
     let upper = select(select(above, above_twice, too_low), at, too_high);
 
     return select(upper, lower, lower == input);
@@ -530,10 +593,19 @@ const min_normal = 1.1754943508222875e-38;
     // rounding it down, check nearby products to correct a one-step error.
     // WGSL permits 2.5 ULP of division error; the derivation below shows why
     // checking one step in each direction is enough.
-    let quotient = floor(input / step);
-    let at = quotient * step;
-    let below = (quotient - 1.0) * step;
-    let above = (quotient + 1.0) * step;
+    //
+    // The step count is the number of steps from zero, stored as an `i32`
+    // or integer vector. Each neighbouring count is converted to `f32` before
+    // one multiplication by `step`. This prevents the compiler from rewriting
+    // the product as `count * step + step`, which rounds twice and can change
+    // the result. For supported inputs, all these counts have magnitude below
+    // 2^22, so conversion to `f32` loses no precision. Outside that domain,
+    // float-to-integer conversion clamps to the integer range and integer
+    // arithmetic wraps on overflow; results there are unspecified anyway.
+    let count = vec4i(floor(input / step));
+    let at = vec4f(count) * step;
+    let below = vec4f(count - 1) * step;
+    let above = vec4f(count + 1) * step;
     let too_high = at > input;
     let too_low = above <= input;
 
@@ -541,7 +613,7 @@ const min_normal = 1.1754943508222875e-38;
     let lower = select(select(at, above, too_low), below, too_high);
 
     // Select the product one step above the lower candidate.
-    let above_twice = (quotient + 2.0) * step;
+    let above_twice = vec4f(count + 2) * step;
     let upper = select(select(above, above_twice, too_low), at, too_high);
 
     return select(upper, lower, lower == input);
@@ -583,10 +655,19 @@ const min_normal = 1.1754943508222875e-38;
     // rounding it down, check nearby products to correct a one-step error.
     // WGSL permits 2.5 ULP of division error; the derivation below shows why
     // checking one step in each direction is enough.
-    let quotient = floor(input / step);
-    let at = quotient * step;
-    let below = (quotient - 1.0) * step;
-    let above = (quotient + 1.0) * step;
+    //
+    // The step count is the number of steps from zero, stored as an `i32`
+    // or integer vector. Each neighbouring count is converted to `f32` before
+    // one multiplication by `step`. This prevents the compiler from rewriting
+    // the product as `count * step + step`, which rounds twice and can change
+    // the result. For supported inputs, all these counts have magnitude below
+    // 2^22, so conversion to `f32` loses no precision. Outside that domain,
+    // float-to-integer conversion clamps to the integer range and integer
+    // arithmetic wraps on overflow; results there are unspecified anyway.
+    let count = i32(floor(input / step));
+    let at = f32(count) * step;
+    let below = f32(count - 1) * step;
+    let above = f32(count + 1) * step;
     let too_high = at > input;
     let too_low = above <= input;
 
@@ -594,7 +675,7 @@ const min_normal = 1.1754943508222875e-38;
     let lower = select(select(at, above, too_low), below, too_high);
 
     // Select the product one step above the lower candidate.
-    let above_twice = (quotient + 2.0) * step;
+    let above_twice = f32(count + 2) * step;
     let upper = select(select(above, above_twice, too_low), at, too_high);
 
     // Choose the candidate with the smaller computed distance. If the
@@ -641,10 +722,19 @@ const min_normal = 1.1754943508222875e-38;
     // rounding it down, check nearby products to correct a one-step error.
     // WGSL permits 2.5 ULP of division error; the derivation below shows why
     // checking one step in each direction is enough.
-    let quotient = floor(input / step);
-    let at = quotient * step;
-    let below = (quotient - 1.0) * step;
-    let above = (quotient + 1.0) * step;
+    //
+    // The step count is the number of steps from zero, stored as an `i32`
+    // or integer vector. Each neighbouring count is converted to `f32` before
+    // one multiplication by `step`. This prevents the compiler from rewriting
+    // the product as `count * step + step`, which rounds twice and can change
+    // the result. For supported inputs, all these counts have magnitude below
+    // 2^22, so conversion to `f32` loses no precision. Outside that domain,
+    // float-to-integer conversion clamps to the integer range and integer
+    // arithmetic wraps on overflow; results there are unspecified anyway.
+    let count = vec2i(floor(input / step));
+    let at = vec2f(count) * step;
+    let below = vec2f(count - 1) * step;
+    let above = vec2f(count + 1) * step;
     let too_high = at > input;
     let too_low = above <= input;
 
@@ -652,7 +742,7 @@ const min_normal = 1.1754943508222875e-38;
     let lower = select(select(at, above, too_low), below, too_high);
 
     // Select the product one step above the lower candidate.
-    let above_twice = (quotient + 2.0) * step;
+    let above_twice = vec2f(count + 2) * step;
     let upper = select(select(above, above_twice, too_low), at, too_high);
 
     // Choose the candidate with the smaller computed distance. If the
@@ -699,10 +789,19 @@ const min_normal = 1.1754943508222875e-38;
     // rounding it down, check nearby products to correct a one-step error.
     // WGSL permits 2.5 ULP of division error; the derivation below shows why
     // checking one step in each direction is enough.
-    let quotient = floor(input / step);
-    let at = quotient * step;
-    let below = (quotient - 1.0) * step;
-    let above = (quotient + 1.0) * step;
+    //
+    // The step count is the number of steps from zero, stored as an `i32`
+    // or integer vector. Each neighbouring count is converted to `f32` before
+    // one multiplication by `step`. This prevents the compiler from rewriting
+    // the product as `count * step + step`, which rounds twice and can change
+    // the result. For supported inputs, all these counts have magnitude below
+    // 2^22, so conversion to `f32` loses no precision. Outside that domain,
+    // float-to-integer conversion clamps to the integer range and integer
+    // arithmetic wraps on overflow; results there are unspecified anyway.
+    let count = vec3i(floor(input / step));
+    let at = vec3f(count) * step;
+    let below = vec3f(count - 1) * step;
+    let above = vec3f(count + 1) * step;
     let too_high = at > input;
     let too_low = above <= input;
 
@@ -710,7 +809,7 @@ const min_normal = 1.1754943508222875e-38;
     let lower = select(select(at, above, too_low), below, too_high);
 
     // Select the product one step above the lower candidate.
-    let above_twice = (quotient + 2.0) * step;
+    let above_twice = vec3f(count + 2) * step;
     let upper = select(select(above, above_twice, too_low), at, too_high);
 
     // Choose the candidate with the smaller computed distance. If the
@@ -757,10 +856,19 @@ const min_normal = 1.1754943508222875e-38;
     // rounding it down, check nearby products to correct a one-step error.
     // WGSL permits 2.5 ULP of division error; the derivation below shows why
     // checking one step in each direction is enough.
-    let quotient = floor(input / step);
-    let at = quotient * step;
-    let below = (quotient - 1.0) * step;
-    let above = (quotient + 1.0) * step;
+    //
+    // The step count is the number of steps from zero, stored as an `i32`
+    // or integer vector. Each neighbouring count is converted to `f32` before
+    // one multiplication by `step`. This prevents the compiler from rewriting
+    // the product as `count * step + step`, which rounds twice and can change
+    // the result. For supported inputs, all these counts have magnitude below
+    // 2^22, so conversion to `f32` loses no precision. Outside that domain,
+    // float-to-integer conversion clamps to the integer range and integer
+    // arithmetic wraps on overflow; results there are unspecified anyway.
+    let count = vec4i(floor(input / step));
+    let at = vec4f(count) * step;
+    let below = vec4f(count - 1) * step;
+    let above = vec4f(count + 1) * step;
     let too_high = at > input;
     let too_low = above <= input;
 
@@ -768,7 +876,7 @@ const min_normal = 1.1754943508222875e-38;
     let lower = select(select(at, above, too_low), below, too_high);
 
     // Select the product one step above the lower candidate.
-    let above_twice = (quotient + 2.0) * step;
+    let above_twice = vec4f(count + 2) * step;
     let upper = select(select(above, above_twice, too_low), at, too_high);
 
     // Choose the candidate with the smaller computed distance. If the

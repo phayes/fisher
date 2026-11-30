@@ -37,6 +37,7 @@ const min_normal = 1.1754943508222875e-38;
 /// and is just over a quarter of `step` at 2^21 steps from zero.
 {%- endmacro %}
 {% macro neighbouring_multiples(t, with_upper) -%}
+    {% set ints = named_types["vec" ~ t.lanes ~ "i"] if t.lanes > 1 else named_types.i32 %}
     // Replace subnormal inputs with zero before rounding. This gives the same
     // result whether the implementation preserves subnormals or clears them.
     let input = select(value, {{ t.zero }}, abs(value) < {{ t.wgsl }}(min_normal));
@@ -45,10 +46,19 @@ const min_normal = 1.1754943508222875e-38;
     // rounding it down, check nearby products to correct a one-step error.
     // WGSL permits 2.5 ULP of division error; the derivation below shows why
     // checking one step in each direction is enough.
-    let quotient = floor(input / step);
-    let at = quotient * step;
-    let below = (quotient - 1.0) * step;
-    let above = (quotient + 1.0) * step;
+    //
+    // The step count is the number of steps from zero, stored as an `i32`
+    // or integer vector. Each neighbouring count is converted to `f32` before
+    // one multiplication by `step`. This prevents the compiler from rewriting
+    // the product as `count * step + step`, which rounds twice and can change
+    // the result. For supported inputs, all these counts have magnitude below
+    // 2^22, so conversion to `f32` loses no precision. Outside that domain,
+    // float-to-integer conversion clamps to the integer range and integer
+    // arithmetic wraps on overflow; results there are unspecified anyway.
+    let count = {{ ints.wgsl }}(floor(input / step));
+    let at = {{ t.wgsl }}(count) * step;
+    let below = {{ t.wgsl }}(count - 1) * step;
+    let above = {{ t.wgsl }}(count + 1) * step;
     let too_high = at > input;
     let too_low = above <= input;
 
@@ -57,7 +67,7 @@ const min_normal = 1.1754943508222875e-38;
     {% if with_upper %}
 
     // Select the product one step above the lower candidate.
-    let above_twice = (quotient + 2.0) * step;
+    let above_twice = {{ t.wgsl }}(count + 2) * step;
     let upper = select(select(above, above_twice, too_low), at, too_high);
     {% endif %}
 {%- endmacro %}
@@ -96,8 +106,8 @@ public fn round_half_away_{{ t.name }}(value: {{ t.wgsl }}) -> {{ t.wgsl }} {
 // Here one ULP (the spacing between neighbouring floating-point values) is at
 // most 0.25. WGSL's division error of at most 2.5 ULP is therefore at most
 // 0.625. Rounding the quotient down can only give `K - 1`, `K`, or `K + 1`.
-// All integers used by the correction have magnitude below 2^24, so adding
-// or subtracting 1 or 2 is exact.
+// The count and its neighbours are integers with magnitude below 2^22, so
+// conversion to `f32` loses no precision; multiplying each by `step` rounds once.
 //
 // Next, consider exactly representable neighbouring multiples. If `m(K)` and
 // `m(K + 1)` can be stored exactly, their products have the same value under

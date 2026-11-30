@@ -66,6 +66,16 @@ fn f32_from_bits(bits: u32) -> f32 {
     ["-14326604.0", "13.0", "-14326611.0", "-14326598.0", "-14326598.0"],
     ["-9590017.0", "9.0", "-9590022.0", "-9590013.0", "-9590013.0"],
 ] %}
+// With `step = 1677721`, the multiples at 9 and 10 steps fit exactly in `f32`,
+// but the multiple at 11 steps must be rounded. These cases check that nearby
+// multiples are calculated with one multiplication each: adding `step` to an
+// already rounded product can put the result one unit away from the exact value.
+{% set wide_step = [
+    ["-16777209.0", "1677721.0", "-16777210.0", "-15099489.0", "-16777210.0"],
+    ["16777209.0", "1677721.0", "15099489.0", "16777210.0", "16777210.0"],
+    ["-15099490.0", "1677721.0", "-16777210.0", "-15099489.0", "-15099489.0"],
+    ["15099490.0", "1677721.0", "15099489.0", "16777210.0", "15099489.0"],
+] %}
 // Inputs at the supported distance limit of `2^21 * step`, plus an input
 // just inside it, check that rounding still works at the boundary.
 {% set quotient_limit = [
@@ -122,6 +132,7 @@ fn f32_from_bits(bits: u32) -> f32 {
     "ties": ties,
     "other_step_ties": other_step_ties,
     "beside_half": beside_half,
+    "wide_step": wide_step,
     "quotient_limit": quotient_limit,
     "quotient_limit_inside": quotient_limit_inside,
     "magnitudes": magnitudes,
