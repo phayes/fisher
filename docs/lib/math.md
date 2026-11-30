@@ -1087,7 +1087,9 @@ multiply-high random generators such as Philox, and overflow-free test reference
 - add_carry and sub_borrow add or subtract with a carry or borrow word, so multi-word
   numbers can be processed one 32-bit word at a time, least significant word first.
 
-Two-word results are vec2u values whose x component is the low word and y is the high word.
+All two-word results are vec2u values. For mul_wide, x is the low word of the product and
+y is the high word. For add_carry and sub_borrow, x is the 32-bit result word and y is
+the carry or borrow count to pass to the next word, not a high word.
 
 ### add_carry
 
