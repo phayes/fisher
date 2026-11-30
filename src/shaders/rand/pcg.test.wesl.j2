@@ -1,0 +1,166 @@
+import fisher::rand::pcg::{
+    Pcg32,
+    pcg32_advance,
+    pcg32_from_seed,
+    pcg32_from_seed_stream,
+    pcg32_next_bounded_u32,
+    pcg32_next_f32,
+    pcg32_next_u32,
+};
+
+// Sources of the expected values.
+//
+// For seed `42` and stream `54`, the six expected outputs come from the first
+// "32bit:" line of
+// `test-high/expected/check-pcg32.out` in the PCG C library,
+// https://github.com/imneme/pcg-c (Apache-2.0 OR MIT), which is also the output
+// of the `pcg32-demo` program. Every other expected state and value below was
+// computed with Python's arbitrary-precision integers: generator states by
+// stepping `state * 6364136223846793005 + increment` modulo 2^64 one step at a
+// time, and long skips with the closed form
+// `m^n * state + increment * (m^n - 1) / (m - 1)` modulo 2^64.
+
+// Creates the demonstration generator when called with seed `42` and stream `54`.
+// Parameters ensure that seeding runs at runtime rather than during constant evaluation.
+fn demo_rng(seed: u32, stream: u32) -> Pcg32 {
+    return pcg32_from_seed_stream(vec2u(seed, 0u), vec2u(stream, 0u));
+}
+
+@expects(vec4u(0x2c2e03f8u, 0x185706b8u, 0x0000006du, 0x00000000u))
+fn test_pcg32_from_seed_stream_demo_state() -> vec4u {
+    let rng = demo_rng(42u, 54u);
+    return vec4u(rng.state, rng.increment);
+}
+
+@expects(vec3u(0xa15c02b7u, 0x7b47f409u, 0xba1d3330u))
+fn test_pcg32_next_u32_demo_first_three() -> vec3u {
+    var rng = demo_rng(42u, 54u);
+    let a = pcg32_next_u32(&rng);
+    let b = pcg32_next_u32(&rng);
+    let c = pcg32_next_u32(&rng);
+    return vec3u(a, b, c);
+}
+
+@expects(vec3u(0x83d2f293u, 0xbfa4784bu, 0xcbed606eu))
+fn test_pcg32_next_u32_demo_next_three() -> vec3u {
+    var rng = demo_rng(42u, 54u);
+    for (var i = 0u; i < 3u; i++) {
+        _ = pcg32_next_u32(&rng);
+    }
+    let d = pcg32_next_u32(&rng);
+    let e = pcg32_next_u32(&rng);
+    let f = pcg32_next_u32(&rng);
+    return vec3u(d, e, f);
+}
+
+// Exercises both words of the 64-bit seed and stream. Checks the bit carried
+// from `stream.x` to `increment.y` and the discarded top bit of `stream.y`.
+@expects(vec4u(0xfacd5e2au, 0xaeb9c18cu, 0x13579bdfu, 0x02468acfu))
+fn test_pcg32_from_seed_stream_wide_state() -> vec4u {
+    let rng = pcg32_from_seed_stream(vec2u(0x12345678u, 0xdeadbeefu), vec2u(0x89abcdefu, 0x81234567u));
+    return vec4u(rng.state, rng.increment);
+}
+
+@expects(vec3u(0xea228eb9u, 0xe3884c8du, 0xe38560a6u))
+fn test_pcg32_next_u32_wide_seed_and_stream() -> vec3u {
+    var rng = pcg32_from_seed_stream(vec2u(0x12345678u, 0xdeadbeefu), vec2u(0x89abcdefu, 0x01234567u));
+    let a = pcg32_next_u32(&rng);
+    let b = pcg32_next_u32(&rng);
+    let c = pcg32_next_u32(&rng);
+    return vec3u(a, b, c);
+}
+
+// Checks the initial state and first three outputs for seed `42` on the default
+// stream, whose increment is pcg-cpp's `default_increment`, `0x14057b7ef767814f`.
+@expects(vec4u(0x15414a94u, 0x977afd80u, 0xf767814fu, 0x14057b7eu))
+fn test_pcg32_from_seed_default_stream_state() -> vec4u {
+    let rng = pcg32_from_seed(vec2u(42u, 0u));
+    return vec4u(rng.state, rng.increment);
+}
+
+@expects(vec3u(0xc2f57bd6u, 0x6b07c4a9u, 0x72b7b29bu))
+fn test_pcg32_from_seed_default_stream_values() -> vec3u {
+    var rng = pcg32_from_seed(vec2u(42u, 0u));
+    let a = pcg32_next_u32(&rng);
+    let b = pcg32_next_u32(&rng);
+    let c = pcg32_next_u32(&rng);
+    return vec3u(a, b, c);
+}
+
+// Converting the first two demonstration outputs, `0xa15c02b7` and `0x7b47f409`,
+// retains their top 24 bits. The expected values, 0xa15c02 * 2^-24 and
+// 0x7b47f4 * 2^-24, are exact in `f32`.
+@expects(vec2f(0.63031017780303955078125, 0.4815666675567626953125))
+fn test_pcg32_next_f32_demo() -> vec2f {
+    var rng = demo_rng(42u, 54u);
+    let a = pcg32_next_f32(&rng);
+    let b = pcg32_next_f32(&rng);
+    return vec2f(a, b);
+}
+
+// Checks skip-ahead against independently computed states for `n` single steps.
+{% set advance_cases = {
+    "zero": [0, "0x2c2e03f8u", "0x185706b8u"],
+    "one": [1, "0x8766bb05u", "0x2b47fed8u"],
+    "two": [2, "0x19bf5b4eu", "0x8b33296du"],
+    "five": [5, "0xbe80c471u", "0x8303569fu"],
+    "thousand": [1000, "0x8f8fc510u", "0x77d57a2au"],
+    "large": [123456789, "0x16956ca1u", "0xf7727db7u"],
+    "max": [4294967295, "0x00000097u", "0xc29bca8bu"],
+} %}
+{% for name, c in advance_cases | items %}
+
+@expects(vec2u({{ c[1] }}, {{ c[2] }}))
+fn test_pcg32_advance_{{ name }}() -> vec2u {
+    var rng = demo_rng(42u, 54u);
+    pcg32_advance(&rng, {{ c[0] }}u);
+    return rng.state;
+}
+{% endfor %}
+
+// Checks the state after a thousand individual draws against the reference
+// state used for skip-ahead. The stream increment must remain unchanged.
+@expects(vec4u(0x8f8fc510u, 0x77d57a2au, 0x0000006du, 0x00000000u))
+fn test_pcg32_next_u32_thousand_steps() -> vec4u {
+    var rng = demo_rng(42u, 54u);
+    for (var i = 0u; i < 1000u; i++) {
+        _ = pcg32_next_u32(&rng);
+    }
+    return vec4u(rng.state, rng.increment);
+}
+
+// Skipping three draws must leave the fourth demonstration output as the next value.
+@expects(0x83d2f293u)
+fn test_pcg32_advance_then_next() -> u32 {
+    var rng = demo_rng(42u, 54u);
+    pcg32_advance(&rng, 3u);
+    return pcg32_next_u32(&rng);
+}
+
+// Checks bounded draws from the demonstration sequence, starting with
+// `0xa15c02b7`, `0x7b47f409` and `0xba1d3330`. Each expected pair contains the
+// result and the state's low word after the call. That word is `0x8766bb05` after
+// one step, `0x19bf5b4e` after two, and `0xc154bf23` after three.
+//
+// - `bound = 6`: floor(0xa15c02b7 * 6 / 2^32) gives `3`, accepted immediately.
+// - `bound = 1`: the only possible result is `0`.
+// - `bound = 0xFFFFFFFF`: the largest bound accepts the first draw.
+// - `bound = 0x80000001`: the first low word, `0x215c02b7`, is below the rejection
+//   threshold 2^32 mod 0x80000001 = `0x7FFFFFFF`, so the second draw is used.
+// - `bound = 0xA0000001`: rejects the first two draws and uses the third.
+{% set bounded_cases = {
+    "six": ["6u", "3u", "0x8766bb05u"],
+    "one": ["1u", "0u", "0x8766bb05u"],
+    "max": ["0xffffffffu", "2707161782u", "0x8766bb05u"],
+    "one_rejection": ["0x80000001u", "1034156548u", "0x19bf5b4eu"],
+    "two_rejections": ["0xa0000001u", "1951547390u", "0xc154bf23u"],
+} %}
+{% for name, c in bounded_cases | items %}
+
+@expects(vec2u({{ c[1] }}, {{ c[2] }}))
+fn test_pcg32_next_bounded_u32_{{ name }}() -> vec2u {
+    var rng = demo_rng(42u, 54u);
+    let value = pcg32_next_bounded_u32(&rng, {{ c[0] }});
+    return vec2u(value, rng.state.x);
+}
+{% endfor %}

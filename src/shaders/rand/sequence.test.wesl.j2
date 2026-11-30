@@ -1,0 +1,161 @@
+import fisher::rand::sequence::{
+    halton_vec2f,
+    halton_vec3f,
+    halton_vec4f,
+    kronecker_f32,
+    kronecker_vec2f,
+    kronecker_vec3f,
+    kronecker_vec4f,
+    r1_f32,
+    r2_vec2f,
+    radical_inverse_base3_f32,
+    radical_inverse_base5_f32,
+    radical_inverse_base7_f32,
+    van_der_corput_f32,
+};
+
+// Reference values use Python's exact fractions. For Kronecker sequences, compute
+// `((offset + index * step) mod 2^32) >> 8`, multiply by 2^-24, and write the
+// resulting value in full.
+
+// Accepts `value` when its bits lie between `lowest` and `highest`, inclusive.
+// Both bounds must describe values with the same sign.
+fn bits_within(value: f32, lowest: u32, highest: u32) -> bool {
+    let bits = bitcast<u32>(value);
+    return bits >= lowest && bits <= highest;
+}
+
+// Tests for `van_der_corput`: reverse binary digits and place them after the point.
+
+@expects(vec4f(0.0, 0.5, 0.25, 0.75))
+fn test_van_der_corput_first_four() -> vec4f {
+    return vec4f(
+        van_der_corput_f32(0u),
+        van_der_corput_f32(1u),
+        van_der_corput_f32(2u),
+        van_der_corput_f32(3u),
+    );
+}
+
+// Reversing binary `110` (input `6`) gives binary `0.011`, or `0.375`.
+// Reversing binary `1011` (input `11`) gives binary `0.1101`, or `0.8125`.
+@expects(vec2f(0.375, 0.8125))
+fn test_van_der_corput_longer_indices() -> vec2f {
+    return vec2f(van_der_corput_f32(6u), van_der_corput_f32(11u));
+}
+
+// At 2^24 - 1, all 24 retained digits are set, giving the maximum 1 - 2^-24.
+// At 2^24, none are set and the sequence returns to `0.0`; at 2^24 + 1, it
+// repeats the value for index `1`.
+@expects(vec3f(0.999999940395355224609375, 0.0, 0.5))
+fn test_van_der_corput_period() -> vec3f {
+    return vec3f(
+        van_der_corput_f32(0x00ffffffu),
+        van_der_corput_f32(0x01000000u),
+        van_der_corput_f32(0x01000001u),
+    );
+}
+
+// Tests for the `radical_inverse` functions. Each accepted range extends 7 ULP
+// either side of the nearest `f32` to the exact value, using the documented bound.
+{% set radical_cases = {
+    "base3_one": ["3", "1u", "0x3eaaaaa4u", "0x3eaaaab2u", "1/3"],
+    "base3_five": ["3", "5u", "0x3f471c6bu", "0x3f471c79u", "`5` is base 3 `12`, giving base 3 `0.21` = 7/9"],
+    "base3_eight": ["3", "8u", "0x3f638e32u", "0x3f638e40u", "`8` is base 3 `22`, giving base 3 `0.22` = 8/9"],
+    "base3_after_period": ["3", "3486784406u", "0x3f471c6bu", "0x3f471c79u", "3^20 + 5 repeats index `5`: 7/9"],
+    "base5_one": ["5", "1u", "0x3e4cccc6u", "0x3e4cccd4u", "1/5"],
+    "base5_seven": ["5", "7u", "0x3ee147a7u", "0x3ee147b5u", "`7` is base 5 `12`, giving base 5 `0.21` = 11/25"],
+    "base7_one": ["7", "1u", "0x3e12491eu", "0x3e12492cu", "1/7"],
+    "base7_fifty": ["7", "50u", "0x3e154562u", "0x3e154570u", "`50` is base 7 `101`, giving base 7 `0.101` = 50/343"],
+    "base3_near_one": ["3", "3486784400u", "0x3f7ffff9u", "0x3f7fffffu", "1 - 3^-20, kept below `1.0`"],
+    "base5_near_one": ["5", "1220703124u", "0x3f7ffff9u", "0x3f7fffffu", "1 - 5^-13, kept below `1.0`"],
+    "base7_near_one": ["7", "1977326742u", "0x3f7ffff9u", "0x3f7fffffu", "1 - 7^-11, kept below `1.0`"],
+} %}
+{% for name, c in radical_cases | items %}
+
+// Reference calculation: {{ c[4] }}.
+@expects(true)
+fn test_radical_inverse_{{ name }}() -> bool {
+    return bits_within(radical_inverse_base{{ c[0] }}_f32({{ c[1] }}), {{ c[2] }}, {{ c[3] }});
+}
+{% endfor %}
+
+@expects(vec3f(0.0))
+fn test_radical_inverse_zero_index() -> vec3f {
+    return vec3f(
+        radical_inverse_base3_f32(0u),
+        radical_inverse_base5_f32(0u),
+        radical_inverse_base7_f32(0u),
+    );
+}
+
+// Tests for `halton`: at index `1`, each component is `1/base`. At index `3`,
+// the components are `0.75`, 1/9, 3/5 and 3/7.
+
+@expects(vec2<bool>(true))
+fn test_halton_index_one_vec2f() -> vec2<bool> {
+    let p = halton_vec2f(1u);
+    return vec2(p.x == 0.5, bits_within(p.y, 0x3eaaaaa4u, 0x3eaaaab2u));
+}
+
+@expects(vec3<bool>(true))
+fn test_halton_index_one_vec3f() -> vec3<bool> {
+    let p = halton_vec3f(1u);
+    return vec3(p.x == 0.5, bits_within(p.y, 0x3eaaaaa4u, 0x3eaaaab2u), bits_within(p.z, 0x3e4cccc6u, 0x3e4cccd4u));
+}
+
+@expects(vec4<bool>(true))
+fn test_halton_index_three_vec4f() -> vec4<bool> {
+    let p = halton_vec4f(3u);
+    return vec4(
+        p.x == 0.75,
+        bits_within(p.y, 0x3de38e32u, 0x3de38e40u),
+        bits_within(p.z, 0x3f199993u, 0x3f1999a1u),
+        bits_within(p.w, 0x3edb6db0u, 0x3edb6dbeu),
+    );
+}
+
+// Tests for `kronecker`, `r1` and `r2` use exact expected results.
+
+// The R1 step `0x9e3779b9` wraps to `0x3c6ef372` at index `2`.
+@expects(vec3f(0.618033945560455322265625, 0.236067950725555419921875, 0.854101955890655517578125))
+fn test_r1_first_points() -> vec3f {
+    return vec3f(r1_f32(1u), r1_f32(2u), r1_f32(3u));
+}
+
+@expects(vec4f(0.754877626895904541015625, 0.569840252399444580078125, 0.509755313396453857421875, 0.139680564403533935546875))
+fn test_r2_first_points() -> vec4f {
+    return vec4f(r2_vec2f(1u), r2_vec2f(2u));
+}
+
+@expects(vec2f(0.0, 0.0))
+fn test_r2_index_zero() -> vec2f {
+    return r2_vec2f(0u);
+}
+
+// At index `5`, these steps and offsets produce `0xdb05b058`, `0xfa4fa5f8` and
+// `0xffffff05` before conversion. The last gives the maximum result, 1 - 2^-24.
+// With step `0x40000000`, index `0xffffffff` wraps to `0xc0000000`, giving `0.75`.
+@expects(0.85555553436279296875)
+fn test_kronecker_with_offset_f32() -> f32 {
+    return kronecker_f32(5u, 0x12345678u, 0x80000000u);
+}
+
+@expects(vec2f(0.85555553436279296875, 0.977777779102325439453125))
+fn test_kronecker_components_vec2f() -> vec2f {
+    return kronecker_vec2f(5u, vec2u(0x12345678u, 0xfedcba98u), vec2u(0x80000000u, 0x00000100u));
+}
+
+@expects(vec3f(0.85555553436279296875, 0.977777779102325439453125, 0.999999940395355224609375))
+fn test_kronecker_components_vec3f() -> vec3f {
+    return kronecker_vec3f(
+        5u,
+        vec3u(0x12345678u, 0xfedcba98u, 1u),
+        vec3u(0x80000000u, 0x00000100u, 0xffffff00u),
+    );
+}
+
+@expects(vec4f(0.75))
+fn test_kronecker_wraps_vec4f() -> vec4f {
+    return kronecker_vec4f(0xffffffffu, vec4u(0x40000000u), vec4u(0u));
+}
