@@ -117,29 +117,32 @@ public fn require_workgroup_config()
 
 ## Module `scratch`
 
-Workgroup scratch memory shared by Fisher's workgroup collectives.
+Workgroup scratch memory private to Fisher's collective implementations.
 
-Collectives such as reductions need a little workgroup memory to exchange
-values between invocations. Instead of each function declaring its own
-array, every Fisher collective borrows one of these shared arrays. A shader
-pays only for the arrays its entry point actually uses, however many
-collectives or value types it calls.
+Each size class has two independent banks, a and b: scratch_1a and scratch_1b
+hold one 32-bit word per invocation, scratch_2a and scratch_2b hold two, and
+scratch_4a and scratch_4b hold four. Every array has WORKGROUP_SIZE elements.
+Three-word values use the four-word class because vec3<u32> has a 16-byte
+array stride. Store other 32-bit types with bitcast to preserve their bits.
 
-Each array is a size class measured in 32-bit words per invocation:
-scratch_1 holds one word, scratch_2 two, and scratch_4 four. Every array has
-WORKGROUP_SIZE elements. A per-invocation stage writes element ctx.index;
-a subgroup stage elects one writer per ctx.subgroup_id and uses only the
-num_subgroups-element prefix. Each algorithm documents its layout and
-synchronizes changes between stages. Values of other 32-bit types use bitcast,
-which preserves their bits exactly. There is no three-word class; three-word
-values use scratch_4.
+Implementations choose banks internally according to simultaneously live state
+in their call graph. Leaf collectives use a; a parent retaining state while
+calling an a-bank collective uses b. Helpers intentionally operating on their
+parent's state share its bank. Sequential calls can reuse a bank after its
+final read and workgroup barrier; call depth alone does not require a new bank.
+A function must not retain state in any bank an independent callee uses,
+including transitively. Barriers do not preserve overwritten contents.
 
-Using an array costs 4 * words * WORKGROUP_SIZE bytes of workgroup memory.
-An entry point that uses both scratch_1 and scratch_2 pays for both.
+Every scratch owner initializes the elements it reads, documents its layout,
+synchronizes cross-invocation accesses, and ends every scratch-using path with
+a workgroup barrier after the last read. Helpers sharing the owner's state may
+rely on its barriers. A per-invocation stage uses ctx.index;
+a subgroup stage elects one writer per ctx.subgroup_id and reads only the
+num_subgroups-element prefix. Public functions declare exact banks with
+@scratch, including those used by callees. Validation checks these declarations,
+not ownership lifetimes. Application code must use its own workgroup storage.
 
-These arrays are for Fisher collectives. Application code that writes to
-them can corrupt a collective running in the same workgroup. Every Fisher
-function that uses scratch names its class, ends with a workgroup barrier,
-and retains no live state across calls, so collectives can be called
-one after another.
+Each retained bank costs 4 * words * WORKGROUP_SIZE bytes. An entry point pays
+only for banks it statically uses, regardless of the number of functions or
+value types sharing them. Two live banks of the same class cost two arrays.
 

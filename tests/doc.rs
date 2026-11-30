@@ -119,9 +119,9 @@ fn invalid_metadata_or_syntax_leave_existing_output_untouched() {
         "/// @family sample\n/// @variant type=u32\n/// @variant type=f32\npublic fn f() {}",
         "/// @family sample\n/// @variant type=u32\npublic fn f() {}\n/// @family sample\n/// @variant type=u32\npublic fn g() {}",
         "{{ variant('sample', type='u32') }}\npublic fn f() {}\n{{ variant('sample', type='u32') }}\npublic fn g() {}",
-        "/// @scratch 1\n/// @scratch 2\npublic fn f() {}",
+        "/// @scratch 1a\n/// @scratch 1b\npublic fn f() {}",
         "/// @scratch 3\npublic fn f() {}",
-        "/// @scratch 1 1\npublic fn f() {}",
+        "/// @scratch 1a 1a\npublic fn f() {}",
         "/// @scratch\npublic fn f() {}",
         "{{ scratch(3) }}\npublic fn f() {}",
         "public fn broken( {",
@@ -142,11 +142,11 @@ fn scratch_tags_render_one_shared_sentence_per_family() {
 {% for t in types(lanes=1) %}
 /// Shared description.
 {{ variant("sample", type=t) }}
-{{ scratch(1) }}
+{{ scratch("1a") }}
 public fn sample_{{ t.name }}(value: {{ t.wgsl }}) -> {{ t.wgsl }} { return value; }
 {% endfor %}
 /// Wide description.
-{{ scratch(1, 2) }}
+{{ scratch("1a", "1b", "2b") }}
 public fn wide() { }
 "#;
     let repo = fixture(source);
@@ -154,13 +154,13 @@ public fn wide() { }
     let page = fs::read_to_string(repo.path().join("docs/lib/math.md")).unwrap();
     let one_word = "**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` \
                     bytes per workgroup. Shared with other Fisher collectives \
-                    (`fisher::scratch::scratch_1`).";
+                    (`fisher::scratch::scratch_1a`).";
     assert_eq!(page.matches(one_word).count(), 1);
     assert!(page.find(one_word).unwrap() < page.find("data-type=\"f32\"").unwrap());
     assert!(page.contains(
-        "**Workgroup scratch:** 3 words (12 bytes) per invocation, 12 × `WORKGROUP_SIZE` \
+        "**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` \
          bytes per workgroup. Shared with other Fisher collectives \
-         (`fisher::scratch::scratch_1`, `fisher::scratch::scratch_2`)."
+         (`fisher::scratch::scratch_1a`, `fisher::scratch::scratch_1b`, `fisher::scratch::scratch_2b`)."
     ));
     assert!(!page.contains("@scratch"));
 }

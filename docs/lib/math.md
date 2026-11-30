@@ -2,6 +2,8 @@
 
 # math
 
+## Module `math/consts`
+
 ## Module `math/float/comparison`
 
 Floating-point approximate equality.
@@ -1096,10 +1098,10 @@ Without that feature, uses a workgroup tree for any dimensional shape.
 Device limits must cover the workgroup scratch this function uses plus your
 own workgroup allocations. Internal workgroup barriers synchronize scratch reads
 and writes. Every scratch-using path ends with a barrier for sequential reuse;
-overlapping calls are unsupported. Size one returns the input unchanged
-without arithmetic or scratch access.
+Callers must not rely on scratch_1a contents surviving; other banks are preserved.
+Size one returns the input unchanged without arithmetic or scratch access.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
 <div class="fisher-variants" data-family="reduce_max" data-axes="type">
 
@@ -1168,10 +1170,10 @@ Without that feature, uses a workgroup tree for any dimensional shape.
 Device limits must cover the workgroup scratch this function uses plus your
 own workgroup allocations. Internal workgroup barriers synchronize scratch reads
 and writes. Every scratch-using path ends with a barrier for sequential reuse;
-overlapping calls are unsupported. Size one returns the input unchanged
-without arithmetic or scratch access.
+Callers must not rely on scratch_1a contents surviving; other banks are preserved.
+Size one returns the input unchanged without arithmetic or scratch access.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
 <div class="fisher-variants" data-family="reduce_min" data-axes="type">
 
@@ -1240,10 +1242,10 @@ Without that feature, uses a workgroup tree for any dimensional shape.
 Device limits must cover the workgroup scratch this function uses plus your
 own workgroup allocations. Internal workgroup barriers synchronize scratch reads
 and writes. Every scratch-using path ends with a barrier for sequential reuse;
-overlapping calls are unsupported. Size one returns the input unchanged
-without arithmetic or scratch access.
+Callers must not rely on scratch_1a contents surviving; other banks are preserved.
+Size one returns the input unchanged without arithmetic or scratch access.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
 <div class="fisher-variants" data-family="reduce_product" data-axes="type">
 
@@ -1313,10 +1315,10 @@ Without that feature, uses a workgroup tree for any dimensional shape.
 Device limits must cover the workgroup scratch this function uses plus your
 own workgroup allocations. Internal workgroup barriers synchronize scratch reads
 and writes. Every scratch-using path ends with a barrier for sequential reuse;
-overlapping calls are unsupported. Size one returns the input unchanged
-without arithmetic or scratch access.
+Callers must not rely on scratch_1a contents surviving; other banks are preserved.
+Size one returns the input unchanged without arithmetic or scratch access.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
 <div class="fisher-variants" data-family="reduce_sum" data-axes="type">
 

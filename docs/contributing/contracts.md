@@ -96,28 +96,61 @@ For example, an appropriate contract for `reduce_sum_u32` is:
 /// invocations. Supports one invocation and non-power-of-two sizes.
 /// Internal workgroup barriers synchronize scratch reads and writes. A final
 /// barrier permits sequential calls to reuse it; overlapping use is unsupported.
-/// @scratch 1
+/// @scratch 1a
 ```
 
-The `@scratch 1` tag, written in the template as `{{ scratch(1) }}`, makes the
-reference say that the function uses one word (4 bytes) per invocation of the
-shared `fisher::scratch::scratch_1` array.
+The `@scratch 1a` tag, written in the template as `{{ scratch("1a") }}`, makes
+reference documentation name the exact `fisher::scratch::scratch_1a` allocation
+and its size.
 
-Fisher collectives do not declare their own workgroup arrays. They share the
-size classes in `fisher::scratch`: `scratch_1`, `scratch_2`, and `scratch_4`
-hold one, two, and four 32-bit words per lane, as `u32`, `vec2<u32>`, and
-`vec4<u32>` arrays of `WORKGROUP_SIZE` elements. Store other 32-bit types with
-`bitcast<u32>` and load them with `bitcast<T>`; bitcast preserves every bit,
-including negative zero and subnormals. There is no three-word class, because
-`vec3<u32>` has a 16-byte stride in arrays; three-word values use `scratch_4`.
-An entry point pays only for the classes it statically uses, so calling
-reductions of several types or operations costs one `scratch_1` allocation.
-Subgroup reductions use only the prefix of that same allocation; they do not
-shrink it or allocate a separate array. Pass the entry-point `WorkgroupContext`
-unchanged and compile it and the collective with the same `subgroups` flag.
-The subgroup mode requires a 1D workgroup with the pinned Naga toolchain;
-the baseline supports all dimensional shapes. Neither mode needs a fixed
-subgroup size. Floating-point results may differ between modes.
+Fisher collectives share size classes in `fisher::scratch`. Each class has two
+independent banks: `scratch_1a`/`scratch_1b`, `scratch_2a`/`scratch_2b`, and
+`scratch_4a`/`scratch_4b`. These hold one, two, and four 32-bit words per lane,
+as `u32`, `vec2<u32>`, and `vec4<u32>` arrays of `WORKGROUP_SIZE` elements.
+There is no three-word class because `vec3<u32>` has a 16-byte array stride;
+three-word values use the four-word class. Store other 32-bit types with
+`bitcast<u32>` (or the matching vector) and load with `bitcast<T>` to preserve
+their bits, including negative zero and subnormals.
+
+An entry point pays only for banks it statically uses. All current reductions
+share `scratch_1a`; retaining both `scratch_1a` and `scratch_1b` costs eight bytes
+per invocation. Subgroup reductions use only the prefix of the same bank;
+they do not shrink it or allocate another array. Pass the entry-point
+`WorkgroupContext` unchanged and compile it and the collective with the same
+`subgroups` flag. Subgroup mode requires a 1D workgroup with the pinned Naga
+toolchain; the baseline supports all dimensional shapes. Neither mode needs a
+fixed subgroup size. Floating-point results may differ between modes.
+
+### Internal bank ownership and nested calls
+
+Scratch is private to Fisher's implementations. Application code must allocate
+its own workgroup storage; callers do not choose banks through public function
+arguments or bank-specific function variants. Contributors assign banks by
+examining simultaneously live state in the call graph:
+
+- Leaf collectives use bank **a** of the smallest class that fits.
+- A parent that retains state while calling a collective using that allocation
+  uses bank **b**. Check every bank the callee uses, including transitively.
+- Helpers intentionally operating on their parent's state share its bank;
+  independent collectives must not overwrite a bank whose contents the parent
+  still needs.
+- Sequential phases and sibling calls can reuse a bank after its last read and
+  reuse barrier. Call depth alone does not consume a bank.
+
+For example, a future scan can retain intermediate state in `scratch_1b`, call
+`reduce_sum_u32` (which uses `scratch_1a`), then continue reading `scratch_1b`.
+The scan declares `{{ scratch("1a", "1b") }}`. Retaining that state in
+`scratch_1a` instead is invalid: the reduction may overwrite it, and inserting
+barriers cannot preserve overwritten data.
+
+There are currently two banks per size class. If an algorithm needs another
+simultaneously live allocation, we can expand to **c**, then further banks as
+needed. Add the bank declarations in `src/shaders/scratch.wesl.j2`, update
+`src/scratch.rs`'s recognized arrays and diagnostics, and extend allocation,
+validation, documentation, and nested-composition tests. Regenerate shaders
+and the reference. Do not silently wrap back to a live bank. First consider
+whether finishing a phase or retaining a few invocation-local values permits
+reuse without an additional allocation.
 
 Every scratch user must follow these rules:
 
@@ -128,18 +161,21 @@ Every scratch user must follow these rules:
    Initialize every element that will be read, separate cross-invocation reads
    and writes with barriers, and never read the unused tail of an allocation.
 3. End every path that accesses scratch with a `workgroupBarrier()` after the
-   last scratch read. The compiler
-   cannot check this rule. Because every user ends with a barrier, no user
-   needs a leading barrier.
-4. Never keep intermediate scratch state across a call to another collective;
-   that call may overwrite any class.
-5. Use the smallest class that fits, and document the classes with the
-   `scratch(...)` template helper, which generates the size sentence in the
-   reference. `fisher check` fails when a public function's tag does not list
-   exactly the classes it uses, directly or through calls. See
+   last scratch read, including when handing a bank to an independent callee.
+   Because every owner releases its bank this way, the next owner needs no
+   leading barrier. Helpers sharing an owner's state may rely on that owner's
+   synchronization; the owning function must satisfy the complete contract.
+4. Never retain intermediate state across an independent call that uses the
+   same bank, directly or transitively. Reinitialize a released bank before
+   reading it again. State in a disjoint bank may survive the call.
+5. Use the smallest class that fits and document exact banks with `scratch(...)`.
+   `fisher check` requires each public function's tag to list exactly the banks
+   it reaches directly or through calls, in both subgroup modes. This checks
+   resource declarations, **not lifetime safety or barrier placement**; review
+   ownership and test nested behavior separately. See
    [documenting function families](templates.md#document-function-families).
 
-Device limits must cover the classes an entry point uses as well as the
+Device limits must cover the banks an entry point uses as well as the
 caller's own workgroup storage.
 
 A workgroup barrier is not a device-wide rendezvous. For an algorithm spanning

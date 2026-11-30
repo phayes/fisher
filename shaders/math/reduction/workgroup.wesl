@@ -3,7 +3,7 @@
 //! Each operation supports f32, i32, and u32 and returns its result to every lane.
 
 import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
-import fisher::scratch::scratch_1;
+import fisher::scratch::scratch_1a;
 
 /// Reduction returning the sum to every lane.
 /// Workgroup collective; compute stage only.
@@ -27,12 +27,12 @@ import fisher::scratch::scratch_1;
 /// Device limits must cover the workgroup scratch this function uses plus your
 /// own workgroup allocations. Internal workgroup barriers synchronize scratch reads
 /// and writes. Every scratch-using path ends with a barrier for sequential reuse;
-/// overlapping calls are unsupported. Size one returns the input unchanged
-/// without arithmetic or scratch access.
+/// Callers must not rely on scratch_1a contents surviving; other banks are preserved.
+/// Size one returns the input unchanged without arithmetic or scratch access.
 ///
 /// @family reduce_sum
 /// @variant type=f32
-/// @scratch 1
+/// @scratch 1a
 public fn reduce_sum_f32(value: f32, ctx: WorkgroupContext) -> f32 {
     require_workgroup_config();
     let lane = ctx.index;
@@ -49,11 +49,11 @@ public fn reduce_sum_f32(value: f32, ctx: WorkgroupContext) -> f32 {
         // index is broadcast from the subgroup's first active invocation.
         let leader = subgroupBroadcastFirst(lane);
         if lane == leader {
-            scratch_1[ctx.subgroup_id] = bitcast<u32>(partial);
+            scratch_1a[ctx.subgroup_id] = bitcast<u32>(partial);
         }
     }
     @if(!subgroups) {
-        scratch_1[lane] = bitcast<u32>(value);
+        scratch_1a[lane] = bitcast<u32>(value);
     }
     workgroupBarrier();
 
@@ -67,16 +67,16 @@ public fn reduce_sum_f32(value: f32, ctx: WorkgroupContext) -> f32 {
         let pairs = remaining_count / 2u;
         let remaining = remaining_count - pairs;
         if lane < pairs {
-            let lower = bitcast<f32>(scratch_1[lane]);
-            let upper = bitcast<f32>(scratch_1[lane + remaining]);
-            scratch_1[lane] = bitcast<u32>(lower + upper);
+            let lower = bitcast<f32>(scratch_1a[lane]);
+            let upper = bitcast<f32>(scratch_1a[lane + remaining]);
+            scratch_1a[lane] = bitcast<u32>(lower + upper);
         }
         workgroupBarrier();
         remaining_count = remaining;
     }
 
-    let result = bitcast<f32>(scratch_1[0]);
-    // Every lane reads the result before any later collective reuses scratch_1.
+    let result = bitcast<f32>(scratch_1a[0]);
+    // Every lane reads the result before any later collective reuses scratch_1a.
     workgroupBarrier();
     return result;
 }
@@ -101,12 +101,12 @@ public fn reduce_sum_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 /// Device limits must cover the workgroup scratch this function uses plus your
 /// own workgroup allocations. Internal workgroup barriers synchronize scratch reads
 /// and writes. Every scratch-using path ends with a barrier for sequential reuse;
-/// overlapping calls are unsupported. Size one returns the input unchanged
-/// without arithmetic or scratch access.
+/// Callers must not rely on scratch_1a contents surviving; other banks are preserved.
+/// Size one returns the input unchanged without arithmetic or scratch access.
 ///
 /// @family reduce_sum
 /// @variant type=i32
-/// @scratch 1
+/// @scratch 1a
 public fn reduce_sum_i32(value: i32, ctx: WorkgroupContext) -> i32 {
     require_workgroup_config();
     let lane = ctx.index;
@@ -123,11 +123,11 @@ public fn reduce_sum_i32(value: i32, ctx: WorkgroupContext) -> i32 {
         // index is broadcast from the subgroup's first active invocation.
         let leader = subgroupBroadcastFirst(lane);
         if lane == leader {
-            scratch_1[ctx.subgroup_id] = bitcast<u32>(partial);
+            scratch_1a[ctx.subgroup_id] = bitcast<u32>(partial);
         }
     }
     @if(!subgroups) {
-        scratch_1[lane] = bitcast<u32>(value);
+        scratch_1a[lane] = bitcast<u32>(value);
     }
     workgroupBarrier();
 
@@ -141,16 +141,16 @@ public fn reduce_sum_i32(value: i32, ctx: WorkgroupContext) -> i32 {
         let pairs = remaining_count / 2u;
         let remaining = remaining_count - pairs;
         if lane < pairs {
-            let lower = bitcast<i32>(scratch_1[lane]);
-            let upper = bitcast<i32>(scratch_1[lane + remaining]);
-            scratch_1[lane] = bitcast<u32>(lower + upper);
+            let lower = bitcast<i32>(scratch_1a[lane]);
+            let upper = bitcast<i32>(scratch_1a[lane + remaining]);
+            scratch_1a[lane] = bitcast<u32>(lower + upper);
         }
         workgroupBarrier();
         remaining_count = remaining;
     }
 
-    let result = bitcast<i32>(scratch_1[0]);
-    // Every lane reads the result before any later collective reuses scratch_1.
+    let result = bitcast<i32>(scratch_1a[0]);
+    // Every lane reads the result before any later collective reuses scratch_1a.
     workgroupBarrier();
     return result;
 }
@@ -175,12 +175,12 @@ public fn reduce_sum_i32(value: i32, ctx: WorkgroupContext) -> i32 {
 /// Device limits must cover the workgroup scratch this function uses plus your
 /// own workgroup allocations. Internal workgroup barriers synchronize scratch reads
 /// and writes. Every scratch-using path ends with a barrier for sequential reuse;
-/// overlapping calls are unsupported. Size one returns the input unchanged
-/// without arithmetic or scratch access.
+/// Callers must not rely on scratch_1a contents surviving; other banks are preserved.
+/// Size one returns the input unchanged without arithmetic or scratch access.
 ///
 /// @family reduce_sum
 /// @variant type=u32
-/// @scratch 1
+/// @scratch 1a
 public fn reduce_sum_u32(value: u32, ctx: WorkgroupContext) -> u32 {
     require_workgroup_config();
     let lane = ctx.index;
@@ -197,11 +197,11 @@ public fn reduce_sum_u32(value: u32, ctx: WorkgroupContext) -> u32 {
         // index is broadcast from the subgroup's first active invocation.
         let leader = subgroupBroadcastFirst(lane);
         if lane == leader {
-            scratch_1[ctx.subgroup_id] = bitcast<u32>(partial);
+            scratch_1a[ctx.subgroup_id] = bitcast<u32>(partial);
         }
     }
     @if(!subgroups) {
-        scratch_1[lane] = bitcast<u32>(value);
+        scratch_1a[lane] = bitcast<u32>(value);
     }
     workgroupBarrier();
 
@@ -215,16 +215,16 @@ public fn reduce_sum_u32(value: u32, ctx: WorkgroupContext) -> u32 {
         let pairs = remaining_count / 2u;
         let remaining = remaining_count - pairs;
         if lane < pairs {
-            let lower = bitcast<u32>(scratch_1[lane]);
-            let upper = bitcast<u32>(scratch_1[lane + remaining]);
-            scratch_1[lane] = bitcast<u32>(lower + upper);
+            let lower = bitcast<u32>(scratch_1a[lane]);
+            let upper = bitcast<u32>(scratch_1a[lane + remaining]);
+            scratch_1a[lane] = bitcast<u32>(lower + upper);
         }
         workgroupBarrier();
         remaining_count = remaining;
     }
 
-    let result = bitcast<u32>(scratch_1[0]);
-    // Every lane reads the result before any later collective reuses scratch_1.
+    let result = bitcast<u32>(scratch_1a[0]);
+    // Every lane reads the result before any later collective reuses scratch_1a.
     workgroupBarrier();
     return result;
 }
@@ -251,12 +251,12 @@ public fn reduce_sum_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 /// Device limits must cover the workgroup scratch this function uses plus your
 /// own workgroup allocations. Internal workgroup barriers synchronize scratch reads
 /// and writes. Every scratch-using path ends with a barrier for sequential reuse;
-/// overlapping calls are unsupported. Size one returns the input unchanged
-/// without arithmetic or scratch access.
+/// Callers must not rely on scratch_1a contents surviving; other banks are preserved.
+/// Size one returns the input unchanged without arithmetic or scratch access.
 ///
 /// @family reduce_product
 /// @variant type=f32
-/// @scratch 1
+/// @scratch 1a
 public fn reduce_product_f32(value: f32, ctx: WorkgroupContext) -> f32 {
     require_workgroup_config();
     let lane = ctx.index;
@@ -273,11 +273,11 @@ public fn reduce_product_f32(value: f32, ctx: WorkgroupContext) -> f32 {
         // index is broadcast from the subgroup's first active invocation.
         let leader = subgroupBroadcastFirst(lane);
         if lane == leader {
-            scratch_1[ctx.subgroup_id] = bitcast<u32>(partial);
+            scratch_1a[ctx.subgroup_id] = bitcast<u32>(partial);
         }
     }
     @if(!subgroups) {
-        scratch_1[lane] = bitcast<u32>(value);
+        scratch_1a[lane] = bitcast<u32>(value);
     }
     workgroupBarrier();
 
@@ -291,16 +291,16 @@ public fn reduce_product_f32(value: f32, ctx: WorkgroupContext) -> f32 {
         let pairs = remaining_count / 2u;
         let remaining = remaining_count - pairs;
         if lane < pairs {
-            let lower = bitcast<f32>(scratch_1[lane]);
-            let upper = bitcast<f32>(scratch_1[lane + remaining]);
-            scratch_1[lane] = bitcast<u32>(lower * upper);
+            let lower = bitcast<f32>(scratch_1a[lane]);
+            let upper = bitcast<f32>(scratch_1a[lane + remaining]);
+            scratch_1a[lane] = bitcast<u32>(lower * upper);
         }
         workgroupBarrier();
         remaining_count = remaining;
     }
 
-    let result = bitcast<f32>(scratch_1[0]);
-    // Every lane reads the result before any later collective reuses scratch_1.
+    let result = bitcast<f32>(scratch_1a[0]);
+    // Every lane reads the result before any later collective reuses scratch_1a.
     workgroupBarrier();
     return result;
 }
@@ -325,12 +325,12 @@ public fn reduce_product_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 /// Device limits must cover the workgroup scratch this function uses plus your
 /// own workgroup allocations. Internal workgroup barriers synchronize scratch reads
 /// and writes. Every scratch-using path ends with a barrier for sequential reuse;
-/// overlapping calls are unsupported. Size one returns the input unchanged
-/// without arithmetic or scratch access.
+/// Callers must not rely on scratch_1a contents surviving; other banks are preserved.
+/// Size one returns the input unchanged without arithmetic or scratch access.
 ///
 /// @family reduce_product
 /// @variant type=i32
-/// @scratch 1
+/// @scratch 1a
 public fn reduce_product_i32(value: i32, ctx: WorkgroupContext) -> i32 {
     require_workgroup_config();
     let lane = ctx.index;
@@ -347,11 +347,11 @@ public fn reduce_product_i32(value: i32, ctx: WorkgroupContext) -> i32 {
         // index is broadcast from the subgroup's first active invocation.
         let leader = subgroupBroadcastFirst(lane);
         if lane == leader {
-            scratch_1[ctx.subgroup_id] = bitcast<u32>(partial);
+            scratch_1a[ctx.subgroup_id] = bitcast<u32>(partial);
         }
     }
     @if(!subgroups) {
-        scratch_1[lane] = bitcast<u32>(value);
+        scratch_1a[lane] = bitcast<u32>(value);
     }
     workgroupBarrier();
 
@@ -365,16 +365,16 @@ public fn reduce_product_i32(value: i32, ctx: WorkgroupContext) -> i32 {
         let pairs = remaining_count / 2u;
         let remaining = remaining_count - pairs;
         if lane < pairs {
-            let lower = bitcast<i32>(scratch_1[lane]);
-            let upper = bitcast<i32>(scratch_1[lane + remaining]);
-            scratch_1[lane] = bitcast<u32>(lower * upper);
+            let lower = bitcast<i32>(scratch_1a[lane]);
+            let upper = bitcast<i32>(scratch_1a[lane + remaining]);
+            scratch_1a[lane] = bitcast<u32>(lower * upper);
         }
         workgroupBarrier();
         remaining_count = remaining;
     }
 
-    let result = bitcast<i32>(scratch_1[0]);
-    // Every lane reads the result before any later collective reuses scratch_1.
+    let result = bitcast<i32>(scratch_1a[0]);
+    // Every lane reads the result before any later collective reuses scratch_1a.
     workgroupBarrier();
     return result;
 }
@@ -399,12 +399,12 @@ public fn reduce_product_i32(value: i32, ctx: WorkgroupContext) -> i32 {
 /// Device limits must cover the workgroup scratch this function uses plus your
 /// own workgroup allocations. Internal workgroup barriers synchronize scratch reads
 /// and writes. Every scratch-using path ends with a barrier for sequential reuse;
-/// overlapping calls are unsupported. Size one returns the input unchanged
-/// without arithmetic or scratch access.
+/// Callers must not rely on scratch_1a contents surviving; other banks are preserved.
+/// Size one returns the input unchanged without arithmetic or scratch access.
 ///
 /// @family reduce_product
 /// @variant type=u32
-/// @scratch 1
+/// @scratch 1a
 public fn reduce_product_u32(value: u32, ctx: WorkgroupContext) -> u32 {
     require_workgroup_config();
     let lane = ctx.index;
@@ -421,11 +421,11 @@ public fn reduce_product_u32(value: u32, ctx: WorkgroupContext) -> u32 {
         // index is broadcast from the subgroup's first active invocation.
         let leader = subgroupBroadcastFirst(lane);
         if lane == leader {
-            scratch_1[ctx.subgroup_id] = bitcast<u32>(partial);
+            scratch_1a[ctx.subgroup_id] = bitcast<u32>(partial);
         }
     }
     @if(!subgroups) {
-        scratch_1[lane] = bitcast<u32>(value);
+        scratch_1a[lane] = bitcast<u32>(value);
     }
     workgroupBarrier();
 
@@ -439,16 +439,16 @@ public fn reduce_product_u32(value: u32, ctx: WorkgroupContext) -> u32 {
         let pairs = remaining_count / 2u;
         let remaining = remaining_count - pairs;
         if lane < pairs {
-            let lower = bitcast<u32>(scratch_1[lane]);
-            let upper = bitcast<u32>(scratch_1[lane + remaining]);
-            scratch_1[lane] = bitcast<u32>(lower * upper);
+            let lower = bitcast<u32>(scratch_1a[lane]);
+            let upper = bitcast<u32>(scratch_1a[lane + remaining]);
+            scratch_1a[lane] = bitcast<u32>(lower * upper);
         }
         workgroupBarrier();
         remaining_count = remaining;
     }
 
-    let result = bitcast<u32>(scratch_1[0]);
-    // Every lane reads the result before any later collective reuses scratch_1.
+    let result = bitcast<u32>(scratch_1a[0]);
+    // Every lane reads the result before any later collective reuses scratch_1a.
     workgroupBarrier();
     return result;
 }
@@ -474,12 +474,12 @@ public fn reduce_product_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 /// Device limits must cover the workgroup scratch this function uses plus your
 /// own workgroup allocations. Internal workgroup barriers synchronize scratch reads
 /// and writes. Every scratch-using path ends with a barrier for sequential reuse;
-/// overlapping calls are unsupported. Size one returns the input unchanged
-/// without arithmetic or scratch access.
+/// Callers must not rely on scratch_1a contents surviving; other banks are preserved.
+/// Size one returns the input unchanged without arithmetic or scratch access.
 ///
 /// @family reduce_min
 /// @variant type=f32
-/// @scratch 1
+/// @scratch 1a
 public fn reduce_min_f32(value: f32, ctx: WorkgroupContext) -> f32 {
     require_workgroup_config();
     let lane = ctx.index;
@@ -496,11 +496,11 @@ public fn reduce_min_f32(value: f32, ctx: WorkgroupContext) -> f32 {
         // index is broadcast from the subgroup's first active invocation.
         let leader = subgroupBroadcastFirst(lane);
         if lane == leader {
-            scratch_1[ctx.subgroup_id] = bitcast<u32>(partial);
+            scratch_1a[ctx.subgroup_id] = bitcast<u32>(partial);
         }
     }
     @if(!subgroups) {
-        scratch_1[lane] = bitcast<u32>(value);
+        scratch_1a[lane] = bitcast<u32>(value);
     }
     workgroupBarrier();
 
@@ -514,16 +514,16 @@ public fn reduce_min_f32(value: f32, ctx: WorkgroupContext) -> f32 {
         let pairs = remaining_count / 2u;
         let remaining = remaining_count - pairs;
         if lane < pairs {
-            let lower = bitcast<f32>(scratch_1[lane]);
-            let upper = bitcast<f32>(scratch_1[lane + remaining]);
-            scratch_1[lane] = bitcast<u32>(min(lower, upper));
+            let lower = bitcast<f32>(scratch_1a[lane]);
+            let upper = bitcast<f32>(scratch_1a[lane + remaining]);
+            scratch_1a[lane] = bitcast<u32>(min(lower, upper));
         }
         workgroupBarrier();
         remaining_count = remaining;
     }
 
-    let result = bitcast<f32>(scratch_1[0]);
-    // Every lane reads the result before any later collective reuses scratch_1.
+    let result = bitcast<f32>(scratch_1a[0]);
+    // Every lane reads the result before any later collective reuses scratch_1a.
     workgroupBarrier();
     return result;
 }
@@ -548,12 +548,12 @@ public fn reduce_min_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 /// Device limits must cover the workgroup scratch this function uses plus your
 /// own workgroup allocations. Internal workgroup barriers synchronize scratch reads
 /// and writes. Every scratch-using path ends with a barrier for sequential reuse;
-/// overlapping calls are unsupported. Size one returns the input unchanged
-/// without arithmetic or scratch access.
+/// Callers must not rely on scratch_1a contents surviving; other banks are preserved.
+/// Size one returns the input unchanged without arithmetic or scratch access.
 ///
 /// @family reduce_min
 /// @variant type=i32
-/// @scratch 1
+/// @scratch 1a
 public fn reduce_min_i32(value: i32, ctx: WorkgroupContext) -> i32 {
     require_workgroup_config();
     let lane = ctx.index;
@@ -570,11 +570,11 @@ public fn reduce_min_i32(value: i32, ctx: WorkgroupContext) -> i32 {
         // index is broadcast from the subgroup's first active invocation.
         let leader = subgroupBroadcastFirst(lane);
         if lane == leader {
-            scratch_1[ctx.subgroup_id] = bitcast<u32>(partial);
+            scratch_1a[ctx.subgroup_id] = bitcast<u32>(partial);
         }
     }
     @if(!subgroups) {
-        scratch_1[lane] = bitcast<u32>(value);
+        scratch_1a[lane] = bitcast<u32>(value);
     }
     workgroupBarrier();
 
@@ -588,16 +588,16 @@ public fn reduce_min_i32(value: i32, ctx: WorkgroupContext) -> i32 {
         let pairs = remaining_count / 2u;
         let remaining = remaining_count - pairs;
         if lane < pairs {
-            let lower = bitcast<i32>(scratch_1[lane]);
-            let upper = bitcast<i32>(scratch_1[lane + remaining]);
-            scratch_1[lane] = bitcast<u32>(min(lower, upper));
+            let lower = bitcast<i32>(scratch_1a[lane]);
+            let upper = bitcast<i32>(scratch_1a[lane + remaining]);
+            scratch_1a[lane] = bitcast<u32>(min(lower, upper));
         }
         workgroupBarrier();
         remaining_count = remaining;
     }
 
-    let result = bitcast<i32>(scratch_1[0]);
-    // Every lane reads the result before any later collective reuses scratch_1.
+    let result = bitcast<i32>(scratch_1a[0]);
+    // Every lane reads the result before any later collective reuses scratch_1a.
     workgroupBarrier();
     return result;
 }
@@ -622,12 +622,12 @@ public fn reduce_min_i32(value: i32, ctx: WorkgroupContext) -> i32 {
 /// Device limits must cover the workgroup scratch this function uses plus your
 /// own workgroup allocations. Internal workgroup barriers synchronize scratch reads
 /// and writes. Every scratch-using path ends with a barrier for sequential reuse;
-/// overlapping calls are unsupported. Size one returns the input unchanged
-/// without arithmetic or scratch access.
+/// Callers must not rely on scratch_1a contents surviving; other banks are preserved.
+/// Size one returns the input unchanged without arithmetic or scratch access.
 ///
 /// @family reduce_min
 /// @variant type=u32
-/// @scratch 1
+/// @scratch 1a
 public fn reduce_min_u32(value: u32, ctx: WorkgroupContext) -> u32 {
     require_workgroup_config();
     let lane = ctx.index;
@@ -644,11 +644,11 @@ public fn reduce_min_u32(value: u32, ctx: WorkgroupContext) -> u32 {
         // index is broadcast from the subgroup's first active invocation.
         let leader = subgroupBroadcastFirst(lane);
         if lane == leader {
-            scratch_1[ctx.subgroup_id] = bitcast<u32>(partial);
+            scratch_1a[ctx.subgroup_id] = bitcast<u32>(partial);
         }
     }
     @if(!subgroups) {
-        scratch_1[lane] = bitcast<u32>(value);
+        scratch_1a[lane] = bitcast<u32>(value);
     }
     workgroupBarrier();
 
@@ -662,16 +662,16 @@ public fn reduce_min_u32(value: u32, ctx: WorkgroupContext) -> u32 {
         let pairs = remaining_count / 2u;
         let remaining = remaining_count - pairs;
         if lane < pairs {
-            let lower = bitcast<u32>(scratch_1[lane]);
-            let upper = bitcast<u32>(scratch_1[lane + remaining]);
-            scratch_1[lane] = bitcast<u32>(min(lower, upper));
+            let lower = bitcast<u32>(scratch_1a[lane]);
+            let upper = bitcast<u32>(scratch_1a[lane + remaining]);
+            scratch_1a[lane] = bitcast<u32>(min(lower, upper));
         }
         workgroupBarrier();
         remaining_count = remaining;
     }
 
-    let result = bitcast<u32>(scratch_1[0]);
-    // Every lane reads the result before any later collective reuses scratch_1.
+    let result = bitcast<u32>(scratch_1a[0]);
+    // Every lane reads the result before any later collective reuses scratch_1a.
     workgroupBarrier();
     return result;
 }
@@ -697,12 +697,12 @@ public fn reduce_min_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 /// Device limits must cover the workgroup scratch this function uses plus your
 /// own workgroup allocations. Internal workgroup barriers synchronize scratch reads
 /// and writes. Every scratch-using path ends with a barrier for sequential reuse;
-/// overlapping calls are unsupported. Size one returns the input unchanged
-/// without arithmetic or scratch access.
+/// Callers must not rely on scratch_1a contents surviving; other banks are preserved.
+/// Size one returns the input unchanged without arithmetic or scratch access.
 ///
 /// @family reduce_max
 /// @variant type=f32
-/// @scratch 1
+/// @scratch 1a
 public fn reduce_max_f32(value: f32, ctx: WorkgroupContext) -> f32 {
     require_workgroup_config();
     let lane = ctx.index;
@@ -719,11 +719,11 @@ public fn reduce_max_f32(value: f32, ctx: WorkgroupContext) -> f32 {
         // index is broadcast from the subgroup's first active invocation.
         let leader = subgroupBroadcastFirst(lane);
         if lane == leader {
-            scratch_1[ctx.subgroup_id] = bitcast<u32>(partial);
+            scratch_1a[ctx.subgroup_id] = bitcast<u32>(partial);
         }
     }
     @if(!subgroups) {
-        scratch_1[lane] = bitcast<u32>(value);
+        scratch_1a[lane] = bitcast<u32>(value);
     }
     workgroupBarrier();
 
@@ -737,16 +737,16 @@ public fn reduce_max_f32(value: f32, ctx: WorkgroupContext) -> f32 {
         let pairs = remaining_count / 2u;
         let remaining = remaining_count - pairs;
         if lane < pairs {
-            let lower = bitcast<f32>(scratch_1[lane]);
-            let upper = bitcast<f32>(scratch_1[lane + remaining]);
-            scratch_1[lane] = bitcast<u32>(max(lower, upper));
+            let lower = bitcast<f32>(scratch_1a[lane]);
+            let upper = bitcast<f32>(scratch_1a[lane + remaining]);
+            scratch_1a[lane] = bitcast<u32>(max(lower, upper));
         }
         workgroupBarrier();
         remaining_count = remaining;
     }
 
-    let result = bitcast<f32>(scratch_1[0]);
-    // Every lane reads the result before any later collective reuses scratch_1.
+    let result = bitcast<f32>(scratch_1a[0]);
+    // Every lane reads the result before any later collective reuses scratch_1a.
     workgroupBarrier();
     return result;
 }
@@ -771,12 +771,12 @@ public fn reduce_max_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 /// Device limits must cover the workgroup scratch this function uses plus your
 /// own workgroup allocations. Internal workgroup barriers synchronize scratch reads
 /// and writes. Every scratch-using path ends with a barrier for sequential reuse;
-/// overlapping calls are unsupported. Size one returns the input unchanged
-/// without arithmetic or scratch access.
+/// Callers must not rely on scratch_1a contents surviving; other banks are preserved.
+/// Size one returns the input unchanged without arithmetic or scratch access.
 ///
 /// @family reduce_max
 /// @variant type=i32
-/// @scratch 1
+/// @scratch 1a
 public fn reduce_max_i32(value: i32, ctx: WorkgroupContext) -> i32 {
     require_workgroup_config();
     let lane = ctx.index;
@@ -793,11 +793,11 @@ public fn reduce_max_i32(value: i32, ctx: WorkgroupContext) -> i32 {
         // index is broadcast from the subgroup's first active invocation.
         let leader = subgroupBroadcastFirst(lane);
         if lane == leader {
-            scratch_1[ctx.subgroup_id] = bitcast<u32>(partial);
+            scratch_1a[ctx.subgroup_id] = bitcast<u32>(partial);
         }
     }
     @if(!subgroups) {
-        scratch_1[lane] = bitcast<u32>(value);
+        scratch_1a[lane] = bitcast<u32>(value);
     }
     workgroupBarrier();
 
@@ -811,16 +811,16 @@ public fn reduce_max_i32(value: i32, ctx: WorkgroupContext) -> i32 {
         let pairs = remaining_count / 2u;
         let remaining = remaining_count - pairs;
         if lane < pairs {
-            let lower = bitcast<i32>(scratch_1[lane]);
-            let upper = bitcast<i32>(scratch_1[lane + remaining]);
-            scratch_1[lane] = bitcast<u32>(max(lower, upper));
+            let lower = bitcast<i32>(scratch_1a[lane]);
+            let upper = bitcast<i32>(scratch_1a[lane + remaining]);
+            scratch_1a[lane] = bitcast<u32>(max(lower, upper));
         }
         workgroupBarrier();
         remaining_count = remaining;
     }
 
-    let result = bitcast<i32>(scratch_1[0]);
-    // Every lane reads the result before any later collective reuses scratch_1.
+    let result = bitcast<i32>(scratch_1a[0]);
+    // Every lane reads the result before any later collective reuses scratch_1a.
     workgroupBarrier();
     return result;
 }
@@ -845,12 +845,12 @@ public fn reduce_max_i32(value: i32, ctx: WorkgroupContext) -> i32 {
 /// Device limits must cover the workgroup scratch this function uses plus your
 /// own workgroup allocations. Internal workgroup barriers synchronize scratch reads
 /// and writes. Every scratch-using path ends with a barrier for sequential reuse;
-/// overlapping calls are unsupported. Size one returns the input unchanged
-/// without arithmetic or scratch access.
+/// Callers must not rely on scratch_1a contents surviving; other banks are preserved.
+/// Size one returns the input unchanged without arithmetic or scratch access.
 ///
 /// @family reduce_max
 /// @variant type=u32
-/// @scratch 1
+/// @scratch 1a
 public fn reduce_max_u32(value: u32, ctx: WorkgroupContext) -> u32 {
     require_workgroup_config();
     let lane = ctx.index;
@@ -867,11 +867,11 @@ public fn reduce_max_u32(value: u32, ctx: WorkgroupContext) -> u32 {
         // index is broadcast from the subgroup's first active invocation.
         let leader = subgroupBroadcastFirst(lane);
         if lane == leader {
-            scratch_1[ctx.subgroup_id] = bitcast<u32>(partial);
+            scratch_1a[ctx.subgroup_id] = bitcast<u32>(partial);
         }
     }
     @if(!subgroups) {
-        scratch_1[lane] = bitcast<u32>(value);
+        scratch_1a[lane] = bitcast<u32>(value);
     }
     workgroupBarrier();
 
@@ -885,16 +885,16 @@ public fn reduce_max_u32(value: u32, ctx: WorkgroupContext) -> u32 {
         let pairs = remaining_count / 2u;
         let remaining = remaining_count - pairs;
         if lane < pairs {
-            let lower = bitcast<u32>(scratch_1[lane]);
-            let upper = bitcast<u32>(scratch_1[lane + remaining]);
-            scratch_1[lane] = bitcast<u32>(max(lower, upper));
+            let lower = bitcast<u32>(scratch_1a[lane]);
+            let upper = bitcast<u32>(scratch_1a[lane + remaining]);
+            scratch_1a[lane] = bitcast<u32>(max(lower, upper));
         }
         workgroupBarrier();
         remaining_count = remaining;
     }
 
-    let result = bitcast<u32>(scratch_1[0]);
-    // Every lane reads the result before any later collective reuses scratch_1.
+    let result = bitcast<u32>(scratch_1a[0]);
+    // Every lane reads the result before any later collective reuses scratch_1a.
     workgroupBarrier();
     return result;
 }

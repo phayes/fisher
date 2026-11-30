@@ -145,22 +145,24 @@ A module may contain several families, such as `div_euclid` and `rem_euclid`.
 Public functions without tags are documented as standalone families.
 
 A function that uses Fisher's shared workgroup scratch, directly or through a
-call, also needs a `scratch(...)` tag listing its size classes:
+call, also needs a `scratch(...)` tag listing its exact banks:
 
 ```jinja2
 {{ variant("reduce_sum", type=t) }}
-{{ scratch(1) }}
+{{ scratch("1a") }}
 public fn reduce_sum_{{ t.name }}(value: {{ t.wgsl }}, ctx: WorkgroupContext) -> {{ t.wgsl }} {
 ```
 
-`{{ scratch(1) }}` emits `/// @scratch 1`, and `{{ scratch(1, 2) }}` emits
-`/// @scratch 1 2`. The helper accepts only the classes in `fisher::scratch`
-(1, 2, and 4), each at most once. `fisher doc` turns the tag into a sentence
-giving the words and bytes per invocation and the arrays used, so don't write
-the scratch size by hand. `fisher check` rejects a public function whose tag
-does not list exactly the classes it uses. See
-[synchronization and scratch reuse](contracts.md#synchronization-and-scratch-reuse)
-for the rules every scratch user follows.
+`{{ scratch("1a") }}` emits `/// @scratch 1a`, and
+`{{ scratch("1a", "1b") }}` emits `/// @scratch 1a 1b`. The helper accepts
+`1a`, `1b`, `2a`, `2b`, `4a`, and `4b`, each at most once. Both banks of a class
+are separate allocations and count separately toward memory use. `fisher doc`
+turns the tag into a sentence giving words and bytes per invocation and the
+arrays used, so don't write the scratch size by hand. `fisher check` rejects a
+public function whose tag does not list exactly the banks it uses, including
+through calls. Bank selection is internal to the implementation; see
+[internal bank ownership and nested calls](contracts.md#internal-bank-ownership-and-nested-calls)
+for how to assign banks and extend beyond a/b when needed.
 
 Paragraphs identical across every variant appear once in the family overview;
 other paragraphs stay with their variant. Keep shared wording identical and

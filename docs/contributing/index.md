@@ -75,6 +75,16 @@ Regenerate, inspect the WESL diff, and check that the public comments still
 make sense after substitution. Commit the templates, tests, and generated
 library together.
 
+## Compose algorithms that use scratch
+
+Shared scratch is internal to Fisher. Leaf collectives use bank a; a parent
+that needs its own state to survive those calls uses bank b. Assign banks by
+simultaneous lifetimes, including transitive callees, rather than call depth.
+We currently provide two banks per size class and can add c and further banks
+when needed. Follow [internal bank ownership](contracts.md#internal-bank-ownership-and-nested-calls),
+including exact `@scratch` declarations and tests that verify parent state
+survives nested calls. Public callers do not select banks.
+
 ## Check your change
 
 Before submitting code changes, run the same checks as CI:

@@ -72,8 +72,8 @@ var<workgroup> scratch: array<f32, WORKGROUP_SIZE>;
 
 Fisher's own collectives do not declare arrays like this. They share the
 one-, two-, and four-word size classes in `fisher::scratch`, each sized by
-`WORKGROUP_SIZE`, so an entry point pays for each class it uses once, however
-many Fisher collectives it calls. See
+`WORKGROUP_SIZE`, with independent a/b banks. An entry point pays for each
+bank it uses once, however many Fisher collectives it calls. See
 [synchronization and scratch reuse](contributing/contracts.md#synchronization-and-scratch-reuse)
 for the rules every scratch user follows.
 
@@ -154,7 +154,8 @@ of the portable contract. `ctx.num_subgroups` counts the workgroup's subgroups;
 all invocations must reach a workgroup collective in uniform control flow, so
 all those subgroups participate. Logical padding contributes an identity value.
 
-Both modes share `scratch_1`, still allocated with `WORKGROUP_SIZE` elements.
+Both modes use `scratch_1a`, still allocated with `WORKGROUP_SIZE` elements.
+A parent collective can retain state in `scratch_1b` across a reduction call.
 The subgroup path writes one partial per subgroup into the prefix indexed by
 `subgroup_id`, then reads only `num_subgroups` partials. Unused capacity is not
 read. The second-stage tree handles any positive count, including counts larger

@@ -208,7 +208,14 @@ call a reduction only inside `if lane == 0u`.
 Tests start with fresh private and workgroup state. If you want to check that
 an operation can safely reuse scratch storage, call it more than once inside
 the same test, and call it back to back with other collectives that share its
-`fisher::scratch` class. Do not rely on a previous test having run first.
+`fisher::scratch` bank. Do not rely on a previous test having run first.
+
+For nested algorithms, write distinctive parent state into bank b, call a real
+collective using bank a, and read the preserved state afterward, preferably
+from a neighbouring lane. Verify both the collective result and preserved
+state against independent expected values. Repeat the composed call to check
+reuse. A test must fail if the child accidentally uses the parent's bank;
+merely checking array sizes or calling two functions sequentially is insufficient.
 
 Write ordinary functions, not `@compute` entry points. Test modules cannot
 declare resource bindings. See the [compute configuration guide](../compute_config.md)

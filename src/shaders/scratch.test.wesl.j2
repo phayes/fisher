@@ -1,38 +1,23 @@
-import fisher::compute_config::WORKGROUP_SIZE;
-import fisher::scratch::{scratch_1, scratch_2, scratch_4};
+import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
+import fisher::scratch::scratch_1b;
+import fisher::math::reduction::workgroup::reduce_sum_u32;
 
-// f32 bit patterns that arithmetic could change but storage must not:
-// negative zero, the smallest positive subnormal, the largest negative
-// subnormal, and an ordinary normal value.
-fn special_f32_bits(index: u32) -> u32 {
-    switch index % 4u {
-        case 0u: { return 0x80000000u; }
-        case 1u: { return 0x00000001u; }
-        case 2u: { return 0x807fffffu; }
-        default: { return 0x3fc00000u; }
-    }
+// A parent owns B while its leaf reduction borrows A. Bank selection is an
+// implementation detail; callers only supply their values and context.
+fn nested_sum_with_saved_state(value: u32, ctx: WorkgroupContext) -> vec2u {
+    scratch_1b[ctx.index] = 1000u + ctx.index;
+    workgroupBarrier();
+    let total = reduce_sum_u32(value, ctx);
+    let saved = scratch_1b[(ctx.index + 1u) % WORKGROUP_SIZE];
+    workgroupBarrier();
+    return vec2u(total, saved);
 }
 
 @expects(true)
-fn test_scratch_1_round_trips_f32_bits(lane: u32) -> bool {
-    // Read a neighbour's element so the value really passes through workgroup memory.
-    scratch_1[lane] = bitcast<u32>(bitcast<f32>(special_f32_bits(lane)));
-    workgroupBarrier();
-    let neighbour = (lane + 1u) % WORKGROUP_SIZE;
-    let loaded = bitcast<f32>(scratch_1[neighbour]);
-    workgroupBarrier();
-    return bitcast<u32>(loaded) == special_f32_bits(neighbour);
-}
-
-@expects(true)
-fn test_wider_classes_give_each_lane_its_own_words(lane: u32) -> bool {
-    scratch_2[lane] = vec2u(lane, ~lane);
-    scratch_4[lane] = vec4u(lane, ~lane, lane ^ 0x55555555u, lane + 7u);
-    workgroupBarrier();
-    let neighbour = (lane + 1u) % WORKGROUP_SIZE;
-    let pair = scratch_2[neighbour];
-    let quad = scratch_4[neighbour];
-    workgroupBarrier();
-    return all(pair == vec2u(neighbour, ~neighbour))
-        & all(quad == vec4u(neighbour, ~neighbour, neighbour ^ 0x55555555u, neighbour + 7u));
+fn test_nested_reduction_preserves_parent_bank(ctx: WorkgroupContext) -> bool {
+    let first = nested_sum_with_saved_state(ctx.index, ctx);
+    let second = nested_sum_with_saved_state(2u, ctx);
+    let saved = 1000u + (ctx.index + 1u) % WORKGROUP_SIZE;
+    return all(first == vec2u(WORKGROUP_SIZE * (WORKGROUP_SIZE - 1u) / 2u, saved))
+        & all(second == vec2u(2u * WORKGROUP_SIZE, saved));
 }

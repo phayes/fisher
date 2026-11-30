@@ -14,8 +14,8 @@ pub struct Function {
     signature: String,
     family: String,
     ty: Option<String>,
-    /// Classes from the function's `@scratch` tag; empty when it has none.
-    pub scratch: Vec<u32>,
+    /// Exact banks from the function's `@scratch` tag; empty when it has none.
+    pub scratch: Vec<String>,
     paragraphs: Vec<String>,
 }
 
@@ -195,7 +195,7 @@ fn attached_docs(prefix: &str) -> String {
 struct Metadata {
     family: String,
     ty: Option<String>,
-    scratch: Vec<u32>,
+    scratch: Vec<String>,
     paragraphs: Vec<String>,
 }
 
@@ -231,10 +231,10 @@ fn metadata(name: &str, comments: &str, names: &[String]) -> Result<Metadata> {
             ensure!(scratch.is_none(), "{name}: duplicate @scratch");
             let value = trimmed
                 .strip_prefix("@scratch ")
-                .context("expected @scratch CLASS...")?;
-            let classes = crate::scratch::parse_tag(value)
+                .context("expected @scratch BANK...")?;
+            let banks = crate::scratch::parse_tag(value)
                 .with_context(|| format!("{name}: invalid @scratch tag"))?;
-            scratch = Some(classes);
+            scratch = Some(banks);
         } else {
             prose.push(line);
         }

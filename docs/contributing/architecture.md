@@ -67,9 +67,9 @@ planned.
 committed library and validates consumer fixtures and shader tests without a
 GPU. It also links each library module and uses Naga's analysis to confirm
 that every public function's `@scratch` tag lists exactly the shared scratch
-classes it reaches. [`src/scratch.rs`](../../src/scratch.rs) holds those
-classes and the `scratch(...)` template helper. [`src/shader.rs`](../../src/shader.rs) provides shared WESL linking and
-Naga validation. Fixtures under `tests/shaders/` exercise entry points,
+banks it reaches. [`src/scratch.rs`](../../src/scratch.rs) holds those
+banks and the `scratch(...)` template helper. [`src/shader.rs`](../../src/shader.rs)
+provides shared WESL linking and Naga validation. Fixtures under `tests/shaders/` exercise entry points,
 resource bindings, and consumer imports.
 
 The Rust API in [`src/test/mod.rs`](../../src/test/mod.rs) owns test compilation,

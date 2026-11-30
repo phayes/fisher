@@ -2,7 +2,7 @@
 //! Each operation supports f32, i32, and u32 and returns its result to every lane.
 
 import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
-import fisher::scratch::scratch_1;
+import fisher::scratch::scratch_1a;
 
 {% for op in ["sum", "product", "min", "max"] %}
 {% for t in types(lanes=1) %}
@@ -55,11 +55,11 @@ import fisher::scratch::scratch_1;
 /// Device limits must cover the workgroup scratch this function uses plus your
 /// own workgroup allocations. Internal workgroup barriers synchronize scratch reads
 /// and writes. Every scratch-using path ends with a barrier for sequential reuse;
-/// overlapping calls are unsupported. Size one returns the input unchanged
-/// without arithmetic or scratch access.
+/// Callers must not rely on scratch_1a contents surviving; other banks are preserved.
+/// Size one returns the input unchanged without arithmetic or scratch access.
 ///
 {{ variant("reduce_" ~ op, type=t) }}
-{{ scratch(1) }}
+{{ scratch("1a") }}
 public fn reduce_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, ctx: WorkgroupContext) -> {{ t.wgsl }} {
     require_workgroup_config();
     let lane = ctx.index;
@@ -76,11 +76,11 @@ public fn reduce_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, ctx: WorkgroupContex
         // index is broadcast from the subgroup's first active invocation.
         let leader = subgroupBroadcastFirst(lane);
         if lane == leader {
-            scratch_1[ctx.subgroup_id] = bitcast<u32>(partial);
+            scratch_1a[ctx.subgroup_id] = bitcast<u32>(partial);
         }
     }
     @if(!subgroups) {
-        scratch_1[lane] = bitcast<u32>(value);
+        scratch_1a[lane] = bitcast<u32>(value);
     }
     workgroupBarrier();
 
@@ -94,16 +94,16 @@ public fn reduce_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, ctx: WorkgroupContex
         let pairs = remaining_count / 2u;
         let remaining = remaining_count - pairs;
         if lane < pairs {
-            let lower = bitcast<{{ t.wgsl }}>(scratch_1[lane]);
-            let upper = bitcast<{{ t.wgsl }}>(scratch_1[lane + remaining]);
-            scratch_1[lane] = bitcast<u32>({{ combined }});
+            let lower = bitcast<{{ t.wgsl }}>(scratch_1a[lane]);
+            let upper = bitcast<{{ t.wgsl }}>(scratch_1a[lane + remaining]);
+            scratch_1a[lane] = bitcast<u32>({{ combined }});
         }
         workgroupBarrier();
         remaining_count = remaining;
     }
 
-    let result = bitcast<{{ t.wgsl }}>(scratch_1[0]);
-    // Every lane reads the result before any later collective reuses scratch_1.
+    let result = bitcast<{{ t.wgsl }}>(scratch_1a[0]);
+    // Every lane reads the result before any later collective reuses scratch_1a.
     workgroupBarrier();
     return result;
 }

@@ -36,7 +36,7 @@ pub fn run(root: &Path) -> Result<()> {
 }
 
 /// Checks that every public function in the generated `library` carries an
-/// `@scratch` tag listing exactly the `fisher::scratch` classes it uses,
+/// `@scratch` tag listing exactly the `fisher::scratch` banks it uses,
 /// directly or through calls. `names` lists the registered type names that
 /// `@variant` tags may use. Returns how many public functions were checked.
 ///
@@ -73,7 +73,7 @@ fn check_scratch_tags(library: &Path, names: &[String]) -> Result<usize> {
         for function in &documented.functions {
             let mut found = false;
             for (module, info) in &analyses {
-                let Some(used) = scratch_classes_used(module, info, &function.name) else {
+                let Some(used) = scratch_banks_used(module, info, &function.name) else {
                     continue;
                 };
                 found = true;
@@ -81,9 +81,9 @@ fn check_scratch_tags(library: &Path, names: &[String]) -> Result<usize> {
                 tagged.sort_unstable();
                 if used != tagged {
                     bail!(
-                        "{module_path}::{}: uses scratch classes {used:?} but its @scratch tag \
+                        "{module_path}::{}: uses scratch banks {used:?} but its @scratch tag \
                          lists {tagged:?}; tag it with {{{{ scratch(...) }}}} listing exactly \
-                         the classes it uses",
+                         the banks it uses",
                         function.name
                     );
                 }
@@ -99,27 +99,27 @@ fn check_scratch_tags(library: &Path, names: &[String]) -> Result<usize> {
     Ok(checked)
 }
 
-/// Returns the sorted scratch classes the named function uses, directly or
+/// Returns the sorted scratch banks the named function uses, directly or
 /// through calls, or `None` if the module has no function with that name.
-fn scratch_classes_used(
+fn scratch_banks_used(
     module: &naga::Module,
     info: &naga::valid::ModuleInfo,
     function: &str,
-) -> Option<Vec<u32>> {
+) -> Option<Vec<String>> {
     let (handle, _) = module
         .functions
         .iter()
         .find(|(_, f)| f.name.as_deref() == Some(function))?;
-    let mut classes: Vec<_> = module
+    let mut banks: Vec<_> = module
         .global_variables
         .iter()
         .filter(|(global, variable)| {
             variable.space == naga::AddressSpace::WorkGroup && !info[handle][*global].is_empty()
         })
-        .filter_map(|(_, variable)| crate::scratch::linked_class(variable.name.as_deref()?))
+        .filter_map(|(_, variable)| crate::scratch::linked_bank(variable.name.as_deref()?))
         .collect();
-    classes.sort_unstable();
-    Some(classes)
+    banks.sort_unstable();
+    Some(banks)
 }
 
 #[cfg(test)]
@@ -137,17 +137,17 @@ mod tests {
         check_scratch_tags(library.path(), &crate::variant::type_names(&registry))
     }
 
-    const HEADER: &str = "import fisher::scratch::{scratch_1, scratch_2};\n";
+    const HEADER: &str = "import fisher::scratch::{scratch_1a, scratch_1b};\n";
 
     #[test]
     fn accepts_tags_matching_direct_and_transitive_use() {
         let sample = format!(
             "{HEADER}
-            fn store(lane: u32) {{ scratch_2[lane] = vec2u(lane); }}
-            /// @scratch 1
-            public fn direct(lane: u32) {{ scratch_1[lane] = lane; workgroupBarrier(); }}
-            /// @scratch 1 2
-            public fn through_call(lane: u32) {{ store(lane); scratch_1[lane] = lane; workgroupBarrier(); }}
+            fn store(lane: u32) {{ scratch_1b[lane] = lane; }}
+            /// @scratch 1a
+            public fn direct(lane: u32) {{ scratch_1a[lane] = lane; workgroupBarrier(); }}
+            /// @scratch 1a 1b
+            public fn through_call(lane: u32) {{ store(lane); scratch_1a[lane] = lane; workgroupBarrier(); }}
             public fn none() {{ }}"
         );
         // The rest of the library is checked too, including the reductions.
@@ -157,34 +157,37 @@ mod tests {
     #[test]
     fn rejects_scratch_use_without_a_matching_tag() {
         for function in [
-            "public fn f(lane: u32) { scratch_1[lane] = lane; workgroupBarrier(); }",
-            "fn helper(lane: u32) { scratch_2[lane] = vec2u(lane); }
-             /// @scratch 1
-             public fn f(lane: u32) { helper(lane); scratch_1[lane] = lane; }",
+            "public fn f(lane: u32) { scratch_1a[lane] = lane; workgroupBarrier(); }",
+            "fn helper(lane: u32) { scratch_1b[lane] = lane; }
+             /// @scratch 1a
+             public fn f(lane: u32) { helper(lane); scratch_1a[lane] = lane; }",
         ] {
             let error = format!(
                 "{:#}",
                 check_sample(&format!("{HEADER}{function}")).unwrap_err()
             );
             assert!(
-                error.contains("math/sample::f: uses scratch classes"),
+                error.contains("math/sample::f: uses scratch banks"),
                 "{error}"
             );
         }
     }
 
     #[test]
-    fn rejects_tags_for_classes_the_function_does_not_use() {
+    fn rejects_tags_for_banks_the_function_does_not_use() {
         for function in [
-            "/// @scratch 2\npublic fn f() { }",
-            "/// @scratch 1 2\npublic fn f(lane: u32) { scratch_1[lane] = lane; }",
+            "/// @scratch 1b\npublic fn f() { }",
+            "/// @scratch 1a\npublic fn f(lane: u32) { scratch_1b[lane] = lane; }",
+            "fn helper(lane: u32) { scratch_1b[lane] = lane; }
+             /// @scratch 1a\npublic fn f(lane: u32) { helper(lane); }",
+            "/// @scratch 1a 1b\npublic fn f(lane: u32) { scratch_1a[lane] = lane; }",
         ] {
             let error = format!(
                 "{:#}",
                 check_sample(&format!("{HEADER}{function}")).unwrap_err()
             );
             assert!(
-                error.contains("math/sample::f: uses scratch classes"),
+                error.contains("math/sample::f: uses scratch banks"),
                 "{error}"
             );
         }
