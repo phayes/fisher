@@ -341,3 +341,31 @@ configurations and how to write these tests.
 Compilation establishes that code is accepted by the selected toolchain; GPU
 execution supplies evidence about behavior on the tested adapter. Keep both
 kinds of evidence, and describe their scope accurately.
+
+## Record known issues in two places
+
+A known issue is platform behavior that makes a correct function miss its
+contract: a compiler or driver defect, or a host setting such as fast math.
+When you find one, record it twice.
+
+- **On the function.** Add a "Known issue" paragraph to the doc comment of
+  every affected function, so it appears in the generated reference. Name the
+  platform, say what the caller will see, and link to the entry on the
+  [known issues](../known_issues.md) page. Keep the contract itself unchanged:
+  it states what the function promises, and the note states where a platform
+  breaks that promise.
+- **On the known issues page.** Add or extend the entry in
+  [`docs/known_issues.md`](../known_issues.md). Give the platforms and versions,
+  the cause, the status, and a table of every affected function with its
+  impact. Say for each function whether a failure was observed or only
+  inferred from the operations it uses.
+
+Do not work around the defect in the function, weaken its contract, or change a
+test's expected value to match the faulty platform. Keep the correct test and
+report the failing run with the adapter it failed on. Whether to add a
+workaround is a separate decision to raise before writing one.
+
+When a new function uses an operation named in an existing entry, such as
+`u32` division, add the function to that entry and add the note to its doc
+comment. Remove an entry, and the notes that point to it, once the affected
+platform versions are no longer supported.

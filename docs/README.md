@@ -10,6 +10,12 @@ for generating, validating, testing, and documenting the library.
 - [Compute configuration](compute_config.md): shared workgroup and subgroup
   settings, pipeline requirements, and host integration examples.
 
+## Known issues
+
+[Known issues](known_issues.md) lists platform behavior, such as compiler
+defects, that can make a function miss its documented contract, with the
+functions each issue affects.
+
 ## Contributing
 
 Start with the [contributor guide](contributing/index.md) for the development

@@ -101,7 +101,9 @@ cargo run --locked -- test
 lavapipe software Vulkan driver; on Linux, install `mesa-vulkan-drivers` and
 set `WGPU_BACKEND=vulkan` to reproduce that run. Compilation checks do not
 replace GPU correctness tests. Report which checks ran
-and any that could not run. When making portability claims, identify the
+and any that could not run. If a correct test fails because of a platform
+defect, keep it and [record the known issue](contracts.md#record-known-issues-in-two-places)
+on the function and on the [known issues](../known_issues.md) page. When making portability claims, identify the
 adapters and backends actually tested.
 
 Keep documentation about the current behavior. Fisher is in greenfield

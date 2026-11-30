@@ -14,5 +14,6 @@
   - [Writing shader contracts](contributing/contracts.md)
   - [Writing tests](contributing/testing.md)
   - [Architecture](contributing/architecture.md)
+- [Known issues](known_issues.md)
 - [Roadmap](dev/roadmap.md)
   - [Design review](dev/fisher-review.md)
