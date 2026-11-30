@@ -1,0 +1,62 @@
+{% for t in types(kind="integer") %}
+import fisher::math::integer::arith::abs_diff_{{ t.name }};
+{% endfor %}
+{% for t in types(kind="integer") %}
+{% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
+{% set all_true = "true" if t.lanes == 1 else t.mask ~ "(true)" %}
+{% if t.signed %}
+{% set cases = [
+    ("zeros", 0, 0, 0),
+    ("zero_one", 0, 1, 1),
+    ("one_zero", 1, 0, 1),
+    ("ascending", 3, 10, 7),
+    ("descending", 10, 3, 7),
+    ("mixed_signs", -3, 4, 7),
+    ("mixed_signs_reversed", 4, -3, 7),
+    ("both_negative", -10, -3, 7),
+    ("max_max", 2147483647, 2147483647, 0),
+    ("min_min", t.min, t.min, 0),
+    ("max_zero", 2147483647, 0, 2147483647),
+    ("min_minus_one", t.min, -1, 2147483647),
+    ("min_zero", t.min, 0, 2147483648),
+    ("zero_min", 0, t.min, 2147483648),
+    ("max_minus_one", 2147483647, -1, 2147483648),
+    ("minus_one_max", -1, 2147483647, 2147483648),
+    ("one_min", 1, t.min, 2147483649),
+    ("min_max", t.min, 2147483647, 4294967295),
+    ("max_min", 2147483647, t.min, 4294967295),
+] %}
+{% else %}
+{% set cases = [
+    ("zeros", 0, 0, 0),
+    ("zero_one", 0, 1, 1),
+    ("one_zero", 1, 0, 1),
+    ("ascending", 3, 10, 7),
+    ("descending", 10, 3, 7),
+    ("max_max", 4294967295, 4294967295, 0),
+    ("zero_max", 0, 4294967295, 4294967295),
+    ("max_zero", 4294967295, 0, 4294967295),
+    ("one_max", 1, 4294967295, 4294967294),
+    ("across_high_bit", 2147483647, 2147483648, 1),
+] %}
+{% endif %}
+{% for name, a, b, expected in cases %}
+
+@expects({{ all_true }})
+fn test_abs_diff_{{ name }}_{{ t.name }}() -> {{ t.mask }} {
+    return abs_diff_{{ t.name }}({{ literal(t, a) }}, {{ literal(t, b) }}) == {{ literal(u, expected) }};
+}
+{% endfor %}
+{% if t.lanes > 1 %}
+{% set a = [t.min, 4, 2147483647, -10] if t.signed else [0, 10, 4294967295, 7] %}
+{% set b = [2147483647, -3, 2147483647, -3] if t.signed else [4294967295, 3, 4294967295, 9] %}
+{% set expected = [4294967295, 7, 0, 7] if t.signed else [4294967295, 7, 0, 2] %}
+
+@expects({{ all_true }})
+fn test_abs_diff_each_component_{{ t.name }}() -> {{ t.mask }} {
+    let a = {{ literal(t, a[:t.lanes]) }};
+    let b = {{ literal(t, b[:t.lanes]) }};
+    return abs_diff_{{ t.name }}(a, b) == {{ literal(u, expected[:t.lanes]) }};
+}
+{% endif %}
+{% endfor %}

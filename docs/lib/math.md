@@ -788,6 +788,554 @@ public fn copysign_vec4f(magnitude: vec4f, sign_from: vec4f) -> vec4f
 
 </div>
 
+## Module `math/integer/arith`
+
+Overflow-safe integer arithmetic: midpoint, abs_diff, unsigned_abs,
+saturating_add, and saturating_sub.
+
+WGSL's `+`, `-`, and `abs` wrap around silently when a result doesn't fit in
+the integer type, so expressions such as (a + b) / 2 or abs(a - b) give wrong
+answers near the ends of the range. These functions return the mathematically
+correct result for every input, or clamp it to the type's range where the
+function name says so.
+
+Functions whose result can exceed the signed range, abs_diff and unsigned_abs,
+return the unsigned type of the same shape for signed inputs. Function names
+carry the input type, so abs_diff_i32 returns u32 and unsigned_abs_vec3i
+returns vec3u.
+
+### abs_diff
+
+Module: `fisher::math::integer::arith`
+
+Returns the distance between a and b, |a - b|, without overflow.
+Vectors work on each component separately.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+Accepts every input value.
+
+<div class="fisher-variants" data-family="abs_diff" data-axes="type">
+
+<div class="fisher-variant" data-type="i32" data-qualified-name="fisher::math::integer::arith::abs_diff_i32">
+
+#### `abs_diff_i32`
+
+```wgsl
+@must_use
+public fn abs_diff_i32(a: i32, b: i32) -> u32
+```
+
+Returns u32, because the distance can exceed 2147483647: the distance from
+-2147483648 to 2147483647 is 4294967295.
+
+</div>
+
+<div class="fisher-variant" data-type="u32" data-qualified-name="fisher::math::integer::arith::abs_diff_u32">
+
+#### `abs_diff_u32`
+
+```wgsl
+@must_use
+public fn abs_diff_u32(a: u32, b: u32) -> u32
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec2i" data-qualified-name="fisher::math::integer::arith::abs_diff_vec2i">
+
+#### `abs_diff_vec2i`
+
+```wgsl
+@must_use
+public fn abs_diff_vec2i(a: vec2i, b: vec2i) -> vec2u
+```
+
+Returns vec2u, because the distance can exceed 2147483647: the distance from
+-2147483648 to 2147483647 is 4294967295.
+
+</div>
+
+<div class="fisher-variant" data-type="vec2u" data-qualified-name="fisher::math::integer::arith::abs_diff_vec2u">
+
+#### `abs_diff_vec2u`
+
+```wgsl
+@must_use
+public fn abs_diff_vec2u(a: vec2u, b: vec2u) -> vec2u
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3i" data-qualified-name="fisher::math::integer::arith::abs_diff_vec3i">
+
+#### `abs_diff_vec3i`
+
+```wgsl
+@must_use
+public fn abs_diff_vec3i(a: vec3i, b: vec3i) -> vec3u
+```
+
+Returns vec3u, because the distance can exceed 2147483647: the distance from
+-2147483648 to 2147483647 is 4294967295.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::math::integer::arith::abs_diff_vec3u">
+
+#### `abs_diff_vec3u`
+
+```wgsl
+@must_use
+public fn abs_diff_vec3u(a: vec3u, b: vec3u) -> vec3u
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec4i" data-qualified-name="fisher::math::integer::arith::abs_diff_vec4i">
+
+#### `abs_diff_vec4i`
+
+```wgsl
+@must_use
+public fn abs_diff_vec4i(a: vec4i, b: vec4i) -> vec4u
+```
+
+Returns vec4u, because the distance can exceed 2147483647: the distance from
+-2147483648 to 2147483647 is 4294967295.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4u" data-qualified-name="fisher::math::integer::arith::abs_diff_vec4u">
+
+#### `abs_diff_vec4u`
+
+```wgsl
+@must_use
+public fn abs_diff_vec4u(a: vec4u, b: vec4u) -> vec4u
+```
+
+</div>
+
+</div>
+
+### midpoint
+
+Module: `fisher::math::integer::arith`
+
+Returns the average of a and b, rounded down toward negative infinity,
+without overflowing for any inputs. Signed and unsigned types round the same
+way, so a midpoint of -1 and 0 is -1. Vectors work on each component separately.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+Accepts every input value.
+
+<div class="fisher-variants" data-family="midpoint" data-axes="type">
+
+<div class="fisher-variant" data-type="i32" data-qualified-name="fisher::math::integer::arith::midpoint_i32">
+
+#### `midpoint_i32`
+
+```wgsl
+@must_use
+public fn midpoint_i32(a: i32, b: i32) -> i32
+```
+
+</div>
+
+<div class="fisher-variant" data-type="u32" data-qualified-name="fisher::math::integer::arith::midpoint_u32">
+
+#### `midpoint_u32`
+
+```wgsl
+@must_use
+public fn midpoint_u32(a: u32, b: u32) -> u32
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec2i" data-qualified-name="fisher::math::integer::arith::midpoint_vec2i">
+
+#### `midpoint_vec2i`
+
+```wgsl
+@must_use
+public fn midpoint_vec2i(a: vec2i, b: vec2i) -> vec2i
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec2u" data-qualified-name="fisher::math::integer::arith::midpoint_vec2u">
+
+#### `midpoint_vec2u`
+
+```wgsl
+@must_use
+public fn midpoint_vec2u(a: vec2u, b: vec2u) -> vec2u
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3i" data-qualified-name="fisher::math::integer::arith::midpoint_vec3i">
+
+#### `midpoint_vec3i`
+
+```wgsl
+@must_use
+public fn midpoint_vec3i(a: vec3i, b: vec3i) -> vec3i
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::math::integer::arith::midpoint_vec3u">
+
+#### `midpoint_vec3u`
+
+```wgsl
+@must_use
+public fn midpoint_vec3u(a: vec3u, b: vec3u) -> vec3u
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec4i" data-qualified-name="fisher::math::integer::arith::midpoint_vec4i">
+
+#### `midpoint_vec4i`
+
+```wgsl
+@must_use
+public fn midpoint_vec4i(a: vec4i, b: vec4i) -> vec4i
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec4u" data-qualified-name="fisher::math::integer::arith::midpoint_vec4u">
+
+#### `midpoint_vec4u`
+
+```wgsl
+@must_use
+public fn midpoint_vec4u(a: vec4u, b: vec4u) -> vec4u
+```
+
+</div>
+
+</div>
+
+### saturating_add
+
+Module: `fisher::math::integer::arith`
+
+Returns a + b, clamped to the type's range instead of wrapping around.
+Vectors work on each component separately.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+Accepts every input value.
+
+<div class="fisher-variants" data-family="saturating_add" data-axes="type">
+
+<div class="fisher-variant" data-type="i32" data-qualified-name="fisher::math::integer::arith::saturating_add_i32">
+
+#### `saturating_add_i32`
+
+```wgsl
+@must_use
+public fn saturating_add_i32(a: i32, b: i32) -> i32
+```
+
+Sums above 2147483647 return 2147483647, and sums
+below -2147483648 return -2147483648.
+
+</div>
+
+<div class="fisher-variant" data-type="u32" data-qualified-name="fisher::math::integer::arith::saturating_add_u32">
+
+#### `saturating_add_u32`
+
+```wgsl
+@must_use
+public fn saturating_add_u32(a: u32, b: u32) -> u32
+```
+
+Sums above 4294967295 return 4294967295.
+
+</div>
+
+<div class="fisher-variant" data-type="vec2i" data-qualified-name="fisher::math::integer::arith::saturating_add_vec2i">
+
+#### `saturating_add_vec2i`
+
+```wgsl
+@must_use
+public fn saturating_add_vec2i(a: vec2i, b: vec2i) -> vec2i
+```
+
+Sums above 2147483647 return 2147483647, and sums
+below -2147483648 return -2147483648.
+
+</div>
+
+<div class="fisher-variant" data-type="vec2u" data-qualified-name="fisher::math::integer::arith::saturating_add_vec2u">
+
+#### `saturating_add_vec2u`
+
+```wgsl
+@must_use
+public fn saturating_add_vec2u(a: vec2u, b: vec2u) -> vec2u
+```
+
+Sums above 4294967295 return 4294967295.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3i" data-qualified-name="fisher::math::integer::arith::saturating_add_vec3i">
+
+#### `saturating_add_vec3i`
+
+```wgsl
+@must_use
+public fn saturating_add_vec3i(a: vec3i, b: vec3i) -> vec3i
+```
+
+Sums above 2147483647 return 2147483647, and sums
+below -2147483648 return -2147483648.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::math::integer::arith::saturating_add_vec3u">
+
+#### `saturating_add_vec3u`
+
+```wgsl
+@must_use
+public fn saturating_add_vec3u(a: vec3u, b: vec3u) -> vec3u
+```
+
+Sums above 4294967295 return 4294967295.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4i" data-qualified-name="fisher::math::integer::arith::saturating_add_vec4i">
+
+#### `saturating_add_vec4i`
+
+```wgsl
+@must_use
+public fn saturating_add_vec4i(a: vec4i, b: vec4i) -> vec4i
+```
+
+Sums above 2147483647 return 2147483647, and sums
+below -2147483648 return -2147483648.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4u" data-qualified-name="fisher::math::integer::arith::saturating_add_vec4u">
+
+#### `saturating_add_vec4u`
+
+```wgsl
+@must_use
+public fn saturating_add_vec4u(a: vec4u, b: vec4u) -> vec4u
+```
+
+Sums above 4294967295 return 4294967295.
+
+</div>
+
+</div>
+
+### saturating_sub
+
+Module: `fisher::math::integer::arith`
+
+Returns a - b, clamped to the type's range instead of wrapping around.
+Vectors work on each component separately.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+Accepts every input value.
+
+<div class="fisher-variants" data-family="saturating_sub" data-axes="type">
+
+<div class="fisher-variant" data-type="i32" data-qualified-name="fisher::math::integer::arith::saturating_sub_i32">
+
+#### `saturating_sub_i32`
+
+```wgsl
+@must_use
+public fn saturating_sub_i32(a: i32, b: i32) -> i32
+```
+
+Differences above 2147483647 return 2147483647, and differences
+below -2147483648 return -2147483648.
+
+</div>
+
+<div class="fisher-variant" data-type="u32" data-qualified-name="fisher::math::integer::arith::saturating_sub_u32">
+
+#### `saturating_sub_u32`
+
+```wgsl
+@must_use
+public fn saturating_sub_u32(a: u32, b: u32) -> u32
+```
+
+Differences below 0 return 0.
+
+</div>
+
+<div class="fisher-variant" data-type="vec2i" data-qualified-name="fisher::math::integer::arith::saturating_sub_vec2i">
+
+#### `saturating_sub_vec2i`
+
+```wgsl
+@must_use
+public fn saturating_sub_vec2i(a: vec2i, b: vec2i) -> vec2i
+```
+
+Differences above 2147483647 return 2147483647, and differences
+below -2147483648 return -2147483648.
+
+</div>
+
+<div class="fisher-variant" data-type="vec2u" data-qualified-name="fisher::math::integer::arith::saturating_sub_vec2u">
+
+#### `saturating_sub_vec2u`
+
+```wgsl
+@must_use
+public fn saturating_sub_vec2u(a: vec2u, b: vec2u) -> vec2u
+```
+
+Differences below 0 return 0.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3i" data-qualified-name="fisher::math::integer::arith::saturating_sub_vec3i">
+
+#### `saturating_sub_vec3i`
+
+```wgsl
+@must_use
+public fn saturating_sub_vec3i(a: vec3i, b: vec3i) -> vec3i
+```
+
+Differences above 2147483647 return 2147483647, and differences
+below -2147483648 return -2147483648.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::math::integer::arith::saturating_sub_vec3u">
+
+#### `saturating_sub_vec3u`
+
+```wgsl
+@must_use
+public fn saturating_sub_vec3u(a: vec3u, b: vec3u) -> vec3u
+```
+
+Differences below 0 return 0.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4i" data-qualified-name="fisher::math::integer::arith::saturating_sub_vec4i">
+
+#### `saturating_sub_vec4i`
+
+```wgsl
+@must_use
+public fn saturating_sub_vec4i(a: vec4i, b: vec4i) -> vec4i
+```
+
+Differences above 2147483647 return 2147483647, and differences
+below -2147483648 return -2147483648.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4u" data-qualified-name="fisher::math::integer::arith::saturating_sub_vec4u">
+
+#### `saturating_sub_vec4u`
+
+```wgsl
+@must_use
+public fn saturating_sub_vec4u(a: vec4u, b: vec4u) -> vec4u
+```
+
+Differences below 0 return 0.
+
+</div>
+
+</div>
+
+### unsigned_abs
+
+Module: `fisher::math::integer::arith`
+
+Returns the magnitude of value, |value|, as the unsigned type of the same shape.
+Unlike abs, it is correct for the most negative value.
+Vectors work on each component separately.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+Accepts every input value.
+
+<div class="fisher-variants" data-family="unsigned_abs" data-axes="type">
+
+<div class="fisher-variant" data-type="i32" data-qualified-name="fisher::math::integer::arith::unsigned_abs_i32">
+
+#### `unsigned_abs_i32`
+
+```wgsl
+@must_use
+public fn unsigned_abs_i32(value: i32) -> u32
+```
+
+Returns u32. The magnitude of -2147483648 is 2147483648, which
+doesn't fit in i32.
+
+</div>
+
+<div class="fisher-variant" data-type="vec2i" data-qualified-name="fisher::math::integer::arith::unsigned_abs_vec2i">
+
+#### `unsigned_abs_vec2i`
+
+```wgsl
+@must_use
+public fn unsigned_abs_vec2i(value: vec2i) -> vec2u
+```
+
+Returns vec2u. The magnitude of -2147483648 is 2147483648, which
+doesn't fit in i32.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3i" data-qualified-name="fisher::math::integer::arith::unsigned_abs_vec3i">
+
+#### `unsigned_abs_vec3i`
+
+```wgsl
+@must_use
+public fn unsigned_abs_vec3i(value: vec3i) -> vec3u
+```
+
+Returns vec3u. The magnitude of -2147483648 is 2147483648, which
+doesn't fit in i32.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4i" data-qualified-name="fisher::math::integer::arith::unsigned_abs_vec4i">
+
+#### `unsigned_abs_vec4i`
+
+```wgsl
+@must_use
+public fn unsigned_abs_vec4i(value: vec4i) -> vec4u
+```
+
+Returns vec4u. The magnitude of -2147483648 is 2147483648, which
+doesn't fit in i32.
+
+</div>
+
+</div>
+
 ## Module `math/integer/division`
 
 Integer division and remainder: div_ceil, div_floor, div_euclid, and rem_euclid.

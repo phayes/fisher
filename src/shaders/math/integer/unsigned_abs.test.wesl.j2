@@ -1,0 +1,31 @@
+{% for t in types(kind="integer", signed=true) %}
+import fisher::math::integer::arith::unsigned_abs_{{ t.name }};
+{% endfor %}
+{% for t in types(kind="integer", signed=true) %}
+{% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
+{% set all_true = "true" if t.lanes == 1 else t.mask ~ "(true)" %}
+{% set cases = [
+    ("zero", 0, 0),
+    ("one", 1, 1),
+    ("minus_one", -1, 1),
+    ("minus_five", -5, 5),
+    ("max", 2147483647, 2147483647),
+    ("min_plus_one", -2147483647, 2147483647),
+    ("min", t.min, 2147483648),
+] %}
+{% for name, value, expected in cases %}
+
+@expects({{ all_true }})
+fn test_unsigned_abs_{{ name }}_{{ t.name }}() -> {{ t.mask }} {
+    return unsigned_abs_{{ t.name }}({{ literal(t, value) }}) == {{ literal(u, expected) }};
+}
+{% endfor %}
+{% if t.lanes > 1 %}
+
+@expects({{ all_true }})
+fn test_unsigned_abs_each_component_{{ t.name }}() -> {{ t.mask }} {
+    let value = {{ literal(t, [t.min, 7, -7, 2147483647][:t.lanes]) }};
+    return unsigned_abs_{{ t.name }}(value) == {{ literal(u, [2147483648, 7, 7, 2147483647][:t.lanes]) }};
+}
+{% endif %}
+{% endfor %}
