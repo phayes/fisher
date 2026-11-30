@@ -29,13 +29,35 @@ pub struct Constant {
     paragraphs: Vec<String>,
 }
 
-/// A library module's documentation, with its public constants and functions
-/// in source order.
+/// The declaration and documentation of a public WESL struct, including its fields.
+#[derive(Debug)]
+pub struct Struct {
+    /// The name used to refer to the struct in WESL, without its module path.
+    pub name: String,
+    declaration: String,
+    family: String,
+    ty: Option<String>,
+    paragraphs: Vec<String>,
+    fields: Vec<Field>,
+}
+
+/// A struct field and its documentation.
+#[derive(Debug)]
+struct Field {
+    /// The field's WESL declaration, with its attributes, name, and type on one line.
+    declaration: String,
+    paragraphs: Vec<String>,
+}
+
+/// Documentation for a library module and its public constants, structs, and functions.
+/// Each collection preserves the order of declarations in the source.
 pub struct Module {
     path: String,
     description: String,
     /// Public constants in source order.
     pub constants: Vec<Constant>,
+    /// Public structs and their documentation, in the order they appear in the source.
+    pub structs: Vec<Struct>,
     /// Public functions in source order.
     pub functions: Vec<Function>,
 }
@@ -121,6 +143,7 @@ pub fn run(root: &Path) -> Result<()> {
 pub fn parse_module(path: &str, source: &str, names: &[String]) -> Result<Module> {
     let syntax: TranslationUnit = source.parse().map_err(|error| anyhow::anyhow!("{error}"))?;
     let mut constants = Vec::new();
+    let mut structs = Vec::new();
     let mut functions = Vec::new();
     // Module documentation is extracted only outside declaration bodies.
     let mut description = Vec::new();
@@ -138,10 +161,22 @@ pub fn parse_module(path: &str, source: &str, names: &[String]) -> Result<Module
             // Quote the source text so literals keep every digit as written.
             let declaration = source[start..previous_end].trim().to_owned();
             constants.push(Constant {
-                paragraphs: constant_paragraphs(&name, &attached_docs(prefix))?,
+                paragraphs: untagged_paragraphs(&name, &attached_docs(prefix), "a constant")?,
                 name,
                 declaration,
             });
+            continue;
+        }
+        if let GlobalDeclaration::Struct(item) = declaration.node()
+            && item.visibility == Visibility::Public
+        {
+            structs.push(parse_struct(
+                item,
+                source,
+                start,
+                &attached_docs(prefix),
+                names,
+            )?);
             continue;
         }
         let GlobalDeclaration::Function(function) = declaration.node() else {
@@ -181,28 +216,114 @@ pub fn parse_module(path: &str, source: &str, names: &[String]) -> Result<Module
         path: path.to_owned(),
         description: description.join("\n").trim().to_owned(),
         constants,
+        structs,
         functions,
     })
 }
 
-/// Splits a constant's doc comment into paragraphs. Constants have no variants
-/// and use no scratch, so the function-only doc tags are rejected.
-fn constant_paragraphs(name: &str, comments: &str) -> Result<Vec<String>> {
+/// Collects a public struct's declaration, description, and field documentation.
+/// Pass the parsed struct as `item`, the original module text as `source`, and
+/// the byte offset of the declaration in that text as `start`. `comments` holds
+/// the struct's documentation; `names` lists the allowed type names for `@variant`.
+///
+/// Returns an error for invalid `@family` or `@variant` tags or an `@scratch` tag.
+/// Field documentation must not contain `@family`, `@variant`, or `@scratch` tags.
+fn parse_struct(
+    item: &wesl::syntax::Struct,
+    source: &str,
+    start: usize,
+    comments: &str,
+    names: &[String],
+) -> Result<Struct> {
+    let name = item.ident.to_string();
+    ensure!(
+        !comments
+            .lines()
+            .any(|line| line.trim().starts_with("@scratch")),
+        "{name}: @scratch is not allowed on a struct"
+    );
+    let Metadata {
+        family,
+        ty,
+        paragraphs,
+        ..
+    } = metadata(&name, comments, names)?;
+
+    // Read the documentation immediately before each field, including fields
+    // whose declarations begin with attributes.
+    let mut fields = Vec::new();
+    let mut previous_end = start;
+    for member in &item.members {
+        let span = member.span();
+        let comments = attached_docs(&source[previous_end..span.start]);
+        previous_end = span.end;
+        let mut declaration = attribute_list(&member.attributes);
+        if !declaration.is_empty() {
+            declaration.push(' ');
+        }
+        write!(declaration, "{}: {}", member.ident, member.ty)?;
+        fields.push(Field {
+            paragraphs: untagged_paragraphs(
+                &format!("{name}.{}", member.ident),
+                &comments,
+                "a struct field",
+            )?,
+            declaration,
+        });
+    }
+
+    // Show each field on its own line; its documentation is displayed separately.
+    let mut declaration = attribute_list(&item.attributes);
+    if !declaration.is_empty() {
+        declaration.push('\n');
+    }
+    writeln!(declaration, "public struct {name} {{")?;
+    for field in &fields {
+        writeln!(declaration, "    {},", field.declaration)?;
+    }
+    declaration.push('}');
+    Ok(Struct {
+        name,
+        declaration,
+        family,
+        ty,
+        paragraphs,
+        fields,
+    })
+}
+
+/// Formats `attributes` as WESL with a space between each attribute.
+/// Returns an empty string when there are no attributes.
+fn attribute_list(attributes: &[wesl::syntax::AttributeNode]) -> String {
+    let attributes: Vec<_> = attributes.iter().map(ToString::to_string).collect();
+    attributes.join(" ")
+}
+
+/// Returns documentation paragraphs for a constant or struct field.
+/// Rejects `@family`, `@variant`, and `@scratch` tags in `comments`.
+/// For error messages, pass the item's name as `name` and a description such as
+/// `"a constant"` as `kind`.
+fn untagged_paragraphs(name: &str, comments: &str, kind: &str) -> Result<Vec<String>> {
     for line in comments.lines() {
         let tag = line.trim();
         ensure!(
             !["@family", "@variant", "@scratch"]
                 .iter()
                 .any(|prefix| tag.starts_with(prefix)),
-            "{name}: {tag:?} is not allowed on a constant"
+            "{name}: {tag:?} is not allowed on {kind}"
         );
     }
-    Ok(comments
-        .split("\n\n")
+    Ok(paragraphs(comments))
+}
+
+/// Splits `text` at empty lines, trims whitespace around each paragraph, and
+/// omits empty paragraphs.
+fn paragraphs(text: &str) -> Vec<String> {
+    text.split("\n\n")
         .map(str::trim)
         .filter(|paragraph| !paragraph.is_empty())
         .map(str::to_owned)
-        .collect())
+        .collect()
 }
 
 /// Only standalone line comments count; ignore comment-looking text inside
@@ -307,13 +428,7 @@ fn metadata(name: &str, comments: &str, names: &[String]) -> Result<Metadata> {
         family.is_some() == ty.is_some(),
         "{name}: @family and @variant must appear together"
     );
-    let prose = prose.join("\n");
-    let mut paragraphs: Vec<String> = prose
-        .split("\n\n")
-        .map(str::trim)
-        .filter(|p| !p.is_empty())
-        .map(str::to_owned)
-        .collect();
+    let mut paragraphs = paragraphs(&prose.join("\n"));
     // The scratch sentence is an ordinary paragraph, so variants with the same
     // tag share it in the family overview.
     let scratch = scratch.unwrap_or_default();
@@ -328,12 +443,60 @@ fn metadata(name: &str, comments: &str, names: &[String]) -> Result<Metadata> {
     })
 }
 
+/// Distinguishes structs from functions in the reference.
+/// Sorting by this kind places structs before functions.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Kind {
+    Struct,
+    Function,
+}
+
+/// A struct or function and the documentation to display for it.
+/// It may stand alone or belong to a family of versions for different types.
+struct Entry {
+    kind: Kind,
+    name: String,
+    declaration: String,
+    family: String,
+    ty: Option<String>,
+    paragraphs: Vec<String>,
+    fields: Vec<Field>,
+}
+
+impl From<Struct> for Entry {
+    fn from(item: Struct) -> Self {
+        Self {
+            kind: Kind::Struct,
+            name: item.name,
+            declaration: item.declaration,
+            family: item.family,
+            ty: item.ty,
+            paragraphs: item.paragraphs,
+            fields: item.fields,
+        }
+    }
+}
+
+impl From<Function> for Entry {
+    fn from(function: Function) -> Self {
+        Self {
+            kind: Kind::Function,
+            name: function.name,
+            declaration: function.signature,
+            family: function.family,
+            ty: function.ty,
+            paragraphs: function.paragraphs,
+            fields: Vec::new(),
+        }
+    }
+}
+
 fn render_section(section: &str, modules: Vec<Module>, names: &[String]) -> Result<String> {
     let mut output = format!("{HEADER}# {section}\n\n");
     let mut family_modules = BTreeMap::new();
     for module in modules {
         writeln!(output, "## Module `{}`\n", module.path)?;
-        let mut families: BTreeMap<String, Vec<Function>> = BTreeMap::new();
+        let mut families: BTreeMap<(Kind, String), Vec<Entry>> = BTreeMap::new();
         if !module.description.is_empty() {
             writeln!(output, "{}\n", module.description)?;
         }
@@ -354,34 +517,43 @@ fn render_section(section: &str, modules: Vec<Module>, names: &[String]) -> Resu
                 writeln!(output, "{paragraph}\n")?;
             }
         }
-        for function in module.functions {
-            let path = family_modules
-                .entry(function.family.clone())
-                .or_insert_with(|| module.path.clone());
+        let entries = module
+            .structs
+            .into_iter()
+            .map(Entry::from)
+            .chain(module.functions.into_iter().map(Entry::from));
+        for entry in entries {
+            let (path, kind) = family_modules
+                .entry(entry.family.clone())
+                .or_insert_with(|| (module.path.clone(), entry.kind));
             ensure!(
                 *path == module.path,
                 "family {} occurs in multiple modules",
-                function.family
+                entry.family
             );
-            let variants = families.entry(function.family.clone()).or_default();
             ensure!(
-                !variants.iter().any(|v| v.ty == function.ty),
+                *kind == entry.kind,
+                "family {} names both a struct and a function",
+                entry.family
+            );
+            let variants = families
+                .entry((entry.kind, entry.family.clone()))
+                .or_default();
+            ensure!(
+                !variants.iter().any(|v| v.ty == entry.ty),
                 "duplicate variant for family {}: {:?}",
-                function.family,
-                function.ty
+                entry.family,
+                entry.ty
             );
             if variants
                 .first()
-                .is_some_and(|v| v.ty.is_some() != function.ty.is_some())
+                .is_some_and(|v| v.ty.is_some() != entry.ty.is_some())
             {
-                bail!(
-                    "family {} mixes typed and untyped variants",
-                    function.family
-                );
+                bail!("family {} mixes typed and untyped variants", entry.family);
             }
-            variants.push(function);
+            variants.push(entry);
         }
-        for (family, mut variants) in families {
+        for ((_, family), mut variants) in families {
             variants.sort_by_key(|v| {
                 v.ty.as_ref()
                     .and_then(|ty| names.iter().position(|name| name == ty))
@@ -405,8 +577,8 @@ fn render_section(section: &str, modules: Vec<Module>, names: &[String]) -> Resu
                 output,
                 "<div class=\"fisher-variants\" data-family=\"{family}\" data-axes=\"{axes}\">\n"
             )?;
-            for function in variants {
-                let attr = function
+            for entry in variants {
+                let attr = entry
                     .ty
                     .map(|ty| format!(" data-type=\"{ty}\""))
                     .unwrap_or_default();
@@ -414,13 +586,24 @@ fn render_section(section: &str, modules: Vec<Module>, names: &[String]) -> Resu
                     output,
                     "<div class=\"fisher-variant\"{attr} data-qualified-name=\"fisher::{}::{}\">\n\n#### `{}`\n\n```wgsl\n{}\n```\n",
                     module.path.replace('/', "::"),
-                    function.name,
-                    function.name,
-                    function.signature
+                    entry.name,
+                    entry.name,
+                    entry.declaration
                 )?;
-                for paragraph in &function.paragraphs {
+                for paragraph in &entry.paragraphs {
                     if !shared.contains(paragraph) {
                         writeln!(output, "{paragraph}\n")?;
+                    }
+                }
+                // Include a field list when there are field descriptions to show.
+                // Otherwise, the struct declaration provides the complete field list.
+                if entry.fields.iter().any(|f| !f.paragraphs.is_empty()) {
+                    writeln!(output, "Fields:\n")?;
+                    for field in &entry.fields {
+                        writeln!(output, "- `{}`\n", field.declaration)?;
+                        for paragraph in &field.paragraphs {
+                            writeln!(output, "  {}\n", paragraph.replace('\n', "\n  "))?;
+                        }
                     }
                 }
                 writeln!(output, "</div>\n")?;

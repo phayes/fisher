@@ -171,6 +171,40 @@ other paragraphs stay with their variant. Keep shared wording identical and
 separate type-specific requirements into their own paragraphs. Avoid putting a
 changing type name into an otherwise shared paragraph.
 
+## Document structs
+
+Document a public struct like a function: write `///` lines directly above
+`public struct`, and add `{{ variant("Name", type=t) }}` at the end of that
+comment when a loop specializes the struct by type. The reference lists struct
+families after a module's constants and before its functions, with the same
+shared paragraphs and type variants as function families. A struct family and a
+function family can't share a name, and `scratch(...)` doesn't apply to structs.
+
+Document each field with `///` lines directly above it. Put the comment above
+the field's attributes, with no blank line in between:
+
+```jinja2
+/// A value paired with the lane that produced it.
+{{ variant("Tagged", type=t) }}
+public struct Tagged_{{ t.name }} {
+    /// The value. Any `{{ t.wgsl }}` is valid.
+    value: {{ t.wgsl }},
+
+    /// Index of the invocation that wrote `value`.
+    ///
+    /// Supplied by the implementation when the struct is an entry-point parameter.
+    @builtin(local_invocation_index)
+    lane: u32,
+}
+```
+
+The reference shows the struct's declaration with every field and its
+attributes, without the comments. When at least one field is documented, a
+field list follows, giving each field's attributes, name, type, and comment.
+Undocumented fields appear in that list without text. Field comments can't
+contain `variant(...)` or `scratch(...)` tags. Describe fields here instead of
+in the `//!` module introduction.
+
 Run `cargo run --locked -- doc` after changing public contracts or metadata,
 and include the generated Markdown with the source changes. Plain Markdown
 shows every variant. Run `mdbook build` from the repository root to render the
