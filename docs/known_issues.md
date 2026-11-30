@@ -62,6 +62,7 @@ failure. Every listed function passes its tests on that adapter as written.
 | `is_nan_bits`, `is_inf_bits`, `is_finite_bits` (`f32` and float vector variants) | `bits::float::classify` | The compiler may assume a float is never a NaN or an infinity before the function sees it. The `u32` variants classify stored bits and are not affected. |
 | `copysign` | `math::float::sign` | A sign taken from a zero may be either sign. The contract already leaves the sign of zero unspecified. |
 | `reduce_sum`, `reduce_product` (`f32`) | `math::reduction::workgroup` | Not affected beyond the contract: the order of a tree reduction is already unspecified. |
+| `inclusive_scan_sum`, `exclusive_scan_sum` (`f32`) | `compute::workgroup::scan` | Fast math can reorder additions or combine them with the caller's arithmetic, changing rounding and the returned sum. The contract provides no fixed error bound or guarantee of matching other backends. This risk is inferred from the arithmetic; no scan failure was observed. |
 
 Functions that use only integer operations on bit patterns, and
 `hash_to_unit`, whose single multiplication by a power of two is exact, are not
