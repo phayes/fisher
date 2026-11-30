@@ -4,7 +4,7 @@
 
 ## Module `hash/integer`
 
-Integer hashes: pcg, lowbias32, and hash_combine.
+Integer hashes: pcg, lowbias32, hash_combine, pcg3d, and pcg4d.
 
 A hash turns a u32 into a well-scrambled u32: nearby inputs such as 0, 1, 2
 give results that look unrelated. Use these to derive varied values from an
@@ -15,7 +15,8 @@ them where an adversary could exploit predictable output.
 
 pcg and lowbias32 each map distinct inputs to distinct results, so they
 never create collisions on their own. hash_combine folds several words into
-one hash.
+one hash. pcg3d and pcg4d hash three or four words at once, returning as
+many words.
 
 ### hash_combine
 
@@ -96,6 +97,62 @@ Accepts every u32. Arithmetic wraps modulo 2^32.
 ```wgsl
 @must_use
 public fn pcg_u32(value: u32) -> u32
+```
+
+</div>
+
+</div>
+
+### pcg3d
+
+Module: `fisher::hash::integer`
+
+Returns the pcg3d hash of value: three words in, three well-mixed words out.
+Every output word depends on all three input words, so use it to hash 3D
+coordinates or (x, y, seed) triples directly.
+
+Distinct values always give distinct results.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+Accepts every vec3u. Arithmetic wraps modulo 2^32.
+
+<div class="fisher-variants" data-family="pcg3d" data-axes="type">
+
+<div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::hash::integer::pcg3d_vec3u">
+
+#### `pcg3d_vec3u`
+
+```wgsl
+@must_use
+public fn pcg3d_vec3u(value: vec3u) -> vec3u
+```
+
+</div>
+
+</div>
+
+### pcg4d
+
+Module: `fisher::hash::integer`
+
+Returns the pcg4d hash of value: four words in, four well-mixed words out.
+Every output word depends on all four input words, so use it to hash 4D
+coordinates or (x, y, z, seed) tuples directly.
+
+Distinct values always give distinct results.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+Accepts every vec4u. Arithmetic wraps modulo 2^32.
+
+<div class="fisher-variants" data-family="pcg4d" data-axes="type">
+
+<div class="fisher-variant" data-type="vec4u" data-qualified-name="fisher::hash::integer::pcg4d_vec4u">
+
+#### `pcg4d_vec4u`
+
+```wgsl
+@must_use
+public fn pcg4d_vec4u(value: vec4u) -> vec4u
 ```
 
 </div>

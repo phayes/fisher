@@ -1,5 +1,5 @@
 // Generated from src/shaders/hash/integer.wesl.j2. Do not edit.
-//! Integer hashes: pcg, lowbias32, and hash_combine.
+//! Integer hashes: pcg, lowbias32, hash_combine, pcg3d, and pcg4d.
 //!
 //! A hash turns a u32 into a well-scrambled u32: nearby inputs such as 0, 1, 2
 //! give results that look unrelated. Use these to derive varied values from an
@@ -10,7 +10,8 @@
 //!
 //! pcg and lowbias32 each map distinct inputs to distinct results, so they
 //! never create collisions on their own. hash_combine folds several words into
-//! one hash.
+//! one hash. pcg3d and pcg4d hash three or four words at once, returning as
+//! many words.
 
 // Provenance:
 //
@@ -31,6 +32,12 @@
 // under the Unlicense. It uses the README's `lowbias32` constants.
 //
 // hash_combine_u32 is Fisher's own composition of pcg_u32.
+//
+// pcg3d_vec3u and pcg4d_vec4u reproduce the `pcg3d` and `pcg4d` listings in
+// section 6.1 of Mark Jarzynski and Marc Olano, "Hash Functions for GPU
+// Rendering", Journal of Computer Graphics Techniques 9(3), 20-38, 2020,
+// https://jcgt.org/published/0009/03/02/. The code was ported from `wgsl-fns`, 
+// which is licensed MIT. 
 
 /// Returns the PCG hash of value. A good default hash for one u32.
 ///
@@ -87,4 +94,54 @@
 /// @variant type=u32
 @must_use public fn hash_combine_u32(seed: u32, value: u32) -> u32 {
     return pcg_u32(seed + pcg_u32(value));
+}
+
+/// Returns the pcg3d hash of value: three words in, three well-mixed words out.
+/// Every output word depends on all three input words, so use it to hash 3D
+/// coordinates or (x, y, seed) triples directly.
+///
+/// Distinct values always give distinct results.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Accepts every vec3u. Arithmetic wraps modulo 2^32.
+///
+/// @family pcg3d
+/// @variant type=vec3u
+@must_use public fn pcg3d_vec3u(value: vec3u) -> vec3u {
+    var v = value;
+    v = v * 1664525u + 1013904223u;
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    v ^= v >> vec3u(16u);
+    v.x += v.y * v.z;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    return v;
+}
+
+/// Returns the pcg4d hash of value: four words in, four well-mixed words out.
+/// Every output word depends on all four input words, so use it to hash 4D
+/// coordinates or (x, y, z, seed) tuples directly.
+///
+/// Distinct values always give distinct results.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Accepts every vec4u. Arithmetic wraps modulo 2^32.
+///
+/// @family pcg4d
+/// @variant type=vec4u
+@must_use public fn pcg4d_vec4u(value: vec4u) -> vec4u {
+    var v = value;
+    v = v * 1664525u + 1013904223u;
+    v.x += v.y * v.w;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    v.w += v.y * v.z;
+    v ^= v >> vec4u(16u);
+    v.x += v.y * v.w;
+    v.y += v.z * v.x;
+    v.z += v.x * v.y;
+    v.w += v.y * v.z;
+    return v;
 }
