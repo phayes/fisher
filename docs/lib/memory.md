@@ -110,3 +110,218 @@ varying fastest. This is the inverse of `flatten_3d`.
 
 </div>
 
+## Module `memory/stride`
+
+Helpers for storing grids in arrays and handling coordinates at grid edges.
+
+A stride is the distance in array elements for one step along a grid axis.
+`strides` computes these distances for a grid stored without gaps. Callers
+find the array index of a coordinate `coord` with WGSL's built-in
+`dot(coord, strides)`. This also works with custom strides for padding
+between rows or spacing between elements.
+
+Dense layouts use the same axis order as `fisher::memory::index`: `x` changes
+fastest, followed by `y`, `z`, then `w`. `flatten_4d` and `unflatten_4d` extend
+that module's coordinate-to-index conversions to four dimensions.
+
+For neighbours outside a grid, `wrap_index` repeats the grid at each edge,
+while `clamp_index` uses the nearest edge coordinate. Both work independently
+on each axis and accept negative coordinates.
+
+Inputs are not checked. Follow each function's requirements; results outside
+those requirements are unspecified unless overflow behaviour is stated.
+
+### clamp_index
+
+Module: `fisher::memory::stride`
+
+Returns `coord` with each component limited to the grid of size `dims`.
+Negative components become zero, components at or beyond `dims` become
+`dims - 1`, and components already inside the grid stay unchanged.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+Every component of `dims` must be positive. Supports every `i32` value in
+`coord` and every positive `u32` value in `dims`, including sizes above the
+`i32` range.
+
+<div class="fisher-variants" data-family="clamp_index" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2i" data-qualified-name="fisher::memory::stride::clamp_index_2d">
+
+#### `clamp_index_2d`
+
+```wgsl
+@must_use
+public fn clamp_index_2d(coord: vec2i, dims: vec2u) -> vec2u
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3i" data-qualified-name="fisher::memory::stride::clamp_index_3d">
+
+#### `clamp_index_3d`
+
+```wgsl
+@must_use
+public fn clamp_index_3d(coord: vec3i, dims: vec3u) -> vec3u
+```
+
+</div>
+
+</div>
+
+### flatten_4d
+
+Module: `fisher::memory::stride`
+
+Returns the linear index of `coord` in a grid of size `dims`, with `x` varying
+fastest: `coord.x + coord.y * dims.x + coord.z * dims.x * dims.y +
+coord.w * dims.x * dims.y * dims.z`.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+Requires `coord < dims` in every component, and the product of all components
+of `dims` to fit in `u32`. The result is then less than that product.
+
+`dims.w` does not affect the result.
+
+<div class="fisher-variants" data-family="flatten_4d" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::memory::stride::flatten_4d">
+
+#### `flatten_4d`
+
+```wgsl
+@must_use
+public fn flatten_4d(coord: vec4u, dims: vec4u) -> u32
+```
+
+</div>
+
+</div>
+
+### strides
+
+Module: `fisher::memory::stride`
+
+Returns the strides for a grid stored in an array without gaps. Each stride
+is the distance in array elements for one step along an axis. `dims` gives
+the size of each axis. The `x` stride is 1; each later stride is the product
+of the preceding components of `dims`.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+Every returned stride must fit in `u32` to give the correct array distance.
+A stride that is too large wraps modulo 2^32.
+
+The last component of `dims` is never used, so the grid's total element count
+may exceed the `u32` range. A zero in any other component makes the stride
+of every later axis zero.
+
+<div class="fisher-variants" data-family="strides" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2u" data-qualified-name="fisher::memory::stride::strides_2d">
+
+#### `strides_2d`
+
+```wgsl
+@must_use
+public fn strides_2d(dims: vec2u) -> vec2u
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::memory::stride::strides_3d">
+
+#### `strides_3d`
+
+```wgsl
+@must_use
+public fn strides_3d(dims: vec3u) -> vec3u
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec4u" data-qualified-name="fisher::memory::stride::strides_4d">
+
+#### `strides_4d`
+
+```wgsl
+@must_use
+public fn strides_4d(dims: vec4u) -> vec4u
+```
+
+</div>
+
+</div>
+
+### unflatten_4d
+
+Module: `fisher::memory::stride`
+
+Returns the coordinate of linear `index` in a grid of size `dims`, with `x`
+varying fastest. This is the inverse of `flatten_4d`.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+Requires every component of `dims` to be positive and `index` to be less than
+the product of all components of `dims`. That product may exceed the `u32`
+range. The result is then less than `dims` in every component.
+
+<div class="fisher-variants" data-family="unflatten_4d" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::memory::stride::unflatten_4d">
+
+#### `unflatten_4d`
+
+```wgsl
+@must_use
+public fn unflatten_4d(index: u32, dims: vec4u) -> vec4u
+```
+
+</div>
+
+</div>
+
+### wrap_index
+
+Module: `fisher::memory::stride`
+
+Returns `coord` wrapped into a grid of size `dims`, treating each edge as
+connected to the opposite edge. On each axis, `-1` wraps to `dims - 1`, and
+a coordinate equal to `dims` wraps to zero. Coordinates farther away wrap
+as many times as needed.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+Every component of `dims` must be positive. Supports every `i32` value in
+`coord` and every positive `u32` value in `dims`, including sizes above the
+`i32` range. Each returned component is in the range from zero to `dims - 1`.
+
+<div class="fisher-variants" data-family="wrap_index" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2i" data-qualified-name="fisher::memory::stride::wrap_index_2d">
+
+#### `wrap_index_2d`
+
+```wgsl
+@must_use
+public fn wrap_index_2d(coord: vec2i, dims: vec2u) -> vec2u
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3i" data-qualified-name="fisher::memory::stride::wrap_index_3d">
+
+#### `wrap_index_3d`
+
+```wgsl
+@must_use
+public fn wrap_index_3d(coord: vec3i, dims: vec3u) -> vec3u
+```
+
+</div>
+
+</div>
+
