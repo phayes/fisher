@@ -2,94 +2,66 @@
 
 Delete sections and revise roadmap as tasks are completed.
 
+## Wave 1 integration
+
+Implemented in three isolated agent worktrees, then integrated on
+`codex/wave-1` on November 30, 2026:
+
+- Math contracts now use public documentation and `@must_use`; `approx_eq`
+  documents its finite-input absolute-tolerance contract without changing its
+  signatures. `div_floor` covers all eight integer scalar/vector types.
+- `fisher doc` generates the [library reference](../lib/README.md), including
+  parsed signatures, validated family/type metadata, matrix variants, and
+  shared paragraphs. Production templates carry the metadata, and the
+  contributor guide explains authoring and regeneration.
+- GPU tests retain the baseline sizes through 256 and add optional sizes 257,
+  511, 512, 1023, and 1024 according to device limits. The runner checks scratch
+  and result-buffer requirements and reports omitted coverage explicitly.
+- Integration completed the compute contract and template-literal sweep,
+  corrected stale contributor links, and regenerated shaders and reference docs.
+
+Validation after integration: formatting, Clippy, all 43 standard Rust tests,
+shader compilation checks (481 cases), and deterministic shader/documentation
+regeneration passed. Native GPU execution on Apple M1 Max / Metal passed 546
+shader cases across all 17 selected workgroup sizes through 1024. All four
+GPU-specific Rust tests also passed, including the CLI reporting fixture updated
+for adapter-dependent sizes. This is validation on one adapter/backend, not a
+cross-platform portability result.
+
+## Next parallel work
+
+Use separate worktrees and assign shared-file ownership before dispatch:
+
+1. **Documentation publishing:** configure the GitHub Pages workflow for the
+   existing mdBook build. Local HTML rendering and progressive type tabs are
+   implemented in `book.toml`, `docs/SUMMARY.md`, and `docs/assets/`. Keep the
+   rendered `target/book/` output out of Git.
+2. **Formatter integration:** first verify wgslfmt preserves WESL imports,
+   visibility, conditional attributes, and doc metadata. Own generator wiring,
+   dependency updates, and the coordinated template-formatting sweep. Do not
+   run other template-editing agents during that sweep.
+3. **Distribution design and implementation:** create Cargo/npm artifacts with
+   clean-consumer import tests. Keep CLI dependencies out of consumer packages.
+   Decide the shared `compute_config` package identity and dependency model
+   before extraction. Coordinate Cargo manifest and CLI wiring edits with the
+   formatter agent; these are shared integration points.
+
+After those foundations, establish reproducible workgroup benchmarks before
+subgroup acceleration. Expand Phase 1 families according to concrete consumer
+needs rather than implementing the entire catalogue at once.
+
 ## Core
 
-1. `fisher doc` command
+1. Publish the mdBook to GitHub Pages. Local Markdown/HTML generation and
+   accessible type tabs are implemented; no-JavaScript and print views show all
+   variants.
 
-  - parse the generated .wesl with the WGSL parser the wesl crate already pulls in, to get each function's signature;
+2. Decide whether to add relative/combined tolerance and whole-value comparison
+   APIs alongside the existing elementwise absolute `approx_eq` API. Define
+   overflow, subnormal, and tolerance behavior before implementation. Add
+   subgroup support to `reduce_sum` only after baseline benchmarks exist.
 
-  - take the raw /// and //! text straight from the source, much as wesldoc does;
-
-  - write one .md file per section (eg math, compute, etc) into docs/lib, plus docs/lib/README.md as the index, and ship docs/assets/fisher-docs.css and docs/assets/fisher-docs.js.
-
-  - Output shape: one section per family, each variant wrapped in a <div>
-
-        ## div_ceil
-
-        Ceiling division: `value / divisor`, rounded up toward positive infinity…
-
-        <div class="fisher-variants" data-family="div_ceil" data-axes="type">
-
-        <div class="fisher-variant" data-type="i32">
-
-        #### `div_ceil_i32`
-
-        ​```wgsl
-        fn div_ceil_i32(value: i32, divisor: i32) -> i32
-        ​```
-
-        The one quotient that doesn't fit in `i32`, `-2147483648 / -1`, returns `-2147483648`…
-
-        </div>
-
-        <div class="fisher-variant" data-type="u32">
-
-    Plain Markdown viewers ignore or pass through the <div>s and show every variant one after another: your goal 1.
-
-    With our CSS and JS, the script reads data-axes, builds a row of tabs per axis and shows one variant at a time. reduce_sum gets a Type row (f32, i32, u32). Workgroup size is pipeline configuration, documented in the execution contract.
-   
-    Hiding is opt-in. The CSS only hides variants once the JS adds a class to the page. If only the CSS loads, or the JS fails, everything stays visible.
-
-    The blank lines around each <div> matter. Without them, CommonMark won't render the Markdown inside.
-    
-  - Annotations: structured tags, written through a template helper
-
-        Each generated function carries machine-readable tags in its doc comment:
-
-        /// Ceiling division: …
-        ///
-        /// @family div_ceil
-        /// @variant type=u32
-        public fn div_ceil_u32(…)
-
-        - reduce_sum would use @variant type=u32, with WORKGROUP_SIZE documented as a pipeline override.
-
-        - Templates wouldn't type these by hand. A MiniJinja helper, {{ variant("div_ceil", type=t) }}, would emit them, the same way literal() and types() work. That keeps the syntax consistent and lets the generator reject a mistyped axis or a duplicate variant.
-
-        - The tags describe type variants; execution and scratch requirements describe pipeline configuration. Tab order follows the type registry. A family with only some types, such as div_euclid (signed only), just gets fewer tabs.
-
-  - Splitting shared text from type-specific text: automatic
-
-      - Split each variant's doc into paragraphs:
-
-      - A paragraph that is identical in every variant of the family goes once in the shared description.
-      
-      - Any other paragraph goes inside that variant's tab.
-
-      - This will need a new section in the contributors guide that explains how to write comments that work with this system
-
-  - Finally, mdBook rendering:
-
-     - Render the docs as mdBook
-     - include custom css and js
-     - css and js allows users of the mdbook to get tabs to select through each individual function by type
-     - plain mmarkdown users dont get the tabs and tats fine
-     - mdbook is not commited to the repo. It'll become a github page
-
-3. Do a sweep of existing WESL against the [contributor standards](../contributing/contracts.md).
-
-4. Sweep WESL templates to follow the [literal guidance](../contributing/templates.md#write-literals-directly-when-you-can): write fixed literals directly and use `literal()` when the type, shape, or value depends on template data.
-
-5. Extend workgroup test coverage above 256 invocations on adapters that support
-larger groups. The CLI exercises selected sizes up to 256, including odd and
-prime sizes. See [writing tests](../contributing/testing.md#testing-a-workgroup) for the
-current configurations and test-writing conventions.
-
-5. Finish up existing wesl - approx_eq variants, and div_floor. Add sub-group support (conditional compilation) to reduce_sum. All pure functions must be @must_use. 
-
-6. Fix up documentation 
-
-7. Integrate wgslfmt. Run it on all generated code before writing wesl files. Update contributing.md to note that templates should be written to be readable for template authors, and that wgslfmt is used to normalize things on the wesl side. Sweep existing wesl template to adhere to good readable formatting at the template layer.
+3. Integrate wgslfmt. Run it on all generated code before writing wesl files. Update contributing.md to note that templates should be written to be readable for template authors, and that wgslfmt is used to normalize things on the wesl side. Sweep existing wesl template to adhere to good readable formatting at the template layer.
   
   - Extract `fisher::compute_config` into a standalone, dependency-free package
     that independent compute libraries can share. Preserve one shared instance
@@ -99,12 +71,12 @@ current configurations and test-writing conventions.
     support, size selection, and divisibility checks in the host application.
     The current wgpu API cannot request a fixed hardware subgroup size.
 
-8. Benchmarking. Introduce reproducible benchmarks across GPU architectures, recording device, backend, workgroup size, input distribution and timing method.
+4. Benchmarking. Introduce reproducible benchmarks across GPU architectures, recording device, backend, workgroup size, input distribution and timing method.
 
-9. Distribution — Finish Cargo and npm packaging of generated WESL
+5. Distribution — Finish Cargo and npm packaging of generated WESL
 without pulling in CLI dependencies. 
 
-10. Implement full lib, including porting shaders from bevy and other sources compatible licensed sources.
+6. Implement full lib, including porting shaders from bevy and other sources compatible licensed sources.
 
     TODO: We need an alysis of the most helpful first set, likely this:
 

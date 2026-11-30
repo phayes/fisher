@@ -10,6 +10,6 @@ pub fn run(root: &Path, target: PackageTarget) -> Result<()> {
         PackageTarget::Npm => "npm",
     };
     bail!(
-        "{target} packaging is not implemented in the skeleton; no distribution was created. See docs/development.md for the remaining consumer verification work."
+        "{target} packaging is not implemented in the skeleton; no distribution was created. See docs/dev/roadmap.md for the remaining consumer verification work."
     )
 }
