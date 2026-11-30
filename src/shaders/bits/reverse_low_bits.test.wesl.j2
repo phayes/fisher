@@ -1,0 +1,70 @@
+{% for t in types(kind="integer", signed=false) %}
+import fisher::bits::field::reverse_low_bits_{{ t.name }};
+{% endfor %}
+
+{#
+  (`value`, `count`, expected). Both multi-bit values have set bits above every
+  tested field and a low field that changes when reversed, so reversing, clearing
+  the upper bits, and returning `value` unchanged all give different results.
+#}
+{% set cases = [
+    ("0x9ABCDEF1u", "0u", "0x9ABCDEF1u"),
+    ("0x9ABCDEF1u", "1u", "0x9ABCDEF1u"),
+    ("0x9ABCDEF1u", "2u", "0x9ABCDEF2u"),
+    ("0x9ABCDEF1u", "3u", "0x9ABCDEF4u"),
+    ("0x9ABCDEF1u", "4u", "0x9ABCDEF8u"),
+    ("0x9ABCDEF1u", "5u", "0x9ABCDEF1u"),
+    ("0x9ABCDEF1u", "16u", "0x9ABC8F7Bu"),
+    ("0x9ABCDEF1u", "31u", "0xC7BD9EACu"),
+    ("0x9ABCDEF1u", "32u", "0x8F7B3D59u"),
+    ("0x9ABCDEF1u", "33u", "0x8F7B3D59u"),
+    ("0x9ABCDEF1u", "0xFFFFFFFFu", "0x8F7B3D59u"),
+    ("0x12345678u", "0u", "0x12345678u"),
+    ("0x12345678u", "4u", "0x12345671u"),
+    ("0x12345678u", "8u", "0x1234561Eu"),
+    ("0x12345678u", "12u", "0x123451E6u"),
+    ("0x12345678u", "16u", "0x12341E6Au"),
+    ("0x12345678u", "31u", "0x0F351624u"),
+    ("0x12345678u", "32u", "0x1E6A2C48u"),
+    ("0x00000001u", "0u", "0x00000001u"),
+    ("0x00000001u", "1u", "0x00000001u"),
+    ("0x00000001u", "2u", "0x00000002u"),
+    ("0x00000001u", "16u", "0x00008000u"),
+    ("0x00000001u", "31u", "0x40000000u"),
+    ("0x00000001u", "32u", "0x80000000u"),
+    ("0x80000000u", "0u", "0x80000000u"),
+    ("0x80000000u", "31u", "0x80000000u"),
+    ("0x80000000u", "32u", "0x00000001u"),
+    ("0x80000000u", "33u", "0x00000001u"),
+    ("0xFFFFFFFFu", "0u", "0xFFFFFFFFu"),
+    ("0xFFFFFFFFu", "13u", "0xFFFFFFFFu"),
+    ("0xFFFFFFFFu", "32u", "0xFFFFFFFFu"),
+    ("0x00000000u", "0u", "0x00000000u"),
+    ("0x00000000u", "13u", "0x00000000u"),
+    ("0x00000000u", "32u", "0x00000000u"),
+] %}
+{% for value, count, expected in cases %}
+{% set suffix = value[2:10] | lower ~ "_count_" ~ count[:-1] | lower %}
+
+@expects({{ expected }})
+fn test_reverse_low_bits_{{ suffix }}_u32() -> u32 {
+    return reverse_low_bits_u32({{ value }}, {{ count }});
+}
+{% endfor %}
+
+{# Each lane uses a different `value` and `count`, so a lane mix-up changes the result. #}
+{% set lane_value = ["0x9ABCDEF1u", "0x12345678u", "0x00000001u", "0x9ABCDEF1u"] %}
+{% set lane_count = ["32u", "0u", "31u", "3u"] %}
+{% set lane_expected = ["0x8F7B3D59u", "0x12345678u", "0x40000000u", "0x9ABCDEF4u"] %}
+{% for t in types(kind="integer", signed=false) %}
+{% if t.lanes > 1 %}
+
+@expects({{ t.wgsl }}({{ lane_expected[:t.lanes] | join(", ") }}))
+fn test_reverse_low_bits_per_lane_{{ t.name }}() -> {{ t.wgsl }} {
+    return reverse_low_bits_{{ t.name }}(
+        {{ t.wgsl }}({{ lane_value[:t.lanes] | join(", ") }}),
+        {{ t.wgsl }}({{ lane_count[:t.lanes] | join(", ") }}),
+    );
+}
+{% endif %}
+{% endfor %}

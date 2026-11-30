@@ -1,0 +1,38 @@
+{% for t in types(kind="integer", signed=false) %}
+import fisher::bits::field::parity_{{ t.name }};
+{% endfor %}
+
+{# (test name, `value`, parity). Several cases differ from the lowest bit of `value`. #}
+{% set cases = [
+    ("zero", "0x00000000u", "0u"),
+    ("all_ones", "0xFFFFFFFFu", "0u"),
+    ("lowest_bit", "0x00000001u", "1u"),
+    ("second_bit", "0x00000002u", "1u"),
+    ("two_low_bits", "0x00000003u", "0u"),
+    ("three_low_bits", "0x00000007u", "1u"),
+    ("highest_bit", "0x80000000u", "1u"),
+    ("both_end_bits", "0x80000001u", "0u"),
+    ("all_but_highest", "0x7FFFFFFFu", "1u"),
+    ("thirteen_bits", "0x12345678u", "1u"),
+    ("fourteen_bits", "0x12345679u", "0u"),
+] %}
+{% for name, value, expected in cases %}
+
+@expects({{ expected }})
+fn test_parity_{{ name }}_u32() -> u32 {
+    return parity_u32({{ value }});
+}
+{% endfor %}
+
+{# Each lane uses a different `value`, so a lane mix-up changes the result. #}
+{% set lane_value = ["0x80000000u", "0x00000003u", "0x12345678u", "0xFFFFFFFFu"] %}
+{% set lane_expected = ["1u", "0u", "1u", "0u"] %}
+{% for t in types(kind="integer", signed=false) %}
+{% if t.lanes > 1 %}
+
+@expects({{ t.wgsl }}({{ lane_expected[:t.lanes] | join(", ") }}))
+fn test_parity_per_lane_{{ t.name }}() -> {{ t.wgsl }} {
+    return parity_{{ t.name }}({{ t.wgsl }}({{ lane_value[:t.lanes] | join(", ") }}));
+}
+{% endif %}
+{% endfor %}

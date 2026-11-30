@@ -1,0 +1,37 @@
+{% for t in types(kind="integer", signed=false) %}
+import fisher::bits::field::swap_bytes_{{ t.name }};
+{% endfor %}
+
+{# (test name, `value`, bytes swapped) #}
+{% set cases = [
+    ("zero", "0x00000000u", "0x00000000u"),
+    ("all_ones", "0xFFFFFFFFu", "0xFFFFFFFFu"),
+    ("lowest_bit", "0x00000001u", "0x01000000u"),
+    ("highest_bit", "0x80000000u", "0x00000080u"),
+    ("byte_0", "0x000000FFu", "0xFF000000u"),
+    ("byte_1", "0x0000FF00u", "0x00FF0000u"),
+    ("byte_2", "0x00FF0000u", "0x0000FF00u"),
+    ("byte_3", "0xFF000000u", "0x000000FFu"),
+    ("distinct_bytes", "0x12345678u", "0x78563412u"),
+    ("distinct_high_bytes", "0xA1B2C3D4u", "0xD4C3B2A1u"),
+] %}
+{% for name, value, expected in cases %}
+
+@expects({{ expected }})
+fn test_swap_bytes_{{ name }}_u32() -> u32 {
+    return swap_bytes_u32({{ value }});
+}
+{% endfor %}
+
+{# Each lane uses a different `value`, so a lane mix-up changes the result. #}
+{% set lane_value = ["0x12345678u", "0x80000000u", "0xA1B2C3D4u", "0x0000FF00u"] %}
+{% set lane_expected = ["0x78563412u", "0x00000080u", "0xD4C3B2A1u", "0x00FF0000u"] %}
+{% for t in types(kind="integer", signed=false) %}
+{% if t.lanes > 1 %}
+
+@expects({{ t.wgsl }}({{ lane_expected[:t.lanes] | join(", ") }}))
+fn test_swap_bytes_per_lane_{{ t.name }}() -> {{ t.wgsl }} {
+    return swap_bytes_{{ t.name }}({{ t.wgsl }}({{ lane_value[:t.lanes] | join(", ") }}));
+}
+{% endif %}
+{% endfor %}

@@ -1,0 +1,48 @@
+{% for t in types(kind="integer", signed=false) %}
+import fisher::bits::field::isolate_lowest_set_{{ t.name }};
+import fisher::bits::field::clear_lowest_set_{{ t.name }};
+{% endfor %}
+
+{# (test name, `value`, lowest set bit alone, `value` without its lowest set bit) #}
+{% set cases = [
+    ("zero", "0x00000000u", "0x00000000u", "0x00000000u"),
+    ("all_ones", "0xFFFFFFFFu", "0x00000001u", "0xFFFFFFFEu"),
+    ("lowest_bit", "0x00000001u", "0x00000001u", "0x00000000u"),
+    ("highest_bit", "0x80000000u", "0x80000000u", "0x00000000u"),
+    ("both_end_bits", "0x80000001u", "0x00000001u", "0x80000000u"),
+    ("all_but_highest", "0x7FFFFFFFu", "0x00000001u", "0x7FFFFFFEu"),
+    ("trailing_zeros", "0x00F0A000u", "0x00002000u", "0x00F08000u"),
+    ("mixed", "0x12345678u", "0x00000008u", "0x12345670u"),
+    ("small", "0x00000058u", "0x00000008u", "0x00000050u"),
+] %}
+{% for name, value, isolated, cleared in cases %}
+
+@expects({{ isolated }})
+fn test_isolate_lowest_set_{{ name }}_u32() -> u32 {
+    return isolate_lowest_set_u32({{ value }});
+}
+
+@expects({{ cleared }})
+fn test_clear_lowest_set_{{ name }}_u32() -> u32 {
+    return clear_lowest_set_u32({{ value }});
+}
+{% endfor %}
+
+{# Each lane uses a different `value`, so a lane mix-up changes the result. #}
+{% set lane_value = ["0x00F0A000u", "0x80000000u", "0xFFFFFFFFu", "0x12345678u"] %}
+{% set lane_isolated = ["0x00002000u", "0x80000000u", "0x00000001u", "0x00000008u"] %}
+{% set lane_cleared = ["0x00F08000u", "0x00000000u", "0xFFFFFFFEu", "0x12345670u"] %}
+{% for t in types(kind="integer", signed=false) %}
+{% if t.lanes > 1 %}
+
+@expects({{ t.wgsl }}({{ lane_isolated[:t.lanes] | join(", ") }}))
+fn test_isolate_lowest_set_per_lane_{{ t.name }}() -> {{ t.wgsl }} {
+    return isolate_lowest_set_{{ t.name }}({{ t.wgsl }}({{ lane_value[:t.lanes] | join(", ") }}));
+}
+
+@expects({{ t.wgsl }}({{ lane_cleared[:t.lanes] | join(", ") }}))
+fn test_clear_lowest_set_per_lane_{{ t.name }}() -> {{ t.wgsl }} {
+    return clear_lowest_set_{{ t.name }}({{ t.wgsl }}({{ lane_value[:t.lanes] | join(", ") }}));
+}
+{% endif %}
+{% endfor %}
