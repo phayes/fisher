@@ -1,10 +1,6 @@
-//! Reusable WESL correctness tests, independent of Fisher's repository and CLI.
+//! The Fisher WESL Testing Framework
 //!
-//! Compile explicit modules through a caller-provided WESL resolver, inspect the
-//! resulting plan without a GPU, then execute it with a reusable [`Runner`].
-//! Every test requires `@expects(...)`, including boolean predicates.
-//! Every test/configuration gets its own dispatch and fresh private/workgroup
-//! state. This module neither renders templates nor prints or sets exit codes.
+//! TODO: Write overall architecture docs here. Point users at the docs/conttributing/testing.md for writing tests.
 
 mod compile;
 mod expectation;

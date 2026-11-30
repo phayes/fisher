@@ -1,68 +1,19 @@
 # Fisher Roadmap
 
 Delete sections and revise roadmap as tasks are completed.
-
-## Wave 1 integration
-
-Implemented in three isolated agent worktrees, then integrated on
-`codex/wave-1` on November 30, 2026:
-
-- Math contracts now use public documentation and `@must_use`; `approx_eq`
-  documents its finite-input absolute-tolerance contract without changing its
-  signatures. `div_floor` covers all eight integer scalar/vector types.
-- `fisher doc` generates the [library reference](../lib/README.md), including
-  parsed signatures, validated family/type metadata, matrix variants, and
-  shared paragraphs. Production templates carry the metadata, and the
-  contributor guide explains authoring and regeneration.
-- GPU tests retain the baseline sizes through 256 and add optional sizes 257,
-  511, 512, 1023, and 1024 according to device limits. The runner checks scratch
-  and result-buffer requirements and reports omitted coverage explicitly.
-- Integration completed the compute contract and template-literal sweep,
-  corrected stale contributor links, and regenerated shaders and reference docs.
-
-Validation after integration: formatting, Clippy, all 43 standard Rust tests,
-shader compilation checks (481 cases), and deterministic shader/documentation
-regeneration passed. Native GPU execution on Apple M1 Max / Metal passed 546
-shader cases across all 17 selected workgroup sizes through 1024. All four
-GPU-specific Rust tests also passed, including the CLI reporting fixture updated
-for adapter-dependent sizes. This is validation on one adapter/backend, not a
-cross-platform portability result.
-
-## Next parallel work
-
-Use separate worktrees and assign shared-file ownership before dispatch:
-
-1. **Documentation publishing:** configure the GitHub Pages workflow for the
-   existing mdBook build. Local HTML rendering and progressive type tabs are
-   implemented in `book.toml`, `docs/SUMMARY.md`, and `docs/assets/`. Keep the
-   rendered `target/book/` output out of Git.
-2. **Formatter integration:** first verify wgslfmt preserves WESL imports,
-   visibility, conditional attributes, and doc metadata. Own generator wiring,
-   dependency updates, and the coordinated template-formatting sweep. Do not
-   run other template-editing agents during that sweep.
-3. **Distribution design and implementation:** create Cargo/npm artifacts with
-   clean-consumer import tests. Keep CLI dependencies out of consumer packages.
-   Decide the shared `compute_config` package identity and dependency model
-   before extraction. Coordinate Cargo manifest and CLI wiring edits with the
-   formatter agent; these are shared integration points.
-
-After those foundations, establish reproducible workgroup benchmarks before
-subgroup acceleration. Expand Phase 1 families according to concrete consumer
-needs rather than implementing the entire catalogue at once.
-
 ## Core
-
-1. Publish the mdBook to GitHub Pages. Local Markdown/HTML generation and
-   accessible type tabs are implemented; no-JavaScript and print views show all
-   variants.
 
 2. Decide whether to add relative/combined tolerance and whole-value comparison
    APIs alongside the existing elementwise absolute `approx_eq` API. Define
    overflow, subnormal, and tolerance behavior before implementation. Add
    subgroup support to `reduce_sum` only after baseline benchmarks exist.
 
-3. Integrate wgslfmt. Run it on all generated code before writing wesl files. Update contributing.md to note that templates should be written to be readable for template authors, and that wgslfmt is used to normalize things on the wesl side. Sweep existing wesl template to adhere to good readable formatting at the template layer.
-  
+3. Allow `public import` re-exports in generated modules. The pinned wgslfmt
+   parser rejects them, so rendering fails; update the pin once upstream
+   accepts them.
+
+   Compute configuration follow-ups:
+
   - Extract `fisher::compute_config` into a standalone, dependency-free package
     that independent compute libraries can share. Preserve one shared instance
     of its declarations across all consumers.
@@ -71,10 +22,6 @@ needs rather than implementing the entire catalogue at once.
     support, size selection, and divisibility checks in the host application.
     The current wgpu API cannot request a fixed hardware subgroup size.
 
-4. Benchmarking. Introduce reproducible benchmarks across GPU architectures, recording device, backend, workgroup size, input distribution and timing method.
-
-5. Distribution — Finish Cargo and npm packaging of generated WESL
-without pulling in CLI dependencies. 
 
 6. Implement full lib, including porting shaders from bevy and other sources compatible licensed sources.
 
