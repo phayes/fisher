@@ -1451,8 +1451,10 @@ Requires every component of `alignment` to be nonzero. Uses an integer
 remainder; `align_down_pow2` is cheaper when the alignment is a power of two.
 
 Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
-compiler can miscompile `u32` remainder, which this function uses. No wrong
-result has been observed here. `align_down_pow2` is not affected. See
+compiler can miscompile `u32` remainder, which this function uses. The
+result is wrong when `value` is a constant from `4294967168` to `4294967294`
+and `alignment` is known only at run time. `align_down_pow2` is not
+affected. See
 [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 <div class="fisher-variants" data-family="align_down" data-axes="type">
@@ -1584,8 +1586,10 @@ above the largest multiple of `alignment` that fits in `u32`. A result smaller
 than `value` signals this overflow.
 
 Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
-compiler can miscompile `u32` remainder, which this function uses. No wrong
-result has been observed here. `align_up_pow2` is not affected. See
+compiler can miscompile `u32` remainder, which this function uses. The
+result is wrong when `value` is a constant from `4294967168` to `4294967294`
+and `alignment` is known only at run time. `align_up_pow2` is not affected.
+See
 [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 <div class="fisher-variants" data-family="align_up" data-axes="type">

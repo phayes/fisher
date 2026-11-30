@@ -79,8 +79,9 @@ the product of all components of `dims`. That product may exceed the `u32`
 range. The result is then less than `dims` in every component.
 
 Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
-compiler can miscompile `u32` division, which this function uses. No wrong
-result has been observed here. See
+compiler can miscompile `u32` division, which this function uses. The
+result is wrong when `index` is a constant from `4294967168` to `4294967294`
+and `dims` is known only at run time. See
 [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 <div class="fisher-variants" data-family="unflatten" data-axes="type">
@@ -275,8 +276,9 @@ the product of all components of `dims`. That product may exceed the `u32`
 range. The result is then less than `dims` in every component.
 
 Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
-compiler can miscompile `u32` division, which this function uses. No wrong
-result has been observed here. See
+compiler can miscompile `u32` division, which this function uses. The
+defect appears when `index` is a constant from `4294967168` to `4294967294`
+and `dims` is known only at run time. See
 [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 <div class="fisher-variants" data-family="unflatten_4d" data-axes="">
@@ -308,11 +310,6 @@ Invocation-local; available in all shader stages. Uses no shared resources.
 Every component of `dims` must be positive. Supports every `i32` value in
 `coord` and every positive `u32` value in `dims`, including sizes above the
 `i32` range. Each returned component is in the range from zero to `dims - 1`.
-
-Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
-compiler can miscompile `u32` remainder, which this function uses. No wrong
-result has been observed here. See
-[known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 <div class="fisher-variants" data-family="wrap_index" data-axes="type">
 

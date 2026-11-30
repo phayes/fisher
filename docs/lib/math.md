@@ -1876,7 +1876,8 @@ public fn div_ceil_u32(value: u32, divisor: u32) -> u32
 
 Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
 compiler can miscompile `u32` division and remainder, which this function
-uses. No wrong result has been observed here. See
+uses. The result is wrong when `value` is a constant from `4294967168` to
+`4294967294` and `divisor` is known only at run time. See
 [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 </div>
@@ -1906,7 +1907,8 @@ public fn div_ceil_vec2u(value: vec2u, divisor: vec2u) -> vec2u
 
 Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
 compiler can miscompile `u32` division and remainder, which this function
-uses. No wrong result has been observed here. See
+uses. The result is wrong when `value` is a constant from `4294967168` to
+`4294967294` and `divisor` is known only at run time. See
 [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 </div>
@@ -1936,7 +1938,8 @@ public fn div_ceil_vec3u(value: vec3u, divisor: vec3u) -> vec3u
 
 Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
 compiler can miscompile `u32` division and remainder, which this function
-uses. No wrong result has been observed here. See
+uses. The result is wrong when `value` is a constant from `4294967168` to
+`4294967294` and `divisor` is known only at run time. See
 [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 </div>
@@ -1966,7 +1969,8 @@ public fn div_ceil_vec4u(value: vec4u, divisor: vec4u) -> vec4u
 
 Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
 compiler can miscompile `u32` division and remainder, which this function
-uses. No wrong result has been observed here. See
+uses. The result is wrong when `value` is a constant from `4294967168` to
+`4294967294` and `divisor` is known only at run time. See
 [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 </div>
@@ -2072,7 +2076,8 @@ public fn div_floor_u32(value: u32, divisor: u32) -> u32
 
 Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
 compiler can miscompile `u32` division and remainder, which this function
-uses. No wrong result has been observed here. See
+uses. The result is wrong when `value` is a constant from `4294967168` to
+`4294967294` and `divisor` is known only at run time. See
 [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 </div>
@@ -2102,7 +2107,8 @@ public fn div_floor_vec2u(value: vec2u, divisor: vec2u) -> vec2u
 
 Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
 compiler can miscompile `u32` division and remainder, which this function
-uses. No wrong result has been observed here. See
+uses. The result is wrong when `value` is a constant from `4294967168` to
+`4294967294` and `divisor` is known only at run time. See
 [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 </div>
@@ -2132,7 +2138,8 @@ public fn div_floor_vec3u(value: vec3u, divisor: vec3u) -> vec3u
 
 Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
 compiler can miscompile `u32` division and remainder, which this function
-uses. No wrong result has been observed here. See
+uses. The result is wrong when `value` is a constant from `4294967168` to
+`4294967294` and `divisor` is known only at run time. See
 [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 </div>
@@ -2162,7 +2169,8 @@ public fn div_floor_vec4u(value: vec4u, divisor: vec4u) -> vec4u
 
 Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
 compiler can miscompile `u32` division and remainder, which this function
-uses. No wrong result has been observed here. See
+uses. The result is wrong when `value` is a constant from `4294967168` to
+`4294967294` and `divisor` is known only at run time. See
 [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 </div>

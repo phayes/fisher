@@ -61,8 +61,9 @@
 /// range. The result is then less than `dims` in every component.
 ///
 /// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
-/// compiler can miscompile `u32` division, which this function uses. No wrong
-/// result has been observed here. See
+/// compiler can miscompile `u32` division, which this function uses. The
+/// result is wrong when `index` is a constant from `4294967168` to `4294967294`
+/// and `dims` is known only at run time. See
 /// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 ///
 /// @family unflatten
@@ -82,8 +83,9 @@
 /// range. The result is then less than `dims` in every component.
 ///
 /// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
-/// compiler can miscompile `u32` division, which this function uses. No wrong
-/// result has been observed here. See
+/// compiler can miscompile `u32` division, which this function uses. The
+/// result is wrong when `index` is a constant from `4294967168` to `4294967294`
+/// and `dims` is known only at run time. See
 /// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 ///
 /// @family unflatten
