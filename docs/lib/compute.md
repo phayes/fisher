@@ -2,6 +2,275 @@
 
 # compute
 
+## Module `compute/dispatch`
+
+Choose how many workgroups to launch and assign items to their invocations.
+
+A dispatch launches workgroups; each workgroup runs several shader invocations.
+For a one-dimensional job, the items to process have indices below `item_count`.
+These helpers distribute those items across the dispatch:
+
+- `dispatch_size_1d` chooses workgroup counts for one invocation per item,
+  using the other dispatch dimensions when the job is too large for one axis.
+  A shader can write these counts to a buffer for an indirect dispatch, where
+  the GPU reads the launch size from that buffer.
+- `linear_invocation_index` assigns each invocation an item index, keeping
+  the items within each workgroup together.
+- `dispatch_invocation_count` and `grid_stride_next` let a smaller dispatch
+  process a larger job. In this grid-stride loop, each invocation starts at
+  its own index and repeatedly advances by the total number of invocations.
+
+Pass the entry point's `workgroup_id`, `num_workgroups`, and
+`local_invocation_index` builtins, and pass `WORKGROUP_SIZE` from
+`fisher::compute_config` as the workgroup's total invocation count.
+
+A dispatch can launch more invocations than there are items. Check the
+index against the item count before accessing an item, as both examples
+below do.
+Invocations can skip work or take different numbers of loop iterations, so
+do not call operations that need the whole workgroup to cooperate inside
+that check or loop. When using such operations elsewhere, keep invocations
+without an item participating as required by the operation's contract.
+
+This example doubles every item, with one invocation per item. The first
+entry point sizes the dispatch on the GPU from a count written by an earlier
+pass, and the second processes the items:
+
+```wesl
+public import fisher::compute_config::WORKGROUP_SIZE;
+import fisher::compute::dispatch::{dispatch_size_1d, linear_invocation_index};
+
+@group(0) @binding(0) var<storage, read_write> items: array<u32>;
+@group(0) @binding(1) var<storage, read> item_count: u32;
+@group(0) @binding(2) var<storage, read_write> indirect_args: array<u32, 3>;
+
+// Run as one invocation before `process`. Create both pipelines with the same
+// `WORKGROUP_SIZE`, then dispatch `process` indirectly from `indirect_args`.
+@compute @workgroup_size(1)
+fn size_dispatch() {
+    let groups = dispatch_size_1d(item_count, WORKGROUP_SIZE, 65535u);
+    indirect_args[0] = groups.x;
+    indirect_args[1] = groups.y;
+    indirect_args[2] = groups.z;
+}
+
+@compute @workgroup_size(WORKGROUP_SIZE)
+fn process(
+    @builtin(workgroup_id) workgroup_id: vec3u,
+    @builtin(num_workgroups) num_workgroups: vec3u,
+    @builtin(local_invocation_index) local_index: u32,
+) {
+    let i = linear_invocation_index(workgroup_id, num_workgroups, local_index, WORKGROUP_SIZE);
+    if i < item_count {
+        items[i] = items[i] * 2u;
+    }
+}
+```
+
+This example doubles every item with a grid-stride loop, which works for a
+dispatch of any size:
+
+```wesl
+public import fisher::compute_config::WORKGROUP_SIZE;
+import fisher::compute::dispatch::{
+    dispatch_invocation_count,
+    grid_stride_next,
+    linear_invocation_index
+};
+
+@group(0) @binding(0) var<storage, read_write> items: array<u32>;
+
+// Dispatch any number of workgroups; each invocation handles every item
+// `stride` apart from its first one.
+@compute @workgroup_size(WORKGROUP_SIZE)
+fn process_all(
+    @builtin(workgroup_id) workgroup_id: vec3u,
+    @builtin(num_workgroups) num_workgroups: vec3u,
+    @builtin(local_invocation_index) local_index: u32,
+) {
+    let count = arrayLength(&items);
+    let stride = dispatch_invocation_count(num_workgroups, WORKGROUP_SIZE);
+    var i = linear_invocation_index(workgroup_id, num_workgroups, local_index, WORKGROUP_SIZE);
+    for (; i < count; i = grid_stride_next(i, stride, count)) {
+        items[i] = items[i] * 2u;
+    }
+}
+```
+
+For jobs whose items form a 2D or 3D grid:
+
+- Compute workgroup counts on each axis with
+  `div_ceil_vec2u(item_dims, workgroup_dims)` or `div_ceil_vec3u` from
+  `fisher::math::integer::division`.
+- Use the `global_invocation_id` builtin for an invocation's grid coordinate.
+  It equals `workgroup_id * workgroup_dims + local_invocation_id`.
+- Skip invocations outside the grid by checking every axis, with
+  `all(global_invocation_id.xy < item_dims)` or
+  `all(global_invocation_id < item_dims)`, before flattening the coordinate
+  or accessing an item. Rounding up on each axis adds padding on every row,
+  not only at the end, so a linear check such as `index < count` is not
+  enough. For example, with `item_dims = vec2u(3u, 2u)` and
+  `workgroup_dims = vec2u(2u, 1u)`, the padding coordinate `(3, 0)` would
+  flatten to index `3`, which belongs to the real item `(0, 1)`.
+- Convert a coordinate inside the grid to a linear index with `flatten_2d` or
+  `flatten_3d` from `fisher::memory::index`.
+
+### dispatch_invocation_count
+
+Module: `fisher::compute::dispatch`
+
+Returns the total number of invocations in the dispatch, clamped to
+`4294967295` if it exceeds the `u32` range. Use this as the stride for
+`grid_stride_next`, so each invocation advances past the items assigned to
+the other invocations.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+Pass the `num_workgroups` builtin and the total invocations per workgroup
+as `workgroup_size`, normally `WORKGROUP_SIZE`. Every input is supported.
+If any component of `num_workgroups` or `workgroup_size` is zero, returns `0`.
+
+A clamped stride still works with `linear_invocation_index` and
+`grid_stride_next`: for a job with a `u32` item count, a dispatch this large
+already gives every item its own invocation, so no second iteration is needed.
+
+<div class="fisher-variants" data-family="dispatch_invocation_count" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::compute::dispatch::dispatch_invocation_count">
+
+#### `dispatch_invocation_count`
+
+```wgsl
+@must_use
+public fn dispatch_invocation_count(num_workgroups: vec3u, workgroup_size: u32) -> u32
+```
+
+</div>
+
+</div>
+
+### dispatch_size_1d
+
+Module: `fisher::compute::dispatch`
+
+Returns workgroup counts `vec3u(x, y, z)` large enough to give each of
+`item_count` items its own invocation. Pass the total invocations per
+workgroup as `workgroup_size` and the device's workgroup limit per dispatch
+dimension as `max_per_dimension`.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+Both `workgroup_size` and `max_per_dimension` must be positive. Every `u32`
+item count is supported, up to `4294967295`, without intermediate overflow.
+An empty job (`item_count == 0`) returns `vec3u(0u)` to launch no workgroups.
+
+The required workgroup count is `ceil(item_count / workgroup_size)`. If it
+fits on one axis, the result has that count in `x` and `1` in `y` and `z`.
+Otherwise, `x` is `max_per_dimension`, and the workgroups fill rows along
+`y`, then layers along `z`. Rounding up the last row or layer adds fewer
+than `x` extra workgroups when `z == 1`, or fewer than `x * y` otherwise.
+Use `linear_invocation_index` and process only indices below `item_count`
+to skip these extra workgroups and unused invocations in the final group.
+
+The returned `x` and `y` never exceed `max_per_dimension`. The returned `z`
+exceeds it only if the required workgroup count is greater than
+`max_per_dimension` cubed. A limit of at least `1626` accommodates every
+supported item count; for smaller limits, check `z` before dispatching.
+
+Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
+compiler can produce incorrect `u32` division results. Counts can be wrong
+when `item_count`, or the required workgroup count, is a constant from
+`4294967168` to `4294967294` and the corresponding divisor (`workgroup_size`
+or `max_per_dimension`) is known only when the shader runs. See
+[known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+
+<div class="fisher-variants" data-family="dispatch_size_1d" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::compute::dispatch::dispatch_size_1d">
+
+#### `dispatch_size_1d`
+
+```wgsl
+@must_use
+public fn dispatch_size_1d(item_count: u32, workgroup_size: u32, max_per_dimension: u32) -> vec3u
+```
+
+</div>
+
+</div>
+
+### grid_stride_next
+
+Module: `fisher::compute::dispatch`
+
+Advances from `index` by `stride` items, returning `count` when the next
+index would reach or pass the end. Here `count` is the number of items,
+so returning it ends a loop whose condition is `index < count`.
+Unlike a plain `index += stride`, this cannot wrap to a smaller index and
+revisit items when the addition exceeds `4294967295`.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+Every input is supported. If `index` is already at or beyond `count`,
+returns `count`. Otherwise, a `stride` of `0` leaves `index` unchanged.
+Use a positive stride to ensure the loop ends; `dispatch_invocation_count`
+provides one for any dispatch that actually runs invocations.
+
+<div class="fisher-variants" data-family="grid_stride_next" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::compute::dispatch::grid_stride_next">
+
+#### `grid_stride_next`
+
+```wgsl
+@must_use
+public fn grid_stride_next(index: u32, stride: u32, count: u32) -> u32
+```
+
+</div>
+
+</div>
+
+### linear_invocation_index
+
+Module: `fisher::compute::dispatch`
+
+Returns a linear item index for this invocation. Workgroups are ordered
+with `x` changing fastest, then `y`, then `z`. Each workgroup gets a
+consecutive run of `workgroup_size` indices, ordered by `local_index`.
+With a dispatch sized by `dispatch_size_1d`, every index below `item_count`
+belongs to exactly one invocation. Check that bound before accessing an item.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+
+Pass the entry point's `workgroup_id` and `num_workgroups` builtins. For
+`local_index`, pass `local_invocation_index`, or `ctx.index` from
+`WorkgroupContext`. Set `workgroup_size` to the workgroup's total invocation
+count, normally `WORKGROUP_SIZE`. Requires `workgroup_id < num_workgroups`
+in every component and `local_index < workgroup_size`; using the builtins
+and the matching workgroup size satisfies these requirements.
+
+Supports any workgroup shape and dispatch size. Indices above `4294967295`
+are clamped to `4294967295` rather than wrapping to another item's index.
+This can happen in the extra workgroups of a dispatch for nearly 2^32 items.
+Since `item_count` is a `u32`, the check `index < item_count` also rejects
+every clamped index.
+
+<div class="fisher-variants" data-family="linear_invocation_index" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::compute::dispatch::linear_invocation_index">
+
+#### `linear_invocation_index`
+
+```wgsl
+@must_use
+public fn linear_invocation_index(workgroup_id: vec3u, num_workgroups: vec3u, local_index: u32, workgroup_size: u32) -> u32
+```
+
+</div>
+
+</div>
+
 ## Module `compute/workgroup/scan`
 
 Workgroup prefix scans: each invocation (lane) gets the running sum, minimum or
@@ -541,6 +810,380 @@ Lanes with nothing to contribute must still call, passing `0u`.
 They receive their own result too.
 
 Integer sums wrap modulo 2^32.
+
+</div>
+
+</div>
+
+## Module `compute/workgroup/vote`
+
+Share values and combine yes-or-no answers across a workgroup.
+
+Each invocation in a workgroup is called a lane. `broadcast` shares one lane's
+value with every lane and supports `f32`, `i32`, `u32`, and their vectors.
+`any_true`, `all_true`, and `count_true` combine a `bool` condition from each
+lane. These functions are workgroup collectives: all lanes must take part,
+and every lane receives the result. Lane numbers come from `ctx.index`, the
+linear local invocation index.
+
+WGSL's uniformity analysis recognizes every result as workgroup-uniform.
+This means a result can control a branch or loop containing more collectives
+or barriers, which require lanes to participate together. This example halves
+each lane's value until all values reach zero, then stores the number of rounds:
+
+```wesl
+public import fisher::compute_config::WORKGROUP_SIZE;
+import fisher::compute_config::WorkgroupContext;
+import fisher::compute::workgroup::vote::all_true;
+
+@group(0) @binding(0) var<storage, read_write> values: array<u32>;
+
+@compute @workgroup_size(WORKGROUP_SIZE)
+fn main(ctx: WorkgroupContext) {
+    var value = values[ctx.index];
+    var rounds = 0u;
+    loop {
+        if all_true(value == 0u, ctx) {
+            break;
+        }
+        value >>= 1u;
+        rounds += 1u;
+    }
+    values[ctx.index] = rounds;
+}
+```
+
+Bind a buffer with at least `WORKGROUP_SIZE` elements and dispatch one workgroup.
+All lanes call `all_true` on each round and leave the loop together.
+
+### all_true
+
+Module: `fisher::compute::workgroup::vote`
+
+Returns `true` on every lane if all lanes pass `true` as `predicate`.
+Workgroup collective; compute stage only.
+
+Set `WORKGROUP_SIZE` to the entry point's total number of invocations. It must
+be positive; one invocation and sizes that are not powers of two are supported.
+All lanes must make these calls in the same order and in workgroup-uniform
+control flow: no lane may skip a call or leave a surrounding loop on its own.
+Pass the entry point's `WorkgroupContext` unchanged as `ctx`.
+The result is workgroup-uniform and can control later collective calls.
+With the WESL `subgroups` feature, first combines votes within each subgroup
+(a smaller group of lanes), then combines the `ctx.num_subgroups` results.
+This requires subgroup operations and IDs. The current Naga toolchain supports
+this mode only for 1D workgroups. No fixed subgroup size, divisibility requirement,
+or subgroup-size override is needed. Without this feature, combines votes in a
+workgroup tree and supports any workgroup dimensional shape.
+
+Lanes with no logical element to process must still call this function, passing
+`true` so they do not affect the result for the active lanes.
+
+Uses 16 bytes of private workgroup storage shared by this module's functions.
+Each entry point that calls any of them allocates this storage once, in addition
+to any `fisher::scratch` bank listed below. Device limits must cover these
+allocations and the caller's own workgroup storage. Internal workgroup barriers
+synchronize all workgroup memory used by the function. Every execution path
+ends with a barrier, so consecutive calls can safely reuse the storage.
+The `fisher::scratch` bank used by this function may be overwritten during the
+call. All other banks keep their contents.
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
+
+<div class="fisher-variants" data-family="all_true" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::compute::workgroup::vote::all_true">
+
+#### `all_true`
+
+```wgsl
+public fn all_true(predicate: bool, ctx: WorkgroupContext) -> bool
+```
+
+</div>
+
+</div>
+
+### any_true
+
+Module: `fisher::compute::workgroup::vote`
+
+Returns `true` on every lane if at least one lane passes `true` as `predicate`.
+Workgroup collective; compute stage only.
+
+Set `WORKGROUP_SIZE` to the entry point's total number of invocations. It must
+be positive; one invocation and sizes that are not powers of two are supported.
+All lanes must make these calls in the same order and in workgroup-uniform
+control flow: no lane may skip a call or leave a surrounding loop on its own.
+Pass the entry point's `WorkgroupContext` unchanged as `ctx`.
+The result is workgroup-uniform and can control later collective calls.
+With the WESL `subgroups` feature, first combines votes within each subgroup
+(a smaller group of lanes), then combines the `ctx.num_subgroups` results.
+This requires subgroup operations and IDs. The current Naga toolchain supports
+this mode only for 1D workgroups. No fixed subgroup size, divisibility requirement,
+or subgroup-size override is needed. Without this feature, combines votes in a
+workgroup tree and supports any workgroup dimensional shape.
+
+Lanes with no logical element to process must still call this function, passing
+`false` so they do not affect the result for the active lanes.
+
+Uses 16 bytes of private workgroup storage shared by this module's functions.
+Each entry point that calls any of them allocates this storage once, in addition
+to any `fisher::scratch` bank listed below. Device limits must cover these
+allocations and the caller's own workgroup storage. Internal workgroup barriers
+synchronize all workgroup memory used by the function. Every execution path
+ends with a barrier, so consecutive calls can safely reuse the storage.
+The `fisher::scratch` bank used by this function may be overwritten during the
+call. All other banks keep their contents.
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
+
+<div class="fisher-variants" data-family="any_true" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::compute::workgroup::vote::any_true">
+
+#### `any_true`
+
+```wgsl
+public fn any_true(predicate: bool, ctx: WorkgroupContext) -> bool
+```
+
+</div>
+
+</div>
+
+### broadcast
+
+Module: `fisher::compute::workgroup::vote`
+
+Gives every lane in the workgroup the `value` supplied by lane `source_lane`.
+Workgroup collective; compute stage only.
+
+`source_lane` identifies the source by its linear local invocation index,
+using the same numbering as `ctx.index`. Every lane must pass the same
+`source_lane`, and it must be less than `WORKGROUP_SIZE`. These requirements
+are not checked; if either is violated, the result is unspecified. Lanes other
+than the source may pass any `value`.
+
+Set `WORKGROUP_SIZE` to the entry point's total number of invocations. It must
+be positive; one invocation and sizes that are not powers of two are supported.
+All lanes must make these calls in the same order and in workgroup-uniform
+control flow: no lane may skip a call or leave a surrounding loop on its own.
+Pass the entry point's `WorkgroupContext` unchanged as `ctx`.
+The result is workgroup-uniform and can control later collective calls.
+Supports workgroups of any dimensional shape. Enabling the WESL `subgroups`
+feature does not change its behavior; it uses no subgroup operations.
+
+Uses 16 bytes of private workgroup storage shared by this module's functions.
+Each entry point that calls any of them allocates this storage once, in addition
+to any `fisher::scratch` bank listed below. Device limits must cover these
+allocations and the caller's own workgroup storage. Internal workgroup barriers
+synchronize all workgroup memory used by the function. Every execution path
+ends with a barrier, so consecutive calls can safely reuse the storage.
+Does not use any `fisher::scratch` bank.
+
+<div class="fisher-variants" data-family="broadcast" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::compute::workgroup::vote::broadcast_f32">
+
+#### `broadcast_f32`
+
+```wgsl
+public fn broadcast_f32(value: f32, source_lane: u32, ctx: WorkgroupContext) -> f32
+```
+
+Copies every bit of each normal floating-point component exactly. Subnormal
+components (very small nonzero values) may become zero, and zero components may
+have either sign. NaNs and infinities are not supported inputs.
+
+</div>
+
+<div class="fisher-variant" data-type="i32" data-qualified-name="fisher::compute::workgroup::vote::broadcast_i32">
+
+#### `broadcast_i32`
+
+```wgsl
+public fn broadcast_i32(value: i32, source_lane: u32, ctx: WorkgroupContext) -> i32
+```
+
+Copies all bits of `value` without changes.
+
+</div>
+
+<div class="fisher-variant" data-type="u32" data-qualified-name="fisher::compute::workgroup::vote::broadcast_u32">
+
+#### `broadcast_u32`
+
+```wgsl
+public fn broadcast_u32(value: u32, source_lane: u32, ctx: WorkgroupContext) -> u32
+```
+
+Copies all bits of `value` without changes.
+
+</div>
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::compute::workgroup::vote::broadcast_vec2f">
+
+#### `broadcast_vec2f`
+
+```wgsl
+public fn broadcast_vec2f(value: vec2f, source_lane: u32, ctx: WorkgroupContext) -> vec2f
+```
+
+Copies every bit of each normal floating-point component exactly. Subnormal
+components (very small nonzero values) may become zero, and zero components may
+have either sign. NaNs and infinities are not supported inputs.
+
+</div>
+
+<div class="fisher-variant" data-type="vec2i" data-qualified-name="fisher::compute::workgroup::vote::broadcast_vec2i">
+
+#### `broadcast_vec2i`
+
+```wgsl
+public fn broadcast_vec2i(value: vec2i, source_lane: u32, ctx: WorkgroupContext) -> vec2i
+```
+
+Copies all bits of `value` without changes.
+
+</div>
+
+<div class="fisher-variant" data-type="vec2u" data-qualified-name="fisher::compute::workgroup::vote::broadcast_vec2u">
+
+#### `broadcast_vec2u`
+
+```wgsl
+public fn broadcast_vec2u(value: vec2u, source_lane: u32, ctx: WorkgroupContext) -> vec2u
+```
+
+Copies all bits of `value` without changes.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::compute::workgroup::vote::broadcast_vec3f">
+
+#### `broadcast_vec3f`
+
+```wgsl
+public fn broadcast_vec3f(value: vec3f, source_lane: u32, ctx: WorkgroupContext) -> vec3f
+```
+
+Copies every bit of each normal floating-point component exactly. Subnormal
+components (very small nonzero values) may become zero, and zero components may
+have either sign. NaNs and infinities are not supported inputs.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3i" data-qualified-name="fisher::compute::workgroup::vote::broadcast_vec3i">
+
+#### `broadcast_vec3i`
+
+```wgsl
+public fn broadcast_vec3i(value: vec3i, source_lane: u32, ctx: WorkgroupContext) -> vec3i
+```
+
+Copies all bits of `value` without changes.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::compute::workgroup::vote::broadcast_vec3u">
+
+#### `broadcast_vec3u`
+
+```wgsl
+public fn broadcast_vec3u(value: vec3u, source_lane: u32, ctx: WorkgroupContext) -> vec3u
+```
+
+Copies all bits of `value` without changes.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::compute::workgroup::vote::broadcast_vec4f">
+
+#### `broadcast_vec4f`
+
+```wgsl
+public fn broadcast_vec4f(value: vec4f, source_lane: u32, ctx: WorkgroupContext) -> vec4f
+```
+
+Copies every bit of each normal floating-point component exactly. Subnormal
+components (very small nonzero values) may become zero, and zero components may
+have either sign. NaNs and infinities are not supported inputs.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4i" data-qualified-name="fisher::compute::workgroup::vote::broadcast_vec4i">
+
+#### `broadcast_vec4i`
+
+```wgsl
+public fn broadcast_vec4i(value: vec4i, source_lane: u32, ctx: WorkgroupContext) -> vec4i
+```
+
+Copies all bits of `value` without changes.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4u" data-qualified-name="fisher::compute::workgroup::vote::broadcast_vec4u">
+
+#### `broadcast_vec4u`
+
+```wgsl
+public fn broadcast_vec4u(value: vec4u, source_lane: u32, ctx: WorkgroupContext) -> vec4u
+```
+
+Copies all bits of `value` without changes.
+
+</div>
+
+</div>
+
+### count_true
+
+Module: `fisher::compute::workgroup::vote`
+
+Returns the number of lanes passing `true` as `predicate`. All lanes receive
+the same count.
+Workgroup collective; compute stage only.
+
+The count cannot exceed `WORKGROUP_SIZE`.
+
+Set `WORKGROUP_SIZE` to the entry point's total number of invocations. It must
+be positive; one invocation and sizes that are not powers of two are supported.
+All lanes must make these calls in the same order and in workgroup-uniform
+control flow: no lane may skip a call or leave a surrounding loop on its own.
+Pass the entry point's `WorkgroupContext` unchanged as `ctx`.
+The result is workgroup-uniform and can control later collective calls.
+With the WESL `subgroups` feature, first combines votes within each subgroup
+(a smaller group of lanes), then combines the `ctx.num_subgroups` results.
+This requires subgroup operations and IDs. The current Naga toolchain supports
+this mode only for 1D workgroups. No fixed subgroup size, divisibility requirement,
+or subgroup-size override is needed. Without this feature, combines votes in a
+workgroup tree and supports any workgroup dimensional shape.
+
+Lanes with no logical element to process must still call this function, passing
+`false` so they do not affect the result for the active lanes.
+
+Uses 16 bytes of private workgroup storage shared by this module's functions.
+Each entry point that calls any of them allocates this storage once, in addition
+to any `fisher::scratch` bank listed below. Device limits must cover these
+allocations and the caller's own workgroup storage. Internal workgroup barriers
+synchronize all workgroup memory used by the function. Every execution path
+ends with a barrier, so consecutive calls can safely reuse the storage.
+The `fisher::scratch` bank used by this function may be overwritten during the
+call. All other banks keep their contents.
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
+
+<div class="fisher-variants" data-family="count_true" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::compute::workgroup::vote::count_true">
+
+#### `count_true`
+
+```wgsl
+public fn count_true(predicate: bool, ctx: WorkgroupContext) -> u32
+```
 
 </div>
 

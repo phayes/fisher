@@ -1,0 +1,242 @@
+{% for t in types(kind="float") %}
+import fisher::stats::online::{OnlineCovariance_{{ t.name }}, online_covariance_init_{{ t.name }}, online_covariance_push_{{ t.name }}, online_covariance_merge_{{ t.name }}, online_covariance_population_{{ t.name }}, online_covariance_sample_{{ t.name }}};
+{% endfor %}
+
+// Compare results with fixed ranges of `f32` bit patterns, calculated from
+// exact rational statistics with a relative allowance for rounding.
+// Use 2^-16 for the means and most covariances, and 2^-7 for the covariances
+// of the data offset by `10000`.
+// Larger offsets need more allowance because rounding the mean can lose small
+// differences between samples. The ranges were also checked with a model that
+// allows each operation to round by one ULP (one representable step) in either
+// direction, and each division by up to three ULP. These allowances apply only
+// to these tests; they do not promise an error bound for callers. Comparing
+// integer bits avoids additional floating-point arithmetic in the check.
+
+// Checks the bits of each component of `value` against the inclusive integer
+// range [`lowest`, `highest`]. Each range contains values of only one sign.
+{% for t in types(kind="float") %}
+{% set u = "u32" if t.lanes == 1 else "vec" ~ t.lanes ~ "u" %}
+{% set b = "bool" if t.lanes == 1 else "vec" ~ t.lanes ~ "<bool>" %}
+
+fn bits_within_{{ t.name }}(value: {{ t.wgsl }}, lowest: {{ u }}, highest: {{ u }}) -> {{ b }} {
+    let bits = bitcast<{{ u }}>(value);
+    return (bits >= lowest) & (bits <= highest);
+}
+{% endfor %}
+
+// Each dataset has eight pairs and fixed accepted ranges for both means and
+// both covariances. Here, `spread` means `2, 4, 4, 4, 5, 5, 7, 9`, and `ramp`
+// means `1, 2, 3, 4, 5, 6, 7, 8`. The exact statistics are:
+// - `rising`: pair `spread` with `ramp`; means `5` and `4.5`, population
+//   covariance `4.25`, sample covariance 34/7.
+// - `falling`: pair `spread` with `10 - spread`; both means `5`, population
+//   covariance `-4`, sample covariance -32/7.
+// - `identical`: pair `ramp` with itself; both means `4.5`, population
+//   covariance `5.25`, sample covariance `6`.
+// - `offset`: add `10000` to both values in each `rising` pair; means `10005`
+//   and `10004.5`, the same covariances as `rising`. This catches loss of accuracy
+//   from subtracting the product of means from the mean of products: evaluated
+//   in sample order in `f32`, that formula gives `0`, outside the accepted range.
+{% set datasets = {
+    "rising": {"x": [2, 4, 4, 4, 5, 5, 7, 9], "y": [1, 2, 3, 4, 5, 6, 7, 8],
+        "mean_x": ["0x409fff60u", "0x40a000a0u"], "mean_y": ["0x408fff70u", "0x40900090u"],
+        "pcov": ["0x4087ff78u", "0x40880088u"], "scov": ["0x409b6d1cu", "0x409b6e52u"]},
+    "falling": {"x": [2, 4, 4, 4, 5, 5, 7, 9], "y": [8, 6, 6, 6, 5, 5, 3, 1],
+        "mean_x": ["0x409fff60u", "0x40a000a0u"], "mean_y": ["0x409fff60u", "0x40a000a0u"],
+        "pcov": ["0xc07fff00u", "0xc0800080u"], "scov": ["0xc0924893u", "0xc09249b6u"]},
+    "identical": {"x": [1, 2, 3, 4, 5, 6, 7, 8], "y": [1, 2, 3, 4, 5, 6, 7, 8],
+        "mean_x": ["0x408fff70u", "0x40900090u"], "mean_y": ["0x408fff70u", "0x40900090u"],
+        "pcov": ["0x40a7ff58u", "0x40a800a8u"], "scov": ["0x40bfff40u", "0x40c000c0u"]},
+    "offset": {"x": [10002, 10004, 10004, 10004, 10005, 10005, 10007, 10009], "y": [10001, 10002, 10003, 10004, 10005, 10006, 10007, 10008],
+        "mean_x": ["0x461c5364u", "0x461c549cu"], "mean_y": ["0x461c5164u", "0x461c529cu"],
+        "pcov": ["0x4086f000u", "0x40891000u"], "scov": ["0x409a36dcu", "0x409ca492u"]},
+} %}
+
+// Give vector components different datasets so the tests can detect results
+// assigned to the wrong component.
+{% set cases = [
+    ["f32", "rising", ["rising"]],
+    ["f32", "falling", ["falling"]],
+    ["f32", "offset", ["offset"]],
+    ["vec2f", "mixed", ["rising", "falling"]],
+    ["vec3f", "mixed", ["offset", "identical", "rising"]],
+    ["vec4f", "mixed", ["rising", "falling", "identical", "offset"]],
+] %}
+
+// Exercise several ways to summarize the same eight pairs: push all of them
+// in order; merge groups of three and five; merge the last seven with the first
+// pair, in that order; merge four two-pair groups in a tree; or merge the first
+// six pairs and then push the last two.
+{% set builds = ["pushed", "merged_3_5", "merged_7_1_reversed", "merged_tree", "pushed_after_merge"] %}
+{% macro build(name, t) -%}
+{%- set over = "covariance_over_" ~ t.name ~ "(xs, ys, " -%}
+{%- set merge = "online_covariance_merge_" ~ t.name ~ "(" -%}
+{%- if name == "pushed" -%}
+{{ over }}0u, 8u)
+{%- elif name == "merged_3_5" -%}
+{{ merge }}{{ over }}0u, 3u), {{ over }}3u, 8u))
+{%- elif name == "merged_7_1_reversed" -%}
+{{ merge }}{{ over }}1u, 8u), {{ over }}0u, 1u))
+{%- elif name == "merged_tree" -%}
+{{ merge }}{{ merge }}{{ over }}0u, 2u), {{ over }}2u, 4u)), {{ merge }}{{ over }}4u, 6u), {{ over }}6u, 8u)))
+{%- elif name == "pushed_after_merge" -%}
+push_pairs_{{ t.name }}({{ merge }}{{ over }}0u, 3u), {{ over }}3u, 6u)), xs, ys, 6u, 8u)
+{%- endif -%}
+{%- endmacro %}
+{% macro sample(sets, key, i, t) -%}
+{%- if t.lanes == 1 -%}
+{{ literal(t, datasets[sets[0]][key][i]) }}
+{%- else -%}
+{{ t.wgsl }}({% for s in sets %}{{ literal(named_types.f32, datasets[s][key][i]) }}{{ ", " if not loop.last }}{% endfor %})
+{%- endif -%}
+{%- endmacro %}
+{% macro bounds(sets, key, index) -%}
+{%- if sets | length == 1 -%}
+{{ datasets[sets[0]][key][index] }}
+{%- else -%}
+vec{{ sets | length }}u({% for s in sets %}{{ datasets[s][key][index] }}{{ ", " if not loop.last }}{% endfor %})
+{%- endif -%}
+{%- endmacro %}
+{% for t in types(kind="float") %}
+
+// Returns an updated `cov` after adding pairs from `xs` and `ys` at matching
+// indices from `start` (inclusive) to `end` (exclusive).
+fn push_pairs_{{ t.name }}(cov: OnlineCovariance_{{ t.name }}, xs: array<{{ t.wgsl }}, 8>, ys: array<{{ t.wgsl }}, 8>, start: u32, end: u32) -> OnlineCovariance_{{ t.name }} {
+    var local_x = xs;
+    var local_y = ys;
+    var result = cov;
+    for (var i = start; i < end; i++) {
+        result = online_covariance_push_{{ t.name }}(result, local_x[i], local_y[i]);
+    }
+    return result;
+}
+
+// Builds a fresh summary of pairs from `xs` and `ys` at matching indices
+// from `start` (inclusive) to `end` (exclusive).
+fn covariance_over_{{ t.name }}(xs: array<{{ t.wgsl }}, 8>, ys: array<{{ t.wgsl }}, 8>, start: u32, end: u32) -> OnlineCovariance_{{ t.name }} {
+    return push_pairs_{{ t.name }}(online_covariance_init_{{ t.name }}(), xs, ys, start, end);
+}
+{% set u = "u32" if t.lanes == 1 else "vec" ~ t.lanes ~ "u" %}
+
+// Checks that `cov` contains eight pairs and that both means and both
+// covariances fall within the supplied ranges. One result component checks
+// both means; the other components check the count and each covariance.
+fn check_eight_{{ t.name }}(cov: OnlineCovariance_{{ t.name }}, mean_x_low: {{ u }}, mean_x_high: {{ u }}, mean_y_low: {{ u }}, mean_y_high: {{ u }}, pcov_low: {{ u }}, pcov_high: {{ u }}, scov_low: {{ u }}, scov_high: {{ u }}) -> vec4<bool> {
+    return vec4(
+        cov.count == 8u,
+        all(bits_within_{{ t.name }}(cov.mean_x, mean_x_low, mean_x_high)) && all(bits_within_{{ t.name }}(cov.mean_y, mean_y_low, mean_y_high)),
+        all(bits_within_{{ t.name }}(online_covariance_population_{{ t.name }}(cov), pcov_low, pcov_high)),
+        all(bits_within_{{ t.name }}(online_covariance_sample_{{ t.name }}(cov), scov_low, scov_high)),
+    );
+}
+{% endfor %}
+{% for case in cases %}
+{% set t = named_types[case[0]] %}
+{% for build_name in builds %}
+
+@expects(vec4<bool>(true))
+fn test_online_covariance_{{ build_name }}_{{ case[1] }}_{{ t.name }}() -> vec4<bool> {
+    let xs = array<{{ t.wgsl }}, 8>(
+{% for i in range(8) %}
+        {{ sample(case[2], "x", i, t) }},
+{% endfor %}
+    );
+    let ys = array<{{ t.wgsl }}, 8>(
+{% for i in range(8) %}
+        {{ sample(case[2], "y", i, t) }},
+{% endfor %}
+    );
+    let cov = {{ build(build_name, t) }};
+    return check_eight_{{ t.name }}(cov, {{ bounds(case[2], "mean_x", 0) }}, {{ bounds(case[2], "mean_x", 1) }}, {{ bounds(case[2], "mean_y", 0) }}, {{ bounds(case[2], "mean_y", 1) }}, {{ bounds(case[2], "pcov", 0) }}, {{ bounds(case[2], "pcov", 1) }}, {{ bounds(case[2], "scov", 0) }}, {{ bounds(case[2], "scov", 1) }});
+}
+{% endfor %}
+{% endfor %}
+{% for t in types(kind="float") %}
+{% set x = literal(t, [-3.5, 0.75, 1024.25, -0.125][:t.lanes] if t.lanes > 1 else -3.5) %}
+{% set y = literal(t, [8.0, -0.5, 3.25, 640.0][:t.lanes] if t.lanes > 1 else 8.0) %}
+{% set other = literal(t, [2.5, -6.0, 0.5, 300.0][:t.lanes] if t.lanes > 1 else 2.5) %}
+{% set comoment = literal(t, [6.0, -0.25, 12.0, 1.5][:t.lanes] if t.lanes > 1 else 6.0) %}
+
+// After the first pair, the means must equal its two values and both
+// covariance functions must return zero.
+@expects(vec4<bool>(true))
+fn test_online_covariance_single_pair_{{ t.name }}() -> vec4<bool> {
+    let cov = online_covariance_push_{{ t.name }}(online_covariance_init_{{ t.name }}(), {{ x }}, {{ y }});
+    return vec4(
+        cov.count == 1u,
+        all(cov.mean_x == {{ x }}) && all(cov.mean_y == {{ y }}),
+        all(online_covariance_population_{{ t.name }}(cov) == {{ t.zero }}),
+        all(online_covariance_sample_{{ t.name }}(cov) == {{ t.zero }}),
+    );
+}
+
+// An empty summary must return zero from both covariance functions.
+@expects(vec2<bool>(true))
+fn test_online_covariance_empty_{{ t.name }}() -> vec2<bool> {
+    let cov = online_covariance_init_{{ t.name }}();
+    return vec2(
+        all(online_covariance_population_{{ t.name }}(cov) == {{ t.zero }}),
+        all(online_covariance_sample_{{ t.name }}(cov) == {{ t.zero }}),
+    );
+}
+
+// With fewer than two pairs, both covariance functions must return zero even
+// if `comoment` is nonzero.
+@expects(vec4<bool>(true))
+fn test_online_covariance_small_count_ignores_comoment_{{ t.name }}() -> vec4<bool> {
+    let empty = OnlineCovariance_{{ t.name }}(0u, {{ other }}, {{ y }}, {{ comoment }});
+    let single = OnlineCovariance_{{ t.name }}(1u, {{ other }}, {{ y }}, {{ comoment }});
+    return vec4(
+        all(online_covariance_population_{{ t.name }}(empty) == {{ t.zero }}),
+        all(online_covariance_sample_{{ t.name }}(empty) == {{ t.zero }}),
+        all(online_covariance_population_{{ t.name }}(single) == {{ t.zero }}),
+        all(online_covariance_sample_{{ t.name }}(single) == {{ t.zero }}),
+    );
+}
+
+// Adding the first pair must replace any leftover fields in a summary whose
+// `count` is zero.
+@expects(vec3<bool>(true))
+fn test_online_covariance_push_ignores_empty_fields_{{ t.name }}() -> vec3<bool> {
+    let empty = OnlineCovariance_{{ t.name }}(0u, {{ other }}, {{ other }}, {{ comoment }});
+    let cov = online_covariance_push_{{ t.name }}(empty, {{ x }}, {{ y }});
+    return vec3(
+        cov.count == 1u,
+        all(cov.mean_x == {{ x }}) && all(cov.mean_y == {{ y }}),
+        all(cov.comoment == {{ t.zero }}),
+    );
+}
+
+// An empty summary on either side of a merge must leave the other summary
+// unchanged, even if the empty summary has nonzero fields.
+@expects(vec4<bool>(true))
+fn test_online_covariance_merge_empty_side_{{ t.name }}() -> vec4<bool> {
+    let full = OnlineCovariance_{{ t.name }}(3u, {{ other }}, {{ y }}, {{ comoment }});
+    let empty = online_covariance_init_{{ t.name }}();
+    let stale = OnlineCovariance_{{ t.name }}(0u, {{ x }}, {{ x }}, {{ other }});
+    let left = online_covariance_merge_{{ t.name }}(empty, full);
+    let right = online_covariance_merge_{{ t.name }}(full, stale);
+    return vec4(
+        left.count == 3u && right.count == 3u,
+        all(left.mean_x == {{ other }}) && all(left.mean_y == {{ y }}) && all(right.mean_x == {{ other }}) && all(right.mean_y == {{ y }}),
+        all(left.comoment == {{ comoment }}),
+        all(right.comoment == {{ comoment }}),
+    );
+}
+
+// Merging two empty summaries must leave `count` zero. The next push must
+// start a fresh summary, ignoring any leftover fields.
+@expects(vec3<bool>(true))
+fn test_online_covariance_merge_both_empty_{{ t.name }}() -> vec3<bool> {
+    let empty = online_covariance_init_{{ t.name }}();
+    let stale = OnlineCovariance_{{ t.name }}(0u, {{ other }}, {{ other }}, {{ comoment }});
+    let merged = online_covariance_merge_{{ t.name }}(empty, stale);
+    let cov = online_covariance_push_{{ t.name }}(merged, {{ x }}, {{ y }});
+    return vec3(
+        merged.count == 0u,
+        cov.count == 1u,
+        all(cov.mean_x == {{ x }}) && all(cov.mean_y == {{ y }}) && all(cov.comoment == {{ t.zero }}),
+    );
+}
+{% endfor %}

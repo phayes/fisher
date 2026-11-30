@@ -1,0 +1,163 @@
+import fisher::rand::distribution::{
+    normal_pair_vec2f,
+    uniform_range_f32,
+    uniform_range_vec2f,
+    uniform_range_vec3f,
+    uniform_range_vec4f,
+};
+
+// Constructs an `f32` from `bits` at runtime, keeping exact neighbouring test
+// values out of constant evaluation.
+fn from_bits(bits: u32) -> f32 {
+    return bitcast<f32>(bits);
+}
+
+// Accepts `value` when its bits lie between `lowest` and `highest`, inclusive.
+// Both bounds must describe values with the same sign.
+fn bits_within(value: f32, lowest: u32, highest: u32) -> bool {
+    let bits = bitcast<u32>(value);
+    return bits >= lowest && bits <= highest;
+}
+
+// Accepts either sign of `value` when its magnitude is at most the `f32` encoded
+// by `highest`.
+fn magnitude_within(value: f32, highest: u32) -> bool {
+    return bitcast<u32>(abs(value)) <= highest;
+}
+
+// Tests for mapping bits to a range with `uniform_range`.
+
+// Zero top 24 bits must produce exactly `low`, regardless of the remaining bits.
+@expects(vec2f(-3.5, -3.5))
+fn test_uniform_range_zero_bits_give_low_f32() -> vec2f {
+    return vec2f(uniform_range_f32(0u, -3.5, 2.0), uniform_range_f32(255u, -3.5, 2.0));
+}
+
+// Mapping `0.5` into [-1, 3) gives exactly `1.0`; mapping `0.25` into [2, 6)
+// gives exactly `3.0`.
+@expects(vec2f(1.0, 3.0))
+fn test_uniform_range_exact_interior_f32() -> vec2f {
+    return vec2f(
+        uniform_range_f32(0x80000000u, -1.0, 3.0),
+        uniform_range_f32(0x40000000u, 2.0, 6.0),
+    );
+}
+
+// In [1, 2), the largest unit value, 1 - 2^-24, maps to 2 - 2^-24 before
+// rounding. This is halfway between the value with bits `0x3fffffff` (about
+// 1.99999988) and `2.0`. Either rounding is allowed, but nothing above `2.0`.
+@expects(true)
+fn test_uniform_range_rounds_at_most_to_high_f32() -> bool {
+    return bits_within(uniform_range_f32(0xffffffffu, 1.0, 2.0), 0x3fffffffu, 0x40000000u);
+}
+
+// Adjacent `f32` endpoints leave no representable value between them: each
+// result must equal either `low` or `high`.
+@expects(vec3<bool>(true))
+fn test_uniform_range_adjacent_endpoints_f32() -> vec3<bool> {
+    let low = from_bits(0x3f800000u);
+    let high = from_bits(0x3f800001u);
+    return vec3(
+        bits_within(uniform_range_f32(0x00000100u, low, high), 0x3f800000u, 0x3f800001u),
+        bits_within(uniform_range_f32(0x80000000u, low, high), 0x3f800000u, 0x3f800001u),
+        bits_within(uniform_range_f32(0xffffffffu, low, high), 0x3f800000u, 0x3f800001u),
+    );
+}
+
+// Equal endpoints must return that endpoint.
+@expects(5.0)
+fn test_uniform_range_empty_range_f32() -> f32 {
+    return uniform_range_f32(0x9e3779b9u, 5.0, 5.0);
+}
+
+// Checks whether `value` is the subnormal with bits `subnormal` or a zero of either
+// sign, the outcomes permitted when an implementation may flush subnormals.
+fn subnormal_or_zero(value: f32, subnormal: u32) -> bool {
+    let bits = bitcast<u32>(value);
+    return bits == subnormal || bits == 0u || bits == 0x80000000u;
+}
+
+// With the smallest subnormal as both endpoints, or as `low` with zero bits, the
+// result is that subnormal or, if the implementation flushes it, a zero.
+@expects(vec2<bool>(true))
+fn test_uniform_range_subnormal_low_f32() -> vec2<bool> {
+    let tiny = from_bits(1u);
+    return vec2(
+        subnormal_or_zero(uniform_range_f32(0u, tiny, tiny), 1u),
+        subnormal_or_zero(uniform_range_f32(0u, tiny, 1.0), 1u),
+    );
+}
+
+// Negative subnormal endpoints may likewise come back as the subnormal or a zero.
+@expects(vec2<bool>(true))
+fn test_uniform_range_subnormal_low_vec2f() -> vec2<bool> {
+    let tiny = vec2f(from_bits(1u), from_bits(0x80000003u));
+    let result = uniform_range_vec2f(vec2u(0u), tiny, tiny);
+    return vec2(subnormal_or_zero(result.x, 1u), subnormal_or_zero(result.y, 0x80000003u));
+}
+
+// Components use their own bits and endpoints, sampling fractions `0`, `0.5`
+// and `0.75` of their respective ranges.
+@expects(vec2f(-8.0, 20.0))
+fn test_uniform_range_components_vec2f() -> vec2f {
+    return uniform_range_vec2f(vec2u(0u, 0x80000000u), vec2f(-8.0, 10.0), vec2f(8.0, 30.0));
+}
+
+@expects(vec3f(-8.0, 20.0, 7.0))
+fn test_uniform_range_components_vec3f() -> vec3f {
+    return uniform_range_vec3f(
+        vec3u(0u, 0x80000000u, 0xc0000000u),
+        vec3f(-8.0, 10.0, 4.0),
+        vec3f(8.0, 30.0, 8.0),
+    );
+}
+
+@expects(vec4f(-8.0, 20.0, 7.0, -0.5))
+fn test_uniform_range_components_vec4f() -> vec4f {
+    return uniform_range_vec4f(
+        vec4u(0u, 0x80000000u, 0xc0000000u, 0x40000000u),
+        vec4f(-8.0, 10.0, 4.0, -1.0),
+        vec4f(8.0, 30.0, 8.0, 1.0),
+    );
+}
+
+// Tests for the Box–Muller transform in `normal_pair`.
+//
+// Accepted ranges use 200-bit reference arithmetic and WGSL's accuracy
+// rules: `log` within 2^-21 absolute on [0.5, 2] and 3 ULP elsewhere, the square
+// root within 2^-20 relative (more than WGSL requires), `cos` and `sin` within
+// 2^-11 absolute plus the rounding of the angle, and one rounding for each product.
+// The comments below give approximate reference values for the same input bits.
+
+// For `u = 0.5` and angle `0`, the reference pair is about (1.17741002, 0).
+@expects(vec2<bool>(true))
+fn test_normal_pair_half_unit_zero_angle() -> vec2<bool> {
+    let z = normal_pair_vec2f(vec2u(0x80000000u, 0x80000000u));
+    return vec2(bits_within(z.x, 0x3f96a27au, 0x3f96c844u), magnitude_within(z.y, 0x3a16b56eu));
+}
+
+// For `u = 0.25` and an angle just below pi / 2, the reference pair is about
+// (1.3e-7, 1.66510922).
+@expects(vec2<bool>(true))
+fn test_normal_pair_quarter_unit_quarter_turn() -> vec2<bool> {
+    let z = normal_pair_vec2f(vec2u(0xc0000000u, 0xc0000000u));
+    return vec2(magnitude_within(z.x, 0x3a553fbau), bits_within(z.y, 0x3fd50794u, 0x3fd53d05u));
+}
+
+// All-ones `bits.x` gives the smallest `u`, 2^-24, and the largest distance,
+// sqrt(48 * ln 2). With zero `bits.y`, the angle is just above -pi and the
+// reference pair is about (-5.76810755, -8.7e-7). Check for finite values near
+// the cutoff.
+@expects(vec2<bool>(true))
+fn test_normal_pair_largest_distance() -> vec2<bool> {
+    let z = normal_pair_vec2f(vec2u(0xffffffffu, 0u));
+    return vec2(bits_within(z.x, 0xc0b87d30u, 0xc0b8ab7du), magnitude_within(z.y, 0x3b38c741u));
+}
+
+// Zero `bits.x` gives `u = 1.0` and an ideal distance of zero. Allow components
+// up to about 0.000977 because `log(1.0)` may have an error of 2^-21.
+@expects(vec2<bool>(true))
+fn test_normal_pair_unit_one_gives_near_zero() -> vec2<bool> {
+    let z = normal_pair_vec2f(vec2u(0u, 0x40000000u));
+    return vec2(magnitude_within(z.x, 0x3a80100bu), magnitude_within(z.y, 0x3a80100bu));
+}

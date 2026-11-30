@@ -24,6 +24,60 @@ For example, `remap` says that `in_a` maps to `out_a` and `in_b` to `out_b`,
 and `add_carry` says what to pass as `carry_in` for the first word. The
 operands of `midpoint(a, b)` need no sentences of their own.
 
+## Write for the caller, briefly
+
+A doc comment answers three questions: what does this do, what must I pass,
+and what should I know about the result. Write that, in that order, and stop.
+A reader should find the answer by scanning, not by reading paragraphs.
+
+- **Lead with use.** The first sentence of a `///` comment says what the
+  function returns or changes. The first sentence of a `//!` introduction says
+  what the module is for.
+- **Use lists for parallel facts.** A module introduction lists its functions,
+  one line each. A function with several requirements lists them. Keep prose
+  for the one or two things that need a sentence.
+- **Keep every contract fact.** Preconditions, edge-case results, overflow and
+  rounding behavior, the execution scope line, and known-issue notes all stay.
+  Shorter is good; dropping something a caller relies on is not.
+- **Leave out how it works.** Storage layout, algorithm steps, internal
+  invariants, and where barriers sit belong in `//` comments beside the code,
+  and only when they help a maintainer. Mention an internal detail in a doc
+  comment only when the caller needs it to use the function correctly. A
+  one-line credit for a named method or paper is fine.
+- **Say when to use something else.** If another function or a WGSL builtin
+  suits a nearby case better, point to it in a sentence.
+- **Show functions that work together.** When a module's functions only make
+  sense in combination, such as creating a generator and drawing from it, or
+  encoding and decoding, give the module introduction a short example in a
+  fenced `wesl` block. Add a test that runs the same sequence, so the example
+  cannot drift from the API.
+
+For example, this introduction describes the generator's internals before the
+reader knows how to use it:
+
+```wesl
+//! Each member of `Pcg32` stores a 64-bit number as `vec2u(lo, hi)`: the low 32 bits
+//! are in `x` and the high 32 bits in `y`. The `state` member tracks the position in
+//! the sequence; the odd `increment` selects one of 2^63 independent streams.
+//! Use the creation functions to ensure that `increment` is odd.
+```
+
+A caller needs none of that to draw a number. This version tells them what to
+call:
+
+```wesl
+//! Create a `Pcg32` with `pcg32_from_seed`, or `pcg32_from_seed_stream` to also pick a
+//! stream, and keep it in a function-scope `var`. Then pass `&rng` to each function:
+//!
+//! - `pcg32_next_u32`: any `u32`.
+//! - `pcg32_next_f32`: an `f32` in [0, 1).
+//! - `pcg32_advance`: skip ahead without drawing.
+```
+
+The same applies to members and parameters. "Position in the sequence. Every
+draw moves it forward." serves a caller better than a description of how the
+position is stored.
+
 ## Put code terms in backticks
 
 Wrap anything a reader could type into a shader in backticks. This applies to
