@@ -1,0 +1,274 @@
+// Reference values were computed on the host with Python's arbitrary-precision integers:
+// for a product p = a * b (with a and b as signed values for the i32 functions), the low
+// word is p & 0xFFFFFFFF and the high word is (p >> 32) & 0xFFFFFFFF. Small cases were
+// also checked by hand. Unsigned inputs were chosen so that, between them, omitting any
+// term of the 16x16-bit decomposition (p0 >> 16, p1 >> 16, p2 >> 16, or a middle carry of
+// 1 or 2), confusing p1 with p2, or swapping lo and hi changes some expected value.
+{% for t in types(kind="integer") %}
+import fisher::math::integer::wide::mul_hi_{{ t.name }};
+{% endfor %}
+import fisher::math::integer::wide::mul_wide_u32;
+import fisher::math::integer::wide::mul_wide_i32;
+import fisher::math::integer::wide::add_carry_u32;
+import fisher::math::integer::wide::sub_borrow_u32;
+
+// mul_wide_u32
+
+@expects(vec2u(0u, 0u))
+fn test_mul_wide_u32_zero() -> vec2u {
+    return mul_wide_u32(0u, 0xFFFFFFFFu);
+}
+
+@expects(vec2u(0xFFFFFFFFu, 0u))
+fn test_mul_wide_u32_one() -> vec2u {
+    return mul_wide_u32(1u, 0xFFFFFFFFu);
+}
+
+// (2^32 - 1)^2 = 2^64 - 2^33 + 1.
+@expects(vec2u(1u, 0xFFFFFFFEu))
+fn test_mul_wide_u32_max_squared() -> vec2u {
+    return mul_wide_u32(0xFFFFFFFFu, 0xFFFFFFFFu);
+}
+
+// 2^16 * 2^16 = 2^32: only the high-half product is nonzero.
+@expects(vec2u(0u, 1u))
+fn test_mul_wide_u32_half_word_squared() -> vec2u {
+    return mul_wide_u32(0x10000u, 0x10000u);
+}
+
+// 0xFFFF * 0xFFFF = 0xFFFE0001 fits in the low word.
+@expects(vec2u(0xFFFE0001u, 0u))
+fn test_mul_wide_u32_low_halves_only() -> vec2u {
+    return mul_wide_u32(0xFFFFu, 0xFFFFu);
+}
+
+// (2^17 - 1)^2 = 0x3_FFFC_0001; the middle sum carries 2 into the high word.
+@expects(vec2u(0xFFFC0001u, 3u))
+fn test_mul_wide_u32_middle_carry_two() -> vec2u {
+    return mul_wide_u32(0x0001FFFFu, 0x0001FFFFu);
+}
+
+// The cross products a_lo * b_hi and a_hi * b_lo differ.
+@expects(vec2u(0x242D2080u, 0x0B00EA4Eu))
+fn test_mul_wide_u32_mixed() -> vec2u {
+    return mul_wide_u32(0x12345678u, 0x9ABCDEF0u);
+}
+
+// Only a_hi * b_lo is nonzero.
+@expects(vec2u(0x00010000u, 0x0000FFFEu))
+fn test_mul_wide_u32_one_cross_product() -> vec2u {
+    return mul_wide_u32(0xFFFF0000u, 0x0000FFFFu);
+}
+
+// a_hi = 0, so only a_lo * b_lo and a_lo * b_hi contribute.
+@expects(vec2u(0x80017FFFu, 0x0000FFFEu))
+fn test_mul_wide_u32_other_cross_product() -> vec2u {
+    return mul_wide_u32(0x0000FFFFu, 0xFFFF8001u);
+}
+
+// mul_wide_i32; words are raw two's-complement bits.
+
+@expects(vec2u(0u, 0u))
+fn test_mul_wide_i32_zero_min() -> vec2u {
+    return mul_wide_i32(0i, -2147483647i - 1i);
+}
+
+// -1 * -1 = 1.
+@expects(vec2u(1u, 0u))
+fn test_mul_wide_i32_neg_one_squared() -> vec2u {
+    return mul_wide_i32(-1i, -1i);
+}
+
+// -1 * 1 = -1, all 64 bits set.
+@expects(vec2u(0xFFFFFFFFu, 0xFFFFFFFFu))
+fn test_mul_wide_i32_neg_one_times_one() -> vec2u {
+    return mul_wide_i32(-1i, 1i);
+}
+
+// -2^31 * -1 = 2^31, which does not fit in i32 but fits in 64 bits.
+@expects(vec2u(0x80000000u, 0u))
+fn test_mul_wide_i32_min_times_neg_one() -> vec2u {
+    return mul_wide_i32(-2147483647i - 1i, -1i);
+}
+
+// -2^31 * 1 = -2^31, sign-extended into the high word.
+@expects(vec2u(0x80000000u, 0xFFFFFFFFu))
+fn test_mul_wide_i32_min_times_one() -> vec2u {
+    return mul_wide_i32(-2147483647i - 1i, 1i);
+}
+
+// (-2^31)^2 = 2^62.
+@expects(vec2u(0u, 0x40000000u))
+fn test_mul_wide_i32_min_squared() -> vec2u {
+    return mul_wide_i32(-2147483647i - 1i, -2147483647i - 1i);
+}
+
+// -2^31 * (2^31 - 1) = -2^62 + 2^31.
+@expects(vec2u(0x80000000u, 0xC0000000u))
+fn test_mul_wide_i32_min_times_max() -> vec2u {
+    return mul_wide_i32(-2147483647i - 1i, 2147483647i);
+}
+
+// (2^31 - 1)^2 = 2^62 - 2^32 + 1.
+@expects(vec2u(1u, 0x3FFFFFFFu))
+fn test_mul_wide_i32_max_squared() -> vec2u {
+    return mul_wide_i32(2147483647i, 2147483647i);
+}
+
+// -3 * 5 = -15.
+@expects(vec2u(0xFFFFFFF1u, 0xFFFFFFFFu))
+fn test_mul_wide_i32_neg_times_pos() -> vec2u {
+    return mul_wide_i32(-3i, 5i);
+}
+
+// 7 * -11 = -77.
+@expects(vec2u(0xFFFFFFB3u, 0xFFFFFFFFu))
+fn test_mul_wide_i32_pos_times_neg() -> vec2u {
+    return mul_wide_i32(7i, -11i);
+}
+
+// -123456789 * -987654321 = 121932631112635269 = 0x0_1B13114_FBFF5385.
+@expects(vec2u(0xFBFF5385u, 0x01B13114u))
+fn test_mul_wide_i32_neg_times_neg() -> vec2u {
+    return mul_wide_i32(-123456789i, -987654321i);
+}
+
+// 305419896 * -38177486 = -11660163803661456.
+@expects(vec2u(0x8E75BB70u, 0xFFD69324u))
+fn test_mul_wide_i32_large_mixed_signs() -> vec2u {
+    return mul_wide_i32(0x12345678i, -38177486i);
+}
+
+// mul_hi: each lane gets different inputs, so a lane mix-up fails. Scalars use the first lane.
+{% macro per_lane(t, values) %}{{ literal(t, values[0] if t.lanes == 1 else values[:t.lanes]) }}{% endmacro %}
+
+{% for t in types(kind="integer", signed=false) %}
+
+@expects({{ per_lane(t, [4294967294, 3, 184609358, 65534]) }})
+fn test_mul_hi_{{ t.name }}() -> {{ t.wgsl }} {
+    // Lanes: (2^32 - 1)^2, (2^17 - 1)^2, 0x12345678 * 0x9ABCDEF0, 0xFFFF0000 * 0xFFFF.
+    let a = {{ per_lane(t, [4294967295, 131071, 305419896, 4294901760]) }};
+    let b = {{ per_lane(t, [4294967295, 131071, 2596069104, 65535]) }};
+    return mul_hi_{{ t.name }}(a, b);
+}
+
+@expects({{ per_lane(t, [0, 1, 0, 65534]) }})
+fn test_mul_hi_small_{{ t.name }}() -> {{ t.wgsl }} {
+    // Lanes: 1 * (2^32 - 1), 2^16 * 2^16, 0xFFFF * 0xFFFF, 0xFFFF * 0xFFFF8001.
+    let a = {{ per_lane(t, [1, 65536, 65535, 65535]) }};
+    let b = {{ per_lane(t, [4294967295, 65536, 65535, 4294934529]) }};
+    return mul_hi_{{ t.name }}(a, b);
+}
+{% endfor %}
+
+{% for t in types(kind="integer", signed=true) %}
+
+@expects({{ per_lane(t, [0, -1073741824, -1, 28389652]) }})
+fn test_mul_hi_{{ t.name }}() -> {{ t.wgsl }} {
+    // Lanes: -2^31 * -1, -2^31 * (2^31 - 1), -3 * 5, -123456789 * -987654321.
+    let a = {{ per_lane(t, [-2147483648, -2147483648, -3, -123456789]) }};
+    let b = {{ per_lane(t, [-1, 2147483647, 5, -987654321]) }};
+    return mul_hi_{{ t.name }}(a, b);
+}
+
+@expects({{ per_lane(t, [-1, 1073741824, -1, -2714844]) }})
+fn test_mul_hi_mixed_{{ t.name }}() -> {{ t.wgsl }} {
+    // Lanes: -2^31 * 1, (-2^31)^2, 7 * -11, 305419896 * -38177486.
+    let a = {{ per_lane(t, [-2147483648, -2147483648, 7, 305419896]) }};
+    let b = {{ per_lane(t, [1, -2147483648, -11, -38177486]) }};
+    return mul_hi_{{ t.name }}(a, b);
+}
+{% endfor %}
+
+// add_carry_u32
+
+@expects(vec2u(0u, 0u))
+fn test_add_carry_zero() -> vec2u {
+    return add_carry_u32(0u, 0u, 0u);
+}
+
+@expects(vec2u(3u, 0u))
+fn test_add_carry_no_carry() -> vec2u {
+    return add_carry_u32(1u, 2u, 0u);
+}
+
+@expects(vec2u(4u, 0u))
+fn test_add_carry_carry_in_no_wrap() -> vec2u {
+    return add_carry_u32(1u, 2u, 1u);
+}
+
+// Carry produced by a + b alone.
+@expects(vec2u(0u, 1u))
+fn test_add_carry_from_operands() -> vec2u {
+    return add_carry_u32(0xFFFFFFFFu, 1u, 0u);
+}
+
+// Carry produced by carry_in alone.
+@expects(vec2u(0u, 1u))
+fn test_add_carry_from_carry_in() -> vec2u {
+    return add_carry_u32(0xFFFFFFFFu, 0u, 1u);
+}
+
+// 2 * (2^32 - 1) + 1 = 2^33 - 1: a + b wraps, and adding carry_in doesn't wrap again.
+@expects(vec2u(0xFFFFFFFFu, 1u))
+fn test_add_carry_both_operands_and_carry_in() -> vec2u {
+    return add_carry_u32(0xFFFFFFFFu, 0xFFFFFFFFu, 1u);
+}
+
+// 3 * (2^32 - 1) = 0x2_FFFFFFFD: both additions wrap.
+@expects(vec2u(0xFFFFFFFDu, 2u))
+fn test_add_carry_large_carry_in() -> vec2u {
+    return add_carry_u32(0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu);
+}
+
+// 64-bit add: 0x1_FFFFFFFF + 0x0_00000001 = 0x2_00000000.
+@expects(vec2u(0u, 2u))
+fn test_add_carry_two_word_chain() -> vec2u {
+    let low = add_carry_u32(0xFFFFFFFFu, 1u, 0u);
+    let high = add_carry_u32(1u, 0u, low.y);
+    return vec2u(low.x, high.x);
+}
+
+// sub_borrow_u32
+
+@expects(vec2u(2u, 0u))
+fn test_sub_borrow_no_borrow() -> vec2u {
+    return sub_borrow_u32(5u, 3u, 0u);
+}
+
+@expects(vec2u(1u, 0u))
+fn test_sub_borrow_borrow_in_no_wrap() -> vec2u {
+    return sub_borrow_u32(5u, 3u, 1u);
+}
+
+// Borrow needed by a - b alone.
+@expects(vec2u(0xFFFFFFFFu, 1u))
+fn test_sub_borrow_from_operands() -> vec2u {
+    return sub_borrow_u32(0u, 1u, 0u);
+}
+
+// Borrow needed by borrow_in alone.
+@expects(vec2u(0xFFFFFFFFu, 1u))
+fn test_sub_borrow_from_borrow_in() -> vec2u {
+    return sub_borrow_u32(5u, 5u, 1u);
+}
+
+// 0 - (2^32 - 1) - 1 = -2^32: a - b wraps, and subtracting borrow_in doesn't wrap again.
+@expects(vec2u(0u, 1u))
+fn test_sub_borrow_both_operands_and_borrow_in() -> vec2u {
+    return sub_borrow_u32(0u, 0xFFFFFFFFu, 1u);
+}
+
+// 0 - (2^32 - 1) - (2^32 - 1) = -2^33 + 2 = 2 - 2 * 2^32: both subtractions wrap.
+@expects(vec2u(2u, 2u))
+fn test_sub_borrow_large_borrow_in() -> vec2u {
+    return sub_borrow_u32(0u, 0xFFFFFFFFu, 0xFFFFFFFFu);
+}
+
+// 64-bit subtract: 0x1_00000000 - 0x0_00000001 = 0x0_FFFFFFFF.
+@expects(vec2u(0xFFFFFFFFu, 0u))
+fn test_sub_borrow_two_word_chain() -> vec2u {
+    let low = sub_borrow_u32(0u, 1u, 0u);
+    let high = sub_borrow_u32(1u, 0u, low.y);
+    return vec2u(low.x, high.x);
+}

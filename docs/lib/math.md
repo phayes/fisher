@@ -1073,6 +1073,238 @@ public fn rem_euclid_vec4i(value: vec4i, divisor: vec4i) -> vec4i
 
 </div>
 
+## Module `math/integer/wide`
+
+Wide integer arithmetic: results that need more than 32 bits, split into 32-bit words.
+
+WGSL keeps only the low 32 bits of a product or sum. These functions also return the
+bits it drops, which is what you need for 64-bit counters, fixed-point products,
+multiply-high random generators such as Philox, and overflow-free test references.
+
+- mul_wide returns the full 64-bit product as vec2u(lo, hi).
+- mul_hi returns only the high 32 bits of the product. Vectors are supported here;
+  combine it with WGSL's own `a * b`, which already gives the low word.
+- add_carry and sub_borrow add or subtract with a carry or borrow word, so multi-word
+  numbers can be processed one 32-bit word at a time, least significant word first.
+
+Two-word results are vec2u values whose x component is the low word and y is the high word.
+
+### add_carry
+
+Module: `fisher::math::integer::wide`
+
+Returns a + b + carry_in as vec2u(sum, carry_out), where sum is the low 32 bits of the
+total and carry_out is the number of times it wrapped past 2^32.
+
+To add multi-word numbers, call this once per word, least significant first, passing
+each call's carry_out as the next call's carry_in, and 0 for the first word.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+Exact for every input: carry_out is 0 or 1 when carry_in is 0 or 1, and at most 2
+for larger carry_in values.
+
+<div class="fisher-variants" data-family="add_carry" data-axes="type">
+
+<div class="fisher-variant" data-type="u32" data-qualified-name="fisher::math::integer::wide::add_carry_u32">
+
+#### `add_carry_u32`
+
+```wgsl
+@must_use
+public fn add_carry_u32(a: u32, b: u32, carry_in: u32) -> vec2u
+```
+
+</div>
+
+</div>
+
+### mul_hi
+
+Module: `fisher::math::integer::wide`
+
+Returns the high 32 bits of the full 64-bit product a * b, the part that `a * b` discards.
+Vectors multiply each component separately.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+Defined for every input; the full product always fits in 64 bits.
+
+<div class="fisher-variants" data-family="mul_hi" data-axes="type">
+
+<div class="fisher-variant" data-type="i32" data-qualified-name="fisher::math::integer::wide::mul_hi_i32">
+
+#### `mul_hi_i32`
+
+```wgsl
+@must_use
+public fn mul_hi_i32(a: i32, b: i32) -> i32
+```
+
+Inputs are two's-complement signed values, so the high word carries the product's sign:
+for example, -1 * 1 returns -1 and -2147483648 * -1 returns 0.
+
+</div>
+
+<div class="fisher-variant" data-type="u32" data-qualified-name="fisher::math::integer::wide::mul_hi_u32">
+
+#### `mul_hi_u32`
+
+```wgsl
+@must_use
+public fn mul_hi_u32(a: u32, b: u32) -> u32
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec2i" data-qualified-name="fisher::math::integer::wide::mul_hi_vec2i">
+
+#### `mul_hi_vec2i`
+
+```wgsl
+@must_use
+public fn mul_hi_vec2i(a: vec2i, b: vec2i) -> vec2i
+```
+
+Inputs are two's-complement signed values, so the high word carries the product's sign:
+for example, -1 * 1 returns -1 and -2147483648 * -1 returns 0.
+
+</div>
+
+<div class="fisher-variant" data-type="vec2u" data-qualified-name="fisher::math::integer::wide::mul_hi_vec2u">
+
+#### `mul_hi_vec2u`
+
+```wgsl
+@must_use
+public fn mul_hi_vec2u(a: vec2u, b: vec2u) -> vec2u
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3i" data-qualified-name="fisher::math::integer::wide::mul_hi_vec3i">
+
+#### `mul_hi_vec3i`
+
+```wgsl
+@must_use
+public fn mul_hi_vec3i(a: vec3i, b: vec3i) -> vec3i
+```
+
+Inputs are two's-complement signed values, so the high word carries the product's sign:
+for example, -1 * 1 returns -1 and -2147483648 * -1 returns 0.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::math::integer::wide::mul_hi_vec3u">
+
+#### `mul_hi_vec3u`
+
+```wgsl
+@must_use
+public fn mul_hi_vec3u(a: vec3u, b: vec3u) -> vec3u
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec4i" data-qualified-name="fisher::math::integer::wide::mul_hi_vec4i">
+
+#### `mul_hi_vec4i`
+
+```wgsl
+@must_use
+public fn mul_hi_vec4i(a: vec4i, b: vec4i) -> vec4i
+```
+
+Inputs are two's-complement signed values, so the high word carries the product's sign:
+for example, -1 * 1 returns -1 and -2147483648 * -1 returns 0.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4u" data-qualified-name="fisher::math::integer::wide::mul_hi_vec4u">
+
+#### `mul_hi_vec4u`
+
+```wgsl
+@must_use
+public fn mul_hi_vec4u(a: vec4u, b: vec4u) -> vec4u
+```
+
+</div>
+
+</div>
+
+### mul_wide
+
+Module: `fisher::math::integer::wide`
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+Defined for every input; the full product always fits in 64 bits.
+
+<div class="fisher-variants" data-family="mul_wide" data-axes="type">
+
+<div class="fisher-variant" data-type="i32" data-qualified-name="fisher::math::integer::wide::mul_wide_i32">
+
+#### `mul_wide_i32`
+
+```wgsl
+@must_use
+public fn mul_wide_i32(a: i32, b: i32) -> vec2u
+```
+
+Returns the full 64-bit two's-complement product a * b as vec2u(lo, hi), where lo is
+the low 32 bits and hi is the high 32 bits.
+
+Both words are returned as raw bits in a vec2u. Use bitcast<i32>(result.y) to read the
+signed high word, which is negative exactly when the product is negative. For example,
+-1 * 1 returns vec2u(0xFFFFFFFF, 0xFFFFFFFF), the 64-bit pattern of -1.
+
+</div>
+
+<div class="fisher-variant" data-type="u32" data-qualified-name="fisher::math::integer::wide::mul_wide_u32">
+
+#### `mul_wide_u32`
+
+```wgsl
+@must_use
+public fn mul_wide_u32(a: u32, b: u32) -> vec2u
+```
+
+Returns the full 64-bit product a * b as vec2u(lo, hi), where lo is the low 32 bits
+(the same as `a * b`) and hi is the high 32 bits.
+
+</div>
+
+</div>
+
+### sub_borrow
+
+Module: `fisher::math::integer::wide`
+
+Returns a - b - borrow_in as vec2u(difference, borrow_out), where difference is the low
+32 bits of the result and borrow_out is the number of times 2^32 had to be borrowed to
+keep it nonnegative. That is, a - b - borrow_in = difference - borrow_out * 2^32.
+
+To subtract multi-word numbers, call this once per word, least significant first,
+passing each call's borrow_out as the next call's borrow_in, and 0 for the first word.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+Exact for every input: borrow_out is 0 or 1 when borrow_in is 0 or 1, and at most 2
+for larger borrow_in values.
+
+<div class="fisher-variants" data-family="sub_borrow" data-axes="type">
+
+<div class="fisher-variant" data-type="u32" data-qualified-name="fisher::math::integer::wide::sub_borrow_u32">
+
+#### `sub_borrow_u32`
+
+```wgsl
+@must_use
+public fn sub_borrow_u32(a: u32, b: u32, borrow_in: u32) -> vec2u
+```
+
+</div>
+
+</div>
+
 ## Module `math/reduction/workgroup`
 
 Workgroup reductions: reduce_sum, reduce_product, reduce_min, and reduce_max.
