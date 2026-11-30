@@ -7,3 +7,4 @@
 - [hash](hash.md)
 - [math](math.md)
 - [memory](memory.md)
+- [stats](stats.md)
