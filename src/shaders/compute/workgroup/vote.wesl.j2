@@ -84,7 +84,7 @@ var<workgroup> broadcast_slot: vec4<u32>;
 {% for t in types() %}
 
 /// Gives every lane in the workgroup the `value` supplied by lane `source_lane`.
-/// Workgroup collective: all lanes in the workgroup must participate. Compute stage only.
+/// Workgroup collective; compute stage only.
 ///
 /// `source_lane` identifies the source by its linear local invocation index,
 /// using the same numbering as `ctx.index`. Every lane must pass the same
@@ -129,7 +129,7 @@ public fn broadcast_{{ t.name }}(value: {{ t.wgsl }}, source_lane: u32, ctx: Wor
 {% endfor %}
 
 /// Returns `true` on every lane if at least one lane passes `true` as `predicate`.
-/// Workgroup collective: all lanes in the workgroup must participate. Compute stage only.
+/// Workgroup collective; compute stage only.
 ///
 {{ vote_contract("false") }}
 ///
@@ -140,7 +140,7 @@ public fn any_true(predicate: bool, ctx: WorkgroupContext) -> bool {
 }
 
 /// Returns `true` on every lane if all lanes pass `true` as `predicate`.
-/// Workgroup collective: all lanes in the workgroup must participate. Compute stage only.
+/// Workgroup collective; compute stage only.
 ///
 {{ vote_contract("true") }}
 ///
@@ -152,7 +152,7 @@ public fn all_true(predicate: bool, ctx: WorkgroupContext) -> bool {
 
 /// Returns the number of lanes passing `true` as `predicate`. All lanes receive
 /// the same count.
-/// Workgroup collective: all lanes in the workgroup must participate. Compute stage only.
+/// Workgroup collective; compute stage only.
 ///
 /// The count cannot exceed `WORKGROUP_SIZE`.
 ///

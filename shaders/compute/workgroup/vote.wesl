@@ -47,7 +47,7 @@ import fisher::math::reduction::workgroup::{reduce_max_u32, reduce_min_u32, redu
 var<workgroup> broadcast_slot: vec4<u32>;
 
 /// Gives every lane in the workgroup the `value` supplied by lane `source_lane`.
-/// Workgroup collective: all lanes in the workgroup must participate. Compute stage only.
+/// Workgroup collective; compute stage only.
 ///
 /// `source_lane` identifies the source by its linear local invocation index,
 /// using the same numbering as `ctx.index`. Every lane must pass the same
@@ -92,7 +92,7 @@ public fn broadcast_f32(value: f32, source_lane: u32, ctx: WorkgroupContext) -> 
 }
 
 /// Gives every lane in the workgroup the `value` supplied by lane `source_lane`.
-/// Workgroup collective: all lanes in the workgroup must participate. Compute stage only.
+/// Workgroup collective; compute stage only.
 ///
 /// `source_lane` identifies the source by its linear local invocation index,
 /// using the same numbering as `ctx.index`. Every lane must pass the same
@@ -135,7 +135,7 @@ public fn broadcast_i32(value: i32, source_lane: u32, ctx: WorkgroupContext) -> 
 }
 
 /// Gives every lane in the workgroup the `value` supplied by lane `source_lane`.
-/// Workgroup collective: all lanes in the workgroup must participate. Compute stage only.
+/// Workgroup collective; compute stage only.
 ///
 /// `source_lane` identifies the source by its linear local invocation index,
 /// using the same numbering as `ctx.index`. Every lane must pass the same
@@ -178,7 +178,7 @@ public fn broadcast_u32(value: u32, source_lane: u32, ctx: WorkgroupContext) -> 
 }
 
 /// Gives every lane in the workgroup the `value` supplied by lane `source_lane`.
-/// Workgroup collective: all lanes in the workgroup must participate. Compute stage only.
+/// Workgroup collective; compute stage only.
 ///
 /// `source_lane` identifies the source by its linear local invocation index,
 /// using the same numbering as `ctx.index`. Every lane must pass the same
@@ -223,7 +223,7 @@ public fn broadcast_vec2f(value: vec2f, source_lane: u32, ctx: WorkgroupContext)
 }
 
 /// Gives every lane in the workgroup the `value` supplied by lane `source_lane`.
-/// Workgroup collective: all lanes in the workgroup must participate. Compute stage only.
+/// Workgroup collective; compute stage only.
 ///
 /// `source_lane` identifies the source by its linear local invocation index,
 /// using the same numbering as `ctx.index`. Every lane must pass the same
@@ -266,7 +266,7 @@ public fn broadcast_vec2i(value: vec2i, source_lane: u32, ctx: WorkgroupContext)
 }
 
 /// Gives every lane in the workgroup the `value` supplied by lane `source_lane`.
-/// Workgroup collective: all lanes in the workgroup must participate. Compute stage only.
+/// Workgroup collective; compute stage only.
 ///
 /// `source_lane` identifies the source by its linear local invocation index,
 /// using the same numbering as `ctx.index`. Every lane must pass the same
@@ -309,7 +309,7 @@ public fn broadcast_vec2u(value: vec2u, source_lane: u32, ctx: WorkgroupContext)
 }
 
 /// Gives every lane in the workgroup the `value` supplied by lane `source_lane`.
-/// Workgroup collective: all lanes in the workgroup must participate. Compute stage only.
+/// Workgroup collective; compute stage only.
 ///
 /// `source_lane` identifies the source by its linear local invocation index,
 /// using the same numbering as `ctx.index`. Every lane must pass the same
@@ -354,7 +354,7 @@ public fn broadcast_vec3f(value: vec3f, source_lane: u32, ctx: WorkgroupContext)
 }
 
 /// Gives every lane in the workgroup the `value` supplied by lane `source_lane`.
-/// Workgroup collective: all lanes in the workgroup must participate. Compute stage only.
+/// Workgroup collective; compute stage only.
 ///
 /// `source_lane` identifies the source by its linear local invocation index,
 /// using the same numbering as `ctx.index`. Every lane must pass the same
@@ -397,7 +397,7 @@ public fn broadcast_vec3i(value: vec3i, source_lane: u32, ctx: WorkgroupContext)
 }
 
 /// Gives every lane in the workgroup the `value` supplied by lane `source_lane`.
-/// Workgroup collective: all lanes in the workgroup must participate. Compute stage only.
+/// Workgroup collective; compute stage only.
 ///
 /// `source_lane` identifies the source by its linear local invocation index,
 /// using the same numbering as `ctx.index`. Every lane must pass the same
@@ -440,7 +440,7 @@ public fn broadcast_vec3u(value: vec3u, source_lane: u32, ctx: WorkgroupContext)
 }
 
 /// Gives every lane in the workgroup the `value` supplied by lane `source_lane`.
-/// Workgroup collective: all lanes in the workgroup must participate. Compute stage only.
+/// Workgroup collective; compute stage only.
 ///
 /// `source_lane` identifies the source by its linear local invocation index,
 /// using the same numbering as `ctx.index`. Every lane must pass the same
@@ -485,7 +485,7 @@ public fn broadcast_vec4f(value: vec4f, source_lane: u32, ctx: WorkgroupContext)
 }
 
 /// Gives every lane in the workgroup the `value` supplied by lane `source_lane`.
-/// Workgroup collective: all lanes in the workgroup must participate. Compute stage only.
+/// Workgroup collective; compute stage only.
 ///
 /// `source_lane` identifies the source by its linear local invocation index,
 /// using the same numbering as `ctx.index`. Every lane must pass the same
@@ -528,7 +528,7 @@ public fn broadcast_vec4i(value: vec4i, source_lane: u32, ctx: WorkgroupContext)
 }
 
 /// Gives every lane in the workgroup the `value` supplied by lane `source_lane`.
-/// Workgroup collective: all lanes in the workgroup must participate. Compute stage only.
+/// Workgroup collective; compute stage only.
 ///
 /// `source_lane` identifies the source by its linear local invocation index,
 /// using the same numbering as `ctx.index`. Every lane must pass the same
@@ -571,7 +571,7 @@ public fn broadcast_vec4u(value: vec4u, source_lane: u32, ctx: WorkgroupContext)
 }
 
 /// Returns `true` on every lane if at least one lane passes `true` as `predicate`.
-/// Workgroup collective: all lanes in the workgroup must participate. Compute stage only.
+/// Workgroup collective; compute stage only.
 ///
 /// Set `WORKGROUP_SIZE` to the entry point's total number of invocations. It must
 /// be positive; one invocation and sizes that are not powers of two are supported.
@@ -605,7 +605,7 @@ public fn any_true(predicate: bool, ctx: WorkgroupContext) -> bool {
 }
 
 /// Returns `true` on every lane if all lanes pass `true` as `predicate`.
-/// Workgroup collective: all lanes in the workgroup must participate. Compute stage only.
+/// Workgroup collective; compute stage only.
 ///
 /// Set `WORKGROUP_SIZE` to the entry point's total number of invocations. It must
 /// be positive; one invocation and sizes that are not powers of two are supported.
@@ -640,7 +640,7 @@ public fn all_true(predicate: bool, ctx: WorkgroupContext) -> bool {
 
 /// Returns the number of lanes passing `true` as `predicate`. All lanes receive
 /// the same count.
-/// Workgroup collective: all lanes in the workgroup must participate. Compute stage only.
+/// Workgroup collective; compute stage only.
 ///
 /// The count cannot exceed `WORKGROUP_SIZE`.
 ///

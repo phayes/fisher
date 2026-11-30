@@ -48,7 +48,7 @@ All lanes call `all_true` on each round and leave the loop together.
 Module: `fisher::compute::workgroup::vote`
 
 Returns `true` on every lane if all lanes pass `true` as `predicate`.
-Workgroup collective: all lanes in the workgroup must participate. Compute stage only.
+Workgroup collective; compute stage only.
 
 Set `WORKGROUP_SIZE` to the entry point's total number of invocations. It must
 be positive; one invocation and sizes that are not powers of two are supported.
@@ -96,7 +96,7 @@ public fn all_true(predicate: bool, ctx: WorkgroupContext) -> bool
 Module: `fisher::compute::workgroup::vote`
 
 Returns `true` on every lane if at least one lane passes `true` as `predicate`.
-Workgroup collective: all lanes in the workgroup must participate. Compute stage only.
+Workgroup collective; compute stage only.
 
 Set `WORKGROUP_SIZE` to the entry point's total number of invocations. It must
 be positive; one invocation and sizes that are not powers of two are supported.
@@ -144,7 +144,7 @@ public fn any_true(predicate: bool, ctx: WorkgroupContext) -> bool
 Module: `fisher::compute::workgroup::vote`
 
 Gives every lane in the workgroup the `value` supplied by lane `source_lane`.
-Workgroup collective: all lanes in the workgroup must participate. Compute stage only.
+Workgroup collective; compute stage only.
 
 `source_lane` identifies the source by its linear local invocation index,
 using the same numbering as `ctx.index`. Every lane must pass the same
@@ -331,7 +331,7 @@ Module: `fisher::compute::workgroup::vote`
 
 Returns the number of lanes passing `true` as `predicate`. All lanes receive
 the same count.
-Workgroup collective: all lanes in the workgroup must participate. Compute stage only.
+Workgroup collective; compute stage only.
 
 The count cannot exceed `WORKGROUP_SIZE`.
 
