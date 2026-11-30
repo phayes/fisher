@@ -22,7 +22,7 @@ The main risk is expanding the catalogue before settling numerical semantics, pu
 
 ### 1.1 Approximate equality
 
-Source: [approx_eq.wesl.j2](https://github.com/phayes/fisher/blob/master/src/shaders/math/approx_eq.wesl.j2).
+Source: [comparison.wesl.j2](https://github.com/phayes/fisher/blob/master/src/shaders/math/float/comparison.wesl.j2).
 
 The current implementation uses an equality check combined with absolute tolerance. Its comments promise that equal infinities match and NaNs never match. WGSL's floating-point model does not justify these as unconditional portable guarantees. Document supported finite inputs, tolerance requirements, and limitations around non-finite values and overflow.
 
@@ -45,7 +45,7 @@ A common combined tolerance criterion is `abs(a - b) <= max(abs_tol, rel_tol * m
 
 ### 1.2 Integer division
 
-Sources: [div_ceil.wesl.j2](https://github.com/phayes/fisher/blob/master/src/shaders/math/div_ceil.wesl.j2), [div_euclid.wesl.j2](https://github.com/phayes/fisher/blob/master/src/shaders/math/div_euclid.wesl.j2).
+Source: [division.wesl.j2](https://github.com/phayes/fisher/blob/master/src/shaders/math/integer/division.wesl.j2).
 
 The ceiling division implementation avoids overflow in the common `(value + divisor - 1) / divisor` idiom. Euclidean remainder also addresses the minimum signed integer divisor through wrapping arithmetic. These are useful examples of the care required for foundational shader functions.
 
@@ -60,7 +60,7 @@ Use algebraic invariants and host-library comparisons for test cases. For Euclid
 
 ### 1.3 Workgroup reduction
 
-Sources: [reduce_sum.wesl.j2](https://github.com/phayes/fisher/blob/master/src/shaders/compute/reduce_sum.wesl.j2), [reduce_sum.test.wesl.j2](https://github.com/phayes/fisher/blob/master/src/shaders/compute/reduce_sum.test.wesl.j2).
+Sources: [reduction.wesl.j2](https://github.com/phayes/fisher/blob/master/src/shaders/math/reduction/workgroup.wesl.j2), [reduction.test.wesl.j2](https://github.com/phayes/fisher/blob/master/src/shaders/math/reduction/workgroup.test.wesl.j2).
 
 The reduction tree supports any positive workgroup total within device limits, carrying an unpaired element into the next round for odd sizes. `reduce_sum_f32`, `reduce_sum_i32`, and `reduce_sum_u32` use `WORKGROUP_SIZE` from `fisher::compute_config` and call `require_workgroup_config()`. The final barrier protects sequential scratch reuse by ensuring all invocations have read the result before any invocation reuses the allocation. Existing tests cover inactive logical lanes, repeated calls, negative values and integer overflow.
 
@@ -150,7 +150,7 @@ Use WESL conditional compilation for optional capabilities rather than introduci
 The current [README](https://github.com/phayes/fisher/blob/master/README.md) mainly addresses contributors. Add a consumer-facing description, experimental status, supported toolchains and a minimal import example once packaging is available:
 
 ```wesl
-import fisher::math::div_ceil::div_ceil_u32;
+import fisher::math::integer::division::div_ceil_u32;
 
 fn groups_for_elements(count: u32) -> u32 {
     return div_ceil_u32(count, 64u);

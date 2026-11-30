@@ -57,7 +57,7 @@ a host-configured workgroup size of 64:
 
 ```wesl
 public import fisher::compute_config::WORKGROUP_SIZE;
-import fisher::compute::reduce_sum::reduce_sum_u32;
+import fisher::math::reduction::workgroup::reduce_sum_u32;
 
 @group(0) @binding(0) var<storage, read_write> sums: array<u32>;
 

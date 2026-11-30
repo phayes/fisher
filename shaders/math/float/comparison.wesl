@@ -1,4 +1,6 @@
-// Generated from src/shaders/math/approx_eq.wesl.j2. Do not edit.
+// Generated from src/shaders/math/float/comparison.wesl.j2. Do not edit.
+//! Floating-point comparisons: elementwise absolute-tolerance approx_eq.
+
 
 
 /// Returns true where a and b compare equal or their computed absolute difference

@@ -262,7 +262,7 @@ fn reduction_specializes_from_scalar_or_dimensional_configuration() {
     }
     assert!(specialize(dimensional, &[]).is_err());
     let source = "public import fisher::compute_config::WORKGROUP_SIZE;
-        import fisher::compute::reduce_sum::reduce_sum_u32;
+        import fisher::math::reduction::workgroup::reduce_sum_u32;
         @group(0) @binding(0) var<storage, read_write> result: u32;
         @compute @workgroup_size(WORKGROUP_SIZE)
         fn main(@builtin(local_invocation_index) lane: u32) {

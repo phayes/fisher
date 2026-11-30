@@ -2,7 +2,7 @@
 
 # core
 
-### Module `compute_config`
+## Module `compute_config`
 
 Shared workgroup and subgroup configuration for compute shaders.
 
@@ -48,7 +48,7 @@ We expect to extract this module into a small standalone compute_config
 package, shared as a foundation by independent compute libraries. Today its
 import path is fisher::compute_config. See docs/compute_config.md for a guide.
 
-## require_dimensional_config
+### require_dimensional_config
 
 Module: `fisher::compute_config`
 
@@ -59,7 +59,7 @@ A reachable call rejects scalar-only configuration at pipeline creation.
 
 <div class="fisher-variants" data-family="require_dimensional_config" data-axes="">
 
-<div class="fisher-variant">
+<div class="fisher-variant" data-qualified-name="fisher::compute_config::require_dimensional_config">
 
 #### `require_dimensional_config`
 
@@ -71,7 +71,7 @@ public fn require_dimensional_config()
 
 </div>
 
-## require_power_of_two_workgroup
+### require_power_of_two_workgroup
 
 Module: `fisher::compute_config`
 
@@ -81,7 +81,7 @@ A reachable call rejects an incompatible total at pipeline creation.
 
 <div class="fisher-variants" data-family="require_power_of_two_workgroup" data-axes="">
 
-<div class="fisher-variant">
+<div class="fisher-variant" data-qualified-name="fisher::compute_config::require_power_of_two_workgroup">
 
 #### `require_power_of_two_workgroup`
 
@@ -93,7 +93,7 @@ public fn require_power_of_two_workgroup()
 
 </div>
 
-## require_subgroup_config
+### require_subgroup_config
 
 Module: `fisher::compute_config`
 
@@ -105,7 +105,7 @@ remain the consumer's responsibility.
 
 <div class="fisher-variants" data-family="require_subgroup_config" data-axes="">
 
-<div class="fisher-variant">
+<div class="fisher-variant" data-qualified-name="fisher::compute_config::require_subgroup_config">
 
 #### `require_subgroup_config`
 
@@ -118,7 +118,7 @@ public fn require_subgroup_config()
 
 </div>
 
-## require_workgroup_config
+### require_workgroup_config
 
 Module: `fisher::compute_config`
 
@@ -129,7 +129,7 @@ even when the entry point does not use WORKGROUP_SIZE in its attributes.
 
 <div class="fisher-variants" data-family="require_workgroup_config" data-axes="">
 
-<div class="fisher-variant">
+<div class="fisher-variant" data-qualified-name="fisher::compute_config::require_workgroup_config">
 
 #### `require_workgroup_config`
 

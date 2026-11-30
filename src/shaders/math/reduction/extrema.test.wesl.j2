@@ -1,0 +1,45 @@
+import fisher::compute_config::WORKGROUP_SIZE;
+{% for t in types(lanes=1) %}
+import fisher::math::reduction::workgroup::{reduce_min_{{ t.name }}, reduce_max_{{ t.name }}};
+{% endfor %}
+{% for op in ["min", "max"] %}
+{% for t in types(lanes=1) %}
+{% set low = "-3.4028234663852886e38f" if t.kind == "float" else literal(t, t.min) %}
+{% set high = "3.4028234663852886e38f" if t.kind == "float" else literal(t, t.max) %}
+{% set identity = high if op == "min" else low %}
+{% set extreme = low if op == "min" else high %}
+
+@expects(true)
+fn test_{{ op }}_lane_order_and_reuse_{{ t.name }}(lane: u32) -> bool {
+    let first = reduce_{{ op }}_{{ t.name }}({{ t.wgsl }}(lane), lane);
+    let second = reduce_{{ op }}_{{ t.name }}({{ t.wgsl }}(WORKGROUP_SIZE - 1u - lane), lane);
+    let expected = {{ t.zero if op == "min" else t.wgsl ~ "(WORKGROUP_SIZE - 1u)" }};
+    return (first == expected) & (second == expected);
+}
+
+@expects(true)
+fn test_{{ op }}_extremes_and_padding_{{ t.name }}(lane: u32) -> bool {
+    let value = select({{ identity }}, {{ extreme }}, lane == WORKGROUP_SIZE - 1u);
+    let first = reduce_{{ op }}_{{ t.name }}(value, lane);
+    let empty = reduce_{{ op }}_{{ t.name }}({{ identity }}, lane);
+    let repeated = reduce_{{ op }}_{{ t.name }}(value, lane);
+    return (first == {{ extreme }}) & (empty == {{ identity }}) & (repeated == first);
+}
+{% if t.signed %}
+
+@expects(true)
+fn test_{{ op }}_negative_values_{{ t.name }}(lane: u32) -> bool {
+    let value = -{{ t.wgsl }}(lane + 1u);
+    let expected = {{ "-" ~ t.wgsl ~ "(WORKGROUP_SIZE)" if op == "min" else literal(t, -1) }};
+    return reduce_{{ op }}_{{ t.name }}(value, lane) == expected;
+}
+{% endif %}
+{% if t.kind == "float" %}
+
+@expects(true)
+fn test_{{ op }}_signed_zero_f32(lane: u32) -> bool {
+    return reduce_{{ op }}_f32(select(0.0, -0.0, lane % 2u == 1u), lane) == 0.0;
+}
+{% endif %}
+{% endfor %}
+{% endfor %}

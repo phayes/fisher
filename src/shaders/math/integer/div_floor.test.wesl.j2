@@ -1,5 +1,5 @@
 {% for t in types(kind="integer") %}
-import fisher::math::div_floor::div_floor_{{ t.name }};
+import fisher::math::integer::division::div_floor_{{ t.name }};
 {% endfor %}
 {% for t in types(kind="integer") %}
 {% set cases = [

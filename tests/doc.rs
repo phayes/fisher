@@ -61,11 +61,13 @@ fn generates_sections_families_and_parsed_signatures_from_current_templates() {
     success(run(&repo.path().join("src/shaders"), "doc"));
     let page = fs::read_to_string(repo.path().join("docs/lib/math.md")).unwrap();
     assert!(page.contains("Module introduction with `code`."));
-    assert!(page.contains("## example\n"));
-    assert!(page.contains("## matrix\n"));
-    assert!(page.contains("## require_config\n"));
+    assert!(page.contains("### example\n"));
+    assert!(page.contains("### matrix\n"));
+    assert!(page.contains("### require_config\n"));
     assert!(page.contains("data-family=\"example\" data-axes=\"type\""));
     assert!(page.contains("data-type=\"mat4x4f\""));
+    assert!(page.contains("data-qualified-name=\"fisher::math::example::example_f32\""));
+    assert!(page.contains("data-qualified-name=\"fisher::math::example::require_config\""));
     assert!(page.find("data-type=\"f32\"").unwrap() < page.find("data-type=\"i32\"").unwrap());
     assert!(page.find("data-type=\"i32\"").unwrap() < page.find("data-type=\"u32\"").unwrap());
     assert_eq!(page.matches("Shared description.").count(), 1);
@@ -153,5 +155,39 @@ public fn documented() {
     assert!(!page.contains("Constant documentation"));
     assert!(!page.contains("Private documentation"));
     assert!(page.contains("Public documentation."));
-    assert!(page.contains("## bare\n"));
+    assert!(page.contains("### bare\n"));
+}
+
+#[test]
+fn families_stay_under_their_module_even_without_module_comments() {
+    let repo = fixture("public fn zebra() {}\npublic fn alpha() {}");
+    fs::write(
+        repo.path().join("src/shaders/math/other.wesl.j2"),
+        "//! Other module.\npublic fn beta() {}",
+    )
+    .unwrap();
+    success(run(repo.path(), "doc"));
+    let page = fs::read_to_string(repo.path().join("docs/lib/math.md")).unwrap();
+    let headings: Vec<_> = page.lines().filter(|line| line.starts_with('#')).collect();
+    assert_eq!(
+        headings,
+        vec![
+            "# math",
+            "## Module `math/example`",
+            "### alpha",
+            "#### `alpha`",
+            "### zebra",
+            "#### `zebra`",
+            "## Module `math/other`",
+            "### beta",
+            "#### `beta`",
+        ]
+    );
+    // Duplicate family names across modules still fail instead of creating ambiguous anchors.
+    fs::write(
+        repo.path().join("src/shaders/math/other.wesl.j2"),
+        "public fn alpha() {}",
+    )
+    .unwrap();
+    assert!(!run(repo.path(), "doc").status.success());
 }

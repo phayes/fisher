@@ -1,9 +1,66 @@
 (() => {
     "use strict";
 
+    async function copyName(name) {
+        if (navigator.clipboard?.writeText) {
+            try {
+                await navigator.clipboard.writeText(name);
+                return;
+            } catch {
+                // Older browsers and local previews may require the legacy API.
+            }
+        }
+        const previousFocus = document.activeElement;
+        const field = document.createElement("textarea");
+        field.value = name;
+        field.className = "fisher-copy-field";
+        field.setAttribute("readonly", "");
+        document.body.append(field);
+        try {
+            field.select();
+            if (!document.execCommand("copy")) throw new Error("Clipboard unavailable");
+        } finally {
+            field.remove();
+            previousFocus?.focus({ preventScroll: true });
+        }
+    }
+
+    function initializeCopyButtons() {
+        document.querySelectorAll(".fisher-variant[data-qualified-name]").forEach(panel => {
+            const heading = panel.querySelector("h4");
+            if (!heading || heading.querySelector(".fisher-copy-name")) return;
+            const name = panel.dataset.qualifiedName;
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "fisher-copy-name";
+            button.title = `Copy ${name}`;
+            button.setAttribute("aria-label", button.title);
+            button.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"/></svg>';
+            const status = document.createElement("span");
+            status.className = "fisher-copy-status";
+            status.setAttribute("role", "status");
+            let reset;
+            button.addEventListener("click", async () => {
+                clearTimeout(reset);
+                status.textContent = "";
+                try {
+                    await copyName(name);
+                    status.textContent = "Copied!";
+                } catch {
+                    status.textContent = `Copy unavailable: ${name}`;
+                }
+                reset = setTimeout(() => { status.textContent = ""; }, 5000);
+            });
+            // Keep the copy action separate from mdBook's heading permalink.
+            heading.append(button, status);
+        });
+    }
+
     function initialize() {
         // The printable book should always contain every specialization.
         if (window.location.pathname.endsWith("/print.html")) return;
+
+        initializeCopyButtons();
 
         const selectors = [];
         document.querySelectorAll('.fisher-variants[data-axes="type"]').forEach((family, familyIndex) => {

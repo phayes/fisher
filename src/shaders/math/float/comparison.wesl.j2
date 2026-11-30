@@ -1,3 +1,5 @@
+//! Floating-point comparisons: elementwise absolute-tolerance approx_eq.
+
 {% for t in types(kind="float") %}
 {% set tolerance = "epsilon" if t.lanes == 1 else t.wgsl ~ "(epsilon)" %}
 /// Returns true where a and b compare equal or their computed absolute difference

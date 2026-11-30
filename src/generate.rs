@@ -35,8 +35,8 @@ pub enum Templates {
     /// Library modules: every `.wesl.j2` template except `.test.wesl.j2` ones.
     Library,
     /// Test modules: every `.test.wesl.j2` template. The output drops the
-    /// `.test` part of the name, so `math/div_ceil.test.wesl.j2` renders to
-    /// `math/div_ceil.wesl`.
+    /// `.test` part of the name, so `math/integer/div_ceil.test.wesl.j2` renders to
+    /// `math/integer/div_ceil.wesl`.
     Tests,
 }
 

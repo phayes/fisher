@@ -4,13 +4,18 @@ Write shader tests next to the code they exercise, then run them with
 `fisher test`. Every test declares its expected return value with
 `@expects(...)`, including tests that return a boolean predicate.
 
+Test files may cover a whole module or individual function families. Keep them
+in the same topic directory as the library code; functions do not need joint
+tests to share a library module. For example, the division module has separate
+`div_ceil`, `div_floor`, and `div_euclid` test files.
+
 ## Your first test
 
 Create a file ending in `.test.wesl.j2` under `src/shaders/`, such as
-`src/shaders/math/div_ceil.test.wesl.j2`:
+`src/shaders/math/integer/div_ceil.test.wesl.j2`:
 
 ```wesl
-import fisher::math::div_ceil::div_ceil_u32;
+import fisher::math::integer::division::div_ceil_u32;
 
 @expects(4u)
 fn test_div_ceil_rounds_up() -> u32 {
@@ -49,7 +54,7 @@ Use `@expects` to set the expected return value from a test. Return the actual r
 function so a failure can show both the expected and received values.
 
 ```wesl
-import fisher::math::div_ceil::div_ceil_vec2u;
+import fisher::math::integer::division::div_ceil_vec2u;
 
 @expects(vec2u(4u, 3u))
 fn test_div_ceil_components() -> vec2u {
@@ -89,7 +94,7 @@ is a separate comparison, and `@expects(vec2<bool>(true))` requires both
 comparisons to succeed.
 
 ```wesl
-import fisher::math::div_ceil::div_ceil_u32;
+import fisher::math::integer::division::div_ceil_u32;
 
 @expects(vec2<bool>(true))
 fn test_div_ceil_rounding() -> vec2<bool> {
@@ -108,10 +113,10 @@ zero checks rounding up, and component one checks exact division.
 negative zero compare equal; NaN never matches.
 
 For calculations that need a tolerance, use the
-`fisher::math::approx_eq` helpers and expect their boolean result to be true:
+`fisher::math::float::comparison` helpers and expect their boolean result to be true:
 
 ```wesl
-import fisher::math::approx_eq::approx_eq_f32;
+import fisher::math::float::comparison::approx_eq_f32;
 
 @expects(true)
 fn test_float_sum() -> bool {
@@ -128,7 +133,7 @@ Matrix helpers return a numeric mask: `1.0` for a match and `0.0` otherwise.
 Expect an all-ones matrix when using one:
 
 ```wesl
-import fisher::math::approx_eq::approx_eq_mat2x2f;
+import fisher::math::float::comparison::approx_eq_mat2x2f;
 
 @expects(mat2x2f(vec2f(1.0), vec2f(1.0)))
 fn test_matrix_product() -> mat2x2f {
@@ -157,7 +162,7 @@ Skipped configurations do not establish correctness at those sizes.
 
 ```wesl
 import fisher::compute_config::WORKGROUP_SIZE;
-import fisher::compute::reduce_sum::reduce_sum_u32;
+import fisher::math::reduction::workgroup::reduce_sum_u32;
 
 @expects(true)
 fn test_reduce_sum_lane_indices(lane: u32) -> bool {
@@ -188,7 +193,7 @@ Test files are Jinja templates, just like library files. Use `types(...)` and
 
 ```jinja
 {% for t in types(kind="integer") %}
-import fisher::math::div_ceil::div_ceil_{{ t.name }};
+import fisher::math::integer::division::div_ceil_{{ t.name }};
 {% endfor %}
 
 {% for t in types(kind="integer") %}

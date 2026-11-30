@@ -228,24 +228,23 @@ fn metadata(
 
 fn render_section(section: &str, modules: Vec<Module>, names: &[String]) -> Result<String> {
     let mut output = format!("{HEADER}# {section}\n\n");
-    let mut families: BTreeMap<String, (String, Vec<Function>)> = BTreeMap::new();
+    let mut family_modules = BTreeMap::new();
     for module in modules {
+        writeln!(output, "## Module `{}`\n", module.path)?;
+        let mut families: BTreeMap<String, Vec<Function>> = BTreeMap::new();
         if !module.description.is_empty() {
-            writeln!(
-                output,
-                "### Module `{}`\n\n{}\n",
-                module.path, module.description
-            )?;
+            writeln!(output, "{}\n", module.description)?;
         }
         for function in module.functions {
-            let (path, variants) = families
+            let path = family_modules
                 .entry(function.family.clone())
-                .or_insert_with(|| (module.path.clone(), Vec::new()));
+                .or_insert_with(|| module.path.clone());
             ensure!(
                 *path == module.path,
                 "family {} occurs in multiple modules",
                 function.family
             );
+            let variants = families.entry(function.family.clone()).or_default();
             ensure!(
                 !variants.iter().any(|v| v.ty == function.ty),
                 "duplicate variant for family {}: {:?}",
@@ -263,49 +262,52 @@ fn render_section(section: &str, modules: Vec<Module>, names: &[String]) -> Resu
             }
             variants.push(function);
         }
-    }
-    for (family, (path, mut variants)) in families {
-        variants.sort_by_key(|v| {
-            v.ty.as_ref()
-                .and_then(|ty| names.iter().position(|name| name == ty))
-        });
-        writeln!(
-            output,
-            "## {family}\n\nModule: `fisher::{}`\n",
-            path.replace('/', "::")
-        )?;
-        let shared: Vec<_> = variants[0]
-            .paragraphs
-            .iter()
-            .filter(|p| variants.iter().all(|v| v.paragraphs.contains(p)))
-            .cloned()
-            .collect();
-        for paragraph in &shared {
-            writeln!(output, "{paragraph}\n")?;
-        }
-        let axes = if variants[0].ty.is_some() { "type" } else { "" };
-        writeln!(
-            output,
-            "<div class=\"fisher-variants\" data-family=\"{family}\" data-axes=\"{axes}\">\n"
-        )?;
-        for function in variants {
-            let attr = function
-                .ty
-                .map(|ty| format!(" data-type=\"{ty}\""))
-                .unwrap_or_default();
+        for (family, mut variants) in families {
+            variants.sort_by_key(|v| {
+                v.ty.as_ref()
+                    .and_then(|ty| names.iter().position(|name| name == ty))
+            });
             writeln!(
                 output,
-                "<div class=\"fisher-variant\"{attr}>\n\n#### `{}`\n\n```wgsl\n{}\n```\n",
-                function.name, function.signature
+                "### {family}\n\nModule: `fisher::{}`\n",
+                module.path.replace('/', "::")
             )?;
-            for paragraph in &function.paragraphs {
-                if !shared.contains(paragraph) {
-                    writeln!(output, "{paragraph}\n")?;
+            let shared: Vec<_> = variants[0]
+                .paragraphs
+                .iter()
+                .filter(|p| variants.iter().all(|v| v.paragraphs.contains(p)))
+                .cloned()
+                .collect();
+            for paragraph in &shared {
+                writeln!(output, "{paragraph}\n")?;
+            }
+            let axes = if variants[0].ty.is_some() { "type" } else { "" };
+            writeln!(
+                output,
+                "<div class=\"fisher-variants\" data-family=\"{family}\" data-axes=\"{axes}\">\n"
+            )?;
+            for function in variants {
+                let attr = function
+                    .ty
+                    .map(|ty| format!(" data-type=\"{ty}\""))
+                    .unwrap_or_default();
+                writeln!(
+                    output,
+                    "<div class=\"fisher-variant\"{attr} data-qualified-name=\"fisher::{}::{}\">\n\n#### `{}`\n\n```wgsl\n{}\n```\n",
+                    module.path.replace('/', "::"),
+                    function.name,
+                    function.name,
+                    function.signature
+                )?;
+                for paragraph in &function.paragraphs {
+                    if !shared.contains(paragraph) {
+                        writeln!(output, "{paragraph}\n")?;
+                    }
                 }
+                writeln!(output, "</div>\n")?;
             }
             writeln!(output, "</div>\n")?;
         }
-        writeln!(output, "</div>\n")?;
     }
     Ok(output)
 }

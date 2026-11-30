@@ -1,6 +1,6 @@
 import fisher::compute_config::WORKGROUP_SIZE;
 {% for t in types(lanes=1) %}
-import fisher::compute::reduce_sum::reduce_sum_{{ t.name }};
+import fisher::math::reduction::workgroup::reduce_sum_{{ t.name }};
 {% endfor %}
 {% for t in types(lanes=1) %}
 

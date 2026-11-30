@@ -23,10 +23,11 @@ Author shaders in `src/shaders/`. Each library template ends in `.wesl.j2`;
 its generated WESL is committed under `shaders/`. Even a module that needs no
 substitutions belongs in a template. Never edit generated files directly.
 
-For example, `src/shaders/math/div_ceil.wesl.j2` produces
-`shaders/math/div_ceil.wesl`. Its functions are imported as
-`fisher::math::div_ceil::div_ceil_u32`, with other suffixes for other types.
-Tests live beside the template in `div_ceil.test.wesl.j2` and are excluded
+For example, `src/shaders/math/integer/division.wesl.j2` produces
+`shaders/math/integer/division.wesl`. Its functions are imported as
+`fisher::math::integer::division::div_ceil_u32`, with other suffixes for other types.
+The module also contains floor and Euclidean division. Tests live beside the
+template in family-specific files such as `div_ceil.test.wesl.j2` and are excluded
 from the generated library.
 
 Use Rust and Cargo to build the tooling. Run commands from the repository root
@@ -55,7 +56,9 @@ input domain, result, execution scope, and any resources it uses. Write those
 promises as public documentation alongside the implementation, following the
 [contract guide](contracts.md).
 
-Choose a module named after the function family and specialize only for types
+Choose a domain/topic/module path, or domain/module for fundamental operations
+that belong directly under a domain. Group related operations by purpose,
+without requiring direct dependencies or shared tests. Specialize only for types
 where the operation makes sense. Keep shared type facts in `src/types.toml`;
 keep decisions about which types an operation supports in its template. The
 [template guide](templates.md) explains the naming rules and available helpers.

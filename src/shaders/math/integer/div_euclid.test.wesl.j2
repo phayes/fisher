@@ -1,5 +1,5 @@
 {% for t in types(kind="integer", signed=true) %}
-import fisher::math::div_euclid::{div_euclid_{{ t.name }}, rem_euclid_{{ t.name }}};
+import fisher::math::integer::division::{div_euclid_{{ t.name }}, rem_euclid_{{ t.name }}};
 {% endfor %}
 {% for t in types(kind="integer", signed=true) %}
 {% set cases = [

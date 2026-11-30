@@ -2,20 +2,13 @@
 
 # math
 
-### Module `math/div_euclid`
+## Module `math/float/comparison`
 
-Euclidean division for signed integers: div_euclid and rem_euclid.
+Floating-point comparisons: elementwise absolute-tolerance approx_eq.
 
-The nonnegative remainder is useful for wrapping indices that can go negative.
-Mathematically, value = quotient * divisor + remainder, except for the
-unrepresentable signed-minimum / -1 quotient. The identity still holds with
-wrapping integer arithmetic in that case. Remainder bounds use the mathematical
-magnitude of divisor, which can exceed the signed integer range.
-For unsigned integers, `/` and `%` already give Euclidean division.
+### approx_eq
 
-## approx_eq
-
-Module: `fisher::math::approx_eq`
+Module: `fisher::math::float::comparison`
 
 Invocation-local; available in all shader stages. Uses no shared resources.
 
@@ -28,7 +21,7 @@ tolerance comparison, not a relative-error or ULP comparison.
 
 <div class="fisher-variants" data-family="approx_eq" data-axes="type">
 
-<div class="fisher-variant" data-type="f32">
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::math::float::comparison::approx_eq_f32">
 
 #### `approx_eq_f32`
 
@@ -42,7 +35,7 @@ is at most epsilon. Vectors compare each component separately.
 
 </div>
 
-<div class="fisher-variant" data-type="vec2f">
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::math::float::comparison::approx_eq_vec2f">
 
 #### `approx_eq_vec2f`
 
@@ -56,7 +49,7 @@ is at most epsilon. Vectors compare each component separately.
 
 </div>
 
-<div class="fisher-variant" data-type="vec3f">
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::float::comparison::approx_eq_vec3f">
 
 #### `approx_eq_vec3f`
 
@@ -70,7 +63,7 @@ is at most epsilon. Vectors compare each component separately.
 
 </div>
 
-<div class="fisher-variant" data-type="vec4f">
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::math::float::comparison::approx_eq_vec4f">
 
 #### `approx_eq_vec4f`
 
@@ -84,7 +77,7 @@ is at most epsilon. Vectors compare each component separately.
 
 </div>
 
-<div class="fisher-variant" data-type="mat2x2f">
+<div class="fisher-variant" data-type="mat2x2f" data-qualified-name="fisher::math::float::comparison::approx_eq_mat2x2f">
 
 #### `approx_eq_mat2x2f`
 
@@ -98,7 +91,7 @@ computed absolute difference is at most epsilon, and 0.0 elsewhere.
 
 </div>
 
-<div class="fisher-variant" data-type="mat2x3f">
+<div class="fisher-variant" data-type="mat2x3f" data-qualified-name="fisher::math::float::comparison::approx_eq_mat2x3f">
 
 #### `approx_eq_mat2x3f`
 
@@ -112,7 +105,7 @@ computed absolute difference is at most epsilon, and 0.0 elsewhere.
 
 </div>
 
-<div class="fisher-variant" data-type="mat2x4f">
+<div class="fisher-variant" data-type="mat2x4f" data-qualified-name="fisher::math::float::comparison::approx_eq_mat2x4f">
 
 #### `approx_eq_mat2x4f`
 
@@ -126,7 +119,7 @@ computed absolute difference is at most epsilon, and 0.0 elsewhere.
 
 </div>
 
-<div class="fisher-variant" data-type="mat3x2f">
+<div class="fisher-variant" data-type="mat3x2f" data-qualified-name="fisher::math::float::comparison::approx_eq_mat3x2f">
 
 #### `approx_eq_mat3x2f`
 
@@ -140,7 +133,7 @@ computed absolute difference is at most epsilon, and 0.0 elsewhere.
 
 </div>
 
-<div class="fisher-variant" data-type="mat3x3f">
+<div class="fisher-variant" data-type="mat3x3f" data-qualified-name="fisher::math::float::comparison::approx_eq_mat3x3f">
 
 #### `approx_eq_mat3x3f`
 
@@ -154,7 +147,7 @@ computed absolute difference is at most epsilon, and 0.0 elsewhere.
 
 </div>
 
-<div class="fisher-variant" data-type="mat3x4f">
+<div class="fisher-variant" data-type="mat3x4f" data-qualified-name="fisher::math::float::comparison::approx_eq_mat3x4f">
 
 #### `approx_eq_mat3x4f`
 
@@ -168,7 +161,7 @@ computed absolute difference is at most epsilon, and 0.0 elsewhere.
 
 </div>
 
-<div class="fisher-variant" data-type="mat4x2f">
+<div class="fisher-variant" data-type="mat4x2f" data-qualified-name="fisher::math::float::comparison::approx_eq_mat4x2f">
 
 #### `approx_eq_mat4x2f`
 
@@ -182,7 +175,7 @@ computed absolute difference is at most epsilon, and 0.0 elsewhere.
 
 </div>
 
-<div class="fisher-variant" data-type="mat4x3f">
+<div class="fisher-variant" data-type="mat4x3f" data-qualified-name="fisher::math::float::comparison::approx_eq_mat4x3f">
 
 #### `approx_eq_mat4x3f`
 
@@ -196,7 +189,7 @@ computed absolute difference is at most epsilon, and 0.0 elsewhere.
 
 </div>
 
-<div class="fisher-variant" data-type="mat4x4f">
+<div class="fisher-variant" data-type="mat4x4f" data-qualified-name="fisher::math::float::comparison::approx_eq_mat4x4f">
 
 #### `approx_eq_mat4x4f`
 
@@ -212,9 +205,20 @@ computed absolute difference is at most epsilon, and 0.0 elsewhere.
 
 </div>
 
-## div_ceil
+## Module `math/integer/division`
 
-Module: `fisher::math::div_ceil`
+Integer division and remainder: div_ceil, div_floor, div_euclid, and rem_euclid.
+
+The Euclidean nonnegative remainder is useful for wrapping indices that can go negative.
+For Euclidean division, value = quotient * divisor + remainder, except for the
+unrepresentable signed-minimum / -1 quotient. The identity still holds with
+wrapping integer arithmetic in that case. Remainder bounds use the mathematical
+magnitude of divisor, which can exceed the signed integer range.
+For unsigned integers, `/` and `%` already give Euclidean division.
+
+### div_ceil
+
+Module: `fisher::math::integer::division`
 
 Ceiling division: value / divisor, rounded up toward positive infinity,
 without the overflow of the usual (value + divisor - 1) / divisor trick.
@@ -225,7 +229,7 @@ Preconditions: every component of divisor must be nonzero.
 
 <div class="fisher-variants" data-family="div_ceil" data-axes="type">
 
-<div class="fisher-variant" data-type="i32">
+<div class="fisher-variant" data-type="i32" data-qualified-name="fisher::math::integer::division::div_ceil_i32">
 
 #### `div_ceil_i32`
 
@@ -239,7 +243,7 @@ The one quotient that doesn't fit in i32, -2147483648 / -1, returns
 
 </div>
 
-<div class="fisher-variant" data-type="u32">
+<div class="fisher-variant" data-type="u32" data-qualified-name="fisher::math::integer::division::div_ceil_u32">
 
 #### `div_ceil_u32`
 
@@ -250,7 +254,7 @@ public fn div_ceil_u32(value: u32, divisor: u32) -> u32
 
 </div>
 
-<div class="fisher-variant" data-type="vec2i">
+<div class="fisher-variant" data-type="vec2i" data-qualified-name="fisher::math::integer::division::div_ceil_vec2i">
 
 #### `div_ceil_vec2i`
 
@@ -264,7 +268,7 @@ The one quotient that doesn't fit in i32, -2147483648 / -1, returns
 
 </div>
 
-<div class="fisher-variant" data-type="vec2u">
+<div class="fisher-variant" data-type="vec2u" data-qualified-name="fisher::math::integer::division::div_ceil_vec2u">
 
 #### `div_ceil_vec2u`
 
@@ -275,7 +279,7 @@ public fn div_ceil_vec2u(value: vec2u, divisor: vec2u) -> vec2u
 
 </div>
 
-<div class="fisher-variant" data-type="vec3i">
+<div class="fisher-variant" data-type="vec3i" data-qualified-name="fisher::math::integer::division::div_ceil_vec3i">
 
 #### `div_ceil_vec3i`
 
@@ -289,7 +293,7 @@ The one quotient that doesn't fit in i32, -2147483648 / -1, returns
 
 </div>
 
-<div class="fisher-variant" data-type="vec3u">
+<div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::math::integer::division::div_ceil_vec3u">
 
 #### `div_ceil_vec3u`
 
@@ -300,7 +304,7 @@ public fn div_ceil_vec3u(value: vec3u, divisor: vec3u) -> vec3u
 
 </div>
 
-<div class="fisher-variant" data-type="vec4i">
+<div class="fisher-variant" data-type="vec4i" data-qualified-name="fisher::math::integer::division::div_ceil_vec4i">
 
 #### `div_ceil_vec4i`
 
@@ -314,7 +318,7 @@ The one quotient that doesn't fit in i32, -2147483648 / -1, returns
 
 </div>
 
-<div class="fisher-variant" data-type="vec4u">
+<div class="fisher-variant" data-type="vec4u" data-qualified-name="fisher::math::integer::division::div_ceil_vec4u">
 
 #### `div_ceil_vec4u`
 
@@ -327,9 +331,9 @@ public fn div_ceil_vec4u(value: vec4u, divisor: vec4u) -> vec4u
 
 </div>
 
-## div_euclid
+### div_euclid
 
-Module: `fisher::math::div_euclid`
+Module: `fisher::math::integer::division`
 
 Euclidean quotient: value / divisor, rounded so that the matching
 rem_euclid is never negative. For a positive divisor this rounds down.
@@ -343,7 +347,7 @@ The one quotient that doesn't fit in i32, -2147483648 / -1, returns
 
 <div class="fisher-variants" data-family="div_euclid" data-axes="type">
 
-<div class="fisher-variant" data-type="i32">
+<div class="fisher-variant" data-type="i32" data-qualified-name="fisher::math::integer::division::div_euclid_i32">
 
 #### `div_euclid_i32`
 
@@ -354,7 +358,7 @@ public fn div_euclid_i32(value: i32, divisor: i32) -> i32
 
 </div>
 
-<div class="fisher-variant" data-type="vec2i">
+<div class="fisher-variant" data-type="vec2i" data-qualified-name="fisher::math::integer::division::div_euclid_vec2i">
 
 #### `div_euclid_vec2i`
 
@@ -365,7 +369,7 @@ public fn div_euclid_vec2i(value: vec2i, divisor: vec2i) -> vec2i
 
 </div>
 
-<div class="fisher-variant" data-type="vec3i">
+<div class="fisher-variant" data-type="vec3i" data-qualified-name="fisher::math::integer::division::div_euclid_vec3i">
 
 #### `div_euclid_vec3i`
 
@@ -376,7 +380,7 @@ public fn div_euclid_vec3i(value: vec3i, divisor: vec3i) -> vec3i
 
 </div>
 
-<div class="fisher-variant" data-type="vec4i">
+<div class="fisher-variant" data-type="vec4i" data-qualified-name="fisher::math::integer::division::div_euclid_vec4i">
 
 #### `div_euclid_vec4i`
 
@@ -389,9 +393,9 @@ public fn div_euclid_vec4i(value: vec4i, divisor: vec4i) -> vec4i
 
 </div>
 
-## div_floor
+### div_floor
 
-Module: `fisher::math::div_floor`
+Module: `fisher::math::integer::division`
 
 Returns value / divisor rounded down toward negative infinity.
 Vectors divide each component separately.
@@ -401,7 +405,7 @@ Requires every component of divisor to be nonzero.
 
 <div class="fisher-variants" data-family="div_floor" data-axes="type">
 
-<div class="fisher-variant" data-type="i32">
+<div class="fisher-variant" data-type="i32" data-qualified-name="fisher::math::integer::division::div_floor_i32">
 
 #### `div_floor_i32`
 
@@ -415,7 +419,7 @@ WGSL's signed division rule. All other quotients are representable.
 
 </div>
 
-<div class="fisher-variant" data-type="u32">
+<div class="fisher-variant" data-type="u32" data-qualified-name="fisher::math::integer::division::div_floor_u32">
 
 #### `div_floor_u32`
 
@@ -426,7 +430,7 @@ public fn div_floor_u32(value: u32, divisor: u32) -> u32
 
 </div>
 
-<div class="fisher-variant" data-type="vec2i">
+<div class="fisher-variant" data-type="vec2i" data-qualified-name="fisher::math::integer::division::div_floor_vec2i">
 
 #### `div_floor_vec2i`
 
@@ -440,7 +444,7 @@ WGSL's signed division rule. All other quotients are representable.
 
 </div>
 
-<div class="fisher-variant" data-type="vec2u">
+<div class="fisher-variant" data-type="vec2u" data-qualified-name="fisher::math::integer::division::div_floor_vec2u">
 
 #### `div_floor_vec2u`
 
@@ -451,7 +455,7 @@ public fn div_floor_vec2u(value: vec2u, divisor: vec2u) -> vec2u
 
 </div>
 
-<div class="fisher-variant" data-type="vec3i">
+<div class="fisher-variant" data-type="vec3i" data-qualified-name="fisher::math::integer::division::div_floor_vec3i">
 
 #### `div_floor_vec3i`
 
@@ -465,7 +469,7 @@ WGSL's signed division rule. All other quotients are representable.
 
 </div>
 
-<div class="fisher-variant" data-type="vec3u">
+<div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::math::integer::division::div_floor_vec3u">
 
 #### `div_floor_vec3u`
 
@@ -476,7 +480,7 @@ public fn div_floor_vec3u(value: vec3u, divisor: vec3u) -> vec3u
 
 </div>
 
-<div class="fisher-variant" data-type="vec4i">
+<div class="fisher-variant" data-type="vec4i" data-qualified-name="fisher::math::integer::division::div_floor_vec4i">
 
 #### `div_floor_vec4i`
 
@@ -490,7 +494,7 @@ WGSL's signed division rule. All other quotients are representable.
 
 </div>
 
-<div class="fisher-variant" data-type="vec4u">
+<div class="fisher-variant" data-type="vec4u" data-qualified-name="fisher::math::integer::division::div_floor_vec4u">
 
 #### `div_floor_vec4u`
 
@@ -503,9 +507,9 @@ public fn div_floor_vec4u(value: vec4u, divisor: vec4u) -> vec4u
 
 </div>
 
-## rem_euclid
+### rem_euclid
 
-Module: `fisher::math::div_euclid`
+Module: `fisher::math::integer::division`
 
 Euclidean remainder: the part of value left after div_euclid, always in
 0 <= result < the mathematical magnitude of divisor, including a minimum
@@ -516,7 +520,7 @@ Preconditions: every component of divisor must be nonzero.
 
 <div class="fisher-variants" data-family="rem_euclid" data-axes="type">
 
-<div class="fisher-variant" data-type="i32">
+<div class="fisher-variant" data-type="i32" data-qualified-name="fisher::math::integer::division::rem_euclid_i32">
 
 #### `rem_euclid_i32`
 
@@ -527,7 +531,7 @@ public fn rem_euclid_i32(value: i32, divisor: i32) -> i32
 
 </div>
 
-<div class="fisher-variant" data-type="vec2i">
+<div class="fisher-variant" data-type="vec2i" data-qualified-name="fisher::math::integer::division::rem_euclid_vec2i">
 
 #### `rem_euclid_vec2i`
 
@@ -538,7 +542,7 @@ public fn rem_euclid_vec2i(value: vec2i, divisor: vec2i) -> vec2i
 
 </div>
 
-<div class="fisher-variant" data-type="vec3i">
+<div class="fisher-variant" data-type="vec3i" data-qualified-name="fisher::math::integer::division::rem_euclid_vec3i">
 
 #### `rem_euclid_vec3i`
 
@@ -549,7 +553,7 @@ public fn rem_euclid_vec3i(value: vec3i, divisor: vec3i) -> vec3i
 
 </div>
 
-<div class="fisher-variant" data-type="vec4i">
+<div class="fisher-variant" data-type="vec4i" data-qualified-name="fisher::math::integer::division::rem_euclid_vec4i">
 
 #### `rem_euclid_vec4i`
 
@@ -557,6 +561,269 @@ public fn rem_euclid_vec3i(value: vec3i, divisor: vec3i) -> vec3i
 @must_use
 public fn rem_euclid_vec4i(value: vec4i, divisor: vec4i) -> vec4i
 ```
+
+</div>
+
+</div>
+
+## Module `math/reduction/workgroup`
+
+Workgroup reductions: reduce_sum, reduce_product, reduce_min, and reduce_max.
+Each operation supports f32, i32, and u32 and returns its result to every lane.
+
+### reduce_max
+
+Module: `fisher::math::reduction::workgroup`
+
+Tree reduction returning the max to every lane.
+Workgroup collective; compute stage only.
+
+Requires a positive WORKGROUP_SIZE matching the entry point's total invocations.
+Supports arbitrary sizes, including one and non-powers of two.
+All lanes must call in workgroup-uniform control flow and in the same order,
+using their local_invocation_index as lane.
+
+Uses 4 * WORKGROUP_SIZE bytes of module-owned workgroup scratch for this operation and type.
+Device limits must cover all retained operation/type pairs plus other workgroup allocations.
+Internal workgroup barriers synchronize scratch reads and writes.
+The final barrier allows sequential reuse; overlapping calls are unsupported.
+
+<div class="fisher-variants" data-family="reduce_max" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::math::reduction::workgroup::reduce_max_f32">
+
+#### `reduce_max_f32`
+
+```wgsl
+public fn reduce_max_f32(value: f32, lane: u32) -> f32
+```
+
+Requires finite inputs; NaNs and infinities are outside the input domain.
+Subnormal values may be flushed to zero. The sign of a zero result is unspecified.
+
+Inactive logical lanes must participate with -3.4028234663852886e38f.
+
+</div>
+
+<div class="fisher-variant" data-type="i32" data-qualified-name="fisher::math::reduction::workgroup::reduce_max_i32">
+
+#### `reduce_max_i32`
+
+```wgsl
+public fn reduce_max_i32(value: i32, lane: u32) -> i32
+```
+
+Compares integers exactly across the full input range.
+
+Inactive logical lanes must participate with (-2147483647i - 1i).
+
+</div>
+
+<div class="fisher-variant" data-type="u32" data-qualified-name="fisher::math::reduction::workgroup::reduce_max_u32">
+
+#### `reduce_max_u32`
+
+```wgsl
+public fn reduce_max_u32(value: u32, lane: u32) -> u32
+```
+
+Compares integers exactly across the full input range.
+
+Inactive logical lanes must participate with 0u.
+
+</div>
+
+</div>
+
+### reduce_min
+
+Module: `fisher::math::reduction::workgroup`
+
+Tree reduction returning the min to every lane.
+Workgroup collective; compute stage only.
+
+Requires a positive WORKGROUP_SIZE matching the entry point's total invocations.
+Supports arbitrary sizes, including one and non-powers of two.
+All lanes must call in workgroup-uniform control flow and in the same order,
+using their local_invocation_index as lane.
+
+Uses 4 * WORKGROUP_SIZE bytes of module-owned workgroup scratch for this operation and type.
+Device limits must cover all retained operation/type pairs plus other workgroup allocations.
+Internal workgroup barriers synchronize scratch reads and writes.
+The final barrier allows sequential reuse; overlapping calls are unsupported.
+
+<div class="fisher-variants" data-family="reduce_min" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::math::reduction::workgroup::reduce_min_f32">
+
+#### `reduce_min_f32`
+
+```wgsl
+public fn reduce_min_f32(value: f32, lane: u32) -> f32
+```
+
+Requires finite inputs; NaNs and infinities are outside the input domain.
+Subnormal values may be flushed to zero. The sign of a zero result is unspecified.
+
+Inactive logical lanes must participate with 3.4028234663852886e38f.
+
+</div>
+
+<div class="fisher-variant" data-type="i32" data-qualified-name="fisher::math::reduction::workgroup::reduce_min_i32">
+
+#### `reduce_min_i32`
+
+```wgsl
+public fn reduce_min_i32(value: i32, lane: u32) -> i32
+```
+
+Compares integers exactly across the full input range.
+
+Inactive logical lanes must participate with 2147483647i.
+
+</div>
+
+<div class="fisher-variant" data-type="u32" data-qualified-name="fisher::math::reduction::workgroup::reduce_min_u32">
+
+#### `reduce_min_u32`
+
+```wgsl
+public fn reduce_min_u32(value: u32, lane: u32) -> u32
+```
+
+Compares integers exactly across the full input range.
+
+Inactive logical lanes must participate with 4294967295u.
+
+</div>
+
+</div>
+
+### reduce_product
+
+Module: `fisher::math::reduction::workgroup`
+
+Tree reduction returning the product to every lane.
+Workgroup collective; compute stage only.
+
+Requires a positive WORKGROUP_SIZE matching the entry point's total invocations.
+Supports arbitrary sizes, including one and non-powers of two.
+All lanes must call in workgroup-uniform control flow and in the same order,
+using their local_invocation_index as lane.
+
+Uses 4 * WORKGROUP_SIZE bytes of module-owned workgroup scratch for this operation and type.
+Device limits must cover all retained operation/type pairs plus other workgroup allocations.
+Internal workgroup barriers synchronize scratch reads and writes.
+The final barrier allows sequential reuse; overlapping calls are unsupported.
+
+<div class="fisher-variants" data-family="reduce_product" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::math::reduction::workgroup::reduce_product_f32">
+
+#### `reduce_product_f32`
+
+```wgsl
+public fn reduce_product_f32(value: f32, lane: u32) -> f32
+```
+
+Requires finite inputs and finite intermediate products.
+Floating-point results are order-dependent and may lose precision;
+no fixed error bound is promised. Subnormal values may be flushed to zero.
+
+Inactive logical lanes must participate with 1.0.
+
+</div>
+
+<div class="fisher-variant" data-type="i32" data-qualified-name="fisher::math::reduction::workgroup::reduce_product_i32">
+
+#### `reduce_product_i32`
+
+```wgsl
+public fn reduce_product_i32(value: i32, lane: u32) -> i32
+```
+
+Integer products wrap modulo 2^32.
+
+Inactive logical lanes must participate with 1i.
+
+</div>
+
+<div class="fisher-variant" data-type="u32" data-qualified-name="fisher::math::reduction::workgroup::reduce_product_u32">
+
+#### `reduce_product_u32`
+
+```wgsl
+public fn reduce_product_u32(value: u32, lane: u32) -> u32
+```
+
+Integer products wrap modulo 2^32.
+
+Inactive logical lanes must participate with 1u.
+
+</div>
+
+</div>
+
+### reduce_sum
+
+Module: `fisher::math::reduction::workgroup`
+
+Tree reduction returning the sum to every lane.
+Workgroup collective; compute stage only.
+
+Requires a positive WORKGROUP_SIZE matching the entry point's total invocations.
+Supports arbitrary sizes, including one and non-powers of two.
+All lanes must call in workgroup-uniform control flow and in the same order,
+using their local_invocation_index as lane.
+
+Uses 4 * WORKGROUP_SIZE bytes of module-owned workgroup scratch for this operation and type.
+Device limits must cover all retained operation/type pairs plus other workgroup allocations.
+Internal workgroup barriers synchronize scratch reads and writes.
+The final barrier allows sequential reuse; overlapping calls are unsupported.
+
+<div class="fisher-variants" data-family="reduce_sum" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::math::reduction::workgroup::reduce_sum_f32">
+
+#### `reduce_sum_f32`
+
+```wgsl
+public fn reduce_sum_f32(value: f32, lane: u32) -> f32
+```
+
+Requires finite inputs and finite intermediate sums.
+Floating-point results are order-dependent and may lose precision;
+no fixed error bound is promised. Subnormal values may be flushed to zero.
+
+Inactive logical lanes must participate with 0.0.
+
+</div>
+
+<div class="fisher-variant" data-type="i32" data-qualified-name="fisher::math::reduction::workgroup::reduce_sum_i32">
+
+#### `reduce_sum_i32`
+
+```wgsl
+public fn reduce_sum_i32(value: i32, lane: u32) -> i32
+```
+
+Integer sums wrap modulo 2^32.
+
+Inactive logical lanes must participate with 0i.
+
+</div>
+
+<div class="fisher-variant" data-type="u32" data-qualified-name="fisher::math::reduction::workgroup::reduce_sum_u32">
+
+#### `reduce_sum_u32`
+
+```wgsl
+public fn reduce_sum_u32(value: u32, lane: u32) -> u32
+```
+
+Integer sums wrap modulo 2^32.
+
+Inactive logical lanes must participate with 0u.
 
 </div>
 

@@ -1,0 +1,57 @@
+import fisher::compute_config::WORKGROUP_SIZE;
+{% for t in types(lanes=1) %}
+import fisher::math::reduction::workgroup::reduce_product_{{ t.name }};
+{% endfor %}
+{% for t in types(lanes=1) %}
+
+@expects(true)
+fn test_product_factors_and_padding_{{ t.name }}(lane: u32) -> bool {
+    // At most eight twos; all remaining lanes supply the multiplicative identity.
+    let count = min(WORKGROUP_SIZE, 8u);
+    let value = select({{ t.one }}, {{ literal(t, 2) }}, lane < count);
+    let result = reduce_product_{{ t.name }}(value, lane);
+    let all_padding = reduce_product_{{ t.name }}({{ t.one }}, lane);
+    return (result == {{ t.wgsl }}(1u << count)) & (all_padding == {{ t.one }});
+}
+
+@expects(true)
+fn test_product_last_lane_and_reuse_{{ t.name }}(lane: u32) -> bool {
+    // The final lane exercises the unpaired branch for odd workgroup sizes.
+    let value = select({{ t.one }}, {{ literal(t, 3) }}, lane == WORKGROUP_SIZE - 1u);
+    let first = reduce_product_{{ t.name }}(value, lane);
+    let second = reduce_product_{{ t.name }}(select({{ t.one }}, {{ t.zero }}, lane == WORKGROUP_SIZE - 1u), lane);
+    let third = reduce_product_{{ t.name }}(value, lane);
+    return (first == {{ literal(t, 3) }}) & (second == {{ t.zero }}) & (third == first);
+}
+{% if t.signed %}
+
+@expects(true)
+fn test_product_negative_factors_{{ t.name }}(lane: u32) -> bool {
+    let expected = select({{ t.one }}, {{ literal(t, -1) }}, WORKGROUP_SIZE % 2u == 1u);
+    return reduce_product_{{ t.name }}({{ literal(t, -1) }}, lane) == expected;
+}
+{% endif %}
+{% if t.kind == "integer" %}
+
+@expects(true)
+fn test_product_overflow_wraps_{{ t.name }}(lane: u32) -> bool {
+    // (2^32 - 1)^n is 1 for even n and 2^32 - 1 for odd n, modulo 2^32.
+    let value = bitcast<{{ t.wgsl }}>(4294967295u);
+    let expected = select({{ t.one }}, value, WORKGROUP_SIZE % 2u == 1u);
+    let first = reduce_product_{{ t.name }}(value, lane);
+    // Repeated high-bit factors also exercise signed overflow beyond -1 * -1.
+    let high = bitcast<{{ t.wgsl }}>(2147483648u);
+    let second = reduce_product_{{ t.name }}(high, lane);
+    return (first == expected) & (second == select({{ t.zero }}, high, WORKGROUP_SIZE == 1u));
+}
+{% else %}
+
+@expects(true)
+fn test_product_binary_fractions_f32(lane: u32) -> bool {
+    // Exactly representable fractions and intermediate products at every size.
+    let count = min(WORKGROUP_SIZE, 8u);
+    let result = reduce_product_f32(select(1.0, 0.5, lane < count), lane);
+    return result == 1.0 / f32(1u << count);
+}
+{% endif %}
+{% endfor %}

@@ -1,8 +1,8 @@
 {% for t in types(kind="float") %}
-import fisher::math::approx_eq::approx_eq_{{ t.name }};
+import fisher::math::float::comparison::approx_eq_{{ t.name }};
 {% endfor %}
 {% for m in matrices %}
-import fisher::math::approx_eq::approx_eq_{{ m.name }};
+import fisher::math::float::comparison::approx_eq_{{ m.name }};
 {% endfor %}
 
 @expects(true)

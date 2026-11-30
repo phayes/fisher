@@ -16,12 +16,12 @@ fn fixture() -> TempDir {
         "tests/shaders/compute_config.wesl",
         "tests/shaders/compute_config_dimensional.wesl",
         "tests/shaders/reduce_sum_dimensional.wesl",
-        "src/shaders/math/div_ceil.wesl.j2",
-        "src/shaders/math/div_ceil.test.wesl.j2",
-        "src/shaders/math/approx_eq.wesl.j2",
-        "src/shaders/math/approx_eq.test.wesl.j2",
-        "src/shaders/compute/reduce_sum.wesl.j2",
-        "src/shaders/compute/reduce_sum.test.wesl.j2",
+        "src/shaders/math/integer/division.wesl.j2",
+        "src/shaders/math/integer/div_ceil.test.wesl.j2",
+        "src/shaders/math/float/comparison.wesl.j2",
+        "src/shaders/math/float/comparison.test.wesl.j2",
+        "src/shaders/math/reduction/workgroup.wesl.j2",
+        "src/shaders/math/reduction/workgroup.test.wesl.j2",
     ] {
         let destination = temp.path().join(name);
         fs::create_dir_all(destination.parent().unwrap()).unwrap();
@@ -51,7 +51,7 @@ fn success(output: Output) {
 fn generation_is_deterministic_and_removes_stale_files() {
     let repo = fixture();
     success(run(repo.path(), &["generate"]));
-    let generated = repo.path().join("shaders/math/div_ceil.wesl");
+    let generated = repo.path().join("shaders/math/integer/division.wesl");
     let content = fs::read(&generated).unwrap();
     let modified = fs::metadata(&generated).unwrap().modified().unwrap();
     fs::write(repo.path().join("shaders/obsolete.wesl"), "stale").unwrap();
@@ -62,14 +62,14 @@ fn generation_is_deterministic_and_removes_stale_files() {
         fs::metadata(&generated).unwrap().modified().unwrap()
     );
     assert!(!repo.path().join("shaders/obsolete.wesl").exists());
-    let mut math: Vec<_> = fs::read_dir(repo.path().join("shaders/math"))
+    let mut math: Vec<_> = fs::read_dir(repo.path().join("shaders/math/integer"))
         .unwrap()
         .map(|entry| entry.unwrap().file_name())
         .collect();
     math.sort();
     assert_eq!(
         math,
-        ["approx_eq.wesl", "div_ceil.wesl"],
+        ["division.wesl"],
         "test templates must not be generated into shaders/"
     );
     success(run(repo.path(), &["check"]));
@@ -198,7 +198,7 @@ fn freshness_checks_do_not_mutate_sources_and_packaging_fails_closed() {
         assert!(String::from_utf8_lossy(&output.stderr).contains("not implemented"));
         assert!(!repo.path().join("dist").exists());
     }
-    let generated = repo.path().join("shaders/math/div_ceil.wesl");
+    let generated = repo.path().join("shaders/math/integer/division.wesl");
     fs::write(&generated, "stale").unwrap();
     for args in [
         vec!["check"],
@@ -216,7 +216,7 @@ fn freshness_checks_do_not_mutate_sources_and_packaging_fails_closed() {
 fn undefined_template_variables_leave_outputs_intact() {
     let repo = fixture();
     success(run(repo.path(), &["generate"]));
-    let generated = repo.path().join("shaders/math/div_ceil.wesl");
+    let generated = repo.path().join("shaders/math/integer/division.wesl");
     let original = fs::read(&generated).unwrap();
     fs::write(
         repo.path().join("src/shaders/broken.wesl.j2"),

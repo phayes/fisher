@@ -1,5 +1,7 @@
-/* Keep library family links; type variants are selected in the content. */
-body:has(main .fisher-variants) #mdbook-sidebar .header-item .header-item {
+/* Reference headings: module (h2), family (h3), variant (h4).
+   Keep modules and families; variants are selected in the content. */
+body:has(main .fisher-variants) #mdbook-sidebar .header-item .header-item .header-item,
+body:has(main .fisher-variants) #mdbook-sidebar .header-item .header-item > .chapter-link-wrapper > .header-toggle {
     display: none;
 }
 
@@ -57,5 +59,46 @@ body:has(main .fisher-variants) #mdbook-sidebar .header-item .header-item {
 
     .fisher-tabs-ready > .fisher-variant[data-active="false"] {
         display: block;
+    }
+}
+
+.fisher-copy-name {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+    margin-left: 0.5em;
+    padding: 0.3em;
+    border: 0;
+    border-radius: 0.2em;
+    background: transparent;
+    color: var(--links, #20609f);
+    cursor: pointer;
+}
+
+.fisher-copy-name:hover {
+    background: var(--theme-hover, #eee);
+}
+
+.fisher-copy-name:focus-visible {
+    outline: 2px solid var(--links, #20609f);
+    outline-offset: 2px;
+}
+
+.fisher-copy-status {
+    margin-left: 0.5em;
+    font-size: 0.8em;
+    font-weight: normal;
+    overflow-wrap: anywhere;
+}
+
+.fisher-copy-field {
+    position: fixed;
+    left: -9999px;
+    top: 0;
+}
+
+@media print {
+    .fisher-copy-name, .fisher-copy-status {
+        display: none;
     }
 }

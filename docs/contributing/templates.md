@@ -6,24 +6,42 @@ Fisher uses MiniJinja to turn one maintained algorithm into concrete WESL
 functions. The templates are the source of truth; callers use ordinary WESL
 and do not need a template engine.
 
-## Give each family a module
+## Organize modules by domain
 
-Name a module after its function family. For example,
-`math/div_ceil.wesl.j2` defines `div_ceil_u32`, `div_ceil_vec2i`, and the other
-supported specializations. The repeated name in
-`fisher::math::div_ceil::div_ceil_u32` makes a function easy to locate.
+Use three levels when a domain benefits from topic grouping: `domain/topic/module.wesl`, authored as
+`domain/topic/module.wesl.j2` under `src/shaders/`. The domain identifies a broad
+area, the topic narrows it, and the module groups related operations. For example,
+`math/integer/division.wesl` contains `div_ceil`, `div_floor`, `div_euclid`, and
+`rem_euclid`, with imports such as
+`fisher::math::integer::division::div_ceil_u32`. Floating-point comparisons live
+in `math/float/comparison.wesl`; workgroup reductions live in
+`math/reduction/workgroup.wesl`, grouping sum, product, minimum, and maximum
+by their shared operation category and execution scope.
 
-Functions defined in terms of each other can share a module. The
-`div_euclid` module contains both the quotient and its matching `rem_euclid`;
-an encode/decode pair belongs in a module named after the encoder; a struct
-and its operations belong in a module named after the struct. Start such a
-template with a comment listing the families it contains.
+Fundamental operations that belong directly under a domain can use two levels:
+`domain/module.wesl`. For example, the planned `math/const.wesl` module will hold
+basic mathematical constants without an extra topic directory. It is not yet
+implemented. Choose the extra level when it improves navigation; do not invent
+an intermediate topic just to make every path the same depth. Shared
+infrastructure such as the root `compute_config.wesl` can live outside this
+domain hierarchy.
 
-Related topics alone are not a reason to share a module. Ceiling and floor
-division should have separate modules, rather than becoming an `integer` or
-`math_utils` module. To share implementation text, use a `.j2` include or
-macro. Includes resolve relative to `src/shaders/`, and files ending only in
-`.j2` do not produce shader modules.
+Choose module boundaries using judgment about function domain, caller needs,
+and readability. Related functions can share a module even when they do not
+call each other, share implementation, or need joint tests. A module can contain
+several function families, each with its own types, contract, and tests. A
+single-family module is also appropriate when no other existing operations fit.
+
+Use specific topic and module names that help callers find operations. Avoid
+catch-all `utils` modules and split a module when its responsibilities become
+unrelated or hard to navigate. Start each module with a `//!` introduction
+explaining its purpose and the families it contains. Test files can be grouped
+by module or kept separate by family; their boundaries do not determine library
+module boundaries.
+
+To share implementation text, use a `.j2` include or macro. Includes resolve
+relative to `src/shaders/`, and files ending only in `.j2` do not produce shader
+modules.
 
 ## Select the types the operation supports
 
@@ -140,7 +158,10 @@ live in `docs/SUMMARY.md`, outside the generated directory. Add new sections
 there when adding top-level shader modules.
 
 The type tabs preserve generated order, support arrow keys and Home/End, and
-reveal variants targeted by URL fragments. All variants remain visible without
+reveal variants targeted by URL fragments. The link icon beside each variant
+heading copies its fully qualified WESL name for imports; the heading itself
+remains a page permalink. Copy controls report success or a clipboard failure.
+All variants remain visible without
 JavaScript and when printing. CSS/JS live in `docs/assets/`; changes to them
 should be checked in a browser, including keyboard and no-JavaScript behavior.
 GitHub Pages publishing remains planned.

@@ -1,5 +1,5 @@
 public import fisher::compute_config::{WORKGROUP_SIZE_X, WORKGROUP_SIZE_Y, WORKGROUP_SIZE_Z};
-import fisher::compute::reduce_sum::reduce_sum_u32;
+import fisher::math::reduction::workgroup::reduce_sum_u32;
 
 @group(0) @binding(0) var<storage, read_write> sums: array<u32>;
 

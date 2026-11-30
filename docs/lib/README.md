@@ -2,6 +2,5 @@
 
 # Fisher library reference
 
-- [compute](compute.md)
 - [core](core.md)
 - [math](math.md)

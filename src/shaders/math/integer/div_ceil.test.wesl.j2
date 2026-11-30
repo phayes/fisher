@@ -1,5 +1,5 @@
 {% for t in types(kind="integer") %}
-import fisher::math::div_ceil::div_ceil_{{ t.name }};
+import fisher::math::integer::division::div_ceil_{{ t.name }};
 {% endfor %}
 {% for t in types(kind="integer") %}
 @expects({{ literal(t, 4) }})

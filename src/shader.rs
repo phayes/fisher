@@ -33,7 +33,7 @@ impl Linker {
     }
 
     /// Links the module at `path`, relative to the package directory (for
-    /// example `math/div_ceil.wesl`), and returns the WGSL source.
+    /// example `math/integer/division.wesl`), and returns the WGSL source.
     ///
     /// Fails with the WESL compiler's diagnostic if the module or one of its
     /// imports does not compile.
