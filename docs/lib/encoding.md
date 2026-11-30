@@ -220,9 +220,9 @@ Unorm supports 1 to 16 bits per code; snorm supports 2 to 16 bits. A one-bit sno
 code cannot represent one.
 
 Quantization rounds the exact product of the clamped value and the largest code,
-without floating-point rounding error. Halfway cases round away from zero,
-following the Direct3D and Vulkan conversion rules. The resulting codes do not
-depend on the GPU or its compiler settings.
+without floating-point rounding error. Halfway cases round away from zero, as in
+the Direct3D conversion rules; Vulkan allows either neighbouring code. The
+resulting codes do not depend on the GPU or its compiler settings.
 
 ### dequantize_snorm
 
@@ -520,8 +520,10 @@ Vectors convert each component using its matching component of `bits`.
 
 Rounding uses the exact product, without floating-point error. Halfway cases round
 away from zero, so `quantize_snorm(-value)` equals `-quantize_snorm(value)`. With
-`bits = 8`, `0.5` gives `64`, `-0.5` gives `-64`, and `-1.0` gives `-127`. These
-follow the Direct3D and Vulkan snorm conversion rules, with exact rounding.
+`bits = 8`, `0.5` gives `64`, `-0.5` gives `-64`, and `-1.0` gives `-127`. This is
+the Direct3D snorm conversion rule, with exact rounding. It also meets the
+Vulkan rule, which fixes the clamping and the codes for `-1.0`, `0.0` and `1.0`
+but lets halfway cases round either way.
 
 Values below `-1.0` give `-(2^(bits - 1) - 1)`; values above `1.0` give
 `2^(bits - 1) - 1`. The most negative `bits`-bit integer, `-2^(bits - 1)`, is never returned.
