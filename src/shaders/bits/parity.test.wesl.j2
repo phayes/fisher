@@ -2,7 +2,11 @@
 import fisher::bits::field::parity_{{ t.name }};
 {% endfor %}
 
-{# (test name, `value`, parity). Several cases differ from the lowest bit of `value`. #}
+{#
+  Each case gives a test name, an input value, and the expected parity.
+  Several results differ from the input's lowest bit, catching implementations
+  that return that bit instead of counting whether the set bits are odd or even.
+#}
 {% set cases = [
     ("zero", "0x00000000u", "0u"),
     ("all_ones", "0xFFFFFFFFu", "0u"),
@@ -24,7 +28,10 @@ fn test_parity_{{ name }}_u32() -> u32 {
 }
 {% endfor %}
 
-{# Each lane uses a different `value`, so a lane mix-up changes the result. #}
+{#
+  Vector components alternate between odd and even parity. This catches mixing
+  components with different parity, but not swaps between components with equal parity.
+#}
 {% set lane_value = ["0x80000000u", "0x00000003u", "0x12345678u", "0xFFFFFFFFu"] %}
 {% set lane_expected = ["1u", "0u", "1u", "0u"] %}
 {% for t in types(kind="integer", signed=false) %}

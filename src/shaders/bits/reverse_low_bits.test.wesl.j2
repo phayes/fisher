@@ -3,9 +3,11 @@ import fisher::bits::field::reverse_low_bits_{{ t.name }};
 {% endfor %}
 
 {#
-  (`value`, `count`, expected). Both multi-bit values have set bits above every
-  tested field and a low field that changes when reversed, so reversing, clearing
-  the upper bits, and returning `value` unchanged all give different results.
+  Each case gives an input value, a bit count, and the expected result.
+  For most partial reversals (counts 2 through 31) of the two mixed-bit values,
+  reversing the low bits, clearing the upper bits, and returning the input
+  unchanged each give a different result. Boundary cases and bit patterns that
+  read the same in reverse also check when some of these results coincide.
 #}
 {% set cases = [
     ("0x9ABCDEF1u", "0u", "0x9ABCDEF1u"),
@@ -52,7 +54,10 @@ fn test_reverse_low_bits_{{ suffix }}_u32() -> u32 {
 }
 {% endfor %}
 
-{# Each lane uses a different `value` and `count`, so a lane mix-up changes the result. #}
+{#
+  Each vector component uses a different value/count pair and has a distinct
+  expected result, checking that values and counts are paired component by component.
+#}
 {% set lane_value = ["0x9ABCDEF1u", "0x12345678u", "0x00000001u", "0x9ABCDEF1u"] %}
 {% set lane_count = ["32u", "0u", "31u", "3u"] %}
 {% set lane_expected = ["0x8F7B3D59u", "0x12345678u", "0x40000000u", "0x9ABCDEF4u"] %}

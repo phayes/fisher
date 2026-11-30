@@ -2,7 +2,7 @@
 import fisher::bits::field::swap_bytes_{{ t.name }};
 {% endfor %}
 
-{# (test name, `value`, bytes swapped) #}
+{# Each case gives a test name, an input value, and the expected reversed byte order. #}
 {% set cases = [
     ("zero", "0x00000000u", "0x00000000u"),
     ("all_ones", "0xFFFFFFFFu", "0xFFFFFFFFu"),
@@ -23,7 +23,7 @@ fn test_swap_bytes_{{ name }}_u32() -> u32 {
 }
 {% endfor %}
 
-{# Each lane uses a different `value`, so a lane mix-up changes the result. #}
+{# Distinct results in each vector component reveal swapped or repeated components. #}
 {% set lane_value = ["0x12345678u", "0x80000000u", "0xA1B2C3D4u", "0x0000FF00u"] %}
 {% set lane_expected = ["0x78563412u", "0x00000080u", "0xD4C3B2A1u", "0x00FF0000u"] %}
 {% for t in types(kind="integer", signed=false) %}

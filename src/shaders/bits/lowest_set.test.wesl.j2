@@ -3,7 +3,10 @@ import fisher::bits::field::isolate_lowest_set_{{ t.name }};
 import fisher::bits::field::clear_lowest_set_{{ t.name }};
 {% endfor %}
 
-{# (test name, `value`, lowest set bit alone, `value` without its lowest set bit) #}
+{#
+  Each case gives a test name, an input value, the expected value with only its
+  lowest set bit kept, and the expected value with that bit cleared.
+#}
 {% set cases = [
     ("zero", "0x00000000u", "0x00000000u", "0x00000000u"),
     ("all_ones", "0xFFFFFFFFu", "0x00000001u", "0xFFFFFFFEu"),
@@ -28,7 +31,10 @@ fn test_clear_lowest_set_{{ name }}_u32() -> u32 {
 }
 {% endfor %}
 
-{# Each lane uses a different `value`, so a lane mix-up changes the result. #}
+{#
+  Both operations have distinct results in each vector component, so swapped or
+  repeated components change the expected output.
+#}
 {% set lane_value = ["0x00F0A000u", "0x80000000u", "0xFFFFFFFFu", "0x12345678u"] %}
 {% set lane_isolated = ["0x00002000u", "0x80000000u", "0x00000001u", "0x00000008u"] %}
 {% set lane_cleared = ["0x00F08000u", "0x00000000u", "0xFFFFFFFEu", "0x12345670u"] %}

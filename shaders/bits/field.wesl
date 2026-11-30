@@ -101,9 +101,9 @@ import fisher::bits::mask::low_mask_vec4u;
 /// to `011`.
 /// Vectors reverse each component using the matching component of `count`.
 ///
-/// A fast Fourier transform over `2^count` elements reorders them this way: pass
-/// an element's index as `value` to get the index it moves to. An index below
-/// `2^count` always gives another index below `2^count`.
+/// For a fast Fourier transform that uses bit-reversed ordering of `2^count`
+/// elements, pass an element's index as `value` to get its reordered index.
+/// An index below `2^count` maps to another index below `2^count`.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts any `value` and `count`. A count of `0` or `1` returns `value`
@@ -129,9 +129,9 @@ import fisher::bits::mask::low_mask_vec4u;
 /// to `011`.
 /// Vectors reverse each component using the matching component of `count`.
 ///
-/// A fast Fourier transform over `2^count` elements reorders them this way: pass
-/// an element's index as `value` to get the index it moves to. An index below
-/// `2^count` always gives another index below `2^count`.
+/// For a fast Fourier transform that uses bit-reversed ordering of `2^count`
+/// elements, pass an element's index as `value` to get its reordered index.
+/// An index below `2^count` maps to another index below `2^count`.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts any `value` and `count`. A count of `0` or `1` returns `value`
@@ -157,9 +157,9 @@ import fisher::bits::mask::low_mask_vec4u;
 /// to `011`.
 /// Vectors reverse each component using the matching component of `count`.
 ///
-/// A fast Fourier transform over `2^count` elements reorders them this way: pass
-/// an element's index as `value` to get the index it moves to. An index below
-/// `2^count` always gives another index below `2^count`.
+/// For a fast Fourier transform that uses bit-reversed ordering of `2^count`
+/// elements, pass an element's index as `value` to get its reordered index.
+/// An index below `2^count` maps to another index below `2^count`.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts any `value` and `count`. A count of `0` or `1` returns `value`
@@ -185,9 +185,9 @@ import fisher::bits::mask::low_mask_vec4u;
 /// to `011`.
 /// Vectors reverse each component using the matching component of `count`.
 ///
-/// A fast Fourier transform over `2^count` elements reorders them this way: pass
-/// an element's index as `value` to get the index it moves to. An index below
-/// `2^count` always gives another index below `2^count`.
+/// For a fast Fourier transform that uses bit-reversed ordering of `2^count`
+/// elements, pass an element's index as `value` to get its reordered index.
+/// An index below `2^count` maps to another index below `2^count`.
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts any `value` and `count`. A count of `0` or `1` returns `value`
