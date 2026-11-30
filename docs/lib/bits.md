@@ -2,6 +2,626 @@
 
 # bits
 
+## Module `bits/float/classify`
+
+Classification of f32 values by their IEEE-754 bit pattern.
+
+is_nan_bits, is_inf_bits, is_finite_bits, and is_subnormal_bits report
+whether an f32 encoding is a NaN, an infinity, a finite value, or a
+subnormal. They inspect the sign, exponent, and mantissa bits with integer
+operations instead of comparing floats, because WGSL lets implementations
+assume that float values are finite and fold tests such as `x != x` away.
+
+Each family accepts either f32 values (f32, vec2f, vec3f, vec4f) or the raw
+32-bit encodings as unsigned integers (u32, vec2u, vec3u, vec4u). Use the
+unsigned forms for data that is already stored as bits, such as a buffer
+declared as `array<u32>`; they give an exact answer for every bit pattern.
+The f32 forms classify whatever bits `bitcast` returns for the value.
+
+These functions classify encodings only. WGSL does not guarantee that float
+arithmetic produces a NaN or an infinity, that a non-finite value keeps its
+bits through arithmetic, or that subnormals are not flushed to zero.
+
+### is_finite_bits
+
+Module: `fisher::bits::float::classify`
+
+A finite encoding has at least one exponent bit clear: zero, subnormal, or
+normal, with either sign. NaNs and infinities do not match.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+Uses only integer operations.
+
+<div class="fisher-variants" data-family="is_finite_bits" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::bits::float::classify::is_finite_bits_f32">
+
+#### `is_finite_bits_f32`
+
+```wgsl
+@must_use
+public fn is_finite_bits_f32(value: f32) -> bool
+```
+
+Returns true when the encoding is finite.
+
+Classifies the bits that `bitcast<u32>` returns for value. The
+result reflects value as the implementation holds it at the call: WGSL does
+not guarantee that arithmetic produces NaNs or infinities, or that
+subnormals survive arithmetic without being flushed to zero.
+
+</div>
+
+<div class="fisher-variant" data-type="u32" data-qualified-name="fisher::bits::float::classify::is_finite_bits_u32">
+
+#### `is_finite_bits_u32`
+
+```wgsl
+@must_use
+public fn is_finite_bits_u32(bits: u32) -> bool
+```
+
+Returns true when the encoding is finite.
+
+Interprets bits as IEEE-754 binary32 encodings: sign in bit 31, exponent in
+bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+
+</div>
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::bits::float::classify::is_finite_bits_vec2f">
+
+#### `is_finite_bits_vec2f`
+
+```wgsl
+@must_use
+public fn is_finite_bits_vec2f(value: vec2f) -> vec2<bool>
+```
+
+Returns a mask that is true in each component whose encoding is finite.
+
+Classifies the bits that `bitcast<vec2u>` returns for value. The
+result reflects value as the implementation holds it at the call: WGSL does
+not guarantee that arithmetic produces NaNs or infinities, or that
+subnormals survive arithmetic without being flushed to zero.
+
+</div>
+
+<div class="fisher-variant" data-type="vec2u" data-qualified-name="fisher::bits::float::classify::is_finite_bits_vec2u">
+
+#### `is_finite_bits_vec2u`
+
+```wgsl
+@must_use
+public fn is_finite_bits_vec2u(bits: vec2u) -> vec2<bool>
+```
+
+Returns a mask that is true in each component whose encoding is finite.
+
+Interprets bits as IEEE-754 binary32 encodings: sign in bit 31, exponent in
+bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::bits::float::classify::is_finite_bits_vec3f">
+
+#### `is_finite_bits_vec3f`
+
+```wgsl
+@must_use
+public fn is_finite_bits_vec3f(value: vec3f) -> vec3<bool>
+```
+
+Returns a mask that is true in each component whose encoding is finite.
+
+Classifies the bits that `bitcast<vec3u>` returns for value. The
+result reflects value as the implementation holds it at the call: WGSL does
+not guarantee that arithmetic produces NaNs or infinities, or that
+subnormals survive arithmetic without being flushed to zero.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::bits::float::classify::is_finite_bits_vec3u">
+
+#### `is_finite_bits_vec3u`
+
+```wgsl
+@must_use
+public fn is_finite_bits_vec3u(bits: vec3u) -> vec3<bool>
+```
+
+Returns a mask that is true in each component whose encoding is finite.
+
+Interprets bits as IEEE-754 binary32 encodings: sign in bit 31, exponent in
+bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::bits::float::classify::is_finite_bits_vec4f">
+
+#### `is_finite_bits_vec4f`
+
+```wgsl
+@must_use
+public fn is_finite_bits_vec4f(value: vec4f) -> vec4<bool>
+```
+
+Returns a mask that is true in each component whose encoding is finite.
+
+Classifies the bits that `bitcast<vec4u>` returns for value. The
+result reflects value as the implementation holds it at the call: WGSL does
+not guarantee that arithmetic produces NaNs or infinities, or that
+subnormals survive arithmetic without being flushed to zero.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4u" data-qualified-name="fisher::bits::float::classify::is_finite_bits_vec4u">
+
+#### `is_finite_bits_vec4u`
+
+```wgsl
+@must_use
+public fn is_finite_bits_vec4u(bits: vec4u) -> vec4<bool>
+```
+
+Returns a mask that is true in each component whose encoding is finite.
+
+Interprets bits as IEEE-754 binary32 encodings: sign in bit 31, exponent in
+bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+
+</div>
+
+</div>
+
+### is_inf_bits
+
+Module: `fisher::bits::float::classify`
+
+An infinity encoding has every exponent bit set and a zero mantissa.
+Positive and negative infinity both match.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+Uses only integer operations.
+
+<div class="fisher-variants" data-family="is_inf_bits" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::bits::float::classify::is_inf_bits_f32">
+
+#### `is_inf_bits_f32`
+
+```wgsl
+@must_use
+public fn is_inf_bits_f32(value: f32) -> bool
+```
+
+Returns true when the encoding is an infinity.
+
+Classifies the bits that `bitcast<u32>` returns for value. The
+result reflects value as the implementation holds it at the call: WGSL does
+not guarantee that arithmetic produces NaNs or infinities, or that
+subnormals survive arithmetic without being flushed to zero.
+
+</div>
+
+<div class="fisher-variant" data-type="u32" data-qualified-name="fisher::bits::float::classify::is_inf_bits_u32">
+
+#### `is_inf_bits_u32`
+
+```wgsl
+@must_use
+public fn is_inf_bits_u32(bits: u32) -> bool
+```
+
+Returns true when the encoding is an infinity.
+
+Interprets bits as IEEE-754 binary32 encodings: sign in bit 31, exponent in
+bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+
+</div>
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::bits::float::classify::is_inf_bits_vec2f">
+
+#### `is_inf_bits_vec2f`
+
+```wgsl
+@must_use
+public fn is_inf_bits_vec2f(value: vec2f) -> vec2<bool>
+```
+
+Returns a mask that is true in each component whose encoding is an infinity.
+
+Classifies the bits that `bitcast<vec2u>` returns for value. The
+result reflects value as the implementation holds it at the call: WGSL does
+not guarantee that arithmetic produces NaNs or infinities, or that
+subnormals survive arithmetic without being flushed to zero.
+
+</div>
+
+<div class="fisher-variant" data-type="vec2u" data-qualified-name="fisher::bits::float::classify::is_inf_bits_vec2u">
+
+#### `is_inf_bits_vec2u`
+
+```wgsl
+@must_use
+public fn is_inf_bits_vec2u(bits: vec2u) -> vec2<bool>
+```
+
+Returns a mask that is true in each component whose encoding is an infinity.
+
+Interprets bits as IEEE-754 binary32 encodings: sign in bit 31, exponent in
+bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::bits::float::classify::is_inf_bits_vec3f">
+
+#### `is_inf_bits_vec3f`
+
+```wgsl
+@must_use
+public fn is_inf_bits_vec3f(value: vec3f) -> vec3<bool>
+```
+
+Returns a mask that is true in each component whose encoding is an infinity.
+
+Classifies the bits that `bitcast<vec3u>` returns for value. The
+result reflects value as the implementation holds it at the call: WGSL does
+not guarantee that arithmetic produces NaNs or infinities, or that
+subnormals survive arithmetic without being flushed to zero.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::bits::float::classify::is_inf_bits_vec3u">
+
+#### `is_inf_bits_vec3u`
+
+```wgsl
+@must_use
+public fn is_inf_bits_vec3u(bits: vec3u) -> vec3<bool>
+```
+
+Returns a mask that is true in each component whose encoding is an infinity.
+
+Interprets bits as IEEE-754 binary32 encodings: sign in bit 31, exponent in
+bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::bits::float::classify::is_inf_bits_vec4f">
+
+#### `is_inf_bits_vec4f`
+
+```wgsl
+@must_use
+public fn is_inf_bits_vec4f(value: vec4f) -> vec4<bool>
+```
+
+Returns a mask that is true in each component whose encoding is an infinity.
+
+Classifies the bits that `bitcast<vec4u>` returns for value. The
+result reflects value as the implementation holds it at the call: WGSL does
+not guarantee that arithmetic produces NaNs or infinities, or that
+subnormals survive arithmetic without being flushed to zero.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4u" data-qualified-name="fisher::bits::float::classify::is_inf_bits_vec4u">
+
+#### `is_inf_bits_vec4u`
+
+```wgsl
+@must_use
+public fn is_inf_bits_vec4u(bits: vec4u) -> vec4<bool>
+```
+
+Returns a mask that is true in each component whose encoding is an infinity.
+
+Interprets bits as IEEE-754 binary32 encodings: sign in bit 31, exponent in
+bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+
+</div>
+
+</div>
+
+### is_nan_bits
+
+Module: `fisher::bits::float::classify`
+
+A NaN encoding has every exponent bit set and a nonzero mantissa. Either
+sign matches, and quiet and signalling NaNs both match.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+Uses only integer operations.
+
+<div class="fisher-variants" data-family="is_nan_bits" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::bits::float::classify::is_nan_bits_f32">
+
+#### `is_nan_bits_f32`
+
+```wgsl
+@must_use
+public fn is_nan_bits_f32(value: f32) -> bool
+```
+
+Returns true when the encoding is a NaN.
+
+Classifies the bits that `bitcast<u32>` returns for value. The
+result reflects value as the implementation holds it at the call: WGSL does
+not guarantee that arithmetic produces NaNs or infinities, or that
+subnormals survive arithmetic without being flushed to zero.
+
+</div>
+
+<div class="fisher-variant" data-type="u32" data-qualified-name="fisher::bits::float::classify::is_nan_bits_u32">
+
+#### `is_nan_bits_u32`
+
+```wgsl
+@must_use
+public fn is_nan_bits_u32(bits: u32) -> bool
+```
+
+Returns true when the encoding is a NaN.
+
+Interprets bits as IEEE-754 binary32 encodings: sign in bit 31, exponent in
+bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+
+</div>
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::bits::float::classify::is_nan_bits_vec2f">
+
+#### `is_nan_bits_vec2f`
+
+```wgsl
+@must_use
+public fn is_nan_bits_vec2f(value: vec2f) -> vec2<bool>
+```
+
+Returns a mask that is true in each component whose encoding is a NaN.
+
+Classifies the bits that `bitcast<vec2u>` returns for value. The
+result reflects value as the implementation holds it at the call: WGSL does
+not guarantee that arithmetic produces NaNs or infinities, or that
+subnormals survive arithmetic without being flushed to zero.
+
+</div>
+
+<div class="fisher-variant" data-type="vec2u" data-qualified-name="fisher::bits::float::classify::is_nan_bits_vec2u">
+
+#### `is_nan_bits_vec2u`
+
+```wgsl
+@must_use
+public fn is_nan_bits_vec2u(bits: vec2u) -> vec2<bool>
+```
+
+Returns a mask that is true in each component whose encoding is a NaN.
+
+Interprets bits as IEEE-754 binary32 encodings: sign in bit 31, exponent in
+bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::bits::float::classify::is_nan_bits_vec3f">
+
+#### `is_nan_bits_vec3f`
+
+```wgsl
+@must_use
+public fn is_nan_bits_vec3f(value: vec3f) -> vec3<bool>
+```
+
+Returns a mask that is true in each component whose encoding is a NaN.
+
+Classifies the bits that `bitcast<vec3u>` returns for value. The
+result reflects value as the implementation holds it at the call: WGSL does
+not guarantee that arithmetic produces NaNs or infinities, or that
+subnormals survive arithmetic without being flushed to zero.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::bits::float::classify::is_nan_bits_vec3u">
+
+#### `is_nan_bits_vec3u`
+
+```wgsl
+@must_use
+public fn is_nan_bits_vec3u(bits: vec3u) -> vec3<bool>
+```
+
+Returns a mask that is true in each component whose encoding is a NaN.
+
+Interprets bits as IEEE-754 binary32 encodings: sign in bit 31, exponent in
+bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::bits::float::classify::is_nan_bits_vec4f">
+
+#### `is_nan_bits_vec4f`
+
+```wgsl
+@must_use
+public fn is_nan_bits_vec4f(value: vec4f) -> vec4<bool>
+```
+
+Returns a mask that is true in each component whose encoding is a NaN.
+
+Classifies the bits that `bitcast<vec4u>` returns for value. The
+result reflects value as the implementation holds it at the call: WGSL does
+not guarantee that arithmetic produces NaNs or infinities, or that
+subnormals survive arithmetic without being flushed to zero.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4u" data-qualified-name="fisher::bits::float::classify::is_nan_bits_vec4u">
+
+#### `is_nan_bits_vec4u`
+
+```wgsl
+@must_use
+public fn is_nan_bits_vec4u(bits: vec4u) -> vec4<bool>
+```
+
+Returns a mask that is true in each component whose encoding is a NaN.
+
+Interprets bits as IEEE-754 binary32 encodings: sign in bit 31, exponent in
+bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+
+</div>
+
+</div>
+
+### is_subnormal_bits
+
+Module: `fisher::bits::float::classify`
+
+A subnormal encoding has every exponent bit clear and a nonzero mantissa,
+with either sign. Zero is not subnormal.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+Uses only integer operations.
+
+<div class="fisher-variants" data-family="is_subnormal_bits" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::bits::float::classify::is_subnormal_bits_f32">
+
+#### `is_subnormal_bits_f32`
+
+```wgsl
+@must_use
+public fn is_subnormal_bits_f32(value: f32) -> bool
+```
+
+Returns true when the encoding is subnormal.
+
+Classifies the bits that `bitcast<u32>` returns for value. The
+result reflects value as the implementation holds it at the call: WGSL does
+not guarantee that arithmetic produces NaNs or infinities, or that
+subnormals survive arithmetic without being flushed to zero.
+
+</div>
+
+<div class="fisher-variant" data-type="u32" data-qualified-name="fisher::bits::float::classify::is_subnormal_bits_u32">
+
+#### `is_subnormal_bits_u32`
+
+```wgsl
+@must_use
+public fn is_subnormal_bits_u32(bits: u32) -> bool
+```
+
+Returns true when the encoding is subnormal.
+
+Interprets bits as IEEE-754 binary32 encodings: sign in bit 31, exponent in
+bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+
+</div>
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::bits::float::classify::is_subnormal_bits_vec2f">
+
+#### `is_subnormal_bits_vec2f`
+
+```wgsl
+@must_use
+public fn is_subnormal_bits_vec2f(value: vec2f) -> vec2<bool>
+```
+
+Returns a mask that is true in each component whose encoding is subnormal.
+
+Classifies the bits that `bitcast<vec2u>` returns for value. The
+result reflects value as the implementation holds it at the call: WGSL does
+not guarantee that arithmetic produces NaNs or infinities, or that
+subnormals survive arithmetic without being flushed to zero.
+
+</div>
+
+<div class="fisher-variant" data-type="vec2u" data-qualified-name="fisher::bits::float::classify::is_subnormal_bits_vec2u">
+
+#### `is_subnormal_bits_vec2u`
+
+```wgsl
+@must_use
+public fn is_subnormal_bits_vec2u(bits: vec2u) -> vec2<bool>
+```
+
+Returns a mask that is true in each component whose encoding is subnormal.
+
+Interprets bits as IEEE-754 binary32 encodings: sign in bit 31, exponent in
+bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::bits::float::classify::is_subnormal_bits_vec3f">
+
+#### `is_subnormal_bits_vec3f`
+
+```wgsl
+@must_use
+public fn is_subnormal_bits_vec3f(value: vec3f) -> vec3<bool>
+```
+
+Returns a mask that is true in each component whose encoding is subnormal.
+
+Classifies the bits that `bitcast<vec3u>` returns for value. The
+result reflects value as the implementation holds it at the call: WGSL does
+not guarantee that arithmetic produces NaNs or infinities, or that
+subnormals survive arithmetic without being flushed to zero.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::bits::float::classify::is_subnormal_bits_vec3u">
+
+#### `is_subnormal_bits_vec3u`
+
+```wgsl
+@must_use
+public fn is_subnormal_bits_vec3u(bits: vec3u) -> vec3<bool>
+```
+
+Returns a mask that is true in each component whose encoding is subnormal.
+
+Interprets bits as IEEE-754 binary32 encodings: sign in bit 31, exponent in
+bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::bits::float::classify::is_subnormal_bits_vec4f">
+
+#### `is_subnormal_bits_vec4f`
+
+```wgsl
+@must_use
+public fn is_subnormal_bits_vec4f(value: vec4f) -> vec4<bool>
+```
+
+Returns a mask that is true in each component whose encoding is subnormal.
+
+Classifies the bits that `bitcast<vec4u>` returns for value. The
+result reflects value as the implementation holds it at the call: WGSL does
+not guarantee that arithmetic produces NaNs or infinities, or that
+subnormals survive arithmetic without being flushed to zero.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4u" data-qualified-name="fisher::bits::float::classify::is_subnormal_bits_vec4u">
+
+#### `is_subnormal_bits_vec4u`
+
+```wgsl
+@must_use
+public fn is_subnormal_bits_vec4u(bits: vec4u) -> vec4<bool>
+```
+
+Returns a mask that is true in each component whose encoding is subnormal.
+
+Interprets bits as IEEE-754 binary32 encodings: sign in bit 31, exponent in
+bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+
+</div>
+
+</div>
+
 ## Module `bits/mask`
 
 Bit masks, rotation, and alignment for unsigned integers.

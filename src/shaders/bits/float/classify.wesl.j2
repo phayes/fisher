@@ -1,0 +1,105 @@
+//! Classification of f32 values by their IEEE-754 bit pattern.
+//!
+//! is_nan_bits, is_inf_bits, is_finite_bits, and is_subnormal_bits report
+//! whether an f32 encoding is a NaN, an infinity, a finite value, or a
+//! subnormal. They inspect the sign, exponent, and mantissa bits with integer
+//! operations instead of comparing floats, because WGSL lets implementations
+//! assume that float values are finite and fold tests such as `x != x` away.
+//!
+//! Each family accepts either f32 values (f32, vec2f, vec3f, vec4f) or the raw
+//! 32-bit encodings as unsigned integers (u32, vec2u, vec3u, vec4u). Use the
+//! unsigned forms for data that is already stored as bits, such as a buffer
+//! declared as `array<u32>`; they give an exact answer for every bit pattern.
+//! The f32 forms classify whatever bits `bitcast` returns for the value.
+//!
+//! These functions classify encodings only. WGSL does not guarantee that float
+//! arithmetic produces a NaN or an infinity, that a non-finite value keeps its
+//! bits through arithmetic, or that subnormals are not flushed to zero.
+{% set families = [
+    {
+        "name": "is_nan_bits",
+        "class": "is a NaN",
+        "definition": "A NaN encoding has every exponent bit set and a nonzero mantissa. Either\n/// sign matches, and quiet and signalling NaNs both match.",
+    },
+    {
+        "name": "is_inf_bits",
+        "class": "is an infinity",
+        "definition": "An infinity encoding has every exponent bit set and a zero mantissa.\n/// Positive and negative infinity both match.",
+    },
+    {
+        "name": "is_finite_bits",
+        "class": "is finite",
+        "definition": "A finite encoding has at least one exponent bit clear: zero, subnormal, or\n/// normal, with either sign. NaNs and infinities do not match.",
+    },
+    {
+        "name": "is_subnormal_bits",
+        "class": "is subnormal",
+        "definition": "A subnormal encoding has every exponent bit clear and a nonzero mantissa,\n/// with either sign. Zero is not subnormal.",
+    },
+] %}
+{% macro splat(u, constant) -%}
+{{ constant if u.lanes == 1 else u.wgsl ~ "(" ~ constant ~ ")" }}
+{%- endmacro %}
+{% macro classify(family, u) -%}
+{% set exponent_mask = splat(u, "0x7f800000u") %}
+{% if family == "is_nan_bits" -%}
+magnitude > {{ exponent_mask }}
+{%- elif family == "is_inf_bits" -%}
+magnitude == {{ exponent_mask }}
+{%- elif family == "is_finite_bits" -%}
+magnitude < {{ exponent_mask }}
+{%- else -%}
+magnitude - {{ u.one }} < {{ splat(u, "0x007fffffu") }}
+{%- endif %}
+{%- endmacro %}
+{% for f in families %}
+{% for t in types(kind="float") + types(kind="integer", signed=false) %}
+{% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
+{% set result_doc -%}
+{% if t.lanes == 1 -%}
+/// Returns true when the encoding {{ f.class }}.
+{%- else -%}
+/// Returns a mask that is true in each component whose encoding {{ f.class }}.
+{%- endif %}
+{%- endset %}
+{% set input_doc -%}
+{% if t.kind == "float" -%}
+/// Classifies the bits that `bitcast<{{ u.wgsl }}>` returns for value. The
+/// result reflects value as the implementation holds it at the call: WGSL does
+/// not guarantee that arithmetic produces NaNs or infinities, or that
+/// subnormals survive arithmetic without being flushed to zero.
+{%- else -%}
+/// Interprets bits as IEEE-754 binary32 encodings: sign in bit 31, exponent in
+/// bits 30 to 23, and mantissa in bits 22 to 0. Exact for every bit pattern.
+{%- endif %}
+{%- endset %}
+
+{{ result_doc }}
+///
+/// {{ f.definition }}
+///
+{{ input_doc }}
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Uses only integer operations.
+///
+{{ variant(f.name, type=t) }}
+@must_use
+{% if t.kind == "float" %}
+public fn {{ f.name }}_{{ t.name }}(value: {{ t.wgsl }}) -> {{ t.mask }} {
+    return {{ f.name }}_{{ u.name }}(bitcast<{{ u.wgsl }}>(value));
+}
+{% else %}
+public fn {{ f.name }}_{{ t.name }}(bits: {{ t.wgsl }}) -> {{ t.mask }} {
+    // Clearing the sign bit leaves the magnitude, which orders encodings by
+    // class: finite below the exponent mask, infinity equal, NaNs above.
+    let magnitude = bits & {{ splat(u, "0x7fffffffu") }};
+    {% if f.name == "is_subnormal_bits" %}
+    // Subtracting one wraps zero to the maximum, so only subnormal magnitudes
+    // fall below the largest subnormal encoding.
+    {%- endif %}
+    return {{ classify(f.name, u) }};
+}
+{% endif %}
+{% endfor %}
+{% endfor %}
