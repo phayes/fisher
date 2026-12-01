@@ -66,16 +66,20 @@ fn perspective_from_parts(scales: vec2f, a: f32, b: f32) -> mat4x4f {
 /// `perspective_matrix_reversed` or `perspective_matrix_infinite_reversed` when
 /// the depth buffer is `f32`.
 ///
-/// Requires `fov_y` greater than 0 and less than π, `aspect` from about 2^-60
-/// to 2^60, and planes with `0 < near < far`, each from about 2^-60 to 2^60,
-/// with `far - near` at least about 2^-60.
+/// Requires `fov_y` from 2^-8 to π - 2^-8 radians, about 0.22° to 179.78°, so
+/// that `sin` and `cos` of half of it stay above their WGSL error bound and
+/// the scales stay positive and finite, and `aspect` from 2^-60 to 2^60.
+///
+/// Requires planes with `0 < near < far`, each from 2^-30 to 2^30, about
+/// 9.3e-10 to 1.1e9, with `far - near` at least 2^-30, so that the depth row
+/// stays finite.
 ///
 /// The x and y scales are `1 / tan(fov_y / 2)`, divided by `aspect` for x,
 /// computed from `sin` and `cos`. WGSL bounds their error only to 2^-11
 /// absolute, so the scales' relative error can reach about
 /// 2^-11 / sin(fov_y / 2) + 2^-11 / cos(fov_y / 2): about 0.14% for a 90°
-/// field of view, and more for very narrow or very wide ones. Most GPUs are far more accurate. For exact scales, build the
-/// matrix on the host.
+/// field of view, and up to about 25% at the ends of the allowed range. Most
+/// GPUs are far more accurate. For exact scales, build the matrix on the host.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The compiler may fuse or reorder the arithmetic or replace
@@ -97,16 +101,20 @@ fn perspective_from_parts(scales: vec2f, a: f32, b: f32) -> mat4x4f {
 /// viewport's width divided by its height. `near` and `far` are the distances
 /// to the clipping planes, in front of the camera.
 ///
-/// Requires `fov_y` greater than 0 and less than π, `aspect` from about 2^-60
-/// to 2^60, and planes with `0 < near < far`, each from about 2^-60 to 2^60,
-/// with `far - near` at least about 2^-60.
+/// Requires `fov_y` from 2^-8 to π - 2^-8 radians, about 0.22° to 179.78°, so
+/// that `sin` and `cos` of half of it stay above their WGSL error bound and
+/// the scales stay positive and finite, and `aspect` from 2^-60 to 2^60.
+///
+/// Requires planes with `0 < near < far`, each from 2^-30 to 2^30, about
+/// 9.3e-10 to 1.1e9, with `far - near` at least 2^-30, so that the depth row
+/// stays finite.
 ///
 /// The x and y scales are `1 / tan(fov_y / 2)`, divided by `aspect` for x,
 /// computed from `sin` and `cos`. WGSL bounds their error only to 2^-11
 /// absolute, so the scales' relative error can reach about
 /// 2^-11 / sin(fov_y / 2) + 2^-11 / cos(fov_y / 2): about 0.14% for a 90°
-/// field of view, and more for very narrow or very wide ones. Most GPUs are far more accurate. For exact scales, build the
-/// matrix on the host.
+/// field of view, and up to about 25% at the ends of the allowed range. Most
+/// GPUs are far more accurate. For exact scales, build the matrix on the host.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The compiler may fuse or reorder the arithmetic or replace
@@ -129,15 +137,18 @@ public fn perspective_matrix_reversed(fov_y: f32, aspect: f32, near: f32, far: f
 /// of view in radians, and `aspect` is the viewport's width divided by its
 /// height. `near` is the distance to the near clipping plane.
 ///
-/// Requires `fov_y` greater than 0 and less than π, and `aspect` and `near`
-/// from about 2^-60 to 2^60.
+/// Requires `fov_y` from 2^-8 to π - 2^-8 radians, about 0.22° to 179.78°, so
+/// that `sin` and `cos` of half of it stay above their WGSL error bound and
+/// the scales stay positive and finite, and `aspect` from 2^-60 to 2^60.
+///
+/// Requires `near` from 2^-30 to 2^30, about 9.3e-10 to 1.1e9.
 ///
 /// The x and y scales are `1 / tan(fov_y / 2)`, divided by `aspect` for x,
 /// computed from `sin` and `cos`. WGSL bounds their error only to 2^-11
 /// absolute, so the scales' relative error can reach about
 /// 2^-11 / sin(fov_y / 2) + 2^-11 / cos(fov_y / 2): about 0.14% for a 90°
-/// field of view, and more for very narrow or very wide ones. Most GPUs are far more accurate. For exact scales, build the
-/// matrix on the host.
+/// field of view, and up to about 25% at the ends of the allowed range. Most
+/// GPUs are far more accurate. For exact scales, build the matrix on the host.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The compiler may fuse or reorder the arithmetic or replace
@@ -173,8 +184,8 @@ fn orthographic_from_parts(
 /// standard depth: 0 at `near` and 1 at `far`.
 ///
 /// Requires `left != right`, `bottom != top`, and `near != far`, with each
-/// difference at least about 2^-60 in magnitude and every value no larger than
-/// about 2^60, so that the scales and offsets stay normal and finite.
+/// difference at least 2^-30 in magnitude and every value no larger than 2^30,
+/// so that the scales and offsets stay normal and finite.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The compiler may fuse or reorder the arithmetic or replace
@@ -198,8 +209,8 @@ public fn orthographic_matrix(
 /// reversed depth: 1 at `near` and 0 at `far`.
 ///
 /// Requires `left != right`, `bottom != top`, and `near != far`, with each
-/// difference at least about 2^-60 in magnitude and every value no larger than
-/// about 2^60, so that the scales and offsets stay normal and finite.
+/// difference at least 2^-30 in magnitude and every value no larger than 2^30,
+/// so that the scales and offsets stay normal and finite.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The compiler may fuse or reorder the arithmetic or replace
@@ -223,16 +234,17 @@ public fn orthographic_matrix_reversed(
 /// `depth`.
 ///
 /// `depth` is the value in the depth buffer, or `clip.z / clip.w` for a clip
-/// position. Works for every projection in this module, standard or reversed,
-/// perspective or orthographic, and for any other projection whose depth and
-/// `w` depend only on view z: it solves the matrix's depth and `w` rows for z,
-/// so no inverse is needed.
+/// position. It solves the matrix's depth and `w` rows for z, so no inverse is
+/// needed, and works for every projection in this module, standard or reversed,
+/// perspective or orthographic.
 ///
-/// Requires a `depth` whose view depth is finite and at least about 2^-60, such
-/// as a depth above 0 for `perspective_matrix_infinite_reversed`, where depth 0
-/// is infinitely far. The result is not specified elsewhere. For standard
-/// perspective depth, depths near 1 lose most of their precision, so distant
-/// results are coarse.
+/// Requires a `clip_from_view` built by one of this module's constructors,
+/// within its documented ranges, and a `depth` from 0 to 1. For
+/// `perspective_matrix_infinite_reversed`, depth 0 is infinitely far, so the
+/// depth must be above 0: at least `near` divided by the largest distance
+/// wanted, and no less than 2^-60. The result is not specified elsewhere. For
+/// standard perspective depth, depths near 1 lose most of their precision, so
+/// distant results are coarse.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The compiler may fuse or reorder the arithmetic or replace
@@ -274,8 +286,8 @@ public fn world_units_per_pixel(clip_from_view: mat4x4f, clip_w: f32, viewport_w
 /// of the viewport and (1, 1) at the bottom-right.
 ///
 /// Requires a point in front of the camera, with `clip.w` from about 2^-60 to
-/// 2^60, and `clip.xy / clip.w` finite. Points outside the view give UVs
-/// outside [0, 1].
+/// 2^60, and each coordinate of `clip.xy / clip.w` no larger than 2^126 in
+/// magnitude. Points outside the view give UVs outside [0, 1].
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The compiler may fuse or reorder the arithmetic or replace
@@ -294,7 +306,8 @@ public fn world_units_per_pixel(clip_from_view: mat4x4f, clip_w: f32, viewport_w
 /// for temporal antialiasing does not count as motion.
 ///
 /// Requires points in front of the camera in both frames, with `w` from about
-/// 2^-60 to 2^60, and `xy / w` finite.
+/// 2^-60 to 2^60, and each coordinate of `xy / w` no larger than 2^126 in
+/// magnitude, so that the difference between the frames stays finite.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The compiler may fuse or reorder the arithmetic or replace
