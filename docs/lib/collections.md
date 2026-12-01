@@ -13,13 +13,18 @@ the buffer and do every load, store and atomic yourself:
 - `bitset_word_index`: the buffer index of the word holding a bit.
 - `bitset_mask`: that bit's mask within its word.
 - `bitset_test`: whether a bit is set in a word you loaded.
+- `bitset_first_clear`: the lowest clear bit in a word you loaded.
 - `bitset_word_count`: how many words a bitset needs.
 
 This example sets a bit with `atomicOr` and reports whether this call was
 the one that set it. `atomicAnd(&words[at], ~mask)` clears a bit the same way.
+It also claims any free bit in one word, retrying when another invocation
+takes the same bit first.
 
 ```wesl
-import fisher::collections::bitset::{bitset_mask, bitset_test, bitset_word_index};
+import fisher::collections::bitset::{
+    bitset_first_clear, bitset_mask, bitset_test, bitset_word_index,
+};
 
 @group(0) @binding(0) var<storage, read_write> words: array<atomic<u32>>;
 
@@ -29,10 +34,53 @@ fn claim_bit(first: u32, bit: u32) -> bool {
     let before = atomicOr(&words[bitset_word_index(first, bit)], bitset_mask(bit));
     return !bitset_test(before, bit);
 }
+
+// Sets a clear bit in word `at` and returns its position in that word,
+// or 32 if every bit is already set.
+fn claim_free_bit(at: u32) -> u32 {
+    loop {
+        let position = bitset_first_clear(atomicLoad(&words[at]));
+        if position == 32u {
+            return 32u;
+        }
+        let mask = bitset_mask(position);
+        if (atomicOr(&words[at], mask) & mask) == 0u {
+            return position;
+        }
+    }
+}
 ```
 
 See [storage the caller owns](../contributing/contracts.md#storage-the-caller-owns)
 for what each side is responsible for.
+
+### bitset_first_clear
+
+Module: `fisher::collections::bitset`
+
+Returns the position (`0` to `31`) of the lowest clear bit in `word`, or
+`32` when every bit is set.
+
+To turn a position in word `w` of the bitset (counting from its first word)
+into a bit index, use `w * 32 + position`; check it against the bitset's
+length, since the last word can have unused bits. To claim the bit, call
+`atomicOr` with `bitset_mask(position)` and keep it only if the returned
+word had that bit clear.
+
+<div class="fisher-variants" data-family="bitset_first_clear" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::collections::bitset::bitset_first_clear">
+
+#### `bitset_first_clear`
+
+```wgsl
+@must_use
+public fn bitset_first_clear(word: u32) -> u32
+```
+
+</div>
+
+</div>
 
 ### bitset_mask
 

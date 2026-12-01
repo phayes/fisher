@@ -1,4 +1,5 @@
 import fisher::collections::bitset::{
+    bitset_first_clear,
     bitset_mask,
     bitset_test,
     bitset_word_count,
@@ -53,5 +54,28 @@ fn test_bitset_word_count_near_u32_max() -> vec3u {
         bitset_word_count(4294967264u),
         bitset_word_count(4294967265u),
         bitset_word_count(4294967295u),
+    );
+}
+
+@expects(vec4u(0u, 32u, 0u, 31u))
+fn test_bitset_first_clear_edges() -> vec4u {
+    return vec4u(
+        bitset_first_clear(0x00000000u),
+        bitset_first_clear(0xffffffffu),
+        // Only bit 0 clear.
+        bitset_first_clear(0xfffffffeu),
+        // Only bit 31 clear.
+        bitset_first_clear(0x7fffffffu),
+    );
+}
+
+@expects(vec3u(8u, 4u, 13u))
+fn test_bitset_first_clear_skips_low_set_bits() -> vec3u {
+    return vec3u(
+        // Bits 8 to 15 clear.
+        bitset_first_clear(0xffff00ffu),
+        bitset_first_clear(0x0000000fu),
+        // Bits 13 and 20 clear.
+        bitset_first_clear(0xffefdfffu),
     );
 }
