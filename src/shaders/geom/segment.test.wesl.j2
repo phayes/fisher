@@ -1,0 +1,272 @@
+// Expected values are worked out by hand. Every `f32` case uses small integer coordinates and
+// parameters that are multiples of 1/16, so the results are exact.
+import fisher::geom::segment::{
+    segment_closest_parameter_vec2f,
+    segment_closest_parameter_vec3f,
+    segment_closest_parameters_vec2f,
+    segment_closest_parameters_vec3f,
+    segment_closest_point_vec2f,
+    segment_closest_point_vec3f,
+    segment_distance_squared_vec2f,
+    segment_distance_squared_vec3f,
+    segment_distance_vec2f,
+    segment_distance_vec3f,
+    segment_intersection_vec2f,
+    segments_intersect_grid_i32,
+    SegmentIntersection_vec2f,
+};
+
+// A horizontal 2D segment of length 4 and a vertical 3D segment of length 4.
+const seg2_a = vec2f(1.0, 1.0);
+const seg2_b = vec2f(5.0, 1.0);
+const seg3_a = vec3f(1.0, 2.0, 3.0);
+const seg3_b = vec3f(1.0, 2.0, 7.0);
+
+// Point to segment.
+
+// Lanes: projects inside, before `a`, beyond `b`, and onto a zero-length segment.
+@expects(vec4f(0.25, 0.0, 1.0, 0.0))
+fn test_segment_closest_parameter_vec2f() -> vec4f {
+    return vec4f(
+        segment_closest_parameter_vec2f(vec2f(2.0, 7.0), seg2_a, seg2_b),
+        segment_closest_parameter_vec2f(vec2f(-3.0, 0.0), seg2_a, seg2_b),
+        segment_closest_parameter_vec2f(vec2f(9.0, 4.0), seg2_a, seg2_b),
+        segment_closest_parameter_vec2f(vec2f(9.0, 4.0), seg2_a, seg2_a),
+    );
+}
+
+// Lanes: projects inside, before `a`, beyond `b`, and onto a zero-length segment.
+@expects(vec4f(0.25, 0.0, 1.0, 0.0))
+fn test_segment_closest_parameter_vec3f() -> vec4f {
+    return vec4f(
+        segment_closest_parameter_vec3f(vec3f(4.0, 6.0, 4.0), seg3_a, seg3_b),
+        segment_closest_parameter_vec3f(vec3f(4.0, 6.0, -1.0), seg3_a, seg3_b),
+        segment_closest_parameter_vec3f(vec3f(4.0, 6.0, 9.0), seg3_a, seg3_b),
+        segment_closest_parameter_vec3f(vec3f(4.0, 6.0, 4.0), seg3_a, seg3_a),
+    );
+}
+
+@expects(vec4f(2.0, 1.0, 1.0, 1.0))
+fn test_segment_closest_point_vec2f() -> vec4f {
+    return vec4f(
+        segment_closest_point_vec2f(vec2f(2.0, 7.0), seg2_a, seg2_b),
+        segment_closest_point_vec2f(vec2f(2.0, 7.0), seg2_a, seg2_a),
+    );
+}
+
+@expects(vec3f(1.0, 2.0, 4.0))
+fn test_segment_closest_point_vec3f() -> vec3f {
+    return segment_closest_point_vec3f(vec3f(4.0, 6.0, 4.0), seg3_a, seg3_b);
+}
+
+// Lanes: perpendicular offset 6, and offsets (-4, -1) from `a` and (4, 3) from `b`.
+@expects(vec3f(36.0, 17.0, 25.0))
+fn test_segment_distance_squared_vec2f() -> vec3f {
+    return vec3f(
+        segment_distance_squared_vec2f(vec2f(2.0, 7.0), seg2_a, seg2_b),
+        segment_distance_squared_vec2f(vec2f(-3.0, 0.0), seg2_a, seg2_b),
+        segment_distance_squared_vec2f(vec2f(9.0, 4.0), seg2_a, seg2_b),
+    );
+}
+
+@expects(vec2f(25.0, 36.0))
+fn test_segment_distance_squared_vec3f() -> vec2f {
+    // Offsets (3, 4, 0) from the interior and (0, 0, 6) beyond `b`.
+    return vec2f(
+        segment_distance_squared_vec3f(vec3f(4.0, 6.0, 4.0), seg3_a, seg3_b),
+        segment_distance_squared_vec3f(vec3f(1.0, 2.0, 13.0), seg3_a, seg3_b),
+    );
+}
+
+@expects(vec2f(6.0, 5.0))
+fn test_segment_distance_vec2f() -> vec2f {
+    return vec2f(
+        segment_distance_vec2f(vec2f(2.0, 7.0), seg2_a, seg2_b),
+        segment_distance_vec2f(vec2f(9.0, 4.0), seg2_a, seg2_b),
+    );
+}
+
+@expects(vec2f(5.0, 6.0))
+fn test_segment_distance_vec3f() -> vec2f {
+    return vec2f(
+        segment_distance_vec3f(vec3f(4.0, 6.0, 4.0), seg3_a, seg3_b),
+        segment_distance_vec3f(vec3f(1.0, 2.0, 13.0), seg3_a, seg3_b),
+    );
+}
+
+// Closest points between two segments. The first segment runs from the origin to (4, 0, 0).
+const p0 = vec3f(0.0);
+const p1 = vec3f(4.0, 0.0, 0.0);
+
+// Skew perpendicular segments 3 apart: interior closest points.
+@expects(vec2f(0.25, 0.5))
+fn test_segment_closest_parameters_vec3f_interior() -> vec2f {
+    return segment_closest_parameters_vec3f(p0, p1, vec3f(1.0, -2.0, 3.0), vec3f(1.0, 2.0, 3.0));
+}
+
+// The lines' closest point on the first segment lies beyond `p1`, so `s` clamps to 1.
+@expects(vec2f(1.0, 0.5))
+fn test_segment_closest_parameters_vec3f_clamp_first() -> vec2f {
+    return segment_closest_parameters_vec3f(p0, p1, vec3f(6.0, -2.0, 3.0), vec3f(6.0, 2.0, 3.0));
+}
+
+// The lines' closest point on the second segment has `t = -0.25` or `t = 1.25`: `t` clamps, and
+// `s` is recomputed for the clamped endpoint.
+@expects(vec4f(0.25, 0.0, 0.25, 1.0))
+fn test_segment_closest_parameters_vec3f_clamp_second() -> vec4f {
+    return vec4f(
+        segment_closest_parameters_vec3f(p0, p1, vec3f(1.0, 1.0, 3.0), vec3f(1.0, 5.0, 3.0)),
+        segment_closest_parameters_vec3f(p0, p1, vec3f(1.0, -5.0, 3.0), vec3f(1.0, -1.0, 3.0)),
+    );
+}
+
+// Parallel segments 1 apart, overlapping from x = 1 to x = 3: one closest pair is
+// (1, 0, 0) and (1, 1, 0).
+@expects(vec2f(0.25, 0.0))
+fn test_segment_closest_parameters_vec3f_parallel() -> vec2f {
+    return segment_closest_parameters_vec3f(p0, p1, vec3f(1.0, 1.0, 0.0), vec3f(3.0, 1.0, 0.0));
+}
+
+// Lanes: the first segment is a point, the second is a point, both are points.
+@expects(vec3<bool>(true))
+fn test_segment_closest_parameters_vec3f_zero_length() -> vec3<bool> {
+    let point = vec3f(2.0, 3.0, 0.0);
+    return vec3(
+        all(segment_closest_parameters_vec3f(point, point, p0, p1) == vec2f(0.0, 0.5)),
+        all(segment_closest_parameters_vec3f(p0, p1, point, point) == vec2f(0.5, 0.0)),
+        all(segment_closest_parameters_vec3f(point, point, p0, p0) == vec2f(0.0)),
+    );
+}
+
+@expects(vec4f(0.5, 0.5, 1.0, 0.0))
+fn test_segment_closest_parameters_vec2f() -> vec4f {
+    // Crossing diagonals, then a perpendicular segment beyond `(4, 4)` whose closest points are
+    // `(4, 4)` and its own start `(5, 3)`.
+    return vec4f(
+        segment_closest_parameters_vec2f(vec2f(0.0), vec2f(4.0), vec2f(0.0, 4.0), vec2f(4.0, 0.0)),
+        segment_closest_parameters_vec2f(vec2f(0.0), vec2f(4.0), vec2f(5.0, 3.0), vec2f(9.0, -1.0)),
+    );
+}
+
+// `segment_intersection_vec2f`. Results are packed as `(hit, t, u)` with `hit` as 0 or 1.
+
+fn packed(result: SegmentIntersection_vec2f) -> vec3f {
+    return vec3f(select(0.0, 1.0, result.hit), result.t, result.u);
+}
+
+const h0 = vec2f(0.0);
+const h1 = vec2f(4.0, 0.0);
+
+@expects(vec3f(1.0, 0.5, 0.5))
+fn test_segment_intersection_vec2f_crossing() -> vec3f {
+    return packed(segment_intersection_vec2f(h0, vec2f(4.0), vec2f(0.0, 4.0), vec2f(4.0, 0.0)));
+}
+
+// The second segment starts on the first.
+@expects(vec3f(1.0, 0.5, 0.0))
+fn test_segment_intersection_vec2f_touching() -> vec3f {
+    return packed(segment_intersection_vec2f(h0, h1, vec2f(2.0, 0.0), vec2f(2.0, 4.0)));
+}
+
+// The segments share an endpoint.
+@expects(vec3f(1.0, 1.0, 0.0))
+fn test_segment_intersection_vec2f_shared_endpoint() -> vec3f {
+    return packed(segment_intersection_vec2f(h0, h1, h1, vec2f(8.0, 2.0)));
+}
+
+// The lines cross at x = 6, beyond the first segment.
+@expects(vec3f(0.0, 1.5, 0.5))
+fn test_segment_intersection_vec2f_lines_cross_outside() -> vec3f {
+    return packed(segment_intersection_vec2f(h0, h1, vec2f(6.0, -2.0), vec2f(6.0, 2.0)));
+}
+
+@expects(vec3f(0.0))
+fn test_segment_intersection_vec2f_parallel() -> vec3f {
+    return packed(segment_intersection_vec2f(h0, h1, vec2f(0.0, 1.0), vec2f(4.0, 1.0)));
+}
+
+// Collinear: overlapping from x = 2 with the second segment reversed; containing `p0`;
+// separate; touching at x = 4.
+@expects(mat4x3f(vec3f(1.0, 0.5, 1.0), vec3f(1.0, 0.0, 0.5), vec3f(0.0), vec3f(1.0, 1.0, 0.0)))
+fn test_segment_intersection_vec2f_collinear() -> mat4x3f {
+    return mat4x3f(
+        packed(segment_intersection_vec2f(h0, h1, vec2f(6.0, 0.0), vec2f(2.0, 0.0))),
+        packed(segment_intersection_vec2f(h0, h1, vec2f(-2.0, 0.0), vec2f(2.0, 0.0))),
+        packed(segment_intersection_vec2f(h0, h1, vec2f(5.0, 0.0), vec2f(8.0, 0.0))),
+        packed(segment_intersection_vec2f(h0, h1, h1, vec2f(8.0, 0.0))),
+    );
+}
+
+// Zero-length segments: a point on the second segment, a point off it, a point on the first
+// segment, and two equal points.
+@expects(mat4x3f(vec3f(1.0, 0.0, 0.5), vec3f(0.0), vec3f(1.0, 0.25, 0.0), vec3f(1.0, 0.0, 0.0)))
+fn test_segment_intersection_vec2f_zero_length() -> mat4x3f {
+    let on = vec2f(2.0, 1.0);
+    let off = vec2f(2.0, 2.0);
+    let q1 = vec2f(4.0, 2.0);
+    let point = vec2f(1.0, 0.0);
+    return mat4x3f(
+        packed(segment_intersection_vec2f(on, on, h0, q1)),
+        packed(segment_intersection_vec2f(off, off, h0, q1)),
+        packed(segment_intersection_vec2f(h0, h1, point, point)),
+        packed(segment_intersection_vec2f(point, point, point, point)),
+    );
+}
+
+// `segments_intersect_grid_i32`
+
+// Lanes: crossing, touching, sharing an endpoint, and missing.
+@expects(vec4<bool>(true, true, true, false))
+fn test_segments_intersect_grid_i32() -> vec4<bool> {
+    let a = vec2i(0i);
+    let b = vec2i(4i, 0i);
+    return vec4(
+        segments_intersect_grid_i32(a, vec2i(4i), vec2i(0i, 4i), b),
+        segments_intersect_grid_i32(a, b, vec2i(2i, 0i), vec2i(2i, 4i)),
+        segments_intersect_grid_i32(a, b, b, vec2i(8i, 2i)),
+        segments_intersect_grid_i32(a, b, vec2i(6i, -2i), vec2i(6i, 2i)),
+    );
+}
+
+// Lanes: collinear overlapping, collinear separate, collinear touching, parallel.
+@expects(vec4<bool>(true, false, true, false))
+fn test_segments_intersect_grid_i32_collinear() -> vec4<bool> {
+    let a = vec2i(0i);
+    let b = vec2i(4i, 0i);
+    return vec4(
+        segments_intersect_grid_i32(a, b, vec2i(6i, 0i), vec2i(2i, 0i)),
+        segments_intersect_grid_i32(a, b, vec2i(5i, 0i), vec2i(8i, 0i)),
+        segments_intersect_grid_i32(a, b, b, vec2i(8i, 0i)),
+        segments_intersect_grid_i32(a, b, vec2i(0i, 1i), vec2i(4i, 1i)),
+    );
+}
+
+// Lanes: a point on a segment, a point off it, a point beyond its end on its line, equal points.
+@expects(vec4<bool>(true, false, false, true))
+fn test_segments_intersect_grid_i32_zero_length() -> vec4<bool> {
+    let a = vec2i(0i);
+    let b = vec2i(4i, 2i);
+    return vec4(
+        segments_intersect_grid_i32(vec2i(2i, 1i), vec2i(2i, 1i), a, b),
+        segments_intersect_grid_i32(vec2i(2i, 2i), vec2i(2i, 2i), a, b),
+        segments_intersect_grid_i32(a, b, vec2i(6i, 3i), vec2i(6i, 3i)),
+        segments_intersect_grid_i32(b, b, b, b),
+    );
+}
+
+// At the full span of 2^31 - 1 steps, with `b - a = (L, L - 1)`. The point
+// `a + (L - 1, L - 2)` is just right of the segment, `a + (L - 1, L - 1)` just left, and
+// `a + (L - 1, L - 3)` further right. Lanes: a segment between the first two crosses; one
+// between the first and third misses; one starting at `b` touches.
+@expects(vec3<bool>(true, false, true))
+fn test_segments_intersect_grid_i32_large() -> vec3<bool> {
+    let span = 2147483647i;
+    let a = vec2i(-1073741824i);
+    let b = a + vec2i(span, span - 1i);
+    let right = a + vec2i(span - 1i, span - 2i);
+    return vec3(
+        segments_intersect_grid_i32(a, b, right, a + vec2i(span - 1i)),
+        segments_intersect_grid_i32(a, b, right, a + vec2i(span - 1i, span - 3i)),
+        segments_intersect_grid_i32(a, b, b, a + vec2i(0i, span)),
+    );
+}

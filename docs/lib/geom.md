@@ -965,6 +965,363 @@ public fn orient3d_grid_i32(a: vec3i, b: vec3i, c: vec3i, d: vec3i) -> i32
 
 </div>
 
+## Module `geom/segment`
+
+Line segments: the closest point to a point, the closest points between two
+segments, and where two 2D segments intersect.
+
+A segment from `a` to `b` is the set of points `a + t * (b - a)` for `t` in
+[0, 1]; `t` is the point's parameter. A zero-length segment, with `a` equal
+to `b`, is the single point `a`, with parameter 0.
+
+The `f32` functions treat a segment whose computed squared length is below
+2^-126, the smallest normal `f32`, as zero-length. NaNs and infinities are
+outside their supported input domain.
+
+`segments_intersect_grid_i32` decides exactly whether two segments on
+integer grid coordinates meet; see `fisher::geom::predicates` for the grid
+contract.
+
+### SegmentIntersection
+
+Module: `fisher::geom::segment`
+
+Where two 2D segments meet, as returned by `segment_intersection_vec2f`.
+
+<div class="fisher-variants" data-family="SegmentIntersection" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::geom::segment::SegmentIntersection_vec2f">
+
+#### `SegmentIntersection_vec2f`
+
+```wgsl
+public struct SegmentIntersection_vec2f {
+    hit: bool,
+    t: f32,
+    u: f32,
+}
+```
+
+Fields:
+
+- `hit: bool`
+
+  Whether the segments share at least one point.
+
+- `t: f32`
+
+  Parameter of the shared point along the first segment, from `p0` to `p1`.
+  See `segment_intersection_vec2f` for its value when `hit` is `false`.
+
+- `u: f32`
+
+  Parameter of the shared point along the second segment, from `q0` to `q1`.
+  See `segment_intersection_vec2f` for its value when `hit` is `false`.
+
+</div>
+
+</div>
+
+### segment_closest_parameter
+
+Module: `fisher::geom::segment`
+
+Returns the parameter, in [0, 1], of the point on the segment from `a` to
+`b` closest to `p`: the projection of `p` onto the segment's line, clamped
+to the segment.
+
+Returns 0 for a zero-length segment.
+
+Requires coordinate differences between the points below about 1.3e19 in
+magnitude, so their squares and products stay finite.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic and replace divisions with reciprocal multiplies,
+changing the last bits of inexact results. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="segment_closest_parameter" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::geom::segment::segment_closest_parameter_vec2f">
+
+#### `segment_closest_parameter_vec2f`
+
+```wgsl
+@must_use
+public fn segment_closest_parameter_vec2f(p: vec2f, a: vec2f, b: vec2f) -> f32
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::geom::segment::segment_closest_parameter_vec3f">
+
+#### `segment_closest_parameter_vec3f`
+
+```wgsl
+@must_use
+public fn segment_closest_parameter_vec3f(p: vec3f, a: vec3f, b: vec3f) -> f32
+```
+
+</div>
+
+</div>
+
+### segment_closest_parameters
+
+Module: `fisher::geom::segment`
+
+Returns the parameters `vec2f(s, t)` of the closest points between the
+segment from `p0` to `p1` and the segment from `q0` to `q1`: the points are
+`p0 + s * (p1 - p0)` and `q0 + t * (q1 - q0)`, with `s` and `t` in [0, 1].
+
+When several pairs are equally close, as for parallel segments that
+overlap, returns one of them. A zero-length segment gets parameter 0, and
+the other parameter is that of the closest point to it.
+
+Requires coordinate differences between the points below about 1.3e19 in
+magnitude, so their squares and products stay finite.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic and replace divisions with reciprocal multiplies,
+changing the last bits of inexact results. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="segment_closest_parameters" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::geom::segment::segment_closest_parameters_vec2f">
+
+#### `segment_closest_parameters_vec2f`
+
+```wgsl
+@must_use
+public fn segment_closest_parameters_vec2f(p0: vec2f, p1: vec2f, q0: vec2f, q1: vec2f) -> vec2f
+```
+
+Crossing segments give the parameters of their intersection, up to
+rounding. Use `segment_intersection_vec2f` to test whether they cross.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::geom::segment::segment_closest_parameters_vec3f">
+
+#### `segment_closest_parameters_vec3f`
+
+```wgsl
+@must_use
+public fn segment_closest_parameters_vec3f(p0: vec3f, p1: vec3f, q0: vec3f, q1: vec3f) -> vec2f
+```
+
+</div>
+
+</div>
+
+### segment_closest_point
+
+Module: `fisher::geom::segment`
+
+Returns the point on the segment from `a` to `b` closest to `p`.
+
+Returns `a` for a zero-length segment.
+
+Requires coordinate differences between the points below about 1.3e19 in
+magnitude, so their squares and products stay finite.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic and replace divisions with reciprocal multiplies,
+changing the last bits of inexact results. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="segment_closest_point" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::geom::segment::segment_closest_point_vec2f">
+
+#### `segment_closest_point_vec2f`
+
+```wgsl
+@must_use
+public fn segment_closest_point_vec2f(p: vec2f, a: vec2f, b: vec2f) -> vec2f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::geom::segment::segment_closest_point_vec3f">
+
+#### `segment_closest_point_vec3f`
+
+```wgsl
+@must_use
+public fn segment_closest_point_vec3f(p: vec3f, a: vec3f, b: vec3f) -> vec3f
+```
+
+</div>
+
+</div>
+
+### segment_distance
+
+Module: `fisher::geom::segment`
+
+Returns the distance from `p` to the closest point on the segment from `a`
+to `b`.
+
+Requires coordinate differences between the points below about 1.3e19 in
+magnitude, so their squares and products stay finite.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic and replace divisions with reciprocal multiplies,
+changing the last bits of inexact results. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="segment_distance" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::geom::segment::segment_distance_vec2f">
+
+#### `segment_distance_vec2f`
+
+```wgsl
+@must_use
+public fn segment_distance_vec2f(p: vec2f, a: vec2f, b: vec2f) -> f32
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::geom::segment::segment_distance_vec3f">
+
+#### `segment_distance_vec3f`
+
+```wgsl
+@must_use
+public fn segment_distance_vec3f(p: vec3f, a: vec3f, b: vec3f) -> f32
+```
+
+</div>
+
+</div>
+
+### segment_distance_squared
+
+Module: `fisher::geom::segment`
+
+Returns the squared distance from `p` to the closest point on the segment
+from `a` to `b`.
+
+Compare it with a squared tolerance to test whether `p` is near the
+segment without a square root.
+
+Requires coordinate differences between the points below about 1.3e19 in
+magnitude, so their squares and products stay finite.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic and replace divisions with reciprocal multiplies,
+changing the last bits of inexact results. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="segment_distance_squared" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::geom::segment::segment_distance_squared_vec2f">
+
+#### `segment_distance_squared_vec2f`
+
+```wgsl
+@must_use
+public fn segment_distance_squared_vec2f(p: vec2f, a: vec2f, b: vec2f) -> f32
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::geom::segment::segment_distance_squared_vec3f">
+
+#### `segment_distance_squared_vec3f`
+
+```wgsl
+@must_use
+public fn segment_distance_squared_vec3f(p: vec3f, a: vec3f, b: vec3f) -> f32
+```
+
+</div>
+
+</div>
+
+### segment_intersection
+
+Module: `fisher::geom::segment`
+
+Returns where the segment from `p0` to `p1` meets the segment from `q0` to
+`q1`.
+
+- **Crossing or touching**, including at an endpoint: `hit` is `true`, and
+  `t` and `u` are the parameters of the shared point, each in [0, 1].
+- **Collinear and overlapping**: the segments share a piece. `hit` is
+  `true`, and `t` and `u` give the shared point closest to `p0`.
+- **Missing, on lines that cross**: `hit` is `false`, and `t` and `u` are the
+  parameters of the lines' crossing, at least one outside [0, 1].
+- **Parallel and missing**: `hit` is `false`, and `t` and `u` are 0.
+
+A zero-length segment is a point, which hits when it lies on the other
+segment.
+
+Segments count as parallel when the computed cross product of their
+directions is below 2^-126 in magnitude, and parallel segments count as
+collinear only when the computed cross products of the offset between them
+with both directions are exactly zero. For coordinates with few significant
+bits, such as small integers, these are exact. Otherwise rounding can change
+the result for nearly parallel segments and for crossings within a few ULP
+of an endpoint. Use `segments_intersect_grid_i32` when the decision must be
+exact.
+
+Requires coordinate differences between the points below about 1.3e19 in
+magnitude, so their squares and products stay finite.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic and replace divisions with reciprocal multiplies.
+This changes the last bits of inexact parameters and can change `hit` for
+nearly parallel segments and crossings near an endpoint. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="segment_intersection" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::geom::segment::segment_intersection_vec2f">
+
+#### `segment_intersection_vec2f`
+
+```wgsl
+@must_use
+public fn segment_intersection_vec2f(p0: vec2f, p1: vec2f, q0: vec2f, q1: vec2f) -> SegmentIntersection_vec2f
+```
+
+</div>
+
+</div>
+
+### segments_intersect_grid_i32
+
+Module: `fisher::geom::segment`
+
+Returns `true` when the segment from `p0` to `p1` and the segment from `q0`
+to `q1` share at least one point: when they cross, when an endpoint of one
+lies on the other, or when they are collinear and overlap.
+
+A zero-length segment is a point, which hits when it lies on the other
+segment.
+
+The result is exact. Requires, on each axis, the largest and smallest
+coordinate among the four points to differ by at most 2^31 - 1.
+
+<div class="fisher-variants" data-family="segments_intersect_grid_i32" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::geom::segment::segments_intersect_grid_i32">
+
+#### `segments_intersect_grid_i32`
+
+```wgsl
+@must_use
+public fn segments_intersect_grid_i32(p0: vec2i, p1: vec2i, q0: vec2i, q1: vec2i) -> bool
+```
+
+</div>
+
+</div>
+
 ## Module `geom/triangle`
 
 Centroid, area, normal, and corner angles of a triangle given by its three
