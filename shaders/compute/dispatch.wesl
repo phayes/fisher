@@ -84,14 +84,8 @@
 //! - Linear index of a coordinate inside the grid: `flatten_2d` or `flatten_3d`
 //!   in `fisher::memory::index`.
 
-import fisher::math::integer::arith::saturating_add_u32;
+import fisher::math::integer::arith::{saturating_add_u32, saturating_mul_u32};
 import fisher::math::integer::division::div_ceil_u32;
-import fisher::math::integer::wide::mul_hi_u32;
-
-// Returns `a * b`, clamped to `4294967295` instead of wrapping.
-fn saturating_mul_u32(a: u32, b: u32) -> u32 {
-    return select(a * b, 4294967295u, mul_hi_u32(a, b) != 0u);
-}
 
 /// Returns workgroup counts `vec3u(x, y, z)` that give each of `item_count`
 /// items its own invocation.

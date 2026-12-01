@@ -1,7 +1,7 @@
 //! Overflow-safe integer arithmetic: `midpoint`, `abs_diff`, `unsigned_abs`,
-//! `saturating_add`, and `saturating_sub`.
+//! `saturating_add`, `saturating_sub`, and `saturating_mul`.
 //!
-//! WGSL's `+`, `-`, and `abs` wrap around silently when a result doesn't fit in
+//! WGSL's `+`, `-`, `*`, and `abs` wrap around silently when a result doesn't fit in
 //! the integer type, so expressions such as `(a + b) / 2` or `abs(a - b)` give wrong
 //! answers near the ends of the range. These functions return the mathematically
 //! correct result for every input, or clamp it to the type's range where the
@@ -11,6 +11,10 @@
 //! return the unsigned type of the same shape for signed inputs. Function names
 //! carry the input type, so `abs_diff_i32` returns `u32` and `unsigned_abs_vec3i`
 //! returns `vec3u`.
+
+{% for t in types(kind="integer") %}
+import fisher::math::integer::wide::mul_hi_{{ t.name }};
+{% endfor %}
 
 {% for t in types(kind="integer") %}
 {% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
@@ -145,6 +149,41 @@ public fn saturating_sub_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}) -> {{ t.
     {% else %}
     // Never subtract more than `a`, so the difference stops at zero.
     return a - min(a, b);
+    {% endif %}
+}
+{% endfor %}
+
+{% for t in types(kind="integer") %}
+{% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
+/// Returns `a * b`, clamped to the type's range instead of wrapping around.
+/// Vectors work on each component separately.
+///
+/// Invocation-local; available in all shader stages. Uses no shared resources.
+/// Accepts every input value.
+///
+{%- if t.signed %}
+/// Products above `{{ t.max }}` return `{{ t.max }}`, and products
+/// below `{{ t.min }}` return `{{ t.min }}`.
+{%- else %}
+/// Products above `{{ t.max }}` return `{{ t.max }}`.
+{%- endif %}
+///
+{{ variant("saturating_mul", type=t) }}
+@must_use
+public fn saturating_mul_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}) -> {{ t.wgsl }} {
+    {% if t.signed %}
+    // Use unsigned multiplication to give the wrapped product a defined value.
+    let product = bitcast<{{ t.wgsl }}>(bitcast<{{ u.wgsl }}>(a) * bitcast<{{ u.wgsl }}>(b));
+
+    // The full 64-bit product fits in 32 bits exactly when each bit in its upper
+    // half matches the sign bit of its lower half. On overflow, clamp to the
+    // maximum if `a` and `b` have the same sign, or the minimum if they differ.
+    let overflowed = mul_hi_{{ t.name }}(a, b) != (product >> {{ literal(u, 31) }});
+    let limit = select({{ literal(t, t.max) }}, {{ literal(t, t.min) }}, (a ^ b) < {{ t.zero }});
+    return select(product, limit, overflowed);
+    {% else %}
+    // Overflow occurs exactly when the upper half of the full 64-bit product is nonzero.
+    return select(a * b, {{ literal(t, t.max) }}, mul_hi_{{ t.name }}(a, b) != {{ t.zero }});
     {% endif %}
 }
 {% endfor %}

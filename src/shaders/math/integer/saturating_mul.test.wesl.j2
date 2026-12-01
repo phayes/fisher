@@ -1,0 +1,78 @@
+{% for t in types(kind="integer") %}
+import fisher::math::integer::arith::saturating_mul_{{ t.name }};
+{% endfor %}
+{# Expected results come from hand-calculated exact products, clamped to the type's range. #}
+{% for t in types(kind="integer") %}
+{% set all_true = "true" if t.lanes == 1 else t.mask ~ "(true)" %}
+{% if t.signed %}
+{% set cases = [
+    ("zeros", 0, 0, 0),
+    ("ones", 1, 1, 1),
+    ("small_positive", 5, 7, 35),
+    ("mixed_signs", 5, -7, -35),
+    ("both_negative", -5, -7, 35),
+    ("max_zero", 2147483647, 0, 0),
+    ("min_zero", t.min, 0, 0),
+    ("max_one", 2147483647, 1, 2147483647),
+    ("one_min", 1, t.min, t.min),
+    ("max_minus_one", 2147483647, -1, -2147483647),
+    ("min_minus_one", t.min, -1, 2147483647),
+    ("square_below_max", 46340, 46340, 2147395600),
+    ("square_past_max", 46341, 46341, 2147483647),
+    ("negative_square_past_max", -46341, -46341, 2147483647),
+    ("below_max", 65536, 32767, 2147418112),
+    ("one_past_max", 32768, 65536, 2147483647),
+    ("exactly_min", -32768, 65536, t.min),
+    ("exactly_min_swapped", 65536, -32768, t.min),
+    ("past_min", -32769, 65536, t.min),
+    ("mixed_square_past_min", -46341, 46341, t.min),
+    ("mixed_square_past_min_swapped", 46341, -46341, t.min),
+    ("doubles_exactly_min", -1073741824, 2, t.min),
+    ("doubles_past_max", 1073741824, 2, 2147483647),
+    ("low_word_zero_past_max", 65536, 65536, 2147483647),
+    ("low_word_zero_past_min", -65536, 65536, t.min),
+    ("max_max", 2147483647, 2147483647, 2147483647),
+    ("min_min", t.min, t.min, 2147483647),
+    ("max_min", 2147483647, t.min, t.min),
+    ("min_max", t.min, 2147483647, t.min),
+] %}
+{% else %}
+{% set cases = [
+    ("zeros", 0, 0, 0),
+    ("ones", 1, 1, 1),
+    ("small", 5, 7, 35),
+    ("max_zero", 4294967295, 0, 0),
+    ("zero_max", 0, 4294967295, 0),
+    ("max_one", 4294967295, 1, 4294967295),
+    ("one_max", 1, 4294967295, 4294967295),
+    ("below_max", 65536, 65535, 4294901760),
+    ("exactly_max", 65535, 65537, 4294967295),
+    ("exactly_max_thirds", 3, 1431655765, 4294967295),
+    ("one_past_max_thirds", 3, 1431655766, 4294967295),
+    ("low_word_zero_past_max", 65536, 65536, 4294967295),
+    ("doubles_below_max", 2147483647, 2, 4294967294),
+    ("doubles_past_max", 2147483648, 2, 4294967295),
+    ("max_two", 4294967295, 2, 4294967295),
+    ("max_max", 4294967295, 4294967295, 4294967295),
+] %}
+{% endif %}
+{% for name, a, b, expected in cases %}
+
+@expects({{ all_true }})
+fn test_saturating_mul_{{ name }}_{{ t.name }}() -> {{ t.mask }} {
+    return saturating_mul_{{ t.name }}({{ literal(t, a) }}, {{ literal(t, b) }}) == {{ literal(t, expected) }};
+}
+{% endfor %}
+{% if t.lanes > 1 %}
+{% set a = [46341, -46341, -5, 65536] if t.signed else [65536, 3, 65535, 0] %}
+{% set b = [46341, 46341, 7, -32768] if t.signed else [65536, 4, 65537, 4294967295] %}
+{% set expected = [2147483647, t.min, -35, t.min] if t.signed else [4294967295, 12, 4294967295, 0] %}
+
+@expects({{ all_true }})
+fn test_saturating_mul_each_component_{{ t.name }}() -> {{ t.mask }} {
+    let a = {{ literal(t, a[:t.lanes]) }};
+    let b = {{ literal(t, b[:t.lanes]) }};
+    return saturating_mul_{{ t.name }}(a, b) == {{ literal(t, expected[:t.lanes]) }};
+}
+{% endif %}
+{% endfor %}
