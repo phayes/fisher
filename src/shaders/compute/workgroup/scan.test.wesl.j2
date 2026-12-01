@@ -193,6 +193,121 @@ fn test_scan_min_max_negative_values_{{ t.name }}(ctx: WorkgroupContext) -> bool
 {% endif %}
 {% endfor %}
 
+{% for t in types(lanes=1) %}
+
+// Runs every scan of `{{ t.name }}` with `scan_ctx` and checks each lane against
+// closed forms. Lane `0` holds the largest `max` input and the smallest `min`
+// input, so those results must carry lane `0`'s value to every later lane.
+fn every_scan_matches_{{ t.name }}(lane: u32, scan_ctx: WorkgroupContext) -> bool {
+    let ascending = {{ t.wgsl }}(lane + 1u);
+    let descending = {{ t.wgsl }}(WORKGROUP_SIZE - lane);
+    {% if t.kind == "float" %}
+    let max_identity = -bitcast<f32>(0x7f7fffffu);
+    let min_identity = bitcast<f32>(0x7f7fffffu);
+    {% else %}
+    let max_identity = {{ literal(t, t.min) }};
+    let min_identity = {{ literal(t, t.max) }};
+    {% endif %}
+    let first_lane = lane == 0u;
+    let sum_through = inclusive_scan_sum_{{ t.name }}(ascending, scan_ctx);
+    let sum_before = exclusive_scan_sum_{{ t.name }}(ascending, scan_ctx);
+    let max_through = inclusive_scan_max_{{ t.name }}(descending, scan_ctx);
+    let max_before = exclusive_scan_max_{{ t.name }}(descending, scan_ctx);
+    let min_through = inclusive_scan_min_{{ t.name }}(ascending, scan_ctx);
+    let min_before = exclusive_scan_min_{{ t.name }}(ascending, scan_ctx);
+    return (sum_through == {{ t.wgsl }}(triangle(lane + 2u)))
+        & (sum_before == {{ t.wgsl }}(triangle(lane + 1u)))
+        & (max_through == {{ t.wgsl }}(WORKGROUP_SIZE))
+        & (max_before == select({{ t.wgsl }}(WORKGROUP_SIZE), max_identity, first_lane))
+        & (min_through == {{ t.one }})
+        & (min_before == select({{ t.one }}, min_identity, first_lane));
+}
+
+@expects(true)
+fn test_scan_carries_first_lane_across_workgroup_{{ t.name }}(ctx: WorkgroupContext) -> bool {
+    // Every lane's `min` and `max` depend on lane `0`, which lies in another
+    // subgroup for most lanes of a large workgroup.
+    let lane = ctx.index;
+    return every_scan_matches_{{ t.name }}(lane, ctx) & every_scan_matches_{{ t.name }}(lane, ctx);
+}
+
+@expects(true)
+fn test_scan_out_of_order_subgroups_use_workgroup_path_{{ t.name }}(ctx: WorkgroupContext) -> bool {
+    // With `subgroups`, report every lane one subgroup later than it is. The
+    // scans must detect lanes out of `ctx.index` order and take the workgroup
+    // path. Wrapping keeps the shifted IDs distinct and below `WORKGROUP_SIZE`.
+    // Later calls with the true context stay on that path.
+    let lane = ctx.index;
+    var shifted = ctx;
+    @if(subgroups) {
+        shifted.subgroup_id = (ctx.subgroup_id + 1u) % WORKGROUP_SIZE;
+    }
+    // A one-lane workgroup returns before touching scratch.
+    let workgroup_path = scan_rewrites_last_slot(lane, shifted) | (WORKGROUP_SIZE == 1u);
+    let forced = every_scan_matches_{{ t.name }}(lane, shifted);
+    let after = every_scan_matches_{{ t.name }}(lane, ctx);
+    return workgroup_path & forced & after;
+}
+{% endfor %}
+
+// Fills `scratch_1a` with a marker, runs an inclusive `u32` sum with `scan_ctx`,
+// and returns whether the last slot changed. The sum's own result is checked
+// by `every_scan_matches_u32` elsewhere. The workgroup path writes every
+// slot. The subgroup path writes one slot per subgroup, from slot `0`. Lanes in
+// `ctx.index` order fill every subgroup but the last, and a subgroup has at
+// least 4 lanes, so a workgroup of two or more lanes keeps its last slot.
+fn scan_rewrites_last_slot(lane: u32, scan_ctx: WorkgroupContext) -> bool {
+    let marker = 0xa5a5a5a5u;
+    scratch_1a[lane] = marker;
+    workgroupBarrier();
+    _ = inclusive_scan_sum_u32(1u, scan_ctx);
+    let rewritten = scratch_1a[WORKGROUP_SIZE - 1u] != marker;
+    workgroupBarrier();
+    return rewritten;
+}
+
+// The builtins of `WorkgroupContext`, plus each lane's ID within its subgroup,
+// which the scans don't read.
+struct LayoutContext {
+    @builtin(local_invocation_index)
+    index: u32,
+    @if(subgroups)
+    @builtin(subgroup_id)
+    subgroup_id: u32,
+    @if(subgroups)
+    @builtin(num_subgroups)
+    num_subgroups: u32,
+    @if(subgroups)
+    @builtin(subgroup_size)
+    subgroup_size: u32,
+    @if(subgroups)
+    @builtin(subgroup_invocation_id)
+    subgroup_invocation_id: u32,
+}
+
+@expects(true)
+fn test_scan_uses_subgroups_when_lanes_are_in_order(ids: LayoutContext) -> bool {
+    // The scans must take the subgroup path exactly when every lane's
+    // `subgroup_invocation_id` places it at its `ctx.index`, as on Apple M1 Max.
+    let lane = ids.index;
+    @if(!subgroups)
+    let ctx = WorkgroupContext(ids.index);
+    @if(subgroups)
+    let ctx = WorkgroupContext(ids.index, ids.subgroup_id, ids.num_subgroups, ids.subgroup_size);
+    var out_of_order = 0u;
+    @if(subgroups) {
+        let position = ids.subgroup_id * ids.subgroup_size + ids.subgroup_invocation_id;
+        out_of_order = select(0u, 1u, position != lane);
+    }
+    var expect_workgroup_path = WORKGROUP_SIZE > 1u;
+    @if(subgroups) {
+        expect_workgroup_path = (WORKGROUP_SIZE > 1u) & (reduce_sum_u32(out_of_order, ctx) > 0u);
+    }
+    let workgroup_path = scan_rewrites_last_slot(lane, ctx);
+    let correct = every_scan_matches_u32(lane, ctx);
+    return (workgroup_path == expect_workgroup_path) & correct;
+}
+
 @expects(true)
 fn test_scan_sum_mixed_types_reuse_shared_scratch(ctx: WorkgroupContext) -> bool {
     // Check that switching between `f32`, `u32`, and `i32` scans safely reuses

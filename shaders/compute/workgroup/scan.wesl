@@ -50,9 +50,40 @@
 //!   in `fisher::math::reduction::workgroup`.
 //! - For `u32` offsets and their total from one call, use `allocate_ranges_ordered`
 //!   in `fisher::compute::workgroup::allocate`.
+//! - Cost: without `subgroups`, an inclusive scan takes `2 * ceil(log2(WORKGROUP_SIZE))`
+//!   workgroup barriers, 12 at 64 lanes, and an exclusive scan up to 2 more. With
+//!   `subgroups`, a scan takes 2 barriers when the GPU numbers subgroup lanes in
+//!   `ctx.index` order, as Apple M1 Max does. Otherwise it detects the
+//!   difference and costs the same as without `subgroups`.
 
 import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
 import fisher::scratch::scratch_1a;
+
+// Set to `1` once any subgroup finds its lanes out of `ctx.index` order. The
+// layout is fixed for the whole dispatch, so the flag is never cleared.
+@if(subgroups)
+var<workgroup> subgroup_layout_mismatch: atomic<u32>;
+
+// Checks that this subgroup's lanes follow `ctx.index` order, and stores
+// `through`, the subgroup's combined value, in `scratch_1a[ctx.subgroup_id]`.
+// `rank` is this lane's position among its subgroup's active lanes, and `lanes`
+// is their number. Returns `true` when every subgroup in the workgroup is in
+// order; the result is workgroup-uniform. All lanes must call together. Ends
+// with the barrier in `workgroupUniformLoad`, so every subgroup's value is
+// visible; the caller must release `scratch_1a` after its last read.
+@if(subgroups)
+fn publish_subgroup_total(through: u32, rank: u32, lanes: u32, ctx: WorkgroupContext) -> bool {
+    // In order means subgroups cover consecutive `ctx.index` ranges, one after another.
+    let in_order = subgroupAll(ctx.index == ctx.subgroup_id * ctx.subgroup_size + rank);
+    // The last lane holds the combined value of its whole subgroup.
+    if rank == lanes - 1u {
+        scratch_1a[ctx.subgroup_id] = through;
+        if !in_order {
+            atomicStore(&subgroup_layout_mismatch, 1u);
+        }
+    }
+    return workgroupUniformLoad(&subgroup_layout_mismatch) == 0u;
+}
 
 // Computes an inclusive prefix for each `lane`, combining at most `span`
 // values: each lane covers itself and up to `span - 1` lanes below it. Pass
@@ -75,6 +106,30 @@ fn scan_sum_f32(value: f32, lane: u32, span: u32) -> f32 {
     return running;
 }
 
+// Returns the inclusive sum of `value` over this lane and the lanes before it
+// in its subgroup. `rank` is this lane's position among its subgroup's active
+// lanes. All lanes must call together. Uses no workgroup memory.
+@if(subgroups)
+fn subgroup_scan_sum_f32(value: f32, rank: u32) -> f32 {
+    return subgroupInclusiveAdd(value);
+}
+
+// Returns the sum of the values that earlier subgroups stored in
+// `scratch_1a` through `publish_subgroup_total`, or `0.0` in
+// subgroup `0`. Call only after it returned `true`; `rank` and `lanes` are the
+// values passed to it. Reads `scratch_1a` without releasing it.
+@if(subgroups)
+fn subgroup_prefix_sum_f32(rank: u32, lanes: u32, ctx: WorkgroupContext) -> f32 {
+    // Each lane combines every `lanes`-th earlier value, then the subgroup
+    // combines its lanes.
+    var running = 0.0;
+    for(var slot = rank; slot < ctx.subgroup_id; slot += lanes) {
+        let earlier = bitcast<f32>(scratch_1a[slot]);
+        running = earlier + running;
+    }
+    return subgroupAdd(running);
+}
+
 /// Returns the sum of `value` over this lane and every lane before it in `ctx.index` order.
 ///
 /// Workgroup collective; compute stage only.
@@ -91,8 +146,8 @@ fn scan_sum_f32(value: f32, lane: u32, span: u32) -> f32 {
 /// Requires finite inputs and finite intermediate sums. Rounding can lose
 /// precision, especially when positive and negative values nearly cancel.
 /// Additions are grouped in parallel, so results can differ from a
-/// left-to-right sum, from other workgroup sizes and from other backends; no
-/// error bound is promised.
+/// left-to-right sum, from other workgroup sizes, from other backends and
+/// between `subgroups` settings; no error bound is promised.
 /// Subnormal values may become zero, and the sign of a zero result is unspecified.
 ///
 /// With one invocation, returns `value` unchanged.
@@ -100,6 +155,9 @@ fn scan_sum_f32(value: f32, lane: u32, span: u32) -> f32 {
 /// Known issue: on Metal through wgpu, fast math can reorder these additions or
 /// merge them with your own arithmetic, changing the rounded result. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
+///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
 ///
 /// @family inclusive_scan_sum
 /// @variant type=f32
@@ -110,6 +168,26 @@ public fn inclusive_scan_sum_f32(value: f32, ctx: WorkgroupContext) -> f32 {
     // With one lane, return directly; no scratch access or barrier is needed.
     if WORKGROUP_SIZE == 1u {
         return value;
+    }
+
+    // Scan within each subgroup, then combine with the values of earlier subgroups.
+    @if(subgroups) {
+        let rank = subgroupExclusiveAdd(1u);
+        let lanes = subgroupAdd(1u);
+        // `through` covers this lane; the subgroup's last lane holds its total.
+
+        let through = subgroup_scan_sum_f32(value, rank);
+
+        if publish_subgroup_total(bitcast<u32>(through), rank, lanes, ctx) {
+            let running = through;
+
+            let earlier = subgroup_prefix_sum_f32(rank, lanes, ctx);
+            let result = earlier + running;
+            // Every lane has read the stored values before another collective reuses `scratch_1a`.
+            workgroupBarrier();
+            return result;
+        }
+        // Lanes are not in `ctx.index` order; use the workgroup scan below.
     }
 
     return scan_sum_f32(value, lane, WORKGROUP_SIZE);
@@ -131,8 +209,8 @@ public fn inclusive_scan_sum_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 /// Requires finite inputs and finite intermediate sums. Rounding can lose
 /// precision, especially when positive and negative values nearly cancel.
 /// Additions are grouped in parallel, so results can differ from a
-/// left-to-right sum, from other workgroup sizes and from other backends; no
-/// error bound is promised.
+/// left-to-right sum, from other workgroup sizes, from other backends and
+/// between `subgroups` settings; no error bound is promised.
 /// Subnormal values may become zero, and the sign of a zero result is unspecified.
 ///
 /// Lane `0`, and the only lane of a one-invocation workgroup, receive `0.0`.
@@ -140,6 +218,9 @@ public fn inclusive_scan_sum_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 /// Known issue: on Metal through wgpu, fast math can reorder these additions or
 /// merge them with your own arithmetic, changing the rounded result. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
+///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
 ///
 /// @family exclusive_scan_sum
 /// @variant type=f32
@@ -150,6 +231,27 @@ public fn exclusive_scan_sum_f32(value: f32, ctx: WorkgroupContext) -> f32 {
     // With one lane, return directly; no scratch access or barrier is needed.
     if WORKGROUP_SIZE == 1u {
         return 0.0;
+    }
+
+    // Scan within each subgroup, then combine with the values of earlier subgroups.
+    @if(subgroups) {
+        let rank = subgroupExclusiveAdd(1u);
+        let lanes = subgroupAdd(1u);
+        // `through` covers this lane; the subgroup's last lane holds its total.
+
+        let before = subgroupExclusiveAdd(value);
+        let through = before + value;
+
+        if publish_subgroup_total(bitcast<u32>(through), rank, lanes, ctx) {
+            let running = before;
+
+            let earlier = subgroup_prefix_sum_f32(rank, lanes, ctx);
+            let result = earlier + running;
+            // Every lane has read the stored values before another collective reuses `scratch_1a`.
+            workgroupBarrier();
+            return result;
+        }
+        // Lanes are not in `ctx.index` order; use the workgroup scan below.
     }
 
     // Shift inputs by one lane, with the identity in lane `0`, then scan.
@@ -186,6 +288,30 @@ fn scan_sum_i32(value: i32, lane: u32, span: u32) -> i32 {
     return running;
 }
 
+// Returns the inclusive sum of `value` over this lane and the lanes before it
+// in its subgroup. `rank` is this lane's position among its subgroup's active
+// lanes. All lanes must call together. Uses no workgroup memory.
+@if(subgroups)
+fn subgroup_scan_sum_i32(value: i32, rank: u32) -> i32 {
+    return subgroupInclusiveAdd(value);
+}
+
+// Returns the sum of the values that earlier subgroups stored in
+// `scratch_1a` through `publish_subgroup_total`, or `0i` in
+// subgroup `0`. Call only after it returned `true`; `rank` and `lanes` are the
+// values passed to it. Reads `scratch_1a` without releasing it.
+@if(subgroups)
+fn subgroup_prefix_sum_i32(rank: u32, lanes: u32, ctx: WorkgroupContext) -> i32 {
+    // Each lane combines every `lanes`-th earlier value, then the subgroup
+    // combines its lanes.
+    var running = 0i;
+    for(var slot = rank; slot < ctx.subgroup_id; slot += lanes) {
+        let earlier = bitcast<i32>(scratch_1a[slot]);
+        running = earlier + running;
+    }
+    return subgroupAdd(running);
+}
+
 /// Returns the sum of `value` over this lane and every lane before it in `ctx.index` order.
 ///
 /// Workgroup collective; compute stage only.
@@ -203,6 +329,9 @@ fn scan_sum_i32(value: i32, lane: u32, span: u32) -> i32 {
 ///
 /// With one invocation, returns `value` unchanged.
 ///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
+///
 /// @family inclusive_scan_sum
 /// @variant type=i32
 /// @scratch 1a
@@ -212,6 +341,26 @@ public fn inclusive_scan_sum_i32(value: i32, ctx: WorkgroupContext) -> i32 {
     // With one lane, return directly; no scratch access or barrier is needed.
     if WORKGROUP_SIZE == 1u {
         return value;
+    }
+
+    // Scan within each subgroup, then combine with the values of earlier subgroups.
+    @if(subgroups) {
+        let rank = subgroupExclusiveAdd(1u);
+        let lanes = subgroupAdd(1u);
+        // `through` covers this lane; the subgroup's last lane holds its total.
+
+        let through = subgroup_scan_sum_i32(value, rank);
+
+        if publish_subgroup_total(bitcast<u32>(through), rank, lanes, ctx) {
+            let running = through;
+
+            let earlier = subgroup_prefix_sum_i32(rank, lanes, ctx);
+            let result = earlier + running;
+            // Every lane has read the stored values before another collective reuses `scratch_1a`.
+            workgroupBarrier();
+            return result;
+        }
+        // Lanes are not in `ctx.index` order; use the workgroup scan below.
     }
 
     return scan_sum_i32(value, lane, WORKGROUP_SIZE);
@@ -234,6 +383,9 @@ public fn inclusive_scan_sum_i32(value: i32, ctx: WorkgroupContext) -> i32 {
 ///
 /// Lane `0`, and the only lane of a one-invocation workgroup, receive `0i`.
 ///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
+///
 /// @family exclusive_scan_sum
 /// @variant type=i32
 /// @scratch 1a
@@ -243,6 +395,27 @@ public fn exclusive_scan_sum_i32(value: i32, ctx: WorkgroupContext) -> i32 {
     // With one lane, return directly; no scratch access or barrier is needed.
     if WORKGROUP_SIZE == 1u {
         return 0i;
+    }
+
+    // Scan within each subgroup, then combine with the values of earlier subgroups.
+    @if(subgroups) {
+        let rank = subgroupExclusiveAdd(1u);
+        let lanes = subgroupAdd(1u);
+        // `through` covers this lane; the subgroup's last lane holds its total.
+
+        let before = subgroupExclusiveAdd(value);
+        let through = before + value;
+
+        if publish_subgroup_total(bitcast<u32>(through), rank, lanes, ctx) {
+            let running = before;
+
+            let earlier = subgroup_prefix_sum_i32(rank, lanes, ctx);
+            let result = earlier + running;
+            // Every lane has read the stored values before another collective reuses `scratch_1a`.
+            workgroupBarrier();
+            return result;
+        }
+        // Lanes are not in `ctx.index` order; use the workgroup scan below.
     }
 
     // Shift inputs by one lane, with the identity in lane `0`, then scan.
@@ -279,6 +452,30 @@ fn scan_sum_u32(value: u32, lane: u32, span: u32) -> u32 {
     return running;
 }
 
+// Returns the inclusive sum of `value` over this lane and the lanes before it
+// in its subgroup. `rank` is this lane's position among its subgroup's active
+// lanes. All lanes must call together. Uses no workgroup memory.
+@if(subgroups)
+fn subgroup_scan_sum_u32(value: u32, rank: u32) -> u32 {
+    return subgroupInclusiveAdd(value);
+}
+
+// Returns the sum of the values that earlier subgroups stored in
+// `scratch_1a` through `publish_subgroup_total`, or `0u` in
+// subgroup `0`. Call only after it returned `true`; `rank` and `lanes` are the
+// values passed to it. Reads `scratch_1a` without releasing it.
+@if(subgroups)
+fn subgroup_prefix_sum_u32(rank: u32, lanes: u32, ctx: WorkgroupContext) -> u32 {
+    // Each lane combines every `lanes`-th earlier value, then the subgroup
+    // combines its lanes.
+    var running = 0u;
+    for(var slot = rank; slot < ctx.subgroup_id; slot += lanes) {
+        let earlier = bitcast<u32>(scratch_1a[slot]);
+        running = earlier + running;
+    }
+    return subgroupAdd(running);
+}
+
 /// Returns the sum of `value` over this lane and every lane before it in `ctx.index` order.
 ///
 /// Workgroup collective; compute stage only.
@@ -296,6 +493,9 @@ fn scan_sum_u32(value: u32, lane: u32, span: u32) -> u32 {
 ///
 /// With one invocation, returns `value` unchanged.
 ///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
+///
 /// @family inclusive_scan_sum
 /// @variant type=u32
 /// @scratch 1a
@@ -305,6 +505,26 @@ public fn inclusive_scan_sum_u32(value: u32, ctx: WorkgroupContext) -> u32 {
     // With one lane, return directly; no scratch access or barrier is needed.
     if WORKGROUP_SIZE == 1u {
         return value;
+    }
+
+    // Scan within each subgroup, then combine with the values of earlier subgroups.
+    @if(subgroups) {
+        let rank = subgroupExclusiveAdd(1u);
+        let lanes = subgroupAdd(1u);
+        // `through` covers this lane; the subgroup's last lane holds its total.
+
+        let through = subgroup_scan_sum_u32(value, rank);
+
+        if publish_subgroup_total(bitcast<u32>(through), rank, lanes, ctx) {
+            let running = through;
+
+            let earlier = subgroup_prefix_sum_u32(rank, lanes, ctx);
+            let result = earlier + running;
+            // Every lane has read the stored values before another collective reuses `scratch_1a`.
+            workgroupBarrier();
+            return result;
+        }
+        // Lanes are not in `ctx.index` order; use the workgroup scan below.
     }
 
     return scan_sum_u32(value, lane, WORKGROUP_SIZE);
@@ -327,6 +547,9 @@ public fn inclusive_scan_sum_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 ///
 /// Lane `0`, and the only lane of a one-invocation workgroup, receive `0u`.
 ///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
+///
 /// @family exclusive_scan_sum
 /// @variant type=u32
 /// @scratch 1a
@@ -336,6 +559,27 @@ public fn exclusive_scan_sum_u32(value: u32, ctx: WorkgroupContext) -> u32 {
     // With one lane, return directly; no scratch access or barrier is needed.
     if WORKGROUP_SIZE == 1u {
         return 0u;
+    }
+
+    // Scan within each subgroup, then combine with the values of earlier subgroups.
+    @if(subgroups) {
+        let rank = subgroupExclusiveAdd(1u);
+        let lanes = subgroupAdd(1u);
+        // `through` covers this lane; the subgroup's last lane holds its total.
+
+        let before = subgroupExclusiveAdd(value);
+        let through = before + value;
+
+        if publish_subgroup_total(bitcast<u32>(through), rank, lanes, ctx) {
+            let running = before;
+
+            let earlier = subgroup_prefix_sum_u32(rank, lanes, ctx);
+            let result = earlier + running;
+            // Every lane has read the stored values before another collective reuses `scratch_1a`.
+            workgroupBarrier();
+            return result;
+        }
+        // Lanes are not in `ctx.index` order; use the workgroup scan below.
     }
 
     // Shift inputs by one lane, with the identity in lane `0`, then scan.
@@ -372,6 +616,40 @@ fn scan_min_f32(value: f32, lane: u32, span: u32) -> f32 {
     return running;
 }
 
+// Returns the inclusive min of `value` over this lane and the lanes before it
+// in its subgroup. `rank` is this lane's position among its subgroup's active
+// lanes. All lanes must call together. Uses no workgroup memory.
+@if(subgroups)
+fn subgroup_scan_min_f32(value: f32, rank: u32) -> f32 {
+    // Double the covered range with shuffles. The round count covers the
+    // largest possible subgroup, capped by the workgroup size, so that every
+    // lane runs the same shuffles; extra rounds change nothing.
+    var running = value;
+    for(var offset = 1u; offset < min(WORKGROUP_SIZE, 128u); offset *= 2u) {
+        let earlier = subgroupShuffleUp(running, offset);
+        if rank >= offset {
+            running = min(earlier, running);
+        }
+    }
+    return running;
+}
+
+// Returns the min of the values that earlier subgroups stored in
+// `scratch_1a` through `publish_subgroup_total`, or `bitcast<f32>(0x7f7fffffu)` in
+// subgroup `0`. Call only after it returned `true`; `rank` and `lanes` are the
+// values passed to it. Reads `scratch_1a` without releasing it.
+@if(subgroups)
+fn subgroup_prefix_min_f32(rank: u32, lanes: u32, ctx: WorkgroupContext) -> f32 {
+    // Each lane combines every `lanes`-th earlier value, then the subgroup
+    // combines its lanes.
+    var running = bitcast<f32>(0x7f7fffffu);
+    for(var slot = rank; slot < ctx.subgroup_id; slot += lanes) {
+        let earlier = bitcast<f32>(scratch_1a[slot]);
+        running = min(earlier, running);
+    }
+    return subgroupMin(running);
+}
+
 /// Returns the min of `value` over this lane and every lane before it in `ctx.index` order.
 ///
 /// Workgroup collective; compute stage only.
@@ -390,6 +668,9 @@ fn scan_min_f32(value: f32, lane: u32, span: u32) -> f32 {
 ///
 /// With one invocation, returns `value` unchanged.
 ///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
+///
 /// @family inclusive_scan_min
 /// @variant type=f32
 /// @scratch 1a
@@ -399,6 +680,26 @@ public fn inclusive_scan_min_f32(value: f32, ctx: WorkgroupContext) -> f32 {
     // With one lane, return directly; no scratch access or barrier is needed.
     if WORKGROUP_SIZE == 1u {
         return value;
+    }
+
+    // Scan within each subgroup, then combine with the values of earlier subgroups.
+    @if(subgroups) {
+        let rank = subgroupExclusiveAdd(1u);
+        let lanes = subgroupAdd(1u);
+        // `through` covers this lane; the subgroup's last lane holds its total.
+
+        let through = subgroup_scan_min_f32(value, rank);
+
+        if publish_subgroup_total(bitcast<u32>(through), rank, lanes, ctx) {
+            let running = through;
+
+            let earlier = subgroup_prefix_min_f32(rank, lanes, ctx);
+            let result = min(earlier, running);
+            // Every lane has read the stored values before another collective reuses `scratch_1a`.
+            workgroupBarrier();
+            return result;
+        }
+        // Lanes are not in `ctx.index` order; use the workgroup scan below.
     }
 
     return scan_min_f32(value, lane, WORKGROUP_SIZE);
@@ -422,6 +723,9 @@ public fn inclusive_scan_min_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 ///
 /// Lane `0`, and the only lane of a one-invocation workgroup, receive `bitcast<f32>(0x7f7fffffu)`.
 ///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
+///
 /// @family exclusive_scan_min
 /// @variant type=f32
 /// @scratch 1a
@@ -431,6 +735,28 @@ public fn exclusive_scan_min_f32(value: f32, ctx: WorkgroupContext) -> f32 {
     // With one lane, return directly; no scratch access or barrier is needed.
     if WORKGROUP_SIZE == 1u {
         return bitcast<f32>(0x7f7fffffu);
+    }
+
+    // Scan within each subgroup, then combine with the values of earlier subgroups.
+    @if(subgroups) {
+        let rank = subgroupExclusiveAdd(1u);
+        let lanes = subgroupAdd(1u);
+        // `through` covers this lane; the subgroup's last lane holds its total.
+
+        let through = subgroup_scan_min_f32(value, rank);
+
+        if publish_subgroup_total(bitcast<u32>(through), rank, lanes, ctx) {
+            // Shift the inclusive values up one lane, with the identity in the first lane.
+            let shifted = subgroupShuffleUp(through, 1u);
+            let running = select(bitcast<f32>(0x7f7fffffu), shifted, rank > 0u);
+
+            let earlier = subgroup_prefix_min_f32(rank, lanes, ctx);
+            let result = min(earlier, running);
+            // Every lane has read the stored values before another collective reuses `scratch_1a`.
+            workgroupBarrier();
+            return result;
+        }
+        // Lanes are not in `ctx.index` order; use the workgroup scan below.
     }
 
     // Shift inputs by one lane, with the identity in lane `0`, then scan.
@@ -467,6 +793,40 @@ fn scan_min_i32(value: i32, lane: u32, span: u32) -> i32 {
     return running;
 }
 
+// Returns the inclusive min of `value` over this lane and the lanes before it
+// in its subgroup. `rank` is this lane's position among its subgroup's active
+// lanes. All lanes must call together. Uses no workgroup memory.
+@if(subgroups)
+fn subgroup_scan_min_i32(value: i32, rank: u32) -> i32 {
+    // Double the covered range with shuffles. The round count covers the
+    // largest possible subgroup, capped by the workgroup size, so that every
+    // lane runs the same shuffles; extra rounds change nothing.
+    var running = value;
+    for(var offset = 1u; offset < min(WORKGROUP_SIZE, 128u); offset *= 2u) {
+        let earlier = subgroupShuffleUp(running, offset);
+        if rank >= offset {
+            running = min(earlier, running);
+        }
+    }
+    return running;
+}
+
+// Returns the min of the values that earlier subgroups stored in
+// `scratch_1a` through `publish_subgroup_total`, or `2147483647i` in
+// subgroup `0`. Call only after it returned `true`; `rank` and `lanes` are the
+// values passed to it. Reads `scratch_1a` without releasing it.
+@if(subgroups)
+fn subgroup_prefix_min_i32(rank: u32, lanes: u32, ctx: WorkgroupContext) -> i32 {
+    // Each lane combines every `lanes`-th earlier value, then the subgroup
+    // combines its lanes.
+    var running = 2147483647i;
+    for(var slot = rank; slot < ctx.subgroup_id; slot += lanes) {
+        let earlier = bitcast<i32>(scratch_1a[slot]);
+        running = min(earlier, running);
+    }
+    return subgroupMin(running);
+}
+
 /// Returns the min of `value` over this lane and every lane before it in `ctx.index` order.
 ///
 /// Workgroup collective; compute stage only.
@@ -484,6 +844,9 @@ fn scan_min_i32(value: i32, lane: u32, span: u32) -> i32 {
 ///
 /// With one invocation, returns `value` unchanged.
 ///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
+///
 /// @family inclusive_scan_min
 /// @variant type=i32
 /// @scratch 1a
@@ -493,6 +856,26 @@ public fn inclusive_scan_min_i32(value: i32, ctx: WorkgroupContext) -> i32 {
     // With one lane, return directly; no scratch access or barrier is needed.
     if WORKGROUP_SIZE == 1u {
         return value;
+    }
+
+    // Scan within each subgroup, then combine with the values of earlier subgroups.
+    @if(subgroups) {
+        let rank = subgroupExclusiveAdd(1u);
+        let lanes = subgroupAdd(1u);
+        // `through` covers this lane; the subgroup's last lane holds its total.
+
+        let through = subgroup_scan_min_i32(value, rank);
+
+        if publish_subgroup_total(bitcast<u32>(through), rank, lanes, ctx) {
+            let running = through;
+
+            let earlier = subgroup_prefix_min_i32(rank, lanes, ctx);
+            let result = min(earlier, running);
+            // Every lane has read the stored values before another collective reuses `scratch_1a`.
+            workgroupBarrier();
+            return result;
+        }
+        // Lanes are not in `ctx.index` order; use the workgroup scan below.
     }
 
     return scan_min_i32(value, lane, WORKGROUP_SIZE);
@@ -515,6 +898,9 @@ public fn inclusive_scan_min_i32(value: i32, ctx: WorkgroupContext) -> i32 {
 ///
 /// Lane `0`, and the only lane of a one-invocation workgroup, receive `2147483647i`.
 ///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
+///
 /// @family exclusive_scan_min
 /// @variant type=i32
 /// @scratch 1a
@@ -524,6 +910,28 @@ public fn exclusive_scan_min_i32(value: i32, ctx: WorkgroupContext) -> i32 {
     // With one lane, return directly; no scratch access or barrier is needed.
     if WORKGROUP_SIZE == 1u {
         return 2147483647i;
+    }
+
+    // Scan within each subgroup, then combine with the values of earlier subgroups.
+    @if(subgroups) {
+        let rank = subgroupExclusiveAdd(1u);
+        let lanes = subgroupAdd(1u);
+        // `through` covers this lane; the subgroup's last lane holds its total.
+
+        let through = subgroup_scan_min_i32(value, rank);
+
+        if publish_subgroup_total(bitcast<u32>(through), rank, lanes, ctx) {
+            // Shift the inclusive values up one lane, with the identity in the first lane.
+            let shifted = subgroupShuffleUp(through, 1u);
+            let running = select(2147483647i, shifted, rank > 0u);
+
+            let earlier = subgroup_prefix_min_i32(rank, lanes, ctx);
+            let result = min(earlier, running);
+            // Every lane has read the stored values before another collective reuses `scratch_1a`.
+            workgroupBarrier();
+            return result;
+        }
+        // Lanes are not in `ctx.index` order; use the workgroup scan below.
     }
 
     // Shift inputs by one lane, with the identity in lane `0`, then scan.
@@ -560,6 +968,40 @@ fn scan_min_u32(value: u32, lane: u32, span: u32) -> u32 {
     return running;
 }
 
+// Returns the inclusive min of `value` over this lane and the lanes before it
+// in its subgroup. `rank` is this lane's position among its subgroup's active
+// lanes. All lanes must call together. Uses no workgroup memory.
+@if(subgroups)
+fn subgroup_scan_min_u32(value: u32, rank: u32) -> u32 {
+    // Double the covered range with shuffles. The round count covers the
+    // largest possible subgroup, capped by the workgroup size, so that every
+    // lane runs the same shuffles; extra rounds change nothing.
+    var running = value;
+    for(var offset = 1u; offset < min(WORKGROUP_SIZE, 128u); offset *= 2u) {
+        let earlier = subgroupShuffleUp(running, offset);
+        if rank >= offset {
+            running = min(earlier, running);
+        }
+    }
+    return running;
+}
+
+// Returns the min of the values that earlier subgroups stored in
+// `scratch_1a` through `publish_subgroup_total`, or `4294967295u` in
+// subgroup `0`. Call only after it returned `true`; `rank` and `lanes` are the
+// values passed to it. Reads `scratch_1a` without releasing it.
+@if(subgroups)
+fn subgroup_prefix_min_u32(rank: u32, lanes: u32, ctx: WorkgroupContext) -> u32 {
+    // Each lane combines every `lanes`-th earlier value, then the subgroup
+    // combines its lanes.
+    var running = 4294967295u;
+    for(var slot = rank; slot < ctx.subgroup_id; slot += lanes) {
+        let earlier = bitcast<u32>(scratch_1a[slot]);
+        running = min(earlier, running);
+    }
+    return subgroupMin(running);
+}
+
 /// Returns the min of `value` over this lane and every lane before it in `ctx.index` order.
 ///
 /// Workgroup collective; compute stage only.
@@ -577,6 +1019,9 @@ fn scan_min_u32(value: u32, lane: u32, span: u32) -> u32 {
 ///
 /// With one invocation, returns `value` unchanged.
 ///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
+///
 /// @family inclusive_scan_min
 /// @variant type=u32
 /// @scratch 1a
@@ -586,6 +1031,26 @@ public fn inclusive_scan_min_u32(value: u32, ctx: WorkgroupContext) -> u32 {
     // With one lane, return directly; no scratch access or barrier is needed.
     if WORKGROUP_SIZE == 1u {
         return value;
+    }
+
+    // Scan within each subgroup, then combine with the values of earlier subgroups.
+    @if(subgroups) {
+        let rank = subgroupExclusiveAdd(1u);
+        let lanes = subgroupAdd(1u);
+        // `through` covers this lane; the subgroup's last lane holds its total.
+
+        let through = subgroup_scan_min_u32(value, rank);
+
+        if publish_subgroup_total(bitcast<u32>(through), rank, lanes, ctx) {
+            let running = through;
+
+            let earlier = subgroup_prefix_min_u32(rank, lanes, ctx);
+            let result = min(earlier, running);
+            // Every lane has read the stored values before another collective reuses `scratch_1a`.
+            workgroupBarrier();
+            return result;
+        }
+        // Lanes are not in `ctx.index` order; use the workgroup scan below.
     }
 
     return scan_min_u32(value, lane, WORKGROUP_SIZE);
@@ -608,6 +1073,9 @@ public fn inclusive_scan_min_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 ///
 /// Lane `0`, and the only lane of a one-invocation workgroup, receive `4294967295u`.
 ///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
+///
 /// @family exclusive_scan_min
 /// @variant type=u32
 /// @scratch 1a
@@ -617,6 +1085,28 @@ public fn exclusive_scan_min_u32(value: u32, ctx: WorkgroupContext) -> u32 {
     // With one lane, return directly; no scratch access or barrier is needed.
     if WORKGROUP_SIZE == 1u {
         return 4294967295u;
+    }
+
+    // Scan within each subgroup, then combine with the values of earlier subgroups.
+    @if(subgroups) {
+        let rank = subgroupExclusiveAdd(1u);
+        let lanes = subgroupAdd(1u);
+        // `through` covers this lane; the subgroup's last lane holds its total.
+
+        let through = subgroup_scan_min_u32(value, rank);
+
+        if publish_subgroup_total(bitcast<u32>(through), rank, lanes, ctx) {
+            // Shift the inclusive values up one lane, with the identity in the first lane.
+            let shifted = subgroupShuffleUp(through, 1u);
+            let running = select(4294967295u, shifted, rank > 0u);
+
+            let earlier = subgroup_prefix_min_u32(rank, lanes, ctx);
+            let result = min(earlier, running);
+            // Every lane has read the stored values before another collective reuses `scratch_1a`.
+            workgroupBarrier();
+            return result;
+        }
+        // Lanes are not in `ctx.index` order; use the workgroup scan below.
     }
 
     // Shift inputs by one lane, with the identity in lane `0`, then scan.
@@ -653,6 +1143,40 @@ fn scan_max_f32(value: f32, lane: u32, span: u32) -> f32 {
     return running;
 }
 
+// Returns the inclusive max of `value` over this lane and the lanes before it
+// in its subgroup. `rank` is this lane's position among its subgroup's active
+// lanes. All lanes must call together. Uses no workgroup memory.
+@if(subgroups)
+fn subgroup_scan_max_f32(value: f32, rank: u32) -> f32 {
+    // Double the covered range with shuffles. The round count covers the
+    // largest possible subgroup, capped by the workgroup size, so that every
+    // lane runs the same shuffles; extra rounds change nothing.
+    var running = value;
+    for(var offset = 1u; offset < min(WORKGROUP_SIZE, 128u); offset *= 2u) {
+        let earlier = subgroupShuffleUp(running, offset);
+        if rank >= offset {
+            running = max(earlier, running);
+        }
+    }
+    return running;
+}
+
+// Returns the max of the values that earlier subgroups stored in
+// `scratch_1a` through `publish_subgroup_total`, or `-bitcast<f32>(0x7f7fffffu)` in
+// subgroup `0`. Call only after it returned `true`; `rank` and `lanes` are the
+// values passed to it. Reads `scratch_1a` without releasing it.
+@if(subgroups)
+fn subgroup_prefix_max_f32(rank: u32, lanes: u32, ctx: WorkgroupContext) -> f32 {
+    // Each lane combines every `lanes`-th earlier value, then the subgroup
+    // combines its lanes.
+    var running = -bitcast<f32>(0x7f7fffffu);
+    for(var slot = rank; slot < ctx.subgroup_id; slot += lanes) {
+        let earlier = bitcast<f32>(scratch_1a[slot]);
+        running = max(earlier, running);
+    }
+    return subgroupMax(running);
+}
+
 /// Returns the max of `value` over this lane and every lane before it in `ctx.index` order.
 ///
 /// Workgroup collective; compute stage only.
@@ -671,6 +1195,9 @@ fn scan_max_f32(value: f32, lane: u32, span: u32) -> f32 {
 ///
 /// With one invocation, returns `value` unchanged.
 ///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
+///
 /// @family inclusive_scan_max
 /// @variant type=f32
 /// @scratch 1a
@@ -680,6 +1207,26 @@ public fn inclusive_scan_max_f32(value: f32, ctx: WorkgroupContext) -> f32 {
     // With one lane, return directly; no scratch access or barrier is needed.
     if WORKGROUP_SIZE == 1u {
         return value;
+    }
+
+    // Scan within each subgroup, then combine with the values of earlier subgroups.
+    @if(subgroups) {
+        let rank = subgroupExclusiveAdd(1u);
+        let lanes = subgroupAdd(1u);
+        // `through` covers this lane; the subgroup's last lane holds its total.
+
+        let through = subgroup_scan_max_f32(value, rank);
+
+        if publish_subgroup_total(bitcast<u32>(through), rank, lanes, ctx) {
+            let running = through;
+
+            let earlier = subgroup_prefix_max_f32(rank, lanes, ctx);
+            let result = max(earlier, running);
+            // Every lane has read the stored values before another collective reuses `scratch_1a`.
+            workgroupBarrier();
+            return result;
+        }
+        // Lanes are not in `ctx.index` order; use the workgroup scan below.
     }
 
     return scan_max_f32(value, lane, WORKGROUP_SIZE);
@@ -703,6 +1250,9 @@ public fn inclusive_scan_max_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 ///
 /// Lane `0`, and the only lane of a one-invocation workgroup, receive `-bitcast<f32>(0x7f7fffffu)`.
 ///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
+///
 /// @family exclusive_scan_max
 /// @variant type=f32
 /// @scratch 1a
@@ -712,6 +1262,28 @@ public fn exclusive_scan_max_f32(value: f32, ctx: WorkgroupContext) -> f32 {
     // With one lane, return directly; no scratch access or barrier is needed.
     if WORKGROUP_SIZE == 1u {
         return -bitcast<f32>(0x7f7fffffu);
+    }
+
+    // Scan within each subgroup, then combine with the values of earlier subgroups.
+    @if(subgroups) {
+        let rank = subgroupExclusiveAdd(1u);
+        let lanes = subgroupAdd(1u);
+        // `through` covers this lane; the subgroup's last lane holds its total.
+
+        let through = subgroup_scan_max_f32(value, rank);
+
+        if publish_subgroup_total(bitcast<u32>(through), rank, lanes, ctx) {
+            // Shift the inclusive values up one lane, with the identity in the first lane.
+            let shifted = subgroupShuffleUp(through, 1u);
+            let running = select(-bitcast<f32>(0x7f7fffffu), shifted, rank > 0u);
+
+            let earlier = subgroup_prefix_max_f32(rank, lanes, ctx);
+            let result = max(earlier, running);
+            // Every lane has read the stored values before another collective reuses `scratch_1a`.
+            workgroupBarrier();
+            return result;
+        }
+        // Lanes are not in `ctx.index` order; use the workgroup scan below.
     }
 
     // Shift inputs by one lane, with the identity in lane `0`, then scan.
@@ -748,6 +1320,40 @@ fn scan_max_i32(value: i32, lane: u32, span: u32) -> i32 {
     return running;
 }
 
+// Returns the inclusive max of `value` over this lane and the lanes before it
+// in its subgroup. `rank` is this lane's position among its subgroup's active
+// lanes. All lanes must call together. Uses no workgroup memory.
+@if(subgroups)
+fn subgroup_scan_max_i32(value: i32, rank: u32) -> i32 {
+    // Double the covered range with shuffles. The round count covers the
+    // largest possible subgroup, capped by the workgroup size, so that every
+    // lane runs the same shuffles; extra rounds change nothing.
+    var running = value;
+    for(var offset = 1u; offset < min(WORKGROUP_SIZE, 128u); offset *= 2u) {
+        let earlier = subgroupShuffleUp(running, offset);
+        if rank >= offset {
+            running = max(earlier, running);
+        }
+    }
+    return running;
+}
+
+// Returns the max of the values that earlier subgroups stored in
+// `scratch_1a` through `publish_subgroup_total`, or `(-2147483647i - 1i)` in
+// subgroup `0`. Call only after it returned `true`; `rank` and `lanes` are the
+// values passed to it. Reads `scratch_1a` without releasing it.
+@if(subgroups)
+fn subgroup_prefix_max_i32(rank: u32, lanes: u32, ctx: WorkgroupContext) -> i32 {
+    // Each lane combines every `lanes`-th earlier value, then the subgroup
+    // combines its lanes.
+    var running = (-2147483647i - 1i);
+    for(var slot = rank; slot < ctx.subgroup_id; slot += lanes) {
+        let earlier = bitcast<i32>(scratch_1a[slot]);
+        running = max(earlier, running);
+    }
+    return subgroupMax(running);
+}
+
 /// Returns the max of `value` over this lane and every lane before it in `ctx.index` order.
 ///
 /// Workgroup collective; compute stage only.
@@ -765,6 +1371,9 @@ fn scan_max_i32(value: i32, lane: u32, span: u32) -> i32 {
 ///
 /// With one invocation, returns `value` unchanged.
 ///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
+///
 /// @family inclusive_scan_max
 /// @variant type=i32
 /// @scratch 1a
@@ -774,6 +1383,26 @@ public fn inclusive_scan_max_i32(value: i32, ctx: WorkgroupContext) -> i32 {
     // With one lane, return directly; no scratch access or barrier is needed.
     if WORKGROUP_SIZE == 1u {
         return value;
+    }
+
+    // Scan within each subgroup, then combine with the values of earlier subgroups.
+    @if(subgroups) {
+        let rank = subgroupExclusiveAdd(1u);
+        let lanes = subgroupAdd(1u);
+        // `through` covers this lane; the subgroup's last lane holds its total.
+
+        let through = subgroup_scan_max_i32(value, rank);
+
+        if publish_subgroup_total(bitcast<u32>(through), rank, lanes, ctx) {
+            let running = through;
+
+            let earlier = subgroup_prefix_max_i32(rank, lanes, ctx);
+            let result = max(earlier, running);
+            // Every lane has read the stored values before another collective reuses `scratch_1a`.
+            workgroupBarrier();
+            return result;
+        }
+        // Lanes are not in `ctx.index` order; use the workgroup scan below.
     }
 
     return scan_max_i32(value, lane, WORKGROUP_SIZE);
@@ -796,6 +1425,9 @@ public fn inclusive_scan_max_i32(value: i32, ctx: WorkgroupContext) -> i32 {
 ///
 /// Lane `0`, and the only lane of a one-invocation workgroup, receive `(-2147483647i - 1i)`.
 ///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
+///
 /// @family exclusive_scan_max
 /// @variant type=i32
 /// @scratch 1a
@@ -805,6 +1437,28 @@ public fn exclusive_scan_max_i32(value: i32, ctx: WorkgroupContext) -> i32 {
     // With one lane, return directly; no scratch access or barrier is needed.
     if WORKGROUP_SIZE == 1u {
         return -2147483647i - 1i;
+    }
+
+    // Scan within each subgroup, then combine with the values of earlier subgroups.
+    @if(subgroups) {
+        let rank = subgroupExclusiveAdd(1u);
+        let lanes = subgroupAdd(1u);
+        // `through` covers this lane; the subgroup's last lane holds its total.
+
+        let through = subgroup_scan_max_i32(value, rank);
+
+        if publish_subgroup_total(bitcast<u32>(through), rank, lanes, ctx) {
+            // Shift the inclusive values up one lane, with the identity in the first lane.
+            let shifted = subgroupShuffleUp(through, 1u);
+            let running = select((-2147483647i - 1i), shifted, rank > 0u);
+
+            let earlier = subgroup_prefix_max_i32(rank, lanes, ctx);
+            let result = max(earlier, running);
+            // Every lane has read the stored values before another collective reuses `scratch_1a`.
+            workgroupBarrier();
+            return result;
+        }
+        // Lanes are not in `ctx.index` order; use the workgroup scan below.
     }
 
     // Shift inputs by one lane, with the identity in lane `0`, then scan.
@@ -841,6 +1495,40 @@ fn scan_max_u32(value: u32, lane: u32, span: u32) -> u32 {
     return running;
 }
 
+// Returns the inclusive max of `value` over this lane and the lanes before it
+// in its subgroup. `rank` is this lane's position among its subgroup's active
+// lanes. All lanes must call together. Uses no workgroup memory.
+@if(subgroups)
+fn subgroup_scan_max_u32(value: u32, rank: u32) -> u32 {
+    // Double the covered range with shuffles. The round count covers the
+    // largest possible subgroup, capped by the workgroup size, so that every
+    // lane runs the same shuffles; extra rounds change nothing.
+    var running = value;
+    for(var offset = 1u; offset < min(WORKGROUP_SIZE, 128u); offset *= 2u) {
+        let earlier = subgroupShuffleUp(running, offset);
+        if rank >= offset {
+            running = max(earlier, running);
+        }
+    }
+    return running;
+}
+
+// Returns the max of the values that earlier subgroups stored in
+// `scratch_1a` through `publish_subgroup_total`, or `0u` in
+// subgroup `0`. Call only after it returned `true`; `rank` and `lanes` are the
+// values passed to it. Reads `scratch_1a` without releasing it.
+@if(subgroups)
+fn subgroup_prefix_max_u32(rank: u32, lanes: u32, ctx: WorkgroupContext) -> u32 {
+    // Each lane combines every `lanes`-th earlier value, then the subgroup
+    // combines its lanes.
+    var running = 0u;
+    for(var slot = rank; slot < ctx.subgroup_id; slot += lanes) {
+        let earlier = bitcast<u32>(scratch_1a[slot]);
+        running = max(earlier, running);
+    }
+    return subgroupMax(running);
+}
+
 /// Returns the max of `value` over this lane and every lane before it in `ctx.index` order.
 ///
 /// Workgroup collective; compute stage only.
@@ -858,6 +1546,9 @@ fn scan_max_u32(value: u32, lane: u32, span: u32) -> u32 {
 ///
 /// With one invocation, returns `value` unchanged.
 ///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
+///
 /// @family inclusive_scan_max
 /// @variant type=u32
 /// @scratch 1a
@@ -867,6 +1558,26 @@ public fn inclusive_scan_max_u32(value: u32, ctx: WorkgroupContext) -> u32 {
     // With one lane, return directly; no scratch access or barrier is needed.
     if WORKGROUP_SIZE == 1u {
         return value;
+    }
+
+    // Scan within each subgroup, then combine with the values of earlier subgroups.
+    @if(subgroups) {
+        let rank = subgroupExclusiveAdd(1u);
+        let lanes = subgroupAdd(1u);
+        // `through` covers this lane; the subgroup's last lane holds its total.
+
+        let through = subgroup_scan_max_u32(value, rank);
+
+        if publish_subgroup_total(bitcast<u32>(through), rank, lanes, ctx) {
+            let running = through;
+
+            let earlier = subgroup_prefix_max_u32(rank, lanes, ctx);
+            let result = max(earlier, running);
+            // Every lane has read the stored values before another collective reuses `scratch_1a`.
+            workgroupBarrier();
+            return result;
+        }
+        // Lanes are not in `ctx.index` order; use the workgroup scan below.
     }
 
     return scan_max_u32(value, lane, WORKGROUP_SIZE);
@@ -889,6 +1600,9 @@ public fn inclusive_scan_max_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 ///
 /// Lane `0`, and the only lane of a one-invocation workgroup, receive `0u`.
 ///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
+///
 /// @family exclusive_scan_max
 /// @variant type=u32
 /// @scratch 1a
@@ -898,6 +1612,28 @@ public fn exclusive_scan_max_u32(value: u32, ctx: WorkgroupContext) -> u32 {
     // With one lane, return directly; no scratch access or barrier is needed.
     if WORKGROUP_SIZE == 1u {
         return 0u;
+    }
+
+    // Scan within each subgroup, then combine with the values of earlier subgroups.
+    @if(subgroups) {
+        let rank = subgroupExclusiveAdd(1u);
+        let lanes = subgroupAdd(1u);
+        // `through` covers this lane; the subgroup's last lane holds its total.
+
+        let through = subgroup_scan_max_u32(value, rank);
+
+        if publish_subgroup_total(bitcast<u32>(through), rank, lanes, ctx) {
+            // Shift the inclusive values up one lane, with the identity in the first lane.
+            let shifted = subgroupShuffleUp(through, 1u);
+            let running = select(0u, shifted, rank > 0u);
+
+            let earlier = subgroup_prefix_max_u32(rank, lanes, ctx);
+            let result = max(earlier, running);
+            // Every lane has read the stored values before another collective reuses `scratch_1a`.
+            workgroupBarrier();
+            return result;
+        }
+        // Lanes are not in `ctx.index` order; use the workgroup scan below.
     }
 
     // Shift inputs by one lane, with the identity in lane `0`, then scan.

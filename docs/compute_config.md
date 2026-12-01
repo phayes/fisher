@@ -135,8 +135,8 @@ The same entry point works in both link modes:
 - With `subgroups` disabled (the default), the context contains only `index`,
   supplied by `local_invocation_index`. Reductions use a workgroup tree and
   support scalar and multidimensional workgroups.
-- With `subgroups` enabled, the context also contains `subgroup_id` and
-  `num_subgroups`, supplied by those builtins. Reductions use subgroup arithmetic
+- With `subgroups` enabled, the context also contains `subgroup_id`,
+  `num_subgroups` and `subgroup_size`, supplied by those builtins. Reductions use subgroup arithmetic
   first, then a workgroup tree over the partial results. The pinned Naga 30
   toolchain requires one-dimensional workgroups for this context.
 
@@ -149,8 +149,16 @@ Unsupported devices must use the disabled mode. For browser WebGPU, also check
 
 No subgroup-size pipeline override is needed. Hardware chooses the subgroup
 size, and reductions support partial subgroups and workgroups smaller than a
-subgroup. Do not derive subgroup IDs from `ctx.index`: their mapping is not part
-of the portable contract. `ctx.num_subgroups` counts the workgroup's subgroups;
+subgroup. `ctx.subgroup_size` reports that size: a power of two from 4 to 128,
+the same throughout a dispatch. The last subgroup of a workgroup may have fewer
+active invocations.
+
+Do not derive subgroup IDs from `ctx.index`. WGSL defines no relationship
+between subgroup IDs and `local_invocation_index`. Collectives that need lanes
+in `ctx.index` order, such as the workgroup scans, check the layout at run time
+and fall back to their workgroup path when it does not match.
+
+`ctx.num_subgroups` counts the workgroup's subgroups;
 all invocations must reach a workgroup collective in uniform control flow, so
 all those subgroups participate. Logical padding contributes an identity value.
 

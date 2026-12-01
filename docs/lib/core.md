@@ -40,7 +40,8 @@ overriding them bypasses the requirement checks.
 Pipeline configuration values are fixed at pipeline creation.
 `WorkgroupContext` instead receives runtime builtins: use `main(ctx: WorkgroupContext)`
 and pass `ctx` to collectives. Its `index` member is `local_invocation_index`; with
-`subgroups` enabled it also contains `subgroup_id` and `num_subgroups`. These values
+`subgroups` enabled it also contains `subgroup_id`, `num_subgroups` and
+`subgroup_size`. These values
 describe actual execution and require no subgroup-size override. The current
 Naga toolchain supports subgroup contexts only for one-dimensional workgroups.
 We expect to extract this module into a small standalone `compute_config`
@@ -68,6 +69,7 @@ public struct WorkgroupContext {
     @builtin(local_invocation_index) index: u32,
     @if(subgroups) @builtin(subgroup_id) subgroup_id: u32,
     @if(subgroups) @builtin(num_subgroups) num_subgroups: u32,
+    @if(subgroups) @builtin(subgroup_size) subgroup_size: u32,
 }
 ```
 
@@ -86,6 +88,12 @@ Fields:
 
   Number of subgroups in this invocation's workgroup.
   Present only with the `subgroups` feature.
+
+- `@if(subgroups) @builtin(subgroup_size) subgroup_size: u32`
+
+  Number of invocations in each subgroup: a power of two from 4 to 128, the
+  same for every invocation in the dispatch. The last subgroup of a workgroup
+  may have fewer active invocations. Present only with the `subgroups` feature.
 
 </div>
 

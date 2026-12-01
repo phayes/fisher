@@ -49,9 +49,40 @@
 //!   in `fisher::math::reduction::workgroup`.
 //! - For `u32` offsets and their total from one call, use `allocate_ranges_ordered`
 //!   in `fisher::compute::workgroup::allocate`.
+//! - Cost: without `subgroups`, an inclusive scan takes `2 * ceil(log2(WORKGROUP_SIZE))`
+//!   workgroup barriers, 12 at 64 lanes, and an exclusive scan up to 2 more. With
+//!   `subgroups`, a scan takes 2 barriers when the GPU numbers subgroup lanes in
+//!   `ctx.index` order, as Apple M1 Max does. Otherwise it detects the
+//!   difference and costs the same as without `subgroups`.
 
 import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
 import fisher::scratch::scratch_1a;
+
+// Set to `1` once any subgroup finds its lanes out of `ctx.index` order. The
+// layout is fixed for the whole dispatch, so the flag is never cleared.
+@if(subgroups)
+var<workgroup> subgroup_layout_mismatch: atomic<u32>;
+
+// Checks that this subgroup's lanes follow `ctx.index` order, and stores
+// `through`, the subgroup's combined value, in `scratch_1a[ctx.subgroup_id]`.
+// `rank` is this lane's position among its subgroup's active lanes, and `lanes`
+// is their number. Returns `true` when every subgroup in the workgroup is in
+// order; the result is workgroup-uniform. All lanes must call together. Ends
+// with the barrier in `workgroupUniformLoad`, so every subgroup's value is
+// visible; the caller must release `scratch_1a` after its last read.
+@if(subgroups)
+fn publish_subgroup_total(through: u32, rank: u32, lanes: u32, ctx: WorkgroupContext) -> bool {
+    // In order means subgroups cover consecutive `ctx.index` ranges, one after another.
+    let in_order = subgroupAll(ctx.index == ctx.subgroup_id * ctx.subgroup_size + rank);
+    // The last lane holds the combined value of its whole subgroup.
+    if rank == lanes - 1u {
+        scratch_1a[ctx.subgroup_id] = through;
+        if !in_order {
+            atomicStore(&subgroup_layout_mismatch, 1u);
+        }
+    }
+    return workgroupUniformLoad(&subgroup_layout_mismatch) == 0u;
+}
 
 {% from "identity.j2" import collective_identity %}
 {% for op in ["sum", "min", "max"] %}
@@ -88,6 +119,44 @@ fn scan_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, lane: u32, span: u32) -> {{ t
     return running;
 }
 
+// Returns the inclusive {{ op }} of `value` over this lane and the lanes before it
+// in its subgroup. `rank` is this lane's position among its subgroup's active
+// lanes. All lanes must call together. Uses no workgroup memory.
+@if(subgroups)
+fn subgroup_scan_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, rank: u32) -> {{ t.wgsl }} {
+{% if op == "sum" %}
+    return subgroupInclusiveAdd(value);
+{% else %}
+    // Double the covered range with shuffles. The round count covers the
+    // largest possible subgroup, capped by the workgroup size, so that every
+    // lane runs the same shuffles; extra rounds change nothing.
+    var running = value;
+    for (var offset = 1u; offset < min(WORKGROUP_SIZE, 128u); offset *= 2u) {
+        let earlier = subgroupShuffleUp(running, offset);
+        if rank >= offset {
+            running = {{ combined }};
+        }
+    }
+    return running;
+{% endif %}
+}
+
+// Returns the {{ op }} of the values that earlier subgroups stored in
+// `scratch_1a` through `publish_subgroup_total`, or `{{ identity }}` in
+// subgroup `0`. Call only after it returned `true`; `rank` and `lanes` are the
+// values passed to it. Reads `scratch_1a` without releasing it.
+@if(subgroups)
+fn subgroup_prefix_{{ op }}_{{ t.name }}(rank: u32, lanes: u32, ctx: WorkgroupContext) -> {{ t.wgsl }} {
+    // Each lane combines every `lanes`-th earlier value, then the subgroup
+    // combines its lanes.
+    var running = {{ identity }};
+    for (var slot = rank; slot < ctx.subgroup_id; slot += lanes) {
+        let earlier = bitcast<{{ t.wgsl }}>(scratch_1a[slot]);
+        running = {{ combined }};
+    }
+    return {{ {"sum": "subgroupAdd", "min": "subgroupMin", "max": "subgroupMax"}[op] }}(running);
+}
+
 {% for kind in ["inclusive", "exclusive"] %}
 
 {% if kind == "inclusive" -%}
@@ -111,8 +180,8 @@ fn scan_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, lane: u32, span: u32) -> {{ t
 /// Requires finite inputs and finite intermediate sums. Rounding can lose
 /// precision, especially when positive and negative values nearly cancel.
 /// Additions are grouped in parallel, so results can differ from a
-/// left-to-right sum, from other workgroup sizes and from other backends; no
-/// error bound is promised.
+/// left-to-right sum, from other workgroup sizes, from other backends and
+/// between `subgroups` settings; no error bound is promised.
 /// Subnormal values may become zero, and the sign of a zero result is unspecified.
 {% elif t.kind == "float" -%}
 /// Requires finite inputs. Subnormal values may become zero, and the sign of a
@@ -135,6 +204,9 @@ fn scan_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, lane: u32, span: u32) -> {{ t
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 {% endif -%}
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
+///
 {{ variant(kind ~ "_scan_" ~ op, type=t) }}
 {{ scratch("1a") }}
 public fn {{ kind }}_scan_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, ctx: WorkgroupContext) -> {{ t.wgsl }} {
@@ -143,6 +215,36 @@ public fn {{ kind }}_scan_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, ctx: Workgr
     // With one lane, return directly; no scratch access or barrier is needed.
     if WORKGROUP_SIZE == 1u {
         return {{ "value" if kind == "inclusive" else identity }};
+    }
+
+    // Scan within each subgroup, then combine with the values of earlier subgroups.
+    @if(subgroups) {
+        let rank = subgroupExclusiveAdd(1u);
+        let lanes = subgroupAdd(1u);
+        // `through` covers this lane; the subgroup's last lane holds its total.
+{% if kind == "exclusive" and op == "sum" %}
+        let before = subgroupExclusiveAdd(value);
+        let through = before + value;
+{% else %}
+        let through = subgroup_scan_{{ op }}_{{ t.name }}(value, rank);
+{% endif %}
+        if publish_subgroup_total(bitcast<u32>(through), rank, lanes, ctx) {
+{% if kind == "inclusive" %}
+            let running = through;
+{% elif op == "sum" %}
+            let running = before;
+{% else %}
+            // Shift the inclusive values up one lane, with the identity in the first lane.
+            let shifted = subgroupShuffleUp(through, 1u);
+            let running = select({{ identity }}, shifted, rank > 0u);
+{% endif %}
+            let earlier = subgroup_prefix_{{ op }}_{{ t.name }}(rank, lanes, ctx);
+            let result = {{ combined }};
+            // Every lane has read the stored values before another collective reuses `scratch_1a`.
+            workgroupBarrier();
+            return result;
+        }
+        // Lanes are not in `ctx.index` order; use the workgroup scan below.
     }
 {% if kind == "inclusive" %}
     return scan_{{ op }}_{{ t.name }}(value, lane, WORKGROUP_SIZE);

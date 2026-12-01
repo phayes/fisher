@@ -1346,6 +1346,11 @@ Usage notes:
   in `fisher::math::reduction::workgroup`.
 - For `u32` offsets and their total from one call, use `allocate_ranges_ordered`
   in `fisher::compute::workgroup::allocate`.
+- Cost: without `subgroups`, an inclusive scan takes `2 * ceil(log2(WORKGROUP_SIZE))`
+  workgroup barriers, 12 at 64 lanes, and an exclusive scan up to 2 more. With
+  `subgroups`, a scan takes 2 barriers when the GPU numbers subgroup lanes in
+  `ctx.index` order, as Apple M1 Max does. Otherwise it detects the
+  difference and costs the same as without `subgroups`.
 
 ### exclusive_scan_max
 
@@ -1356,6 +1361,9 @@ Returns the max of `value` over every lane before this one in `ctx.index` order.
 Workgroup collective; compute stage only.
 
 The caller must:
+
+With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+which counts as 16 bytes toward the device's workgroup storage limit.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
@@ -1437,6 +1445,9 @@ Workgroup collective; compute stage only.
 
 The caller must:
 
+With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+which counts as 16 bytes toward the device's workgroup storage limit.
+
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
 <div class="fisher-variants" data-family="exclusive_scan_min" data-axes="type">
@@ -1517,6 +1528,9 @@ Workgroup collective; compute stage only.
 
 The caller must:
 
+With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+which counts as 16 bytes toward the device's workgroup storage limit.
+
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
 <div class="fisher-variants" data-family="exclusive_scan_sum" data-axes="type">
@@ -1539,8 +1553,8 @@ public fn exclusive_scan_sum_f32(value: f32, ctx: WorkgroupContext) -> f32
 Requires finite inputs and finite intermediate sums. Rounding can lose
 precision, especially when positive and negative values nearly cancel.
 Additions are grouped in parallel, so results can differ from a
-left-to-right sum, from other workgroup sizes and from other backends; no
-error bound is promised.
+left-to-right sum, from other workgroup sizes, from other backends and
+between `subgroups` settings; no error bound is promised.
 Subnormal values may become zero, and the sign of a zero result is unspecified.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `0.0`.
@@ -1606,6 +1620,9 @@ Workgroup collective; compute stage only.
 The caller must:
 
 With one invocation, returns `value` unchanged.
+
+With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+which counts as 16 bytes toward the device's workgroup storage limit.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
@@ -1683,6 +1700,9 @@ The caller must:
 
 With one invocation, returns `value` unchanged.
 
+With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+which counts as 16 bytes toward the device's workgroup storage limit.
+
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
 <div class="fisher-variants" data-family="inclusive_scan_min" data-axes="type">
@@ -1759,6 +1779,9 @@ The caller must:
 
 With one invocation, returns `value` unchanged.
 
+With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+which counts as 16 bytes toward the device's workgroup storage limit.
+
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
 <div class="fisher-variants" data-family="inclusive_scan_sum" data-axes="type">
@@ -1781,8 +1804,8 @@ public fn inclusive_scan_sum_f32(value: f32, ctx: WorkgroupContext) -> f32
 Requires finite inputs and finite intermediate sums. Rounding can lose
 precision, especially when positive and negative values nearly cancel.
 Additions are grouped in parallel, so results can differ from a
-left-to-right sum, from other workgroup sizes and from other backends; no
-error bound is promised.
+left-to-right sum, from other workgroup sizes, from other backends and
+between `subgroups` settings; no error bound is promised.
 Subnormal values may become zero, and the sign of a zero result is unspecified.
 
 Known issue: on Metal through wgpu, fast math can reorder these additions or
