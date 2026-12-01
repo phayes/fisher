@@ -1962,7 +1962,8 @@ The caller must:
 
 - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
 - call from every lane, in workgroup-uniform control flow and in the same order;
-- pass the entry point's `WorkgroupContext` unchanged as `ctx`.
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- call it only after every read of the previous `histogram_16_begin` count.
 
 Keys of `16` or more share one overflow bucket after every other
 bucket:
@@ -2014,7 +2015,8 @@ The caller must:
 
 - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
 - call from every lane, in workgroup-uniform control flow and in the same order;
-- pass the entry point's `WorkgroupContext` unchanged as `ctx`.
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- call it only after every read of the previous `histogram_256_begin` count.
 
 Keys of `256` or more share one overflow bucket after every other
 bucket:
@@ -2066,7 +2068,8 @@ The caller must:
 
 - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
 - call from every lane, in workgroup-uniform control flow and in the same order;
-- pass the entry point's `WorkgroupContext` unchanged as `ctx`.
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- call it only after every read of the previous `histogram_lanes_begin` count.
 
 Keys of `WORKGROUP_SIZE` or more share one overflow bucket after every other
 bucket:
