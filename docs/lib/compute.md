@@ -270,7 +270,7 @@ fn main(ctx: WorkgroupContext) {
   Only the first `WORKGROUP_SIZE` input values are processed.
 - Use `allocate_ranges` when each lane needs its own space and the order does
   not matter. For output in lane order, call `allocate_ranges_ordered` the same
-  way; it costs more barriers and uses shared scratch.
+  way; it is slower.
 - `total` is the same on every lane but not workgroup-uniform. Before branching
   on it around more collectives, publish it with `broadcast_u32` from
   `fisher::compute::workgroup::vote`:
@@ -376,12 +376,15 @@ The caller must:
 - pass a `count` of `0` from inactive lanes;
 - keep the sum of all `count` values below 2^32.
 
-Each lane's `offset` is the sum of `count` over every lane before it, so lane `0`
-starts at `0` and ranges follow one another without gaps. This is an exclusive
-prefix sum that also returns the total; passing `0` or `1` per lane packs the
-lanes that pass `1` in their original order. Inactive lanes get an empty range
-at the position where they would have started. If the sum reaches 2^32, this is
-not detected: `total` and the offsets wrap and ranges may overlap.
+Each lane's `offset` is the sum of `count` over every lane before it:
+
+- Lane `0` starts at `0`, and ranges follow one another without gaps.
+- Inactive lanes get an empty range where the next lane's range starts.
+- It doubles as an exclusive prefix sum with its total. Passing `0` or `1` per
+  lane packs the lanes that pass `1` in their original order.
+
+If the sum reaches 2^32, this is not detected: `total` and the offsets wrap
+modulo 2^32, and ranges overlap.
 
 `offset` may differ between lanes. `total` is the same on every lane but not
 workgroup-uniform; publish it with `broadcast_u32(result.total, 0u, ctx)` from
