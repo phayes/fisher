@@ -159,13 +159,17 @@ public fn grid_cell_range_2d(
     // Widen each scaled edge by its rounding allowance before flooring.
     let edge_low = scaled_position_2d(query_low, low, high, cells_per_axis);
     let edge_high = scaled_position_2d(query_high, low, high, cells_per_axis);
+    // Keep the position non-negative: WGSL saturates the conversion to `u32`,
+    // but Naga's GLSL output converts with a plain `uint()`, which is
+    // undefined for negative values.
     let first_position = max(edge_low - (edge_low + 1.0) * bounded_range_allowance, vec2f(0.0));
     let last_position = edge_high + (edge_high + 1.0) * bounded_range_allowance;
 
-    // Clamp to the grid, give `high` the last cell, then send flat axes to cell 0.
+    // Clamp to the grid, then send flat axes to cell 0. At `high` the padded
+    // position exceeds `cells_per_axis`, so the clamp gives the last cell.
     let last_cell = vec2u(cells_per_axis - 1u);
     let first = min(vec2u(first_position), last_cell);
-    let last = select(min(vec2u(last_position), last_cell), last_cell, query_high >= high);
+    let last = min(vec2u(last_position), last_cell);
     let has_extent = high - low > vec2f(0.0);
     return CellRange_vec2u(
             select(vec2u(0u), first, has_extent),
@@ -279,13 +283,17 @@ public fn grid_cell_range_3d(
     // Widen each scaled edge by its rounding allowance before flooring.
     let edge_low = scaled_position_3d(query_low, low, high, cells_per_axis);
     let edge_high = scaled_position_3d(query_high, low, high, cells_per_axis);
+    // Keep the position non-negative: WGSL saturates the conversion to `u32`,
+    // but Naga's GLSL output converts with a plain `uint()`, which is
+    // undefined for negative values.
     let first_position = max(edge_low - (edge_low + 1.0) * bounded_range_allowance, vec3f(0.0));
     let last_position = edge_high + (edge_high + 1.0) * bounded_range_allowance;
 
-    // Clamp to the grid, give `high` the last cell, then send flat axes to cell 0.
+    // Clamp to the grid, then send flat axes to cell 0. At `high` the padded
+    // position exceeds `cells_per_axis`, so the clamp gives the last cell.
     let last_cell = vec3u(cells_per_axis - 1u);
     let first = min(vec3u(first_position), last_cell);
-    let last = select(min(vec3u(last_position), last_cell), last_cell, query_high >= high);
+    let last = min(vec3u(last_position), last_cell);
     let has_extent = high - low > vec3f(0.0);
     return CellRange_vec3u(
             select(vec3u(0u), first, has_extent),

@@ -199,8 +199,7 @@ fn apply_prefix(search: LbvhSearch, prefix: i32) -> LbvhSearch {
     } else if search.phase == phase_far_end {
         next.threshold = prefix;
         next.split_offset = 0u;
-        // At least 1, so the split search ends even for unsorted codes.
-        next.stride = max((search.length + 1u) / 2u, 1u);
+        next.stride = (search.length + 1u) / 2u;
         next.phase = phase_split;
     } else if search.phase == phase_split {
         next.split_offset = select(
