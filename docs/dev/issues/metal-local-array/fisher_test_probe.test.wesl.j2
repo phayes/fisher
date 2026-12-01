@@ -1,0 +1,38 @@
+// Probe for the Metal local-array defect. It uses no Fisher function. To run
+// it, copy this file into `src/shaders/` and run `cargo run --locked -- test`;
+// remove the copy afterwards.
+{% for T, n in [["f32", 8], ["f32", 32], ["vec4f", 8], ["vec4f", 16]] %}
+{% set zero = T ~ "(0.0)" %}
+
+struct S_{{ T }}_{{ n }} { count: u32, mean: {{ T }} }
+
+fn data_{{ T }}_{{ n }}() -> array<{{ T }}, {{ n }}> {
+    var d: array<{{ T }}, {{ n }}>;
+{% for v in [2, 4, 4, 4, 5, 5, 7, 9] %}
+    d[{{ loop.index0 }}] = {{ T }}({{ v }}.0);
+{% endfor %}
+    return d;
+}
+
+fn push_{{ T }}_{{ n }}(s: S_{{ T }}_{{ n }}, v: {{ T }}) -> S_{{ T }}_{{ n }} {
+    let c = s.count + 1u;
+    return S_{{ T }}_{{ n }}(c, s.mean + (v - s.mean) / f32(c));
+}
+
+fn over_{{ T }}_{{ n }}(s0: S_{{ T }}_{{ n }}, start: u32, end: u32) -> S_{{ T }}_{{ n }} {
+    var local = data_{{ T }}_{{ n }}();
+    var r = s0;
+    for (var i = start; i < end; i++) {
+        r = push_{{ T }}_{{ n }}(r, local[i]);
+    }
+    return r;
+}
+
+@expects({{ T }}(5.0))
+fn test_metal_probe_{{ T }}_{{ n }}() -> {{ T }} {
+    let a = over_{{ T }}_{{ n }}(S_{{ T }}_{{ n }}(0u, {{ zero }}), 0u, 3u);
+    let b = over_{{ T }}_{{ n }}(S_{{ T }}_{{ n }}(0u, {{ zero }}), 3u, 6u);
+    let w = f32(b.count) / f32(a.count + b.count);
+    return over_{{ T }}_{{ n }}(S_{{ T }}_{{ n }}(6u, a.mean + (b.mean - a.mean) * w), 6u, 8u).mean;
+}
+{% endfor %}
