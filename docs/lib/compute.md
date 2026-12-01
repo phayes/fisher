@@ -414,8 +414,11 @@ public fn allocate_ranges_ordered(count: u32, ctx: WorkgroupContext) -> RangeAll
 
 Workgroup histograms: count how many lanes fall into each of a fixed number of bins.
 
-- `histogram_16`, `histogram_256`: every lane contributes one bin and asks about
-  one bin; each receives a `BinRange`.
+- `histogram_16`, `histogram_256`, `histogram_lanes`: 16, 256 or
+  `WORKGROUP_SIZE` bins. Every lane contributes one bin and asks about one bin;
+  each receives a `BinRange`.
+- Each bin count has its own workgroup storage; an entry point pays only for
+  the counts it calls.
 - `BinRange`: the asked-about bin's `count` and `start`, the number of lanes in
   lower bins.
 
@@ -493,8 +496,8 @@ Fields:
 
 Module: `fisher::compute::workgroup::histogram`
 
-Counts how many lanes pass each `bin` from `0` to `15`, and returns
-the range of bin `query`.
+Counts how many lanes pass each `bin` from `0` to `15`, and
+returns the range of bin `query`.
 Workgroup collective; compute stage only.
 
 The caller must:
@@ -511,8 +514,10 @@ Each lane may pass a different `query`:
 - `16` or more: `count` is `0` and `start` is the number of counted lanes.
 
 Counts never exceed `WORKGROUP_SIZE`. Each call counts afresh; earlier calls
-don't contribute. To read every bin when `WORKGROUP_SIZE` is below `16`,
-call again with other queries, as the module example does.
+don't contribute.
+
+To read every bin when `WORKGROUP_SIZE` is below `16`, call again
+with other queries, as the module example does.
 
 Results may differ between lanes and are not workgroup-uniform.
 
@@ -536,8 +541,8 @@ public fn histogram_16(bin: u32, query: u32, ctx: WorkgroupContext) -> BinRange
 
 Module: `fisher::compute::workgroup::histogram`
 
-Counts how many lanes pass each `bin` from `0` to `255`, and returns
-the range of bin `query`.
+Counts how many lanes pass each `bin` from `0` to `255`, and
+returns the range of bin `query`.
 Workgroup collective; compute stage only.
 
 The caller must:
@@ -554,8 +559,10 @@ Each lane may pass a different `query`:
 - `256` or more: `count` is `0` and `start` is the number of counted lanes.
 
 Counts never exceed `WORKGROUP_SIZE`. Each call counts afresh; earlier calls
-don't contribute. To read every bin when `WORKGROUP_SIZE` is below `256`,
-call again with other queries, as the module example does.
+don't contribute.
+
+To read every bin when `WORKGROUP_SIZE` is below `256`, call again
+with other queries, as the module example does.
 
 Results may differ between lanes and are not workgroup-uniform.
 
@@ -569,6 +576,53 @@ Uses one 1024-byte workgroup variable per entry point.
 
 ```wgsl
 public fn histogram_256(bin: u32, query: u32, ctx: WorkgroupContext) -> BinRange
+```
+
+</div>
+
+</div>
+
+### histogram_lanes
+
+Module: `fisher::compute::workgroup::histogram`
+
+Counts how many lanes pass each `bin` from `0` to `WORKGROUP_SIZE - 1`, and
+returns the range of bin `query`.
+Workgroup collective; compute stage only.
+
+The caller must:
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- pass a `bin` of `WORKGROUP_SIZE` or more from inactive lanes. Such lanes are not counted.
+
+Each lane may pass a different `query`:
+
+- Below `WORKGROUP_SIZE`: `count` is the number of lanes that passed `query` as `bin`,
+  and `start` is the number that passed a smaller bin.
+- `WORKGROUP_SIZE` or more: `count` is `0` and `start` is the number of counted lanes.
+
+Counts never exceed `WORKGROUP_SIZE`. Each call counts afresh; earlier calls
+don't contribute.
+
+There is one bin per lane, so passing `ctx.index` as `query` gives every bin to
+the lane with the same index.
+
+Results may differ between lanes and are not workgroup-uniform.
+
+Uses one workgroup variable of `4 * WORKGROUP_SIZE` bytes per entry point. It
+counts toward the device's workgroup storage limit rounded up to a multiple of
+16 bytes.
+
+<div class="fisher-variants" data-family="histogram_lanes" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::compute::workgroup::histogram::histogram_lanes">
+
+#### `histogram_lanes`
+
+```wgsl
+public fn histogram_lanes(bin: u32, query: u32, ctx: WorkgroupContext) -> BinRange
 ```
 
 </div>
