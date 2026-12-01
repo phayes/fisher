@@ -117,8 +117,12 @@ public struct CellRange_vec2u {
 ///   query box entirely outside the grid gives the nearest edge cells.
 /// - A flat axis gives cell `0` only.
 ///
-/// Requires `query_low <= query_high` in every component, finite query
-/// corners, and the `grid_cell_2d` domain for the other parameters.
+/// Requires:
+///
+/// - `query_low <= query_high` in every component, with finite query corners.
+/// - The `grid_cell_2d` domain for the other parameters.
+/// - No subnormal coordinates: every component of the query corners, `low`,
+///   `high`, and the binned points is zero or at least 2^-126 in magnitude.
 ///
 /// Known issue: on Metal through wgpu, fast math may compute the division
 /// as a reciprocal multiply or reorder the arithmetic, so the range is not
@@ -233,8 +237,12 @@ public struct CellRange_vec3u {
 ///   query box entirely outside the grid gives the nearest edge cells.
 /// - A flat axis gives cell `0` only.
 ///
-/// Requires `query_low <= query_high` in every component, finite query
-/// corners, and the `grid_cell_3d` domain for the other parameters.
+/// Requires:
+///
+/// - `query_low <= query_high` in every component, with finite query corners.
+/// - The `grid_cell_3d` domain for the other parameters.
+/// - No subnormal coordinates: every component of the query corners, `low`,
+///   `high`, and the binned points is zero or at least 2^-126 in magnitude.
 ///
 /// Known issue: on Metal through wgpu, fast math may compute the division
 /// as a reciprocal multiply or reorder the arithmetic, so the range is not
@@ -284,7 +292,7 @@ public fn grid_cell_range_3d(
 ///
 /// - Each component of `cell_size` from 2^-126 to 2^126.
 /// - Finite `point`, with `point / cell_size` from -2^21 to 2^21 (2097152) in
-///   every component. The cell is then from `-2097152` to `2097152`.
+///   every component. The cell is then from `-2097153` to `2097152`.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled, and the compiler may replace the division with multiplication by
@@ -318,8 +326,12 @@ public struct CellRange_vec2i {
 /// cell boundary, or up to three when that edge is over 2^20 cells from the
 /// origin.
 ///
-/// Requires `query_low <= query_high` in every component, and both query
-/// corners in the `unbounded_grid_cell_2d` domain.
+/// Requires:
+///
+/// - `query_low <= query_high` in every component.
+/// - Both query corners in the `unbounded_grid_cell_2d` domain.
+/// - No subnormal coordinates: every component of the query corners and the
+///   binned points is zero or at least 2^-126 in magnitude.
 ///
 /// Known issue: on Metal through wgpu, fast math may compute the division
 /// as a reciprocal multiply, so the range is not guaranteed to include every
@@ -358,7 +370,7 @@ public fn unbounded_grid_cell_range_2d(
 ///
 /// - Each component of `cell_size` from 2^-126 to 2^126.
 /// - Finite `point`, with `point / cell_size` from -2^21 to 2^21 (2097152) in
-///   every component. The cell is then from `-2097152` to `2097152`.
+///   every component. The cell is then from `-2097153` to `2097152`.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled, and the compiler may replace the division with multiplication by
@@ -392,8 +404,12 @@ public struct CellRange_vec3i {
 /// cell boundary, or up to three when that edge is over 2^20 cells from the
 /// origin.
 ///
-/// Requires `query_low <= query_high` in every component, and both query
-/// corners in the `unbounded_grid_cell_3d` domain.
+/// Requires:
+///
+/// - `query_low <= query_high` in every component.
+/// - Both query corners in the `unbounded_grid_cell_3d` domain.
+/// - No subnormal coordinates: every component of the query corners and the
+///   binned points is zero or at least 2^-126 in magnitude.
 ///
 /// Known issue: on Metal through wgpu, fast math may compute the division
 /// as a reciprocal multiply, so the range is not guaranteed to include every

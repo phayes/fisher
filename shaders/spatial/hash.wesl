@@ -14,8 +14,9 @@
 //! Different cells can share a hash or a bucket. Treat what you find there as
 //! candidates and check each one, for example by its distance to the query.
 //!
-//! This example counts the points in each occupied cell, in a `hash_probe`
-//! table of two-word entries: a cell's hash, then its count. Fill the key
+//! This example counts points by cell hash, in a `hash_probe` table of
+//! two-word entries: a hash, then its count. Cells that share a hash share a
+//! count, so a count is an upper bound for each of its cells. Fill the key
 //! words with `probe_empty_key` and the counts with `0` first.
 //!
 //! ```wesl
@@ -30,8 +31,8 @@
 //!
 //! @group(0) @binding(0) var<storage, read_write> table: array<atomic<u32>>;
 //!
-//! // Adds one to the count of the cell containing `point`. Returns false if
-//! // the table is full.
+//! // Adds one to the count for the hash of the cell containing `point`.
+//! // Returns false if the table is full.
 //! fn count_point(capacity: u32, point: vec3f, cell_size: f32) -> bool {
 //!     let cell = unbounded_grid_cell_3d(point, vec3f(cell_size));
 //!     // The two largest hashes are `hash_probe`'s reserved keys; fold them

@@ -207,6 +207,8 @@ Module: `fisher::spatial::grid`
   query box entirely outside the grid gives the nearest edge cells.
 - A flat axis gives cell `0` only.
 
+Requires:
+
 Known issue: on Metal through wgpu, fast math may compute the division
 as a reciprocal multiply or reorder the arithmetic, so the range is not
 guaranteed to include every cell near its edges. See
@@ -229,8 +231,10 @@ query box from `query_low` to `query_high` touches.
 For every point in the closed query box, `grid_cell_2d` with the
 same `low`, `high`, and `cells_per_axis` returns a cell in the range:
 
-Requires `query_low <= query_high` in every component, finite query
-corners, and the `grid_cell_2d` domain for the other parameters.
+- `query_low <= query_high` in every component, with finite query corners.
+- The `grid_cell_2d` domain for the other parameters.
+- No subnormal coordinates: every component of the query corners, `low`,
+  `high`, and the binned points is zero or at least 2^-126 in magnitude.
 
 </div>
 
@@ -249,8 +253,10 @@ query box from `query_low` to `query_high` touches.
 For every point in the closed query box, `grid_cell_3d` with the
 same `low`, `high`, and `cells_per_axis` returns a cell in the range:
 
-Requires `query_low <= query_high` in every component, finite query
-corners, and the `grid_cell_3d` domain for the other parameters.
+- `query_low <= query_high` in every component, with finite query corners.
+- The `grid_cell_3d` domain for the other parameters.
+- No subnormal coordinates: every component of the query corners, `low`,
+  `high`, and the binned points is zero or at least 2^-126 in magnitude.
 
 </div>
 
@@ -276,7 +282,7 @@ Requires:
 
 - Each component of `cell_size` from 2^-126 to 2^126.
 - Finite `point`, with `point / cell_size` from -2^21 to 2^21 (2097152) in
-  every component. The cell is then from `-2097152` to `2097152`.
+  every component. The cell is then from `-2097153` to `2097152`.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled, and the compiler may replace the division with multiplication by
@@ -313,6 +319,8 @@ public fn unbounded_grid_cell_3d(point: vec3f, cell_size: vec3f) -> vec3i
 
 Module: `fisher::spatial::grid`
 
+Requires:
+
 Known issue: on Metal through wgpu, fast math may compute the division
 as a reciprocal multiply, so the range is not guaranteed to include every
 cell near its edges. See
@@ -338,8 +346,10 @@ one extra cell on a side where a query edge lies within rounding error of a
 cell boundary, or up to three when that edge is over 2^20 cells from the
 origin.
 
-Requires `query_low <= query_high` in every component, and both query
-corners in the `unbounded_grid_cell_2d` domain.
+- `query_low <= query_high` in every component.
+- Both query corners in the `unbounded_grid_cell_2d` domain.
+- No subnormal coordinates: every component of the query corners and the
+  binned points is zero or at least 2^-126 in magnitude.
 
 </div>
 
@@ -361,8 +371,10 @@ one extra cell on a side where a query edge lies within rounding error of a
 cell boundary, or up to three when that edge is over 2^20 cells from the
 origin.
 
-Requires `query_low <= query_high` in every component, and both query
-corners in the `unbounded_grid_cell_3d` domain.
+- `query_low <= query_high` in every component.
+- Both query corners in the `unbounded_grid_cell_3d` domain.
+- No subnormal coordinates: every component of the query corners and the
+  binned points is zero or at least 2^-126 in magnitude.
 
 </div>
 
@@ -385,8 +397,9 @@ from `fisher::spatial::grid`, then hash the cell to find where its data lives.
 Different cells can share a hash or a bucket. Treat what you find there as
 candidates and check each one, for example by its distance to the query.
 
-This example counts the points in each occupied cell, in a `hash_probe`
-table of two-word entries: a cell's hash, then its count. Fill the key
+This example counts points by cell hash, in a `hash_probe` table of
+two-word entries: a hash, then its count. Cells that share a hash share a
+count, so a count is an upper bound for each of its cells. Fill the key
 words with `probe_empty_key` and the counts with `0` first.
 
 ```wesl
@@ -401,8 +414,8 @@ import fisher::spatial::hash::cell_hash_3d;
 
 @group(0) @binding(0) var<storage, read_write> table: array<atomic<u32>>;
 
-// Adds one to the count of the cell containing `point`. Returns false if
-// the table is full.
+// Adds one to the count for the hash of the cell containing `point`.
+// Returns false if the table is full.
 fn count_point(capacity: u32, point: vec3f, cell_size: f32) -> bool {
     let cell = unbounded_grid_cell_3d(point, vec3f(cell_size));
     // The two largest hashes are `hash_probe`'s reserved keys; fold them
@@ -944,7 +957,8 @@ two ways to choose the cells:
   grid this finds every point within `radius` when
   `radius + (m + cell_size) * 2^-20 <= cell_size`, where `m` is the largest
   coordinate magnitude of the query and the points. Use the same
-  `cell_size` on every axis.
+  `cell_size` on every axis, and no subnormal coordinates: each must be
+  zero or at least 2^-126 in magnitude.
 
 ```wesl
 import fisher::spatial::grid::{unbounded_grid_cell_3d, unbounded_grid_cell_range_3d};

@@ -202,7 +202,8 @@ public fn aabb_empty_vec3f() -> Aabb_vec3f
 
 Module: `fisher::geom::aabb`
 
-Returns the smallest box containing `box` and `point`.
+Returns the smallest box containing `box` and `point`. Expanding any empty
+box gives the box containing only `point`.
 
 <div class="fisher-variants" data-family="aabb_expand" data-axes="type">
 
@@ -342,6 +343,9 @@ The ray hits the box when `t_enter <= t_exit`:
   parallel to that axis and misses unless `origin` lies within the box on it.
 - `t_enter` and `t_exit` are accurate to a few ULP, so a ray that grazes an
   edge or corner may hit or miss.
+- A face closer to `origin` than 2^-126 along its axis may be treated as
+  passing through `origin`, moving its `t` by up to `2^-126 / |direction|`
+  on that axis.
 
 Requires:
 
@@ -384,8 +388,8 @@ public fn aabb_ray_interval_vec3f(box: Aabb_vec3f, origin: vec3f, direction: vec
 
 Module: `fisher::geom::aabb`
 
-Returns the smallest box containing both `a` and `b`. An empty box adds
-nothing.
+Returns the smallest box containing both `a` and `b`. Any empty box adds
+nothing, and uniting two empty boxes gives an empty box.
 
 <div class="fisher-variants" data-family="aabb_union" data-axes="type">
 

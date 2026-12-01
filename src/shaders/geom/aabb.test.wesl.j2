@@ -47,6 +47,32 @@ fn test_aabb_empty_vec3f_is_identity_for_expand_and_union() -> vec4<bool> {
     );
 }
 
+// A box inverted on only one axis is empty too, and must add nothing.
+@expects(vec4<bool>(true))
+fn test_aabb_union_and_expand_vec3f_any_empty_box() -> vec4<bool> {
+    let inverted = Aabb_vec3f(vec3f(0.0, 5.0, 0.0), vec3f(100.0, 4.0, 100.0));
+    let united = aabb_union_vec3f(inverted, box_3d());
+    let united_other_order = aabb_union_vec3f(box_3d(), inverted);
+    let grown = aabb_expand_vec3f(inverted, vec3f(-1.0, 2.0, 3.0));
+    return vec4(
+        all(united.low == vec3f(1.0, 2.0, 3.0)) && all(united.high == vec3f(5.0, 6.0, 7.0)),
+        all(united_other_order.low == vec3f(1.0, 2.0, 3.0)) && all(united_other_order.high == vec3f(5.0, 6.0, 7.0)),
+        all(grown.low == vec3f(-1.0, 2.0, 3.0)) && all(grown.high == vec3f(-1.0, 2.0, 3.0)),
+        aabb_is_empty_vec3f(aabb_union_vec3f(inverted, aabb_empty_vec3f())),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_aabb_union_and_expand_vec2f_any_empty_box() -> vec2<bool> {
+    let inverted = Aabb_vec2f(vec2f(5.0, 0.0), vec2f(4.0, 100.0));
+    let united = aabb_union_vec2f(inverted, Aabb_vec2f(vec2f(0.0), vec2f(1.0)));
+    let grown = aabb_expand_vec2f(inverted, vec2f(0.0));
+    return vec2(
+        all(united.low == vec2f(0.0)) && all(united.high == vec2f(1.0)),
+        all(grown.low == vec2f(0.0)) && all(grown.high == vec2f(0.0)),
+    );
+}
+
 @expects(vec3<bool>(true))
 fn test_aabb_from_point_vec3f() -> vec3<bool> {
     let box = aabb_from_point_vec3f(vec3f(4.0, -1.0, 2.0));

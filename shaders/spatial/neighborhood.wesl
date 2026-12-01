@@ -16,7 +16,8 @@
 //!   grid this finds every point within `radius` when
 //!   `radius + (m + cell_size) * 2^-20 <= cell_size`, where `m` is the largest
 //!   coordinate magnitude of the query and the points. Use the same
-//!   `cell_size` on every axis.
+//!   `cell_size` on every axis, and no subnormal coordinates: each must be
+//!   zero or at least 2^-126 in magnitude.
 //!
 //! ```wesl
 //! import fisher::spatial::grid::{unbounded_grid_cell_3d, unbounded_grid_cell_range_3d};
@@ -59,8 +60,10 @@
 //
 // The block condition: binning `x / cell_size` has under 2^-21 relative
 // error, so two points' computed positions can differ by at most
-// `radius / cell_size + m * 2^-20 / cell_size` (plus a flushed subnormal, which
-// the `cell_size * 2^-20` term covers). At most 1 keeps their cells adjacent.
+// `radius / cell_size + m * 2^-20 / cell_size`, plus a flushed subnormal
+// quotient, which the `cell_size * 2^-20` term covers. Subnormal inputs are
+// excluded: flushing one can move it a whole cell. At most 1 keeps their
+// cells adjacent.
 
 /// Returns the `k`-th cell offset of a 3x3 block, each component from `-1` to
 /// `1`, with `x` changing fastest: `k = 0` is `(-1, -1)`, `k = 4` is `(0, 0)`,

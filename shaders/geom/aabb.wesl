@@ -57,21 +57,32 @@ public struct Aabb_vec2f {
     return Aabb_vec2f(point, point);
 }
 
-/// Returns the smallest box containing `box` and `point`.
+/// Returns the smallest box containing `box` and `point`. Expanding any empty
+/// box gives the box containing only `point`.
 ///
 /// @family aabb_expand
 /// @variant type=vec2f
 @must_use public fn aabb_expand_vec2f(box: Aabb_vec2f, point: vec2f) -> Aabb_vec2f {
-    return Aabb_vec2f(min(box.low, point), max(box.high, point));
+    let empty = aabb_is_empty_vec2f(box);
+    let low = select(min(box.low, point), point, empty);
+    let high = select(max(box.high, point), point, empty);
+    return Aabb_vec2f(low, high);
 }
 
-/// Returns the smallest box containing both `a` and `b`. An empty box adds
-/// nothing.
+/// Returns the smallest box containing both `a` and `b`. Any empty box adds
+/// nothing, and uniting two empty boxes gives an empty box.
 ///
 /// @family aabb_union
 /// @variant type=vec2f
 @must_use public fn aabb_union_vec2f(a: Aabb_vec2f, b: Aabb_vec2f) -> Aabb_vec2f {
-    return Aabb_vec2f(min(a.low, b.low), max(a.high, b.high));
+    let both = Aabb_vec2f(min(a.low, b.low), max(a.high, b.high));
+    if aabb_is_empty_vec2f(a) {
+        return b;
+    }
+    if aabb_is_empty_vec2f(b) {
+        return a;
+    }
+    return both;
 }
 
 /// Returns whether `box` is empty: `low` is above `high` in some component.
@@ -133,6 +144,9 @@ public struct Aabb_vec2f {
 ///   parallel to that axis and misses unless `origin` lies within the box on it.
 /// - `t_enter` and `t_exit` are accurate to a few ULP, so a ray that grazes an
 ///   edge or corner may hit or miss.
+/// - A face closer to `origin` than 2^-126 along its axis may be treated as
+///   passing through `origin`, moving its `t` by up to `2^-126 / |direction|`
+///   on that axis.
 ///
 /// Requires:
 ///
@@ -209,21 +223,32 @@ public struct Aabb_vec3f {
     return Aabb_vec3f(point, point);
 }
 
-/// Returns the smallest box containing `box` and `point`.
+/// Returns the smallest box containing `box` and `point`. Expanding any empty
+/// box gives the box containing only `point`.
 ///
 /// @family aabb_expand
 /// @variant type=vec3f
 @must_use public fn aabb_expand_vec3f(box: Aabb_vec3f, point: vec3f) -> Aabb_vec3f {
-    return Aabb_vec3f(min(box.low, point), max(box.high, point));
+    let empty = aabb_is_empty_vec3f(box);
+    let low = select(min(box.low, point), point, empty);
+    let high = select(max(box.high, point), point, empty);
+    return Aabb_vec3f(low, high);
 }
 
-/// Returns the smallest box containing both `a` and `b`. An empty box adds
-/// nothing.
+/// Returns the smallest box containing both `a` and `b`. Any empty box adds
+/// nothing, and uniting two empty boxes gives an empty box.
 ///
 /// @family aabb_union
 /// @variant type=vec3f
 @must_use public fn aabb_union_vec3f(a: Aabb_vec3f, b: Aabb_vec3f) -> Aabb_vec3f {
-    return Aabb_vec3f(min(a.low, b.low), max(a.high, b.high));
+    let both = Aabb_vec3f(min(a.low, b.low), max(a.high, b.high));
+    if aabb_is_empty_vec3f(a) {
+        return b;
+    }
+    if aabb_is_empty_vec3f(b) {
+        return a;
+    }
+    return both;
 }
 
 /// Returns whether `box` is empty: `low` is above `high` in some component.
@@ -285,6 +310,9 @@ public struct Aabb_vec3f {
 ///   parallel to that axis and misses unless `origin` lies within the box on it.
 /// - `t_enter` and `t_exit` are accurate to a few ULP, so a ray that grazes an
 ///   edge or corner may hit or miss.
+/// - A face closer to `origin` than 2^-126 along its axis may be treated as
+///   passing through `origin`, moving its `t` by up to `2^-126 / |direction|`
+///   on that axis.
 ///
 /// Requires:
 ///
