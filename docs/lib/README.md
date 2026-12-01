@@ -12,4 +12,5 @@
 - [math](math.md)
 - [memory](memory.md)
 - [rand](rand.md)
+- [spatial](spatial.md)
 - [stats](stats.md)
