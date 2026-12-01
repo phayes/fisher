@@ -56,10 +56,10 @@
 /// the product of all components of `dims`. That product may exceed the `u32`
 /// range. The result is then less than `dims` in every component.
 ///
-/// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
-/// compiler can produce incorrect results for `u32` division. This function
-/// returns a wrong coordinate when `index` is a constant from `4294967168` to
-/// `4294967294` and `dims` is known only when the shader runs. See
+/// Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
+/// incorrect results for `u32` division. This function returns a wrong
+/// coordinate when `index` is a constant of `4294967168` or more and `dims` is
+/// known only when the shader runs. See
 /// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 ///
 /// @family unflatten
@@ -76,10 +76,10 @@
 /// the product of all components of `dims`. That product may exceed the `u32`
 /// range. The result is then less than `dims` in every component.
 ///
-/// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
-/// compiler can produce incorrect results for `u32` division. This function
-/// returns a wrong coordinate when `index` is a constant from `4294967168` to
-/// `4294967294` and `dims` is known only when the shader runs. See
+/// Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
+/// incorrect results for `u32` division. This function returns a wrong
+/// coordinate when `index` is a constant of `4294967168` or more and `dims` is
+/// known only when the shader runs. See
 /// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 ///
 /// @family unflatten
@@ -118,10 +118,9 @@
 /// may exceed the `u32` range, though `index` must still fit in `u32`. Each
 /// returned coordinate is less than the matching component of `dims`.
 ///
-/// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
-/// compiler can produce incorrect results for `u32` division. This function
-/// uses the same division as `unflatten_3d`, which returns a wrong coordinate
-/// when `index` is a constant from `4294967168` to `4294967294` and `dims` is
+/// Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
+/// incorrect results for `u32` division. This function returns a wrong
+/// coordinate when `index` is a constant of `4294967168` or more and `dims` is
 /// known only when the shader runs. See
 /// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 ///

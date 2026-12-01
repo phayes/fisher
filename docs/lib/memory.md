@@ -96,6 +96,12 @@ must fit in `u32`. The returned index is less than that count.
 
 Module: `fisher::memory::index`
 
+Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
+incorrect results for `u32` division. This function returns a wrong
+coordinate when `index` is a constant of `4294967168` or more and `dims` is
+known only when the shader runs. See
+[known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+
 <div class="fisher-variants" data-family="unflatten" data-axes="type">
 
 <div class="fisher-variant" data-type="vec2u" data-qualified-name="fisher::memory::index::unflatten_2d">
@@ -114,12 +120,6 @@ Requires every component of `dims` to be positive and `index` to be less than
 the product of all components of `dims`. That product may exceed the `u32`
 range. The result is then less than `dims` in every component.
 
-Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
-compiler can produce incorrect results for `u32` division. This function
-returns a wrong coordinate when `index` is a constant from `4294967168` to
-`4294967294` and `dims` is known only when the shader runs. See
-[known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
-
 </div>
 
 <div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::memory::index::unflatten_3d">
@@ -137,12 +137,6 @@ varying fastest. This is the inverse of `flatten_3d`.
 Requires every component of `dims` to be positive and `index` to be less than
 the product of all components of `dims`. That product may exceed the `u32`
 range. The result is then less than `dims` in every component.
-
-Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
-compiler can produce incorrect results for `u32` division. This function
-returns a wrong coordinate when `index` is a constant from `4294967168` to
-`4294967294` and `dims` is known only when the shader runs. See
-[known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 </div>
 
@@ -163,13 +157,6 @@ Every component of `dims` must be positive. `index` must be less than the
 total element count, the product of all components of `dims`. That count
 may exceed the `u32` range, though `index` must still fit in `u32`. Each
 returned coordinate is less than the matching component of `dims`.
-
-Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
-compiler can produce incorrect results for `u32` division. This function
-uses the same division as `unflatten_3d`, which returns a wrong coordinate
-when `index` is a constant from `4294967168` to `4294967294` and `dims` is
-known only when the shader runs. See
-[known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 </div>
 
