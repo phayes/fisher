@@ -26,10 +26,12 @@ Returns the length of `curve` from parameter `t0` to `t1`.
 The result is signed: negative when `t1` is less than `t0`.
 
 Requires `t0` and `t1` from 0 to 1, and control-point components no larger
-than about 1e18 in magnitude, so that squared speeds stay finite. Nonzero
-differences between control points must also be at least about 2^-63,
-about 1.1e-19, in magnitude: below that, squared speeds can underflow or
-flush, and the result may be 0.
+than about 1e18 in magnitude, so that squared speeds stay finite.
+
+A sampled speed, the length of the derivative at one of the eight points,
+may count as zero when it is below about 2^-63, about 1.1e-19, because its
+square can underflow or flush. So very slow or very short pieces of a curve
+can return 0.
 
 The quadrature error depends on how sharply the control polygon turns:
 the largest angle between consecutive legs, such as `p1 - p0` and
@@ -43,7 +45,8 @@ included very short legs, the relative error stayed below:
 - 5% for sharper turns, where the curve can have a cusp.
 
 These are measured, not proven, bounds. Shorter parameter ranges are more
-accurate. Rounding adds a few ULP of the result.
+accurate. When every sampled speed is zero or at least about 2^-63, rounding
+adds a few ULP of the result.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled. The compiler may fuse or reorder the arithmetic, changing the last
@@ -96,10 +99,12 @@ Returns the length of `curve` from parameter `t0` to `t1`.
 The result is signed: negative when `t1` is less than `t0`.
 
 Requires `t0` and `t1` from 0 to 1, and control-point components no larger
-than about 1e18 in magnitude, so that squared speeds stay finite. Nonzero
-differences between control points must also be at least about 2^-63,
-about 1.1e-19, in magnitude: below that, squared speeds can underflow or
-flush, and the result may be 0.
+than about 1e18 in magnitude, so that squared speeds stay finite.
+
+A sampled speed, the length of the derivative at one of the eight points,
+may count as zero when it is below about 2^-63, about 1.1e-19, because its
+square can underflow or flush. So very slow or very short pieces of a curve
+can return 0.
 
 The quadrature error depends on how sharply the control polygon turns:
 the largest angle between consecutive legs, such as `p1 - p0` and
@@ -112,7 +117,8 @@ included very short legs, the relative error stayed below:
 - 3% for sharper turns, where the curve can double back.
 
 These are measured, not proven, bounds. Shorter parameter ranges are more
-accurate. Rounding adds a few ULP of the result.
+accurate. When every sampled speed is zero or at least about 2^-63, rounding
+adds a few ULP of the result.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled. The compiler may fuse or reorder the arithmetic, changing the last
