@@ -1,4 +1,5 @@
-//! Find which cell of a uniform grid contains a point.
+//! Find which cell of a uniform grid contains a point, or which cells a box
+//! touches.
 //!
 //! The grid covers an axis-aligned box from `low` to `high` and divides each
 //! axis into `cells_per_axis` equal cells. `grid_cell_2d` and `grid_cell_3d`
@@ -10,17 +11,45 @@
 //! those cells with `fisher::spatial::hash` to store data only for occupied
 //! cells.
 //!
+//! `grid_cell_range_2d`, `grid_cell_range_3d`, and their `unbounded_` versions
+//! return the block of cells a query box touches, for example to find the
+//! points near a query. See `fisher::spatial::neighborhood` for an example.
+//!
 //! To store per-cell data in a flat array, pass the cell to `flatten_2d` or
 //! `flatten_3d` in `fisher::memory::index`. To turn a point into a single
 //! sortable key, use `morton_code_2d` or `morton_code_3d` in
 //! `fisher::spatial::morton`.
 
-// Provenance: original Fisher code. The mapping follows MOPMesh's
+// Provenance: original Fisher code. The bounded mapping follows MOPMesh's
 // `morton_cell` (scale the offset from `low` by the extent, then by the cell
 // count) with explicit handling for flat axes and the last cell.
+//
+// Error bounds. Scaling `(clamp(point, low, high) - low) / extent * n` rounds
+// two subtractions, a division within 2.5 ULP, and a multiply, in any order
+// WGSL may choose: under 2^-21 relative error of the result. That is half a
+// cell at 2^20 cells. `floor(point / cell_size)` has one division: under
+// 2^-21 relative error too. The cell ranges pad each query edge by
+// 2^-20 * (|position| + 1) cells, which covers the edge's own error and the
+// error of any point binned beside it.
+
+// 2^-20, the cell ranges' rounding allowance per cell of position.
+const range_allowance = 9.5367431640625e-7;
 {% for lanes in [2, 3] %}
 {% set t = types(kind="float", lanes=lanes)[0] %}
 {% set u = types(kind="integer", signed=false, lanes=lanes)[0] %}
+{% set s = types(kind="integer", signed=true, lanes=lanes)[0] %}
+
+// Returns `point`, clamped to the box, as a position in cell units from `low`.
+// Flat axes give zero without dividing by zero. Requires the `grid_cell` domain.
+fn scaled_position_{{ lanes }}d(point: {{ t.wgsl }}, low: {{ t.wgsl }}, high: {{ t.wgsl }}, cells_per_axis: u32) -> {{ t.wgsl }} {
+    let extent = high - low;
+    let divisor = select({{ t.one }}, extent, extent > {{ t.zero }});
+
+    // The extent limits keep every order WGSL may evaluate this product and
+    // quotient in finite. A subnormal intermediate only arises for offsets
+    // that map to cell 0 either way.
+    return (clamp(point, low, high) - low) / divisor * f32(cells_per_axis);
+}
 
 /// Returns the cell containing `point` in a grid over the box from `low` to
 /// `high`, with `cells_per_axis` cells along each axis.
@@ -53,25 +82,65 @@
 {{ variant("grid_cell", type=t) }}
 @must_use
 public fn grid_cell_{{ lanes }}d(point: {{ t.wgsl }}, low: {{ t.wgsl }}, high: {{ t.wgsl }}, cells_per_axis: u32) -> {{ u.wgsl }} {
-    // Divide by one on flat axes so the division never sees zero.
-    let extent = high - low;
-    let has_extent = extent > {{ t.zero }};
-    let divisor = select({{ t.one }}, extent, has_extent);
-
-    // Scale the in-box offset to cell units. The extent limits keep every
-    // order WGSL may evaluate this product and quotient in finite. A subnormal
-    // intermediate only arises for offsets that map to cell 0 either way.
     // Clamp in integers, because rounding just below `high` can give exactly
     // `cells_per_axis`.
-    let inside = clamp(point, low, high);
-    let scaled = (inside - low) / divisor * f32(cells_per_axis);
+    let scaled = scaled_position_{{ lanes }}d(point, low, high, cells_per_axis);
     let last = {{ u.wgsl }}(cells_per_axis - 1u);
     let cell = min({{ u.wgsl }}(scaled), last);
 
     // Division error may leave `high` short of the last cell, so place it
-    // there directly. Flat axes, where `inside` also equals `high`, get cell 0.
-    let with_high = select(cell, last, inside >= high);
-    return select({{ u.zero }}, with_high, has_extent);
+    // there directly. Flat axes, where `point` may also reach `high`, get cell 0.
+    let with_high = select(cell, last, point >= high);
+    return select({{ u.zero }}, with_high, high - low > {{ t.zero }});
+}
+
+/// An inclusive block of grid cells: every cell from `first` to `last` in
+/// each component.
+{{ variant("CellRange", type=u) }}
+public struct CellRange_{{ u.name }} {
+    /// The lowest cell in each component.
+    first: {{ u.wgsl }},
+
+    /// The highest cell in each component, never below `first`.
+    last: {{ u.wgsl }},
+}
+
+/// Returns the cells of the grid used by `grid_cell_{{ lanes }}d` that the
+/// query box from `query_low` to `query_high` touches.
+///
+/// For every point in the closed query box, `grid_cell_{{ lanes }}d` with the
+/// same `low`, `high`, and `cells_per_axis` returns a cell in the range:
+///
+/// - The range can have one extra cell on a side where a query edge lies
+///   within rounding error of a cell boundary, or two at the far end of a
+///   grid with close to 2^20 cells per axis.
+/// - Parts of the query box outside the grid clamp to its edge cells, so a
+///   query box entirely outside the grid gives the nearest edge cells.
+/// - A flat axis gives cell `0` only.
+///
+/// Requires `query_low <= query_high` in every component, finite query
+/// corners, and the `grid_cell_{{ lanes }}d` domain for the other parameters.
+///
+/// Known issue: on Metal through wgpu, fast math may compute the division
+/// as a reciprocal multiply or reorder the arithmetic, so the range is not
+/// guaranteed to include every cell near its edges. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+{{ variant("grid_cell_range", type=t) }}
+@must_use
+public fn grid_cell_range_{{ lanes }}d(query_low: {{ t.wgsl }}, query_high: {{ t.wgsl }}, low: {{ t.wgsl }}, high: {{ t.wgsl }}, cells_per_axis: u32) -> CellRange_{{ u.name }} {
+    // Widen each scaled edge by its rounding allowance before flooring.
+    let edge_low = scaled_position_{{ lanes }}d(query_low, low, high, cells_per_axis);
+    let edge_high = scaled_position_{{ lanes }}d(query_high, low, high, cells_per_axis);
+    let first_position = max(edge_low - (edge_low + 1.0) * range_allowance, {{ t.zero }});
+    let last_position = edge_high + (edge_high + 1.0) * range_allowance;
+
+    // Clamp to the grid, give `high` the last cell, then send flat axes to cell 0.
+    let last_cell = {{ u.wgsl }}(cells_per_axis - 1u);
+    let first = min({{ u.wgsl }}(first_position), last_cell);
+    let last = select(min({{ u.wgsl }}(last_position), last_cell), last_cell, query_high >= high);
+    let has_extent = high - low > {{ t.zero }};
+    return CellRange_{{ u.name }}(select({{ u.zero }}, first, has_extent), select({{ u.zero }}, last, has_extent));
 }
 {% endfor %}
 {% for lanes in [2, 3] %}
@@ -105,5 +174,44 @@ public fn grid_cell_{{ lanes }}d(point: {{ t.wgsl }}, low: {{ t.wgsl }}, high: {
 @must_use
 public fn unbounded_grid_cell_{{ lanes }}d(point: {{ t.wgsl }}, cell_size: {{ t.wgsl }}) -> {{ s.wgsl }} {
     return {{ s.wgsl }}(floor(point / cell_size));
+}
+
+/// An inclusive block of signed grid cells: every cell from `first` to `last`
+/// in each component.
+{{ variant("CellRange", type=s) }}
+public struct CellRange_{{ s.name }} {
+    /// The lowest cell in each component.
+    first: {{ s.wgsl }},
+
+    /// The highest cell in each component, never below `first`.
+    last: {{ s.wgsl }},
+}
+
+/// Returns the cells of the grid used by `unbounded_grid_cell_{{ lanes }}d`
+/// that the query box from `query_low` to `query_high` touches.
+///
+/// For every point in the closed query box, `unbounded_grid_cell_{{ lanes }}d`
+/// with the same `cell_size` returns a cell in the range. The range can have
+/// one extra cell on a side where a query edge lies within rounding error of a
+/// cell boundary, or up to three when that edge is over 2^20 cells from the
+/// origin.
+///
+/// Requires `query_low <= query_high` in every component, and both query
+/// corners in the `unbounded_grid_cell_{{ lanes }}d` domain.
+///
+/// Known issue: on Metal through wgpu, fast math may compute the division
+/// as a reciprocal multiply, so the range is not guaranteed to include every
+/// cell near its edges. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+{{ variant("unbounded_grid_cell_range", type=t) }}
+@must_use
+public fn unbounded_grid_cell_range_{{ lanes }}d(query_low: {{ t.wgsl }}, query_high: {{ t.wgsl }}, cell_size: {{ t.wgsl }}) -> CellRange_{{ s.name }} {
+    // Widen each scaled edge by its rounding allowance before flooring.
+    let edge_low = query_low / cell_size;
+    let edge_high = query_high / cell_size;
+    let first = floor(edge_low - (abs(edge_low) + 1.0) * range_allowance);
+    let last = floor(edge_high + (abs(edge_high) + 1.0) * range_allowance);
+    return CellRange_{{ s.name }}({{ s.wgsl }}(first), {{ s.wgsl }}(last));
 }
 {% endfor %}

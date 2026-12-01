@@ -1,0 +1,28 @@
+import fisher::spatial::neighborhood::{neighbor_offset_2d, neighbor_offset_3d};
+
+// Expected offsets list the block in nested loops, z outermost and x
+// innermost, numbering cells as they are listed.
+{% set ns = namespace(k=0) %}
+{% for z in [-1, 0, 1] %}
+{% for y in [-1, 0, 1] %}
+{% for x in [-1, 0, 1] %}
+
+@expects(vec3i({{ x }}i, {{ y }}i, {{ z }}i))
+fn test_neighbor_offset_3d_{{ ns.k }}() -> vec3i {
+    return neighbor_offset_3d({{ ns.k }}u);
+}
+{% set ns.k = ns.k + 1 %}
+{% endfor %}
+{% endfor %}
+{% endfor %}
+{% set ns.k = 0 %}
+{% for y in [-1, 0, 1] %}
+{% for x in [-1, 0, 1] %}
+
+@expects(vec2i({{ x }}i, {{ y }}i))
+fn test_neighbor_offset_2d_{{ ns.k }}() -> vec2i {
+    return neighbor_offset_2d({{ ns.k }}u);
+}
+{% set ns.k = ns.k + 1 %}
+{% endfor %}
+{% endfor %}

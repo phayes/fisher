@@ -1,5 +1,6 @@
 // Generated from src/shaders/spatial/grid.wesl.j2. Do not edit.
-//! Find which cell of a uniform grid contains a point.
+//! Find which cell of a uniform grid contains a point, or which cells a box
+//! touches.
 //!
 //! The grid covers an axis-aligned box from `low` to `high` and divides each
 //! axis into `cells_per_axis` equal cells. `grid_cell_2d` and `grid_cell_3d`
@@ -11,14 +12,41 @@
 //! those cells with `fisher::spatial::hash` to store data only for occupied
 //! cells.
 //!
+//! `grid_cell_range_2d`, `grid_cell_range_3d`, and their `unbounded_` versions
+//! return the block of cells a query box touches, for example to find the
+//! points near a query. See `fisher::spatial::neighborhood` for an example.
+//!
 //! To store per-cell data in a flat array, pass the cell to `flatten_2d` or
 //! `flatten_3d` in `fisher::memory::index`. To turn a point into a single
 //! sortable key, use `morton_code_2d` or `morton_code_3d` in
 //! `fisher::spatial::morton`.
 
-// Provenance: original Fisher code. The mapping follows MOPMesh's
+// Provenance: original Fisher code. The bounded mapping follows MOPMesh's
 // `morton_cell` (scale the offset from `low` by the extent, then by the cell
 // count) with explicit handling for flat axes and the last cell.
+//
+// Error bounds. Scaling `(clamp(point, low, high) - low) / extent * n` rounds
+// two subtractions, a division within 2.5 ULP, and a multiply, in any order
+// WGSL may choose: under 2^-21 relative error of the result. That is half a
+// cell at 2^20 cells. `floor(point / cell_size)` has one division: under
+// 2^-21 relative error too. The cell ranges pad each query edge by
+// 2^-20 * (|position| + 1) cells, which covers the edge's own error and the
+// error of any point binned beside it.
+
+// 2^-20, the cell ranges' rounding allowance per cell of position.
+const range_allowance = 9.5367431640625e-7;
+
+// Returns `point`, clamped to the box, as a position in cell units from `low`.
+// Flat axes give zero without dividing by zero. Requires the `grid_cell` domain.
+fn scaled_position_2d(point: vec2f, low: vec2f, high: vec2f, cells_per_axis: u32) -> vec2f {
+    let extent = high - low;
+    let divisor = select(vec2f(1.0), extent, extent > vec2f(0.0));
+
+    // The extent limits keep every order WGSL may evaluate this product and
+    // quotient in finite. A subnormal intermediate only arises for offsets
+    // that map to cell 0 either way.
+    return (clamp(point, low, high) - low) / divisor * f32(cells_per_axis);
+}
 
 /// Returns the cell containing `point` in a grid over the box from `low` to
 /// `high`, with `cells_per_axis` cells along each axis.
@@ -52,25 +80,88 @@
 /// @variant type=vec2f
 @must_use
 public fn grid_cell_2d(point: vec2f, low: vec2f, high: vec2f, cells_per_axis: u32) -> vec2u {
-    // Divide by one on flat axes so the division never sees zero.
-    let extent = high - low;
-    let has_extent = extent > vec2f(0.0);
-    let divisor = select(vec2f(1.0), extent, has_extent);
-
-    // Scale the in-box offset to cell units. The extent limits keep every
-    // order WGSL may evaluate this product and quotient in finite. A subnormal
-    // intermediate only arises for offsets that map to cell 0 either way.
     // Clamp in integers, because rounding just below `high` can give exactly
     // `cells_per_axis`.
-    let inside = clamp(point, low, high);
-    let scaled = (inside - low) / divisor * f32(cells_per_axis);
+    let scaled = scaled_position_2d(point, low, high, cells_per_axis);
     let last = vec2u(cells_per_axis - 1u);
     let cell = min(vec2u(scaled), last);
 
     // Division error may leave `high` short of the last cell, so place it
-    // there directly. Flat axes, where `inside` also equals `high`, get cell 0.
-    let with_high = select(cell, last, inside >= high);
-    return select(vec2u(0u), with_high, has_extent);
+    // there directly. Flat axes, where `point` may also reach `high`, get cell 0.
+    let with_high = select(cell, last, point >= high);
+    return select(vec2u(0u), with_high, high - low > vec2f(0.0));
+}
+
+/// An inclusive block of grid cells: every cell from `first` to `last` in
+/// each component.
+/// @family CellRange
+/// @variant type=vec2u
+public struct CellRange_vec2u {
+    /// The lowest cell in each component.
+    first: vec2u,
+
+    /// The highest cell in each component, never below `first`.
+    last: vec2u,
+}
+
+/// Returns the cells of the grid used by `grid_cell_2d` that the
+/// query box from `query_low` to `query_high` touches.
+///
+/// For every point in the closed query box, `grid_cell_2d` with the
+/// same `low`, `high`, and `cells_per_axis` returns a cell in the range:
+///
+/// - The range can have one extra cell on a side where a query edge lies
+///   within rounding error of a cell boundary, or two at the far end of a
+///   grid with close to 2^20 cells per axis.
+/// - Parts of the query box outside the grid clamp to its edge cells, so a
+///   query box entirely outside the grid gives the nearest edge cells.
+/// - A flat axis gives cell `0` only.
+///
+/// Requires `query_low <= query_high` in every component, finite query
+/// corners, and the `grid_cell_2d` domain for the other parameters.
+///
+/// Known issue: on Metal through wgpu, fast math may compute the division
+/// as a reciprocal multiply or reorder the arithmetic, so the range is not
+/// guaranteed to include every cell near its edges. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+/// @family grid_cell_range
+/// @variant type=vec2f
+@must_use
+public fn grid_cell_range_2d(
+    query_low: vec2f,
+    query_high: vec2f,
+    low: vec2f,
+    high: vec2f,
+    cells_per_axis: u32,
+) -> CellRange_vec2u {
+    // Widen each scaled edge by its rounding allowance before flooring.
+    let edge_low = scaled_position_2d(query_low, low, high, cells_per_axis);
+    let edge_high = scaled_position_2d(query_high, low, high, cells_per_axis);
+    let first_position = max(edge_low - (edge_low + 1.0) * range_allowance, vec2f(0.0));
+    let last_position = edge_high + (edge_high + 1.0) * range_allowance;
+
+    // Clamp to the grid, give `high` the last cell, then send flat axes to cell 0.
+    let last_cell = vec2u(cells_per_axis - 1u);
+    let first = min(vec2u(first_position), last_cell);
+    let last = select(min(vec2u(last_position), last_cell), last_cell, query_high >= high);
+    let has_extent = high - low > vec2f(0.0);
+    return CellRange_vec2u(
+            select(vec2u(0u), first, has_extent),
+            select(vec2u(0u), last, has_extent),
+        );
+}
+
+// Returns `point`, clamped to the box, as a position in cell units from `low`.
+// Flat axes give zero without dividing by zero. Requires the `grid_cell` domain.
+fn scaled_position_3d(point: vec3f, low: vec3f, high: vec3f, cells_per_axis: u32) -> vec3f {
+    let extent = high - low;
+    let divisor = select(vec3f(1.0), extent, extent > vec3f(0.0));
+
+    // The extent limits keep every order WGSL may evaluate this product and
+    // quotient in finite. A subnormal intermediate only arises for offsets
+    // that map to cell 0 either way.
+    return (clamp(point, low, high) - low) / divisor * f32(cells_per_axis);
 }
 
 /// Returns the cell containing `point` in a grid over the box from `low` to
@@ -105,25 +196,76 @@ public fn grid_cell_2d(point: vec2f, low: vec2f, high: vec2f, cells_per_axis: u3
 /// @variant type=vec3f
 @must_use
 public fn grid_cell_3d(point: vec3f, low: vec3f, high: vec3f, cells_per_axis: u32) -> vec3u {
-    // Divide by one on flat axes so the division never sees zero.
-    let extent = high - low;
-    let has_extent = extent > vec3f(0.0);
-    let divisor = select(vec3f(1.0), extent, has_extent);
-
-    // Scale the in-box offset to cell units. The extent limits keep every
-    // order WGSL may evaluate this product and quotient in finite. A subnormal
-    // intermediate only arises for offsets that map to cell 0 either way.
     // Clamp in integers, because rounding just below `high` can give exactly
     // `cells_per_axis`.
-    let inside = clamp(point, low, high);
-    let scaled = (inside - low) / divisor * f32(cells_per_axis);
+    let scaled = scaled_position_3d(point, low, high, cells_per_axis);
     let last = vec3u(cells_per_axis - 1u);
     let cell = min(vec3u(scaled), last);
 
     // Division error may leave `high` short of the last cell, so place it
-    // there directly. Flat axes, where `inside` also equals `high`, get cell 0.
-    let with_high = select(cell, last, inside >= high);
-    return select(vec3u(0u), with_high, has_extent);
+    // there directly. Flat axes, where `point` may also reach `high`, get cell 0.
+    let with_high = select(cell, last, point >= high);
+    return select(vec3u(0u), with_high, high - low > vec3f(0.0));
+}
+
+/// An inclusive block of grid cells: every cell from `first` to `last` in
+/// each component.
+/// @family CellRange
+/// @variant type=vec3u
+public struct CellRange_vec3u {
+    /// The lowest cell in each component.
+    first: vec3u,
+
+    /// The highest cell in each component, never below `first`.
+    last: vec3u,
+}
+
+/// Returns the cells of the grid used by `grid_cell_3d` that the
+/// query box from `query_low` to `query_high` touches.
+///
+/// For every point in the closed query box, `grid_cell_3d` with the
+/// same `low`, `high`, and `cells_per_axis` returns a cell in the range:
+///
+/// - The range can have one extra cell on a side where a query edge lies
+///   within rounding error of a cell boundary, or two at the far end of a
+///   grid with close to 2^20 cells per axis.
+/// - Parts of the query box outside the grid clamp to its edge cells, so a
+///   query box entirely outside the grid gives the nearest edge cells.
+/// - A flat axis gives cell `0` only.
+///
+/// Requires `query_low <= query_high` in every component, finite query
+/// corners, and the `grid_cell_3d` domain for the other parameters.
+///
+/// Known issue: on Metal through wgpu, fast math may compute the division
+/// as a reciprocal multiply or reorder the arithmetic, so the range is not
+/// guaranteed to include every cell near its edges. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+/// @family grid_cell_range
+/// @variant type=vec3f
+@must_use
+public fn grid_cell_range_3d(
+    query_low: vec3f,
+    query_high: vec3f,
+    low: vec3f,
+    high: vec3f,
+    cells_per_axis: u32,
+) -> CellRange_vec3u {
+    // Widen each scaled edge by its rounding allowance before flooring.
+    let edge_low = scaled_position_3d(query_low, low, high, cells_per_axis);
+    let edge_high = scaled_position_3d(query_high, low, high, cells_per_axis);
+    let first_position = max(edge_low - (edge_low + 1.0) * range_allowance, vec3f(0.0));
+    let last_position = edge_high + (edge_high + 1.0) * range_allowance;
+
+    // Clamp to the grid, give `high` the last cell, then send flat axes to cell 0.
+    let last_cell = vec3u(cells_per_axis - 1u);
+    let first = min(vec3u(first_position), last_cell);
+    let last = select(min(vec3u(last_position), last_cell), last_cell, query_high >= high);
+    let has_extent = high - low > vec3f(0.0);
+    return CellRange_vec3u(
+            select(vec3u(0u), first, has_extent),
+            select(vec3u(0u), last, has_extent),
+        );
 }
 
 /// Returns the cell containing `point` in an unbounded grid of cells of size
@@ -155,6 +297,51 @@ public fn grid_cell_3d(point: vec3f, low: vec3f, high: vec3f, cells_per_axis: u3
     return vec2i(floor(point / cell_size));
 }
 
+/// An inclusive block of signed grid cells: every cell from `first` to `last`
+/// in each component.
+/// @family CellRange
+/// @variant type=vec2i
+public struct CellRange_vec2i {
+    /// The lowest cell in each component.
+    first: vec2i,
+
+    /// The highest cell in each component, never below `first`.
+    last: vec2i,
+}
+
+/// Returns the cells of the grid used by `unbounded_grid_cell_2d`
+/// that the query box from `query_low` to `query_high` touches.
+///
+/// For every point in the closed query box, `unbounded_grid_cell_2d`
+/// with the same `cell_size` returns a cell in the range. The range can have
+/// one extra cell on a side where a query edge lies within rounding error of a
+/// cell boundary, or up to three when that edge is over 2^20 cells from the
+/// origin.
+///
+/// Requires `query_low <= query_high` in every component, and both query
+/// corners in the `unbounded_grid_cell_2d` domain.
+///
+/// Known issue: on Metal through wgpu, fast math may compute the division
+/// as a reciprocal multiply, so the range is not guaranteed to include every
+/// cell near its edges. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+/// @family unbounded_grid_cell_range
+/// @variant type=vec2f
+@must_use
+public fn unbounded_grid_cell_range_2d(
+    query_low: vec2f,
+    query_high: vec2f,
+    cell_size: vec2f,
+) -> CellRange_vec2i {
+    // Widen each scaled edge by its rounding allowance before flooring.
+    let edge_low = query_low / cell_size;
+    let edge_high = query_high / cell_size;
+    let first = floor(edge_low - (abs(edge_low) + 1.0) * range_allowance);
+    let last = floor(edge_high + (abs(edge_high) + 1.0) * range_allowance);
+    return CellRange_vec2i(vec2i(first), vec2i(last));
+}
+
 /// Returns the cell containing `point` in an unbounded grid of cells of size
 /// `cell_size`, where cell `0` starts at the origin on every axis.
 ///
@@ -182,4 +369,49 @@ public fn grid_cell_3d(point: vec3f, low: vec3f, high: vec3f, cells_per_axis: u3
 /// @variant type=vec3f
 @must_use public fn unbounded_grid_cell_3d(point: vec3f, cell_size: vec3f) -> vec3i {
     return vec3i(floor(point / cell_size));
+}
+
+/// An inclusive block of signed grid cells: every cell from `first` to `last`
+/// in each component.
+/// @family CellRange
+/// @variant type=vec3i
+public struct CellRange_vec3i {
+    /// The lowest cell in each component.
+    first: vec3i,
+
+    /// The highest cell in each component, never below `first`.
+    last: vec3i,
+}
+
+/// Returns the cells of the grid used by `unbounded_grid_cell_3d`
+/// that the query box from `query_low` to `query_high` touches.
+///
+/// For every point in the closed query box, `unbounded_grid_cell_3d`
+/// with the same `cell_size` returns a cell in the range. The range can have
+/// one extra cell on a side where a query edge lies within rounding error of a
+/// cell boundary, or up to three when that edge is over 2^20 cells from the
+/// origin.
+///
+/// Requires `query_low <= query_high` in every component, and both query
+/// corners in the `unbounded_grid_cell_3d` domain.
+///
+/// Known issue: on Metal through wgpu, fast math may compute the division
+/// as a reciprocal multiply, so the range is not guaranteed to include every
+/// cell near its edges. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+/// @family unbounded_grid_cell_range
+/// @variant type=vec3f
+@must_use
+public fn unbounded_grid_cell_range_3d(
+    query_low: vec3f,
+    query_high: vec3f,
+    cell_size: vec3f,
+) -> CellRange_vec3i {
+    // Widen each scaled edge by its rounding allowance before flooring.
+    let edge_low = query_low / cell_size;
+    let edge_high = query_high / cell_size;
+    let first = floor(edge_low - (abs(edge_low) + 1.0) * range_allowance);
+    let last = floor(edge_high + (abs(edge_high) + 1.0) * range_allowance);
+    return CellRange_vec3i(vec3i(first), vec3i(last));
 }

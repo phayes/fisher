@@ -4,7 +4,8 @@
 
 ## Module `spatial/grid`
 
-Find which cell of a uniform grid contains a point.
+Find which cell of a uniform grid contains a point, or which cells a box
+touches.
 
 The grid covers an axis-aligned box from `low` to `high` and divides each
 axis into `cells_per_axis` equal cells. `grid_cell_2d` and `grid_cell_3d`
@@ -16,10 +17,126 @@ space into cells of a fixed size and return signed cell coordinates. Hash
 those cells with `fisher::spatial::hash` to store data only for occupied
 cells.
 
+`grid_cell_range_2d`, `grid_cell_range_3d`, and their `unbounded_` versions
+return the block of cells a query box touches, for example to find the
+points near a query. See `fisher::spatial::neighborhood` for an example.
+
 To store per-cell data in a flat array, pass the cell to `flatten_2d` or
 `flatten_3d` in `fisher::memory::index`. To turn a point into a single
 sortable key, use `morton_code_2d` or `morton_code_3d` in
 `fisher::spatial::morton`.
+
+### CellRange
+
+Module: `fisher::spatial::grid`
+
+<div class="fisher-variants" data-family="CellRange" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2i" data-qualified-name="fisher::spatial::grid::CellRange_vec2i">
+
+#### `CellRange_vec2i`
+
+```wgsl
+public struct CellRange_vec2i {
+    first: vec2i,
+    last: vec2i,
+}
+```
+
+An inclusive block of signed grid cells: every cell from `first` to `last`
+in each component.
+
+Fields:
+
+- `first: vec2i`
+
+  The lowest cell in each component.
+
+- `last: vec2i`
+
+  The highest cell in each component, never below `first`.
+
+</div>
+
+<div class="fisher-variant" data-type="vec2u" data-qualified-name="fisher::spatial::grid::CellRange_vec2u">
+
+#### `CellRange_vec2u`
+
+```wgsl
+public struct CellRange_vec2u {
+    first: vec2u,
+    last: vec2u,
+}
+```
+
+An inclusive block of grid cells: every cell from `first` to `last` in
+each component.
+
+Fields:
+
+- `first: vec2u`
+
+  The lowest cell in each component.
+
+- `last: vec2u`
+
+  The highest cell in each component, never below `first`.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3i" data-qualified-name="fisher::spatial::grid::CellRange_vec3i">
+
+#### `CellRange_vec3i`
+
+```wgsl
+public struct CellRange_vec3i {
+    first: vec3i,
+    last: vec3i,
+}
+```
+
+An inclusive block of signed grid cells: every cell from `first` to `last`
+in each component.
+
+Fields:
+
+- `first: vec3i`
+
+  The lowest cell in each component.
+
+- `last: vec3i`
+
+  The highest cell in each component, never below `first`.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::spatial::grid::CellRange_vec3u">
+
+#### `CellRange_vec3u`
+
+```wgsl
+public struct CellRange_vec3u {
+    first: vec3u,
+    last: vec3u,
+}
+```
+
+An inclusive block of grid cells: every cell from `first` to `last` in
+each component.
+
+Fields:
+
+- `first: vec3u`
+
+  The lowest cell in each component.
+
+- `last: vec3u`
+
+  The highest cell in each component, never below `first`.
+
+</div>
+
+</div>
 
 ### grid_cell
 
@@ -79,6 +196,66 @@ public fn grid_cell_3d(point: vec3f, low: vec3f, high: vec3f, cells_per_axis: u3
 
 </div>
 
+### grid_cell_range
+
+Module: `fisher::spatial::grid`
+
+- The range can have one extra cell on a side where a query edge lies
+  within rounding error of a cell boundary, or two at the far end of a
+  grid with close to 2^20 cells per axis.
+- Parts of the query box outside the grid clamp to its edge cells, so a
+  query box entirely outside the grid gives the nearest edge cells.
+- A flat axis gives cell `0` only.
+
+Known issue: on Metal through wgpu, fast math may compute the division
+as a reciprocal multiply or reorder the arithmetic, so the range is not
+guaranteed to include every cell near its edges. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="grid_cell_range" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::spatial::grid::grid_cell_range_2d">
+
+#### `grid_cell_range_2d`
+
+```wgsl
+@must_use
+public fn grid_cell_range_2d(query_low: vec2f, query_high: vec2f, low: vec2f, high: vec2f, cells_per_axis: u32) -> CellRange_vec2u
+```
+
+Returns the cells of the grid used by `grid_cell_2d` that the
+query box from `query_low` to `query_high` touches.
+
+For every point in the closed query box, `grid_cell_2d` with the
+same `low`, `high`, and `cells_per_axis` returns a cell in the range:
+
+Requires `query_low <= query_high` in every component, finite query
+corners, and the `grid_cell_2d` domain for the other parameters.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::spatial::grid::grid_cell_range_3d">
+
+#### `grid_cell_range_3d`
+
+```wgsl
+@must_use
+public fn grid_cell_range_3d(query_low: vec3f, query_high: vec3f, low: vec3f, high: vec3f, cells_per_axis: u32) -> CellRange_vec3u
+```
+
+Returns the cells of the grid used by `grid_cell_3d` that the
+query box from `query_low` to `query_high` touches.
+
+For every point in the closed query box, `grid_cell_3d` with the
+same `low`, `high`, and `cells_per_axis` returns a cell in the range:
+
+Requires `query_low <= query_high` in every component, finite query
+corners, and the `grid_cell_3d` domain for the other parameters.
+
+</div>
+
+</div>
+
 ### unbounded_grid_cell
 
 Module: `fisher::spatial::grid`
@@ -127,6 +304,65 @@ public fn unbounded_grid_cell_2d(point: vec2f, cell_size: vec2f) -> vec2i
 @must_use
 public fn unbounded_grid_cell_3d(point: vec3f, cell_size: vec3f) -> vec3i
 ```
+
+</div>
+
+</div>
+
+### unbounded_grid_cell_range
+
+Module: `fisher::spatial::grid`
+
+Known issue: on Metal through wgpu, fast math may compute the division
+as a reciprocal multiply, so the range is not guaranteed to include every
+cell near its edges. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="unbounded_grid_cell_range" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::spatial::grid::unbounded_grid_cell_range_2d">
+
+#### `unbounded_grid_cell_range_2d`
+
+```wgsl
+@must_use
+public fn unbounded_grid_cell_range_2d(query_low: vec2f, query_high: vec2f, cell_size: vec2f) -> CellRange_vec2i
+```
+
+Returns the cells of the grid used by `unbounded_grid_cell_2d`
+that the query box from `query_low` to `query_high` touches.
+
+For every point in the closed query box, `unbounded_grid_cell_2d`
+with the same `cell_size` returns a cell in the range. The range can have
+one extra cell on a side where a query edge lies within rounding error of a
+cell boundary, or up to three when that edge is over 2^20 cells from the
+origin.
+
+Requires `query_low <= query_high` in every component, and both query
+corners in the `unbounded_grid_cell_2d` domain.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::spatial::grid::unbounded_grid_cell_range_3d">
+
+#### `unbounded_grid_cell_range_3d`
+
+```wgsl
+@must_use
+public fn unbounded_grid_cell_range_3d(query_low: vec3f, query_high: vec3f, cell_size: vec3f) -> CellRange_vec3i
+```
+
+Returns the cells of the grid used by `unbounded_grid_cell_3d`
+that the query box from `query_low` to `query_high` touches.
+
+For every point in the closed query box, `unbounded_grid_cell_3d`
+with the same `cell_size` returns a cell in the range. The range can have
+one extra cell on a side where a query edge lies within rounding error of a
+cell boundary, or up to three when that edge is over 2^20 cells from the
+origin.
+
+Requires `query_low <= query_high` in every component, and both query
+corners in the `unbounded_grid_cell_3d` domain.
 
 </div>
 
@@ -364,6 +600,114 @@ as `interleave_3d` does, with `x` in the least significant bit.
 It uses bits `0` to `29`; bits `30` and `31` are always zero. Use `deinterleave_3d` to recover the cell.
 
 The cell follows `grid_cell_3d`:
+
+</div>
+
+</div>
+
+## Module `spatial/neighborhood`
+
+Visit the cells around a query point, for neighbour searches on a uniform
+grid.
+
+Points are first binned into cells with a function from
+`fisher::spatial::grid`. To find the points near a query, visit the cells
+that might hold them, then check each point's actual distance. There are
+two ways to choose the cells:
+
+- **Any radius:** pass the box around the query sphere, `query - radius` to
+  `query + radius`, to `unbounded_grid_cell_range_3d` (or
+  `grid_cell_range_3d` for a bounded grid) and loop over the range.
+- **A fixed block:** visit the query's cell and its neighbours, using
+  `neighbor_offset_2d` for the 9 cells of a 3x3 block or
+  `neighbor_offset_3d` for the 27 cells of a 3x3x3 block. On an unbounded
+  grid this finds every point within `radius` when
+  `radius + (m + cell_size) * 2^-20 <= cell_size`, where `m` is the largest
+  coordinate magnitude of the query and the points. Use the same
+  `cell_size` on every axis.
+
+```wesl
+import fisher::spatial::grid::{unbounded_grid_cell_3d, unbounded_grid_cell_range_3d};
+import fisher::spatial::neighborhood::neighbor_offset_3d;
+
+// Your storage: check the points stored for `cell`, for example found
+// through a spatial hash (`fisher::spatial::hash`).
+fn visit_cell(cell: vec3i, query: vec3f, radius: f32) {
+    // Look up the cell's points and keep those within `radius` of `query`.
+}
+
+// Visits every cell the box around the query sphere touches.
+fn search(query: vec3f, radius: f32, cell_size: f32) {
+    let range = unbounded_grid_cell_range_3d(query - radius, query + radius, vec3f(cell_size));
+    for (var z = range.first.z; z <= range.last.z; z++) {
+        for (var y = range.first.y; y <= range.last.y; y++) {
+            for (var x = range.first.x; x <= range.last.x; x++) {
+                visit_cell(vec3i(x, y, z), query, radius);
+            }
+        }
+    }
+}
+
+// Visits the 27 cells around the query's cell. `cell_size` must be a
+// little larger than `radius`, as described above.
+fn search_block(query: vec3f, radius: f32, cell_size: f32) {
+    let center = unbounded_grid_cell_3d(query, vec3f(cell_size));
+    for (var k = 0u; k < 27u; k++) {
+        visit_cell(center + neighbor_offset_3d(k), query, radius);
+    }
+}
+```
+
+Known issue: on Metal through wgpu, fast math may compute the binning
+division as a reciprocal multiply, so the block search condition above is
+not guaranteed there. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+### neighbor_offset_2d
+
+Module: `fisher::spatial::neighborhood`
+
+Returns the `k`-th cell offset of a 3x3 block, each component from `-1` to
+`1`, with `x` changing fastest: `k = 0` is `(-1, -1)`, `k = 4` is `(0, 0)`,
+and `k = 8` is `(1, 1)`.
+
+Requires `k` below `9`.
+
+<div class="fisher-variants" data-family="neighbor_offset_2d" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::spatial::neighborhood::neighbor_offset_2d">
+
+#### `neighbor_offset_2d`
+
+```wgsl
+@must_use
+public fn neighbor_offset_2d(k: u32) -> vec2i
+```
+
+</div>
+
+</div>
+
+### neighbor_offset_3d
+
+Module: `fisher::spatial::neighborhood`
+
+Returns the `k`-th cell offset of a 3x3x3 block, each component from `-1`
+to `1`, with `x` changing fastest, then `y`: `k = 0` is `(-1, -1, -1)`,
+`k = 13` is `(0, 0, 0)`, and `k = 26` is `(1, 1, 1)`.
+
+Requires `k` below `27`.
+
+<div class="fisher-variants" data-family="neighbor_offset_3d" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::spatial::neighborhood::neighbor_offset_3d">
+
+#### `neighbor_offset_3d`
+
+```wgsl
+@must_use
+public fn neighbor_offset_3d(k: u32) -> vec3i
+```
 
 </div>
 
