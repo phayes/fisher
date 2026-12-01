@@ -23,11 +23,6 @@ import fisher::math::float::reciprocal::div_or_zero_f32;
 /// Requires edge vectors `b - a` and `c - a` whose components are below about
 /// 1.3e19 in magnitude.
 {%- endmacro %}
-{% macro fast_math_note() -%}
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of inexact results. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-{%- endmacro %}
 {% for v in types(kind="float") if v.lanes > 1 %}
 
 /// Returns the mean of the corners `a`, `b`, and `c`.
@@ -58,7 +53,9 @@ public fn triangle_centroid_{{ v.name }}(a: {{ v.wgsl }}, b: {{ v.wgsl }}, c: {{
 ///
 {{ edge_domain() }}
 ///
-{{ fast_math_note() }}
+/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
+/// function's arithmetic, changing the last bits of inexact results. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 {{ variant("triangle_area_vector", type=t) }}
 @must_use
@@ -100,7 +97,9 @@ public fn triangle_normal_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}, c: {{ t
 /// twice the area is at least 2^-51, about 4.4e-16. Smaller areas lose accuracy
 /// as squares underflow or are flushed, and may compute as zero.
 ///
-{{ fast_math_note() }}
+/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
+/// function's arithmetic, changing the last bits of inexact results. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 {{ variant("triangle_area", type=t) }}
 @must_use
@@ -130,7 +129,9 @@ public fn triangle_area_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}, c: {{ t.w
 ///
 {{ corner_accuracy_domain() }}
 ///
-{{ fast_math_note() }}
+/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
+/// function's arithmetic, changing the last bits of inexact results. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 {{ variant("triangle_corner_angle", type=t) }}
 @must_use
@@ -161,7 +162,9 @@ public fn triangle_corner_angle_{{ t.name }}(corner: {{ t.wgsl }}, p: {{ t.wgsl 
 ///
 {{ corner_accuracy_domain() }}
 ///
-{{ fast_math_note() }}
+/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
+/// function's arithmetic, changing the last bits of inexact results. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 {{ variant("triangle_corner_cotangent", type=t) }}
 @must_use
