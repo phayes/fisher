@@ -44,9 +44,10 @@ public struct Split_{{ t.name }} {
 /// Returns the split coordinate `cell + offset`, with `offset` of any size or
 /// sign: its whole part moves to the cell and the rest becomes the fraction.
 ///
-/// Requires finite `offset`, and `cell + floor(offset)` from the `i32` minimum
-/// to one below the `i32` maximum in every component, so a carry of one more
-/// cell still fits.
+/// Requires, in every component:
+/// - finite `offset` whose floor is itself in the `i32` range;
+/// - `cell + floor(offset)` from the `i32` minimum to one below the `i32`
+///   maximum, so a carry of one more cell still fits.
 ///
 /// The position `cell + fraction` is within 2^-23 of `cell + offset`. The
 /// fraction can round: an `offset` component just below `0` can give a fraction
@@ -119,9 +120,10 @@ public fn split_double_{{ t.name }}(split: Split_{{ t.name }}) -> Split_{{ t.nam
 
 /// Returns `split` moved by `offset`.
 ///
-/// Requires finite `offset`, and `split.cell + floor(offset)` from the `i32`
-/// minimum to one below the `i32` maximum in every component, so a carry of
-/// one more cell still fits.
+/// Requires, in every component:
+/// - finite `offset` whose floor is itself in the `i32` range;
+/// - `split.cell + floor(offset)` from the `i32` minimum to one below the
+///   `i32` maximum, so a carry of one more cell still fits.
 ///
 /// The result's position is within 2^-21 of `split` plus `offset`, however far
 /// the cell is from the origin.
