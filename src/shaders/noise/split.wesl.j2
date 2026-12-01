@@ -1,0 +1,146 @@
+//! Split coordinates: positions held as an integer lattice cell plus a
+//! fraction within that cell.
+//!
+//! An `f32` position loses detail as it grows: at 2^20 its spacing is already
+//! 1/8. A split coordinate keeps the fraction at full precision however far the
+//! cell is from the origin, so noise sampled from it looks the same everywhere.
+//!
+//! - Build one from a small position with `split_from`, or from a cell you
+//!   already know plus a local offset with `split_from_parts`.
+//! - Move it with `split_translate`, mirror it with `split_negate`, and double
+//!   it exactly with `split_double`, as for each octave of a fractal sum.
+//! - Convert back with `split_to`, which rounds to `f32`.
+//!
+//! ```wesl
+//! import fisher::noise::split::{split_double_vec2f, split_from_parts_vec2f, split_translate_vec2f};
+//!
+//! // A world position: chunk `chunk` of 256 cells, plus `local` cells within it.
+//! let p = split_from_parts_vec2f(chunk * 256, local);
+//! // The same position at twice the frequency, then shifted by half a cell.
+//! let q = split_translate_vec2f(split_double_vec2f(p), vec2f(0.5));
+//! ```
+//!
+//! Every function returns a fraction at least `0` and below `1` in every
+//! component, so the cell is the floor of the position it represents. Cells
+//! are `i32`: each function states how much room it needs before a cell
+//! component would overflow.
+
+// Provenance: original Fisher code.
+{% for t in types(kind="float") if t.lanes in [2, 3] %}
+{% set i = types(kind="integer", signed=true, lanes=t.lanes)[0] %}
+
+/// A position split into the integer lattice cell holding it and the fraction
+/// of the way through that cell. The position is `cell + fraction`.
+{{ variant("Split", type=t) }}
+public struct Split_{{ t.name }} {
+    /// The lattice cell: the floor of the position.
+    cell: {{ i.wgsl }},
+
+    /// The position within `cell`, at least `0` and below `1` in every component.
+    fraction: {{ t.wgsl }},
+}
+
+/// Returns the split coordinate `cell + offset`, with `offset` of any size or
+/// sign: its whole part moves to the cell and the rest becomes the fraction.
+///
+/// Requires finite `offset` with every component in the `i32` range, and
+/// `cell + floor(offset) + 1` within the `i32` range in every component.
+///
+/// The fraction is exact when an `offset` component is at least `0` or at most
+/// `-1`. Between `-1` and `0` it is `offset + 1`, rounded to `f32`; when that
+/// rounds up to `1`, the result moves to the next cell with a fraction of `0`.
+///
+{{ variant("split_from_parts", type=t) }}
+@must_use
+public fn split_from_parts_{{ t.name }}(cell: {{ i.wgsl }}, offset: {{ t.wgsl }}) -> Split_{{ t.name }} {
+    let whole = floor(offset);
+    let fraction = offset - whole;
+    // A tiny negative offset gives `offset + 1`, which can round up to 1.
+    let wrap = fraction >= {{ t.one }};
+    return Split_{{ t.name }}(
+        cell + {{ i.wgsl }}(whole) + select({{ i.zero }}, {{ i.one }}, wrap),
+        select(fraction, {{ t.zero }}, wrap),
+    );
+}
+
+/// Returns `position` as a split coordinate.
+///
+/// Requires finite `position` with every component in the `i32` range. The
+/// fraction is exact except for components between `-1` and `0`, as
+/// `split_from_parts` describes.
+///
+/// Positions far from the origin have already lost detail as `f32` values.
+/// To keep it, build the coordinate from a cell and a local offset with
+/// `split_from_parts`.
+///
+{{ variant("split_from", type=t) }}
+@must_use
+public fn split_from_{{ t.name }}(position: {{ t.wgsl }}) -> Split_{{ t.name }} {
+    return split_from_parts_{{ t.name }}({{ i.zero }}, position);
+}
+
+/// Returns `split` as an `f32` position, `cell + fraction`, rounded to `f32`.
+///
+/// The result loses detail as the cell grows: beyond 2^24 it can't hold the
+/// fraction at all.
+///
+{{ variant("split_to", type=t) }}
+@must_use
+public fn split_to_{{ t.name }}(split: Split_{{ t.name }}) -> {{ t.wgsl }} {
+    return {{ t.wgsl }}(split.cell) + split.fraction;
+}
+
+/// Returns `split` doubled, exactly.
+///
+/// Doubling moves the fraction's carry into the cell, so the result's cell is
+/// `2 * cell` or `2 * cell + 1`. Use it to step a fractal sum from one octave to
+/// the next with no rounding.
+///
+/// Requires every cell component from `-2^30` to `2^30 - 1`, so the result
+/// stays in the `i32` range. Each doubling halves that range, so `n` doublings
+/// require cells within `-2^(31 - n)` to `2^(31 - n) - 1`.
+///
+{{ variant("split_double", type=t) }}
+@must_use
+public fn split_double_{{ t.name }}(split: Split_{{ t.name }}) -> Split_{{ t.name }} {
+    // Doubling a fraction below 1 is exact and stays below 2, and subtracting a
+    // carry of 1 from a value in [1, 2) is exact.
+    let doubled = 2.0 * split.fraction;
+    let carry = floor(doubled);
+    return Split_{{ t.name }}(2 * split.cell + {{ i.wgsl }}(carry), doubled - carry);
+}
+
+/// Returns `split` moved by `offset`.
+///
+/// Requires finite `offset` with every component in the `i32` range, and the
+/// moved cell plus one within the `i32` range in every component.
+///
+/// The fraction carries at most one rounding of `f32` addition, an error of at
+/// most 2^-24, however far the cell is from the origin. An offset component
+/// between `-1` and `0` adds the rounding `split_from_parts` describes.
+///
+{{ variant("split_translate", type=t) }}
+@must_use
+public fn split_translate_{{ t.name }}(split: Split_{{ t.name }}, offset: {{ t.wgsl }}) -> Split_{{ t.name }} {
+    // Split the offset first, so the sum of the two fractions stays in [0, 2).
+    let moved = split_from_parts_{{ t.name }}(split.cell, offset);
+    return split_from_parts_{{ t.name }}(moved.cell, split.fraction + moved.fraction);
+}
+
+/// Returns the split coordinate of `-(cell + fraction)`.
+///
+/// Where a fraction component is `0`, the result's cell is `-cell` with a
+/// fraction of `0`. Elsewhere it is `-cell - 1` with a fraction of
+/// `1 - fraction`, rounded to `f32`; a fraction below 2^-25 rounds to `1` and
+/// gives `-cell` with a fraction of `0` instead.
+///
+/// Requires no cell component equal to the `i32` minimum where the fraction
+/// component is `0` or below 2^-25.
+///
+{{ variant("split_negate", type=t) }}
+@must_use
+public fn split_negate_{{ t.name }}(split: Split_{{ t.name }}) -> Split_{{ t.name }} {
+    // `~cell` is `-cell - 1` with no overflow; a fraction of `1 - 0` then wraps.
+    return split_from_parts_{{ t.name }}(~split.cell, {{ t.one }} - split.fraction);
+}
+{% endfor %}

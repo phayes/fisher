@@ -12,6 +12,7 @@
 - [linalg](linalg.md)
 - [math](math.md)
 - [memory](memory.md)
+- [noise](noise.md)
 - [rand](rand.md)
 - [spatial](spatial.md)
 - [stats](stats.md)

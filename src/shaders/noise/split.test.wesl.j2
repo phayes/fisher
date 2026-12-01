@@ -1,0 +1,147 @@
+// Expected values are worked out by hand from `cell + fraction`. Every input
+// fraction is a short dyadic value, so results are exact unless a test says
+// otherwise.
+
+import fisher::noise::split::{
+    Split_vec2f,
+    Split_vec3f,
+    split_double_vec2f,
+    split_double_vec3f,
+    split_from_parts_vec2f,
+    split_from_parts_vec3f,
+    split_from_vec2f,
+    split_from_vec3f,
+    split_negate_vec2f,
+    split_negate_vec3f,
+    split_to_vec2f,
+    split_to_vec3f,
+    split_translate_vec2f,
+    split_translate_vec3f,
+};
+
+// The cell and fraction side by side, for small cells.
+fn parts_vec2f(split: Split_vec2f) -> vec4f {
+    return vec4f(vec2f(split.cell), split.fraction);
+}
+
+// `split_from`
+
+// -0.25 lies in cell -1, three quarters of the way through.
+@expects(vec4f(-1.0, 2.0, 0.75, 0.5))
+fn test_split_from_negative_vec2f() -> vec4f {
+    return parts_vec2f(split_from_vec2f(vec2f(-0.25, 2.5)));
+}
+
+// `-1e-9 + 1` rounds up to 1, so the result moves to cell 0 with fraction 0
+// rather than keeping a fraction of 1.
+@expects(vec4f(0.0, 3.0, 0.0, 0.0))
+fn test_split_from_tiny_negative_wraps_vec2f() -> vec4f {
+    return parts_vec2f(split_from_vec2f(vec2f(-1e-9, 3.0)));
+}
+
+@expects(vec3i(-1i, 2i, -3i))
+fn test_split_from_cell_vec3f() -> vec3i {
+    return split_from_vec3f(vec3f(-0.25, 2.5, -3.0)).cell;
+}
+
+@expects(vec3f(0.75, 0.5, 0.0))
+fn test_split_from_fraction_vec3f() -> vec3f {
+    return split_from_vec3f(vec3f(-0.25, 2.5, -3.0)).fraction;
+}
+
+// `split_from_parts`: the offset's whole part moves into the cell.
+
+@expects(vec4f(12.0, -14.0, 0.75, 0.75))
+fn test_split_from_parts_vec2f() -> vec4f {
+    return parts_vec2f(split_from_parts_vec2f(vec2i(10i, -10i), vec2f(2.75, -3.25)));
+}
+
+// A cell far beyond `f32` precision keeps its fraction exactly.
+@expects(vec3i(2000000001i, -2000000002i, 7i))
+fn test_split_from_parts_far_cell_vec3f() -> vec3i {
+    return split_from_parts_vec3f(vec3i(2000000000i, -2000000000i, 7i), vec3f(1.125, -1.5, 0.0)).cell;
+}
+
+@expects(vec3f(0.125, 0.5, 0.0))
+fn test_split_from_parts_far_fraction_vec3f() -> vec3f {
+    return split_from_parts_vec3f(vec3i(2000000000i, -2000000000i, 7i), vec3f(1.125, -1.5, 0.0)).fraction;
+}
+
+// `split_to`
+
+@expects(vec2f(-2.75, 1000.5))
+fn test_split_to_vec2f() -> vec2f {
+    return split_to_vec2f(Split_vec2f(vec2i(-3i, 1000i), vec2f(0.25, 0.5)));
+}
+
+@expects(vec3f(-2.75, 1000.5, 0.0))
+fn test_split_to_vec3f() -> vec3f {
+    return split_to_vec3f(Split_vec3f(vec3i(-3i, 1000i, 0i), vec3f(0.25, 0.5, 0.0)));
+}
+
+// `split_double`: fractions at or above one half carry into the cell.
+
+@expects(vec4f(7.0, -4.0, 0.5, 0.5))
+fn test_split_double_vec2f() -> vec4f {
+    return parts_vec2f(split_double_vec2f(Split_vec2f(vec2i(3i, -2i), vec2f(0.75, 0.25))));
+}
+
+// The documented cell limits, -2^30 and 2^30 - 1, reach the `i32` limits.
+@expects(vec2<bool>(true))
+fn test_split_double_cell_limits_vec2f() -> vec2<bool> {
+    let cell = split_double_vec2f(Split_vec2f(vec2i(1073741823i, -1073741824i), vec2f(0.5, 0.0))).cell;
+    return cell == vec2i(2147483647i, -2147483647i - 1i);
+}
+
+@expects(vec3i(7i, -4i, 1i))
+fn test_split_double_cell_vec3f() -> vec3i {
+    return split_double_vec3f(Split_vec3f(vec3i(3i, -2i, 0i), vec3f(0.75, 0.25, 0.5))).cell;
+}
+
+@expects(vec3f(0.5, 0.5, 0.0))
+fn test_split_double_fraction_vec3f() -> vec3f {
+    return split_double_vec3f(Split_vec3f(vec3i(3i, -2i, 0i), vec3f(0.75, 0.25, 0.5))).fraction;
+}
+
+// `split_translate`: x crosses a cell boundary downward, y upward by two cells.
+
+@expects(vec4f(4.0, 2.0, 0.75, 0.25))
+fn test_split_translate_vec2f() -> vec4f {
+    return parts_vec2f(split_translate_vec2f(Split_vec2f(vec2i(5i, 0i), vec2f(0.25, 0.5)), vec2f(-0.5, 1.75)));
+}
+
+// x and z carry one cell from the summed fractions; y moves down one cell.
+@expects(vec3i(1i, -1i, 10i))
+fn test_split_translate_cell_vec3f() -> vec3i {
+    return split_translate_vec3f(Split_vec3f(vec3i(0i, 0i, 0i), vec3f(0.75, 0.5, 0.875)), vec3f(0.5, -0.75, 9.5)).cell;
+}
+
+@expects(vec3f(0.25, 0.75, 0.375))
+fn test_split_translate_fraction_vec3f() -> vec3f {
+    return split_translate_vec3f(Split_vec3f(vec3i(0i, 0i, 0i), vec3f(0.75, 0.5, 0.875)), vec3f(0.5, -0.75, 9.5)).fraction;
+}
+
+// `split_negate`: a zero fraction keeps the cell's negation; any other moves
+// down one cell. 3.25 becomes -3.25 and -4 becomes 4.
+
+@expects(vec4f(-4.0, 4.0, 0.75, 0.0))
+fn test_split_negate_vec2f() -> vec4f {
+    return parts_vec2f(split_negate_vec2f(Split_vec2f(vec2i(3i, -4i), vec2f(0.25, 0.0))));
+}
+
+// `1 - 2^-30` rounds to 1, so -(7 + 2^-30) becomes -7 with fraction 0.
+@expects(vec4f(-7.0, -1.0, 0.0, 0.5))
+fn test_split_negate_tiny_fraction_vec2f() -> vec4f {
+    return parts_vec2f(split_negate_vec2f(Split_vec2f(vec2i(7i, 0i), vec2f(9.313225746154785e-10, 0.5))));
+}
+
+// With a nonzero fraction, the `i32` minimum cell negates without overflow.
+@expects(vec3i(2147483647i, -6i, 0i))
+fn test_split_negate_cell_vec3f() -> vec3i {
+    return split_negate_vec3f(Split_vec3f(vec3i(-2147483647i - 1i, 5i, 0i), vec3f(0.5, 0.125, 0.0))).cell;
+}
+
+@expects(vec3f(0.5, 0.875, 0.0))
+fn test_split_negate_fraction_vec3f() -> vec3f {
+    return split_negate_vec3f(Split_vec3f(vec3i(-2147483647i - 1i, 5i, 0i), vec3f(0.5, 0.125, 0.0))).fraction;
+}

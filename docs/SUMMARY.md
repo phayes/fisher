@@ -14,6 +14,7 @@
   - [Linalg](lib/linalg.md)
   - [Math](lib/math.md)
   - [Memory](lib/memory.md)
+  - [Noise](lib/noise.md)
   - [Rand](lib/rand.md)
   - [Spatial](lib/spatial.md)
   - [Stats](lib/stats.md)
