@@ -419,6 +419,269 @@ public fn aabb_union_vec3f(a: Aabb_vec3f, b: Aabb_vec3f) -> Aabb_vec3f
 
 </div>
 
+## Module `geom/barycentric`
+
+Barycentric coordinates: where a point lies relative to a triangle's
+corners, and values interpolated across the triangle.
+
+The barycentric coordinates of `p` in the triangle `a`, `b`, `c` are three
+weights `(wa, wb, wc)` that sum to 1, with `p = wa * a + wb * b + wc * c`.
+All three are in [0, 1] exactly when `p` lies in the triangle. The same
+weights interpolate any value given at the corners, such as a height, a
+colour or a normal:
+
+```wesl
+import fisher::geom::barycentric::{barycentric_interpolate_vec3f, barycentric_vec2f};
+
+let weights = barycentric_vec2f(p, a, b, c);
+let colour = barycentric_interpolate_vec3f(weights, colour_a, colour_b, colour_c);
+```
+
+For terrain stored as a triangle mesh over the ground plane,
+`triangle_height` and `triangle_gradient` give the height and slope of the
+plane through the three corners.
+
+A zero-area triangle has no barycentric coordinates. The functions return
+the documented fallback when the computed area is below about 2^-126, the
+smallest normal `f32`; nearly degenerate triangles give very large weights.
+
+NaNs and infinities are outside the supported input domain of every
+function.
+
+### barycentric
+
+Module: `fisher::geom::barycentric`
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic, changing the last bits of inexact results. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="barycentric" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::geom::barycentric::barycentric_vec2f">
+
+#### `barycentric_vec2f`
+
+```wgsl
+@must_use
+public fn barycentric_vec2f(p: vec2f, a: vec2f, b: vec2f, c: vec2f) -> vec3f
+```
+
+Returns the barycentric coordinates `(wa, wb, wc)` of `p` in the triangle
+`a`, `b`, `c`, for either corner order.
+
+`p` may lie outside the triangle; one or two weights are then negative.
+Returns the zero vector when twice the triangle's computed area is below
+2^-126 in magnitude, which covers zero-area triangles.
+
+The weights sum to 1 up to rounding. For corners and points with small
+integer coordinates, every product is exact and so are the areas.
+
+Requires coordinate differences between the points below about 1.3e19 in
+magnitude, so their products stay finite.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::geom::barycentric::barycentric_vec3f">
+
+#### `barycentric_vec3f`
+
+```wgsl
+@must_use
+public fn barycentric_vec3f(p: vec3f, a: vec3f, b: vec3f, c: vec3f) -> vec3f
+```
+
+Returns the barycentric coordinates `(wa, wb, wc)` of the point in the plane
+of the triangle `a`, `b`, `c` that is closest to `p`.
+
+When `p` lies in the triangle's plane, the weights reproduce `p`. The
+weights may be negative when that point lies outside the triangle. Returns
+the zero vector for a zero-area triangle: when the computed squared area,
+scaled by 4, is below 2^-126.
+
+Requires edge vectors `b - a`, `c - a` and `p - a` whose components are
+below about 1.3e19 in magnitude, and whose squared lengths stay finite.
+
+</div>
+
+</div>
+
+### barycentric_interpolate
+
+Module: `fisher::geom::barycentric`
+
+Returns `wa * a + wb * b + wc * c`, the value at barycentric coordinates
+`weights = (wa, wb, wc)` of a quantity that takes the values `a`, `b` and
+`c` at the triangle's corners.
+
+Requires results and intermediate products within the finite `f32` range.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic, changing the last bits of inexact results. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="barycentric_interpolate" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::geom::barycentric::barycentric_interpolate_f32">
+
+#### `barycentric_interpolate_f32`
+
+```wgsl
+@must_use
+public fn barycentric_interpolate_f32(weights: vec3f, a: f32, b: f32, c: f32) -> f32
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::geom::barycentric::barycentric_interpolate_vec2f">
+
+#### `barycentric_interpolate_vec2f`
+
+```wgsl
+@must_use
+public fn barycentric_interpolate_vec2f(weights: vec3f, a: vec2f, b: vec2f, c: vec2f) -> vec2f
+```
+
+Works on each component separately.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::geom::barycentric::barycentric_interpolate_vec3f">
+
+#### `barycentric_interpolate_vec3f`
+
+```wgsl
+@must_use
+public fn barycentric_interpolate_vec3f(weights: vec3f, a: vec3f, b: vec3f, c: vec3f) -> vec3f
+```
+
+Works on each component separately.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::geom::barycentric::barycentric_interpolate_vec4f">
+
+#### `barycentric_interpolate_vec4f`
+
+```wgsl
+@must_use
+public fn barycentric_interpolate_vec4f(weights: vec3f, a: vec4f, b: vec4f, c: vec4f) -> vec4f
+```
+
+Works on each component separately.
+
+</div>
+
+</div>
+
+### point_in_triangle
+
+Module: `fisher::geom::barycentric`
+
+Returns `true` when `p` lies inside the triangle `a`, `b`, `c` or on its
+boundary, for either corner order.
+
+Returns `false` for every `p` when the triangle has zero area. A point on an
+edge shared by two triangles is inside both; for a tie rule that puts each
+point in exactly one triangle, use `orient2d_grid_i32` from
+`fisher::geom::predicates` on grid coordinates.
+
+Rounding can change the result for points within a few ULP of an edge. For
+corners and points with small integer coordinates, every product is exact
+and so is the result.
+
+Requires coordinate differences between the points below about 1.3e19 in
+magnitude, so their products stay finite.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic. This can change the result for points very close to
+an edge. See [known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="point_in_triangle" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::geom::barycentric::point_in_triangle_vec2f">
+
+#### `point_in_triangle_vec2f`
+
+```wgsl
+@must_use
+public fn point_in_triangle_vec2f(p: vec2f, a: vec2f, b: vec2f, c: vec2f) -> bool
+```
+
+</div>
+
+</div>
+
+### triangle_gradient
+
+Module: `fisher::geom::barycentric`
+
+Returns the gradient of the plane through the points `a`, `b` and `c` with
+heights `heights.x`, `heights.y` and `heights.z`: the change in height per
+unit step along x and along y.
+
+The gradient points uphill, and its length is the slope. Returns the zero
+vector when twice the triangle's computed area is below 2^-126 in
+magnitude, which covers zero-area triangles.
+
+Requires coordinate differences between the points below about 1.3e19 in
+magnitude, so their products stay finite. Height differences times coordinate
+differences, and the result, must also stay finite.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic, changing the last bits of inexact results. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="triangle_gradient" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::geom::barycentric::triangle_gradient_vec2f">
+
+#### `triangle_gradient_vec2f`
+
+```wgsl
+@must_use
+public fn triangle_gradient_vec2f(a: vec2f, b: vec2f, c: vec2f, heights: vec3f) -> vec2f
+```
+
+</div>
+
+</div>
+
+### triangle_height
+
+Module: `fisher::geom::barycentric`
+
+Returns the height at `p` of the plane through the points `a`, `b` and `c`
+with heights `heights.x`, `heights.y` and `heights.z`.
+
+`p` may lie outside the triangle; the plane extends beyond it. When all
+three heights are equal, the result is exactly that height. Returns
+`heights.x` when the triangle has zero area, as `barycentric_vec2f` defines
+it.
+
+Requires coordinate differences between the points below about 1.3e19 in
+magnitude, so their products stay finite. Height differences times the weights must
+also stay finite.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic, changing the last bits of inexact results. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="triangle_height" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::geom::barycentric::triangle_height_vec2f">
+
+#### `triangle_height_vec2f`
+
+```wgsl
+@must_use
+public fn triangle_height_vec2f(p: vec2f, a: vec2f, b: vec2f, c: vec2f, heights: vec3f) -> f32
+```
+
+</div>
+
+</div>
+
 ## Module `geom/delaunay`
 
 Edge-flip test for Delaunay triangulations of triangle meshes.
