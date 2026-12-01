@@ -31,7 +31,8 @@ Each component is \\( \lfloor n (p - l) / (h - l) \rfloor \\), evaluated in
   cell boundary into the neighbouring cell, but never further.
 - A point on or above `high` is in the last cell, `cells_per_axis - 1`.
 - A point on or below `low` is in cell `0`.
-- A flat axis, where `low` equals `high`, maps every point to cell `0`.
+- A flat axis, where `low` equals `high`, maps every point to cell `0`,
+  including points on or above `high`.
 
 Requires:
 
@@ -106,7 +107,8 @@ Returns the Morton code of `point` in the box from `low` to `high`.
   cell, but never further.
 - A point on or above `high` is in the last cell, and a point on or below
   `low` is in cell `0`.
-- A flat axis, where `low` equals `high`, contributes zero bits.
+- A flat axis, where `low` equals `high`, contributes zero bits, including
+  for points on or above `high`.
 
 Requires:
 

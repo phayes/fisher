@@ -21,7 +21,7 @@ import fisher::spatial::grid::{grid_cell_2d, grid_cell_3d};
     ["above_box_clamps_to_last_cell", "vec3f(9.0, 100.0, 5.0)", box_low, box_high, 4, "vec3u(3u, 3u, 3u)"],
     ["outside_on_some_axes", "vec3f(-1.0, 100.0, 3.25)", box_low, box_high, 4, "vec3u(0u, 3u, 2u)"],
     ["far_outside_clamps", "vec3f(-3.0e38, 3.0e38, -3.0e38)", box_low, box_high, 4, "vec3u(0u, 3u, 0u)"],
-    ["non_power_of_two_extents", "vec3f(7.5, 1.65, 2.2)", "vec3f(0.0)", "vec3f(10.0, 3.0, 7.0)", 10, "vec3u(7u, 5u, 3u)"],
+    ["non_power_of_two_extents", "vec3f(7.5, 1.65, 2.45)", "vec3f(0.0)", "vec3f(10.0, 3.0, 7.0)", 10, "vec3u(7u, 5u, 3u)"],
     ["non_power_of_two_cell_count", "vec3f(0.5005, 1.0, 0.0)", "vec3f(0.0)", "vec3f(1.0)", 1000, "vec3u(500u, 999u, 0u)"],
     ["flat_z_axis_is_cell_0", "vec3f(7.0, 3.0, 5.0)", flat_low, flat_high, 4, "vec3u(3u, 1u, 0u)"],
     ["flat_axis_point_above_is_cell_0", "vec3f(7.0, 3.0, 7.0)", flat_low, flat_high, 4, "vec3u(3u, 1u, 0u)"],

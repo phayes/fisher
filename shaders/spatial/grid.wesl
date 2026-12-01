@@ -26,7 +26,8 @@
 ///   cell boundary into the neighbouring cell, but never further.
 /// - A point on or above `high` is in the last cell, `cells_per_axis - 1`.
 /// - A point on or below `low` is in cell `0`.
-/// - A flat axis, where `low` equals `high`, maps every point to cell `0`.
+/// - A flat axis, where `low` equals `high`, maps every point to cell `0`,
+///   including points on or above `high`.
 ///
 /// Requires:
 ///
@@ -74,7 +75,8 @@ public fn grid_cell_2d(point: vec2f, low: vec2f, high: vec2f, cells_per_axis: u3
 ///   cell boundary into the neighbouring cell, but never further.
 /// - A point on or above `high` is in the last cell, `cells_per_axis - 1`.
 /// - A point on or below `low` is in cell `0`.
-/// - A flat axis, where `low` equals `high`, maps every point to cell `0`.
+/// - A flat axis, where `low` equals `high`, maps every point to cell `0`,
+///   including points on or above `high`.
 ///
 /// Requires:
 ///

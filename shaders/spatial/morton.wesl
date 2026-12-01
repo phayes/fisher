@@ -40,7 +40,8 @@ import fisher::spatial::grid::{grid_cell_2d, grid_cell_3d};
 ///   cell, but never further.
 /// - A point on or above `high` is in the last cell, and a point on or below
 ///   `low` is in cell `0`.
-/// - A flat axis, where `low` equals `high`, contributes zero bits.
+/// - A flat axis, where `low` equals `high`, contributes zero bits, including
+///   for points on or above `high`.
 ///
 /// Requires:
 ///
@@ -73,7 +74,8 @@ import fisher::spatial::grid::{grid_cell_2d, grid_cell_3d};
 ///   cell, but never further.
 /// - A point on or above `high` is in the last cell, and a point on or below
 ///   `low` is in cell `0`.
-/// - A flat axis, where `low` equals `high`, contributes zero bits.
+/// - A flat axis, where `low` equals `high`, contributes zero bits, including
+///   for points on or above `high`.
 ///
 /// Requires:
 ///
