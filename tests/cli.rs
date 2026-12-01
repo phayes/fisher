@@ -287,6 +287,107 @@ fn invalid_shader_fails_validation() {
     assert!(!run(repo.path(), &["check"]).status.success());
 }
 
+// Read every file under `dir`, returning relative paths and contents sorted by path.
+fn wgsl_files(dir: &Path) -> Vec<(String, String)> {
+    let mut files: Vec<_> = walkdir::WalkDir::new(dir)
+        .into_iter()
+        .map(|entry| entry.unwrap())
+        .filter(|entry| entry.file_type().is_file())
+        .map(|entry| {
+            let relative = entry.path().strip_prefix(dir).unwrap();
+            (
+                relative.to_string_lossy().replace('\\', "/"),
+                fs::read_to_string(entry.path()).unwrap(),
+            )
+        })
+        .collect();
+    files.sort();
+    files
+}
+
+#[test]
+fn emit_wgsl_writes_every_module_fixture_and_test_in_both_modes() {
+    let repo = fixture();
+    let out = repo.path().join("out");
+    let output = run(repo.path(), &["emit-wgsl", "out"]);
+    assert!(String::from_utf8_lossy(&output.stdout).contains("Wrote 22 WGSL file(s)"));
+    success(output);
+
+    // Expect five library modules, three consumer fixtures, and three test
+    // modules in each mode. Only reduction tests use the workgroup-size configuration.
+    let files = wgsl_files(&out);
+    let names: Vec<&str> = files.iter().map(|(name, _)| name.as_str()).collect();
+    let per_mode = [
+        "fixtures/compute_config.wgsl",
+        "fixtures/compute_config_dimensional.wgsl",
+        "fixtures/reduce_sum_dimensional.wgsl",
+        "library/compute_config.wgsl",
+        "library/math/float/comparison.wgsl",
+        "library/math/integer/division.wgsl",
+        "library/math/reduction/workgroup.wgsl",
+        "library/scratch.wgsl",
+        "tests/math/float/comparison.invocation.wgsl",
+        "tests/math/integer/div_ceil.invocation.wgsl",
+        "tests/math/reduction/workgroup.workgroup_size=64.wgsl",
+    ];
+    let expected: Vec<String> = ["plain", "subgroups"]
+        .iter()
+        .flat_map(|mode| per_mode.iter().map(move |name| format!("{mode}/{name}")))
+        .collect();
+    assert_eq!(names, expected);
+
+    // Enabling subgroups must include the subgroup reduction builtin and its
+    // subgroup inputs; disabling subgroups must exclude both.
+    let content = |name: &str| &files.iter().find(|(file, _)| file == name).unwrap().1;
+    let reduction = "library/math/reduction/workgroup.wgsl";
+    assert!(!content(&format!("plain/{reduction}")).contains("subgroupAdd("));
+    assert!(content(&format!("subgroups/{reduction}")).contains("subgroupAdd("));
+    let fixture = "fixtures/reduce_sum_dimensional.wgsl";
+    assert!(!content(&format!("plain/{fixture}")).contains("@builtin(num_subgroups)"));
+    assert!(content(&format!("subgroups/{fixture}")).contains("@builtin(num_subgroups)"));
+
+    // Check the functions that start shader execution: the reduction fixture
+    // has one, and the library has none. Workgroup test entry points use size 64;
+    // tests without a workgroup argument use size 1.
+    assert_eq!(
+        content(&format!("plain/{fixture}"))
+            .matches("@compute")
+            .count(),
+        1
+    );
+    assert!(!content(&format!("plain/{reduction}")).contains("@compute"));
+    let tests = content("plain/tests/math/reduction/workgroup.workgroup_size=64.wgsl");
+    assert_eq!(
+        tests.matches("@compute").count(),
+        tests.matches("@compute @workgroup_size(64)").count()
+    );
+    assert!(tests.contains("fn test_reduce_sum_lane_indices_u32("));
+    assert!(
+        content("plain/tests/math/integer/div_ceil.invocation.wgsl")
+            .contains("@compute @workgroup_size(1)")
+    );
+
+    // Repeating the command preserves file names. Declaration order can vary
+    // when imports are resolved, so compare names rather than file contents.
+    success(run(repo.path(), &["emit-wgsl", "out"]));
+    let again = wgsl_files(&out);
+    let names_again: Vec<&str> = again.iter().map(|(name, _)| name.as_str()).collect();
+    assert_eq!(names_again, expected);
+}
+
+#[test]
+fn emit_wgsl_fails_when_a_shader_does_not_link() {
+    let repo = fixture();
+    fs::write(
+        repo.path().join("tests/shaders/missing_import.wesl"),
+        "import fisher::no_such_module::nothing;\n@compute @workgroup_size(1) fn main() { nothing(); }",
+    )
+    .unwrap();
+    let output = run(repo.path(), &["emit-wgsl", "out"]);
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("missing_import"));
+}
+
 #[test]
 fn help_works_outside_repository_and_commands_fail_clearly() {
     let outside = tempfile::tempdir().unwrap();

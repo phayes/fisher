@@ -1,4 +1,5 @@
 use clap::{Parser, Subcommand};
+use std::path::PathBuf;
 
 /// Arguments for the `fisher` command. Parse with [`Parser::parse`].
 #[derive(Parser)]
@@ -21,6 +22,16 @@ pub enum Command {
     Check,
     /// Run shader tests from the current templates. Requires a GPU adapter.
     Test,
+    /// Export every library module, consumer fixture, and shader test as WGSL
+    /// with imports resolved, ready for another shader compiler to check.
+    /// Includes versions with and without subgroup operations, which let smaller
+    /// groups of shader invocations cooperate. Requires no GPU.
+    EmitWgsl {
+        /// Output directory, created if missing. Relative paths start from the
+        /// current directory. Use a new or empty directory: matching files are
+        /// overwritten, but other files are left in place.
+        dir: PathBuf,
+    },
     /// Package consumer libraries (reserved; not implemented yet).
     Package {
         /// Distribution format to validate before reporting packaging status.

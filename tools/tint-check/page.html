@@ -1,0 +1,87 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Fisher Tint check</title>
+<!--
+  Check WGSL files with the browser's shader compiler without executing them.
+  check.py serves this page and the file list at /manifest.json, then receives
+  diagnostics at /result. See check.py for requirements and run commands.
+-->
+<script type="module">
+// The export's top-level `subgroups/` directory contains shaders with subgroup
+// operations enabled. Tint requires an explicit directive to accept them.
+const SUBGROUP_DIRECTORY = 'subgroups/';
+// Add the directive without a newline to preserve source line numbers.
+// The diagnostic loop below adjusts first-line columns for the added text.
+const SUBGROUP_DIRECTIVE = 'enable subgroups; ';
+
+// Check uniformity analysis: a workgroup barrier synchronizes parallel shader
+// calls, so all calls in the workgroup must reach it. Accept the unconditional
+// barrier and reject the barrier reached by only one call.
+const CONTROL_ACCEPTED = `
+var<workgroup> w: u32;
+@compute @workgroup_size(4)
+fn main(@builtin(local_invocation_index) i: u32) {
+    workgroupBarrier();
+    w = i;
+}`;
+const CONTROL_REJECTED = `
+var<workgroup> w: u32;
+@compute @workgroup_size(4)
+fn main(@builtin(local_invocation_index) i: u32) {
+    if i == 0u { workgroupBarrier(); }
+    w = i;
+}`;
+
+// Compile WGSL `code` on `device`; return diagnostics and an error flag.
+async function compile(device, code) {
+  device.pushErrorScope('validation');
+  const module = device.createShaderModule({ code });
+  const info = await module.getCompilationInfo();
+  const scopeError = await device.popErrorScope();
+  const messages = info.messages.map((m) => (
+    { type: m.type, line: m.lineNum, column: m.linePos, text: m.message }));
+  // Include device validation errors even if compilation supplied no error message.
+  if (scopeError && !messages.some((m) => m.type === 'error')) {
+    messages.push({ type: 'error', line: 0, column: 0, text: scopeError.message });
+  }
+  return { messages, failed: messages.some((m) => m.type === 'error') };
+}
+
+const report = { userAgent: navigator.userAgent, files: [] };
+try {
+  // Request a WebGPU device, enabling subgroup operations when supported.
+  if (!navigator.gpu) throw new Error('WebGPU is not available in this browser');
+  const adapter = await navigator.gpu.requestAdapter();
+  if (!adapter) throw new Error('no WebGPU adapter was found');
+  report.adapter = `${adapter.info.vendor} ${adapter.info.architecture}`.trim();
+  report.subgroups = adapter.features.has('subgroups');
+  const device = await adapter.requestDevice(
+    { requiredFeatures: report.subgroups ? ['subgroups'] : [] });
+
+  // Check the expected acceptance and rejection before relying on the results.
+  report.controlAccepted = !(await compile(device, CONTROL_ACCEPTED)).failed;
+  report.controlRejected = (await compile(device, CONTROL_REJECTED)).failed;
+
+  // Compile each file. If subgroups are unavailable, record affected files as
+  // skipped; `check.py` treats missing coverage as an incomplete check.
+  const files = await (await fetch('/manifest.json')).json();
+  for (const file of files) {
+    const subgroupFile = file.startsWith(SUBGROUP_DIRECTORY);
+    if (subgroupFile && !report.subgroups) {
+      report.files.push({ file, skipped: true, messages: [] });
+      continue;
+    }
+    const source = await (await fetch('/wgsl/' + file)).text();
+    const result = await compile(device, (subgroupFile ? SUBGROUP_DIRECTIVE : '') + source);
+    if (subgroupFile) {
+      for (const m of result.messages) {
+        if (m.line === 1) m.column = Math.max(1, m.column - SUBGROUP_DIRECTIVE.length);
+      }
+    }
+    report.files.push({ file, skipped: false, messages: result.messages });
+  }
+} catch (error) {
+  report.fatal = String(error && error.message || error);
+}
+await fetch('/result', { method: 'POST', body: JSON.stringify(report) });
+</script>

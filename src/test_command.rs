@@ -38,7 +38,22 @@ pub fn compile_subgroups(root: &Path, library: &Path) -> Result<TestPlan> {
     compile_mode(root, library, WORKGROUP_SIZES, true)
 }
 
-fn compile_mode(root: &Path, library: &Path, sizes: &[u32], subgroups: bool) -> Result<TestPlan> {
+/// Returns a compiled test plan for the requested workgroup `sizes`.
+///
+/// As in [`compile`], `root` supplies test templates and `library` supplies
+/// generated WESL for `fisher::` imports. Each size is the number of invocations
+/// per workgroup and must be positive and unique. At least one size is required
+/// if any test takes a workgroup argument. Tests without one compile once at
+/// size 1, independently of `sizes`.
+///
+/// `subgroups` enables both the WESL `subgroups` feature and validation of
+/// subgroup operations. Compilation requires no GPU and does not run assertions.
+pub fn compile_mode(
+    root: &Path,
+    library: &Path,
+    sizes: &[u32],
+    subgroups: bool,
+) -> Result<TestPlan> {
     let tests = generate::render(root, Templates::Tests)?;
     let mut resolver = Router::new();
     resolver.mount_resolver("fisher".parse()?, FileResolver::new(library));
