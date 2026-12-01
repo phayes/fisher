@@ -1,11 +1,19 @@
-//! Linear interpolation helpers that complement WGSL's `mix`.
+//! Interpolation helpers that complement WGSL's `mix` and `smoothstep`.
 //!
-//! `inverse_lerp` finds where a value lies between two endpoints: it returns `t`
-//! such that `mix(a, b, t)` equals `value`. `remap` moves a value from one range to
-//! another by applying `inverse_lerp` on the input range and `mix` on the output
-//! range. Both accept values outside their ranges and extrapolate linearly,
-//! and both accept reversed ranges, where the first endpoint is the larger.
-//! Vector variants work component by component with vector endpoints.
+//! - `inverse_lerp` finds where a value lies between two endpoints: it returns
+//!   `t` such that `mix(a, b, t)` equals `value`.
+//! - `remap` moves a value from one range to another by applying
+//!   `inverse_lerp` on the input range and `mix` on the output range.
+//! - `bilinear` blends four corner values over a unit square.
+//! - `fade_cubic` and `fade_quintic` are the smooth ramps used by noise and
+//!   easing, with their first and second derivatives.
+//! - `smootherstep` is a clamped `fade_quintic` between two edges, smoother
+//!   than WGSL's `smoothstep` at the edges.
+//!
+//! `inverse_lerp`, `remap` and `bilinear` accept values outside their ranges
+//! and extrapolate linearly. `inverse_lerp`, `remap` and `smootherstep` accept
+//! reversed ranges, where the first endpoint is the larger. Vector variants
+//! work component by component with vector endpoints.
 
 {% macro inverse_lerp_domain() -%}
 /// Requires finite `a`, `b`, and `value`, a finite `value - a`, and `|b - a|` from 2^-126
@@ -75,5 +83,160 @@ public fn inverse_lerp_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}, value: {{ 
 @must_use
 public fn remap_{{ t.name }}(value: {{ t.wgsl }}, in_a: {{ t.wgsl }}, in_b: {{ t.wgsl }}, out_a: {{ t.wgsl }}, out_b: {{ t.wgsl }}) -> {{ t.wgsl }} {
     return mix(out_a, out_b, inverse_lerp_{{ t.name }}(in_a, in_b, value));
+}
+{% endfor %}
+{% for t in types(kind="float") %}
+
+/// Returns the bilinear blend of four corner values at `t` in the unit square.
+///
+/// The corners sit at `c00` = (0, 0), `c10` = (1, 0), `c01` = (0, 1) and
+/// `c11` = (1, 1). `t.x` blends along the first axis, from `c00` to `c10` and
+/// from `c01` to `c11`; `t.y` then blends between those two results. The result
+/// equals each corner at its own position.
+{%- if t.lanes > 1 %}
+///
+/// Each component blends the matching components of the corners, with the same
+/// `t` for every component.
+{%- endif %}
+///
+/// `t` outside [0, 1] extrapolates linearly along each axis.
+///
+/// Requires finite corners and `t`. WGSL implementations may evaluate `mix` as
+/// `a * (1 - s) + b * s` or as `a + (b - a) * s`, so every intermediate of both
+/// forms must be finite. This limits how far `t` may extrapolate.
+///
+{{ variant("bilinear", type=t) }}
+@must_use
+public fn bilinear_{{ t.name }}(c00: {{ t.wgsl }}, c10: {{ t.wgsl }}, c01: {{ t.wgsl }}, c11: {{ t.wgsl }}, t: vec2f) -> {{ t.wgsl }} {
+    return mix(mix(c00, c10, t.x), mix(c01, c11, t.x), t.y);
+}
+{% endfor %}
+{% macro fade_domain() -%}
+/// Does not clamp: outside [0, 1] the polynomial continues. Requires
+/// `|t| <= 2^24`, so that every intermediate stays finite.
+{%- endmacro %}
+{% macro fade_accuracy() -%}
+/// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
+/// rounding error relative to the polynomial's largest term.
+{%- endmacro %}
+{% macro per_component(t) -%}
+{%- if t.lanes > 1 %}
+///
+/// Works on each component separately.
+{%- endif %}
+{%- endmacro %}
+{% for t in types(kind="float") %}
+
+/// Returns the cubic fade \\(3t^2 - 2t^3\\) of `t`: `0` at `0`, `1` at `1`, with
+/// zero slope at both ends.
+{{- per_component(t) }}
+///
+/// For a clamped version between two edges, use WGSL's `smoothstep`.
+///
+{{ fade_domain() }}
+///
+{{ fade_accuracy() }}
+///
+{{ variant("fade_cubic", type=t) }}
+@must_use
+public fn fade_cubic_{{ t.name }}(t: {{ t.wgsl }}) -> {{ t.wgsl }} {
+    return t * t * (3.0 - 2.0 * t);
+}
+
+/// Returns the first derivative of `fade_cubic` at `t`: \\(6t(1 - t)\\).
+{{- per_component(t) }}
+///
+{{ fade_domain() }}
+///
+{{ fade_accuracy() }}
+///
+{{ variant("fade_cubic_derivative", type=t) }}
+@must_use
+public fn fade_cubic_derivative_{{ t.name }}(t: {{ t.wgsl }}) -> {{ t.wgsl }} {
+    return 6.0 * t * (1.0 - t);
+}
+
+/// Returns the second derivative of `fade_cubic` at `t`: \\(6 - 12t\\).
+/// It is `6` at `0` and `-6` at `1`, so `fade_cubic` is not smooth to the second
+/// derivative where it joins constant values.
+{{- per_component(t) }}
+///
+{{ fade_domain() }}
+///
+{{ fade_accuracy() }}
+///
+{{ variant("fade_cubic_second_derivative", type=t) }}
+@must_use
+public fn fade_cubic_second_derivative_{{ t.name }}(t: {{ t.wgsl }}) -> {{ t.wgsl }} {
+    return 6.0 - 12.0 * t;
+}
+
+/// Returns the quintic fade \\(6t^5 - 15t^4 + 10t^3\\) of `t`: `0` at `0`, `1` at
+/// `1`, with zero first and second derivatives at both ends.
+{{- per_component(t) }}
+///
+/// For a clamped version between two edges, use `smootherstep`.
+///
+{{ fade_domain() }}
+///
+{{ fade_accuracy() }}
+///
+{{ variant("fade_quintic", type=t) }}
+@must_use
+public fn fade_quintic_{{ t.name }}(t: {{ t.wgsl }}) -> {{ t.wgsl }} {
+    return t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
+}
+
+/// Returns the first derivative of `fade_quintic` at `t`: \\(30t^2(t - 1)^2\\).
+{{- per_component(t) }}
+///
+{{ fade_domain() }}
+///
+{{ fade_accuracy() }}
+///
+{{ variant("fade_quintic_derivative", type=t) }}
+@must_use
+public fn fade_quintic_derivative_{{ t.name }}(t: {{ t.wgsl }}) -> {{ t.wgsl }} {
+    return 30.0 * t * t * (t * (t - 2.0) + 1.0);
+}
+
+/// Returns the second derivative of `fade_quintic` at `t`:
+/// \\(60t(t - 1)(2t - 1)\\). It is `0` at `0` and at `1`.
+{{- per_component(t) }}
+///
+{{ fade_domain() }}
+///
+{{ fade_accuracy() }}
+///
+{{ variant("fade_quintic_second_derivative", type=t) }}
+@must_use
+public fn fade_quintic_second_derivative_{{ t.name }}(t: {{ t.wgsl }}) -> {{ t.wgsl }} {
+    return 60.0 * t * (t * (2.0 * t - 3.0) + 1.0);
+}
+{% endfor %}
+{% for t in types(kind="float") %}
+
+/// Returns a smooth step from `0` at `edge0` to `1` at `edge1`, following
+/// `fade_quintic`. Values at or beyond either edge give exactly `0` or `1`.
+{{- per_component(t) }}
+///
+/// Like WGSL's `smoothstep`, but its first and second derivatives are zero at
+/// both edges, so it joins the constant regions more smoothly.
+///
+/// `edge0` may be larger than `edge1`; the result still runs from `0` at
+/// `edge0` to `1` at `edge1`.
+///
+/// Requires the `inverse_lerp` domain for `edge0`, `edge1` and `x`: finite
+/// inputs, a finite `x - edge0`, and `|edge1 - edge0|` from 2^-126 to 2^126
+/// inclusive in every component, so the edges must differ. The quotient
+/// `(x - edge0) / (edge1 - edge0)` must also be finite.
+///
+{{ fast_math_note() }}
+///
+{{ variant("smootherstep", type=t) }}
+@must_use
+public fn smootherstep_{{ t.name }}(edge0: {{ t.wgsl }}, edge1: {{ t.wgsl }}, x: {{ t.wgsl }}) -> {{ t.wgsl }} {
+    let t = clamp(inverse_lerp_{{ t.name }}(edge0, edge1, x), {{ t.zero }}, {{ t.one }});
+    return fade_quintic_{{ t.name }}(t);
 }
 {% endfor %}

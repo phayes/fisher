@@ -1,12 +1,18 @@
-//! Convert integer hashes to floating-point values with `hash_to_unit`.
+//! Convert integer hashes to floating-point values with `hash_to_unit` and
+//! `hash_to_signed_unit`.
 //!
-//! The result is at least `0.0` and always below `1.0`, a useful range for
-//! pseudo-random positions, small sampling offsets, or probability thresholds.
+//! - `hash_to_unit` returns a value at least `0.0` and always below `1.0`, a
+//!   useful range for pseudo-random positions, small sampling offsets, or
+//!   probability thresholds.
+//! - `hash_to_signed_unit` returns a value at least `-1.0` and always below
+//!   `1.0`, for offsets, jitter or noise values centred on zero.
+//!
 //! Vector inputs are converted one component at a time.
 //!
-//! This conversion does not scramble the input. For pseudo-random results,
+//! These conversions do not scramble the input. For pseudo-random results,
 //! pass a hash, such as one from `fisher::hash::integer`, rather than a raw
-//! counter or coordinate. Inputs from `0` through `255` all map to `0.0`.
+//! counter or coordinate. Both ignore the low 8 bits, so inputs from `0`
+//! through `255` all map to `0.0`.
 
 {% for t in types(kind="float") %}
 {% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
@@ -30,5 +36,31 @@ public fn hash_to_unit_{{ t.name }}(bits: {{ u.wgsl }}) -> {{ t.wgsl }} {
     // Keeping 24 bits makes the integer-to-float conversion exact. Scaling
     // by 2^-24 is also exact and keeps the result below one.
     return {{ t.wgsl }}(bits >> {{ literal(u, 8) }}) * 5.9604644775390625e-8;
+}
+{% endfor %}
+{% for t in types(kind="float") %}
+{% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
+{% set i = types(kind="integer", signed=true, lanes=t.lanes)[0] %}
+
+/// Returns a floating-point value from hash bits, at least `-1.0` and strictly
+/// below `1.0`.
+{%- if t.lanes > 1 %}
+///
+/// Works on each component separately.
+{%- endif %}
+///
+/// Uses the top 24 bits, read as a signed number, and ignores the low 8 bits.
+/// The result is exactly `k * 2^-23` for an integer `k` from `-2^23` to
+/// `2^23 - 1`, so the smallest result is `-1.0` and the largest is
+/// `0.99999988` (`1 - 2^-23`). Every result is exact, with no rounding.
+/// Uniformly distributed input bits give equal chances for each of the 2^24
+/// possible results, so the mean is `-2^-24` rather than exactly zero.
+///
+{{ variant("hash_to_signed_unit", type=t) }}
+@must_use
+public fn hash_to_signed_unit_{{ t.name }}(bits: {{ u.wgsl }}) -> {{ t.wgsl }} {
+    // An arithmetic shift keeps the sign of the top bit. The 24-bit signed
+    // value converts exactly, and scaling by 2^-23 is exact.
+    return {{ t.wgsl }}(bitcast<{{ i.wgsl }}>(bits) >> {{ literal(u, 8) }}) * 1.1920928955078125e-7;
 }
 {% endfor %}

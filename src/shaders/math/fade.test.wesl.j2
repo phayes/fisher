@@ -1,0 +1,150 @@
+// Expected values are the closed forms evaluated by hand at dyadic points:
+// - cubic: \(3t^2 - 2t^3\), \(6t(1 - t)\), \(6 - 12t\);
+// - quintic: \(6t^5 - 15t^4 + 10t^3\), \(30t^2(t - 1)^2\), \(60t(t - 1)(2t - 1)\).
+// At these points every intermediate of any evaluation order is exact in `f32`,
+// so the tests expect exact results. Points outside [0, 1] check that the fades
+// don't clamp.
+
+{% for family in ["fade_cubic", "fade_cubic_derivative", "fade_cubic_second_derivative", "fade_quintic", "fade_quintic_derivative", "fade_quintic_second_derivative"] %}
+{% for t in types(kind="float") %}
+import fisher::math::interpolation::{{ family }}_{{ t.name }};
+{% endfor %}
+{% endfor %}
+
+// Cubic fade.
+
+@expects(vec2f(0.15625, 1.0))
+fn test_fade_cubic_f32() -> vec2f {
+    return vec2f(fade_cubic_f32(0.25), fade_cubic_f32(1.0));
+}
+
+@expects(vec2f(0.5, 0.0))
+fn test_fade_cubic_vec2f() -> vec2f {
+    return fade_cubic_vec2f(vec2f(0.5, 1.5));
+}
+
+@expects(vec3f(0.15625, 1.0, 0.0))
+fn test_fade_cubic_vec3f() -> vec3f {
+    return fade_cubic_vec3f(vec3f(0.25, -0.5, 0.0));
+}
+
+@expects(vec4f(0.0, 0.15625, 0.5, 1.0))
+fn test_fade_cubic_vec4f() -> vec4f {
+    return fade_cubic_vec4f(vec4f(0.0, 0.25, 0.5, 1.0));
+}
+
+// Cubic fade, first derivative: zero at both ends.
+
+@expects(vec3f(1.125, 0.0, 0.0))
+fn test_fade_cubic_derivative_f32() -> vec3f {
+    return vec3f(fade_cubic_derivative_f32(0.25), fade_cubic_derivative_f32(0.0), fade_cubic_derivative_f32(1.0));
+}
+
+@expects(vec2f(1.5, -4.5))
+fn test_fade_cubic_derivative_vec2f() -> vec2f {
+    return fade_cubic_derivative_vec2f(vec2f(0.5, 1.5));
+}
+
+@expects(vec3f(1.125, -4.5, 0.0))
+fn test_fade_cubic_derivative_vec3f() -> vec3f {
+    return fade_cubic_derivative_vec3f(vec3f(0.25, -0.5, 1.0));
+}
+
+@expects(vec4f(0.0, 1.125, 1.5, 0.0))
+fn test_fade_cubic_derivative_vec4f() -> vec4f {
+    return fade_cubic_derivative_vec4f(vec4f(0.0, 0.25, 0.5, 1.0));
+}
+
+// Cubic fade, second derivative: 6 at zero and -6 at one.
+
+@expects(vec3f(6.0, 3.0, -6.0))
+fn test_fade_cubic_second_derivative_f32() -> vec3f {
+    return vec3f(fade_cubic_second_derivative_f32(0.0), fade_cubic_second_derivative_f32(0.25), fade_cubic_second_derivative_f32(1.0));
+}
+
+@expects(vec2f(0.0, -12.0))
+fn test_fade_cubic_second_derivative_vec2f() -> vec2f {
+    return fade_cubic_second_derivative_vec2f(vec2f(0.5, 1.5));
+}
+
+@expects(vec3f(3.0, 12.0, -6.0))
+fn test_fade_cubic_second_derivative_vec3f() -> vec3f {
+    return fade_cubic_second_derivative_vec3f(vec3f(0.25, -0.5, 1.0));
+}
+
+@expects(vec4f(6.0, 3.0, 0.0, -6.0))
+fn test_fade_cubic_second_derivative_vec4f() -> vec4f {
+    return fade_cubic_second_derivative_vec4f(vec4f(0.0, 0.25, 0.5, 1.0));
+}
+
+// Quintic fade.
+
+@expects(vec2f(0.103515625, 1.0))
+fn test_fade_quintic_f32() -> vec2f {
+    return vec2f(fade_quintic_f32(0.25), fade_quintic_f32(1.0));
+}
+
+@expects(vec2f(0.5, 3.375))
+fn test_fade_quintic_vec2f() -> vec2f {
+    return fade_quintic_vec2f(vec2f(0.5, 1.5));
+}
+
+@expects(vec3f(0.103515625, -2.375, 0.0))
+fn test_fade_quintic_vec3f() -> vec3f {
+    return fade_quintic_vec3f(vec3f(0.25, -0.5, 0.0));
+}
+
+@expects(vec4f(0.0, 0.103515625, 0.5, 1.0))
+fn test_fade_quintic_vec4f() -> vec4f {
+    return fade_quintic_vec4f(vec4f(0.0, 0.25, 0.5, 1.0));
+}
+
+// Quintic fade, first derivative: zero at both ends.
+
+@expects(vec3f(1.0546875, 0.0, 0.0))
+fn test_fade_quintic_derivative_f32() -> vec3f {
+    return vec3f(fade_quintic_derivative_f32(0.25), fade_quintic_derivative_f32(0.0), fade_quintic_derivative_f32(1.0));
+}
+
+@expects(vec2f(1.875, 16.875))
+fn test_fade_quintic_derivative_vec2f() -> vec2f {
+    return fade_quintic_derivative_vec2f(vec2f(0.5, 1.5));
+}
+
+@expects(vec3f(1.0546875, 16.875, 0.0))
+fn test_fade_quintic_derivative_vec3f() -> vec3f {
+    return fade_quintic_derivative_vec3f(vec3f(0.25, -0.5, 1.0));
+}
+
+@expects(vec4f(0.0, 1.0546875, 1.875, 0.0))
+fn test_fade_quintic_derivative_vec4f() -> vec4f {
+    return fade_quintic_derivative_vec4f(vec4f(0.0, 0.25, 0.5, 1.0));
+}
+
+// Quintic fade, second derivative: zero at both ends and at the midpoint,
+// antisymmetric about the midpoint.
+
+@expects(vec4f(0.0, 5.625, -5.625, 0.0))
+fn test_fade_quintic_second_derivative_f32() -> vec4f {
+    return vec4f(
+        fade_quintic_second_derivative_f32(0.0),
+        fade_quintic_second_derivative_f32(0.25),
+        fade_quintic_second_derivative_f32(0.75),
+        fade_quintic_second_derivative_f32(1.0),
+    );
+}
+
+@expects(vec2f(0.0, 90.0))
+fn test_fade_quintic_second_derivative_vec2f() -> vec2f {
+    return fade_quintic_second_derivative_vec2f(vec2f(0.5, 1.5));
+}
+
+@expects(vec3f(5.625, -90.0, 0.0))
+fn test_fade_quintic_second_derivative_vec3f() -> vec3f {
+    return fade_quintic_second_derivative_vec3f(vec3f(0.25, -0.5, 1.0));
+}
+
+@expects(vec4f(0.0, 5.625, -5.625, 0.0))
+fn test_fade_quintic_second_derivative_vec4f() -> vec4f {
+    return fade_quintic_second_derivative_vec4f(vec4f(0.0, 0.25, 0.75, 1.0));
+}

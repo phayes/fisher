@@ -4,15 +4,89 @@
 
 ## Module `hash/float`
 
-Convert integer hashes to floating-point values with `hash_to_unit`.
+Convert integer hashes to floating-point values with `hash_to_unit` and
+`hash_to_signed_unit`.
 
-The result is at least `0.0` and always below `1.0`, a useful range for
-pseudo-random positions, small sampling offsets, or probability thresholds.
+- `hash_to_unit` returns a value at least `0.0` and always below `1.0`, a
+  useful range for pseudo-random positions, small sampling offsets, or
+  probability thresholds.
+- `hash_to_signed_unit` returns a value at least `-1.0` and always below
+  `1.0`, for offsets, jitter or noise values centred on zero.
+
 Vector inputs are converted one component at a time.
 
-This conversion does not scramble the input. For pseudo-random results,
+These conversions do not scramble the input. For pseudo-random results,
 pass a hash, such as one from `fisher::hash::integer`, rather than a raw
-counter or coordinate. Inputs from `0` through `255` all map to `0.0`.
+counter or coordinate. Both ignore the low 8 bits, so inputs from `0`
+through `255` all map to `0.0`.
+
+### hash_to_signed_unit
+
+Module: `fisher::hash::float`
+
+Returns a floating-point value from hash bits, at least `-1.0` and strictly
+below `1.0`.
+
+Uses the top 24 bits, read as a signed number, and ignores the low 8 bits.
+The result is exactly `k * 2^-23` for an integer `k` from `-2^23` to
+`2^23 - 1`, so the smallest result is `-1.0` and the largest is
+`0.99999988` (`1 - 2^-23`). Every result is exact, with no rounding.
+Uniformly distributed input bits give equal chances for each of the 2^24
+possible results, so the mean is `-2^-24` rather than exactly zero.
+
+<div class="fisher-variants" data-family="hash_to_signed_unit" data-axes="type">
+
+<div class="fisher-variant" data-type="f32" data-qualified-name="fisher::hash::float::hash_to_signed_unit_f32">
+
+#### `hash_to_signed_unit_f32`
+
+```wgsl
+@must_use
+public fn hash_to_signed_unit_f32(bits: u32) -> f32
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::hash::float::hash_to_signed_unit_vec2f">
+
+#### `hash_to_signed_unit_vec2f`
+
+```wgsl
+@must_use
+public fn hash_to_signed_unit_vec2f(bits: vec2u) -> vec2f
+```
+
+Works on each component separately.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::hash::float::hash_to_signed_unit_vec3f">
+
+#### `hash_to_signed_unit_vec3f`
+
+```wgsl
+@must_use
+public fn hash_to_signed_unit_vec3f(bits: vec3u) -> vec3f
+```
+
+Works on each component separately.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::hash::float::hash_to_signed_unit_vec4f">
+
+#### `hash_to_signed_unit_vec4f`
+
+```wgsl
+@must_use
+public fn hash_to_signed_unit_vec4f(bits: vec4u) -> vec4f
+```
+
+Works on each component separately.
+
+</div>
+
+</div>
 
 ### hash_to_unit
 
@@ -226,13 +300,16 @@ public fn pcg4d_vec4u(value: vec4u) -> vec4u
 
 ## Module `hash/vector`
 
-Hash coordinates into integer values with `pcg2d` and `hash`, or scramble
-a single integer with `fmix32`.
+Hash coordinates into integer values with `pcg2d`, `hash` and `hash_cell`,
+or scramble a single integer with `fmix32`.
 
-Use `pcg2d` when a 2D coordinate should produce two pseudo-random values.
-Use `hash` when a two-, three-, or four-component vector should produce
-one `u32`, for example one value per grid cell. `fmix32` is the final mixing
-step from MurmurHash3, available here to hash a single `u32`.
+- Use `pcg2d` when a 2D coordinate should produce two pseudo-random values.
+- Use `hash` when a two-, three-, or four-component vector should produce
+  one `u32`, for example one value per grid cell.
+- Use `hash_cell` for signed lattice cells and a seed, as in noise: one call
+  gives several independent words for the cell.
+- `fmix32` is the final mixing step from MurmurHash3, available here to
+  hash a single `u32`.
 
 These functions are deterministic and have no state: the same input always
 gives the same result on every device. They are not cryptographic; do not
@@ -312,6 +389,54 @@ public fn hash_vec4u(value: vec4u) -> u32
 ```
 
 Returns one `u32` hash combining all four components of `value`.
+
+</div>
+
+</div>
+
+### hash_cell
+
+Module: `fisher::hash::vector`
+
+Distinct `(cell, seed)` pairs always give distinct results.
+
+<div class="fisher-variants" data-family="hash_cell" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2i" data-qualified-name="fisher::hash::vector::hash_cell_vec2i">
+
+#### `hash_cell_vec2i`
+
+```wgsl
+@must_use
+public fn hash_cell_vec2i(cell: vec2i, seed: u32) -> vec3u
+```
+
+Returns three hash words for the signed lattice cell `cell` under `seed`.
+
+Every word depends on both cell components and the seed, so take as many
+words as you need: for example `.x` for a gradient choice and `.yz` for a
+jittered feature point. Neighbouring cells, swapped components, and
+different seeds give unrelated results. Every `i32` cell is accepted,
+including negative ones.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3i" data-qualified-name="fisher::hash::vector::hash_cell_vec3i">
+
+#### `hash_cell_vec3i`
+
+```wgsl
+@must_use
+public fn hash_cell_vec3i(cell: vec3i, seed: u32) -> vec4u
+```
+
+Returns four hash words for the signed lattice cell `cell` under `seed`.
+
+Every word depends on all three cell components and the seed, so take as
+many words as you need: for example `.x` for a gradient choice and `.yzw` for
+a jittered feature point. Neighbouring cells, swapped components, and
+different seeds give unrelated results. Every `i32` cell is accepted,
+including negative ones.
 
 </div>
 

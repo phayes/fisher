@@ -1,0 +1,44 @@
+// Expected values follow the documented formula: the top 24 bits read as a
+// signed integer `k`, times 2^-23. All are exact `f32` values.
+
+import fisher::hash::float::{
+    hash_to_signed_unit_f32,
+    hash_to_signed_unit_vec2f,
+    hash_to_signed_unit_vec3f,
+    hash_to_signed_unit_vec4f,
+};
+
+// The extremes: `k = -2^23` gives -1, `k = 2^23 - 1` gives `1 - 2^-23`.
+@expects(vec2f(-1.0, 0.99999988079071044921875))
+fn test_hash_to_signed_unit_extremes() -> vec2f {
+    return vec2f(hash_to_signed_unit_f32(0x80000000u), hash_to_signed_unit_f32(0x7fffffffu));
+}
+
+// Zero maps to zero, and the largest `u32` (`k = -1`) to `-2^-23`.
+@expects(vec2f(0.0, -1.1920928955078125e-7))
+fn test_hash_to_signed_unit_around_zero() -> vec2f {
+    return vec2f(hash_to_signed_unit_f32(0u), hash_to_signed_unit_f32(0xffffffffu));
+}
+
+// The low 8 bits are ignored: `255` maps to zero and `256` to one step, 2^-23.
+@expects(vec2f(0.0, 1.1920928955078125e-7))
+fn test_hash_to_signed_unit_ignores_low_bits() -> vec2f {
+    return vec2f(hash_to_signed_unit_f32(255u), hash_to_signed_unit_f32(256u));
+}
+
+// `0x40000000` is `k = 2^22`, one half; `0xc0000000` is `k = -2^22`.
+@expects(vec2f(0.5, -0.5))
+fn test_hash_to_signed_unit_lanes_vec2f() -> vec2f {
+    return hash_to_signed_unit_vec2f(vec2u(0x40000000u, 0xc0000000u));
+}
+
+@expects(vec3f(-0.5, -1.0, 0.5))
+fn test_hash_to_signed_unit_lanes_vec3f() -> vec3f {
+    return hash_to_signed_unit_vec3f(vec3u(0xc0000000u, 0x80000000u, 0x40000000u));
+}
+
+// `0x20000000` is `k = 2^21`, one quarter.
+@expects(vec4f(0.25, 0.5, -1.0, -0.5))
+fn test_hash_to_signed_unit_lanes_vec4f() -> vec4f {
+    return hash_to_signed_unit_vec4f(vec4u(0x20000000u, 0x40000000u, 0x80000000u, 0xc0000000u));
+}

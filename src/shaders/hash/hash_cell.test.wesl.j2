@@ -1,0 +1,48 @@
+// Expected values come from a host Python transcription of `pcg3d` and `pcg4d`
+// from section 6.1 of Jarzynski and Olano, "Hash Functions for GPU Rendering",
+// JCGT 9(3), 2020, with each cell component's two's-complement bits followed by
+// the seed as the last input word. The transcription reproduces the `pcg3d` and
+// `pcg4d` reference values in `integer.test.wesl.j2`. Cases cover negative cells,
+// swapped components, a second seed, and the `i32` extremes.
+
+import fisher::hash::vector::{hash_cell_vec2i, hash_cell_vec3i};
+
+@expects(vec3u(1795296703u, 3383337330u, 506100684u))
+fn test_hash_cell_negative_vec2i() -> vec3u {
+    return hash_cell_vec2i(vec2i(-3i, 5i), 7u);
+}
+
+@expects(vec3u(4135130122u, 2579103339u, 2175228152u))
+fn test_hash_cell_swapped_vec2i() -> vec3u {
+    return hash_cell_vec2i(vec2i(5i, -3i), 7u);
+}
+
+@expects(vec3u(2362628930u, 3238041231u, 360744342u))
+fn test_hash_cell_seed_vec2i() -> vec3u {
+    return hash_cell_vec2i(vec2i(-3i, 5i), 8u);
+}
+
+@expects(vec3u(3153724418u, 2404009352u, 3565249052u))
+fn test_hash_cell_extremes_vec2i() -> vec3u {
+    return hash_cell_vec2i(vec2i(-2147483647i - 1i, 2147483647i), 0xdeadbeefu);
+}
+
+@expects(vec4u(3495276614u, 1898702049u, 3434297644u, 4171112991u))
+fn test_hash_cell_negative_vec3i() -> vec4u {
+    return hash_cell_vec3i(vec3i(-3i, 5i, -7i), 7u);
+}
+
+@expects(vec4u(2207177878u, 2155930042u, 233189050u, 2853758071u))
+fn test_hash_cell_swapped_vec3i() -> vec4u {
+    return hash_cell_vec3i(vec3i(5i, -3i, -7i), 7u);
+}
+
+@expects(vec4u(3158936022u, 3493740866u, 1743127877u, 2952829995u))
+fn test_hash_cell_seed_vec3i() -> vec4u {
+    return hash_cell_vec3i(vec3i(-3i, 5i, -7i), 8u);
+}
+
+@expects(vec4u(1017328867u, 89961477u, 4236664103u, 4268400088u))
+fn test_hash_cell_extremes_vec3i() -> vec4u {
+    return hash_cell_vec3i(vec3i(-2147483647i - 1i, 2147483647i, -1i), 0xdeadbeefu);
+}

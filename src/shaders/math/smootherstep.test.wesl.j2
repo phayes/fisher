@@ -1,0 +1,56 @@
+// Expected values are \(6t^5 - 15t^4 + 10t^3\) evaluated by hand at
+// `t = (x - edge0) / (edge1 - edge0)`, clamped to [0, 1]. Inside the edges the
+// division may carry up to 2.5 ULP of error, which the fade scales by at most
+// its largest slope, 1.875. That is under 3e-7 for these results, so an
+// absolute tolerance of 1e-6 covers it. Clamped results are exact.
+
+{% for t in types(kind="float") %}
+import fisher::math::interpolation::smootherstep_{{ t.name }};
+{% endfor %}
+import fisher::math::float::comparison::{approx_eq_abs_f32, approx_eq_abs_vec2f, approx_eq_abs_vec3f, approx_eq_abs_vec4f};
+
+const tol = 0.000001;
+
+@expects(vec2f(0.0, 1.0))
+fn test_smootherstep_clamps_f32() -> vec2f {
+    return vec2f(smootherstep_f32(2.0, 6.0, -10.0), smootherstep_f32(2.0, 6.0, 7.0));
+}
+
+@expects(vec3<bool>(true))
+fn test_smootherstep_inside_f32() -> vec3<bool> {
+    return vec3(
+        approx_eq_abs_f32(smootherstep_f32(2.0, 6.0, 3.0), 0.103515625, tol),
+        approx_eq_abs_f32(smootherstep_f32(2.0, 6.0, 4.0), 0.5, tol),
+        approx_eq_abs_f32(smootherstep_f32(2.0, 6.0, 5.0), 0.896484375, tol),
+    );
+}
+
+// With reversed edges, the result still runs from 0 at `edge0` to 1 at `edge1`.
+@expects(vec3<bool>(true))
+fn test_smootherstep_reversed_edges_f32() -> vec3<bool> {
+    return vec3(
+        smootherstep_f32(6.0, 2.0, 7.0) == 0.0,
+        approx_eq_abs_f32(smootherstep_f32(6.0, 2.0, 5.0), 0.103515625, tol),
+        smootherstep_f32(6.0, 2.0, 1.0) == 1.0,
+    );
+}
+
+// Each lane uses its own edges.
+
+@expects(true)
+fn test_smootherstep_lanes_vec2f() -> bool {
+    let r = smootherstep_vec2f(vec2f(2.0, -4.0), vec2f(6.0, 4.0), vec2f(3.0, 2.0));
+    return approx_eq_abs_vec2f(r, vec2f(0.103515625, 0.896484375), tol);
+}
+
+@expects(true)
+fn test_smootherstep_lanes_vec3f() -> bool {
+    let r = smootherstep_vec3f(vec3f(2.0, -4.0, 1.0), vec3f(6.0, 4.0, 0.0), vec3f(3.0, 2.0, 0.5));
+    return approx_eq_abs_vec3f(r, vec3f(0.103515625, 0.896484375, 0.5), tol);
+}
+
+@expects(true)
+fn test_smootherstep_lanes_vec4f() -> bool {
+    let r = smootherstep_vec4f(vec4f(2.0, -4.0, 1.0, 0.0), vec4f(6.0, 4.0, 0.0, 1.0), vec4f(3.0, 2.0, 0.5, 9.0));
+    return approx_eq_abs_vec4f(r, vec4f(0.103515625, 0.896484375, 0.5, 1.0), tol);
+}
