@@ -25,17 +25,27 @@
 // `morton_cell` (scale the offset from `low` by the extent, then by the cell
 // count) with explicit handling for flat axes and the last cell.
 //
-// Error bounds, in units of 2^-24 relative error of a position `p`.
-// Scaling `(clamp(point, low, high) - low) / extent * n` rounds two
-// subtractions (1 each), a division within 2.5 ULP (5), and a multiply (1),
-// in any order WGSL may choose: 8, or 2^-21. That is half a cell at 2^20
-// cells. `floor(point / cell_size)` has one division: 5.
+// Error bounds, in units of 2^-23 times a position `p` in cells. WGSL allows
+// directed rounding, so each correctly rounded operation may be off by one
+// ULP (1), and a division by 2.5 ULP (2.5). Second-order terms are far below
+// the margins here.
 //
-// A cell range must cover the query edge's error and the error of any point
-// binned beside it (whose position is at most `p + 1`), plus the rounding of
-// the padding itself (1):
-// - bounded: 8 + 8 + 1 = 17, plus 8 for the `+ 1`; padding 2^-19 * (p + 1) is 32.
-// - unbounded: 5 + 5 + 1 = 11, plus 5; padding 2^-20 * (|p| + 1) is 16.
+// - Bounded scaling, `(clamp(point, low, high) - low) / extent * n`: two
+//   subtractions, a division, and a multiply, 5.5 in any order WGSL may
+//   choose (every regrouping keeps the same four operations). At 2^20 cells
+//   that is under 0.69 of a cell, so a point moves at most one cell.
+// - Unbounded scaling, `point / cell_size`: one division, 2.5. Within 2^21
+//   cells of the origin that is under 0.63 of a cell.
+//
+// A cell range must cover the query edge's own error, the error of any point
+// binned beside it (whose position is at most `p + 1`), and the rounding of
+// the padding expression `edge - (edge + 1) * allowance`. That expression
+// rounds at most twice even if reassociated to
+// `edge * (1 - allowance) - allowance` (1 - allowance is exact), so 2:
+// - bounded: 5.5 p + 5.5 (p + 1) + 2 p = 13 p + 5.5, under the padding
+//   2^-19 * (p + 1) = 16 (p + 1).
+// - unbounded: 2.5 p + 2.5 (p + 1) + 2 p = 7 p + 2.5, under the padding
+//   2^-20 * (p + 1) = 8 (p + 1).
 
 // 2^-19, the bounded cell range's padding per cell of position.
 const bounded_range_allowance = 1.9073486328125e-6;

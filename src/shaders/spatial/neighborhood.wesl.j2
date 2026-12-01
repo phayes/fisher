@@ -57,8 +57,9 @@
 
 // Provenance: original Fisher code.
 //
-// The block condition: binning `x / cell_size` has under 2^-21 relative
-// error, so two points' computed positions can differ by at most
+// The block condition: binning `x / cell_size` is one division, within 2.5
+// ULP, so under 2.5 * 2^-23 relative error even with directed rounding. Two
+// points' computed positions can then differ by at most
 // `radius / cell_size + m * 2^-20 / cell_size`, plus a flushed subnormal
 // quotient, which the `cell_size * 2^-20` term covers. Subnormal inputs are
 // excluded: flushing one can move it a whole cell. At most 1 keeps their

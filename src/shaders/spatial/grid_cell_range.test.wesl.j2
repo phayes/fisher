@@ -55,6 +55,32 @@ fn test_grid_cell_range_2d_{{ name }}() -> vec2<bool> {
 }
 {% endfor %}
 
+// Grids from 0 to 1 with other cell counts. On x the query starts at the
+// nearest `f32` above a cell boundary, and on y it ends at the nearest `f32`
+// below one. `grid_cell_2d` may round points there across the boundary, so
+// the range must include the cell beyond it. Rows give the cell count, x's
+// query start, y's query end, the highest allowed `first.x`, and the lowest
+// allowed `last.y`. The range may be wider by the documented extra cells: one,
+// or three beyond cell 2^19.
+{% set other_counts = [
+    [10, "0.3", "0.29999998", 2, 3, 1],
+    [1000, "0.70000005", "0.7", 699, 700, 1],
+    [1000000, "0.6", "0.59999996", 599999, 600000, 3],
+] %}
+{% for n, start, end, first_max, last_min, extra in other_counts %}
+
+@expects(vec4<bool>(true))
+fn test_grid_cell_range_2d_{{ n }}_cells_includes_cells_across_boundaries() -> vec4<bool> {
+    let range = grid_cell_range_2d(vec2f({{ start }}, 0.05), vec2f(0.95, {{ end }}), vec2f(0.0), vec2f(1.0), {{ n }}u);
+    return vec4(
+        range.first.x <= {{ first_max }}u,
+        range.first.x >= {{ first_max - extra }}u,
+        range.last.y >= {{ last_min }}u,
+        range.last.y <= {{ last_min + extra }}u,
+    );
+}
+{% endfor %}
+
 // Unbounded grid with cells of size 1 (2 on z), so a coordinate's cell is
 // the floor of its quotient. The same rules as above set the expected cells.
 {% set unbounded_3d = [
