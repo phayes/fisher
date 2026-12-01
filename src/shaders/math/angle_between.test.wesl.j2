@@ -1,6 +1,9 @@
 import fisher::math::vector::{angle_between_vec2f, angle_between_vec3f};
 import fisher::math::float::comparison::approx_eq_abs_f32;
 
+{% from "testing/f32_bits.j2" import define_f32_from_bits %}
+{{ define_f32_from_bits() }}
+
 // Tolerances follow the documented bound: 4096 ULP of the distance to the
 // nearest of 0, pi/2 and pi, plus a few multiples of 2^-24 (about 6e-8). The
 // products in these cases are exact, so the second term covers only rounding
@@ -69,6 +72,20 @@ fn test_angle_between_unequal_lengths_vec3f() -> bool {
 }
 
 @expects(vec2<bool>(true))
+fn test_angle_between_small_components_vec3f() -> vec2<bool> {
+    // Accurate: a component of 2^-32, above the 2^-63 floor, against 2^20, so the
+    // cross and dot products are both 2^-12 and the angle is pi/4.
+    let accurate = angle_between_vec3f(vec3f(2.3283064365386963e-10, 0.0, 0.0), vec3f(1048576.0, 1048576.0, 0.0));
+    // Outside the bound: a component of 2^-68 against 2^31 also gives pi/4, but
+    // regrouping may square 2^-68 first and flush it, giving 0.
+    let unbounded = angle_between_vec3f(vec3f(3.3881317890172014e-21, 0.0, 0.0), vec3f(2147483648.0, 2147483648.0, 0.0));
+    return vec2(
+        approx_eq_abs_f32(accurate, 0.7853981633974483, at_diagonal_tol),
+        approx_eq_abs_f32(unbounded, 0.7853981633974483, at_diagonal_tol) || approx_eq_abs_f32(unbounded, 0.0, at_axis_tol),
+    );
+}
+
+@expects(vec2<bool>(true))
 fn test_angle_between_scale_vec3f() -> vec2<bool> {
     // Large: components of 2^30 give a cross product of (0, 2, 2) * 2^60 and a
     // dot product of -2^60, so the angle is pi - atan(2 * sqrt(2)).
@@ -126,6 +143,20 @@ fn test_angle_between_scale_vec2f() -> vec2<bool> {
     return vec2(
         approx_eq_abs_f32(large, atan_2_pow_neg_12, small_tol),
         approx_eq_abs_f32(tiny, atan_2_pow_neg_12, small_tol),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_angle_between_small_components_vec2f() -> vec2<bool> {
+    // Accurate: a normal component of 2^-120 against 2^30, giving cross and dot
+    // products of 2^-90 and an angle of pi/4.
+    let accurate = angle_between_vec2f(vec2f(7.52316384526264e-37, 0.0), vec2f(1073741824.0, 1073741824.0));
+    // Outside the bound: a subnormal component of 2^-130 (bits 0x00080000)
+    // against 2^62 also gives pi/4, but may be flushed to zero first, giving 0.
+    let unbounded = angle_between_vec2f(vec2f(f32_from_bits(0x00080000u), 0.0), vec2f(4.611686018427388e18, 4.611686018427388e18));
+    return vec2(
+        approx_eq_abs_f32(accurate, 0.7853981633974483, at_diagonal_tol),
+        approx_eq_abs_f32(unbounded, 0.7853981633974483, at_diagonal_tol) || approx_eq_abs_f32(unbounded, 0.0, at_axis_tol),
     );
 }
 

@@ -406,8 +406,9 @@ fn angle_from_parts(sine: f32, cosine: f32) -> f32 {
 /// 2^-24 radians. That is at most about 2.5e-4 radians; most GPUs are far more
 /// accurate.
 ///
-/// The bound holds when every component is zero or at least 2^-63, about 1.1e-19,
-/// in magnitude, and \\(|u| \cdot |v|\\) is at least 2^-100, about 7.9e-31.
+/// The bound holds when every component is zero or at least 2^-126, about 1.2e-38,
+/// in magnitude, and the product of the vector lengths is at least
+/// 2^-100, about 7.9e-31.
 /// Otherwise underflow can add error. The result is 0 once the cross and dot
 /// products both compute below 2^-126.
 ///
@@ -434,8 +435,9 @@ fn angle_from_parts(sine: f32, cosine: f32) -> f32 {
 /// 2^-24 radians. That is at most about 2.5e-4 radians; most GPUs are far more
 /// accurate.
 ///
-/// The bound holds when every component is zero or at least 2^-31, about 4.7e-10,
-/// in magnitude, and \\(|u| \cdot |v|\\) is at least 2^-38, about 3.6e-12.
+/// The bound holds when every component is zero or at least 2^-63, about 1.1e-19,
+/// in magnitude, and the product of the vector lengths is at least
+/// 2^-38, about 3.6e-12.
 /// Otherwise underflow can add error. The result is 0 once the cross and dot
 /// products both compute below 2^-126.
 ///

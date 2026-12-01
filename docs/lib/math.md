@@ -4527,8 +4527,9 @@ public fn angle_between_vec2f(u: vec2f, v: vec2f) -> f32
 Requires components no larger than 2^62, about 4.6e18, in magnitude.
 NaNs and infinities are outside the supported input domain.
 
-The bound holds when every component is zero or at least 2^-63, about 1.1e-19,
-in magnitude, and \\(|u| \cdot |v|\\) is at least 2^-100, about 7.9e-31.
+The bound holds when every component is zero or at least 2^-126, about 1.2e-38,
+in magnitude, and the product of the vector lengths is at least
+2^-100, about 7.9e-31.
 Otherwise underflow can add error. The result is 0 once the cross and dot
 products both compute below 2^-126.
 
@@ -4546,8 +4547,9 @@ public fn angle_between_vec3f(u: vec3f, v: vec3f) -> f32
 Requires components no larger than 2^31, about 2.1e9, in magnitude.
 NaNs and infinities are outside the supported input domain.
 
-The bound holds when every component is zero or at least 2^-31, about 4.7e-10,
-in magnitude, and \\(|u| \cdot |v|\\) is at least 2^-38, about 3.6e-12.
+The bound holds when every component is zero or at least 2^-63, about 1.1e-19,
+in magnitude, and the product of the vector lengths is at least
+2^-38, about 3.6e-12.
 Otherwise underflow can add error. The result is 0 once the cross and dot
 products both compute below 2^-126.
 

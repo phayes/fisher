@@ -97,6 +97,27 @@ fn test_triangle_corner_cotangent_scale_vec3f() -> vec2<bool> {
     );
 }
 
+@expects(vec4<bool>(true))
+fn test_triangle_corner_small_components_vec3f() -> vec4<bool> {
+    // Accurate: an edge of 2^-32 along x and one of 2^20 * (1, 1, 0), above the
+    // 2^-63 component floor; the angle is pi/4 and its cotangent 1. Outside the
+    // bound: 2^-68 against 2^31 has the same angle, but regrouping may square
+    // 2^-68 first and flush it, giving an angle and cotangent of 0.
+    let o = vec3f(0.0);
+    let small = vec3f(2.3283064365386963e-10, 0.0, 0.0);
+    let diagonal = vec3f(1048576.0, 1048576.0, 0.0);
+    let tiny = vec3f(3.3881317890172014e-21, 0.0, 0.0);
+    let huge = vec3f(2147483648.0, 2147483648.0, 0.0);
+    let angle = triangle_corner_angle_vec3f(o, tiny, huge);
+    let cotangent = triangle_corner_cotangent_vec3f(o, tiny, huge);
+    return vec4(
+        approx_eq_abs_f32(triangle_corner_angle_vec3f(o, small, diagonal), 0.7853981633974483, wide_tol),
+        approx_eq_rel_f32(triangle_corner_cotangent_vec3f(o, small, diagonal), 1.0, cot_tol),
+        approx_eq_abs_f32(angle, 0.7853981633974483, wide_tol) || approx_eq_abs_f32(angle, 0.0, at_axis_tol),
+        approx_eq_rel_f32(cotangent, 1.0, cot_tol) || cotangent == 0.0,
+    );
+}
+
 @expects(vec3f(0.0))
 fn test_triangle_corner_cotangent_degenerate_vec3f() -> vec3f {
     // A corner between collinear neighbours (angle pi), a corner at the end of a

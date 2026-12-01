@@ -160,8 +160,8 @@ import fisher::math::float::reciprocal::div_or_zero_f32;
 /// The error is that of `angle_between` in `fisher::math::vector`: at most about
 /// 2.5e-4 radians by the WGSL `atan` bound, and far smaller on most GPUs.
 ///
-/// The accuracy bound holds when every edge component is zero or at least 2^-31,
-/// about 4.7e-10, in magnitude, and the product of the two edge lengths is at
+/// The accuracy bound holds when every edge component is zero or at least 2^-63,
+/// about 1.1e-19, in magnitude, and the product of the two edge lengths is at
 /// least 2^-38, about 3.6e-12. Otherwise underflow can add error.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
@@ -182,7 +182,8 @@ import fisher::math::float::reciprocal::div_or_zero_f32;
 ///
 /// Returns 0 for a degenerate corner, where the angle is 0 or π: when the cross
 /// product of the edge vectors has a computed length below 2^-126. This covers
-/// collinear and coincident corners. Nearly degenerate corners give large results,
+/// collinear and coincident corners; as a Laplacian weight, 0 means the corner
+/// contributes nothing. Nearly degenerate corners give large results,
 /// and rounding can give a degenerate corner a large result instead of 0.
 ///
 /// Requires edge vectors `p - corner` and `q - corner` whose components are no
@@ -191,12 +192,12 @@ import fisher::math::float::reciprocal::div_or_zero_f32;
 /// The result must stay below about 3.4e38 in magnitude, which nearly degenerate
 /// corners can exceed.
 ///
-/// For an angle \\(\theta\\) with \\(\sin\theta \ge 2^{-20}\\), the absolute error
-/// is a few multiples of \\(2^{-24} / \sin^2\theta\\), plus 2.5 ULP. Closer to 0
+/// For an angle θ with sin(θ) ≥ 2^-20, the absolute error is a few multiples of
+/// 2^-24 / sin²(θ), plus 2.5 ULP. Closer to 0
 /// or π, rounding of the cross product dominates and no bound is promised.
 ///
-/// The accuracy bound holds when every edge component is zero or at least 2^-31,
-/// about 4.7e-10, in magnitude, and the product of the two edge lengths is at
+/// The accuracy bound holds when every edge component is zero or at least 2^-63,
+/// about 1.1e-19, in magnitude, and the product of the two edge lengths is at
 /// least 2^-38, about 3.6e-12. Otherwise underflow can add error.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this

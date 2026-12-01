@@ -36,6 +36,22 @@ fn test_delaunay_flip_needed_tolerance_vec3f() -> vec4<bool> {
     );
 }
 
+@expects(vec4<bool>(true, true, false, true))
+fn test_delaunay_flip_needed_widest_tolerance_vec3f() -> vec4<bool> {
+    // tan(delta) = 1, so delta = pi/4 and the threshold is 5pi/4, about 3.9270.
+    // Sums computed offline as 4 * atan(1/h):
+    // - h = 0.125: 5.7858, past 3pi/2, where the sum's cosine is positive.
+    // - h = 2^-10: 6.2793, within 0.004 of 2pi.
+    // - h = 0.675: 3.9082, just below the threshold.
+    // - h = 0.66: 3.9497, just above it.
+    return vec4(
+        flip_across(0.125, 0.125, 1.0),
+        flip_across(0.0009765625, 0.0009765625, 1.0),
+        flip_across(0.675, 0.675, 1.0),
+        flip_across(0.66, 0.66, 1.0),
+    );
+}
+
 @expects(vec3<bool>(true, false, true))
 fn test_delaunay_flip_needed_mopmesh_tolerance_vec3f() -> vec3<bool> {
     // MOPMesh flips when the sum exceeds pi + 0.001; tan(0.001) is 0.001 to
@@ -103,6 +119,15 @@ fn test_delaunay_flip_needed_unequal_lengths_vec3f() -> bool {
     let far_a = vec3f(small, 0.0, 0.0);
     let far_b = vec3f(big, big, 0.0);
     return delaunay_flip_needed_vec3f(far_a, far_b, vec3f(0.0), vec3f(0.5 * big, 0.5 * big, 0.0), 0.001);
+}
+
+@expects(true)
+fn test_delaunay_flip_needed_small_component_vec3f() -> bool {
+    // The unequal-length case with an edge end 2^-32 from `c`, below the old
+    // 2^-31 floor and above the 2^-63 one. The sum is about 5pi/4.
+    let far_a = vec3f(2.3283064365386963e-10, 0.0, 0.0);
+    let far_b = vec3f(1048576.0, 1048576.0, 0.0);
+    return delaunay_flip_needed_vec3f(far_a, far_b, vec3f(0.0), vec3f(524288.0, 524288.0, 0.0), 0.1);
 }
 
 fn flip_across_scaled(h: f32, k: f32, scale: f32) -> bool {

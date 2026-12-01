@@ -138,7 +138,7 @@ fn angle_from_parts(sine: f32, cosine: f32) -> f32 {
 }
 {% for t in types(kind="float") if t.lanes in [2, 3] %}
 {% set max_component = "2^31, about 2.1e9" if t.lanes == 3 else "2^62, about 4.6e18" %}
-{% set min_component = "2^-31, about 4.7e-10" if t.lanes == 3 else "2^-63, about 1.1e-19" %}
+{% set min_component = "2^-63, about 1.1e-19" if t.lanes == 3 else "2^-126, about 1.2e-38" %}
 {% set min_product = "2^-38, about 3.6e-12" if t.lanes == 3 else "2^-100, about 7.9e-31" %}
 
 /// Returns the angle between `u` and `v` in radians, from 0 to π.
@@ -155,7 +155,8 @@ fn angle_from_parts(sine: f32, cosine: f32) -> f32 {
 /// accurate.
 ///
 /// The bound holds when every component is zero or at least {{ min_component }},
-/// in magnitude, and \\(|u| \cdot |v|\\) is at least {{ min_product }}.
+/// in magnitude, and the product of the vector lengths is at least
+/// {{ min_product }}.
 /// Otherwise underflow can add error. The result is 0 once the cross and dot
 /// products both compute below 2^-126.
 ///
