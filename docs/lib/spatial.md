@@ -11,6 +11,11 @@ axis into `cells_per_axis` equal cells. `grid_cell_2d` and `grid_cell_3d`
 return the cell's coordinates, from `0` at `low` to `cells_per_axis - 1` at
 `high`. Points outside the box map to the nearest cell on its edge.
 
+`unbounded_grid_cell_2d` and `unbounded_grid_cell_3d` instead divide all of
+space into cells of a fixed size and return signed cell coordinates. Hash
+those cells with `fisher::spatial::hash` to store data only for occupied
+cells.
+
 To store per-cell data in a flat array, pass the cell to `flatten_2d` or
 `flatten_3d` in `fisher::memory::index`. To turn a point into a single
 sortable key, use `morton_code_2d` or `morton_code_3d` in
@@ -69,6 +74,205 @@ public fn grid_cell_2d(point: vec2f, low: vec2f, high: vec2f, cells_per_axis: u3
 @must_use
 public fn grid_cell_3d(point: vec3f, low: vec3f, high: vec3f, cells_per_axis: u32) -> vec3u
 ```
+
+</div>
+
+</div>
+
+### unbounded_grid_cell
+
+Module: `fisher::spatial::grid`
+
+Returns the cell containing `point` in an unbounded grid of cells of size
+`cell_size`, where cell `0` starts at the origin on every axis.
+
+Each component is `floor(point / cell_size)`, evaluated in `f32`, so points
+below the origin get negative cells: `-0.5` with a cell size of `1` is in
+cell `-1`. To place the grid elsewhere, subtract its origin from `point`
+first.
+
+Each cell includes its lower boundary. Rounding can move a point near a
+cell boundary, including the origin, into the neighbouring cell, but never
+further.
+
+Requires:
+
+- Each component of `cell_size` from 2^-126 to 2^126.
+- Finite `point`, with `point / cell_size` from -2^21 to 2^21 (2097152) in
+  every component. The cell is then from `-2097152` to `2097152`.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled, and the compiler may replace the division with multiplication by
+a reciprocal. The one-cell rounding bound is not guaranteed there. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="unbounded_grid_cell" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::spatial::grid::unbounded_grid_cell_2d">
+
+#### `unbounded_grid_cell_2d`
+
+```wgsl
+@must_use
+public fn unbounded_grid_cell_2d(point: vec2f, cell_size: vec2f) -> vec2i
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::spatial::grid::unbounded_grid_cell_3d">
+
+#### `unbounded_grid_cell_3d`
+
+```wgsl
+@must_use
+public fn unbounded_grid_cell_3d(point: vec3f, cell_size: vec3f) -> vec3i
+```
+
+</div>
+
+</div>
+
+## Module `spatial/hash`
+
+Hash grid cells, including cells with negative coordinates, for spatial
+hashing.
+
+A spatial hash stores data only for occupied cells of an unbounded grid:
+find a point's cell with `unbounded_grid_cell_2d` or `unbounded_grid_cell_3d`
+from `fisher::spatial::grid`, then hash the cell to find where its data lives.
+
+- `cell_hash_2d` and `cell_hash_3d` return a `u32` hash of a cell. Use it as
+  the key and starting point in a `fisher::collections::hash_probe` table.
+- `cell_bucket_2d` and `cell_bucket_3d` return one of any number of
+  buckets, for example to sort points by bucket.
+
+Different cells can share a hash or a bucket. Treat what you find there as
+candidates and check each one, for example by its distance to the query.
+
+This example counts the points in each occupied cell, in a `hash_probe`
+table of two-word entries: a cell's hash, then its count. Fill the key
+words with `probe_empty_key` and the counts with `0` first.
+
+```wesl
+import fisher::collections::hash_probe::{
+    probe_empty_key,
+    probe_entry_offset,
+    probe_first,
+    probe_next,
+};
+import fisher::spatial::grid::unbounded_grid_cell_3d;
+import fisher::spatial::hash::cell_hash_3d;
+
+@group(0) @binding(0) var<storage, read_write> table: array<atomic<u32>>;
+
+// Adds one to the count of the cell containing `point`. Returns false if
+// the table is full.
+fn count_point(capacity: u32, point: vec3f, cell_size: f32) -> bool {
+    let cell = unbounded_grid_cell_3d(point, vec3f(cell_size));
+    // The two largest hashes are `hash_probe`'s reserved keys; fold them
+    // into the value below them.
+    let key = min(cell_hash_3d(cell), 0xfffffffdu);
+    var slot = probe_first(key, capacity);
+    var probes = 0u;
+    while (probes < capacity) {
+        let at = probe_entry_offset(0u, slot, 2u);
+        let claim = atomicCompareExchangeWeak(&table[at], probe_empty_key, key);
+        if (claim.exchanged || claim.old_value == key) {
+            atomicAdd(&table[at + 1u], 1u);
+            return true;
+        }
+        // A weak exchange can fail spuriously: retry the same entry.
+        if (claim.old_value != probe_empty_key) {
+            slot = probe_next(slot, capacity);
+            probes++;
+        }
+    }
+    return false;
+}
+```
+
+### cell_bucket
+
+Module: `fisher::spatial::hash`
+
+Returns which of `bucket_count` buckets the grid cell `cell` falls in,
+from `0` to `bucket_count - 1`.
+
+Requires `bucket_count` of at least `1`.
+
+<div class="fisher-variants" data-family="cell_bucket" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2i" data-qualified-name="fisher::spatial::hash::cell_bucket_2d">
+
+#### `cell_bucket_2d`
+
+```wgsl
+@must_use
+public fn cell_bucket_2d(cell: vec2i, bucket_count: u32) -> u32
+```
+
+Buckets come from the high bits of `cell_hash_2d(cell)`, so any
+`bucket_count` spreads cells evenly, not only powers of two. A
+`hash_probe` table picks its first entry from the low bits instead, so
+don't mix the two: pass `cell_hash_2d(cell)` to `probe_first`.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3i" data-qualified-name="fisher::spatial::hash::cell_bucket_3d">
+
+#### `cell_bucket_3d`
+
+```wgsl
+@must_use
+public fn cell_bucket_3d(cell: vec3i, bucket_count: u32) -> u32
+```
+
+Buckets come from the high bits of `cell_hash_3d(cell)`, so any
+`bucket_count` spreads cells evenly, not only powers of two. A
+`hash_probe` table picks its first entry from the low bits instead, so
+don't mix the two: pass `cell_hash_3d(cell)` to `probe_first`.
+
+</div>
+
+</div>
+
+### cell_hash
+
+Module: `fisher::spatial::hash`
+
+Returns a `u32` hash of the grid cell `cell`.
+
+<div class="fisher-variants" data-family="cell_hash" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2i" data-qualified-name="fisher::spatial::hash::cell_hash_2d">
+
+#### `cell_hash_2d`
+
+```wgsl
+@must_use
+public fn cell_hash_2d(cell: vec2i) -> u32
+```
+
+The result is `hash_vec2u` from `fisher::hash::vector` applied to the
+bits of `cell`, so negative coordinates hash like any others. Every
+device gives the same result. Changing one coordinate always changes the
+hash, but distinct cells can still share a hash.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3i" data-qualified-name="fisher::spatial::hash::cell_hash_3d">
+
+#### `cell_hash_3d`
+
+```wgsl
+@must_use
+public fn cell_hash_3d(cell: vec3i) -> u32
+```
+
+The result is `hash_vec3u` from `fisher::hash::vector` applied to the
+bits of `cell`, so negative coordinates hash like any others. Every
+device gives the same result. Changing one coordinate always changes the
+hash, but distinct cells can still share a hash.
 
 </div>
 

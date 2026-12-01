@@ -6,6 +6,11 @@
 //! return the cell's coordinates, from `0` at `low` to `cells_per_axis - 1` at
 //! `high`. Points outside the box map to the nearest cell on its edge.
 //!
+//! `unbounded_grid_cell_2d` and `unbounded_grid_cell_3d` instead divide all of
+//! space into cells of a fixed size and return signed cell coordinates. Hash
+//! those cells with `fisher::spatial::hash` to store data only for occupied
+//! cells.
+//!
 //! To store per-cell data in a flat array, pass the cell to `flatten_2d` or
 //! `flatten_3d` in `fisher::memory::index`. To turn a point into a single
 //! sortable key, use `morton_code_2d` or `morton_code_3d` in
@@ -119,4 +124,62 @@ public fn grid_cell_3d(point: vec3f, low: vec3f, high: vec3f, cells_per_axis: u3
     // there directly. Flat axes, where `inside` also equals `high`, get cell 0.
     let with_high = select(cell, last, inside >= high);
     return select(vec3u(0u), with_high, has_extent);
+}
+
+/// Returns the cell containing `point` in an unbounded grid of cells of size
+/// `cell_size`, where cell `0` starts at the origin on every axis.
+///
+/// Each component is `floor(point / cell_size)`, evaluated in `f32`, so points
+/// below the origin get negative cells: `-0.5` with a cell size of `1` is in
+/// cell `-1`. To place the grid elsewhere, subtract its origin from `point`
+/// first.
+///
+/// Each cell includes its lower boundary. Rounding can move a point near a
+/// cell boundary, including the origin, into the neighbouring cell, but never
+/// further.
+///
+/// Requires:
+///
+/// - Each component of `cell_size` from 2^-126 to 2^126.
+/// - Finite `point`, with `point / cell_size` from -2^21 to 2^21 (2097152) in
+///   every component. The cell is then from `-2097152` to `2097152`.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, and the compiler may replace the division with multiplication by
+/// a reciprocal. The one-cell rounding bound is not guaranteed there. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+/// @family unbounded_grid_cell
+/// @variant type=vec2f
+@must_use public fn unbounded_grid_cell_2d(point: vec2f, cell_size: vec2f) -> vec2i {
+    return vec2i(floor(point / cell_size));
+}
+
+/// Returns the cell containing `point` in an unbounded grid of cells of size
+/// `cell_size`, where cell `0` starts at the origin on every axis.
+///
+/// Each component is `floor(point / cell_size)`, evaluated in `f32`, so points
+/// below the origin get negative cells: `-0.5` with a cell size of `1` is in
+/// cell `-1`. To place the grid elsewhere, subtract its origin from `point`
+/// first.
+///
+/// Each cell includes its lower boundary. Rounding can move a point near a
+/// cell boundary, including the origin, into the neighbouring cell, but never
+/// further.
+///
+/// Requires:
+///
+/// - Each component of `cell_size` from 2^-126 to 2^126.
+/// - Finite `point`, with `point / cell_size` from -2^21 to 2^21 (2097152) in
+///   every component. The cell is then from `-2097152` to `2097152`.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, and the compiler may replace the division with multiplication by
+/// a reciprocal. The one-cell rounding bound is not guaranteed there. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+/// @family unbounded_grid_cell
+/// @variant type=vec3f
+@must_use public fn unbounded_grid_cell_3d(point: vec3f, cell_size: vec3f) -> vec3i {
+    return vec3i(floor(point / cell_size));
 }

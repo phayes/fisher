@@ -1,0 +1,36 @@
+import fisher::spatial::hash::{cell_bucket_2d, cell_bucket_3d, cell_hash_2d, cell_hash_3d};
+
+// Expected hashes come from an independent port of `hash_vec2u` and
+// `hash_vec3u`, checked against that module's own reference values, applied
+// to each coordinate's two's-complement bits. Buckets are the high word of
+// `hash * bucket_count`. With `bucket_count = 0xffffffff` that is `hash - 1`
+// for every nonzero hash, which checks that the high word is used.
+{% set cases_3d = [
+    ["origin", "vec3i(0i)", 2145236065, 499, 2145236064],
+    ["negative", "vec3i(-1i, -2i, -3i)", 4135505109, 962, 4135505108],
+    ["mixed_signs", "vec3i(5i, -7i, 2097152i)", 1126854043, 262, 1126854042],
+    ["most_negative_supported", "vec3i(-2097152i, 0i, 1i)", 1120434150, 260, 1120434149],
+] %}
+{% for name, cell, hash, bucket_1000, bucket_max in cases_3d %}
+
+@expects(vec4u({{ hash }}u, {{ bucket_1000 }}u, 0u, {{ bucket_max }}u))
+fn test_cell_hash_3d_{{ name }}() -> vec4u {
+    let cell = {{ cell }};
+    return vec4u(cell_hash_3d(cell), cell_bucket_3d(cell, 1000u), cell_bucket_3d(cell, 1u), cell_bucket_3d(cell, 0xffffffffu));
+}
+{% endfor %}
+{% set cases_2d = [
+    ["origin", "vec2i(0i)", 817759070, 190, 1],
+    ["negative_x", "vec2i(-1i, 0i)", 2197766737, 511, 3],
+    ["negative_y", "vec2i(0i, -1i)", 2140164303, 498, 3],
+    ["supported_extremes", "vec2i(-2097152i, 2097152i)", 3337976454, 777, 5],
+    ["mixed_signs", "vec2i(3i, -4i)", 597570371, 139, 0],
+] %}
+{% for name, cell, hash, bucket_1000, bucket_7 in cases_2d %}
+
+@expects(vec3u({{ hash }}u, {{ bucket_1000 }}u, {{ bucket_7 }}u))
+fn test_cell_hash_2d_{{ name }}() -> vec3u {
+    let cell = {{ cell }};
+    return vec3u(cell_hash_2d(cell), cell_bucket_2d(cell, 1000u), cell_bucket_2d(cell, 7u));
+}
+{% endfor %}

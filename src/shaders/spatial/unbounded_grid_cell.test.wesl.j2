@@ -1,0 +1,49 @@
+import fisher::spatial::grid::{unbounded_grid_cell_2d, unbounded_grid_cell_3d};
+
+// Each row gives a test name, `point`, `cell_size`, and the expected cell,
+// computed by hand as `floor(point / cell_size)`. Every quotient is at least a
+// quarter of a cell from an integer, more than the rounding error allowed at
+// its magnitude, so each point has one correct cell. The small cell size is
+// 2^-120, with points 2.5 cells either side of the origin.
+{% set cases_3d = [
+    ["unit_cells_both_signs", "vec3f(0.5, -0.5, 2.5)", "vec3f(1.0)", "vec3i(0i, -1i, 2i)"],
+    ["per_axis_sizes_negative", "vec3f(-3.25, -0.3, -7.75)", "vec3f(2.0, 0.5, 4.0)", "vec3i(-2i, -1i, -2i)"],
+    ["per_axis_sizes_positive", "vec3f(3.25, 0.3, 7.75)", "vec3f(2.0, 0.5, 4.0)", "vec3i(1i, 0i, 1i)"],
+    ["non_power_of_two_size", "vec3f(10.5, -10.5, 1.0)", "vec3f(3.0)", "vec3i(3i, -4i, 0i)"],
+    ["domain_limits", "vec3f(2097151.5, -2097151.5, -0.5)", "vec3f(1.0)", "vec3i(2097151i, -2097152i, -1i)"],
+    ["large_cell_size", "vec3f(3.5e30, -3.5e30, 0.5)", "vec3f(1e30, 1e30, 1.0)", "vec3i(3i, -4i, 0i)"],
+    ["small_cell_size", "vec3f(1.880791e-36, -1.880791e-36, 1.5)", "vec3f(7.523164e-37, 7.523164e-37, 1.0)", "vec3i(2i, -3i, 1i)"],
+] %}
+{% for name, point, size, expected in cases_3d %}
+
+@expects({{ expected }})
+fn test_unbounded_grid_cell_3d_{{ name }}() -> vec3i {
+    return unbounded_grid_cell_3d({{ point }}, {{ size }});
+}
+{% endfor %}
+
+{% set cases_2d = [
+    ["unit_cells_both_signs", "vec2f(0.5, -0.5)", "vec2f(1.0)", "vec2i(0i, -1i)"],
+    ["per_axis_sizes", "vec2f(-3.25, 7.75)", "vec2f(2.0, 4.0)", "vec2i(-2i, 1i)"],
+    ["domain_limits", "vec2f(-2097151.5, 2097151.5)", "vec2f(1.0)", "vec2i(-2097152i, 2097151i)"],
+] %}
+{% for name, point, size, expected in cases_2d %}
+
+@expects({{ expected }})
+fn test_unbounded_grid_cell_2d_{{ name }}() -> vec2i {
+    return unbounded_grid_cell_2d({{ point }}, {{ size }});
+}
+{% endfor %}
+
+// Points on a cell boundary, including the origin, may land on either side.
+@expects(vec3<bool>(true))
+fn test_unbounded_grid_cell_3d_on_boundaries_is_either_side() -> vec3<bool> {
+    let cell = unbounded_grid_cell_3d(vec3f(0.0, 2.0, -4.0), vec3f(1.0, 1.0, 2.0));
+    return (cell == vec3i(-1i, 1i, -3i)) | (cell == vec3i(0i, 2i, -2i));
+}
+
+@expects(vec2<bool>(true))
+fn test_unbounded_grid_cell_2d_on_boundaries_is_either_side() -> vec2<bool> {
+    let cell = unbounded_grid_cell_2d(vec2f(0.0, -6.0), vec2f(1.0, 3.0));
+    return (cell == vec2i(-1i, -3i)) | (cell == vec2i(0i, -2i));
+}
