@@ -23,15 +23,10 @@ Fisher is built around several principles:
 
 - **General-purpose computing:** Algorithms and computational primitives applicable across a broad range of GPU workloads.
 - **Composability:** Reusable WESL modules that can be combined into larger shader programs.
-- **Portability:** Built on WebGPU-compatible shader technologies.
-- **Performance:** Efficient algorithms designed around GPU execution and memory architectures. 
-- **Explicit contracts:** Clearly documented requirements for correctness, numerical behaviour, memory usage, and parallel execution.
-- **Extensibility:** A shared foundation for increasingly sophisticated GPU computation.
-
-## Parallel Computing Model
-
-Fisher currently focuses on workgroup-level parallelism, enabling GPU invocations to cooperate efficiently within individual workgroups. 
-Future development will focus on cross-kernel parallelism. 
+- **Portability:** Built on WebGPU-compatible shader technologies. Should work on almost any GPU, including on the web. 
+- **Performance:** Efficient algorithms designed around GPU parallelism and heretical memory. 
+- **Explicit contracts:** Clearly documented requirements for correctness.
+- **Extensibility:** A shared foundation for increasingly sophisticated GPU kernels.
 
 ## Library Structure
 
@@ -68,46 +63,15 @@ Future development will focus on cross-kernel parallelism.
 
 ✅ Done · 🚧 Work in progress · 🚫 Planned (not started).
 
-## Applications
-
-Fisher is intended to provide reusable computational foundations across a wide range of GPU applications, including:
-
-- Scientific and numerical computing.
-- Computational geometry and mesh processing.
-- Physical simulation.
-- Data processing and analysis.
-- Image and signal processing.
-- Procedural generation.
-- Graphics and visualization.
-- Statistical computing.
-
 ## The Fisher Book
 
 **[Read the Fisher Book](https://phayes.github.io/fisher/)**
 
 The Fisher Book is the companion guide to the library, providing explanations, tutorials, examples, and technical reference material.
 
-It covers:
-
-- [Getting started and tutorials](https://phayes.github.io/fisher/getting-started.html).
-- Fisher's architecture and design principles.
-- GPU computation and workgroup-level parallelism.
-- Compute configuration and integration.
-- Computational domains and their algorithms.
-- Function contracts and numerical considerations.
-- Practical examples and reusable computational patterns.
-
 ## Development and Tooling
 
 Fisher includes Rust-based development tooling and a command-line interface for generating, validating, documenting, and testing its WESL shader modules.
-
-The tooling supports:
-
-- Shader generation and template expansion.
-- Library validation.
-- Documentation generation.
-- GPU-based testing.
-- Library packaging and distribution development.
 
 ### Command-Line Interface
 
@@ -143,9 +107,8 @@ For information about the library's architecture, shader development conventions
 
 Fisher is under active development, with the following broad priorities:
 
-1. **Expand foundational functionality.** Develop the mathematical, geometric, numerical, and data structure primitives across Fisher's computational domains.
-2. **Complete workgroup-level parallelism.** Expand parallel algorithms, including sorting, histograms, compaction, and collective operations.
-3. **Better Memory Management.** Allow users to bring their own buffers to the party (BYOB). 
-4. **Introduce kernel-level parallelism.** Extend Fisher beyond individual workgroups to device-wide algorithms and coordinated execution across compute dispatches.
+1. **Expand foundational functionality.** Complete library development for simple functions. Parallelism will only include workgroup level parallelism. 
+2. **Better Memory Management.** Allow users to bring their own buffers (BYOB).  This this naga issue to be resovled: https://github.com/gfx-rs/wgpu/issues/5158. 
+3. **Introduce kernel-level parallelism.** Extend Fisher beyond individual workgroups to device-wide algorithms and coordinated execution across compute dispatches.
 
 See the [development roadmap](docs/dev/roadmap.md) for a more detailed breakdown of planned functionality and implementation priorities.
