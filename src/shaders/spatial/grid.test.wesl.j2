@@ -9,6 +9,9 @@ import fisher::spatial::grid::{grid_cell_2d, grid_cell_3d};
 // x, 4 on y, and 0.5 on z, so each axis needs its own scale.
 {% set box_low = "vec3f(0.0, -8.0, 2.0)" %}
 {% set box_high = "vec3f(8.0, 8.0, 4.0)" %}
+// The extent-limit rows use the supported extremes. With extent 2^107 and
+// 2^20 cells, x and y are 12345.5 and 700000.5 cells in. With extent 2^-102,
+// x is 1.5 cells in: the small box is used as given, not widened.
 {% set flat_low = "vec3f(0.0, 0.0, 5.0)" %}
 {% set flat_high = "vec3f(8.0, 8.0, 5.0)" %}
 {% set cases_3d = [
@@ -31,6 +34,8 @@ import fisher::spatial::grid::{grid_cell_2d, grid_cell_3d};
     ["one_cell_inside_and_outside", "vec3f(4.0, 100.0, -100.0)", box_low, box_high, 1, "vec3u(0u, 0u, 0u)"],
     ["most_cells", "vec3f(12345.25, 0.0, 1048576.0)", "vec3f(0.0)", "vec3f(1048576.0)", 1048576, "vec3u(12345u, 0u, 1048575u)"],
     ["odd_cell_count", "vec3f(1.0, 0.5, 0.0)", "vec3f(0.0)", "vec3f(1.0)", 1048575, "vec3u(1048574u, 524287u, 0u)"],
+    ["largest_extent_and_most_cells", "vec3f(1.9103736e+30, 1.0831983e+32, 1.6225928e+32)", "vec3f(0.0)", "vec3f(1.6225928e+32)", 1048576, "vec3u(12345u, 700000u, 1048575u)"],
+    ["smallest_extent", "vec3f(7.395571e-32, 0.0, 1.9721523e-31)", "vec3f(0.0)", "vec3f(1.9721523e-31)", 4, "vec3u(1u, 0u, 3u)"],
 ] %}
 {% for name, point, low, high, n, expected in cases_3d %}
 

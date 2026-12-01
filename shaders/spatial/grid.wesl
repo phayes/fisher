@@ -18,9 +18,8 @@
 /// Returns the cell containing `point` in a grid over the box from `low` to
 /// `high`, with `cells_per_axis` cells along each axis.
 ///
-/// Each component is \\( \lfloor n (p - l) / (h - l) \rfloor \\), evaluated in
-/// `f32`, where \\( n \\) is `cells_per_axis` and \\( p \\), \\( l \\), and
-/// \\( h \\) are that component of `point`, `low`, and `high`:
+/// Each component is `floor(cells_per_axis * (point - low) / (high - low))`,
+/// evaluated in `f32`:
 ///
 /// - Each cell includes its lower boundary. Rounding can move a point near a
 ///   cell boundary into the neighbouring cell, but never further.
@@ -28,12 +27,14 @@
 /// - A point on or below `low` is in cell `0`.
 /// - A flat axis, where `low` equals `high`, maps every point to cell `0`,
 ///   including points on or above `high`.
+/// - A small box is not enlarged: every nonzero extent in the supported range
+///   is used as given.
 ///
 /// Requires:
 ///
 /// - `cells_per_axis` from `1` to `1048576` (2^20).
 /// - Finite `point`, `low`, and `high`, with `low <= high` in every component.
-/// - Each component of `high - low` either zero or from 2^-102 to 2^126.
+/// - Each component of `high - low` either zero or from 2^-102 to 2^107.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled, and the compiler may replace the division with multiplication by
@@ -51,8 +52,10 @@ public fn grid_cell_2d(point: vec2f, low: vec2f, high: vec2f, cells_per_axis: u3
     let has_extent = extent > vec2f(0.0);
     let divisor = select(vec2f(1.0), extent, has_extent);
 
-    // Scale the in-box offset to cell units. Clamp in integers, because
-    // rounding just below `high` can give exactly `cells_per_axis`.
+    // Scale the in-box offset to cell units. The extent limits keep every
+    // order WGSL may evaluate this product and quotient in finite and normal.
+    // Clamp in integers, because rounding just below `high` can give exactly
+    // `cells_per_axis`.
     let inside = clamp(point, low, high);
     let scaled = (inside - low) / divisor * f32(cells_per_axis);
     let last = vec2u(cells_per_axis - 1u);
@@ -67,9 +70,8 @@ public fn grid_cell_2d(point: vec2f, low: vec2f, high: vec2f, cells_per_axis: u3
 /// Returns the cell containing `point` in a grid over the box from `low` to
 /// `high`, with `cells_per_axis` cells along each axis.
 ///
-/// Each component is \\( \lfloor n (p - l) / (h - l) \rfloor \\), evaluated in
-/// `f32`, where \\( n \\) is `cells_per_axis` and \\( p \\), \\( l \\), and
-/// \\( h \\) are that component of `point`, `low`, and `high`:
+/// Each component is `floor(cells_per_axis * (point - low) / (high - low))`,
+/// evaluated in `f32`:
 ///
 /// - Each cell includes its lower boundary. Rounding can move a point near a
 ///   cell boundary into the neighbouring cell, but never further.
@@ -77,12 +79,14 @@ public fn grid_cell_2d(point: vec2f, low: vec2f, high: vec2f, cells_per_axis: u3
 /// - A point on or below `low` is in cell `0`.
 /// - A flat axis, where `low` equals `high`, maps every point to cell `0`,
 ///   including points on or above `high`.
+/// - A small box is not enlarged: every nonzero extent in the supported range
+///   is used as given.
 ///
 /// Requires:
 ///
 /// - `cells_per_axis` from `1` to `1048576` (2^20).
 /// - Finite `point`, `low`, and `high`, with `low <= high` in every component.
-/// - Each component of `high - low` either zero or from 2^-102 to 2^126.
+/// - Each component of `high - low` either zero or from 2^-102 to 2^107.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled, and the compiler may replace the division with multiplication by
@@ -100,8 +104,10 @@ public fn grid_cell_3d(point: vec3f, low: vec3f, high: vec3f, cells_per_axis: u3
     let has_extent = extent > vec3f(0.0);
     let divisor = select(vec3f(1.0), extent, has_extent);
 
-    // Scale the in-box offset to cell units. Clamp in integers, because
-    // rounding just below `high` can give exactly `cells_per_axis`.
+    // Scale the in-box offset to cell units. The extent limits keep every
+    // order WGSL may evaluate this product and quotient in finite and normal.
+    // Clamp in integers, because rounding just below `high` can give exactly
+    // `cells_per_axis`.
     let inside = clamp(point, low, high);
     let scaled = (inside - low) / divisor * f32(cells_per_axis);
     let last = vec3u(cells_per_axis - 1u);

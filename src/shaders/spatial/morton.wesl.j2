@@ -47,11 +47,13 @@ import fisher::spatial::grid::{grid_cell_2d, grid_cell_3d};
 ///   `low` is in cell `0`.
 /// - A flat axis, where `low` equals `high`, contributes zero bits, including
 ///   for points on or above `high`.
+/// - A small box is not enlarged: every nonzero extent in the supported range
+///   is used as given.
 ///
 /// Requires:
 ///
 /// - Finite `point`, `low`, and `high`, with `low <= high` in every component.
-/// - Each component of `high - low` either zero or from 2^-102 to 2^126.
+/// - Each component of `high - low` either zero or from 2^-102 to 2^107.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled, and the compiler may replace the division with multiplication by

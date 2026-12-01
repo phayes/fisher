@@ -23,9 +23,8 @@ Module: `fisher::spatial::grid`
 Returns the cell containing `point` in a grid over the box from `low` to
 `high`, with `cells_per_axis` cells along each axis.
 
-Each component is \\( \lfloor n (p - l) / (h - l) \rfloor \\), evaluated in
-`f32`, where \\( n \\) is `cells_per_axis` and \\( p \\), \\( l \\), and
-\\( h \\) are that component of `point`, `low`, and `high`:
+Each component is `floor(cells_per_axis * (point - low) / (high - low))`,
+evaluated in `f32`:
 
 - Each cell includes its lower boundary. Rounding can move a point near a
   cell boundary into the neighbouring cell, but never further.
@@ -33,12 +32,14 @@ Each component is \\( \lfloor n (p - l) / (h - l) \rfloor \\), evaluated in
 - A point on or below `low` is in cell `0`.
 - A flat axis, where `low` equals `high`, maps every point to cell `0`,
   including points on or above `high`.
+- A small box is not enlarged: every nonzero extent in the supported range
+  is used as given.
 
 Requires:
 
 - `cells_per_axis` from `1` to `1048576` (2^20).
 - Finite `point`, `low`, and `high`, with `low <= high` in every component.
-- Each component of `high - low` either zero or from 2^-102 to 2^126.
+- Each component of `high - low` either zero or from 2^-102 to 2^107.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled, and the compiler may replace the division with multiplication by
@@ -109,11 +110,13 @@ Returns the Morton code of `point` in the box from `low` to `high`.
   `low` is in cell `0`.
 - A flat axis, where `low` equals `high`, contributes zero bits, including
   for points on or above `high`.
+- A small box is not enlarged: every nonzero extent in the supported range
+  is used as given.
 
 Requires:
 
 - Finite `point`, `low`, and `high`, with `low <= high` in every component.
-- Each component of `high - low` either zero or from 2^-102 to 2^126.
+- Each component of `high - low` either zero or from 2^-102 to 2^107.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled, and the compiler may replace the division with multiplication by
