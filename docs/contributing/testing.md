@@ -55,26 +55,31 @@ From the Fisher repository, run:
 fisher test
 ```
 
-If you are running directly from the source checkout, use:
-
-```sh
-cargo run --locked -- test
-```
-
-Both commands run all shader tests and require a GPU. They use the current
+This runs all shader tests and requires a GPU. It uses the current
 templates, so you do not need to run `fisher generate` first. Tests are not
 written into the generated `shaders/` library.
 
+To run only some tests, pass one or more filters, for example:
+
+```sh
+# Every test in one module
+fisher test stats::online_stats::
+
+# One test, listed even when it passes
+fisher test -v stats::online_stats::test_online_stats_two_samples_f32
+
+# Tests from two areas at once
+fisher test hash:: rand::
+
+# Every test whose function name mentions `overflow`
+fisher test overflow
+```
+
 To choose the adapter, set `WGPU_BACKEND` to limit the backends searched (for
 example `vulkan`, `metal`, `dx12`, or `gl`) and `WGPU_POWER_PREF` to `low` or
-`high` to prefer an integrated or discrete GPU. CI runs the suite with
-`WGPU_BACKEND=vulkan` on Mesa's lavapipe, a software Vulkan driver that runs on
-the CPU.
+`high` to prefer an integrated or discrete GPU. 
 
-To check that tests compile without executing them, use `fisher check`
-(`cargo run --locked -- check` from source). If it reports stale generated
-library files, run `fisher generate` first. A successful check does not mean
-the tests have passed on a GPU.
+To check that tests compile without executing them, use `fisher check`.
 
 ## Expecting a value
 

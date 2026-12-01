@@ -24,6 +24,11 @@ pub enum Command {
     /// Prints failures, skips, and totals; passing tests are listed only with
     /// `--verbose`.
     Test {
+        /// Run only tests whose name contains one of these strings, as in
+        /// `cargo test`. A name is the module path under `src/shaders/`
+        /// followed by the function, such as `hash::integer::test_pcg_zero`.
+        /// With no filters, every test runs.
+        filters: Vec<String>,
         /// Also list every passing test.
         #[arg(short, long)]
         verbose: bool,

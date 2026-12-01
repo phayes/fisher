@@ -97,9 +97,14 @@ pub fn compile_mode(
 
 /// Renders and runs the repository's shader tests, printing failures, skips,
 /// and totals. Passing tests are listed only when `verbose` is true.
+///
+/// When `filters` is non-empty, only tests whose name (see [`test_name`])
+/// contains at least one filter run; the whole suite still compiles. Matching
+/// nothing is not an error.
+///
 /// Returns an error for failed assertions, compilation or execution errors, or
 /// an unavailable GPU. Unsupported optional configurations are reported as skipped.
-pub fn run(root: &Path, verbose: bool) -> Result<()> {
+pub fn run(root: &Path, filters: &[String], verbose: bool) -> Result<()> {
     let library = generate::render(root, Templates::Library)?;
     let plan = compile(root, library.path())?;
     let subgroup_plan = compile_subgroups(root, library.path())?;
@@ -126,6 +131,14 @@ pub fn run(root: &Path, verbose: bool) -> Result<()> {
         } else {
             compile_mode(root, library.path(), &sizes, subgroups)?
         };
+        if !filters.is_empty() {
+            let before = plan.tests().len();
+            plan.retain(|test| matches_filters(test.id(), filters));
+            println!(
+                "{} test/configuration(s) filtered out.",
+                before - plan.tests().len()
+            );
+        }
         let omitted = omit_unsupported_optional(&mut plan, |test| runner.check_limits(test));
         for (id, diagnostic) in &omitted {
             println!(
@@ -158,6 +171,20 @@ pub fn run(root: &Path, verbose: bool) -> Result<()> {
         ensure!(report.is_success(), "{} test(s) failed", report.failed());
     }
     Ok(())
+}
+
+/// Returns the name that test filters match against: the module path without
+/// its `package::` root, then the function, such as `hash::integer::test_pcg_zero`.
+fn test_name(id: &test::TestId) -> String {
+    let module = id.module.strip_prefix("package::").unwrap_or(&id.module);
+    format!("{module}::{}", id.function)
+}
+
+/// Returns true when [`test_name`] of `id` contains any of `filters`, or when
+/// `filters` is empty.
+fn matches_filters(id: &test::TestId, filters: &[String]) -> bool {
+    let name = test_name(id);
+    filters.is_empty() || filters.iter().any(|filter| name.contains(filter.as_str()))
 }
 
 fn omit_unsupported_optional(
@@ -275,6 +302,30 @@ mod tests {
         assert_eq!(omitted.len(), 1);
         assert_eq!(omitted[0].0.configuration, "optional");
         assert_eq!(omitted[0].1, "scratch limit");
+    }
+
+    #[test]
+    fn filters_match_substrings_of_the_package_relative_name() {
+        let id = test::TestId {
+            module: "package::stats::online".into(),
+            function: "test_mean".into(),
+            configuration: "workgroup_size=1".into(),
+        };
+        let matches = |filters: &[&str]| {
+            matches_filters(
+                &id,
+                &filters.iter().map(|f| f.to_string()).collect::<Vec<_>>(),
+            )
+        };
+        assert!(matches(&[]));
+        assert!(matches(&["stats::online"]));
+        assert!(matches(&["stats::online::test_mean"]));
+        assert!(matches(&["online::test_me"]));
+        assert!(matches(&["hash", "test_mean"]));
+        // The `package::` root and configuration label are not part of the name.
+        assert!(!matches(&["package::stats"]));
+        assert!(!matches(&["workgroup_size"]));
+        assert!(!matches(&["hash", "geom"]));
     }
 
     #[test]

@@ -30,7 +30,7 @@ fn main() -> anyhow::Result<()> {
         Command::Generate => generate::run(&root),
         Command::Doc => doc::run(&root),
         Command::Check => check::run(&root),
-        Command::Test { verbose } => test_command::run(&root, verbose),
+        Command::Test { filters, verbose } => test_command::run(&root, &filters, verbose),
         Command::EmitWgsl { dir } => emit::command(&root, &dir),
         Command::Package { target } => package::run(&root, target),
     }
