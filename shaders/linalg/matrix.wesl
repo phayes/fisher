@@ -15,8 +15,6 @@
 /// but it is defined for every `m`, including singular ones. Its transpose is
 /// the adjugate; see `adjugate`.
 ///
-/// The entries are those of `m`, rearranged and negated, so the result is exact.
-///
 /// @family cofactor
 /// @variant type=mat2x2f
 @must_use public fn cofactor_mat2x2f(m: mat2x2f) -> mat2x2f {
@@ -41,12 +39,9 @@
 /// Requires entries no larger than about 1.3e19 in magnitude, so that
 /// every product of 2 entries and its sums stay finite.
 ///
-/// When every product and sum is exactly representable, as for small integer
-/// entries, the result is exact.
-///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The compiler may fuse or reorder the products and sums, changing the
-/// last bits of inexact results. See
+/// last bits of the result. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family cofactor
@@ -72,12 +67,9 @@
 /// Requires entries no larger than about 3.8e12 in magnitude, so that
 /// every product of 3 entries and its sums stay finite.
 ///
-/// When every product and sum is exactly representable, as for small integer
-/// entries, the result is exact.
-///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The compiler may fuse or reorder the products and sums, changing the
-/// last bits of inexact results. See
+/// last bits of the result. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family cofactor
@@ -129,8 +121,6 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 /// `m * adjugate(m)` equals `determinant(m)` times the identity, for every `m`.
 /// For an invertible `m`, the adjugate is `determinant(m) * inverse(m)`.
 ///
-/// The entries are those of `m`, rearranged and negated, so the result is exact.
-///
 /// @family adjugate
 /// @variant type=mat2x2f
 @must_use public fn adjugate_mat2x2f(m: mat2x2f) -> mat2x2f {
@@ -145,12 +135,9 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 /// Requires entries no larger than about 1.3e19 in magnitude, so that
 /// every product of 2 entries and its sums stay finite.
 ///
-/// When every product and sum is exactly representable, as for small integer
-/// entries, the result is exact.
-///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The compiler may fuse or reorder the products and sums, changing the
-/// last bits of inexact results. See
+/// last bits of the result. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family adjugate
@@ -167,12 +154,9 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 /// Requires entries no larger than about 3.8e12 in magnitude, so that
 /// every product of 3 entries and its sums stay finite.
 ///
-/// When every product and sum is exactly representable, as for small integer
-/// entries, the result is exact.
-///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The compiler may fuse or reorder the products and sums, changing the
-/// last bits of inexact results. See
+/// last bits of the result. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family adjugate
@@ -194,16 +178,13 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 ///
 /// The error grows with the condition number of `m`; no bound is promised.
 /// Well-conditioned matrices, such as rotations and moderate scales, give
-/// results within a few ULP of their largest entry. When every cofactor
-/// product and sum is exactly representable, the determinant is a power of
-/// two, and every nonzero entry of the result is at least 2^-126 in magnitude,
-/// the result is exact. Smaller entries may be flushed to zero.
+/// results within a few ULP of their largest entry.
 ///
-/// For a rotation, `transpose` gives the inverse exactly and more cheaply.
+/// For a rotation, `transpose` gives the inverse more cheaply.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The compiler may fuse or reorder the products and sums, changing the
-/// last bits of inexact results. See
+/// last bits of the result. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family inverse
@@ -225,16 +206,13 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 ///
 /// The error grows with the condition number of `m`; no bound is promised.
 /// Well-conditioned matrices, such as rotations and moderate scales, give
-/// results within a few ULP of their largest entry. When every cofactor
-/// product and sum is exactly representable, the determinant is a power of
-/// two, and every nonzero entry of the result is at least 2^-126 in magnitude,
-/// the result is exact. Smaller entries may be flushed to zero.
+/// results within a few ULP of their largest entry.
 ///
-/// For a rotation, `transpose` gives the inverse exactly and more cheaply.
+/// For a rotation, `transpose` gives the inverse more cheaply.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The compiler may fuse or reorder the products and sums, changing the
-/// last bits of inexact results. See
+/// last bits of the result. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family inverse
@@ -257,16 +235,13 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 ///
 /// The error grows with the condition number of `m`; no bound is promised.
 /// Well-conditioned matrices, such as rotations and moderate scales, give
-/// results within a few ULP of their largest entry. When every cofactor
-/// product and sum is exactly representable, the determinant is a power of
-/// two, and every nonzero entry of the result is at least 2^-126 in magnitude,
-/// the result is exact. Smaller entries may be flushed to zero.
+/// results within a few ULP of their largest entry.
 ///
-/// For a rotation, `transpose` gives the inverse exactly and more cheaply.
+/// For a rotation, `transpose` gives the inverse more cheaply.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The compiler may fuse or reorder the products and sums, changing the
-/// last bits of inexact results. See
+/// last bits of the result. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family inverse
@@ -284,10 +259,6 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 ///
 /// Requires every product `a[i] * b[j]` to be finite. NaNs and infinities are
 /// outside the supported input domain.
-///
-/// Each entry is a single correctly rounded product, so the result is exact
-/// whenever the products are representable. A nonzero product below 2^-126 in
-/// magnitude is subnormal and may be flushed to zero.
 ///
 /// @family outer_product
 /// @variant type=mat2x2f
@@ -307,10 +278,6 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 /// Requires every product `a[i] * b[j]` to be finite. NaNs and infinities are
 /// outside the supported input domain.
 ///
-/// Each entry is a single correctly rounded product, so the result is exact
-/// whenever the products are representable. A nonzero product below 2^-126 in
-/// magnitude is subnormal and may be flushed to zero.
-///
 /// @family outer_product
 /// @variant type=mat2x3f
 @must_use public fn outer_product_mat2x3f(a: vec3f, b: vec2f) -> mat2x3f {
@@ -325,10 +292,6 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 ///
 /// Requires every product `a[i] * b[j]` to be finite. NaNs and infinities are
 /// outside the supported input domain.
-///
-/// Each entry is a single correctly rounded product, so the result is exact
-/// whenever the products are representable. A nonzero product below 2^-126 in
-/// magnitude is subnormal and may be flushed to zero.
 ///
 /// @family outer_product
 /// @variant type=mat2x4f
@@ -345,10 +308,6 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 /// Requires every product `a[i] * b[j]` to be finite. NaNs and infinities are
 /// outside the supported input domain.
 ///
-/// Each entry is a single correctly rounded product, so the result is exact
-/// whenever the products are representable. A nonzero product below 2^-126 in
-/// magnitude is subnormal and may be flushed to zero.
-///
 /// @family outer_product
 /// @variant type=mat3x2f
 @must_use public fn outer_product_mat3x2f(a: vec2f, b: vec3f) -> mat3x2f {
@@ -363,10 +322,6 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 ///
 /// Requires every product `a[i] * b[j]` to be finite. NaNs and infinities are
 /// outside the supported input domain.
-///
-/// Each entry is a single correctly rounded product, so the result is exact
-/// whenever the products are representable. A nonzero product below 2^-126 in
-/// magnitude is subnormal and may be flushed to zero.
 ///
 /// @family outer_product
 /// @variant type=mat3x3f
@@ -387,10 +342,6 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 /// Requires every product `a[i] * b[j]` to be finite. NaNs and infinities are
 /// outside the supported input domain.
 ///
-/// Each entry is a single correctly rounded product, so the result is exact
-/// whenever the products are representable. A nonzero product below 2^-126 in
-/// magnitude is subnormal and may be flushed to zero.
-///
 /// @family outer_product
 /// @variant type=mat3x4f
 @must_use public fn outer_product_mat3x4f(a: vec4f, b: vec3f) -> mat3x4f {
@@ -405,10 +356,6 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 ///
 /// Requires every product `a[i] * b[j]` to be finite. NaNs and infinities are
 /// outside the supported input domain.
-///
-/// Each entry is a single correctly rounded product, so the result is exact
-/// whenever the products are representable. A nonzero product below 2^-126 in
-/// magnitude is subnormal and may be flushed to zero.
 ///
 /// @family outer_product
 /// @variant type=mat4x2f
@@ -425,10 +372,6 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 /// Requires every product `a[i] * b[j]` to be finite. NaNs and infinities are
 /// outside the supported input domain.
 ///
-/// Each entry is a single correctly rounded product, so the result is exact
-/// whenever the products are representable. A nonzero product below 2^-126 in
-/// magnitude is subnormal and may be flushed to zero.
-///
 /// @family outer_product
 /// @variant type=mat4x3f
 @must_use public fn outer_product_mat4x3f(a: vec3f, b: vec4f) -> mat4x3f {
@@ -443,10 +386,6 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 ///
 /// Requires every product `a[i] * b[j]` to be finite. NaNs and infinities are
 /// outside the supported input domain.
-///
-/// Each entry is a single correctly rounded product, so the result is exact
-/// whenever the products are representable. A nonzero product below 2^-126 in
-/// magnitude is subnormal and may be flushed to zero.
 ///
 /// @family outer_product
 /// @variant type=mat4x4f
@@ -463,8 +402,7 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 /// to `cross(v, w)` for every `w`.
 ///
 /// The matrix is skew-symmetric: `transpose(k)` is `-k`, so `w * k` equals
-/// `cross(w, v)`. Its entries are those of `v`, negated or zero, so the result is
-/// exact.
+/// `cross(w, v)`.
 ///
 /// @family cross_matrix
 /// @variant type=vec3f

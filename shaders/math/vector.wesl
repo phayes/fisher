@@ -653,8 +653,8 @@ fn angle_from_parts(sine: f32, cosine: f32) -> f32 {
 
 /// Returns `v` turned a quarter turn counter-clockwise: `vec2f(-v.y, v.x)`.
 ///
-/// Counter-clockwise means from the +x axis toward the +y axis. The result is
-/// exact and has the same length as `v`.
+/// Counter-clockwise means from the +x axis toward the +y axis. The result has
+/// the same length as `v`.
 ///
 /// @family perp
 /// @variant type=vec2f
@@ -672,14 +672,13 @@ fn angle_from_parts(sine: f32, cosine: f32) -> f32 {
 /// Requires components below about 1.3e19 in magnitude, so that each product
 /// is finite. NaNs and infinities are outside the supported input domain.
 ///
-/// When both products and their difference are exactly representable, as for
-/// small integer components, the result is exact. Otherwise the error is a few ULP of the
-/// larger product, so nearly parallel vectors can give a result of the wrong
-/// sign or a nonzero result.
+/// The error is a few ULP of the larger product, and products below 2^-126 in
+/// magnitude may be flushed to zero. So nearly parallel vectors can give a
+/// result of the wrong sign, and parallel ones a nonzero result.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The compiler may fuse a product with the subtraction, changing the
-/// last bits of inexact results. See
+/// last bits of the result. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family cross

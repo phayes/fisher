@@ -32,8 +32,6 @@ For an invertible `m`, the adjugate is `determinant(m) * inverse(m)`.
 public fn adjugate_mat2x2f(m: mat2x2f) -> mat2x2f
 ```
 
-The entries are those of `m`, rearranged and negated, so the result is exact.
-
 </div>
 
 <div class="fisher-variant" data-type="mat3x3f" data-qualified-name="fisher::linalg::matrix::adjugate_mat3x3f">
@@ -48,12 +46,9 @@ public fn adjugate_mat3x3f(m: mat3x3f) -> mat3x3f
 Requires entries no larger than about 1.3e19 in magnitude, so that
 every product of 2 entries and its sums stay finite.
 
-When every product and sum is exactly representable, as for small integer
-entries, the result is exact.
-
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled. The compiler may fuse or reorder the products and sums, changing the
-last bits of inexact results. See
+last bits of the result. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 </div>
@@ -70,12 +65,9 @@ public fn adjugate_mat4x4f(m: mat4x4f) -> mat4x4f
 Requires entries no larger than about 3.8e12 in magnitude, so that
 every product of 3 entries and its sums stay finite.
 
-When every product and sum is exactly representable, as for small integer
-entries, the result is exact.
-
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled. The compiler may fuse or reorder the products and sums, changing the
-last bits of inexact results. See
+last bits of the result. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 </div>
@@ -105,8 +97,6 @@ the adjugate; see `adjugate`.
 public fn cofactor_mat2x2f(m: mat2x2f) -> mat2x2f
 ```
 
-The entries are those of `m`, rearranged and negated, so the result is exact.
-
 </div>
 
 <div class="fisher-variant" data-type="mat3x3f" data-qualified-name="fisher::linalg::matrix::cofactor_mat3x3f">
@@ -125,12 +115,9 @@ winding of transformed triangles.
 Requires entries no larger than about 1.3e19 in magnitude, so that
 every product of 2 entries and its sums stay finite.
 
-When every product and sum is exactly representable, as for small integer
-entries, the result is exact.
-
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled. The compiler may fuse or reorder the products and sums, changing the
-last bits of inexact results. See
+last bits of the result. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 </div>
@@ -147,12 +134,9 @@ public fn cofactor_mat4x4f(m: mat4x4f) -> mat4x4f
 Requires entries no larger than about 3.8e12 in magnitude, so that
 every product of 3 entries and its sums stay finite.
 
-When every product and sum is exactly representable, as for small integer
-entries, the result is exact.
-
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled. The compiler may fuse or reorder the products and sums, changing the
-last bits of inexact results. See
+last bits of the result. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 </div>
@@ -167,8 +151,7 @@ Returns the cross-product matrix of `v`: the matrix `k` with `k * w` equal
 to `cross(v, w)` for every `w`.
 
 The matrix is skew-symmetric: `transpose(k)` is `-k`, so `w * k` equals
-`cross(w, v)`. Its entries are those of `v`, negated or zero, so the result is
-exact.
+`cross(w, v)`.
 
 <div class="fisher-variants" data-family="cross_matrix" data-axes="type">
 
@@ -199,16 +182,13 @@ entries.
 
 The error grows with the condition number of `m`; no bound is promised.
 Well-conditioned matrices, such as rotations and moderate scales, give
-results within a few ULP of their largest entry. When every cofactor
-product and sum is exactly representable, the determinant is a power of
-two, and every nonzero entry of the result is at least 2^-126 in magnitude,
-the result is exact. Smaller entries may be flushed to zero.
+results within a few ULP of their largest entry.
 
-For a rotation, `transpose` gives the inverse exactly and more cheaply.
+For a rotation, `transpose` gives the inverse more cheaply.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled. The compiler may fuse or reorder the products and sums, changing the
-last bits of inexact results. See
+last bits of the result. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="inverse" data-axes="type">
@@ -266,10 +246,6 @@ Column `j` of the result is `a * b[j]`. Multiplying the result by a vector
 
 Requires every product `a[i] * b[j]` to be finite. NaNs and infinities are
 outside the supported input domain.
-
-Each entry is a single correctly rounded product, so the result is exact
-whenever the products are representable. A nonzero product below 2^-126 in
-magnitude is subnormal and may be flushed to zero.
 
 <div class="fisher-variants" data-family="outer_product" data-axes="type">
 

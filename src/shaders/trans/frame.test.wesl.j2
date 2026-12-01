@@ -89,6 +89,22 @@ fn test_frame_from_tangent_threshold() -> vec2<bool> {
         approx_eq_mat3x3f(inside, inside_expected, tol, 0.0),
     );
 }
+
+@expects(vec2<bool>(true))
+fn test_frame_from_tangent_short_reference() -> vec2<bool> {
+    // A reference of length 2^-50 is just above the 2^-51 threshold and still
+    // turns the frame toward +y; one of length 2^-80, whose squares underflow,
+    // falls back to +x.
+    let tangent = vec3f(0.0, 0.0, 1.0);
+    let above = frame_from_tangent(tangent, vec3f(0.0, 8.881784197001252e-16, 0.0));
+    let below = frame_from_tangent(tangent, vec3f(0.0, 8.271806125530277e-25, 0.0));
+    let above_expected = mat3x3f(tangent, vec3f(0.0, 1.0, 0.0), vec3f(-1.0, 0.0, 0.0));
+    let below_expected = mat3x3f(tangent, vec3f(1.0, 0.0, 0.0), vec3f(0.0, 1.0, 0.0));
+    return vec2(
+        approx_eq_mat3x3f(above, above_expected, tol, 0.0),
+        approx_eq_mat3x3f(below, below_expected, tol, 0.0),
+    );
+}
 {% for name, n, t, b in axes %}
 
 @expects(vec3<bool>(true))

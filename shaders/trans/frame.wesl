@@ -2,10 +2,11 @@
 //! Orthonormal frames: three perpendicular unit vectors built from one or two
 //! directions.
 //!
-//! Every function returns a `mat3x3f` whose columns form a right-handed frame:
-//! `cross(m[0], m[1])` equals `m[2]`. The matrix is a rotation, so `m * v`
-//! takes a vector from frame coordinates to the space of the inputs, and
-//! `transpose(m) * v` goes the other way.
+//! Every function returns a `mat3x3f` whose columns are perpendicular unit
+//! vectors, so `m * v` takes a vector from frame coordinates to the space of
+//! the inputs, and `transpose(m) * v` goes the other way. The frames are
+//! right-handed rotations, with `cross(m[0], m[1])` equal to `m[2]`, except a
+//! `tangent_frame` with negative handedness, which is mirrored.
 //!
 //! - `orthonormal_basis` completes a single unit direction to a frame.
 //! - `frame_from_tangent` builds a frame along a tangent, turned toward a
@@ -14,12 +15,14 @@
 //!   a glTF-style tangent.
 //! - `look_at_basis` builds a camera-style frame from forward and up vectors.
 //!
-//! When the second direction is parallel to the first, or zero, the frame
-//! functions fall back to `orthonormal_basis`, so the result is always a valid
-//! frame. The fallback is not continuous: frames on either side of it can
+//! When the second direction is parallel to the first, or shorter than 2^-51
+//! (about 4.4e-16), the frame functions fall back to `orthonormal_basis`, so
+//! the result is always a valid frame. The fallback is not continuous: frames on either side of it can
 //! differ by any turn about the first direction.
 //!
 //! NaNs and infinities are outside the supported input domain of every function.
+
+import fisher::math::vector::normalize_or_zero_vec3f;
 
 // A frame direction is usable when the sine of its angle to the axis is at
 // least 2^-10, so that rounding of the cross product turns it by at most about
@@ -61,13 +64,17 @@ const min_sine_squared = 9.5367431640625e-7;
 // Returns a unit vector perpendicular to the unit vector `axis`, in the plane
 // of `axis` and `reference` and on the side of `reference`. Falls back to the
 // first column of `orthonormal_basis(axis)` when `reference` is within an angle
-// whose sine is 2^-10 of `axis` or `-axis`, or is zero.
+// whose sine is 2^-10 of `axis` or `-axis`, or is shorter than 2^-51.
 fn perpendicular_toward(axis: vec3f, reference: vec3f) -> vec3f {
+    // Normalizing first keeps the squares below from underflowing for short
+    // references; a reference too short to normalize becomes zero and falls back.
+    let unit_reference = normalize_or_zero_vec3f(reference);
+
     // The cross product is perpendicular to `axis` whatever the angle; a second
     // cross product turns it back into the plane of `axis` and `reference`.
-    let normal = cross(axis, reference);
+    let normal = cross(axis, unit_reference);
     let normal_squared = dot(normal, normal);
-    let usable = normal_squared > min_sine_squared * dot(reference, reference);
+    let usable = normal_squared > min_sine_squared;
     let safe_squared = select(1.0, normal_squared, usable);
     let unit_normal = select(
             orthonormal_basis(axis)[1],
@@ -85,10 +92,11 @@ fn perpendicular_toward(axis: vec3f, reference: vec3f) -> vec3f {
 /// `cross(tangent, m[1])`. `reference` need not be unit length or perpendicular
 /// to `tangent`.
 ///
-/// When `reference` is zero, or within about 0.056° of `tangent` or
-/// `-tangent` (an angle whose sine is below 2^-10), the second and third columns
-/// are the first two columns of `orthonormal_basis(tangent)` instead. Near that
-/// bound, rounding decides which result is returned.
+/// When `reference` is shorter than 2^-51, about 4.4e-16, or within about
+/// 0.056° of `tangent` or `-tangent` (an angle whose sine is below 2^-10), the
+/// second and third columns are the first two columns of
+/// `orthonormal_basis(tangent)` instead. Near either bound, rounding decides
+/// which result is returned.
 ///
 /// Requires a unit-length `tangent`, accurate to a few ULP, and a `reference`
 /// whose squared length is finite: a length below about 1.8e19. The columns are
@@ -123,9 +131,9 @@ fn perpendicular_toward(axis: vec3f, reference: vec3f) -> vec3f {
 /// Multiplying a tangent-space vector, such as a decoded normal-map sample, by
 /// the result gives it in the space of `normal`.
 ///
-/// When `tangent.xyz` is zero or within about 0.056° of `normal` or `-normal`
-/// (an angle whose sine is below 2^-10), the tangent is the first column of
-/// `orthonormal_basis(normal)` instead.
+/// When `tangent.xyz` is shorter than 2^-51, about 4.4e-16, or within about
+/// 0.056° of `normal` or `-normal` (an angle whose sine is below 2^-10), the
+/// tangent is the first column of `orthonormal_basis(normal)` instead.
 ///
 /// Requires a unit-length `normal`, accurate to a few ULP, and a `tangent.xyz`
 /// whose length is below about 1.8e19. The columns are unit length and
@@ -157,9 +165,10 @@ fn perpendicular_toward(axis: vec3f, reference: vec3f) -> vec3f {
 /// The up column is the unit vector perpendicular to `forward` in the plane of
 /// `forward` and `up`, on the side of `up`. Neither input needs unit length.
 ///
-/// When `up` is zero, or within about 0.056° of `forward` or `-forward` (an angle
-/// whose sine is below 2^-10), the right and up columns come from
-/// `orthonormal_basis` instead.
+/// When `up` is shorter than 2^-51, about 4.4e-16, or within about 0.056° of
+/// `forward` or `-forward` (an angle whose sine is below 2^-10), the up and
+/// right columns are the first two columns of `orthonormal_basis` of the
+/// forward direction instead.
 ///
 /// Requires a `forward` with length from 2^-51, about 4.4e-16, to about 1.8e19,
 /// and an `up` with length below about 1.8e19. The columns are unit length and

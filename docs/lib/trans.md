@@ -7,10 +7,11 @@
 Orthonormal frames: three perpendicular unit vectors built from one or two
 directions.
 
-Every function returns a `mat3x3f` whose columns form a right-handed frame:
-`cross(m[0], m[1])` equals `m[2]`. The matrix is a rotation, so `m * v`
-takes a vector from frame coordinates to the space of the inputs, and
-`transpose(m) * v` goes the other way.
+Every function returns a `mat3x3f` whose columns are perpendicular unit
+vectors, so `m * v` takes a vector from frame coordinates to the space of
+the inputs, and `transpose(m) * v` goes the other way. The frames are
+right-handed rotations, with `cross(m[0], m[1])` equal to `m[2]`, except a
+`tangent_frame` with negative handedness, which is mirrored.
 
 - `orthonormal_basis` completes a single unit direction to a frame.
 - `frame_from_tangent` builds a frame along a tangent, turned toward a
@@ -19,9 +20,9 @@ takes a vector from frame coordinates to the space of the inputs, and
   a glTF-style tangent.
 - `look_at_basis` builds a camera-style frame from forward and up vectors.
 
-When the second direction is parallel to the first, or zero, the frame
-functions fall back to `orthonormal_basis`, so the result is always a valid
-frame. The fallback is not continuous: frames on either side of it can
+When the second direction is parallel to the first, or shorter than 2^-51
+(about 4.4e-16), the frame functions fall back to `orthonormal_basis`, so
+the result is always a valid frame. The fallback is not continuous: frames on either side of it can
 differ by any turn about the first direction.
 
 NaNs and infinities are outside the supported input domain of every function.
@@ -38,10 +39,11 @@ of `tangent` and `reference`, on the side of `reference`. The third column is
 `cross(tangent, m[1])`. `reference` need not be unit length or perpendicular
 to `tangent`.
 
-When `reference` is zero, or within about 0.056° of `tangent` or
-`-tangent` (an angle whose sine is below 2^-10), the second and third columns
-are the first two columns of `orthonormal_basis(tangent)` instead. Near that
-bound, rounding decides which result is returned.
+When `reference` is shorter than 2^-51, about 4.4e-16, or within about
+0.056° of `tangent` or `-tangent` (an angle whose sine is below 2^-10), the
+second and third columns are the first two columns of
+`orthonormal_basis(tangent)` instead. Near either bound, rounding decides
+which result is returned.
 
 Requires a unit-length `tangent`, accurate to a few ULP, and a `reference`
 whose squared length is finite: a length below about 1.8e19. The columns are
@@ -86,9 +88,10 @@ the rotation part of a view matrix.
 The up column is the unit vector perpendicular to `forward` in the plane of
 `forward` and `up`, on the side of `up`. Neither input needs unit length.
 
-When `up` is zero, or within about 0.056° of `forward` or `-forward` (an angle
-whose sine is below 2^-10), the right and up columns come from
-`orthonormal_basis` instead.
+When `up` is shorter than 2^-51, about 4.4e-16, or within about 0.056° of
+`forward` or `-forward` (an angle whose sine is below 2^-10), the up and
+right columns are the first two columns of `orthonormal_basis` of the
+forward direction instead.
 
 Requires a `forward` with length from 2^-51, about 4.4e-16, to about 1.8e19,
 and an `up` with length below about 1.8e19. The columns are unit length and
@@ -168,9 +171,9 @@ mirrors the bitangent; zero or positive leaves it.
 Multiplying a tangent-space vector, such as a decoded normal-map sample, by
 the result gives it in the space of `normal`.
 
-When `tangent.xyz` is zero or within about 0.056° of `normal` or `-normal`
-(an angle whose sine is below 2^-10), the tangent is the first column of
-`orthonormal_basis(normal)` instead.
+When `tangent.xyz` is shorter than 2^-51, about 4.4e-16, or within about
+0.056° of `normal` or `-normal` (an angle whose sine is below 2^-10), the
+tangent is the first column of `orthonormal_basis(normal)` instead.
 
 Requires a unit-length `normal`, accurate to a few ULP, and a `tangent.xyz`
 whose length is below about 1.8e19. The columns are unit length and

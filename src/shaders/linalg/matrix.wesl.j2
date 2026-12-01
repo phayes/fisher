@@ -9,7 +9,7 @@
 {% macro fast_math_note() -%}
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The compiler may fuse or reorder the products and sums, changing the
-/// last bits of inexact results. See
+/// last bits of the result. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 {%- endmacro %}
 {% for m in matrices if m.columns == m.rows %}
@@ -29,18 +29,13 @@
 /// winding of transformed triangles.
 {%- endif %}
 ///
-{%- if n == 2 %}
-/// The entries are those of `m`, rearranged and negated, so the result is exact.
-{%- else %}
+{%- if n > 2 %}
 /// Requires entries no larger than {{ entry_bound[n - 1] }} in magnitude, so that
 /// every product of {{ n - 1 }} entries and its sums stay finite.
 ///
-/// When every product and sum is exactly representable, as for small integer
-/// entries, the result is exact.
-///
 {{ fast_math_note() }}
-{%- endif %}
 ///
+{%- endif %}
 {{ variant("cofactor", type=m) }}
 @must_use
 public fn cofactor_{{ m.name }}(m: {{ m.wgsl }}) -> {{ m.wgsl }} {
@@ -101,18 +96,13 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 /// `m * adjugate(m)` equals `determinant(m)` times the identity, for every `m`.
 /// For an invertible `m`, the adjugate is `determinant(m) * inverse(m)`.
 ///
-{%- if n == 2 %}
-/// The entries are those of `m`, rearranged and negated, so the result is exact.
-{%- else %}
+{%- if n > 2 %}
 /// Requires entries no larger than {{ entry_bound[n - 1] }} in magnitude, so that
 /// every product of {{ n - 1 }} entries and its sums stay finite.
 ///
-/// When every product and sum is exactly representable, as for small integer
-/// entries, the result is exact.
-///
 {{ fast_math_note() }}
-{%- endif %}
 ///
+{%- endif %}
 {{ variant("adjugate", type=m) }}
 @must_use
 public fn adjugate_{{ m.name }}(m: {{ m.wgsl }}) -> {{ m.wgsl }} {
@@ -135,12 +125,9 @@ public fn adjugate_{{ m.name }}(m: {{ m.wgsl }}) -> {{ m.wgsl }} {
 ///
 /// The error grows with the condition number of `m`; no bound is promised.
 /// Well-conditioned matrices, such as rotations and moderate scales, give
-/// results within a few ULP of their largest entry. When every cofactor
-/// product and sum is exactly representable, the determinant is a power of
-/// two, and every nonzero entry of the result is at least 2^-126 in magnitude,
-/// the result is exact. Smaller entries may be flushed to zero.
+/// results within a few ULP of their largest entry.
 ///
-/// For a rotation, `transpose` gives the inverse exactly and more cheaply.
+/// For a rotation, `transpose` gives the inverse more cheaply.
 ///
 {{ fast_math_note() }}
 ///
@@ -169,10 +156,6 @@ public fn inverse_{{ m.name }}(m: {{ m.wgsl }}) -> {{ m.wgsl }} {
 /// Requires every product `a[i] * b[j]` to be finite. NaNs and infinities are
 /// outside the supported input domain.
 ///
-/// Each entry is a single correctly rounded product, so the result is exact
-/// whenever the products are representable. A nonzero product below 2^-126 in
-/// magnitude is subnormal and may be flushed to zero.
-///
 {{ variant("outer_product", type=m) }}
 @must_use
 public fn outer_product_{{ m.name }}(a: {{ m.column.wgsl }}, b: vec{{ m.columns }}f) -> {{ m.wgsl }} {
@@ -188,8 +171,7 @@ public fn outer_product_{{ m.name }}(a: {{ m.column.wgsl }}, b: vec{{ m.columns 
 /// to `cross(v, w)` for every `w`.
 ///
 /// The matrix is skew-symmetric: `transpose(k)` is `-k`, so `w * k` equals
-/// `cross(w, v)`. Its entries are those of `v`, negated or zero, so the result is
-/// exact.
+/// `cross(w, v)`.
 ///
 {{ variant("cross_matrix", type=named_types.vec3f) }}
 @must_use
