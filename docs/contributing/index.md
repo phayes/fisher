@@ -5,15 +5,14 @@ should give callers a useful operation, a clear account of when it is safe to
 use, and tests that exercise its promises. The library is independent of any
 engine or host GPU API.
 
-Start with the [principles](principles.md): ten short rules that the rest of
-the guide elaborates.
-
 This guide covers the development workflow. For details, read:
 
 - [Writing shader templates](templates.md) for module organization, type
   specialization, and template helpers.
 - [Writing shader contracts](contracts.md) for execution, resources, and
   numerical correctness.
+- [Style guide](style_guide.md) for comments and documentation: wording,
+  brevity, and backticks.
 - [Writing tests](testing.md) for shader tests, expectations, and GPU execution.
 - [Architecture](architecture.md) for the generator, validator, and Rust test
   runner.
@@ -109,9 +108,8 @@ defect, keep it and [record the known issue](contracts.md#record-known-issues-in
 on the function and on the [known issues](../known_issues.md) page. When making portability claims, identify the
 adapters and backends actually tested.
 
-Keep documentation about the current behavior. Fisher is in greenfield
-development: update examples and contracts when behavior changes instead of
-adding migration notes. Planned work belongs in the [roadmap](../dev/roadmap.md).
+Write comments and documentation as the [style guide](style_guide.md)
+describes, including keeping them about current behavior.
 
 ## Reuse code with its provenance intact
 

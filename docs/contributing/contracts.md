@@ -3,130 +3,13 @@
 [Contributor guide](index.md)
 
 A caller should be able to use a Fisher function correctly without reading its
-implementation. Put the public contract in `///` comments on the function;
-use `//!` for module-level explanations and `//` for implementation details.
-Start with what the operation returns or changes, then explain its requirements
-in ordinary prose. Keep requirements close to the function even when a module
-introduction supplies the broader context.
+implementation. This page covers what a contract must state.
 
 Document supported types, parameter meanings, valid inputs, and result
 ownership. State whether vectors operate component by component. Explain
 failure or out-of-domain behavior where the function defines it; otherwise,
 state a precondition. Do not imply that a precondition is checked at runtime
 unless it actually is.
-
-Explain parameters in prose, not in `@param` or `@returns` tags. WESL doc
-comments are Markdown with no parameter tags, and `fisher doc` already shows
-each function's signature, so repeating names and types adds nothing. Give
-every parameter whose meaning is not obvious from its name a sentence saying
-what it is, its units or range, and how it relates to the other parameters.
-For example, `remap` says that `in_a` maps to `out_a` and `in_b` to `out_b`,
-and `add_carry` says what to pass as `carry_in` for the first word. The
-operands of `midpoint(a, b)` need no sentences of their own.
-
-## Write for the caller, briefly
-
-A doc comment answers three questions: what does this do, what must I pass,
-and what should I know about the result. Write that, in that order, and stop.
-A reader should find the answer by scanning, not by reading paragraphs.
-
-- **Lead with use.** The first sentence of a `///` comment says what the
-  function returns or changes. The first sentence of a `//!` introduction says
-  what the module is for.
-- **Use lists for parallel facts.** A module introduction lists its functions,
-  one line each. A function with several requirements lists them. Keep prose
-  for the one or two things that need a sentence.
-- **Keep every contract fact.** Preconditions, edge-case results, overflow and
-  rounding behavior, the execution scope line, and known-issue notes all stay.
-  Shorter is good; dropping something a caller relies on is not.
-- **Leave out how it works.** Storage layout, algorithm steps, internal
-  invariants, and where barriers sit belong in `//` comments beside the code,
-  and only when they help a maintainer. Mention an internal detail in a doc
-  comment only when the caller needs it to use the function correctly. A
-  one-line credit for a named method or paper is fine.
-- **Say when to use something else.** If another function or a WGSL builtin
-  suits a nearby case better, point to it in a sentence.
-- **Show functions that work together.** When a module's functions only make
-  sense in combination, such as creating a generator and drawing from it, or
-  encoding and decoding, give the module introduction a short example in a
-  fenced `wesl` block. Add a test that runs the same sequence, or keep the
-  example as a consumer fixture under `tests/shaders/` when it needs bindings
-  or a dispatch the test format cannot express, so the example cannot drift
-  from the API.
-
-For example, this introduction describes the generator's internals before the
-reader knows how to use it:
-
-```wesl
-//! Each member of `Pcg32` stores a 64-bit number as `vec2u(lo, hi)`: the low 32 bits
-//! are in `x` and the high 32 bits in `y`. The `state` member tracks the position in
-//! the sequence; the odd `increment` selects one of 2^63 independent streams.
-//! Use the creation functions to ensure that `increment` is odd.
-```
-
-A caller needs none of that to draw a number. This version tells them what to
-call:
-
-```wesl
-//! Create a `Pcg32` with `pcg32_from_seed`, or `pcg32_from_seed_stream` to also pick a
-//! stream, and keep it in a function-scope `var`. Then pass `&rng` to each function:
-//!
-//! - `pcg32_next_u32`: any `u32`.
-//! - `pcg32_next_f32`: an `f32` in [0, 1).
-//! - `pcg32_advance`: skip ahead without drawing.
-```
-
-The same applies to members and parameters. "Position in the sequence. Every
-draw moves it forward." serves a caller better than a description of how the
-position is stored.
-
-## Put code terms in backticks
-
-Wrap anything a reader could type into a shader in backticks. This applies to
-every comment in a template: `//!`, `///`, ordinary `//`, and Jinja `{# #}`
-comments, in library and test files alike.
-
-Backtick these:
-
-- Type names: `f32`, `vec3u`, `vec2<bool>`, `mat4x4f`, `atomic<u32>`.
-- Names of functions, constants, parameters, struct members, modules, and
-  files: `div_ceil_u32`, `WORKGROUP_SIZE`, `carry_in`, `ctx.index`,
-  `fisher::math::consts`, `docs/compute_config.md`. Family names without a
-  type suffix count too, such as `div_ceil`.
-- WGSL and WESL builtins, keywords, attributes, and feature flags used as code:
-  `bitcast`, `select`, `@must_use`, `public import`, `subgroups`.
-- Values a caller passes or receives, and code expressions: `0`, `true`,
-  `-0.0`, `0xFFFFFFFF`, `n = 4`, `amount % 32`, `floor(log2(value))`, `0..=31`.
-  An exact value a caller can pass or receive is backticked even when it is a
-  long decimal, such as `0.99999994`.
-- Bit positions, which a reader uses in shifts and masks: "bits `0` to `15`",
-  "sign in bit `31`".
-- Expressions that contain a parameter or other identifier, even when they
-  read like mathematics: `2^count`, `dims - 1`, `2^21 * step`.
-- Template expressions that render to any of the above: `` `{{ t.wgsl }}` ``,
-  `` `{{ t.min }}` ``.
-
-Leave these as plain text:
-
-- Purely numeric mathematical quantities and bounds, however they are spelled:
-  2^32, 2^-126, "wraps modulo 2^32", "within 2.5 ULP", "in [-1, 1]". When a
-  power of two is paired with the value a caller sees, backtick only the
-  value: "above 2^31 = `2147483648`".
-- Approximate decimals given for a mathematical quantity: "about 5.96e-8",
-  "about 3.4e38".
-- Counts and sizes with a unit: "32 bits", "four bytes", "128 invocations",
-  "a 16-byte stride", "32-bit words".
-- Numbers written as words, and ordinary words that happen to match an
-  identifier: "returns zero", "a positive value", "the divisor's sign". Use
-  backticks only when the sentence names the parameter itself: "the sign of
-  `divisor`".
-- Proper names and standards: WGSL, IEEE-754, NaN, ULP, Naga, PCG.
-- Licence notices and text quoted from an upstream source. Keep them verbatim.
-
-The `variant(...)` and `scratch(...)` helpers write their own tag lines; do
-not add backticks to those. The same convention applies to this guide and to
-Rust doc comments in the tooling, except the command descriptions in
-`src/cli.rs`, which `fisher --help` prints as plain text.
 
 ## Describe execution scope separately from shader stage
 
@@ -157,60 +40,6 @@ For a collective, explain whether calls and surrounding loops must be uniform
 across the subgroup or workgroup. Specify lane numbering, workgroup dimensions,
 minimum or maximum sizes, and any power-of-two or divisibility requirements.
 Make clear whether a size is a pipeline override or a hardware property.
-
-Use the shared configuration and validation helpers described in
-[compute configuration](../compute_config.md). A function that needs only the
-total should not require a particular dimensional shape. Require a power of
-two only when the algorithm depends on it.
-
-Inactive logical elements are different from invocations that do not
-participate. For a sum, excess invocations can contribute zero while still
-calling the collective. This complete entry point sums 50 contributions with
-a host-configured workgroup size of 64:
-
-```wesl
-public import fisher::compute_config::WORKGROUP_SIZE;
-import fisher::compute_config::WorkgroupContext;
-import fisher::math::reduction::workgroup::reduce_sum_u32;
-
-@group(0) @binding(0) var<storage, read_write> sums: array<u32>;
-
-@compute @workgroup_size(WORKGROUP_SIZE)
-fn main(ctx: WorkgroupContext) {
-    let total = reduce_sum_u32(select(0u, 1u, ctx.index < 50u), ctx);
-    if ctx.index == 0u {
-        sums[0] = total;
-    }
-}
-```
-
-For this example, bind at least one `u32` output element and dispatch exactly
-one workgroup. All 64 invocations reach the reduction; only the output write
-is conditional. Putting the reduction inside `if ctx.index < 50u` or returning
-from excess lanes first would violate its participation contract. With input
-buffers, also guard out-of-range loads before the collective; `select` is not
-a substitute for a bounds check around a load.
-
-### Synchronization and scratch reuse
-
-Name the memory being synchronized and the scope of that synchronization.
-Describe barriers performed inside the function and barriers the caller must
-provide. State when results become available to other participants and when
-scratch can be reused.
-
-For example, an appropriate contract for `reduce_sum_u32` is:
-
-```wesl
-/// Returns the sum to every invocation in the workgroup, modulo 2^32.
-/// Workgroup collective; compute stage only.
-/// All invocations must call in workgroup-uniform control flow, passing their
-/// entry-point `WorkgroupContext` unchanged. Logical padding must contribute zero.
-/// Requires a positive `WORKGROUP_SIZE` equal to the entry point's total
-/// invocations. Supports one invocation and non-power-of-two sizes.
-/// Internal workgroup barriers synchronize scratch reads and writes. A final
-/// barrier permits sequential calls to reuse it; overlapping use is unsupported.
-/// @scratch 1a
-```
 
 The `@scratch 1a` tag, written in the template as `{{ scratch("1a") }}`, makes
 reference documentation name the exact `fisher::scratch::scratch_1a` allocation

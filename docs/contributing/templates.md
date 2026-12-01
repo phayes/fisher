@@ -73,7 +73,8 @@ public fn square_{{ t.name }}(value: {{ t.wgsl }}) -> {{ t.wgsl }} {
 This produces `square_f32`, `square_vec2f`, `square_vec3f`, and `square_vec4f`.
 Use `@must_use` on pure functions so accidentally discarding the result is
 reported. Public comments describe the caller's contract; ordinary `//`
-comments explain the implementation. See [shader contracts](contracts.md).
+comments explain the implementation. See [shader contracts](contracts.md) and
+the [style guide](style_guide.md).
 
 ## Read type properties from the registry
 
@@ -123,7 +124,7 @@ Write public function contracts with `///` and module introductions with `//!`.
 Use a blank `///` line between paragraphs. `fisher doc` extracts signatures
 from parsed WESL and uses these comments to generate Markdown under `docs/lib/`.
 Put code terms in backticks, following
-[the contract guide](contracts.md#put-code-terms-in-backticks).
+[the style guide](style_guide.md#put-code-terms-in-backticks).
 
 Add family metadata at the end of each specialized function's doc comment:
 
@@ -303,3 +304,5 @@ Rendering fails if a module isn't valid WESL that wgslfmt can parse. The error
 names the template and quotes the offending line of rendered output. wgslfmt doesn't yet accept `public import`
 re-exports, so generated modules can't use them. Hand-written consumer fixtures
 under `tests/shaders/` aren't formatted and may use them.
+
+

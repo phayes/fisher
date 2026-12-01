@@ -20,7 +20,8 @@ functions each issue affects.
 
 Start with the [contributor guide](contributing/index.md) for the development
 workflow. The detailed guides cover [shader templates](contributing/templates.md),
-[contracts](contributing/contracts.md), [tests](contributing/testing.md), and
+[contracts](contributing/contracts.md), [style](contributing/style_guide.md),
+[tests](contributing/testing.md), and
 the [tooling architecture](contributing/architecture.md).
 
 ## Development plans

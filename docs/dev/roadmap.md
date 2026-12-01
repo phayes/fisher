@@ -25,10 +25,12 @@ Delete sections and revise roadmap as tasks are completed.
 
 6. Implement full lib, including porting shaders from bevy and other sources compatible licensed sources.
 
-    Port from [koole/wgsl-fns](https://github.com/koole/wgsl-fns) (MIT): review
-    its catalogue against the phases below and port the functions that fit,
-    generalizing them to Fisher's contracts and tests and preserving the
-    required attribution.
+    Port from [koole/wgsl-fns](https://github.com/koole/wgsl-fns): the
+    [wgsl-fns porting plan](roadmap_wgsl-fns.md) sorts its catalogue into
+    functions to port directly, functions to port from a reference
+    implementation instead, and functions to skip, with licensing notes and the
+    phase each one belongs to. When a phase below starts, take its rows from
+    that page.
 
     TODO: We need an alysis of the most helpful first set, likely this:
 
