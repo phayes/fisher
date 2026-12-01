@@ -357,11 +357,21 @@ matrix and interleaved gradient noise next to Bayer 4×4.
   - A domain implies every callee's domain, including its fallback thresholds.
   - Handle documented degenerate inputs first.
 
-### Deduplication candidates for the final sweep
+### Deduplication sweep
 
-- `geom::barycentric` and `geom::segment` carry a private 2D cross product, which duplicates `math::vector::cross_vec2f`.
-- The smallest normal `f32`, 2^-126 (`1.1754943508222875e-38`), is spelled out in several modules. Consider a shared constant.
-- Fast-math "Known issue" paragraphs are written inline in each module, by the user's choice. Leave them inline.
+Done:
+
+- `geom::barycentric`, `geom::segment`, `geom::line`, `geom::circumcircle` and `geom::triangle` use `math::vector::cross_vec2f` instead of private or written-out 2D cross products.
+- `noise` (lattice gradients, ridged noise) and `geom::triangle` (quality) use `math::consts` `frac_1_sqrt_2`, `sqrt_2` and `sqrt_3` instead of written-out literals.
+
+Left as they are, and why:
+
+- **2^-126 cutoffs.** Each module keeps a private constant named for its role, as older modules already do (`min_divisor`, `min_angle_part`). A shared home for `f32` limits is an open decision; `identity.j2`'s place is already on the TODO list.
+- **`geom::predicates` estimates.** They still write the 2D cross product out. They state no component bound, and `cross_vec2f` has one.
+- **Repeated domain-text macros.** These are between `noise::gradient` and `noise::value`, and between `geom::line` and `geom::segment`. They stay inline, like the fast-math paragraphs, by the user's earlier choice.
+- **Two expansions.** Gradient noise's written-out bilinear blend and the cubic Bézier derivative would change rounding or input ranges if replaced by the public functions.
+- **`math::complex`'s `sqrt_half`.** Another session reviewed and landed that module.
+- **Look-alike older functions.** `spatial::hash::cell_hash` (one unseeded `u32` for bucketing) and `spatial::grid::unbounded_grid_cell` (binning by cell size) do different jobs from `hash::vector::hash_cell_*` and `noise::split::split_from`.
 
 ## Later candidates
 
