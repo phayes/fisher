@@ -477,6 +477,231 @@ public fn delaunay_flip_needed_vec3f(a: vec3f, b: vec3f, c: vec3f, d: vec3f, tan
 
 </div>
 
+## Module `geom/predicates`
+
+Orientation and incircle tests: which side of a line or plane a point lies
+on, and whether a point lies inside a circle through three others.
+
+These are the decisions behind Delaunay triangulation, point location and
+convex hulls. A wrong answer there can corrupt a mesh, so the module offers
+two kinds of function:
+
+- **Exact tests on grid coordinates**: `orient2d_grid_i32`,
+  `incircle_grid_i32` and `orient3d_grid_i32` take integer coordinates and
+  return `-1`, `0` or `1`. The answer is always correct, including `0` for
+  exactly collinear, cocircular or coplanar points.
+- **Estimates**: `orient2d_estimate`, `incircle_estimate` and
+  `orient3d_estimate` take `f32` coordinates and return the determinant
+  itself. Their sign can be wrong when the points are close to degenerate.
+  WGSL lets the compiler reorder and fuse floating-point arithmetic and flush
+  tiny values to zero, so no error bound is promised. Use them where an
+  occasional wrong answer is harmless, or call the exact test when an
+  estimate is small.
+
+Orientation follows the usual convention, with x to the right and y up:
+`a`, `b`, `c` are counter-clockwise when they turn left.
+
+**Grid coordinates.** To use the exact tests, convert positions to integers
+on a grid shared by everything that must agree:
+
+- Use a power-of-two grid spacing, so the conversion is exact.
+- Use one global phase: every position snaps to the same set of grid points.
+- When positions are stored relative to chunk origins, place every origin on
+  a whole grid step. A point shared by two chunks then has coordinates that
+  differ by a whole number of steps, and every test gives the same answer in
+  either chunk.
+
+The exact tests require that, on each axis, the largest and smallest
+coordinate among their arguments differ by at most 2^31 - 1 grid steps.
+Every coordinate difference then fits in an `i32`. Points that span more
+give unspecified results.
+
+The estimates require finite inputs; NaNs and infinities are outside their
+supported domain.
+
+### incircle_estimate
+
+Module: `fisher::geom::predicates`
+
+Returns an estimate of the incircle determinant: positive when `d` lies
+inside the circle through the counter-clockwise `a`, `b` and `c`, negative
+outside, and near zero near the circle. The signs swap when `a`, `b`, `c`
+are clockwise.
+
+The magnitude grows with the fourth power of the distances between the
+points; it is not a distance. Requires distances whose fourth power stays
+within the `f32` range, below about 1e9.
+
+No error bound is promised, so the sign of a small result can be wrong. Use
+`incircle_grid_i32` when the decision must be exact.
+
+<div class="fisher-variants" data-family="incircle_estimate" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::geom::predicates::incircle_estimate_vec2f">
+
+#### `incircle_estimate_vec2f`
+
+```wgsl
+@must_use
+public fn incircle_estimate_vec2f(a: vec2f, b: vec2f, c: vec2f, d: vec2f) -> f32
+```
+
+</div>
+
+</div>
+
+### incircle_grid_i32
+
+Module: `fisher::geom::predicates`
+
+Returns `1` when `d` lies strictly inside the circle through `a`, `b` and
+`c`, `-1` when it lies strictly outside, and `0` when it lies on the
+circle. This holds when `a`, `b`, `c` are counter-clockwise; when they are
+clockwise, the signs swap.
+
+Check the orientation of `a`, `b`, `c` with `orient2d_grid_i32` first:
+
+- When `a`, `b`, `c` are collinear and distinct, the result is `0` for `d`
+  on their line. Otherwise it is nonzero but is not an inside or outside
+  answer.
+- When two of `a`, `b`, `c` coincide, the result is `0`.
+
+Four cocircular points give `0`. Breaking that tie, for example to choose
+between the two diagonals of a cocircular quadrilateral, is up to the
+caller.
+
+The result is exact. Requires, on each axis, the largest and smallest
+coordinate among `a`, `b`, `c` and `d` to differ by at most 2^31 - 1.
+
+<div class="fisher-variants" data-family="incircle_grid_i32" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::geom::predicates::incircle_grid_i32">
+
+#### `incircle_grid_i32`
+
+```wgsl
+@must_use
+public fn incircle_grid_i32(a: vec2i, b: vec2i, c: vec2i, d: vec2i) -> i32
+```
+
+</div>
+
+</div>
+
+### orient2d_estimate
+
+Module: `fisher::geom::predicates`
+
+Returns an estimate of `cross(b - a, c - a)`, twice the signed area of the
+triangle `a`, `b`, `c`: positive when they are counter-clockwise, negative
+when they are clockwise, and near zero when they are nearly collinear.
+
+No error bound is promised, so the sign of a small result can be wrong. Use
+`orient2d_grid_i32` when the decision must be exact.
+
+<div class="fisher-variants" data-family="orient2d_estimate" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::geom::predicates::orient2d_estimate_vec2f">
+
+#### `orient2d_estimate_vec2f`
+
+```wgsl
+@must_use
+public fn orient2d_estimate_vec2f(a: vec2f, b: vec2f, c: vec2f) -> f32
+```
+
+</div>
+
+</div>
+
+### orient2d_grid_i32
+
+Module: `fisher::geom::predicates`
+
+Returns `1` when `a`, `b`, `c` are counter-clockwise, `-1` when they are
+clockwise, and `0` when they are collinear, including when two or more
+coincide.
+
+Equivalently, the sign says whether `c` lies left of (`1`), right of (`-1`)
+or on (`0`) the line from `a` through `b`.
+
+The result is exact. Requires, on each axis, the largest and smallest
+coordinate among `a`, `b` and `c` to differ by at most 2^31 - 1.
+
+<div class="fisher-variants" data-family="orient2d_grid_i32" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::geom::predicates::orient2d_grid_i32">
+
+#### `orient2d_grid_i32`
+
+```wgsl
+@must_use
+public fn orient2d_grid_i32(a: vec2i, b: vec2i, c: vec2i) -> i32
+```
+
+</div>
+
+</div>
+
+### orient3d_estimate
+
+Module: `fisher::geom::predicates`
+
+Returns an estimate of `dot(cross(b - a, c - a), d - a)`, six times the
+signed volume of the tetrahedron `a`, `b`, `c`, `d`: positive when `d` lies
+on the side of the plane through `a`, `b` and `c` from which they appear
+counter-clockwise, negative on the other side, and near zero near the plane.
+
+No error bound is promised, so the sign of a small result can be wrong. Use
+`orient3d_grid_i32` when the decision must be exact.
+
+<div class="fisher-variants" data-family="orient3d_estimate" data-axes="type">
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::geom::predicates::orient3d_estimate_vec3f">
+
+#### `orient3d_estimate_vec3f`
+
+```wgsl
+@must_use
+public fn orient3d_estimate_vec3f(a: vec3f, b: vec3f, c: vec3f, d: vec3f) -> f32
+```
+
+</div>
+
+</div>
+
+### orient3d_grid_i32
+
+Module: `fisher::geom::predicates`
+
+Returns `1` when `d` lies on the side of the plane through `a`, `b` and `c`
+from which `a`, `b`, `c` appear counter-clockwise, `-1` when it lies on the
+other side, and `0` when the four points are coplanar, including when `a`,
+`b` and `c` are collinear.
+
+This is the sign of `dot(cross(b - a, c - a), d - a)`: `1` when `d` is on the
+side that `triangle_area_vector` from `fisher::geom::triangle` points to.
+Note that some libraries, including Shewchuk's predicates, use the opposite
+sign.
+
+The result is exact. Requires, on each axis, the largest and smallest
+coordinate among `a`, `b`, `c` and `d` to differ by at most 2^31 - 1.
+
+<div class="fisher-variants" data-family="orient3d_grid_i32" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::geom::predicates::orient3d_grid_i32">
+
+#### `orient3d_grid_i32`
+
+```wgsl
+@must_use
+public fn orient3d_grid_i32(a: vec3i, b: vec3i, c: vec3i, d: vec3i) -> i32
+```
+
+</div>
+
+</div>
+
 ## Module `geom/triangle`
 
 Centroid, area, normal, and corner angles of a triangle given by its three
