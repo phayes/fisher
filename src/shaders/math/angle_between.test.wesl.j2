@@ -1,0 +1,172 @@
+import fisher::math::vector::{angle_between_vec2f, angle_between_vec3f};
+import fisher::math::float::comparison::approx_eq_abs_f32;
+
+{% from "testing/f32_bits.j2" import define_f32_from_bits %}
+{{ define_f32_from_bits() }}
+
+// Tolerances follow the documented bound: 4096 ULP of the distance to the
+// nearest of 0, pi/2 and pi, plus a few multiples of 2^-24 (about 6e-8). The
+// products in these cases are exact, so the second term covers only rounding
+// of the quotient, of pi, and of the final sum.
+
+// Results at 0, pi/2 or pi, where the reduced angle is zero: 5 * 2^-24.
+const at_axis_tol = 0.0000003;
+
+// A reduced angle of pi/4: 4096 * 2^-24 = 2^-12, plus the few-ULP term.
+const at_diagonal_tol = 0.00025;
+
+// A reduced angle of about 0.34 or 0.46: 4096 * 2^-25 = 2^-13, plus the few-ULP term.
+const mid_tol = 0.00013;
+
+// A reduced angle of atan(2^-12), just below 2^-12: 4096 * 2^-36 = 2^-24, plus
+// the few-ULP term.
+const small_tol = 0.0000002;
+
+// A result of pi - atan(2^-10): 4096 * 2^-34 = 2^-22 for `atan`, plus rounding
+// of pi and of the difference, each below 2^-23.
+const near_pi_tol = 0.0000005;
+
+const atan_2_pow_neg_12 = 0.00024414062014936177;
+
+// `angle_between`, `vec3f`.
+
+@expects(vec4<bool>(true))
+fn test_angle_between_axes_vec3f() -> vec4<bool> {
+    let x = vec3f(1.0, 0.0, 0.0);
+    return vec4(
+        approx_eq_abs_f32(angle_between_vec3f(x, vec3f(0.0, 0.0, -2.0)), 1.5707963267948966, at_axis_tol),
+        approx_eq_abs_f32(angle_between_vec3f(x, vec3f(-3.0, 0.0, 0.0)), 3.141592653589793, at_axis_tol),
+        approx_eq_abs_f32(angle_between_vec3f(vec3f(2.0, 0.0, 0.0), vec3f(3.0, 0.0, 0.0)), 0.0, at_axis_tol),
+        approx_eq_abs_f32(angle_between_vec3f(vec3f(0.0, 5.0, 0.0), vec3f(0.0, 0.0, 7.0)), 1.5707963267948966, at_axis_tol),
+    );
+}
+
+@expects(vec3<bool>(true))
+fn test_angle_between_general_vec3f() -> vec3<bool> {
+    // (1, 2, 2) and (2, -1, 2) have lengths 3 and a dot product of 4, so the
+    // angle is acos(4 / 9).
+    return vec3(
+        approx_eq_abs_f32(angle_between_vec3f(vec3f(1.0, 0.0, 0.0), vec3f(1.0, 1.0, 0.0)), 0.7853981633974483, at_diagonal_tol),
+        approx_eq_abs_f32(angle_between_vec3f(vec3f(1.0, 0.0, 0.0), vec3f(-1.0, 1.0, 0.0)), 2.356194490192345, at_diagonal_tol),
+        approx_eq_abs_f32(angle_between_vec3f(vec3f(1.0, 2.0, 2.0), vec3f(2.0, -1.0, 2.0)), 1.1102423351135742, mid_tol),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_angle_between_near_zero_and_pi_vec3f() -> vec2<bool> {
+    // `acos` of the normalized dot product returns 0 and pi for these.
+    let x = vec3f(1.0, 0.0, 0.0);
+    return vec2(
+        approx_eq_abs_f32(angle_between_vec3f(x, vec3f(1.0, 0.000244140625, 0.0)), atan_2_pow_neg_12, small_tol),
+        approx_eq_abs_f32(angle_between_vec3f(x, vec3f(-1.0, 0.0, 0.0009765625)), 3.1406160914002337, near_pi_tol),
+    );
+}
+
+@expects(true)
+fn test_angle_between_unequal_lengths_vec3f() -> bool {
+    // Lengths 2^-30 and 2^30 * sqrt(2): the squared cross product is 2^0, but
+    // regrouping its factors puts 2^-60 and 2^60 through the products.
+    let small = 9.313225746154785e-10;
+    let big = 1073741824.0;
+    return approx_eq_abs_f32(angle_between_vec3f(vec3f(small, 0.0, 0.0), vec3f(big, big, 0.0)), 0.7853981633974483, at_diagonal_tol);
+}
+
+@expects(vec2<bool>(true))
+fn test_angle_between_small_components_vec3f() -> vec2<bool> {
+    // Accurate: a component of 2^-32, above the 2^-63 floor, against 2^20, so the
+    // cross and dot products are both 2^-12 and the angle is pi/4.
+    let accurate = angle_between_vec3f(vec3f(2.3283064365386963e-10, 0.0, 0.0), vec3f(1048576.0, 1048576.0, 0.0));
+    // Outside the bound: a component of 2^-68 against 2^31 also gives pi/4, but
+    // regrouping may square 2^-68 first and flush it, giving 0.
+    let unbounded = angle_between_vec3f(vec3f(3.3881317890172014e-21, 0.0, 0.0), vec3f(2147483648.0, 2147483648.0, 0.0));
+    return vec2(
+        approx_eq_abs_f32(accurate, 0.7853981633974483, at_diagonal_tol),
+        approx_eq_abs_f32(unbounded, 0.7853981633974483, at_diagonal_tol) || approx_eq_abs_f32(unbounded, 0.0, at_axis_tol),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_angle_between_scale_vec3f() -> vec2<bool> {
+    // Large: components of 2^30 give a cross product of (0, 2, 2) * 2^60 and a
+    // dot product of -2^60, so the angle is pi - atan(2 * sqrt(2)).
+    let big = 1073741824.0;
+    let large = angle_between_vec3f(vec3f(big, -big, big), vec3f(big, big, -big));
+    // Tiny: components of 2^-19 and 2^-31, the smallest accurate magnitude.
+    let tiny = angle_between_vec3f(vec3f(1.9073486328125e-6, 0.0, 0.0), vec3f(1.9073486328125e-6, 4.656612873077393e-10, 0.0));
+    return vec2(
+        approx_eq_abs_f32(large, 1.9106332362490184, mid_tol),
+        approx_eq_abs_f32(tiny, atan_2_pow_neg_12, small_tol),
+    );
+}
+
+@expects(vec3f(0.0))
+fn test_angle_between_zero_vector_vec3f() -> vec3f {
+    let v = vec3f(1.0, -2.0, 3.0);
+    return vec3f(
+        angle_between_vec3f(vec3f(0.0), v),
+        angle_between_vec3f(-v, vec3f(0.0)),
+        angle_between_vec3f(vec3f(0.0), vec3f(0.0)),
+    );
+}
+
+// `angle_between`, `vec2f`.
+
+@expects(vec4<bool>(true))
+fn test_angle_between_axes_vec2f() -> vec4<bool> {
+    // A clockwise right angle, which has a negative 2D cross product.
+    let x = vec2f(1.0, 0.0);
+    return vec4(
+        approx_eq_abs_f32(angle_between_vec2f(x, vec2f(0.0, -1.0)), 1.5707963267948966, at_axis_tol),
+        approx_eq_abs_f32(angle_between_vec2f(x, vec2f(0.0, 4.0)), 1.5707963267948966, at_axis_tol),
+        approx_eq_abs_f32(angle_between_vec2f(x, vec2f(-2.0, 0.0)), 3.141592653589793, at_axis_tol),
+        approx_eq_abs_f32(angle_between_vec2f(vec2f(0.0, 3.0), vec2f(0.0, 1.0)), 0.0, at_axis_tol),
+    );
+}
+
+@expects(vec4<bool>(true))
+fn test_angle_between_general_vec2f() -> vec4<bool> {
+    let x = vec2f(1.0, 0.0);
+    return vec4(
+        approx_eq_abs_f32(angle_between_vec2f(x, vec2f(-1.0, -1.0)), 2.356194490192345, at_diagonal_tol),
+        approx_eq_abs_f32(angle_between_vec2f(vec2f(0.0, 2.0), vec2f(2.0, 2.0)), 0.7853981633974483, at_diagonal_tol),
+        approx_eq_abs_f32(angle_between_vec2f(x, vec2f(1.0, -0.000244140625)), atan_2_pow_neg_12, small_tol),
+        approx_eq_abs_f32(angle_between_vec2f(x, vec2f(-1.0, -0.0009765625)), 3.1406160914002337, near_pi_tol),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_angle_between_scale_vec2f() -> vec2<bool> {
+    // Large: components of 2^62, the largest supported, and 2^50. Tiny:
+    // components of 2^-50 and 2^-62, above the 2^-63 accuracy bound.
+    let large = angle_between_vec2f(vec2f(4.611686018427388e18, 0.0), vec2f(4.611686018427388e18, 1125899906842624.0));
+    let tiny = angle_between_vec2f(vec2f(8.881784197001252e-16, 0.0), vec2f(8.881784197001252e-16, 2.168404344971009e-19));
+    return vec2(
+        approx_eq_abs_f32(large, atan_2_pow_neg_12, small_tol),
+        approx_eq_abs_f32(tiny, atan_2_pow_neg_12, small_tol),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_angle_between_small_components_vec2f() -> vec2<bool> {
+    // Accurate: a normal component of 2^-120 against 2^30, giving cross and dot
+    // products of 2^-90 and an angle of pi/4.
+    let accurate = angle_between_vec2f(vec2f(7.52316384526264e-37, 0.0), vec2f(1073741824.0, 1073741824.0));
+    // Outside the bound: a subnormal component of 2^-130 (bits 0x00080000)
+    // against 2^62 gives pi/4 when kept. Each operation may flush it
+    // independently: flushed in both the cross and dot products gives 0, flushed
+    // only in the cross product gives 0, and flushed only in the dot product
+    // gives pi/2.
+    let unbounded = angle_between_vec2f(vec2f(f32_from_bits(0x00080000u), 0.0), vec2f(4.611686018427388e18, 4.611686018427388e18));
+    return vec2(
+        approx_eq_abs_f32(accurate, 0.7853981633974483, at_diagonal_tol),
+        approx_eq_abs_f32(unbounded, 0.7853981633974483, at_diagonal_tol) || approx_eq_abs_f32(unbounded, 0.0, at_axis_tol) || approx_eq_abs_f32(unbounded, 1.5707963267948966, at_axis_tol),
+    );
+}
+
+@expects(vec2f(0.0))
+fn test_angle_between_zero_vector_vec2f() -> vec2f {
+    return vec2f(
+        angle_between_vec2f(vec2f(0.0), vec2f(3.0, -1.0)),
+        angle_between_vec2f(vec2f(0.0), vec2f(0.0)),
+    );
+}
