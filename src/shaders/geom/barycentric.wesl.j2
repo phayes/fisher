@@ -20,12 +20,16 @@
 //!
 //! A zero-area triangle has no barycentric coordinates. The functions return
 //! the documented fallback when the computed area is below about 2^-126, the
-//! smallest normal `f32`; nearly degenerate triangles give very large weights.
+//! smallest normal `f32`. Nearly degenerate triangles give very large weights,
+//! which must stay within the finite `f32` range.
 //!
 //! NaNs and infinities are outside the supported input domain of every
 //! function.
 
 import fisher::math::float::reciprocal::{div_or_zero_f32, div_or_zero_vec2f, div_or_zero_vec3f};
+
+// The smallest normal `f32`, 2^-126. Doubled areas below it count as zero.
+const min_normal = 1.1754943508222875e-38;
 
 // Returns `u.x * v.y - u.y * v.x`, twice the signed area spanned by `u` and `v`.
 fn cross_2d(u: vec2f, v: vec2f) -> f32 {
@@ -57,10 +61,10 @@ fn edge_areas(p: vec2f, a: vec2f, b: vec2f, c: vec2f) -> vec3f {
 /// Returns the zero vector when twice the triangle's computed area is below
 /// 2^-126 in magnitude, which covers zero-area triangles.
 ///
-/// The weights sum to 1 up to rounding. For corners and points with small
-/// integer coordinates, every product is exact and so are the areas.
+/// The weights sum to 1 up to rounding.
 ///
-{{ coordinate_domain() }}
+{{ coordinate_domain() }} The weights must also stay within the finite
+/// `f32` range, which a point far from a nearly degenerate triangle can exceed.
 ///
 {{ fast_math_issue() }}
 ///
@@ -79,8 +83,10 @@ public fn barycentric_vec2f(p: vec2f, a: vec2f, b: vec2f, c: vec2f) -> vec3f {
 /// the zero vector for a zero-area triangle: when the computed squared area,
 /// scaled by 4, is below 2^-126.
 ///
-/// Requires edge vectors `b - a`, `c - a` and `p - a` whose components are
-/// below about 1.3e19 in magnitude, and whose squared lengths stay finite.
+/// Requires edge vectors `b - a`, `c - a` and `p - a` no longer than about
+/// 4e9, so that products of their squared lengths stay finite. The weights must
+/// also stay within the finite `f32` range, which a point far from a nearly
+/// degenerate triangle can exceed.
 ///
 {{ fast_math_issue() }}
 ///
@@ -97,7 +103,7 @@ public fn barycentric_vec3f(p: vec3f, a: vec3f, b: vec3f, c: vec3f) -> vec3f {
     let ap_ab = dot(ap, ab);
     let ap_ac = dot(ap, ac);
     let denominator = ab_ab * ac_ac - ab_ac * ab_ac;
-    let usable = abs(denominator) >= 1.1754943508222875e-38;
+    let usable = abs(denominator) >= min_normal;
     let wb = div_or_zero_f32(ac_ac * ap_ab - ab_ac * ap_ac, denominator);
     let wc = div_or_zero_f32(ab_ab * ap_ac - ab_ac * ap_ab, denominator);
     return select(vec3f(0.0), vec3f(1.0 - wb - wc, wb, wc), usable);
@@ -106,14 +112,13 @@ public fn barycentric_vec3f(p: vec3f, a: vec3f, b: vec3f, c: vec3f) -> vec3f {
 /// Returns `true` when `p` lies inside the triangle `a`, `b`, `c` or on its
 /// boundary, for either corner order.
 ///
-/// Returns `false` for every `p` when the triangle has zero area. A point on an
+/// Returns `false` for every `p` when twice the triangle's computed area is
+/// below 2^-126 in magnitude, which covers zero-area triangles. A point on an
 /// edge shared by two triangles is inside both; for a tie rule that puts each
 /// point in exactly one triangle, use `orient2d_grid_i32` from
 /// `fisher::geom::predicates` on grid coordinates.
 ///
-/// Rounding can change the result for points within a few ULP of an edge. For
-/// corners and points with small integer coordinates, every product is exact
-/// and so is the result.
+/// Rounding can change the result for points within a few ULP of an edge.
 ///
 {{ coordinate_domain() }}
 ///
@@ -124,11 +129,11 @@ public fn barycentric_vec3f(p: vec3f, a: vec3f, b: vec3f, c: vec3f) -> vec3f {
 {{ variant("point_in_triangle", type="vec2f") }}
 @must_use
 public fn point_in_triangle_vec2f(p: vec2f, a: vec2f, b: vec2f, c: vec2f) -> bool {
-    // Inside means the three edge areas share a sign. For a zero-area triangle
-    // they sum to zero, so they share one only when all are zero.
-    let areas = edge_areas(p, a, b, c);
-    let same_sign = all(areas >= vec3f(0.0)) || all(areas <= vec3f(0.0));
-    return same_sign && any(areas != vec3f(0.0));
+    // The triangle's own area decides degeneracy and orientation. Inside means
+    // no edge area has the opposite sign.
+    let area = cross_2d(b - a, c - a);
+    let oriented = edge_areas(p, a, b, c) * sign(area);
+    return abs(area) >= min_normal && all(oriented >= vec3f(0.0));
 }
 {% for t in types(kind="float") %}
 
@@ -154,13 +159,14 @@ public fn barycentric_interpolate_{{ t.name }}(weights: vec3f, a: {{ t.wgsl }}, 
 /// Returns the height at `p` of the plane through the points `a`, `b` and `c`
 /// with heights `heights.x`, `heights.y` and `heights.z`.
 ///
-/// `p` may lie outside the triangle; the plane extends beyond it. When all
-/// three heights are equal, the result is exactly that height. Returns
-/// `heights.x` when the triangle has zero area, as `barycentric_vec2f` defines
-/// it.
+/// `p` may lie outside the triangle; the plane extends beyond it. A flat
+/// triangle stays flat: when all three heights equal the same normal `f32` or
+/// zero, the result is that height. Returns `heights.x` when the triangle has
+/// zero area, as `barycentric_vec2f` defines it.
 ///
-{{ coordinate_domain() }} Height differences times the weights must
-/// also stay finite.
+{{ coordinate_domain() }} The barycentric weights of `p`, and height
+/// differences times those weights, must also stay within the finite `f32`
+/// range.
 ///
 {{ fast_math_issue() }}
 ///

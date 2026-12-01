@@ -33,7 +33,9 @@ fn cross_2d(u: vec2f, v: vec2f) -> f32 {
 /// Returns 0 for a zero-length segment.
 ///
 /// Requires coordinate differences between the points below about 1.3e19 in
-/// magnitude, so their squares and products stay finite.
+/// magnitude, so their squares and products stay finite. Parameters before
+/// clamping must also stay within the finite `f32` range, which a nearly
+/// zero-length or nearly parallel segment far from the other input can exceed.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic and replace divisions with reciprocal multiplies,
@@ -52,7 +54,9 @@ fn cross_2d(u: vec2f, v: vec2f) -> f32 {
 /// Returns `a` for a zero-length segment.
 ///
 /// Requires coordinate differences between the points below about 1.3e19 in
-/// magnitude, so their squares and products stay finite.
+/// magnitude, so their squares and products stay finite. Parameters before
+/// clamping must also stay within the finite `f32` range, which a nearly
+/// zero-length or nearly parallel segment far from the other input can exceed.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic and replace divisions with reciprocal multiplies,
@@ -72,7 +76,9 @@ fn cross_2d(u: vec2f, v: vec2f) -> f32 {
 /// segment without a square root.
 ///
 /// Requires coordinate differences between the points below about 1.3e19 in
-/// magnitude, so their squares and products stay finite.
+/// magnitude, so their squares and products stay finite. Parameters before
+/// clamping must also stay within the finite `f32` range, which a nearly
+/// zero-length or nearly parallel segment far from the other input can exceed.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic and replace divisions with reciprocal multiplies,
@@ -90,7 +96,9 @@ fn cross_2d(u: vec2f, v: vec2f) -> f32 {
 /// to `b`.
 ///
 /// Requires coordinate differences between the points below about 1.3e19 in
-/// magnitude, so their squares and products stay finite.
+/// magnitude, so their squares and products stay finite. Parameters before
+/// clamping must also stay within the finite `f32` range, which a nearly
+/// zero-length or nearly parallel segment far from the other input can exceed.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic and replace divisions with reciprocal multiplies,
@@ -115,7 +123,9 @@ fn cross_2d(u: vec2f, v: vec2f) -> f32 {
 /// rounding. Use `segment_intersection_vec2f` to test whether they cross.
 ///
 /// Requires coordinate differences between the points below about 1.3e19 in
-/// magnitude, so their squares and products stay finite.
+/// magnitude, so their squares and products stay finite. Parameters before
+/// clamping must also stay within the finite `f32` range, which a nearly
+/// zero-length or nearly parallel segment far from the other input can exceed.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic and replace divisions with reciprocal multiplies,
@@ -175,7 +185,9 @@ public fn segment_closest_parameters_vec2f(p0: vec2f, p1: vec2f, q0: vec2f, q1: 
 /// Returns 0 for a zero-length segment.
 ///
 /// Requires coordinate differences between the points below about 1.3e19 in
-/// magnitude, so their squares and products stay finite.
+/// magnitude, so their squares and products stay finite. Parameters before
+/// clamping must also stay within the finite `f32` range, which a nearly
+/// zero-length or nearly parallel segment far from the other input can exceed.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic and replace divisions with reciprocal multiplies,
@@ -194,7 +206,9 @@ public fn segment_closest_parameters_vec2f(p0: vec2f, p1: vec2f, q0: vec2f, q1: 
 /// Returns `a` for a zero-length segment.
 ///
 /// Requires coordinate differences between the points below about 1.3e19 in
-/// magnitude, so their squares and products stay finite.
+/// magnitude, so their squares and products stay finite. Parameters before
+/// clamping must also stay within the finite `f32` range, which a nearly
+/// zero-length or nearly parallel segment far from the other input can exceed.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic and replace divisions with reciprocal multiplies,
@@ -214,7 +228,9 @@ public fn segment_closest_parameters_vec2f(p0: vec2f, p1: vec2f, q0: vec2f, q1: 
 /// segment without a square root.
 ///
 /// Requires coordinate differences between the points below about 1.3e19 in
-/// magnitude, so their squares and products stay finite.
+/// magnitude, so their squares and products stay finite. Parameters before
+/// clamping must also stay within the finite `f32` range, which a nearly
+/// zero-length or nearly parallel segment far from the other input can exceed.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic and replace divisions with reciprocal multiplies,
@@ -232,7 +248,9 @@ public fn segment_closest_parameters_vec2f(p0: vec2f, p1: vec2f, q0: vec2f, q1: 
 /// to `b`.
 ///
 /// Requires coordinate differences between the points below about 1.3e19 in
-/// magnitude, so their squares and products stay finite.
+/// magnitude, so their squares and products stay finite. Parameters before
+/// clamping must also stay within the finite `f32` range, which a nearly
+/// zero-length or nearly parallel segment far from the other input can exceed.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic and replace divisions with reciprocal multiplies,
@@ -254,7 +272,9 @@ public fn segment_closest_parameters_vec2f(p0: vec2f, p1: vec2f, q0: vec2f, q1: 
 /// the other parameter is that of the closest point to it.
 ///
 /// Requires coordinate differences between the points below about 1.3e19 in
-/// magnitude, so their squares and products stay finite.
+/// magnitude, so their squares and products stay finite. Parameters before
+/// clamping must also stay within the finite `f32` range, which a nearly
+/// zero-length or nearly parallel segment far from the other input can exceed.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic and replace divisions with reciprocal multiplies,
@@ -340,14 +360,14 @@ public struct SegmentIntersection_vec2f {
 /// Segments count as parallel when the computed cross product of their
 /// directions is below 2^-126 in magnitude, and parallel segments count as
 /// collinear only when the computed cross products of the offset between them
-/// with both directions are exactly zero. For coordinates with few significant
-/// bits, such as small integers, these are exact. Otherwise rounding can change
-/// the result for nearly parallel segments and for crossings within a few ULP
-/// of an endpoint. Use `segments_intersect_grid_i32` when the decision must be
-/// exact.
+/// with both directions are exactly zero. Rounding can change the result for
+/// nearly parallel segments and for crossings within a few ULP of an endpoint.
+/// Use `segments_intersect_grid_i32` when the decision must be exact.
 ///
 /// Requires coordinate differences between the points below about 1.3e19 in
-/// magnitude, so their squares and products stay finite.
+/// magnitude, so their squares and products stay finite. Parameters before
+/// clamping must also stay within the finite `f32` range, which a nearly
+/// zero-length or nearly parallel segment far from the other input can exceed.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic and replace divisions with reciprocal multiplies.

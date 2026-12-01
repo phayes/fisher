@@ -102,9 +102,16 @@ public fn incircle_grid_i32(a: vec2i, b: vec2i, c: vec2i, d: vec2i) -> i32 {
     let c_lift = add_i64(mul_wide_i32(cd.x, cd.x), mul_wide_i32(cd.y, cd.y));
 
     // Expand the 3x3 determinant along the lift column. Each product is below
-    // 2^126 in magnitude. The full determinant is at most L^4 in magnitude for a
-    // span of L grid steps, below 2^124, so a wrapping 128-bit sum is exact even
-    // if a partial sum wraps.
+    // 2^126 in magnitude.
+    //
+    // The full determinant is at most L^4 in magnitude for a span of L grid
+    // steps, below 2^124. It equals the 4x4 determinant with rows
+    // (x, y, x^2 + y^2, 1). Column operations that leave it unchanged centre x
+    // and y on the middle of their range, to at most L/2 in magnitude, and turn
+    // the lift column into (x - cx)^2 + (y - cy)^2 - L^2/4, at most L^2/4 in
+    // magnitude. Hadamard's bound, the product of the column lengths, is then
+    // L * L * (L^2 / 2) * 2 = L^4. So the wrapping 128-bit sum is exact even if
+    // a partial sum wraps.
     let a_term = mul_wide_i64(a_lift, cross_i64(bd, cd));
     let b_term = mul_wide_i64(b_lift, cross_i64(cd, ad));
     let c_term = mul_wide_i64(c_lift, cross_i64(ad, bd));

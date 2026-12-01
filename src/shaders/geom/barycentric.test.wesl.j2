@@ -94,6 +94,13 @@ fn test_point_in_triangle_vec2f_clockwise() -> vec2<bool> {
     );
 }
 
+// The triangle's doubled area, `1 * 2 - 1 * 2`, is zero however it is evaluated, but in source
+// order the edge areas from this `p` round to `(-2^-15, 0, 0)`, which share a sign.
+@expects(false)
+fn test_point_in_triangle_vec2f_degenerate_rounded_edges() -> bool {
+    return point_in_triangle_vec2f(vec2f(24.000011444091797, 24.0), vec2f(0.0), vec2f(1.0), vec2f(2.0));
+}
+
 // Lanes: a point on a zero-area triangle's segment, at one of its corners, beyond it, and off it.
 @expects(vec4<bool>(false))
 fn test_point_in_triangle_vec2f_degenerate() -> vec4<bool> {

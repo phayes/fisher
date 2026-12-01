@@ -26,7 +26,9 @@ fn cross_2d(u: vec2f, v: vec2f) -> f32 {
 }
 {% macro coordinate_domain() -%}
 /// Requires coordinate differences between the points below about 1.3e19 in
-/// magnitude, so their squares and products stay finite.
+/// magnitude, so their squares and products stay finite. Parameters before
+/// clamping must also stay within the finite `f32` range, which a nearly
+/// zero-length or nearly parallel segment far from the other input can exceed.
 {%- endmacro %}
 {% macro fast_math_issue() -%}
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
@@ -192,11 +194,9 @@ public struct SegmentIntersection_vec2f {
 /// Segments count as parallel when the computed cross product of their
 /// directions is below 2^-126 in magnitude, and parallel segments count as
 /// collinear only when the computed cross products of the offset between them
-/// with both directions are exactly zero. For coordinates with few significant
-/// bits, such as small integers, these are exact. Otherwise rounding can change
-/// the result for nearly parallel segments and for crossings within a few ULP
-/// of an endpoint. Use `segments_intersect_grid_i32` when the decision must be
-/// exact.
+/// with both directions are exactly zero. Rounding can change the result for
+/// nearly parallel segments and for crossings within a few ULP of an endpoint.
+/// Use `segments_intersect_grid_i32` when the decision must be exact.
 ///
 {{ coordinate_domain() }}
 ///

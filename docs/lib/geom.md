@@ -443,7 +443,8 @@ plane through the three corners.
 
 A zero-area triangle has no barycentric coordinates. The functions return
 the documented fallback when the computed area is below about 2^-126, the
-smallest normal `f32`; nearly degenerate triangles give very large weights.
+smallest normal `f32`. Nearly degenerate triangles give very large weights,
+which must stay within the finite `f32` range.
 
 NaNs and infinities are outside the supported input domain of every
 function.
@@ -474,11 +475,11 @@ Returns the barycentric coordinates `(wa, wb, wc)` of `p` in the triangle
 Returns the zero vector when twice the triangle's computed area is below
 2^-126 in magnitude, which covers zero-area triangles.
 
-The weights sum to 1 up to rounding. For corners and points with small
-integer coordinates, every product is exact and so are the areas.
+The weights sum to 1 up to rounding.
 
 Requires coordinate differences between the points below about 1.3e19 in
-magnitude, so their products stay finite.
+magnitude, so their products stay finite. The weights must also stay within the finite
+`f32` range, which a point far from a nearly degenerate triangle can exceed.
 
 </div>
 
@@ -499,8 +500,10 @@ weights may be negative when that point lies outside the triangle. Returns
 the zero vector for a zero-area triangle: when the computed squared area,
 scaled by 4, is below 2^-126.
 
-Requires edge vectors `b - a`, `c - a` and `p - a` whose components are
-below about 1.3e19 in magnitude, and whose squared lengths stay finite.
+Requires edge vectors `b - a`, `c - a` and `p - a` no longer than about
+4e9, so that products of their squared lengths stay finite. The weights must
+also stay within the finite `f32` range, which a point far from a nearly
+degenerate triangle can exceed.
 
 </div>
 
@@ -581,14 +584,13 @@ Module: `fisher::geom::barycentric`
 Returns `true` when `p` lies inside the triangle `a`, `b`, `c` or on its
 boundary, for either corner order.
 
-Returns `false` for every `p` when the triangle has zero area. A point on an
+Returns `false` for every `p` when twice the triangle's computed area is
+below 2^-126 in magnitude, which covers zero-area triangles. A point on an
 edge shared by two triangles is inside both; for a tie rule that puts each
 point in exactly one triangle, use `orient2d_grid_i32` from
 `fisher::geom::predicates` on grid coordinates.
 
-Rounding can change the result for points within a few ULP of an edge. For
-corners and points with small integer coordinates, every product is exact
-and so is the result.
+Rounding can change the result for points within a few ULP of an edge.
 
 Requires coordinate differences between the points below about 1.3e19 in
 magnitude, so their products stay finite.
@@ -654,14 +656,15 @@ Module: `fisher::geom::barycentric`
 Returns the height at `p` of the plane through the points `a`, `b` and `c`
 with heights `heights.x`, `heights.y` and `heights.z`.
 
-`p` may lie outside the triangle; the plane extends beyond it. When all
-three heights are equal, the result is exactly that height. Returns
-`heights.x` when the triangle has zero area, as `barycentric_vec2f` defines
-it.
+`p` may lie outside the triangle; the plane extends beyond it. A flat
+triangle stays flat: when all three heights equal the same normal `f32` or
+zero, the result is that height. Returns `heights.x` when the triangle has
+zero area, as `barycentric_vec2f` defines it.
 
 Requires coordinate differences between the points below about 1.3e19 in
-magnitude, so their products stay finite. Height differences times the weights must
-also stay finite.
+magnitude, so their products stay finite. The barycentric weights of `p`, and height
+differences times those weights, must also stay within the finite `f32`
+range.
 
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
 function's arithmetic, changing the last bits of inexact results. See
@@ -1033,7 +1036,9 @@ to the segment.
 Returns 0 for a zero-length segment.
 
 Requires coordinate differences between the points below about 1.3e19 in
-magnitude, so their squares and products stay finite.
+magnitude, so their squares and products stay finite. Parameters before
+clamping must also stay within the finite `f32` range, which a nearly
+zero-length or nearly parallel segment far from the other input can exceed.
 
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
 function's arithmetic and replace divisions with reciprocal multiplies,
@@ -1079,7 +1084,9 @@ overlap, returns one of them. A zero-length segment gets parameter 0, and
 the other parameter is that of the closest point to it.
 
 Requires coordinate differences between the points below about 1.3e19 in
-magnitude, so their squares and products stay finite.
+magnitude, so their squares and products stay finite. Parameters before
+clamping must also stay within the finite `f32` range, which a nearly
+zero-length or nearly parallel segment far from the other input can exceed.
 
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
 function's arithmetic and replace divisions with reciprocal multiplies,
@@ -1124,7 +1131,9 @@ Returns the point on the segment from `a` to `b` closest to `p`.
 Returns `a` for a zero-length segment.
 
 Requires coordinate differences between the points below about 1.3e19 in
-magnitude, so their squares and products stay finite.
+magnitude, so their squares and products stay finite. Parameters before
+clamping must also stay within the finite `f32` range, which a nearly
+zero-length or nearly parallel segment far from the other input can exceed.
 
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
 function's arithmetic and replace divisions with reciprocal multiplies,
@@ -1165,7 +1174,9 @@ Returns the distance from `p` to the closest point on the segment from `a`
 to `b`.
 
 Requires coordinate differences between the points below about 1.3e19 in
-magnitude, so their squares and products stay finite.
+magnitude, so their squares and products stay finite. Parameters before
+clamping must also stay within the finite `f32` range, which a nearly
+zero-length or nearly parallel segment far from the other input can exceed.
 
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
 function's arithmetic and replace divisions with reciprocal multiplies,
@@ -1209,7 +1220,9 @@ Compare it with a squared tolerance to test whether `p` is near the
 segment without a square root.
 
 Requires coordinate differences between the points below about 1.3e19 in
-magnitude, so their squares and products stay finite.
+magnitude, so their squares and products stay finite. Parameters before
+clamping must also stay within the finite `f32` range, which a nearly
+zero-length or nearly parallel segment far from the other input can exceed.
 
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
 function's arithmetic and replace divisions with reciprocal multiplies,
@@ -1263,14 +1276,14 @@ segment.
 Segments count as parallel when the computed cross product of their
 directions is below 2^-126 in magnitude, and parallel segments count as
 collinear only when the computed cross products of the offset between them
-with both directions are exactly zero. For coordinates with few significant
-bits, such as small integers, these are exact. Otherwise rounding can change
-the result for nearly parallel segments and for crossings within a few ULP
-of an endpoint. Use `segments_intersect_grid_i32` when the decision must be
-exact.
+with both directions are exactly zero. Rounding can change the result for
+nearly parallel segments and for crossings within a few ULP of an endpoint.
+Use `segments_intersect_grid_i32` when the decision must be exact.
 
 Requires coordinate differences between the points below about 1.3e19 in
-magnitude, so their squares and products stay finite.
+magnitude, so their squares and products stay finite. Parameters before
+clamping must also stay within the finite `f32` range, which a nearly
+zero-length or nearly parallel segment far from the other input can exceed.
 
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
 function's arithmetic and replace divisions with reciprocal multiplies.
