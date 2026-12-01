@@ -170,17 +170,18 @@ mesh-specific and stay in MOPMesh.
 
     Done: `math` (consts, float comparison, reciprocal, rounding, sign, stable
     arithmetic, integer arithmetic, division, numeric and wide integer
-    helpers, `inverse_lerp`, `remap`, vector helpers, complex numbers with
-    roots of unity), `bits` (fields, masks,
+    helpers including signed 64-, 128- and 192-bit arithmetic, `inverse_lerp`,
+    `remap`, fade curves with derivatives, `smootherstep`, bilinear blending,
+    vector helpers including `project`, `reject`, `perp` and 2D `cross`,
+    complex numbers with roots of unity), `bits` (fields, masks,
     alignment, powers of two, interleaving, float classification, ordered
-    floats), `hash` (integer, vector and float hashes) and `memory`
-    (multidimensional indexing and strides).
+    floats), `hash` (integer, vector and float hashes, signed-cell hashes) and
+    `memory` (multidimensional indexing and strides).
 
     Remaining:
 
-    - math — Further interpolation helpers such as `smootherstep` and bilinear
-      interpolation; a numerically stable `sigmoid` (from wgsl-fns
-      `logisticCurve`, see the porting plan).
+    - math — A numerically stable `sigmoid` (from wgsl-fns `logisticCurve`, see
+      the porting plan).
     - hash — The xxHash32 family (`xxhash32_u32` to `xxhash32_vec4u`), ported
       from the primary sources listed in the porting plan.
 
@@ -214,28 +215,37 @@ mesh-specific and stay in MOPMesh.
 
     Done: `encoding` (quantization, normalized integers, octahedral encoding;
     ordered floats live in `bits::float::ordered`), `rand` (PCG32 generator,
-    uniform and Gaussian distributions, low-discrepancy sequences) and `stats`
-    (online mean, variance and covariance with merging).
+    uniform and Gaussian distributions, low-discrepancy sequences), `stats`
+    (online mean, variance and covariance with merging) and `linalg` (2×2, 3×3
+    and 4×4 inverse, cofactor and adjugate matrices, outer products, the
+    cross-product matrix).
 
     Remaining:
 
-    - linalg — Matrix construction, determinants, inversion, decompositions, linear systems and eigenvalues.
+    - linalg — Decompositions, linear systems and eigenvalues.
     - encoding — Compact numeric formats.
     - stats — Higher moments.
     - diff — Finite differences, gradients, Jacobians, divergence, curl and Laplacians.
 
     ## Phase 4 — Geometry and data structures
-    Done: `geom` (triangle centroid, area, normal, corner angle and cotangent;
-    the Delaunay edge test; axis-aligned boxes with a ray test), `math::vector`
-    `angle_between`, `collections` (bitset, CSR rows, hash-table probing) and
-    `spatial` (bounded and unbounded grid cells and cell ranges, Morton codes,
-    cell hashing, neighbourhood offsets, value-level LBVH node search).
+    Done: `geom` (triangle centroid, area, signed area, quality, normal, corner
+    angle and cotangent in 2D and 3D; the Delaunay edge test; axis-aligned
+    boxes with a ray test; exact orient2d, incircle, orient3d and insphere on
+    integer grid coordinates with `f32` estimates; barycentric coordinates,
+    point in triangle, interpolation and plane height and gradient; segment
+    closest points, distances and 2D intersection; circumcentre and
+    circumradius; 2D line intersection and point–line distances), `trans`
+    (quaternions, rotations, orthonormal, tangent and look-at frames, similarity
+    and affine transforms, normal transforms, projection matrices, linear depth
+    and motion vectors), `math::vector` `angle_between`, `collections` (bitset,
+    CSR rows, hash-table probing) and `spatial` (bounded and unbounded grid cells
+    and cell ranges, Morton codes, cell hashing, neighbourhood offsets,
+    value-level LBVH node search).
 
     Remaining:
 
-    - geom — Lines, rays, planes, barycentric coordinates, distances and
-      intersections. `vec2f` corner angle and cotangent for 2D meshes.
-    - trans — Quaternions, rotations, projections, affine transformations and coordinate systems.
+    - geom — Rays against triangles, planes and frustums (procgena area 3, see
+      the [procgena porting plan](roadmap_procgena.md)).
     - collections — Hash sets, queues and sparse arrays. Pointer-taking
       versions once Naga supports them (adoption C).
     - spatial — Device-wide BVH build (needs adoption D) and traversal.
@@ -243,10 +253,19 @@ mesh-specific and stay in MOPMesh.
     At this stage, Fisher should provide most of the foundational functionality required by MOPMesh.
 
     ## Phase 5 — Advanced mathematical algorithms
+
+    Done: `curve` (quadratic and cubic Bézier with derivatives and de Casteljau
+    split, Hermite and Catmull–Rom, arc length by Gauss–Legendre quadrature,
+    rotation-minimizing frames) and `noise` (split coordinates; gradient, value,
+    seeded simplex, cellular and periodic noise; fBm, ridged, turbulence and
+    derivative-damped fBm). See the [procgena porting plan](roadmap_procgena.md)
+    for deviations and what remains from procgena.
+
+    Remaining:
+
     - numerics — Root finding, numerical integration, optimization and differential equation solvers.
     - signal — Fourier transforms, convolution, correlation and window functions.
-    - curve — Bézier, Hermite and Catmull–Rom curves, arc lengths and parametric surfaces.
-    - noise — Perlin, simplex, Worley and fractal noise.
+    - curve — Parametric surfaces.
     - colour — Colour spaces, transfer functions, luminance, blending and tone mapping.
 
     ## Phase 6 — Applied algorithms
