@@ -357,6 +357,7 @@ fn emit_wgsl_writes_every_module_fixture_and_test_in_both_modes() {
     );
     assert!(!content(&format!("plain/{reduction}")).contains("@compute"));
     let tests = content("plain/tests/math/reduction/workgroup.workgroup_size=64.wgsl");
+    assert!(tests.contains("@compute @workgroup_size(64)"));
     assert_eq!(
         tests.matches("@compute").count(),
         tests.matches("@compute @workgroup_size(64)").count()

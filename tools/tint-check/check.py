@@ -31,7 +31,9 @@ Files whose relative paths start with `subgroups/` get an `enable subgroups;`
 directive, which Tint requires for operations within subgroups. If the adapter
 cannot support subgroups, these files are skipped and the check is incomplete.
 
-Diagnostics use `file:line:column: type: message`. Exit status is 0 when all files
+Diagnostics use `file:line:column: type: message`, followed by the source line.
+Line numbers refer to the files of this export; a later export can order
+declarations differently. Exit status is 0 when all files
 were checked without errors, 1 for shader errors, and 2 for a reported setup
 failure, an incomplete check, or unexpected results from the control shaders.
 The controls check that a barrier reached by all invocations is accepted and
@@ -235,6 +237,8 @@ def main(arguments):
             print("%s:%d:%d: %s: %s" % (
                 entry["file"], message["line"], message["column"], message["type"],
                 message["text"]))
+            if message.get("source"):
+                print("    %s" % message["source"])
         if any(message["type"] == "error" for message in entry["messages"]):
             failed.append(entry["file"])
     checked = len(report["files"]) - skipped

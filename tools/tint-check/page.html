@@ -73,10 +73,14 @@ try {
     }
     const source = await (await fetch('/wgsl/' + file)).text();
     const result = await compile(device, (subgroupFile ? SUBGROUP_DIRECTIVE : '') + source);
-    if (subgroupFile) {
-      for (const m of result.messages) {
-        if (m.line === 1) m.column = Math.max(1, m.column - SUBGROUP_DIRECTIVE.length);
+    // Attach the source line to each diagnostic. Line numbers alone are hard to
+    // look up, because declaration order can differ between exports.
+    const lines = source.split('\n');
+    for (const m of result.messages) {
+      if (subgroupFile && m.line === 1) {
+        m.column = Math.max(1, m.column - SUBGROUP_DIRECTIVE.length);
       }
+      m.source = (lines[m.line - 1] || '').trim();
     }
     report.files.push({ file, skipped: false, messages: result.messages });
   }
