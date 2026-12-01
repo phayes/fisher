@@ -514,6 +514,326 @@ hash, but distinct cells can still share a hash.
 
 </div>
 
+## Module `spatial/lbvh`
+
+Find the tree structure of a linear bounding volume hierarchy (LBVH) over
+sorted Morton codes, one internal node at a time.
+
+An LBVH over `count` keys sorted by Morton code (see
+`fisher::spatial::morton`) is a binary tree with `count` leaves, one per
+key in sorted order, and `count - 1` internal nodes. Internal node `0` is
+the root. Each internal node can find its own key range and children
+independently of the others, so one invocation per node can build the
+whole tree in a single pass without atomics. This follows Karras,
+"Maximizing Parallelism in the Construction of BVHs, Octrees, and k-d
+Trees" (HPG 2012).
+
+A node's search needs codes at positions that depend on earlier codes, and
+the codes live in your buffer. So the search runs as a loop that you drive:
+
+1. Start with `lbvh_search_begin(node, count)`.
+2. While `lbvh_search_done` is false, load the code at
+   `lbvh_search_probe` and pass its `lbvh_common_prefix` with the node's own
+   code to `lbvh_search_step`.
+3. Read the node's keys and children with `lbvh_search_result`.
+
+The node covers keys `first` to `last`. Its left child covers `first` to
+`split` and its right child `split + 1` to `last`. A child covering one key
+is leaf `split` or `split + 1`; otherwise it is internal node `split` or
+`split + 1`.
+
+```wesl
+import fisher::spatial::lbvh::{
+    lbvh_common_prefix,
+    lbvh_search_begin,
+    lbvh_search_done,
+    lbvh_search_probe,
+    lbvh_search_result,
+    lbvh_search_step,
+};
+
+@group(0) @binding(0) var<storage, read> codes: array<u32>;
+// Per internal node: left child, right child. Leaves are marked by adding
+// `leaf_flag` to the key index.
+@group(0) @binding(1) var<storage, read_write> children: array<vec2u>;
+
+const leaf_flag = 0x80000000u;
+
+fn build_node(node: u32, count: u32) {
+    let code = codes[node];
+    var search = lbvh_search_begin(node, count);
+    while (!lbvh_search_done(search)) {
+        let other = lbvh_search_probe(search);
+        search = lbvh_search_step(search, lbvh_common_prefix(code, node, codes[other], other));
+    }
+    let range = lbvh_search_result(search);
+    let left = select(range.split, range.split | leaf_flag, range.split == range.first);
+    let right = select(range.split + 1u, (range.split + 1u) | leaf_flag, range.split + 1u == range.last);
+    children[node] = vec2u(left, right);
+}
+```
+
+Each search loads at most about `3 * log2(count) + 5` codes. Node bounding
+boxes are a separate pass, for example bottom-up with `fisher::geom::aabb`.
+
+### LbvhNodeRange
+
+Module: `fisher::spatial::lbvh`
+
+An internal node's keys and split: the node covers keys `first` to
+`last`, its left child `first` to `split`, and its right child
+`split + 1` to `last`.
+
+<div class="fisher-variants" data-family="LbvhNodeRange" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::spatial::lbvh::LbvhNodeRange">
+
+#### `LbvhNodeRange`
+
+```wgsl
+public struct LbvhNodeRange {
+    first: u32,
+    last: u32,
+    split: u32,
+}
+```
+
+Fields:
+
+- `first: u32`
+
+  The node's lowest key.
+
+- `last: u32`
+
+  The node's highest key.
+
+- `split: u32`
+
+  The last key of the left child.
+
+</div>
+
+</div>
+
+### LbvhSearch
+
+Module: `fisher::spatial::lbvh`
+
+The state of one internal node's search. Create it with
+`lbvh_search_begin` and advance it with `lbvh_search_step`. Its fields are
+working values; read the outcome with `lbvh_search_result`.
+
+<div class="fisher-variants" data-family="LbvhSearch" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::spatial::lbvh::LbvhSearch">
+
+#### `LbvhSearch`
+
+```wgsl
+public struct LbvhSearch {
+    node: u32,
+    count: u32,
+    phase: u32,
+    forward: u32,
+    threshold: i32,
+    next_prefix: i32,
+    stride: u32,
+    length: u32,
+    split_offset: u32,
+}
+```
+
+Fields:
+
+- `node: u32`
+
+  The internal node being searched.
+
+- `count: u32`
+
+  Number of keys.
+
+- `phase: u32`
+
+  The current phase of the search.
+
+- `forward: u32`
+
+  `1` when the node's range extends to higher keys, `0` for lower keys.
+
+- `threshold: i32`
+
+  The prefix length that a probe must exceed to pass.
+
+- `next_prefix: i32`
+
+  The prefix length with the next key, kept until the direction is chosen.
+
+- `stride: u32`
+
+  The probe distance being tried.
+
+- `length: u32`
+
+  The distance to the far end of the node's range found so far.
+
+- `split_offset: u32`
+
+  The distance from the node to its split found so far.
+
+</div>
+
+</div>
+
+### lbvh_common_prefix
+
+Module: `fisher::spatial::lbvh`
+
+Returns the length of the common prefix of two sorted keys, from `0` to
+`63`, the measure that orders the tree.
+
+Keys are compared by `code`, then by `index` when codes are equal, so
+duplicate codes still form a tree: equal codes give `32` plus the common
+prefix of the indices.
+
+Requires `index_a` and `index_b` to differ. They are the keys' positions in
+the sorted order.
+
+<div class="fisher-variants" data-family="lbvh_common_prefix" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::spatial::lbvh::lbvh_common_prefix">
+
+#### `lbvh_common_prefix`
+
+```wgsl
+@must_use
+public fn lbvh_common_prefix(code_a: u32, index_a: u32, code_b: u32, index_b: u32) -> u32
+```
+
+</div>
+
+</div>
+
+### lbvh_search_begin
+
+Module: `fisher::spatial::lbvh`
+
+Starts the search for internal node `node` of a tree over `count` keys.
+
+Requires `count` from `2` to `2^31`, `node` below `count - 1`, and codes
+sorted in increasing order.
+
+<div class="fisher-variants" data-family="lbvh_search_begin" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::spatial::lbvh::lbvh_search_begin">
+
+#### `lbvh_search_begin`
+
+```wgsl
+@must_use
+public fn lbvh_search_begin(node: u32, count: u32) -> LbvhSearch
+```
+
+</div>
+
+</div>
+
+### lbvh_search_done
+
+Module: `fisher::spatial::lbvh`
+
+Returns whether `search` has finished, so `lbvh_search_result` is ready.
+
+<div class="fisher-variants" data-family="lbvh_search_done" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::spatial::lbvh::lbvh_search_done">
+
+#### `lbvh_search_done`
+
+```wgsl
+@must_use
+public fn lbvh_search_done(search: LbvhSearch) -> bool
+```
+
+</div>
+
+</div>
+
+### lbvh_search_probe
+
+Module: `fisher::spatial::lbvh`
+
+Returns the key whose code the next `lbvh_search_step` needs: always
+below `count` and never the node's own key.
+
+Requires a search that is not done.
+
+<div class="fisher-variants" data-family="lbvh_search_probe" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::spatial::lbvh::lbvh_search_probe">
+
+#### `lbvh_search_probe`
+
+```wgsl
+@must_use
+public fn lbvh_search_probe(search: LbvhSearch) -> u32
+```
+
+</div>
+
+</div>
+
+### lbvh_search_result
+
+Module: `fisher::spatial::lbvh`
+
+Returns the keys covered by the searched node and where they split
+between its children.
+
+Requires a finished search.
+
+<div class="fisher-variants" data-family="lbvh_search_result" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::spatial::lbvh::lbvh_search_result">
+
+#### `lbvh_search_result`
+
+```wgsl
+@must_use
+public fn lbvh_search_result(search: LbvhSearch) -> LbvhNodeRange
+```
+
+</div>
+
+</div>
+
+### lbvh_search_step
+
+Module: `fisher::spatial::lbvh`
+
+Returns `search` advanced by one probe. `prefix` must be
+`lbvh_common_prefix(code, node, probe_code, probe)`, where `probe` is
+`lbvh_search_probe(search)` and `code` and `probe_code` are the codes of
+the node's key and of `probe`.
+
+Requires a search that is not done.
+
+<div class="fisher-variants" data-family="lbvh_search_step" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::spatial::lbvh::lbvh_search_step">
+
+#### `lbvh_search_step`
+
+```wgsl
+@must_use
+public fn lbvh_search_step(search: LbvhSearch, prefix: u32) -> LbvhSearch
+```
+
+</div>
+
+</div>
+
 ## Module `spatial/morton`
 
 Morton (Z-order) codes for points in a bounding box.

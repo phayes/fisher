@@ -1,0 +1,121 @@
+import fisher::spatial::lbvh::{
+    LbvhSearch,
+    lbvh_common_prefix,
+    lbvh_search_begin,
+    lbvh_search_done,
+    lbvh_search_probe,
+    lbvh_search_result,
+    lbvh_search_step,
+};
+
+// Prefix lengths: codes that differ in the top bit, equal codes at indices 0
+// and 1 (32 + 31), equal codes at indices 0 and 4 (32 + 29), codes differing
+// in bit 0, and codes first differing in bit 29.
+@expects(vec4u(0u, 63u, 61u, 31u))
+fn test_lbvh_common_prefix() -> vec4u {
+    return vec4u(
+        lbvh_common_prefix(0u, 0u, 0x80000000u, 1u),
+        lbvh_common_prefix(7u, 0u, 7u, 1u),
+        lbvh_common_prefix(7u, 0u, 7u, 4u),
+        lbvh_common_prefix(5u, 2u, 4u, 3u),
+    );
+}
+
+@expects(2u)
+fn test_lbvh_common_prefix_high_bits() -> u32 {
+    return lbvh_common_prefix(0x40000000u, 0u, 0x60000000u, 1u);
+}
+
+// Each case lists sorted codes and the expected (first, last, split) of every
+// internal node. Expected nodes come from an independent top-down build that
+// splits each key range at the highest bit where its first and last keys
+// differ, comparing codes and then indices; Codex's separate Karras port
+// agreed on every case. Codes are returned from a `switch`, not a local array.
+{% set cases = [
+    ["top_bit", [0, 2147483648], [[0, 1, 0]]],
+    ["duplicate_pair", [7, 7], [[0, 1, 0]]],
+    ["three_keys", [0, 1, 2], [[0, 2, 1], [0, 1, 0]]],
+    ["five_keys", [0, 1, 2, 3, 4], [[0, 4, 3], [0, 1, 0], [2, 3, 2], [0, 3, 1]]],
+    ["all_duplicates", [0, 0, 0, 0, 0], [[0, 4, 3], [0, 1, 0], [2, 3, 2], [0, 3, 1]]],
+    ["runs_of_duplicates", [0, 0, 1, 1, 1, 2], [[0, 5, 4], [0, 1, 0], [2, 4, 3], [2, 3, 2], [0, 4, 1]]],
+    ["powers_of_two", [0, 1, 2, 4, 8, 16], [[0, 5, 4], [0, 1, 0], [0, 2, 1], [0, 3, 2], [0, 4, 3]]],
+    ["eight_keys", [3, 5, 6, 9, 12, 20, 21, 30], [[0, 7, 4], [1, 2, 1], [0, 2, 0], [3, 4, 3], [0, 4, 2], [5, 7, 6], [5, 6, 5]]],
+] %}
+{% for name, codes, nodes in cases %}
+
+fn code_{{ name }}(key: u32) -> u32 {
+    switch key {
+        {% for code in codes %}
+        case {{ loop.index0 }}u: {
+            return {{ code }}u;
+        }
+        {% endfor %}
+        default: {
+            return 0u;
+        }
+    }
+}
+
+// Runs the search for `node`. Returns (first, last, split), or all ones if a
+// probe is out of range or the node itself, or if the search doesn't finish.
+fn search_{{ name }}(node: u32) -> vec3u {
+    let count = {{ codes | length }}u;
+    let code = code_{{ name }}(node);
+    var search = lbvh_search_begin(node, count);
+    for (var steps = 0u; steps < 32u && !lbvh_search_done(search); steps++) {
+        let other = lbvh_search_probe(search);
+        if (other >= count || other == node) {
+            return vec3u(0xffffffffu);
+        }
+        search = lbvh_search_step(search, lbvh_common_prefix(code, node, code_{{ name }}(other), other));
+    }
+    if (!lbvh_search_done(search)) {
+        return vec3u(0xffffffffu);
+    }
+    let range = lbvh_search_result(search);
+    return vec3u(range.first, range.last, range.split);
+}
+{% for first, last, split in nodes %}
+
+@expects(vec3u({{ first }}u, {{ last }}u, {{ split }}u))
+fn test_lbvh_search_{{ name }}_node_{{ loop.index0 }}() -> vec3u {
+    return search_{{ name }}({{ loop.index0 }}u);
+}
+{% endfor %}
+{% endfor %}
+
+// The largest supported tree: 2^31 keys whose codes equal their indices.
+// The root covers every key and splits at 2^30 - 1. Node 2^30 - 1 extends
+// backward to key 0 and splits at 2^29 - 1. The last internal node covers the
+// last two keys. These check the distance limits at both ends of the keys.
+fn search_identity(node: u32) -> vec3u {
+    let count = 0x80000000u;
+    var search = lbvh_search_begin(node, count);
+    for (var steps = 0u; steps < 128u && !lbvh_search_done(search); steps++) {
+        let other = lbvh_search_probe(search);
+        if (other >= count || other == node) {
+            return vec3u(0xffffffffu);
+        }
+        search = lbvh_search_step(search, lbvh_common_prefix(node, node, other, other));
+    }
+    if (!lbvh_search_done(search)) {
+        return vec3u(0xffffffffu);
+    }
+    let range = lbvh_search_result(search);
+    return vec3u(range.first, range.last, range.split);
+}
+
+@expects(vec3u(0u, 0x7fffffffu, 0x3fffffffu))
+fn test_lbvh_search_largest_tree_root() -> vec3u {
+    return search_identity(0u);
+}
+
+@expects(vec3u(0u, 0x3fffffffu, 0x1fffffffu))
+fn test_lbvh_search_largest_tree_backward_node() -> vec3u {
+    return search_identity(0x3fffffffu);
+}
+
+@expects(vec3u(0x7ffffffeu, 0x7fffffffu, 0x7ffffffeu))
+fn test_lbvh_search_largest_tree_last_node() -> vec3u {
+    return search_identity(0x7ffffffeu);
+}
