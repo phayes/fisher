@@ -16,6 +16,7 @@ instead.
 | [Unsigned division and remainder on Apple Silicon](#unsigned-division-and-remainder-on-apple-silicon) | Metal on Apple Silicon; observed on macOS 26.5.2 and 26.7.3 | `u32` division and remainder in your own shaders; Fisher's functions work around it |
 | [Hexadecimal float literals in WESL](#hexadecimal-float-literals-in-wesl) | Every backend, when shaders are parsed by `wesl` 0.6.0 | Hexadecimal float literals in your own shaders; Fisher uses none |
 | [Two-word workgroup exchanges on Apple Silicon](#two-word-workgroup-exchanges-on-apple-silicon) | Metal on Apple Silicon; observed on macOS 26.7.3 | `vec2` values passed between lanes through workgroup memory in your own shaders, in workgroups of 17 to 31 invocations |
+| [`select` on an override `let` in Naga](#select-on-an-override-let-in-naga) | Every backend, when Naga specializes overrides; found in Naga 30.0.2 | Pipeline creation for your own shaders that use the pattern; Fisher's library doesn't |
 
 ## Fast math on Metal
 
@@ -252,3 +253,38 @@ through one-word workgroup arrays.
 
 The [investigation](dev/issues/metal-vec2-threadgroup-exchange/README.md) has the
 reproductions and the probe results.
+
+## `select` on an override `let` in Naga
+
+**Platforms:** every backend, when Naga specializes pipeline overrides, as wgpu
+does when it creates a pipeline. Found in Naga 30.0.2, the version pinned in
+`Cargo.lock`. No fixed version is known.
+
+**Status:** open in Naga, as part of
+[gfx-rs/wgpu#7793](https://github.com/gfx-rs/wgpu/issues/7793). Fisher's library
+doesn't use the pattern, so its functions are not affected.
+
+Pipeline creation fails for a valid shader that binds an override expression to
+a `let` and passes that `let` to a `select` whose condition is a constant:
+
+```wgsl
+let evens = (WORKGROUP_SIZE + 1u) / 2u;
+let one_bin = 15u == 0u;
+let ok = out[2] == select(evens, 0u, one_bin);
+```
+
+The shader parses and validates, then fails when the override is specialized:
+
+```text
+Expression [N] can't be introduced - it's already in scope
+```
+
+Not every placement fails; the failure depends on the order of the
+expressions in the function.
+
+**What callers can do.** Write the override expression inside the `select`
+instead of binding it to a `let`, or make the condition depend on a runtime
+value.
+
+The [investigation](dev/issues/naga-select-override-let/README.md) has the
+reduced shader and the cases that fail.
