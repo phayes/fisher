@@ -8,17 +8,15 @@ import fisher::compute::workgroup::scan::{inclusive_scan_sum_{{ t.name }}, exclu
 // Expected values are closed forms in `u32`. Every total stays below 2^24 at
 // the largest tested size of 1024 lanes, so the same values are exact in `f32`.
 
-// Returns the sum of integers from zero through `n - 1`, or zero for `n = 0`.
-fn triangular(n: u32) -> u32 {
-    return n * (n - min(n, 1u)) / 2u;
-}
+{% from "testing/sums.j2" import define_triangle %}
+{{ define_triangle() }}
 
 // Returns the expected sum for the first `n` lanes when lane `j` contributes
 // `j + 1`, except that lanes with `j % 3 == 1` contribute zero.
 // Subtract the skipped contributions from the sum for all lanes.
 fn active_weight_prefix(n: u32) -> u32 {
     let skipped = (n + 1u) / 3u;
-    return triangular(n + 1u) - (3u * triangular(skipped) + 2u * skipped);
+    return triangle(n + 1u) - (3u * triangle(skipped) + 2u * skipped);
 }
 
 // Selects lanes that contribute input: skip every third lane starting at lane
@@ -43,8 +41,8 @@ fn test_scan_sum_ascending_values_{{ t.name }}(ctx: WorkgroupContext) -> bool {
     let value = {{ t.wgsl }}(lane + 1u);
     let inclusive = inclusive_scan_sum_{{ t.name }}(value, ctx);
     let exclusive = exclusive_scan_sum_{{ t.name }}(value, ctx);
-    return (inclusive == {{ t.wgsl }}(triangular(lane + 2u)))
-        & (exclusive == {{ t.wgsl }}(triangular(lane + 1u)));
+    return (inclusive == {{ t.wgsl }}(triangle(lane + 2u)))
+        & (exclusive == {{ t.wgsl }}(triangle(lane + 1u)));
 }
 
 @expects(true)
@@ -68,7 +66,7 @@ fn test_scan_sum_sequential_calls_reuse_scratch_{{ t.name }}(ctx: WorkgroupConte
     let again = inclusive_scan_sum_{{ t.name }}({{ t.one }}, ctx);
     return (counted == {{ t.wgsl }}(lane + 1u))
         & (total == WORKGROUP_SIZE)
-        & (before == {{ t.wgsl }}(triangular(lane + 1u)))
+        & (before == {{ t.wgsl }}(triangle(lane + 1u)))
         & (again == {{ t.wgsl }}(lane + 1u));
 }
 {% if t.signed %}
@@ -95,8 +93,8 @@ fn test_scan_sum_negative_values_{{ t.name }}(ctx: WorkgroupContext) -> bool {
     let value = -{{ t.wgsl }}(lane + 1u);
     let inclusive = inclusive_scan_sum_{{ t.name }}(value, ctx);
     let exclusive = exclusive_scan_sum_{{ t.name }}(value, ctx);
-    return (inclusive == -{{ t.wgsl }}(triangular(lane + 2u)))
-        & (exclusive == -{{ t.wgsl }}(triangular(lane + 1u)));
+    return (inclusive == -{{ t.wgsl }}(triangle(lane + 2u)))
+        & (exclusive == -{{ t.wgsl }}(triangle(lane + 1u)));
 }
 {% endif %}
 {% if t.kind == "integer" %}
@@ -204,9 +202,9 @@ fn test_scan_sum_mixed_types_reuse_shared_scratch(ctx: WorkgroupContext) -> bool
     let unsigned_sum = exclusive_scan_sum_u32(2u * lane + 1u, ctx);
     let signed_sum = inclusive_scan_sum_i32(-i32(lane + 1u), ctx);
     // The exclusive sum of these odd inputs is the square of `lane`.
-    return (float_sum == f32(triangular(lane + 2u)))
+    return (float_sum == f32(triangle(lane + 2u)))
         & (unsigned_sum == lane * lane)
-        & (signed_sum == -i32(triangular(lane + 2u)));
+        & (signed_sum == -i32(triangle(lane + 2u)));
 }
 
 @expects(true)
@@ -221,7 +219,7 @@ fn test_scan_sum_preserves_scratch_1b(ctx: WorkgroupContext) -> bool {
     let neighbour = (lane + 1u) % WORKGROUP_SIZE;
     let kept = scratch_1b[neighbour] == 0xa5000000u + neighbour;
     workgroupBarrier();
-    return (sum == triangular(lane + 2u)) & kept;
+    return (sum == triangle(lane + 2u)) & kept;
 }
 
 @expects(true)

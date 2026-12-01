@@ -3,15 +3,9 @@ import fisher::scratch::scratch_2b;
 import fisher::compute::workgroup::allocate::allocate_ranges;
 import fisher::compute::workgroup::vote::{broadcast_u32, count_true};
 import fisher::math::reduction::workgroup::reduce_sum_u32;
+{% from "testing/sums.j2" import define_triangle %}
 
-// Returns `n * (n - 1) / 2` modulo 2^32, the sum of `0` up to `n - 1`, without
-// losing the high bit of the product.
-fn triangle(n: u32) -> u32 {
-    if n % 2u == 0u {
-        return (n / 2u) * (n - 1u);
-    }
-    return n * ((n - 1u) / 2u);
-}
+{{ define_triangle() }}
 
 // Checks this lane's range against every other lane's. Returns whether the range
 // lies within `0` up to `total`, and whether it overlaps no other nonempty range.

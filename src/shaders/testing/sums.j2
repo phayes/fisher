@@ -1,0 +1,19 @@
+{#
+  Closed-form sums for checking scans and allocations. Import the macro, then
+  call it once at module scope:
+
+      {% from "testing/sums.j2" import define_triangle %}
+      {{ define_triangle() }}
+#}
+
+{# Adds `triangle(n: u32) -> u32`, the sum of `0` up to `n - 1`. #}
+{% macro define_triangle() -%}
+// Returns `n * (n - 1) / 2` modulo 2^32, the sum of `0` up to `n - 1`, without
+// losing the high bit of the product. Returns `0` for `n` of `0` or `1`.
+fn triangle(n: u32) -> u32 {
+    if n % 2u == 0u {
+        return (n / 2u) * (n - 1u);
+    }
+    return n * ((n - 1u) / 2u);
+}
+{%- endmacro %}
