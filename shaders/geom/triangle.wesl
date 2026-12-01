@@ -17,8 +17,6 @@
 //! collinear or coincident corners give exactly zero. For nearly collinear
 //! corners, rounding can make the computed area vector zero or point the wrong
 //! way.
-//!
-//! NaNs and infinities are outside the supported input domain of every function.
 
 import fisher::math::vector::{angle_between_vec2f, angle_between_vec3f, normalize_or_zero_vec3f};
 import fisher::math::float::reciprocal::div_or_zero_f32;

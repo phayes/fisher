@@ -1479,8 +1479,6 @@ collinear or coincident corners give exactly zero. For nearly collinear
 corners, rounding can make the computed area vector zero or point the wrong
 way.
 
-NaNs and infinities are outside the supported input domain of every function.
-
 ### triangle_area
 
 Module: `fisher::geom::triangle`
