@@ -229,10 +229,11 @@ public fn linear_invocation_index(workgroup_id: vec3u, num_workgroups: vec3u, lo
 
 ## Module `compute/workgroup/allocate`
 
-A workgroup collective that gives each lane its own range of output slots, in no
-particular order.
+Workgroup collectives that give each lane its own range of output slots.
 
-- `allocate_ranges`: reserve `count` slots per lane; receive a `RangeAllocation`.
+- `allocate_ranges`: reserve `count` slots per lane, in no particular order.
+- `allocate_ranges_ordered`: reserve `count` slots per lane, with ranges in
+  `ctx.index` order.
 - `RangeAllocation`: this lane's `offset` and the workgroup's `total` slots.
 
 This entry point packs the nonzero values of `input` into the start of `output`,
@@ -268,8 +269,8 @@ fn main(ctx: WorkgroupContext) {
 - Bind `output` with room for every kept value and dispatch one workgroup.
   Only the first `WORKGROUP_SIZE` input values are processed.
 - Use `allocate_ranges` when each lane needs its own space and the order does
-  not matter. For output in lane order, use `exclusive_scan_sum_u32` from
-  `fisher::compute::workgroup::scan` instead.
+  not matter. For output in lane order, call `allocate_ranges_ordered` the same
+  way; it costs more barriers and uses shared scratch.
 - `total` is the same on every lane but not workgroup-uniform. Before branching
   on it around more collectives, publish it with `broadcast_u32` from
   `fisher::compute::workgroup::vote`:
@@ -282,7 +283,8 @@ let total = broadcast_u32(range.total, 0u, ctx);
 
 Module: `fisher::compute::workgroup::allocate`
 
-One lane's share of an allocation made by `allocate_ranges`.
+One lane's share of an allocation made by `allocate_ranges` or
+`allocate_ranges_ordered`.
 
 <div class="fisher-variants" data-family="RangeAllocation" data-axes="">
 
@@ -358,6 +360,53 @@ public fn allocate_ranges(count: u32, ctx: WorkgroupContext) -> RangeAllocation
 
 </div>
 
+### allocate_ranges_ordered
+
+Module: `fisher::compute::workgroup::allocate`
+
+Every lane receives its own range of `count` slots, in `ctx.index` order, and
+the workgroup's total.
+Workgroup collective; compute stage only.
+
+The caller must:
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- pass a `count` of `0` from inactive lanes;
+- keep the sum of all `count` values below 2^32.
+
+Each lane's `offset` is the sum of `count` over every lane before it, so lane `0`
+starts at `0` and ranges follow one another without gaps. This is an exclusive
+prefix sum that also returns the total; passing `0` or `1` per lane packs the
+lanes that pass `1` in their original order. Inactive lanes get an empty range
+at the position where they would have started. If the sum reaches 2^32, this is
+not detected: `total` and the offsets wrap and ranges may overlap.
+
+`offset` may differ between lanes. `total` is the same on every lane but not
+workgroup-uniform; publish it with `broadcast_u32(result.total, 0u, ctx)` from
+`fisher::compute::workgroup::vote` before branching on it around more
+collectives.
+
+Uses one 16-byte workgroup variable per entry point, shared with `broadcast`
+in `fisher::compute::workgroup::vote`.
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
+
+<div class="fisher-variants" data-family="allocate_ranges_ordered" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::compute::workgroup::allocate::allocate_ranges_ordered">
+
+#### `allocate_ranges_ordered`
+
+```wgsl
+public fn allocate_ranges_ordered(count: u32, ctx: WorkgroupContext) -> RangeAllocation
+```
+
+</div>
+
+</div>
+
 ## Module `compute/workgroup/scan`
 
 Running sums, minimums and maximums across a workgroup, in `ctx.index` order.
@@ -409,6 +458,8 @@ Usage notes:
   least as long as `counts`.
 - For a single total rather than a running value per lane, use the reductions
   in `fisher::math::reduction::workgroup`.
+- For `u32` offsets and their total from one call, use `allocate_ranges_ordered`
+  in `fisher::compute::workgroup::allocate`.
 
 ### exclusive_scan_max
 
