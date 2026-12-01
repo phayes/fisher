@@ -99,15 +99,12 @@ fn scan_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, lane: u32, span: u32) -> {{ t
 ///
 /// The caller must:
 ///
-/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
-///   size and any workgroup shape);
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
 /// - call from every lane, in the same order and in workgroup-uniform control
 ///   flow, without returning early or leaving a surrounding loop early;
 /// - pass the entry-point `WorkgroupContext` unchanged as `ctx`;
-/// - pass the identity from lanes with nothing to contribute; they still receive
-///   their own result.
-///
-/// The identity is `{{ identity }}`.
+/// - pass `{{ identity }}` from lanes with nothing to contribute; they still
+///   receive their own result.
 ///
 {% if t.kind == "float" and op == "sum" -%}
 /// Requires finite inputs and finite intermediate sums. Rounding can lose
@@ -130,13 +127,6 @@ fn scan_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, lane: u32, span: u32) -> {{ t
 {% else -%}
 /// Lane `0`, and the only lane of a one-invocation workgroup, receive `{{ identity }}`.
 {% endif -%}
-///
-/// The WESL `subgroups` feature changes neither the algorithm nor the order in
-/// which values are combined. With it enabled, the current toolchain requires a
-/// one-dimensional workgroup.
-///
-/// May overwrite `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
-/// Device limits must cover this scratch plus your own workgroup storage.
 ///
 {% if t.kind == "float" and op == "sum" -%}
 /// Known issue: on Metal through wgpu, fast math can reorder these additions or

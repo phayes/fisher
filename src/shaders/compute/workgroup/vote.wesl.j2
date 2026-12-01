@@ -64,17 +64,8 @@ var<workgroup> broadcast_slot: vec4<u32>;
 ///
 {{ uniform_result() }}
 ///
-/// Without `subgroups`, any workgroup shape works. Enabling it requires the same
-/// WESL feature setting throughout the shader and subgroup support enabled on the
-/// device. The current Naga toolchain then requires a one-dimensional workgroup.
-/// No fixed subgroup size, divisibility requirement or subgroup-size override is
-/// needed.
-///
-/// Overwrites the `fisher::scratch` bank listed below and preserves other banks.
-/// With `subgroups`, also uses 4 bytes of private workgroup storage per entry
-/// point, separate from the `fisher::scratch` banks. That variable counts as 16
-/// bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
-/// Device limits must cover the bank, this variable, and your own workgroup storage.
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
 {%- endmacro %}
 
 {% for t in types() %}
@@ -96,14 +87,7 @@ var<workgroup> broadcast_slot: vec4<u32>;
 /// Every bit of `value` arrives unchanged.
 {% endif -%}
 ///
-/// Without `subgroups`, any workgroup shape works. Enabling it requires the same
-/// WESL feature setting throughout the shader and subgroup support enabled on the
-/// device. The current Naga toolchain then requires a one-dimensional workgroup.
-/// The feature does not change the result.
-///
-/// Uses 16 bytes of private workgroup storage per entry point and no
-/// `fisher::scratch` bank. Back-to-back calls are safe. Device limits must cover
-/// this storage plus your own.
+/// Uses one 16-byte workgroup variable per entry point.
 ///
 {{ variant("broadcast", type=t) }}
 public fn broadcast_{{ t.name }}(value: {{ t.wgsl }}, source_lane: u32, ctx: WorkgroupContext) -> {{ t.wgsl }} {

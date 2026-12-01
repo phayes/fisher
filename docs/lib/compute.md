@@ -348,16 +348,8 @@ workgroup-uniform; publish it with `broadcast_u32(result.total, 0u, ctx)` from
 `fisher::compute::workgroup::vote` before branching on it around more
 collectives.
 
-Without `subgroups`, any workgroup shape works. Enabling it requires the same
-WESL feature setting throughout the shader and subgroup support enabled on the
-device. The current Naga toolchain then requires a one-dimensional workgroup.
-No fixed subgroup size, divisibility requirement or subgroup-size override is
-needed.
-
-Uses 4 bytes of private workgroup storage per entry point and no
-`fisher::scratch` bank. That variable counts as 16 bytes toward the device's
-workgroup storage limit. Back-to-back calls are safe. Device limits must cover
-this storage plus your own.
+Uses one 4-byte workgroup variable per entry point, which counts as 16 bytes
+toward the device's workgroup storage limit.
 
 <div class="fisher-variants" data-family="allocate_ranges" data-axes="">
 
@@ -435,21 +427,6 @@ Workgroup collective; compute stage only.
 
 The caller must:
 
-- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
-  size and any workgroup shape);
-- call from every lane, in the same order and in workgroup-uniform control
-  flow, without returning early or leaving a surrounding loop early;
-- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
-- pass the identity from lanes with nothing to contribute; they still receive
-  their own result.
-
-The WESL `subgroups` feature changes neither the algorithm nor the order in
-which values are combined. With it enabled, the current toolchain requires a
-one-dimensional workgroup.
-
-May overwrite `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
-Device limits must cover this scratch plus your own workgroup storage.
-
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
 <div class="fisher-variants" data-family="exclusive_scan_max" data-axes="type">
@@ -462,7 +439,12 @@ Device limits must cover this scratch plus your own workgroup storage.
 public fn exclusive_scan_max_f32(value: f32, ctx: WorkgroupContext) -> f32
 ```
 
-The identity is `-3.4028234663852886e38f`.
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `-3.4028234663852886e38f` from lanes with nothing to contribute; they still
+  receive their own result.
 
 Requires finite inputs. Subnormal values may become zero, and the sign of a
 zero result is unspecified.
@@ -479,7 +461,12 @@ Lane `0`, and the only lane of a one-invocation workgroup, receive `-3.402823466
 public fn exclusive_scan_max_i32(value: i32, ctx: WorkgroupContext) -> i32
 ```
 
-The identity is `(-2147483647i - 1i)`.
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `(-2147483647i - 1i)` from lanes with nothing to contribute; they still
+  receive their own result.
 
 Integer comparisons are exact across the full input range.
 
@@ -495,7 +482,12 @@ Lane `0`, and the only lane of a one-invocation workgroup, receive `(-2147483647
 public fn exclusive_scan_max_u32(value: u32, ctx: WorkgroupContext) -> u32
 ```
 
-The identity is `0u`.
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `0u` from lanes with nothing to contribute; they still
+  receive their own result.
 
 Integer comparisons are exact across the full input range.
 
@@ -515,21 +507,6 @@ Workgroup collective; compute stage only.
 
 The caller must:
 
-- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
-  size and any workgroup shape);
-- call from every lane, in the same order and in workgroup-uniform control
-  flow, without returning early or leaving a surrounding loop early;
-- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
-- pass the identity from lanes with nothing to contribute; they still receive
-  their own result.
-
-The WESL `subgroups` feature changes neither the algorithm nor the order in
-which values are combined. With it enabled, the current toolchain requires a
-one-dimensional workgroup.
-
-May overwrite `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
-Device limits must cover this scratch plus your own workgroup storage.
-
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
 <div class="fisher-variants" data-family="exclusive_scan_min" data-axes="type">
@@ -542,7 +519,12 @@ Device limits must cover this scratch plus your own workgroup storage.
 public fn exclusive_scan_min_f32(value: f32, ctx: WorkgroupContext) -> f32
 ```
 
-The identity is `3.4028234663852886e38f`.
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `3.4028234663852886e38f` from lanes with nothing to contribute; they still
+  receive their own result.
 
 Requires finite inputs. Subnormal values may become zero, and the sign of a
 zero result is unspecified.
@@ -559,7 +541,12 @@ Lane `0`, and the only lane of a one-invocation workgroup, receive `3.4028234663
 public fn exclusive_scan_min_i32(value: i32, ctx: WorkgroupContext) -> i32
 ```
 
-The identity is `2147483647i`.
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `2147483647i` from lanes with nothing to contribute; they still
+  receive their own result.
 
 Integer comparisons are exact across the full input range.
 
@@ -575,7 +562,12 @@ Lane `0`, and the only lane of a one-invocation workgroup, receive `2147483647i`
 public fn exclusive_scan_min_u32(value: u32, ctx: WorkgroupContext) -> u32
 ```
 
-The identity is `4294967295u`.
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `4294967295u` from lanes with nothing to contribute; they still
+  receive their own result.
 
 Integer comparisons are exact across the full input range.
 
@@ -595,21 +587,6 @@ Workgroup collective; compute stage only.
 
 The caller must:
 
-- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
-  size and any workgroup shape);
-- call from every lane, in the same order and in workgroup-uniform control
-  flow, without returning early or leaving a surrounding loop early;
-- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
-- pass the identity from lanes with nothing to contribute; they still receive
-  their own result.
-
-The WESL `subgroups` feature changes neither the algorithm nor the order in
-which values are combined. With it enabled, the current toolchain requires a
-one-dimensional workgroup.
-
-May overwrite `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
-Device limits must cover this scratch plus your own workgroup storage.
-
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
 <div class="fisher-variants" data-family="exclusive_scan_sum" data-axes="type">
@@ -622,7 +599,12 @@ Device limits must cover this scratch plus your own workgroup storage.
 public fn exclusive_scan_sum_f32(value: f32, ctx: WorkgroupContext) -> f32
 ```
 
-The identity is `0.0`.
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `0.0` from lanes with nothing to contribute; they still
+  receive their own result.
 
 Requires finite inputs and finite intermediate sums. Rounding can lose
 precision, especially when positive and negative values nearly cancel.
@@ -647,7 +629,12 @@ merge them with your own arithmetic, changing the rounded result. See
 public fn exclusive_scan_sum_i32(value: i32, ctx: WorkgroupContext) -> i32
 ```
 
-The identity is `0i`.
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `0i` from lanes with nothing to contribute; they still
+  receive their own result.
 
 Integer sums wrap modulo 2^32.
 
@@ -663,7 +650,12 @@ Lane `0`, and the only lane of a one-invocation workgroup, receive `0i`.
 public fn exclusive_scan_sum_u32(value: u32, ctx: WorkgroupContext) -> u32
 ```
 
-The identity is `0u`.
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `0u` from lanes with nothing to contribute; they still
+  receive their own result.
 
 Integer sums wrap modulo 2^32.
 
@@ -683,22 +675,7 @@ Workgroup collective; compute stage only.
 
 The caller must:
 
-- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
-  size and any workgroup shape);
-- call from every lane, in the same order and in workgroup-uniform control
-  flow, without returning early or leaving a surrounding loop early;
-- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
-- pass the identity from lanes with nothing to contribute; they still receive
-  their own result.
-
 With one invocation, returns `value` unchanged.
-
-The WESL `subgroups` feature changes neither the algorithm nor the order in
-which values are combined. With it enabled, the current toolchain requires a
-one-dimensional workgroup.
-
-May overwrite `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
-Device limits must cover this scratch plus your own workgroup storage.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
@@ -712,7 +689,12 @@ Device limits must cover this scratch plus your own workgroup storage.
 public fn inclusive_scan_max_f32(value: f32, ctx: WorkgroupContext) -> f32
 ```
 
-The identity is `-3.4028234663852886e38f`.
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `-3.4028234663852886e38f` from lanes with nothing to contribute; they still
+  receive their own result.
 
 Requires finite inputs. Subnormal values may become zero, and the sign of a
 zero result is unspecified.
@@ -727,7 +709,12 @@ zero result is unspecified.
 public fn inclusive_scan_max_i32(value: i32, ctx: WorkgroupContext) -> i32
 ```
 
-The identity is `(-2147483647i - 1i)`.
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `(-2147483647i - 1i)` from lanes with nothing to contribute; they still
+  receive their own result.
 
 Integer comparisons are exact across the full input range.
 
@@ -741,7 +728,12 @@ Integer comparisons are exact across the full input range.
 public fn inclusive_scan_max_u32(value: u32, ctx: WorkgroupContext) -> u32
 ```
 
-The identity is `0u`.
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `0u` from lanes with nothing to contribute; they still
+  receive their own result.
 
 Integer comparisons are exact across the full input range.
 
@@ -759,22 +751,7 @@ Workgroup collective; compute stage only.
 
 The caller must:
 
-- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
-  size and any workgroup shape);
-- call from every lane, in the same order and in workgroup-uniform control
-  flow, without returning early or leaving a surrounding loop early;
-- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
-- pass the identity from lanes with nothing to contribute; they still receive
-  their own result.
-
 With one invocation, returns `value` unchanged.
-
-The WESL `subgroups` feature changes neither the algorithm nor the order in
-which values are combined. With it enabled, the current toolchain requires a
-one-dimensional workgroup.
-
-May overwrite `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
-Device limits must cover this scratch plus your own workgroup storage.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
@@ -788,7 +765,12 @@ Device limits must cover this scratch plus your own workgroup storage.
 public fn inclusive_scan_min_f32(value: f32, ctx: WorkgroupContext) -> f32
 ```
 
-The identity is `3.4028234663852886e38f`.
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `3.4028234663852886e38f` from lanes with nothing to contribute; they still
+  receive their own result.
 
 Requires finite inputs. Subnormal values may become zero, and the sign of a
 zero result is unspecified.
@@ -803,7 +785,12 @@ zero result is unspecified.
 public fn inclusive_scan_min_i32(value: i32, ctx: WorkgroupContext) -> i32
 ```
 
-The identity is `2147483647i`.
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `2147483647i` from lanes with nothing to contribute; they still
+  receive their own result.
 
 Integer comparisons are exact across the full input range.
 
@@ -817,7 +804,12 @@ Integer comparisons are exact across the full input range.
 public fn inclusive_scan_min_u32(value: u32, ctx: WorkgroupContext) -> u32
 ```
 
-The identity is `4294967295u`.
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `4294967295u` from lanes with nothing to contribute; they still
+  receive their own result.
 
 Integer comparisons are exact across the full input range.
 
@@ -835,22 +827,7 @@ Workgroup collective; compute stage only.
 
 The caller must:
 
-- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
-  size and any workgroup shape);
-- call from every lane, in the same order and in workgroup-uniform control
-  flow, without returning early or leaving a surrounding loop early;
-- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
-- pass the identity from lanes with nothing to contribute; they still receive
-  their own result.
-
 With one invocation, returns `value` unchanged.
-
-The WESL `subgroups` feature changes neither the algorithm nor the order in
-which values are combined. With it enabled, the current toolchain requires a
-one-dimensional workgroup.
-
-May overwrite `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
-Device limits must cover this scratch plus your own workgroup storage.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
@@ -864,7 +841,12 @@ Device limits must cover this scratch plus your own workgroup storage.
 public fn inclusive_scan_sum_f32(value: f32, ctx: WorkgroupContext) -> f32
 ```
 
-The identity is `0.0`.
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `0.0` from lanes with nothing to contribute; they still
+  receive their own result.
 
 Requires finite inputs and finite intermediate sums. Rounding can lose
 precision, especially when positive and negative values nearly cancel.
@@ -887,7 +869,12 @@ merge them with your own arithmetic, changing the rounded result. See
 public fn inclusive_scan_sum_i32(value: i32, ctx: WorkgroupContext) -> i32
 ```
 
-The identity is `0i`.
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `0i` from lanes with nothing to contribute; they still
+  receive their own result.
 
 Integer sums wrap modulo 2^32.
 
@@ -901,7 +888,12 @@ Integer sums wrap modulo 2^32.
 public fn inclusive_scan_sum_u32(value: u32, ctx: WorkgroupContext) -> u32
 ```
 
-The identity is `0u`.
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `0u` from lanes with nothing to contribute; they still
+  receive their own result.
 
 Integer sums wrap modulo 2^32.
 
@@ -968,17 +960,8 @@ The caller must:
 The result is workgroup-uniform, so it can control a branch or loop that
 contains more collectives.
 
-Without `subgroups`, any workgroup shape works. Enabling it requires the same
-WESL feature setting throughout the shader and subgroup support enabled on the
-device. The current Naga toolchain then requires a one-dimensional workgroup.
-No fixed subgroup size, divisibility requirement or subgroup-size override is
-needed.
-
-Overwrites the `fisher::scratch` bank listed below and preserves other banks.
-With `subgroups`, also uses 4 bytes of private workgroup storage per entry
-point, separate from the `fisher::scratch` banks. That variable counts as 16
-bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
-Device limits must cover the bank, this variable, and your own workgroup storage.
+With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+which counts as 16 bytes toward the device's workgroup storage limit.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
@@ -1013,17 +996,8 @@ The caller must:
 The result is workgroup-uniform, so it can control a branch or loop that
 contains more collectives.
 
-Without `subgroups`, any workgroup shape works. Enabling it requires the same
-WESL feature setting throughout the shader and subgroup support enabled on the
-device. The current Naga toolchain then requires a one-dimensional workgroup.
-No fixed subgroup size, divisibility requirement or subgroup-size override is
-needed.
-
-Overwrites the `fisher::scratch` bank listed below and preserves other banks.
-With `subgroups`, also uses 4 bytes of private workgroup storage per entry
-point, separate from the `fisher::scratch` banks. That variable counts as 16
-bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
-Device limits must cover the bank, this variable, and your own workgroup storage.
+With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+which counts as 16 bytes toward the device's workgroup storage limit.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
@@ -1061,14 +1035,7 @@ Lanes other than the source may pass any `value`.
 The result is workgroup-uniform, so it can control a branch or loop that
 contains more collectives.
 
-Without `subgroups`, any workgroup shape works. Enabling it requires the same
-WESL feature setting throughout the shader and subgroup support enabled on the
-device. The current Naga toolchain then requires a one-dimensional workgroup.
-The feature does not change the result.
-
-Uses 16 bytes of private workgroup storage per entry point and no
-`fisher::scratch` bank. Back-to-back calls are safe. Device limits must cover
-this storage plus your own.
+Uses one 16-byte workgroup variable per entry point.
 
 <div class="fisher-variants" data-family="broadcast" data-axes="type">
 
@@ -1240,17 +1207,8 @@ The caller must:
 The result is workgroup-uniform, so it can control a branch or loop that
 contains more collectives.
 
-Without `subgroups`, any workgroup shape works. Enabling it requires the same
-WESL feature setting throughout the shader and subgroup support enabled on the
-device. The current Naga toolchain then requires a one-dimensional workgroup.
-No fixed subgroup size, divisibility requirement or subgroup-size override is
-needed.
-
-Overwrites the `fisher::scratch` bank listed below and preserves other banks.
-With `subgroups`, also uses 4 bytes of private workgroup storage per entry
-point, separate from the `fisher::scratch` banks. That variable counts as 16
-bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
-Device limits must cover the bank, this variable, and your own workgroup storage.
+With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+which counts as 16 bytes toward the device's workgroup storage limit.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 

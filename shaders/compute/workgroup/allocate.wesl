@@ -88,16 +88,8 @@ public struct RangeAllocation {
 /// `fisher::compute::workgroup::vote` before branching on it around more
 /// collectives.
 ///
-/// Without `subgroups`, any workgroup shape works. Enabling it requires the same
-/// WESL feature setting throughout the shader and subgroup support enabled on the
-/// device. The current Naga toolchain then requires a one-dimensional workgroup.
-/// No fixed subgroup size, divisibility requirement or subgroup-size override is
-/// needed.
-///
-/// Uses 4 bytes of private workgroup storage per entry point and no
-/// `fisher::scratch` bank. That variable counts as 16 bytes toward the device's
-/// workgroup storage limit. Back-to-back calls are safe. Device limits must cover
-/// this storage plus your own.
+/// Uses one 4-byte workgroup variable per entry point, which counts as 16 bytes
+/// toward the device's workgroup storage limit.
 public fn allocate_ranges(count: u32, ctx: WorkgroupContext) -> RangeAllocation {
     require_workgroup_config();
     var offset = 0u;

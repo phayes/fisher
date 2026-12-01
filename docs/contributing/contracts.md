@@ -25,6 +25,14 @@ restriction, resource, or precondition when a function departs from the
 default. When a parameter accepts every value but some values behave
 specially, such as a shift amount of `32` or more, describe that behavior.
 
+Collectives also don't restate:
+
+- scratch bank use, which the `scratch(...)` tag documents;
+- that back-to-back calls are safe;
+- how to enable `subgroups` and its limits, which
+  [compute configuration](../compute_config.md) documents. Mention the feature
+  only when it changes the result.
+
 ## Describe execution scope separately from shader stage
 
 Classify an operation by who must cooperate:

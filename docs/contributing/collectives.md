@@ -47,6 +47,10 @@ for subgroup storage costs and restrictions.
 Banks are internal to Fisher. Application code allocates its own storage;
 public callers do not select banks.
 
+The bank, lifetime, and barrier rules on this page are for contributors.
+Public doc comments carry only the `scratch(...)` tag; see
+[state only what differs from the default](contracts.md#state-only-what-differs-from-the-default).
+
 ## Preserve state across calls
 
 Assign banks by simultaneous lifetimes, including transitive calls:

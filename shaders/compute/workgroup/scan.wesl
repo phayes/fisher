@@ -79,15 +79,12 @@ fn scan_sum_f32(value: f32, lane: u32, span: u32) -> f32 {
 ///
 /// The caller must:
 ///
-/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
-///   size and any workgroup shape);
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
 /// - call from every lane, in the same order and in workgroup-uniform control
 ///   flow, without returning early or leaving a surrounding loop early;
 /// - pass the entry-point `WorkgroupContext` unchanged as `ctx`;
-/// - pass the identity from lanes with nothing to contribute; they still receive
-///   their own result.
-///
-/// The identity is `0.0`.
+/// - pass `0.0` from lanes with nothing to contribute; they still
+///   receive their own result.
 ///
 /// Requires finite inputs and finite intermediate sums. Rounding can lose
 /// precision, especially when positive and negative values nearly cancel.
@@ -97,13 +94,6 @@ fn scan_sum_f32(value: f32, lane: u32, span: u32) -> f32 {
 /// Subnormal values may become zero, and the sign of a zero result is unspecified.
 ///
 /// With one invocation, returns `value` unchanged.
-///
-/// The WESL `subgroups` feature changes neither the algorithm nor the order in
-/// which values are combined. With it enabled, the current toolchain requires a
-/// one-dimensional workgroup.
-///
-/// May overwrite `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
-/// Device limits must cover this scratch plus your own workgroup storage.
 ///
 /// Known issue: on Metal through wgpu, fast math can reorder these additions or
 /// merge them with your own arithmetic, changing the rounded result. See
@@ -129,15 +119,12 @@ public fn inclusive_scan_sum_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 ///
 /// The caller must:
 ///
-/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
-///   size and any workgroup shape);
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
 /// - call from every lane, in the same order and in workgroup-uniform control
 ///   flow, without returning early or leaving a surrounding loop early;
 /// - pass the entry-point `WorkgroupContext` unchanged as `ctx`;
-/// - pass the identity from lanes with nothing to contribute; they still receive
-///   their own result.
-///
-/// The identity is `0.0`.
+/// - pass `0.0` from lanes with nothing to contribute; they still
+///   receive their own result.
 ///
 /// Requires finite inputs and finite intermediate sums. Rounding can lose
 /// precision, especially when positive and negative values nearly cancel.
@@ -147,13 +134,6 @@ public fn inclusive_scan_sum_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 /// Subnormal values may become zero, and the sign of a zero result is unspecified.
 ///
 /// Lane `0`, and the only lane of a one-invocation workgroup, receive `0.0`.
-///
-/// The WESL `subgroups` feature changes neither the algorithm nor the order in
-/// which values are combined. With it enabled, the current toolchain requires a
-/// one-dimensional workgroup.
-///
-/// May overwrite `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
-/// Device limits must cover this scratch plus your own workgroup storage.
 ///
 /// Known issue: on Metal through wgpu, fast math can reorder these additions or
 /// merge them with your own arithmetic, changing the rounded result. See
@@ -210,26 +190,16 @@ fn scan_sum_i32(value: i32, lane: u32, span: u32) -> i32 {
 ///
 /// The caller must:
 ///
-/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
-///   size and any workgroup shape);
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
 /// - call from every lane, in the same order and in workgroup-uniform control
 ///   flow, without returning early or leaving a surrounding loop early;
 /// - pass the entry-point `WorkgroupContext` unchanged as `ctx`;
-/// - pass the identity from lanes with nothing to contribute; they still receive
-///   their own result.
-///
-/// The identity is `0i`.
+/// - pass `0i` from lanes with nothing to contribute; they still
+///   receive their own result.
 ///
 /// Integer sums wrap modulo 2^32.
 ///
 /// With one invocation, returns `value` unchanged.
-///
-/// The WESL `subgroups` feature changes neither the algorithm nor the order in
-/// which values are combined. With it enabled, the current toolchain requires a
-/// one-dimensional workgroup.
-///
-/// May overwrite `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
-/// Device limits must cover this scratch plus your own workgroup storage.
 ///
 /// @family inclusive_scan_sum
 /// @variant type=i32
@@ -251,26 +221,16 @@ public fn inclusive_scan_sum_i32(value: i32, ctx: WorkgroupContext) -> i32 {
 ///
 /// The caller must:
 ///
-/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
-///   size and any workgroup shape);
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
 /// - call from every lane, in the same order and in workgroup-uniform control
 ///   flow, without returning early or leaving a surrounding loop early;
 /// - pass the entry-point `WorkgroupContext` unchanged as `ctx`;
-/// - pass the identity from lanes with nothing to contribute; they still receive
-///   their own result.
-///
-/// The identity is `0i`.
+/// - pass `0i` from lanes with nothing to contribute; they still
+///   receive their own result.
 ///
 /// Integer sums wrap modulo 2^32.
 ///
 /// Lane `0`, and the only lane of a one-invocation workgroup, receive `0i`.
-///
-/// The WESL `subgroups` feature changes neither the algorithm nor the order in
-/// which values are combined. With it enabled, the current toolchain requires a
-/// one-dimensional workgroup.
-///
-/// May overwrite `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
-/// Device limits must cover this scratch plus your own workgroup storage.
 ///
 /// @family exclusive_scan_sum
 /// @variant type=i32
@@ -323,26 +283,16 @@ fn scan_sum_u32(value: u32, lane: u32, span: u32) -> u32 {
 ///
 /// The caller must:
 ///
-/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
-///   size and any workgroup shape);
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
 /// - call from every lane, in the same order and in workgroup-uniform control
 ///   flow, without returning early or leaving a surrounding loop early;
 /// - pass the entry-point `WorkgroupContext` unchanged as `ctx`;
-/// - pass the identity from lanes with nothing to contribute; they still receive
-///   their own result.
-///
-/// The identity is `0u`.
+/// - pass `0u` from lanes with nothing to contribute; they still
+///   receive their own result.
 ///
 /// Integer sums wrap modulo 2^32.
 ///
 /// With one invocation, returns `value` unchanged.
-///
-/// The WESL `subgroups` feature changes neither the algorithm nor the order in
-/// which values are combined. With it enabled, the current toolchain requires a
-/// one-dimensional workgroup.
-///
-/// May overwrite `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
-/// Device limits must cover this scratch plus your own workgroup storage.
 ///
 /// @family inclusive_scan_sum
 /// @variant type=u32
@@ -364,26 +314,16 @@ public fn inclusive_scan_sum_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 ///
 /// The caller must:
 ///
-/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
-///   size and any workgroup shape);
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
 /// - call from every lane, in the same order and in workgroup-uniform control
 ///   flow, without returning early or leaving a surrounding loop early;
 /// - pass the entry-point `WorkgroupContext` unchanged as `ctx`;
-/// - pass the identity from lanes with nothing to contribute; they still receive
-///   their own result.
-///
-/// The identity is `0u`.
+/// - pass `0u` from lanes with nothing to contribute; they still
+///   receive their own result.
 ///
 /// Integer sums wrap modulo 2^32.
 ///
 /// Lane `0`, and the only lane of a one-invocation workgroup, receive `0u`.
-///
-/// The WESL `subgroups` feature changes neither the algorithm nor the order in
-/// which values are combined. With it enabled, the current toolchain requires a
-/// one-dimensional workgroup.
-///
-/// May overwrite `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
-/// Device limits must cover this scratch plus your own workgroup storage.
 ///
 /// @family exclusive_scan_sum
 /// @variant type=u32
@@ -436,27 +376,17 @@ fn scan_min_f32(value: f32, lane: u32, span: u32) -> f32 {
 ///
 /// The caller must:
 ///
-/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
-///   size and any workgroup shape);
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
 /// - call from every lane, in the same order and in workgroup-uniform control
 ///   flow, without returning early or leaving a surrounding loop early;
 /// - pass the entry-point `WorkgroupContext` unchanged as `ctx`;
-/// - pass the identity from lanes with nothing to contribute; they still receive
-///   their own result.
-///
-/// The identity is `3.4028234663852886e38f`.
+/// - pass `3.4028234663852886e38f` from lanes with nothing to contribute; they still
+///   receive their own result.
 ///
 /// Requires finite inputs. Subnormal values may become zero, and the sign of a
 /// zero result is unspecified.
 ///
 /// With one invocation, returns `value` unchanged.
-///
-/// The WESL `subgroups` feature changes neither the algorithm nor the order in
-/// which values are combined. With it enabled, the current toolchain requires a
-/// one-dimensional workgroup.
-///
-/// May overwrite `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
-/// Device limits must cover this scratch plus your own workgroup storage.
 ///
 /// @family inclusive_scan_min
 /// @variant type=f32
@@ -478,27 +408,17 @@ public fn inclusive_scan_min_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 ///
 /// The caller must:
 ///
-/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
-///   size and any workgroup shape);
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
 /// - call from every lane, in the same order and in workgroup-uniform control
 ///   flow, without returning early or leaving a surrounding loop early;
 /// - pass the entry-point `WorkgroupContext` unchanged as `ctx`;
-/// - pass the identity from lanes with nothing to contribute; they still receive
-///   their own result.
-///
-/// The identity is `3.4028234663852886e38f`.
+/// - pass `3.4028234663852886e38f` from lanes with nothing to contribute; they still
+///   receive their own result.
 ///
 /// Requires finite inputs. Subnormal values may become zero, and the sign of a
 /// zero result is unspecified.
 ///
 /// Lane `0`, and the only lane of a one-invocation workgroup, receive `3.4028234663852886e38f`.
-///
-/// The WESL `subgroups` feature changes neither the algorithm nor the order in
-/// which values are combined. With it enabled, the current toolchain requires a
-/// one-dimensional workgroup.
-///
-/// May overwrite `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
-/// Device limits must cover this scratch plus your own workgroup storage.
 ///
 /// @family exclusive_scan_min
 /// @variant type=f32
@@ -551,26 +471,16 @@ fn scan_min_i32(value: i32, lane: u32, span: u32) -> i32 {
 ///
 /// The caller must:
 ///
-/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
-///   size and any workgroup shape);
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
 /// - call from every lane, in the same order and in workgroup-uniform control
 ///   flow, without returning early or leaving a surrounding loop early;
 /// - pass the entry-point `WorkgroupContext` unchanged as `ctx`;
-/// - pass the identity from lanes with nothing to contribute; they still receive
-///   their own result.
-///
-/// The identity is `2147483647i`.
+/// - pass `2147483647i` from lanes with nothing to contribute; they still
+///   receive their own result.
 ///
 /// Integer comparisons are exact across the full input range.
 ///
 /// With one invocation, returns `value` unchanged.
-///
-/// The WESL `subgroups` feature changes neither the algorithm nor the order in
-/// which values are combined. With it enabled, the current toolchain requires a
-/// one-dimensional workgroup.
-///
-/// May overwrite `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
-/// Device limits must cover this scratch plus your own workgroup storage.
 ///
 /// @family inclusive_scan_min
 /// @variant type=i32
@@ -592,26 +502,16 @@ public fn inclusive_scan_min_i32(value: i32, ctx: WorkgroupContext) -> i32 {
 ///
 /// The caller must:
 ///
-/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
-///   size and any workgroup shape);
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
 /// - call from every lane, in the same order and in workgroup-uniform control
 ///   flow, without returning early or leaving a surrounding loop early;
 /// - pass the entry-point `WorkgroupContext` unchanged as `ctx`;
-/// - pass the identity from lanes with nothing to contribute; they still receive
-///   their own result.
-///
-/// The identity is `2147483647i`.
+/// - pass `2147483647i` from lanes with nothing to contribute; they still
+///   receive their own result.
 ///
 /// Integer comparisons are exact across the full input range.
 ///
 /// Lane `0`, and the only lane of a one-invocation workgroup, receive `2147483647i`.
-///
-/// The WESL `subgroups` feature changes neither the algorithm nor the order in
-/// which values are combined. With it enabled, the current toolchain requires a
-/// one-dimensional workgroup.
-///
-/// May overwrite `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
-/// Device limits must cover this scratch plus your own workgroup storage.
 ///
 /// @family exclusive_scan_min
 /// @variant type=i32
@@ -664,26 +564,16 @@ fn scan_min_u32(value: u32, lane: u32, span: u32) -> u32 {
 ///
 /// The caller must:
 ///
-/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
-///   size and any workgroup shape);
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
 /// - call from every lane, in the same order and in workgroup-uniform control
 ///   flow, without returning early or leaving a surrounding loop early;
 /// - pass the entry-point `WorkgroupContext` unchanged as `ctx`;
-/// - pass the identity from lanes with nothing to contribute; they still receive
-///   their own result.
-///
-/// The identity is `4294967295u`.
+/// - pass `4294967295u` from lanes with nothing to contribute; they still
+///   receive their own result.
 ///
 /// Integer comparisons are exact across the full input range.
 ///
 /// With one invocation, returns `value` unchanged.
-///
-/// The WESL `subgroups` feature changes neither the algorithm nor the order in
-/// which values are combined. With it enabled, the current toolchain requires a
-/// one-dimensional workgroup.
-///
-/// May overwrite `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
-/// Device limits must cover this scratch plus your own workgroup storage.
 ///
 /// @family inclusive_scan_min
 /// @variant type=u32
@@ -705,26 +595,16 @@ public fn inclusive_scan_min_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 ///
 /// The caller must:
 ///
-/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
-///   size and any workgroup shape);
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
 /// - call from every lane, in the same order and in workgroup-uniform control
 ///   flow, without returning early or leaving a surrounding loop early;
 /// - pass the entry-point `WorkgroupContext` unchanged as `ctx`;
-/// - pass the identity from lanes with nothing to contribute; they still receive
-///   their own result.
-///
-/// The identity is `4294967295u`.
+/// - pass `4294967295u` from lanes with nothing to contribute; they still
+///   receive their own result.
 ///
 /// Integer comparisons are exact across the full input range.
 ///
 /// Lane `0`, and the only lane of a one-invocation workgroup, receive `4294967295u`.
-///
-/// The WESL `subgroups` feature changes neither the algorithm nor the order in
-/// which values are combined. With it enabled, the current toolchain requires a
-/// one-dimensional workgroup.
-///
-/// May overwrite `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
-/// Device limits must cover this scratch plus your own workgroup storage.
 ///
 /// @family exclusive_scan_min
 /// @variant type=u32
@@ -777,27 +657,17 @@ fn scan_max_f32(value: f32, lane: u32, span: u32) -> f32 {
 ///
 /// The caller must:
 ///
-/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
-///   size and any workgroup shape);
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
 /// - call from every lane, in the same order and in workgroup-uniform control
 ///   flow, without returning early or leaving a surrounding loop early;
 /// - pass the entry-point `WorkgroupContext` unchanged as `ctx`;
-/// - pass the identity from lanes with nothing to contribute; they still receive
-///   their own result.
-///
-/// The identity is `-3.4028234663852886e38f`.
+/// - pass `-3.4028234663852886e38f` from lanes with nothing to contribute; they still
+///   receive their own result.
 ///
 /// Requires finite inputs. Subnormal values may become zero, and the sign of a
 /// zero result is unspecified.
 ///
 /// With one invocation, returns `value` unchanged.
-///
-/// The WESL `subgroups` feature changes neither the algorithm nor the order in
-/// which values are combined. With it enabled, the current toolchain requires a
-/// one-dimensional workgroup.
-///
-/// May overwrite `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
-/// Device limits must cover this scratch plus your own workgroup storage.
 ///
 /// @family inclusive_scan_max
 /// @variant type=f32
@@ -819,27 +689,17 @@ public fn inclusive_scan_max_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 ///
 /// The caller must:
 ///
-/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
-///   size and any workgroup shape);
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
 /// - call from every lane, in the same order and in workgroup-uniform control
 ///   flow, without returning early or leaving a surrounding loop early;
 /// - pass the entry-point `WorkgroupContext` unchanged as `ctx`;
-/// - pass the identity from lanes with nothing to contribute; they still receive
-///   their own result.
-///
-/// The identity is `-3.4028234663852886e38f`.
+/// - pass `-3.4028234663852886e38f` from lanes with nothing to contribute; they still
+///   receive their own result.
 ///
 /// Requires finite inputs. Subnormal values may become zero, and the sign of a
 /// zero result is unspecified.
 ///
 /// Lane `0`, and the only lane of a one-invocation workgroup, receive `-3.4028234663852886e38f`.
-///
-/// The WESL `subgroups` feature changes neither the algorithm nor the order in
-/// which values are combined. With it enabled, the current toolchain requires a
-/// one-dimensional workgroup.
-///
-/// May overwrite `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
-/// Device limits must cover this scratch plus your own workgroup storage.
 ///
 /// @family exclusive_scan_max
 /// @variant type=f32
@@ -892,26 +752,16 @@ fn scan_max_i32(value: i32, lane: u32, span: u32) -> i32 {
 ///
 /// The caller must:
 ///
-/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
-///   size and any workgroup shape);
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
 /// - call from every lane, in the same order and in workgroup-uniform control
 ///   flow, without returning early or leaving a surrounding loop early;
 /// - pass the entry-point `WorkgroupContext` unchanged as `ctx`;
-/// - pass the identity from lanes with nothing to contribute; they still receive
-///   their own result.
-///
-/// The identity is `(-2147483647i - 1i)`.
+/// - pass `(-2147483647i - 1i)` from lanes with nothing to contribute; they still
+///   receive their own result.
 ///
 /// Integer comparisons are exact across the full input range.
 ///
 /// With one invocation, returns `value` unchanged.
-///
-/// The WESL `subgroups` feature changes neither the algorithm nor the order in
-/// which values are combined. With it enabled, the current toolchain requires a
-/// one-dimensional workgroup.
-///
-/// May overwrite `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
-/// Device limits must cover this scratch plus your own workgroup storage.
 ///
 /// @family inclusive_scan_max
 /// @variant type=i32
@@ -933,26 +783,16 @@ public fn inclusive_scan_max_i32(value: i32, ctx: WorkgroupContext) -> i32 {
 ///
 /// The caller must:
 ///
-/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
-///   size and any workgroup shape);
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
 /// - call from every lane, in the same order and in workgroup-uniform control
 ///   flow, without returning early or leaving a surrounding loop early;
 /// - pass the entry-point `WorkgroupContext` unchanged as `ctx`;
-/// - pass the identity from lanes with nothing to contribute; they still receive
-///   their own result.
-///
-/// The identity is `(-2147483647i - 1i)`.
+/// - pass `(-2147483647i - 1i)` from lanes with nothing to contribute; they still
+///   receive their own result.
 ///
 /// Integer comparisons are exact across the full input range.
 ///
 /// Lane `0`, and the only lane of a one-invocation workgroup, receive `(-2147483647i - 1i)`.
-///
-/// The WESL `subgroups` feature changes neither the algorithm nor the order in
-/// which values are combined. With it enabled, the current toolchain requires a
-/// one-dimensional workgroup.
-///
-/// May overwrite `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
-/// Device limits must cover this scratch plus your own workgroup storage.
 ///
 /// @family exclusive_scan_max
 /// @variant type=i32
@@ -1005,26 +845,16 @@ fn scan_max_u32(value: u32, lane: u32, span: u32) -> u32 {
 ///
 /// The caller must:
 ///
-/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
-///   size and any workgroup shape);
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
 /// - call from every lane, in the same order and in workgroup-uniform control
 ///   flow, without returning early or leaving a surrounding loop early;
 /// - pass the entry-point `WorkgroupContext` unchanged as `ctx`;
-/// - pass the identity from lanes with nothing to contribute; they still receive
-///   their own result.
-///
-/// The identity is `0u`.
+/// - pass `0u` from lanes with nothing to contribute; they still
+///   receive their own result.
 ///
 /// Integer comparisons are exact across the full input range.
 ///
 /// With one invocation, returns `value` unchanged.
-///
-/// The WESL `subgroups` feature changes neither the algorithm nor the order in
-/// which values are combined. With it enabled, the current toolchain requires a
-/// one-dimensional workgroup.
-///
-/// May overwrite `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
-/// Device limits must cover this scratch plus your own workgroup storage.
 ///
 /// @family inclusive_scan_max
 /// @variant type=u32
@@ -1046,26 +876,16 @@ public fn inclusive_scan_max_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 ///
 /// The caller must:
 ///
-/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
-///   size and any workgroup shape);
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
 /// - call from every lane, in the same order and in workgroup-uniform control
 ///   flow, without returning early or leaving a surrounding loop early;
 /// - pass the entry-point `WorkgroupContext` unchanged as `ctx`;
-/// - pass the identity from lanes with nothing to contribute; they still receive
-///   their own result.
-///
-/// The identity is `0u`.
+/// - pass `0u` from lanes with nothing to contribute; they still
+///   receive their own result.
 ///
 /// Integer comparisons are exact across the full input range.
 ///
 /// Lane `0`, and the only lane of a one-invocation workgroup, receive `0u`.
-///
-/// The WESL `subgroups` feature changes neither the algorithm nor the order in
-/// which values are combined. With it enabled, the current toolchain requires a
-/// one-dimensional workgroup.
-///
-/// May overwrite `scratch_1a`; preserves other banks. Back-to-back calls need no extra barrier.
-/// Device limits must cover this scratch plus your own workgroup storage.
 ///
 /// @family exclusive_scan_max
 /// @variant type=u32

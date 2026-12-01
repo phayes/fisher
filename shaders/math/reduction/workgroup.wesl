@@ -27,9 +27,7 @@ var<workgroup> subgroup_count: u32;
 ///   size, including one and sizes that are not powers of two);
 /// - call from every lane, in workgroup-uniform control flow and in the same order;
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
-/// - pass the identity from lanes with no data to contribute; they must still call.
-///
-/// The identity is `0.0`.
+/// - pass `0.0` from lanes with no data to contribute; they must still call.
 ///
 /// Requires finite inputs and finite intermediate sums.
 /// Floating-point results are order-dependent and may lose precision;
@@ -39,22 +37,11 @@ var<workgroup> subgroup_count: u32;
 /// The result is workgroup-uniform, so it can control a branch or loop that
 /// calls more collectives.
 ///
-/// Without `subgroups`, any workgroup shape is supported. To enable `subgroups`:
+/// The `subgroups` feature changes the order in which values are combined, so the
+/// result may differ between settings.
 ///
-/// - use the same WESL feature setting throughout the shader;
-/// - enable subgroup support, including subgroup IDs, on the device;
-/// - use a one-dimensional workgroup with the current Naga toolchain.
-///
-/// No fixed subgroup size or subgroup-size override is needed, and the workgroup
-/// size need not be a multiple of the subgroup size.
-/// The feature changes the order in which values are combined, so the result may
-/// differ between settings.
-///
-/// Overwrites the `fisher::scratch` bank listed below and preserves other banks.
-/// With `subgroups`, also uses 4 bytes of private workgroup storage per entry
-/// point, separate from the `fisher::scratch` banks. That variable counts as 16
-/// bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
-/// Device limits must cover the bank, this variable, and your own workgroup storage.
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
 ///
 /// @family reduce_sum
 /// @variant type=f32
@@ -129,29 +116,15 @@ public fn reduce_sum_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 ///   size, including one and sizes that are not powers of two);
 /// - call from every lane, in workgroup-uniform control flow and in the same order;
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
-/// - pass the identity from lanes with no data to contribute; they must still call.
-///
-/// The identity is `0i`.
+/// - pass `0i` from lanes with no data to contribute; they must still call.
 ///
 /// Integer sums wrap modulo 2^32.
 ///
 /// The result is workgroup-uniform, so it can control a branch or loop that
 /// calls more collectives.
 ///
-/// Without `subgroups`, any workgroup shape is supported. To enable `subgroups`:
-///
-/// - use the same WESL feature setting throughout the shader;
-/// - enable subgroup support, including subgroup IDs, on the device;
-/// - use a one-dimensional workgroup with the current Naga toolchain.
-///
-/// No fixed subgroup size or subgroup-size override is needed, and the workgroup
-/// size need not be a multiple of the subgroup size.
-///
-/// Overwrites the `fisher::scratch` bank listed below and preserves other banks.
-/// With `subgroups`, also uses 4 bytes of private workgroup storage per entry
-/// point, separate from the `fisher::scratch` banks. That variable counts as 16
-/// bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
-/// Device limits must cover the bank, this variable, and your own workgroup storage.
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
 ///
 /// @family reduce_sum
 /// @variant type=i32
@@ -226,29 +199,15 @@ public fn reduce_sum_i32(value: i32, ctx: WorkgroupContext) -> i32 {
 ///   size, including one and sizes that are not powers of two);
 /// - call from every lane, in workgroup-uniform control flow and in the same order;
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
-/// - pass the identity from lanes with no data to contribute; they must still call.
-///
-/// The identity is `0u`.
+/// - pass `0u` from lanes with no data to contribute; they must still call.
 ///
 /// Integer sums wrap modulo 2^32.
 ///
 /// The result is workgroup-uniform, so it can control a branch or loop that
 /// calls more collectives.
 ///
-/// Without `subgroups`, any workgroup shape is supported. To enable `subgroups`:
-///
-/// - use the same WESL feature setting throughout the shader;
-/// - enable subgroup support, including subgroup IDs, on the device;
-/// - use a one-dimensional workgroup with the current Naga toolchain.
-///
-/// No fixed subgroup size or subgroup-size override is needed, and the workgroup
-/// size need not be a multiple of the subgroup size.
-///
-/// Overwrites the `fisher::scratch` bank listed below and preserves other banks.
-/// With `subgroups`, also uses 4 bytes of private workgroup storage per entry
-/// point, separate from the `fisher::scratch` banks. That variable counts as 16
-/// bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
-/// Device limits must cover the bank, this variable, and your own workgroup storage.
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
 ///
 /// @family reduce_sum
 /// @variant type=u32
@@ -323,9 +282,7 @@ public fn reduce_sum_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 ///   size, including one and sizes that are not powers of two);
 /// - call from every lane, in workgroup-uniform control flow and in the same order;
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
-/// - pass the identity from lanes with no data to contribute; they must still call.
-///
-/// The identity is `1.0`.
+/// - pass `1.0` from lanes with no data to contribute; they must still call.
 ///
 /// Requires finite inputs and finite intermediate products.
 /// Floating-point results are order-dependent and may lose precision;
@@ -335,22 +292,11 @@ public fn reduce_sum_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 /// The result is workgroup-uniform, so it can control a branch or loop that
 /// calls more collectives.
 ///
-/// Without `subgroups`, any workgroup shape is supported. To enable `subgroups`:
+/// The `subgroups` feature changes the order in which values are combined, so the
+/// result may differ between settings.
 ///
-/// - use the same WESL feature setting throughout the shader;
-/// - enable subgroup support, including subgroup IDs, on the device;
-/// - use a one-dimensional workgroup with the current Naga toolchain.
-///
-/// No fixed subgroup size or subgroup-size override is needed, and the workgroup
-/// size need not be a multiple of the subgroup size.
-/// The feature changes the order in which values are combined, so the result may
-/// differ between settings.
-///
-/// Overwrites the `fisher::scratch` bank listed below and preserves other banks.
-/// With `subgroups`, also uses 4 bytes of private workgroup storage per entry
-/// point, separate from the `fisher::scratch` banks. That variable counts as 16
-/// bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
-/// Device limits must cover the bank, this variable, and your own workgroup storage.
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
 ///
 /// @family reduce_product
 /// @variant type=f32
@@ -425,29 +371,15 @@ public fn reduce_product_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 ///   size, including one and sizes that are not powers of two);
 /// - call from every lane, in workgroup-uniform control flow and in the same order;
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
-/// - pass the identity from lanes with no data to contribute; they must still call.
-///
-/// The identity is `1i`.
+/// - pass `1i` from lanes with no data to contribute; they must still call.
 ///
 /// Integer products wrap modulo 2^32.
 ///
 /// The result is workgroup-uniform, so it can control a branch or loop that
 /// calls more collectives.
 ///
-/// Without `subgroups`, any workgroup shape is supported. To enable `subgroups`:
-///
-/// - use the same WESL feature setting throughout the shader;
-/// - enable subgroup support, including subgroup IDs, on the device;
-/// - use a one-dimensional workgroup with the current Naga toolchain.
-///
-/// No fixed subgroup size or subgroup-size override is needed, and the workgroup
-/// size need not be a multiple of the subgroup size.
-///
-/// Overwrites the `fisher::scratch` bank listed below and preserves other banks.
-/// With `subgroups`, also uses 4 bytes of private workgroup storage per entry
-/// point, separate from the `fisher::scratch` banks. That variable counts as 16
-/// bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
-/// Device limits must cover the bank, this variable, and your own workgroup storage.
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
 ///
 /// @family reduce_product
 /// @variant type=i32
@@ -522,29 +454,15 @@ public fn reduce_product_i32(value: i32, ctx: WorkgroupContext) -> i32 {
 ///   size, including one and sizes that are not powers of two);
 /// - call from every lane, in workgroup-uniform control flow and in the same order;
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
-/// - pass the identity from lanes with no data to contribute; they must still call.
-///
-/// The identity is `1u`.
+/// - pass `1u` from lanes with no data to contribute; they must still call.
 ///
 /// Integer products wrap modulo 2^32.
 ///
 /// The result is workgroup-uniform, so it can control a branch or loop that
 /// calls more collectives.
 ///
-/// Without `subgroups`, any workgroup shape is supported. To enable `subgroups`:
-///
-/// - use the same WESL feature setting throughout the shader;
-/// - enable subgroup support, including subgroup IDs, on the device;
-/// - use a one-dimensional workgroup with the current Naga toolchain.
-///
-/// No fixed subgroup size or subgroup-size override is needed, and the workgroup
-/// size need not be a multiple of the subgroup size.
-///
-/// Overwrites the `fisher::scratch` bank listed below and preserves other banks.
-/// With `subgroups`, also uses 4 bytes of private workgroup storage per entry
-/// point, separate from the `fisher::scratch` banks. That variable counts as 16
-/// bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
-/// Device limits must cover the bank, this variable, and your own workgroup storage.
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
 ///
 /// @family reduce_product
 /// @variant type=u32
@@ -619,9 +537,7 @@ public fn reduce_product_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 ///   size, including one and sizes that are not powers of two);
 /// - call from every lane, in workgroup-uniform control flow and in the same order;
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
-/// - pass the identity from lanes with no data to contribute; they must still call.
-///
-/// The identity is `3.4028234663852886e38f`.
+/// - pass `3.4028234663852886e38f` from lanes with no data to contribute; they must still call.
 ///
 /// Requires finite inputs; NaNs and infinities are outside the input domain.
 /// Subnormal values may be flushed to zero. The sign of a zero result is unspecified.
@@ -629,20 +545,8 @@ public fn reduce_product_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 /// The result is workgroup-uniform, so it can control a branch or loop that
 /// calls more collectives.
 ///
-/// Without `subgroups`, any workgroup shape is supported. To enable `subgroups`:
-///
-/// - use the same WESL feature setting throughout the shader;
-/// - enable subgroup support, including subgroup IDs, on the device;
-/// - use a one-dimensional workgroup with the current Naga toolchain.
-///
-/// No fixed subgroup size or subgroup-size override is needed, and the workgroup
-/// size need not be a multiple of the subgroup size.
-///
-/// Overwrites the `fisher::scratch` bank listed below and preserves other banks.
-/// With `subgroups`, also uses 4 bytes of private workgroup storage per entry
-/// point, separate from the `fisher::scratch` banks. That variable counts as 16
-/// bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
-/// Device limits must cover the bank, this variable, and your own workgroup storage.
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
 ///
 /// @family reduce_min
 /// @variant type=f32
@@ -717,29 +621,15 @@ public fn reduce_min_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 ///   size, including one and sizes that are not powers of two);
 /// - call from every lane, in workgroup-uniform control flow and in the same order;
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
-/// - pass the identity from lanes with no data to contribute; they must still call.
-///
-/// The identity is `2147483647i`.
+/// - pass `2147483647i` from lanes with no data to contribute; they must still call.
 ///
 /// Compares integers exactly across the full input range.
 ///
 /// The result is workgroup-uniform, so it can control a branch or loop that
 /// calls more collectives.
 ///
-/// Without `subgroups`, any workgroup shape is supported. To enable `subgroups`:
-///
-/// - use the same WESL feature setting throughout the shader;
-/// - enable subgroup support, including subgroup IDs, on the device;
-/// - use a one-dimensional workgroup with the current Naga toolchain.
-///
-/// No fixed subgroup size or subgroup-size override is needed, and the workgroup
-/// size need not be a multiple of the subgroup size.
-///
-/// Overwrites the `fisher::scratch` bank listed below and preserves other banks.
-/// With `subgroups`, also uses 4 bytes of private workgroup storage per entry
-/// point, separate from the `fisher::scratch` banks. That variable counts as 16
-/// bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
-/// Device limits must cover the bank, this variable, and your own workgroup storage.
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
 ///
 /// @family reduce_min
 /// @variant type=i32
@@ -814,29 +704,15 @@ public fn reduce_min_i32(value: i32, ctx: WorkgroupContext) -> i32 {
 ///   size, including one and sizes that are not powers of two);
 /// - call from every lane, in workgroup-uniform control flow and in the same order;
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
-/// - pass the identity from lanes with no data to contribute; they must still call.
-///
-/// The identity is `4294967295u`.
+/// - pass `4294967295u` from lanes with no data to contribute; they must still call.
 ///
 /// Compares integers exactly across the full input range.
 ///
 /// The result is workgroup-uniform, so it can control a branch or loop that
 /// calls more collectives.
 ///
-/// Without `subgroups`, any workgroup shape is supported. To enable `subgroups`:
-///
-/// - use the same WESL feature setting throughout the shader;
-/// - enable subgroup support, including subgroup IDs, on the device;
-/// - use a one-dimensional workgroup with the current Naga toolchain.
-///
-/// No fixed subgroup size or subgroup-size override is needed, and the workgroup
-/// size need not be a multiple of the subgroup size.
-///
-/// Overwrites the `fisher::scratch` bank listed below and preserves other banks.
-/// With `subgroups`, also uses 4 bytes of private workgroup storage per entry
-/// point, separate from the `fisher::scratch` banks. That variable counts as 16
-/// bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
-/// Device limits must cover the bank, this variable, and your own workgroup storage.
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
 ///
 /// @family reduce_min
 /// @variant type=u32
@@ -911,9 +787,7 @@ public fn reduce_min_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 ///   size, including one and sizes that are not powers of two);
 /// - call from every lane, in workgroup-uniform control flow and in the same order;
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
-/// - pass the identity from lanes with no data to contribute; they must still call.
-///
-/// The identity is `-3.4028234663852886e38f`.
+/// - pass `-3.4028234663852886e38f` from lanes with no data to contribute; they must still call.
 ///
 /// Requires finite inputs; NaNs and infinities are outside the input domain.
 /// Subnormal values may be flushed to zero. The sign of a zero result is unspecified.
@@ -921,20 +795,8 @@ public fn reduce_min_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 /// The result is workgroup-uniform, so it can control a branch or loop that
 /// calls more collectives.
 ///
-/// Without `subgroups`, any workgroup shape is supported. To enable `subgroups`:
-///
-/// - use the same WESL feature setting throughout the shader;
-/// - enable subgroup support, including subgroup IDs, on the device;
-/// - use a one-dimensional workgroup with the current Naga toolchain.
-///
-/// No fixed subgroup size or subgroup-size override is needed, and the workgroup
-/// size need not be a multiple of the subgroup size.
-///
-/// Overwrites the `fisher::scratch` bank listed below and preserves other banks.
-/// With `subgroups`, also uses 4 bytes of private workgroup storage per entry
-/// point, separate from the `fisher::scratch` banks. That variable counts as 16
-/// bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
-/// Device limits must cover the bank, this variable, and your own workgroup storage.
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
 ///
 /// @family reduce_max
 /// @variant type=f32
@@ -1009,29 +871,15 @@ public fn reduce_max_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 ///   size, including one and sizes that are not powers of two);
 /// - call from every lane, in workgroup-uniform control flow and in the same order;
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
-/// - pass the identity from lanes with no data to contribute; they must still call.
-///
-/// The identity is `(-2147483647i - 1i)`.
+/// - pass `(-2147483647i - 1i)` from lanes with no data to contribute; they must still call.
 ///
 /// Compares integers exactly across the full input range.
 ///
 /// The result is workgroup-uniform, so it can control a branch or loop that
 /// calls more collectives.
 ///
-/// Without `subgroups`, any workgroup shape is supported. To enable `subgroups`:
-///
-/// - use the same WESL feature setting throughout the shader;
-/// - enable subgroup support, including subgroup IDs, on the device;
-/// - use a one-dimensional workgroup with the current Naga toolchain.
-///
-/// No fixed subgroup size or subgroup-size override is needed, and the workgroup
-/// size need not be a multiple of the subgroup size.
-///
-/// Overwrites the `fisher::scratch` bank listed below and preserves other banks.
-/// With `subgroups`, also uses 4 bytes of private workgroup storage per entry
-/// point, separate from the `fisher::scratch` banks. That variable counts as 16
-/// bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
-/// Device limits must cover the bank, this variable, and your own workgroup storage.
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
 ///
 /// @family reduce_max
 /// @variant type=i32
@@ -1106,29 +954,15 @@ public fn reduce_max_i32(value: i32, ctx: WorkgroupContext) -> i32 {
 ///   size, including one and sizes that are not powers of two);
 /// - call from every lane, in workgroup-uniform control flow and in the same order;
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
-/// - pass the identity from lanes with no data to contribute; they must still call.
-///
-/// The identity is `0u`.
+/// - pass `0u` from lanes with no data to contribute; they must still call.
 ///
 /// Compares integers exactly across the full input range.
 ///
 /// The result is workgroup-uniform, so it can control a branch or loop that
 /// calls more collectives.
 ///
-/// Without `subgroups`, any workgroup shape is supported. To enable `subgroups`:
-///
-/// - use the same WESL feature setting throughout the shader;
-/// - enable subgroup support, including subgroup IDs, on the device;
-/// - use a one-dimensional workgroup with the current Naga toolchain.
-///
-/// No fixed subgroup size or subgroup-size override is needed, and the workgroup
-/// size need not be a multiple of the subgroup size.
-///
-/// Overwrites the `fisher::scratch` bank listed below and preserves other banks.
-/// With `subgroups`, also uses 4 bytes of private workgroup storage per entry
-/// point, separate from the `fisher::scratch` banks. That variable counts as 16
-/// bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
-/// Device limits must cover the bank, this variable, and your own workgroup storage.
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
 ///
 /// @family reduce_max
 /// @variant type=u32

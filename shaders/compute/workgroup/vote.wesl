@@ -64,14 +64,7 @@ var<workgroup> broadcast_slot: vec4<u32>;
 /// Normal components arrive bit for bit. Subnormal components may arrive unchanged
 /// or as zero; zeros may have either sign. NaNs and infinities are not supported.
 ///
-/// Without `subgroups`, any workgroup shape works. Enabling it requires the same
-/// WESL feature setting throughout the shader and subgroup support enabled on the
-/// device. The current Naga toolchain then requires a one-dimensional workgroup.
-/// The feature does not change the result.
-///
-/// Uses 16 bytes of private workgroup storage per entry point and no
-/// `fisher::scratch` bank. Back-to-back calls are safe. Device limits must cover
-/// this storage plus your own.
+/// Uses one 16-byte workgroup variable per entry point.
 ///
 /// @family broadcast
 /// @variant type=f32
@@ -106,14 +99,7 @@ public fn broadcast_f32(value: f32, source_lane: u32, ctx: WorkgroupContext) -> 
 ///
 /// Every bit of `value` arrives unchanged.
 ///
-/// Without `subgroups`, any workgroup shape works. Enabling it requires the same
-/// WESL feature setting throughout the shader and subgroup support enabled on the
-/// device. The current Naga toolchain then requires a one-dimensional workgroup.
-/// The feature does not change the result.
-///
-/// Uses 16 bytes of private workgroup storage per entry point and no
-/// `fisher::scratch` bank. Back-to-back calls are safe. Device limits must cover
-/// this storage plus your own.
+/// Uses one 16-byte workgroup variable per entry point.
 ///
 /// @family broadcast
 /// @variant type=i32
@@ -148,14 +134,7 @@ public fn broadcast_i32(value: i32, source_lane: u32, ctx: WorkgroupContext) -> 
 ///
 /// Every bit of `value` arrives unchanged.
 ///
-/// Without `subgroups`, any workgroup shape works. Enabling it requires the same
-/// WESL feature setting throughout the shader and subgroup support enabled on the
-/// device. The current Naga toolchain then requires a one-dimensional workgroup.
-/// The feature does not change the result.
-///
-/// Uses 16 bytes of private workgroup storage per entry point and no
-/// `fisher::scratch` bank. Back-to-back calls are safe. Device limits must cover
-/// this storage plus your own.
+/// Uses one 16-byte workgroup variable per entry point.
 ///
 /// @family broadcast
 /// @variant type=u32
@@ -191,14 +170,7 @@ public fn broadcast_u32(value: u32, source_lane: u32, ctx: WorkgroupContext) -> 
 /// Normal components arrive bit for bit. Subnormal components may arrive unchanged
 /// or as zero; zeros may have either sign. NaNs and infinities are not supported.
 ///
-/// Without `subgroups`, any workgroup shape works. Enabling it requires the same
-/// WESL feature setting throughout the shader and subgroup support enabled on the
-/// device. The current Naga toolchain then requires a one-dimensional workgroup.
-/// The feature does not change the result.
-///
-/// Uses 16 bytes of private workgroup storage per entry point and no
-/// `fisher::scratch` bank. Back-to-back calls are safe. Device limits must cover
-/// this storage plus your own.
+/// Uses one 16-byte workgroup variable per entry point.
 ///
 /// @family broadcast
 /// @variant type=vec2f
@@ -233,14 +205,7 @@ public fn broadcast_vec2f(value: vec2f, source_lane: u32, ctx: WorkgroupContext)
 ///
 /// Every bit of `value` arrives unchanged.
 ///
-/// Without `subgroups`, any workgroup shape works. Enabling it requires the same
-/// WESL feature setting throughout the shader and subgroup support enabled on the
-/// device. The current Naga toolchain then requires a one-dimensional workgroup.
-/// The feature does not change the result.
-///
-/// Uses 16 bytes of private workgroup storage per entry point and no
-/// `fisher::scratch` bank. Back-to-back calls are safe. Device limits must cover
-/// this storage plus your own.
+/// Uses one 16-byte workgroup variable per entry point.
 ///
 /// @family broadcast
 /// @variant type=vec2i
@@ -275,14 +240,7 @@ public fn broadcast_vec2i(value: vec2i, source_lane: u32, ctx: WorkgroupContext)
 ///
 /// Every bit of `value` arrives unchanged.
 ///
-/// Without `subgroups`, any workgroup shape works. Enabling it requires the same
-/// WESL feature setting throughout the shader and subgroup support enabled on the
-/// device. The current Naga toolchain then requires a one-dimensional workgroup.
-/// The feature does not change the result.
-///
-/// Uses 16 bytes of private workgroup storage per entry point and no
-/// `fisher::scratch` bank. Back-to-back calls are safe. Device limits must cover
-/// this storage plus your own.
+/// Uses one 16-byte workgroup variable per entry point.
 ///
 /// @family broadcast
 /// @variant type=vec2u
@@ -318,14 +276,7 @@ public fn broadcast_vec2u(value: vec2u, source_lane: u32, ctx: WorkgroupContext)
 /// Normal components arrive bit for bit. Subnormal components may arrive unchanged
 /// or as zero; zeros may have either sign. NaNs and infinities are not supported.
 ///
-/// Without `subgroups`, any workgroup shape works. Enabling it requires the same
-/// WESL feature setting throughout the shader and subgroup support enabled on the
-/// device. The current Naga toolchain then requires a one-dimensional workgroup.
-/// The feature does not change the result.
-///
-/// Uses 16 bytes of private workgroup storage per entry point and no
-/// `fisher::scratch` bank. Back-to-back calls are safe. Device limits must cover
-/// this storage plus your own.
+/// Uses one 16-byte workgroup variable per entry point.
 ///
 /// @family broadcast
 /// @variant type=vec3f
@@ -360,14 +311,7 @@ public fn broadcast_vec3f(value: vec3f, source_lane: u32, ctx: WorkgroupContext)
 ///
 /// Every bit of `value` arrives unchanged.
 ///
-/// Without `subgroups`, any workgroup shape works. Enabling it requires the same
-/// WESL feature setting throughout the shader and subgroup support enabled on the
-/// device. The current Naga toolchain then requires a one-dimensional workgroup.
-/// The feature does not change the result.
-///
-/// Uses 16 bytes of private workgroup storage per entry point and no
-/// `fisher::scratch` bank. Back-to-back calls are safe. Device limits must cover
-/// this storage plus your own.
+/// Uses one 16-byte workgroup variable per entry point.
 ///
 /// @family broadcast
 /// @variant type=vec3i
@@ -402,14 +346,7 @@ public fn broadcast_vec3i(value: vec3i, source_lane: u32, ctx: WorkgroupContext)
 ///
 /// Every bit of `value` arrives unchanged.
 ///
-/// Without `subgroups`, any workgroup shape works. Enabling it requires the same
-/// WESL feature setting throughout the shader and subgroup support enabled on the
-/// device. The current Naga toolchain then requires a one-dimensional workgroup.
-/// The feature does not change the result.
-///
-/// Uses 16 bytes of private workgroup storage per entry point and no
-/// `fisher::scratch` bank. Back-to-back calls are safe. Device limits must cover
-/// this storage plus your own.
+/// Uses one 16-byte workgroup variable per entry point.
 ///
 /// @family broadcast
 /// @variant type=vec3u
@@ -445,14 +382,7 @@ public fn broadcast_vec3u(value: vec3u, source_lane: u32, ctx: WorkgroupContext)
 /// Normal components arrive bit for bit. Subnormal components may arrive unchanged
 /// or as zero; zeros may have either sign. NaNs and infinities are not supported.
 ///
-/// Without `subgroups`, any workgroup shape works. Enabling it requires the same
-/// WESL feature setting throughout the shader and subgroup support enabled on the
-/// device. The current Naga toolchain then requires a one-dimensional workgroup.
-/// The feature does not change the result.
-///
-/// Uses 16 bytes of private workgroup storage per entry point and no
-/// `fisher::scratch` bank. Back-to-back calls are safe. Device limits must cover
-/// this storage plus your own.
+/// Uses one 16-byte workgroup variable per entry point.
 ///
 /// @family broadcast
 /// @variant type=vec4f
@@ -487,14 +417,7 @@ public fn broadcast_vec4f(value: vec4f, source_lane: u32, ctx: WorkgroupContext)
 ///
 /// Every bit of `value` arrives unchanged.
 ///
-/// Without `subgroups`, any workgroup shape works. Enabling it requires the same
-/// WESL feature setting throughout the shader and subgroup support enabled on the
-/// device. The current Naga toolchain then requires a one-dimensional workgroup.
-/// The feature does not change the result.
-///
-/// Uses 16 bytes of private workgroup storage per entry point and no
-/// `fisher::scratch` bank. Back-to-back calls are safe. Device limits must cover
-/// this storage plus your own.
+/// Uses one 16-byte workgroup variable per entry point.
 ///
 /// @family broadcast
 /// @variant type=vec4i
@@ -529,14 +452,7 @@ public fn broadcast_vec4i(value: vec4i, source_lane: u32, ctx: WorkgroupContext)
 ///
 /// Every bit of `value` arrives unchanged.
 ///
-/// Without `subgroups`, any workgroup shape works. Enabling it requires the same
-/// WESL feature setting throughout the shader and subgroup support enabled on the
-/// device. The current Naga toolchain then requires a one-dimensional workgroup.
-/// The feature does not change the result.
-///
-/// Uses 16 bytes of private workgroup storage per entry point and no
-/// `fisher::scratch` bank. Back-to-back calls are safe. Device limits must cover
-/// this storage plus your own.
+/// Uses one 16-byte workgroup variable per entry point.
 ///
 /// @family broadcast
 /// @variant type=vec4u
@@ -566,17 +482,8 @@ public fn broadcast_vec4u(value: vec4u, source_lane: u32, ctx: WorkgroupContext)
 /// The result is workgroup-uniform, so it can control a branch or loop that
 /// contains more collectives.
 ///
-/// Without `subgroups`, any workgroup shape works. Enabling it requires the same
-/// WESL feature setting throughout the shader and subgroup support enabled on the
-/// device. The current Naga toolchain then requires a one-dimensional workgroup.
-/// No fixed subgroup size, divisibility requirement or subgroup-size override is
-/// needed.
-///
-/// Overwrites the `fisher::scratch` bank listed below and preserves other banks.
-/// With `subgroups`, also uses 4 bytes of private workgroup storage per entry
-/// point, separate from the `fisher::scratch` banks. That variable counts as 16
-/// bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
-/// Device limits must cover the bank, this variable, and your own workgroup storage.
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
 ///
 /// @scratch 1a
 public fn any_true(predicate: bool, ctx: WorkgroupContext) -> bool {
@@ -597,17 +504,8 @@ public fn any_true(predicate: bool, ctx: WorkgroupContext) -> bool {
 /// The result is workgroup-uniform, so it can control a branch or loop that
 /// contains more collectives.
 ///
-/// Without `subgroups`, any workgroup shape works. Enabling it requires the same
-/// WESL feature setting throughout the shader and subgroup support enabled on the
-/// device. The current Naga toolchain then requires a one-dimensional workgroup.
-/// No fixed subgroup size, divisibility requirement or subgroup-size override is
-/// needed.
-///
-/// Overwrites the `fisher::scratch` bank listed below and preserves other banks.
-/// With `subgroups`, also uses 4 bytes of private workgroup storage per entry
-/// point, separate from the `fisher::scratch` banks. That variable counts as 16
-/// bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
-/// Device limits must cover the bank, this variable, and your own workgroup storage.
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
 ///
 /// @scratch 1a
 public fn all_true(predicate: bool, ctx: WorkgroupContext) -> bool {
@@ -629,17 +527,8 @@ public fn all_true(predicate: bool, ctx: WorkgroupContext) -> bool {
 /// The result is workgroup-uniform, so it can control a branch or loop that
 /// contains more collectives.
 ///
-/// Without `subgroups`, any workgroup shape works. Enabling it requires the same
-/// WESL feature setting throughout the shader and subgroup support enabled on the
-/// device. The current Naga toolchain then requires a one-dimensional workgroup.
-/// No fixed subgroup size, divisibility requirement or subgroup-size override is
-/// needed.
-///
-/// Overwrites the `fisher::scratch` bank listed below and preserves other banks.
-/// With `subgroups`, also uses 4 bytes of private workgroup storage per entry
-/// point, separate from the `fisher::scratch` banks. That variable counts as 16
-/// bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
-/// Device limits must cover the bank, this variable, and your own workgroup storage.
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
 ///
 /// @scratch 1a
 public fn count_true(predicate: bool, ctx: WorkgroupContext) -> u32 {

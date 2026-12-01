@@ -4268,29 +4268,11 @@ Workgroup collective; compute stage only.
 
 The caller must:
 
-- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
-  size, including one and sizes that are not powers of two);
-- call from every lane, in workgroup-uniform control flow and in the same order;
-- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
-- pass the identity from lanes with no data to contribute; they must still call.
-
 The result is workgroup-uniform, so it can control a branch or loop that
 calls more collectives.
 
-Without `subgroups`, any workgroup shape is supported. To enable `subgroups`:
-
-- use the same WESL feature setting throughout the shader;
-- enable subgroup support, including subgroup IDs, on the device;
-- use a one-dimensional workgroup with the current Naga toolchain.
-
-No fixed subgroup size or subgroup-size override is needed, and the workgroup
-size need not be a multiple of the subgroup size.
-
-Overwrites the `fisher::scratch` bank listed below and preserves other banks.
-With `subgroups`, also uses 4 bytes of private workgroup storage per entry
-point, separate from the `fisher::scratch` banks. That variable counts as 16
-bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
-Device limits must cover the bank, this variable, and your own workgroup storage.
+With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+which counts as 16 bytes toward the device's workgroup storage limit.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
@@ -4304,7 +4286,11 @@ Device limits must cover the bank, this variable, and your own workgroup storage
 public fn reduce_max_f32(value: f32, ctx: WorkgroupContext) -> f32
 ```
 
-The identity is `-3.4028234663852886e38f`.
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+  size, including one and sizes that are not powers of two);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- pass `-3.4028234663852886e38f` from lanes with no data to contribute; they must still call.
 
 Requires finite inputs; NaNs and infinities are outside the input domain.
 Subnormal values may be flushed to zero. The sign of a zero result is unspecified.
@@ -4319,7 +4305,11 @@ Subnormal values may be flushed to zero. The sign of a zero result is unspecifie
 public fn reduce_max_i32(value: i32, ctx: WorkgroupContext) -> i32
 ```
 
-The identity is `(-2147483647i - 1i)`.
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+  size, including one and sizes that are not powers of two);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- pass `(-2147483647i - 1i)` from lanes with no data to contribute; they must still call.
 
 Compares integers exactly across the full input range.
 
@@ -4333,7 +4323,11 @@ Compares integers exactly across the full input range.
 public fn reduce_max_u32(value: u32, ctx: WorkgroupContext) -> u32
 ```
 
-The identity is `0u`.
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+  size, including one and sizes that are not powers of two);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- pass `0u` from lanes with no data to contribute; they must still call.
 
 Compares integers exactly across the full input range.
 
@@ -4350,29 +4344,11 @@ Workgroup collective; compute stage only.
 
 The caller must:
 
-- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
-  size, including one and sizes that are not powers of two);
-- call from every lane, in workgroup-uniform control flow and in the same order;
-- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
-- pass the identity from lanes with no data to contribute; they must still call.
-
 The result is workgroup-uniform, so it can control a branch or loop that
 calls more collectives.
 
-Without `subgroups`, any workgroup shape is supported. To enable `subgroups`:
-
-- use the same WESL feature setting throughout the shader;
-- enable subgroup support, including subgroup IDs, on the device;
-- use a one-dimensional workgroup with the current Naga toolchain.
-
-No fixed subgroup size or subgroup-size override is needed, and the workgroup
-size need not be a multiple of the subgroup size.
-
-Overwrites the `fisher::scratch` bank listed below and preserves other banks.
-With `subgroups`, also uses 4 bytes of private workgroup storage per entry
-point, separate from the `fisher::scratch` banks. That variable counts as 16
-bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
-Device limits must cover the bank, this variable, and your own workgroup storage.
+With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+which counts as 16 bytes toward the device's workgroup storage limit.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
@@ -4386,7 +4362,11 @@ Device limits must cover the bank, this variable, and your own workgroup storage
 public fn reduce_min_f32(value: f32, ctx: WorkgroupContext) -> f32
 ```
 
-The identity is `3.4028234663852886e38f`.
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+  size, including one and sizes that are not powers of two);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- pass `3.4028234663852886e38f` from lanes with no data to contribute; they must still call.
 
 Requires finite inputs; NaNs and infinities are outside the input domain.
 Subnormal values may be flushed to zero. The sign of a zero result is unspecified.
@@ -4401,7 +4381,11 @@ Subnormal values may be flushed to zero. The sign of a zero result is unspecifie
 public fn reduce_min_i32(value: i32, ctx: WorkgroupContext) -> i32
 ```
 
-The identity is `2147483647i`.
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+  size, including one and sizes that are not powers of two);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- pass `2147483647i` from lanes with no data to contribute; they must still call.
 
 Compares integers exactly across the full input range.
 
@@ -4415,7 +4399,11 @@ Compares integers exactly across the full input range.
 public fn reduce_min_u32(value: u32, ctx: WorkgroupContext) -> u32
 ```
 
-The identity is `4294967295u`.
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+  size, including one and sizes that are not powers of two);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- pass `4294967295u` from lanes with no data to contribute; they must still call.
 
 Compares integers exactly across the full input range.
 
@@ -4432,26 +4420,11 @@ Workgroup collective; compute stage only.
 
 The caller must:
 
-- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
-  size, including one and sizes that are not powers of two);
-- call from every lane, in workgroup-uniform control flow and in the same order;
-- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
-- pass the identity from lanes with no data to contribute; they must still call.
-
 The result is workgroup-uniform, so it can control a branch or loop that
 calls more collectives.
 
-Without `subgroups`, any workgroup shape is supported. To enable `subgroups`:
-
-- use the same WESL feature setting throughout the shader;
-- enable subgroup support, including subgroup IDs, on the device;
-- use a one-dimensional workgroup with the current Naga toolchain.
-
-Overwrites the `fisher::scratch` bank listed below and preserves other banks.
-With `subgroups`, also uses 4 bytes of private workgroup storage per entry
-point, separate from the `fisher::scratch` banks. That variable counts as 16
-bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
-Device limits must cover the bank, this variable, and your own workgroup storage.
+With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+which counts as 16 bytes toward the device's workgroup storage limit.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
@@ -4465,17 +4438,19 @@ Device limits must cover the bank, this variable, and your own workgroup storage
 public fn reduce_product_f32(value: f32, ctx: WorkgroupContext) -> f32
 ```
 
-The identity is `1.0`.
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+  size, including one and sizes that are not powers of two);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- pass `1.0` from lanes with no data to contribute; they must still call.
 
 Requires finite inputs and finite intermediate products.
 Floating-point results are order-dependent and may lose precision;
 no fixed error bound is promised. Subnormal values may be flushed to zero.
 The sign of a zero result is unspecified.
 
-No fixed subgroup size or subgroup-size override is needed, and the workgroup
-size need not be a multiple of the subgroup size.
-The feature changes the order in which values are combined, so the result may
-differ between settings.
+The `subgroups` feature changes the order in which values are combined, so the
+result may differ between settings.
 
 </div>
 
@@ -4487,12 +4462,13 @@ differ between settings.
 public fn reduce_product_i32(value: i32, ctx: WorkgroupContext) -> i32
 ```
 
-The identity is `1i`.
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+  size, including one and sizes that are not powers of two);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- pass `1i` from lanes with no data to contribute; they must still call.
 
 Integer products wrap modulo 2^32.
-
-No fixed subgroup size or subgroup-size override is needed, and the workgroup
-size need not be a multiple of the subgroup size.
 
 </div>
 
@@ -4504,12 +4480,13 @@ size need not be a multiple of the subgroup size.
 public fn reduce_product_u32(value: u32, ctx: WorkgroupContext) -> u32
 ```
 
-The identity is `1u`.
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+  size, including one and sizes that are not powers of two);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- pass `1u` from lanes with no data to contribute; they must still call.
 
 Integer products wrap modulo 2^32.
-
-No fixed subgroup size or subgroup-size override is needed, and the workgroup
-size need not be a multiple of the subgroup size.
 
 </div>
 
@@ -4524,26 +4501,11 @@ Workgroup collective; compute stage only.
 
 The caller must:
 
-- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
-  size, including one and sizes that are not powers of two);
-- call from every lane, in workgroup-uniform control flow and in the same order;
-- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
-- pass the identity from lanes with no data to contribute; they must still call.
-
 The result is workgroup-uniform, so it can control a branch or loop that
 calls more collectives.
 
-Without `subgroups`, any workgroup shape is supported. To enable `subgroups`:
-
-- use the same WESL feature setting throughout the shader;
-- enable subgroup support, including subgroup IDs, on the device;
-- use a one-dimensional workgroup with the current Naga toolchain.
-
-Overwrites the `fisher::scratch` bank listed below and preserves other banks.
-With `subgroups`, also uses 4 bytes of private workgroup storage per entry
-point, separate from the `fisher::scratch` banks. That variable counts as 16
-bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
-Device limits must cover the bank, this variable, and your own workgroup storage.
+With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+which counts as 16 bytes toward the device's workgroup storage limit.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
@@ -4557,17 +4519,19 @@ Device limits must cover the bank, this variable, and your own workgroup storage
 public fn reduce_sum_f32(value: f32, ctx: WorkgroupContext) -> f32
 ```
 
-The identity is `0.0`.
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+  size, including one and sizes that are not powers of two);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- pass `0.0` from lanes with no data to contribute; they must still call.
 
 Requires finite inputs and finite intermediate sums.
 Floating-point results are order-dependent and may lose precision;
 no fixed error bound is promised. Subnormal values may be flushed to zero.
 The sign of a zero result is unspecified.
 
-No fixed subgroup size or subgroup-size override is needed, and the workgroup
-size need not be a multiple of the subgroup size.
-The feature changes the order in which values are combined, so the result may
-differ between settings.
+The `subgroups` feature changes the order in which values are combined, so the
+result may differ between settings.
 
 </div>
 
@@ -4579,12 +4543,13 @@ differ between settings.
 public fn reduce_sum_i32(value: i32, ctx: WorkgroupContext) -> i32
 ```
 
-The identity is `0i`.
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+  size, including one and sizes that are not powers of two);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- pass `0i` from lanes with no data to contribute; they must still call.
 
 Integer sums wrap modulo 2^32.
-
-No fixed subgroup size or subgroup-size override is needed, and the workgroup
-size need not be a multiple of the subgroup size.
 
 </div>
 
@@ -4596,12 +4561,13 @@ size need not be a multiple of the subgroup size.
 public fn reduce_sum_u32(value: u32, ctx: WorkgroupContext) -> u32
 ```
 
-The identity is `0u`.
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+  size, including one and sizes that are not powers of two);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- pass `0u` from lanes with no data to contribute; they must still call.
 
 Integer sums wrap modulo 2^32.
-
-No fixed subgroup size or subgroup-size override is needed, and the workgroup
-size need not be a multiple of the subgroup size.
 
 </div>
 
