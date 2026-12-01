@@ -4,6 +4,7 @@
 //!   256 or `WORKGROUP_SIZE`, where the key's bucket starts and the lane's rank
 //!   among lanes with the same key; each returns a `BucketRank`.
 //! - `BucketRank`: a lane's bucket `start` and its `rank` within the bucket.
+//! - `sort_rank_u32`: the lane's position when every lane's `u32` key is sorted.
 //!
 //! Ranks are stable: lanes with equal keys keep their `ctx.index` order.
 //!
@@ -42,6 +43,10 @@
 //! - Every lane must call each function, in the same order, passing its entry
 //!   point's `ctx`.
 //! - `start + rank` is the lane's position when the workgroup's keys are sorted.
+//! - To sort a workgroup's keys, write each to its rank:
+//!   `sorted[sort_rank_u32(key, ctx)] = key`. Lanes without a key pass
+//!   `4294967295u` and skip the write. When they come after every lane with a
+//!   key, as at the end of the input, they rank last.
 
 import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
 import fisher::compute::workgroup::allocate::allocate_ranges_ordered;
@@ -172,3 +177,28 @@ public fn bucket_rank_{{ size.suffix }}(key: u32, ctx: WorkgroupContext) -> Buck
     return BucketRank(start, position - start);
 }
 {% endfor %}
+
+/// Returns this lane's position when every lane's `key` is sorted in ascending
+/// order, keeping lanes with equal keys in `ctx.index` order.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`.
+///
+/// Every lane gets a different position from `0` to `WORKGROUP_SIZE - 1`.
+/// Results are not workgroup-uniform.
+///
+/// Costs 32 passes, one per key bit. Each pass is one ordered allocation and an
+/// exchange of keys between lanes, about \\(2\lceil\log_2 W\rceil + 6\\) workgroup
+/// barriers for \\(W\\) lanes: about 576 barriers for 64 lanes.
+///
+/// Also uses the 16-byte workgroup variable of `broadcast`.
+///
+{{ scratch("1a") }}
+public fn sort_rank_u32(key: u32, ctx: WorkgroupContext) -> u32 {
+    require_workgroup_config();
+    return split_sort_destination(key, 32u, ctx);
+}

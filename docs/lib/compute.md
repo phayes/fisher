@@ -1175,6 +1175,7 @@ Workgroup collectives that place each lane's key in stable sorted order.
   256 or `WORKGROUP_SIZE`, where the key's bucket starts and the lane's rank
   among lanes with the same key; each returns a `BucketRank`.
 - `BucketRank`: a lane's bucket `start` and its `rank` within the bucket.
+- `sort_rank_u32`: the lane's position when every lane's `u32` key is sorted.
 
 Ranks are stable: lanes with equal keys keep their `ctx.index` order.
 
@@ -1213,6 +1214,10 @@ fn main(ctx: WorkgroupContext) {
 - Every lane must call each function, in the same order, passing its entry
   point's `ctx`.
 - `start + rank` is the lane's position when the workgroup's keys are sorted.
+- To sort a workgroup's keys, write each to its rank:
+  `sorted[sort_rank_u32(key, ctx)] = key`. Lanes without a key pass
+  `4294967295u` and skip the write. When they come after every lane with a
+  key, as at the end of the input, they rank last.
 
 ### BucketRank
 
@@ -1380,6 +1385,45 @@ is `8 * WORKGROUP_SIZE + 16` bytes, rounding each variable up to a multiple of
 
 ```wgsl
 public fn bucket_rank_lanes(key: u32, ctx: WorkgroupContext) -> BucketRank
+```
+
+</div>
+
+</div>
+
+### sort_rank_u32
+
+Module: `fisher::compute::workgroup::sort`
+
+Returns this lane's position when every lane's `key` is sorted in ascending
+order, keeping lanes with equal keys in `ctx.index` order.
+Workgroup collective; compute stage only.
+
+The caller must:
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`.
+
+Every lane gets a different position from `0` to `WORKGROUP_SIZE - 1`.
+Results are not workgroup-uniform.
+
+Costs 32 passes, one per key bit. Each pass is one ordered allocation and an
+exchange of keys between lanes, about \\(2\lceil\log_2 W\rceil + 6\\) workgroup
+barriers for \\(W\\) lanes: about 576 barriers for 64 lanes.
+
+Also uses the 16-byte workgroup variable of `broadcast`.
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
+
+<div class="fisher-variants" data-family="sort_rank_u32" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::compute::workgroup::sort::sort_rank_u32">
+
+#### `sort_rank_u32`
+
+```wgsl
+public fn sort_rank_u32(key: u32, ctx: WorkgroupContext) -> u32
 ```
 
 </div>

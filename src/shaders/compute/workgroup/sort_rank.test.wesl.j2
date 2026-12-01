@@ -1,0 +1,141 @@
+import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
+import fisher::scratch::{scratch_1b, scratch_2b};
+import fisher::compute::workgroup::allocate::allocate_ranges_ordered;
+import fisher::compute::workgroup::histogram::histogram_16;
+import fisher::compute::workgroup::scan::exclusive_scan_sum_u32;
+import fisher::compute::workgroup::sort::{bucket_rank_16, sort_rank_u32};
+import fisher::math::reduction::workgroup::reduce_sum_u32;
+
+// A scrambled key for `lane` with few distinct values, set in both the high and
+// the low bits, so that many lanes share a key.
+fn scrambled_key(lane: u32) -> u32 {
+    return (lane * 2654435761u) & 0xe0000007u;
+}
+
+// Counts the lanes that a stable ascending sort puts before `lane`: those with a
+// smaller key, and those with an equal key and a lower index.
+fn reference_rank(lane: u32) -> u32 {
+    let key = scrambled_key(lane);
+    var rank = 0u;
+    for (var other = 0u; other < WORKGROUP_SIZE; other++) {
+        let other_key = scrambled_key(other);
+        if other_key < key || (other_key == key && other < lane) {
+            rank++;
+        }
+    }
+    return rank;
+}
+
+@expects(true)
+fn test_sort_rank_scrambled_keys_match_reference(ctx: WorkgroupContext) -> bool {
+    return sort_rank_u32(scrambled_key(ctx.index), ctx) == reference_rank(ctx.index);
+}
+
+@expects(vec2<bool>(true))
+fn test_sort_rank_ascending_and_descending(ctx: WorkgroupContext) -> vec2<bool> {
+    // Keys already in order keep their positions; complemented keys reverse them.
+    let lane = ctx.index;
+    let ascending = sort_rank_u32(lane, ctx);
+    let descending = sort_rank_u32(~lane, ctx);
+    return vec2(ascending == lane, descending == WORKGROUP_SIZE - 1u - lane);
+}
+
+@expects(true)
+fn test_sort_rank_high_bits_only(ctx: WorkgroupContext) -> bool {
+    // Keys differ only in bits 22 and up, in reverse lane order.
+    let lane = ctx.index;
+    return sort_rank_u32((WORKGROUP_SIZE - 1u - lane) << 22u, ctx) == WORKGROUP_SIZE - 1u - lane;
+}
+
+@expects(vec2<bool>(true))
+fn test_sort_rank_single_bit_keys(ctx: WorkgroupContext) -> vec2<bool> {
+    // Bit 31 set on even lanes puts the odd lanes first; bit 0 set on odd lanes puts
+    // the even lanes first. Each half keeps lane order.
+    let lane = ctx.index;
+    let odd = lane % 2u == 1u;
+    let evens = (WORKGROUP_SIZE + 1u) / 2u;
+    let odds = WORKGROUP_SIZE / 2u;
+    let top = sort_rank_u32(select(2147483648u, 0u, odd), ctx);
+    let bottom = sort_rank_u32(select(0u, 1u, odd), ctx);
+    return vec2(
+        top == select(odds + lane / 2u, lane / 2u, odd),
+        bottom == select(lane / 2u, evens + lane / 2u, odd),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_sort_rank_equal_keys_keep_lane_order(ctx: WorkgroupContext) -> vec2<bool> {
+    let lane = ctx.index;
+    return vec2(sort_rank_u32(0u, ctx) == lane, sort_rank_u32(4294967295u, ctx) == lane);
+}
+
+@expects(true)
+fn test_sort_rank_lane_modulo_three(ctx: WorkgroupContext) -> bool {
+    // Keys `0`, `1`, `2` repeat. Key `k` comes after the lanes with smaller keys,
+    // and lane `j` is the `j / 3`-th lane with its key.
+    let lane = ctx.index;
+    let key = lane % 3u;
+    var start = 0u;
+    for (var smaller = 0u; smaller < key; smaller++) {
+        start += (WORKGROUP_SIZE + 2u - smaller) / 3u;
+    }
+    return sort_rank_u32(key, ctx) == start + lane / 3u;
+}
+
+@expects(true)
+fn test_sort_rank_padding_after_real_keys(ctx: WorkgroupContext) -> bool {
+    // The last three lanes are padding with the largest key. Lane `0` has a real key
+    // equal to it; the other real lanes have distinct small keys in reverse order.
+    // Padding ranks last, after lane `0`, in lane order.
+    let lane = ctx.index;
+    let live = WORKGROUP_SIZE - min(3u, WORKGROUP_SIZE);
+    var key = 4294967295u;
+    var expected = lane;
+    if lane < live && lane > 0u {
+        key = live - lane;
+        expected = live - 1u - lane;
+    } else if lane == 0u && live > 0u {
+        expected = live - 1u;
+    }
+    return sort_rank_u32(key, ctx) == expected;
+}
+
+@expects(vec4<bool>(true))
+fn test_sort_rank_preserves_parent_scratch(ctx: WorkgroupContext) -> vec4<bool> {
+    // A parent keeps per-lane state in `scratch_1b` and `scratch_2b` across two calls
+    // and reads it back from the neighbouring lane each time.
+    let lane = ctx.index;
+    let neighbour = (lane + 1u) % WORKGROUP_SIZE;
+    scratch_1b[lane] = 7u * lane + 3u;
+    scratch_2b[lane] = vec2u(5u * lane + 1u, 9u * lane + 2u);
+    let first = sort_rank_u32(~lane, ctx);
+    let first_kept = (scratch_1b[neighbour] == 7u * neighbour + 3u)
+        & all(scratch_2b[neighbour] == vec2u(5u * neighbour + 1u, 9u * neighbour + 2u));
+    workgroupBarrier();
+    scratch_1b[lane] = 11u * lane + 5u;
+    scratch_2b[lane] = vec2u(13u * lane + 4u, 3u * lane + 8u);
+    let second = sort_rank_u32(lane, ctx);
+    let second_kept = (scratch_1b[neighbour] == 11u * neighbour + 5u)
+        & all(scratch_2b[neighbour] == vec2u(13u * neighbour + 4u, 3u * neighbour + 8u));
+    workgroupBarrier();
+    return vec4(first == WORKGROUP_SIZE - 1u - lane, first_kept, second == lane, second_kept);
+}
+
+@expects(vec4<bool>(true))
+fn test_sort_rank_back_to_back(ctx: WorkgroupContext) -> vec4<bool> {
+    // Mix with the collectives that share its storage.
+    let lane = ctx.index;
+    let reversed = sort_rank_u32(~lane, ctx);
+    let counted = histogram_16(3u, 3u, ctx);
+    let placed = allocate_ranges_ordered(1u, ctx);
+    let ranked = bucket_rank_16(0u, ctx);
+    let scanned = exclusive_scan_sum_u32(2u, ctx);
+    let lanes = reduce_sum_u32(1u, ctx);
+    let again = sort_rank_u32(lane, ctx);
+    return vec4(
+        reversed == WORKGROUP_SIZE - 1u - lane,
+        (counted.count == WORKGROUP_SIZE) & (placed.offset == lane) & (ranked.rank == lane),
+        (scanned == 2u * lane) & (lanes == WORKGROUP_SIZE),
+        again == lane,
+    );
+}
