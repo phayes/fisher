@@ -260,6 +260,11 @@ frequencies and shrinking amplitudes, for detail at many scales.
   detail doesn't fade far from the origin.
 - `fbm_gradient` sums 2D gradient noise at an `f32` position, with any
   lacunarity (frequency ratio) and a rotation between octaves.
+- `ridged_gradient_split` turns each octave's zero crossings into sharp
+  crests, for mountain ridges; `turbulence_gradient_split` sums each
+  octave's magnitude, for billowing clouds and fire.
+- `eroded_gradient_split` damps each octave where the octaves below it are
+  steep, for terrain with smooth slopes and detailed valleys and crests.
 - The `_grad` versions also return the gradient.
 - `fractal_octave_seed` and `fractal_octave_offset` give each octave its
   own seed and a shift of up to one cell, so octaves don't line up. Use
@@ -293,6 +298,98 @@ fn value_fbm(p: Split_vec2f, seed: u32) -> f32 {
 Every sum is divided by the total amplitude, so its result stays within the
 range of one octave: at most `sqrt(2) / 2`, about `0.7071`, in magnitude for
 2D gradient noise.
+
+### eroded_gradient_split
+
+Module: `fisher::noise::fractal`
+
+Returns derivative-damped ("eroded") fractal 2D gradient noise at split
+coordinate `p` for `seed`.
+
+Each octave is sampled as in `fbm_gradient_split`, and damped where the
+octaves up to it are steep: octave `i` adds `gain^i * n / (1 + erosion * |S|^2)`,
+where `S` sums `gain^k` times each octave's own gradient, in that octave's
+cells, for octaves `k` up to `i`. Slopes stay smooth while valleys and
+crests keep their detail, as on eroded terrain. The sum is divided by the
+total amplitude, so it is at most `sqrt(2) / 2`, about `0.7071`, in
+magnitude, up to rounding. Damping lowers the typical amplitude; `erosion`
+of `0` gives the same noise as `fbm_gradient_split`, up to rounding.
+
+`octaves` sets how many octaves to sum: `0` gives `0`, and values above 24
+count as 24. `gain` is the amplitude of each octave relative to the one
+before, from `0` to `1`. `erosion` is the strength of the damping, from
+`0` to 2^100.
+
+Requires every `p.cell` component from `-2^(31 - n)` to `2^(31 - n) - 1`,
+where `n` is the number of octaves summed, so every octave's cells stay in
+the `i32` range. For 8 octaves that is `-2^23` to `2^23 - 1`.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic, changing the last bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="eroded_gradient_split" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::noise::fractal::eroded_gradient_split_vec2f">
+
+#### `eroded_gradient_split_vec2f`
+
+```wgsl
+@must_use
+public fn eroded_gradient_split_vec2f(p: Split_vec2f, seed: u32, octaves: u32, gain: f32, erosion: f32) -> f32
+```
+
+</div>
+
+</div>
+
+### eroded_gradient_split_grad
+
+Module: `fisher::noise::fractal`
+
+Returns derivative-damped ("eroded") fractal 2D gradient noise at split
+coordinate `p` for `seed`, with its gradient: `(value, d/dx, d/dy)`.
+
+Each octave is sampled as in `fbm_gradient_split`, and damped where the
+octaves up to it are steep: octave `i` adds `gain^i * n / (1 + erosion * |S|^2)`,
+where `S` sums `gain^k` times each octave's own gradient, in that octave's
+cells, for octaves `k` up to `i`. Slopes stay smooth while valleys and
+crests keep their detail, as on eroded terrain. The sum is divided by the
+total amplitude, so it is at most `sqrt(2) / 2`, about `0.7071`, in
+magnitude, up to rounding. Damping lowers the typical amplitude; `erosion`
+of `0` gives the same noise as `fbm_gradient_split`, up to rounding.
+
+The value is the same as `eroded_gradient_split` gives, up to rounding. The
+gradient is exact: it includes the damping's own rate of change, from each
+octave's second derivatives, and is the rate of change per cell of `p`.
+
+`octaves` sets how many octaves to sum: `0` gives `0`, and values above 24
+count as 24. `gain` is the amplitude of each octave relative to the one
+before, from `0` to `1`. `erosion` is the strength of the damping, from
+`0` to 2^100.
+
+Requires every `p.cell` component from `-2^(31 - n)` to `2^(31 - n) - 1`,
+where `n` is the number of octaves summed, so every octave's cells stay in
+the `i32` range. For 8 octaves that is `-2^23` to `2^23 - 1`.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic, changing the last bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="eroded_gradient_split_grad" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::noise::fractal::eroded_gradient_split_grad_vec2f">
+
+#### `eroded_gradient_split_grad_vec2f`
+
+```wgsl
+@must_use
+public fn eroded_gradient_split_grad_vec2f(p: Split_vec2f, seed: u32, octaves: u32, gain: f32, erosion: f32) -> vec3f
+```
+
+</div>
+
+</div>
 
 ### fbm_gradient
 
@@ -527,6 +624,180 @@ Different octaves, and different seeds, give unrelated octave seeds.
 ```wgsl
 @must_use
 public fn fractal_octave_seed_u32(seed: u32, octave: u32) -> u32
+```
+
+</div>
+
+</div>
+
+### ridged_gradient_split
+
+Module: `fisher::noise::fractal`
+
+Returns ridged fractal 2D gradient noise at split coordinate `p` for
+`seed`.
+
+Each octave `n`, sampled as in `fbm_gradient_split`, becomes the crest
+`r = max(1 - sqrt(2) |n|, 0)^2`: `1` where `n` crosses zero, falling to `0`
+at the noise's largest magnitude. Each crest is weighted by the one below
+it, `w = (1 - feedback) + feedback * r_previous`, with `w = 1` for the first
+octave, so higher octaves add detail along ridges and less in valleys. The
+result is the sum of `gain^i * r * w`, divided by the total amplitude, from
+`0` to `1`, up to rounding.
+
+`octaves` sets how many octaves to sum: `0` gives `0`, and values above 24
+count as 24. `gain` is the amplitude of each octave relative to the one
+before, and `feedback` how strongly each crest is weighted by the one below;
+both from `0` to `1`. procgena's terrain uses `feedback = 0.45`.
+
+Requires every `p.cell` component from `-2^(31 - n)` to `2^(31 - n) - 1`,
+where `n` is the number of octaves summed, so every octave's cells stay in
+the `i32` range. For 8 octaves that is `-2^23` to `2^23 - 1`.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic, changing the last bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="ridged_gradient_split" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::noise::fractal::ridged_gradient_split_vec2f">
+
+#### `ridged_gradient_split_vec2f`
+
+```wgsl
+@must_use
+public fn ridged_gradient_split_vec2f(p: Split_vec2f, seed: u32, octaves: u32, gain: f32, feedback: f32) -> f32
+```
+
+</div>
+
+</div>
+
+### ridged_gradient_split_grad
+
+Module: `fisher::noise::fractal`
+
+Returns ridged fractal 2D gradient noise at split coordinate `p` for
+`seed`, with its gradient: `(value, d/dx, d/dy)`.
+
+Each octave `n`, sampled as in `fbm_gradient_split`, becomes the crest
+`r = max(1 - sqrt(2) |n|, 0)^2`: `1` where `n` crosses zero, falling to `0`
+at the noise's largest magnitude. Each crest is weighted by the one below
+it, `w = (1 - feedback) + feedback * r_previous`, with `w = 1` for the first
+octave, so higher octaves add detail along ridges and less in valleys. The
+result is the sum of `gain^i * r * w`, divided by the total amplitude, from
+`0` to `1`, up to rounding.
+
+The value is the same as `ridged_gradient_split` gives, up to rounding. The
+gradient is the rate of change per cell of `p`. On a crest, where an
+octave's noise is exactly `0`, the result has no gradient; there the
+function leaves out that octave's slope.
+
+`octaves` sets how many octaves to sum: `0` gives `0`, and values above 24
+count as 24. `gain` is the amplitude of each octave relative to the one
+before, and `feedback` how strongly each crest is weighted by the one below;
+both from `0` to `1`. procgena's terrain uses `feedback = 0.45`.
+
+Requires every `p.cell` component from `-2^(31 - n)` to `2^(31 - n) - 1`,
+where `n` is the number of octaves summed, so every octave's cells stay in
+the `i32` range. For 8 octaves that is `-2^23` to `2^23 - 1`.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic, changing the last bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="ridged_gradient_split_grad" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::noise::fractal::ridged_gradient_split_grad_vec2f">
+
+#### `ridged_gradient_split_grad_vec2f`
+
+```wgsl
+@must_use
+public fn ridged_gradient_split_grad_vec2f(p: Split_vec2f, seed: u32, octaves: u32, gain: f32, feedback: f32) -> vec3f
+```
+
+</div>
+
+</div>
+
+### turbulence_gradient_split
+
+Module: `fisher::noise::fractal`
+
+Returns turbulence from 2D gradient noise at split coordinate `p` for
+`seed`.
+
+Each octave is sampled as in `fbm_gradient_split`, and its magnitude `|n|`
+is summed with amplitude `gain^i`. The sum is divided by the total
+amplitude, so the result is from `0` to `sqrt(2) / 2`, about `0.7071`, up to
+rounding.
+
+`octaves` sets how many octaves to sum: `0` gives `0`, and values above 24
+count as 24. `gain` is the amplitude of each octave relative to the one
+before, from `0` to `1`.
+
+Requires every `p.cell` component from `-2^(31 - n)` to `2^(31 - n) - 1`,
+where `n` is the number of octaves summed, so every octave's cells stay in
+the `i32` range. For 8 octaves that is `-2^23` to `2^23 - 1`.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic, changing the last bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="turbulence_gradient_split" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::noise::fractal::turbulence_gradient_split_vec2f">
+
+#### `turbulence_gradient_split_vec2f`
+
+```wgsl
+@must_use
+public fn turbulence_gradient_split_vec2f(p: Split_vec2f, seed: u32, octaves: u32, gain: f32) -> f32
+```
+
+</div>
+
+</div>
+
+### turbulence_gradient_split_grad
+
+Module: `fisher::noise::fractal`
+
+Returns turbulence from 2D gradient noise at split coordinate `p` for
+`seed`, with its gradient: `(value, d/dx, d/dy)`.
+
+Each octave is sampled as in `fbm_gradient_split`, and its magnitude `|n|`
+is summed with amplitude `gain^i`. The sum is divided by the total
+amplitude, so the result is from `0` to `sqrt(2) / 2`, about `0.7071`, up to
+rounding.
+
+The value is the same as `turbulence_gradient_split` gives, up to rounding.
+The gradient is the rate of change per cell of `p`. Where an octave's noise
+is exactly `0`, the result has no gradient; there the function leaves out
+that octave's slope.
+
+`octaves` sets how many octaves to sum: `0` gives `0`, and values above 24
+count as 24. `gain` is the amplitude of each octave relative to the one
+before, from `0` to `1`.
+
+Requires every `p.cell` component from `-2^(31 - n)` to `2^(31 - n) - 1`,
+where `n` is the number of octaves summed, so every octave's cells stay in
+the `i32` range. For 8 octaves that is `-2^23` to `2^23 - 1`.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic, changing the last bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="turbulence_gradient_split_grad" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::noise::fractal::turbulence_gradient_split_grad_vec2f">
+
+#### `turbulence_gradient_split_grad_vec2f`
+
+```wgsl
+@must_use
+public fn turbulence_gradient_split_grad_vec2f(p: Split_vec2f, seed: u32, octaves: u32, gain: f32) -> vec3f
 ```
 
 </div>

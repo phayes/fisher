@@ -26,7 +26,13 @@ import fisher::noise::fractal::{
     fbm_gradient_vec2f,
     fractal_octave_offset_vec2f,
     fractal_octave_offset_vec3f,
+    eroded_gradient_split_grad_vec2f,
+    eroded_gradient_split_vec2f,
     fractal_octave_seed_u32,
+    ridged_gradient_split_grad_vec2f,
+    ridged_gradient_split_vec2f,
+    turbulence_gradient_split_grad_vec2f,
+    turbulence_gradient_split_vec2f,
 };
 import fisher::noise::split::Split_vec2f;
 
@@ -144,5 +150,180 @@ fn test_fbm_gradient_grad_matches_differences() -> vec4<bool> {
         approx_eq_abs_vec2f(fbm_gradient_split_grad_vec2f(b, 1234u, 4u, 0.5).yz, split_central_grad(b, 1234u), fd_tol),
         approx_eq_abs_vec2f(fbm_gradient_grad_vec2f(vec2f(3.3125, 5.6875), 7u, 4u, 2.03, 0.5, rotation()).yz, f32_central_grad(vec2f(3.3125, 5.6875), 7u), fd_tol),
         approx_eq_abs_vec2f(fbm_gradient_grad_vec2f(vec2f(-3.25, -0.875), 1234u, 4u, 2.03, 0.5, rotation()).yz, f32_central_grad(vec2f(-3.25, -0.875), 1234u), fd_tol),
+    );
+}
+
+// Ridged noise and turbulence, from the same Python reference: each octave's
+// value `n` and gradient as for split fBm, then crest `max(1 - sqrt(2) |n|, 0)^2`
+// weighted by `(1 - feedback) + feedback * r_previous` (ridged), or `|n|`
+// (turbulence). 4 octaves, gain 0.5, feedback 0.45.
+//
+// Literal tolerances: a crest's slope by `n` is at most `2 sqrt(2)`, so values
+// carry up to 2.9 times the octave error, 1.2e-5; tolerance 2e-5. Ridged
+// gradients scale octave gradients by up to `2 sqrt(2)` and add `n`'s error
+// times the octave gradient; tolerance 1e-3. Turbulence matches fBm's: 5e-6
+// and 2e-4. Dropping the weight's slope, or using `n` instead of `|n|`, is off
+// by more than 0.05.
+
+// The reference points. At `point_c` and `point_d` every octave's `|n|` is
+// above 0.14, away from the crests where the gradient jumps.
+fn point_a() -> Split_vec2f {
+    return Split_vec2f(vec2i(3i, 5i), vec2f(0.3125, 0.6875));
+}
+
+fn point_b() -> Split_vec2f {
+    return Split_vec2f(vec2i(100i, -7i), vec2f(0.5625, 0.4375));
+}
+
+fn point_c() -> Split_vec2f {
+    return Split_vec2f(vec2i(-4i, -1i), vec2f(0.75, 0.125));
+}
+
+fn point_d() -> Split_vec2f {
+    return Split_vec2f(vec2i(-5i, 8i), vec2f(0.1875, 0.5625));
+}
+
+@expects(vec3<bool>(true))
+fn test_ridged_gradient_split_vec2f() -> vec3<bool> {
+    return vec3(
+        approx_eq_abs_f32(ridged_gradient_split_vec2f(point_a(), 7u, 4u, 0.5, 0.45), 0.480000256, 0.00002),
+        approx_eq_abs_f32(ridged_gradient_split_vec2f(point_b(), 21u, 4u, 0.5, 0.45), 0.360662346, 0.00002),
+        approx_eq_abs_f32(ridged_gradient_split_vec2f(point_c(), 1234u, 4u, 0.5, 0.45), 0.225284681, 0.00002),
+    );
+}
+
+@expects(vec3<bool>(true))
+fn test_ridged_gradient_split_grad_vec2f() -> vec3<bool> {
+    return vec3(
+        approx_eq_abs_vec3f(ridged_gradient_split_grad_vec2f(point_a(), 7u, 4u, 0.5, 0.45), vec3f(0.480000256, -0.657749667, 2.0233868), 0.001),
+        approx_eq_abs_vec3f(ridged_gradient_split_grad_vec2f(point_c(), 1234u, 4u, 0.5, 0.45), vec3f(0.225284681, -0.285675112, -0.923359744), 0.001),
+        approx_eq_abs_vec3f(ridged_gradient_split_grad_vec2f(point_d(), 17u, 4u, 0.5, 0.45), vec3f(0.475008314, 1.66552397, 0.364291661), 0.001),
+    );
+}
+
+@expects(vec3<bool>(true))
+fn test_turbulence_gradient_split_vec2f() -> vec3<bool> {
+    return vec3(
+        approx_eq_abs_f32(turbulence_gradient_split_vec2f(point_a(), 7u, 4u, 0.5), 0.197725894, split_value_tol),
+        approx_eq_abs_f32(turbulence_gradient_split_vec2f(point_b(), 21u, 4u, 0.5), 0.258515803, split_value_tol),
+        approx_eq_abs_f32(turbulence_gradient_split_vec2f(point_c(), 1234u, 4u, 0.5), 0.341062873, split_value_tol),
+    );
+}
+
+@expects(vec3<bool>(true))
+fn test_turbulence_gradient_split_grad_vec2f() -> vec3<bool> {
+    return vec3(
+        approx_eq_abs_vec3f(turbulence_gradient_split_grad_vec2f(point_a(), 7u, 4u, 0.5), vec3f(0.197725894, 0.421828841, -0.77089022), split_grad_tol),
+        approx_eq_abs_vec3f(turbulence_gradient_split_grad_vec2f(point_c(), 1234u, 4u, 0.5), vec3f(0.341062873, 0.087311378, 0.561694907), split_grad_tol),
+        approx_eq_abs_vec3f(turbulence_gradient_split_grad_vec2f(point_d(), 17u, 4u, 0.5), vec3f(0.192958651, -0.896747406, -0.188788439), split_grad_tol),
+    );
+}
+
+// Zero octaves give zero.
+@expects(vec4<bool>(true))
+fn test_ridged_and_turbulence_zero_octaves() -> vec4<bool> {
+    return vec4(
+        ridged_gradient_split_vec2f(point_a(), 7u, 0u, 0.5, 0.45) == 0.0,
+        all(ridged_gradient_split_grad_vec2f(point_a(), 7u, 0u, 0.5, 0.45) == vec3f(0.0)),
+        turbulence_gradient_split_vec2f(point_a(), 7u, 0u, 0.5) == 0.0,
+        all(turbulence_gradient_split_grad_vec2f(point_a(), 7u, 0u, 0.5) == vec3f(0.0)),
+    );
+}
+
+// Gradients against central differences with `h = 2^-8`, at points away from
+// every octave's zero crossing: a step moves the top octave by below 0.05,
+// less than its `|n|`. Sampling the reference away from crossings found third
+// derivatives below 4000 for ridged noise and 2600 for turbulence, so
+// truncation is below `4000 h^2 / 6`, 1.1e-2. Rounding adds at most
+// `2 * 2e-5 / (2h)`, 5.1e-3. Tolerance 2e-2.
+
+fn ridged_central_grad(p: Split_vec2f, seed: u32) -> vec2f {
+    let dx = ridged_gradient_split_vec2f(Split_vec2f(p.cell, p.fraction + vec2f(h, 0.0)), seed, 4u, 0.5, 0.45)
+        - ridged_gradient_split_vec2f(Split_vec2f(p.cell, p.fraction - vec2f(h, 0.0)), seed, 4u, 0.5, 0.45);
+    let dy = ridged_gradient_split_vec2f(Split_vec2f(p.cell, p.fraction + vec2f(0.0, h)), seed, 4u, 0.5, 0.45)
+        - ridged_gradient_split_vec2f(Split_vec2f(p.cell, p.fraction - vec2f(0.0, h)), seed, 4u, 0.5, 0.45);
+    return vec2f(dx, dy) / (2.0 * h);
+}
+
+fn turbulence_central_grad(p: Split_vec2f, seed: u32) -> vec2f {
+    let dx = turbulence_gradient_split_vec2f(Split_vec2f(p.cell, p.fraction + vec2f(h, 0.0)), seed, 4u, 0.5)
+        - turbulence_gradient_split_vec2f(Split_vec2f(p.cell, p.fraction - vec2f(h, 0.0)), seed, 4u, 0.5);
+    let dy = turbulence_gradient_split_vec2f(Split_vec2f(p.cell, p.fraction + vec2f(0.0, h)), seed, 4u, 0.5)
+        - turbulence_gradient_split_vec2f(Split_vec2f(p.cell, p.fraction - vec2f(0.0, h)), seed, 4u, 0.5);
+    return vec2f(dx, dy) / (2.0 * h);
+}
+
+@expects(vec4<bool>(true))
+fn test_ridged_and_turbulence_grad_match_differences() -> vec4<bool> {
+    return vec4(
+        approx_eq_abs_vec2f(ridged_gradient_split_grad_vec2f(point_c(), 1234u, 4u, 0.5, 0.45).yz, ridged_central_grad(point_c(), 1234u), fd_tol),
+        approx_eq_abs_vec2f(ridged_gradient_split_grad_vec2f(point_d(), 17u, 4u, 0.5, 0.45).yz, ridged_central_grad(point_d(), 17u), fd_tol),
+        approx_eq_abs_vec2f(turbulence_gradient_split_grad_vec2f(point_c(), 1234u, 4u, 0.5).yz, turbulence_central_grad(point_c(), 1234u), fd_tol),
+        approx_eq_abs_vec2f(turbulence_gradient_split_grad_vec2f(point_d(), 17u, 4u, 0.5).yz, turbulence_central_grad(point_d(), 17u), fd_tol),
+    );
+}
+
+// Eroded noise, from the same Python reference: each octave's value, own
+// gradient `g` and Hessian `H` as for split fBm; `S` sums `gain^k g_k`, `B`
+// sums `gain^k 2^k H_k`, octave `i` adds `gain^i n / (1 + erosion |S|^2)`, and
+// its gradient adds `gain^i (2^i g / D - 2 erosion n B S / D^2)`. The
+// reference's gradient agrees with its own central differences to 3e-9.
+// 4 octaves, gain 0.5.
+//
+// Literal tolerances: values average octave values damped by at most 1, so
+// 2e-5. The gradient's damping term multiplies Hessian errors, up to 2e-4
+// times the frequency, by at most 1; tolerance 2e-3. The damping term changes
+// these gradients by 0.05 to 0.8, so leaving it out fails.
+
+@expects(vec3<bool>(true))
+fn test_eroded_gradient_split_vec2f() -> vec3<bool> {
+    return vec3(
+        approx_eq_abs_f32(eroded_gradient_split_vec2f(point_a(), 7u, 4u, 0.5, 2.0), -0.0485256127, 0.00002),
+        approx_eq_abs_f32(eroded_gradient_split_vec2f(point_c(), 1234u, 4u, 0.5, 0.5), -0.0800036989, 0.00002),
+        approx_eq_abs_f32(eroded_gradient_split_vec2f(point_d(), 17u, 4u, 0.5, 4.0), -0.165511876, 0.00002),
+    );
+}
+
+@expects(vec3<bool>(true))
+fn test_eroded_gradient_split_grad_vec2f() -> vec3<bool> {
+    return vec3(
+        approx_eq_abs_vec3f(eroded_gradient_split_grad_vec2f(point_a(), 7u, 4u, 0.5, 2.0), vec3f(-0.0485256127, 0.351118055, 0.215908371), 0.002),
+        approx_eq_abs_vec3f(eroded_gradient_split_grad_vec2f(point_c(), 1234u, 4u, 0.5, 0.5), vec3f(-0.0800036989, -0.679615834, -1.16862655), 0.002),
+        approx_eq_abs_vec3f(eroded_gradient_split_grad_vec2f(point_d(), 17u, 4u, 0.5, 4.0), vec3f(-0.165511876, 1.3767836, 0.0889811589), 0.002),
+    );
+}
+
+// Zero octaves give zero; huge erosion stays finite and damps toward zero.
+@expects(vec3<bool>(true))
+fn test_eroded_gradient_split_limits() -> vec3<bool> {
+    let huge = 1.2676506e30; // 2^100
+    let g = eroded_gradient_split_grad_vec2f(point_a(), 7u, 4u, 0.5, huge);
+    return vec3(
+        eroded_gradient_split_vec2f(point_a(), 7u, 0u, 0.5, 2.0) == 0.0,
+        all(eroded_gradient_split_grad_vec2f(point_a(), 7u, 0u, 0.5, 2.0) == vec3f(0.0)),
+        approx_eq_abs_vec3f(g, vec3f(0.0), 0.001),
+    );
+}
+
+// The gradient against central differences with `h = 2^-10`. Sampling the
+// reference at erosion 4 found third derivatives below 30000, so truncation is
+// below `30000 h^2 / 6`, 4.8e-3. Rounding adds at most `2 * 2e-5 / (2h)`,
+// 2.0e-2. Tolerance 3e-2; the damping term changes these gradients by 0.12 or
+// more in some component.
+
+fn eroded_central_grad(p: Split_vec2f, seed: u32, erosion: f32) -> vec2f {
+    let k = 0.0009765625;
+    let dx = eroded_gradient_split_vec2f(Split_vec2f(p.cell, p.fraction + vec2f(k, 0.0)), seed, 4u, 0.5, erosion)
+        - eroded_gradient_split_vec2f(Split_vec2f(p.cell, p.fraction - vec2f(k, 0.0)), seed, 4u, 0.5, erosion);
+    let dy = eroded_gradient_split_vec2f(Split_vec2f(p.cell, p.fraction + vec2f(0.0, k)), seed, 4u, 0.5, erosion)
+        - eroded_gradient_split_vec2f(Split_vec2f(p.cell, p.fraction - vec2f(0.0, k)), seed, 4u, 0.5, erosion);
+    return vec2f(dx, dy) / (2.0 * k);
+}
+
+@expects(vec2<bool>(true))
+fn test_eroded_gradient_split_grad_matches_differences() -> vec2<bool> {
+    return vec2(
+        approx_eq_abs_vec2f(eroded_gradient_split_grad_vec2f(point_c(), 1234u, 4u, 0.5, 0.5).yz, eroded_central_grad(point_c(), 1234u, 0.5), 0.03),
+        approx_eq_abs_vec2f(eroded_gradient_split_grad_vec2f(point_d(), 17u, 4u, 0.5, 4.0).yz, eroded_central_grad(point_d(), 17u, 4.0), 0.03),
     );
 }
