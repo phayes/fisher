@@ -159,7 +159,8 @@ fn test_runs_every_assertion_on_the_gpu() {
          }",
     )
     .unwrap();
-    let output = run(repo.path(), &["test"]);
+    // Passing tests are listed only with `-v`.
+    let output = run(repo.path(), &["test", "-v"]);
     assert!(!output.status.success());
     let stdout = String::from_utf8_lossy(&output.stdout);
     for line in [
