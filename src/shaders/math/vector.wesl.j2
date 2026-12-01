@@ -259,7 +259,7 @@ public fn perp_vec2f(v: vec2f) -> vec2f {
 /// when they are parallel. Swapping the arguments negates the result.
 ///
 /// Treating `a` and `b` as complex numbers, as `fisher::math::complex` does,
-/// this is the imaginary part of `complex_mul(complex_conj(a), b)`.
+/// this is the imaginary part of `complex_mul_vec2f(complex_conj_vec2f(a), b)`.
 ///
 /// Requires components below about 1.3e19 in magnitude, so that each product
 /// is finite. NaNs and infinities are outside the supported input domain.

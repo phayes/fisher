@@ -1211,8 +1211,9 @@ Returns `v` rotated counter-clockwise by `angle` radians.
 
 A quarter turn, `angle` = π/2, matches `perp_vec2f` from
 `fisher::math::vector` up to rounding of `sin` and `cos`. Treating `v` as a
-complex number, this matches `complex_mul(complex_from_angle(angle), v)`
-from `fisher::math::complex`.
+complex number, this matches
+`complex_mul_vec2f(complex_from_angle(angle), v)` from
+`fisher::math::complex`.
 
 Requires an `angle` from -π to π for the accuracy bound above, and
 components of `v` no larger than about 1e19 in magnitude. Each component of

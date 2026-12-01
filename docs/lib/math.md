@@ -7,32 +7,34 @@
 Complex numbers stored as `vec2f`: `x` is the real part and `y` the
 imaginary part, so `vec2f(3.0, 4.0)` is 3 + 4i.
 
-Plain `vec2f` arithmetic already covers addition, subtraction, negation,
-scaling by a real number, `mix` and `select`. `dot(z, z)` is |z|². Beware
-that `a * b` on two `vec2f` values multiplies component by component; use
-`complex_mul` for the complex product.
+A `mat2x2f`, `mat3x2f` or `mat4x2f` holds two, three or four complex numbers,
+one per column, so `m[i]` is the number at index `i`. The `conj`, `mul`, `div`
+and `abs` families work on each column separately, `complex_scale`
+multiplies every column by one complex number, and `complex_dot` is the
+Hermitian inner product of two such matrices.
 
-Angles are in radians. `complex_arg` returns the angle in (-π, π], and
+Plain arithmetic already covers addition, subtraction, negation and scaling
+by a real number, for `vec2f` and for matrices. Beware that `a * b` on two
+`vec2f` values multiplies component by component, and on two matrices is a
+real matrix product; use `complex_mul` for complex products. `dot(z, z)` is
+|z|².
+
+Angles are in radians. `complex_arg` returns an angle from -π to π, and
 `complex_log`, `complex_sqrt` and `complex_pow` return principal values, with
 the branch cut along the negative real axis.
 
-`complex_pair_mul` and `complex_pair_conj` work on two complex numbers packed
-in one `vec4f`: the first in `xy`, the second in `zw`.
-
 `complex_root_of_unity` gives the twiddle factors of a Fourier transform.
 
-NaNs and infinities are outside the supported input domain of every function.
-
 ```wesl
-import fisher::math::complex::{complex_conj, complex_mul, complex_root_of_unity};
+import fisher::math::complex::{complex_conj_vec2f, complex_mul_vec2f, complex_root_of_unity};
 
 // One term of a forward discrete Fourier transform of size `n`:
 // sample `x` at index `j`, weighted for output bin `k`.
 fn dft_term(x: vec2f, j: u32, k: u32, n: u32) -> vec2f {
     // `j * k` may wrap past 2^32; for a power-of-two `n` that leaves the
     // twiddle factor unchanged.
-    let twiddle = complex_conj(complex_root_of_unity(j * k, n));
-    return complex_mul(x, twiddle);
+    let twiddle = complex_conj_vec2f(complex_root_of_unity(j * k, n));
+    return complex_mul_vec2f(x, twiddle);
 }
 ```
 
@@ -40,23 +42,62 @@ fn dft_term(x: vec2f, j: u32, k: u32, n: u32) -> vec2f {
 
 Module: `fisher::math::complex`
 
-Returns |z|, the distance of `z` from zero.
+Unlike `length`, avoids overflow and underflow from squaring very large or
+very small components. This is `hypot` from `fisher::math::float::stable`
+applied to the real and imaginary parts; its requirements, accuracy and
+known issue apply.
 
-Unlike `length(z)`, avoids overflow and underflow from squaring very large
-or very small components. This is `hypot_f32(z.x, z.y)` from
-`fisher::math::float::stable`; its requirements, accuracy and known issue
-apply.
+<div class="fisher-variants" data-family="complex_abs" data-axes="type">
 
-<div class="fisher-variants" data-family="complex_abs" data-axes="">
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::math::complex::complex_abs_vec2f">
 
-<div class="fisher-variant" data-qualified-name="fisher::math::complex::complex_abs">
-
-#### `complex_abs`
+#### `complex_abs_vec2f`
 
 ```wgsl
 @must_use
-public fn complex_abs(z: vec2f) -> f32
+public fn complex_abs_vec2f(z: vec2f) -> f32
 ```
+
+Returns |z|, the distance of `z` from zero.
+
+</div>
+
+<div class="fisher-variant" data-type="mat2x2f" data-qualified-name="fisher::math::complex::complex_abs_mat2x2f">
+
+#### `complex_abs_mat2x2f`
+
+```wgsl
+@must_use
+public fn complex_abs_mat2x2f(z: mat2x2f) -> vec2f
+```
+
+Returns |z|, the distance of `z` from zero, for each column.
+
+</div>
+
+<div class="fisher-variant" data-type="mat3x2f" data-qualified-name="fisher::math::complex::complex_abs_mat3x2f">
+
+#### `complex_abs_mat3x2f`
+
+```wgsl
+@must_use
+public fn complex_abs_mat3x2f(z: mat3x2f) -> vec3f
+```
+
+Returns |z|, the distance of `z` from zero, for each column.
+
+</div>
+
+<div class="fisher-variant" data-type="mat4x2f" data-qualified-name="fisher::math::complex::complex_abs_mat4x2f">
+
+#### `complex_abs_mat4x2f`
+
+```wgsl
+@must_use
+public fn complex_abs_mat4x2f(z: mat4x2f) -> vec4f
+```
+
+Returns |z|, the distance of `z` from zero, for each column.
 
 </div>
 
@@ -77,8 +118,9 @@ The error is at most 4096 ULP of the angle between `z` and the nearest axis
 2^-24 radians. That is at most about 2.5e-4 radians; most GPUs are far more
 accurate.
 
-The bound holds when the larger component magnitude is at least 2^-126,
-about 1.2e-38. Below that the result is 0.
+The bound holds when each component is zero or at least 2^-126 (about
+1.2e-38) in magnitude. A smaller component may be used as given or treated
+as zero; when both are smaller, the result is 0.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled. The compiler may fuse or reorder the arithmetic, so the documented
@@ -104,18 +146,60 @@ public fn complex_arg(z: vec2f) -> f32
 
 Module: `fisher::math::complex`
 
-Returns the complex conjugate of `z`, `vec2f(z.x, -z.y)`.
+Returns the complex conjugate: the imaginary part negated.
 
-<div class="fisher-variants" data-family="complex_conj" data-axes="">
+<div class="fisher-variants" data-family="complex_conj" data-axes="type">
 
-<div class="fisher-variant" data-qualified-name="fisher::math::complex::complex_conj">
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::math::complex::complex_conj_vec2f">
 
-#### `complex_conj`
+#### `complex_conj_vec2f`
 
 ```wgsl
 @must_use
-public fn complex_conj(z: vec2f) -> vec2f
+public fn complex_conj_vec2f(z: vec2f) -> vec2f
 ```
+
+</div>
+
+<div class="fisher-variant" data-type="mat2x2f" data-qualified-name="fisher::math::complex::complex_conj_mat2x2f">
+
+#### `complex_conj_mat2x2f`
+
+```wgsl
+@must_use
+public fn complex_conj_mat2x2f(z: mat2x2f) -> mat2x2f
+```
+
+Works on each column separately; every requirement and bound applies to
+each column.
+
+</div>
+
+<div class="fisher-variant" data-type="mat3x2f" data-qualified-name="fisher::math::complex::complex_conj_mat3x2f">
+
+#### `complex_conj_mat3x2f`
+
+```wgsl
+@must_use
+public fn complex_conj_mat3x2f(z: mat3x2f) -> mat3x2f
+```
+
+Works on each column separately; every requirement and bound applies to
+each column.
+
+</div>
+
+<div class="fisher-variant" data-type="mat4x2f" data-qualified-name="fisher::math::complex::complex_conj_mat4x2f">
+
+#### `complex_conj_mat4x2f`
+
+```wgsl
+@must_use
+public fn complex_conj_mat4x2f(z: mat4x2f) -> mat4x2f
+```
+
+Works on each column separately; every requirement and bound applies to
+each column.
 
 </div>
 
@@ -130,13 +214,15 @@ Returns the complex quotient `a / b`.
 Avoids the overflow and underflow of the textbook formula, which divides by
 |b|²: dividing by values near 1e20 or 1e-20 works.
 
-Requires nonzero `b`, components of `a` below 2^126 (about 8.5e37) in
-magnitude, and a quotient whose components are finite.
+Requires nonzero `b` whose larger component magnitude is at most 2^125
+(about 4.3e37), components of `a` below 2^126 (about 8.5e37) in magnitude,
+and a quotient whose components are finite.
 
 Each component of the result is within a few ULP of |a| / |b| of the exact
 value when the larger component magnitude of `a` is zero or at least 2^-100
 (about 7.9e-31), and that of `b` is at least 2^-100. Below that, underflow
-can add error.
+can add error. Result components below 2^-126 in magnitude may be flushed to
+zero.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled. The compiler may fuse or reorder the arithmetic or replace a
@@ -144,15 +230,117 @@ division with a reciprocal multiply, changing the last bits of the result.
 See
 [known issues](../known_issues.md#fast-math-on-metal).
 
-<div class="fisher-variants" data-family="complex_div" data-axes="">
+<div class="fisher-variants" data-family="complex_div" data-axes="type">
 
-<div class="fisher-variant" data-qualified-name="fisher::math::complex::complex_div">
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::math::complex::complex_div_vec2f">
 
-#### `complex_div`
+#### `complex_div_vec2f`
 
 ```wgsl
 @must_use
-public fn complex_div(a: vec2f, b: vec2f) -> vec2f
+public fn complex_div_vec2f(a: vec2f, b: vec2f) -> vec2f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="mat2x2f" data-qualified-name="fisher::math::complex::complex_div_mat2x2f">
+
+#### `complex_div_mat2x2f`
+
+```wgsl
+@must_use
+public fn complex_div_mat2x2f(a: mat2x2f, b: mat2x2f) -> mat2x2f
+```
+
+Works on each column separately; every requirement and bound applies to
+each column.
+
+</div>
+
+<div class="fisher-variant" data-type="mat3x2f" data-qualified-name="fisher::math::complex::complex_div_mat3x2f">
+
+#### `complex_div_mat3x2f`
+
+```wgsl
+@must_use
+public fn complex_div_mat3x2f(a: mat3x2f, b: mat3x2f) -> mat3x2f
+```
+
+Works on each column separately; every requirement and bound applies to
+each column.
+
+</div>
+
+<div class="fisher-variant" data-type="mat4x2f" data-qualified-name="fisher::math::complex::complex_div_mat4x2f">
+
+#### `complex_div_mat4x2f`
+
+```wgsl
+@must_use
+public fn complex_div_mat4x2f(a: mat4x2f, b: mat4x2f) -> mat4x2f
+```
+
+Works on each column separately; every requirement and bound applies to
+each column.
+
+</div>
+
+</div>
+
+### complex_dot
+
+Module: `fisher::math::complex`
+
+Returns the Hermitian inner product of `a` and `b`: the sum over columns of
+`complex_conj_vec2f(a[i])` times `b[i]`.
+
+`complex_dot` of a matrix with itself has the sum of the squared magnitudes
+of its columns as the real part and zero as the imaginary part.
+
+Requires components no larger than about 6e18 in magnitude, so that every
+product and sum stays finite.
+
+Each component of the result is within a few ULP of the sum of the
+magnitudes of the products it adds. When those products nearly cancel, the
+relative error can be large. Products below 2^-126 in magnitude may be
+flushed to zero.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled. The compiler may fuse or reorder the products and sums, changing
+the last bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="complex_dot" data-axes="type">
+
+<div class="fisher-variant" data-type="mat2x2f" data-qualified-name="fisher::math::complex::complex_dot_mat2x2f">
+
+#### `complex_dot_mat2x2f`
+
+```wgsl
+@must_use
+public fn complex_dot_mat2x2f(a: mat2x2f, b: mat2x2f) -> vec2f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="mat3x2f" data-qualified-name="fisher::math::complex::complex_dot_mat3x2f">
+
+#### `complex_dot_mat3x2f`
+
+```wgsl
+@must_use
+public fn complex_dot_mat3x2f(a: mat3x2f, b: mat3x2f) -> vec2f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="mat4x2f" data-qualified-name="fisher::math::complex::complex_dot_mat4x2f">
+
+#### `complex_dot_mat4x2f`
+
+```wgsl
+@must_use
+public fn complex_dot_mat4x2f(a: mat4x2f, b: mat4x2f) -> vec2f
 ```
 
 </div>
@@ -169,7 +357,8 @@ complex number at `z.y` radians.
 Requires `z.x` no larger than 88, so that `exp(z.x)` stays finite. For
 `z.y` from -π to π, each component is within about 2^-10 times `exp(z.x)`
 of the exact value, from WGSL's bounds for `exp`, `sin` and `cos`; outside
-that range there is no bound. Most GPUs are far more accurate.
+that range there is no bound. Most GPUs are far more accurate. Components
+below 2^-126 in magnitude may be flushed to zero.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled. The compiler may fuse or reorder the products and sums, changing
@@ -228,7 +417,7 @@ Returns the complex number with magnitude `r` at `angle` radians,
 A negative `r` points the opposite way. Requires an `angle` from -π to π
 for the accuracy bound: each component is within about 2^-11 times |r| of
 the exact value, from WGSL's bound for `sin` and `cos`. Most GPUs are far
-more accurate.
+more accurate. Components below 2^-126 in magnitude may be flushed to zero.
 
 <div class="fisher-variants" data-family="complex_from_polar" data-axes="">
 
@@ -255,10 +444,12 @@ and `complex_arg(z)` as the imaginary part.
 Requires `z` whose larger component magnitude is at least 2^-126, about
 1.2e-38, and below about 2.4e38.
 
-The imaginary part has the accuracy of `complex_arg`. For |z| from 0.5 to 2,
-the real part's error is at most about 2^-20; when `z.x` is at least 1 it
-also stays within a relative error of about 2^-19, so a tiny real part, as
-for `z` just outside the unit circle, keeps its leading digits. For other
+The imaginary part has the accuracy of `complex_arg`, under the same
+conditions. For |z| from 0.5 to 2, the real part's error is at most about
+2^-20. When the larger component magnitude is also at least 1, the real part
+stays within a relative error of about 2^-19, so a tiny real part, as for
+`z` just outside the unit circle, keeps its leading digits; a real part below
+2^-100 in magnitude may lose that accuracy or be flushed to zero. For other
 |z| the real part's relative error is at most about 2^-19.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
@@ -292,73 +483,66 @@ product and sum stays finite.
 
 Each component of the result is within a few ULP of the larger of its two
 products. When those products nearly cancel, the relative error of that
-component can be large.
+component can be large. Products below 2^-126 in magnitude may be flushed to
+zero.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled. The compiler may fuse or reorder the products and sums, changing
 the last bits of the result. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
-<div class="fisher-variants" data-family="complex_mul" data-axes="">
+<div class="fisher-variants" data-family="complex_mul" data-axes="type">
 
-<div class="fisher-variant" data-qualified-name="fisher::math::complex::complex_mul">
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::math::complex::complex_mul_vec2f">
 
-#### `complex_mul`
+#### `complex_mul_vec2f`
 
 ```wgsl
 @must_use
-public fn complex_mul(a: vec2f, b: vec2f) -> vec2f
+public fn complex_mul_vec2f(a: vec2f, b: vec2f) -> vec2f
 ```
 
 </div>
 
-</div>
+<div class="fisher-variant" data-type="mat2x2f" data-qualified-name="fisher::math::complex::complex_mul_mat2x2f">
 
-### complex_pair_conj
-
-Module: `fisher::math::complex`
-
-Returns the complex conjugates of a pair: `vec4f(z.x, -z.y, z.z, -z.w)`.
-
-<div class="fisher-variants" data-family="complex_pair_conj" data-axes="">
-
-<div class="fisher-variant" data-qualified-name="fisher::math::complex::complex_pair_conj">
-
-#### `complex_pair_conj`
+#### `complex_mul_mat2x2f`
 
 ```wgsl
 @must_use
-public fn complex_pair_conj(z: vec4f) -> vec4f
+public fn complex_mul_mat2x2f(a: mat2x2f, b: mat2x2f) -> mat2x2f
 ```
 
-</div>
+Works on each column separately; every requirement and bound applies to
+each column.
 
 </div>
 
-### complex_pair_mul
+<div class="fisher-variant" data-type="mat3x2f" data-qualified-name="fisher::math::complex::complex_mul_mat3x2f">
 
-Module: `fisher::math::complex`
-
-Returns the complex products of two pairs at once: `a.xy * b.xy` in `xy`
-and `a.zw * b.zw` in `zw`.
-
-Each half has the requirements and accuracy of `complex_mul`.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the products and sums, changing
-the last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
-<div class="fisher-variants" data-family="complex_pair_mul" data-axes="">
-
-<div class="fisher-variant" data-qualified-name="fisher::math::complex::complex_pair_mul">
-
-#### `complex_pair_mul`
+#### `complex_mul_mat3x2f`
 
 ```wgsl
 @must_use
-public fn complex_pair_mul(a: vec4f, b: vec4f) -> vec4f
+public fn complex_mul_mat3x2f(a: mat3x2f, b: mat3x2f) -> mat3x2f
 ```
+
+Works on each column separately; every requirement and bound applies to
+each column.
+
+</div>
+
+<div class="fisher-variant" data-type="mat4x2f" data-qualified-name="fisher::math::complex::complex_mul_mat4x2f">
+
+#### `complex_mul_mat4x2f`
+
+```wgsl
+@must_use
+public fn complex_mul_mat4x2f(a: mat4x2f, b: mat4x2f) -> mat4x2f
+```
+
+Works on each column separately; every requirement and bound applies to
+each column.
 
 </div>
 
@@ -372,13 +556,13 @@ Returns the principal value of `z` raised to the real power `p`,
 `complex_exp(p * complex_log(z))`.
 
 Returns zero for zero `z` with positive `p`. Otherwise requires the input
-domain of `complex_log`, and a result no larger than about 1.6e38 in
-magnitude.
+domain of `complex_log`, and both components of `p * complex_log(z)` to be
+finite, with the real part no larger than 88.
 
 The error grows with |p|: relative to |z|^p, each component is within about
 2^-10 plus |p| times the absolute error of `complex_log(z)`. The bound
 requires |p · complex_arg(z)| to be at most π. Most GPUs are far more
-accurate.
+accurate. Components below 2^-126 in magnitude may be flushed to zero.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled. The compiler may fuse or reorder the arithmetic, so the documented
@@ -406,9 +590,10 @@ Module: `fisher::math::complex`
 
 Returns the complex reciprocal `1 / z`.
 
-Requires `z` whose larger component magnitude is from 2^-100 to 2^126,
-about 7.9e-31 to 8.5e37. Each component of the result is within a few ULP
-of 1 / |z| of the exact value.
+Requires `z` whose larger component magnitude is from 2^-100 to 2^125,
+about 7.9e-31 to 4.3e37. Each component of the result is within a few ULP
+of 1 / |z| of the exact value. Result components below 2^-126 in magnitude
+may be flushed to zero.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled. The compiler may fuse or reorder the arithmetic or replace a
@@ -439,7 +624,7 @@ Returns the `n`th root of unity raised to the power `k`: the unit complex
 number at angle 2π·k/n radians.
 
 A forward Fourier transform multiplies by the conjugate,
-`complex_conj(complex_root_of_unity(k, n))`.
+`complex_conj_vec2f(complex_root_of_unity(k, n))`.
 
 Requires `n` from 1 to 2^29. Any `k` is accepted and is taken modulo `n`.
 
@@ -463,6 +648,62 @@ public fn complex_root_of_unity(k: u32, n: u32) -> vec2f
 
 </div>
 
+### complex_scale
+
+Module: `fisher::math::complex`
+
+Returns every column of `m` multiplied by the complex number `w`.
+
+Requires components no larger than about 9e18 in magnitude, so that every
+product and sum stays finite.
+
+Each component of the result is within a few ULP of the larger of its two
+products. When those products nearly cancel, the relative error of that
+component can be large. Products below 2^-126 in magnitude may be flushed to
+zero.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled. The compiler may fuse or reorder the products and sums, changing
+the last bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="complex_scale" data-axes="type">
+
+<div class="fisher-variant" data-type="mat2x2f" data-qualified-name="fisher::math::complex::complex_scale_mat2x2f">
+
+#### `complex_scale_mat2x2f`
+
+```wgsl
+@must_use
+public fn complex_scale_mat2x2f(m: mat2x2f, w: vec2f) -> mat2x2f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="mat3x2f" data-qualified-name="fisher::math::complex::complex_scale_mat3x2f">
+
+#### `complex_scale_mat3x2f`
+
+```wgsl
+@must_use
+public fn complex_scale_mat3x2f(m: mat3x2f, w: vec2f) -> mat3x2f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="mat4x2f" data-qualified-name="fisher::math::complex::complex_scale_mat4x2f">
+
+#### `complex_scale_mat4x2f`
+
+```wgsl
+@must_use
+public fn complex_scale_mat4x2f(m: mat4x2f, w: vec2f) -> mat4x2f
+```
+
+</div>
+
+</div>
+
 ### complex_sqrt
 
 Module: `fisher::math::complex`
@@ -474,9 +715,9 @@ On the negative real axis the result is ±i·sqrt(|z.x|): an imaginary part
 of zero may be treated as either sign, which picks the side of the branch
 cut.
 
-Requires |z| below about 3.4e38. When the larger component magnitude of `z`
-is zero or at least 2^-124 (about 4.7e-38), each component is within a
-relative error of about 2^-19 of the magnitude of the result.
+Requires |z| below about 3.4e38. When each component of `z` is zero or at
+least 2^-124 (about 4.7e-38) in magnitude, each component of the result is
+within a relative error of about 2^-19 of the magnitude of the result.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled. The compiler may fuse or reorder the arithmetic, so the documented
@@ -498,26 +739,26 @@ public fn complex_sqrt(z: vec2f) -> vec2f
 
 </div>
 
-### complex_to_mat2
+### complex_to_real_matrix
 
 Module: `fisher::math::complex`
 
-Returns the complex number for `z` as a 2×2 real matrix, with columns
-`(z.x, z.y)` and `(-z.y, z.x)`.
+Returns `z` as a 2×2 real matrix, with columns `(z.x, z.y)` and
+`(-z.y, z.x)`.
 
-Multiplying the matrix by a `vec2f` gives the same result as
-`complex_mul(z, v)`, and multiplying two such matrices matches the complex
-product. For a unit `z` the matrix is the rotation by `complex_arg(z)`.
+Multiplying the matrix by a `vec2f` gives `complex_mul_vec2f(z, v)`, and
+multiplying it by a matrix of complex numbers gives `complex_scale(m, z)`.
+For a unit `z` it is the rotation matrix for the angle `complex_arg(z)`.
 
-<div class="fisher-variants" data-family="complex_to_mat2" data-axes="">
+<div class="fisher-variants" data-family="complex_to_real_matrix" data-axes="">
 
-<div class="fisher-variant" data-qualified-name="fisher::math::complex::complex_to_mat2">
+<div class="fisher-variant" data-qualified-name="fisher::math::complex::complex_to_real_matrix">
 
-#### `complex_to_mat2`
+#### `complex_to_real_matrix`
 
 ```wgsl
 @must_use
-public fn complex_to_mat2(z: vec2f) -> mat2x2f
+public fn complex_to_real_matrix(z: vec2f) -> mat2x2f
 ```
 
 </div>
@@ -6077,7 +6318,7 @@ when `b` points counter-clockwise from `a`, negative when clockwise, and zero
 when they are parallel. Swapping the arguments negates the result.
 
 Treating `a` and `b` as complex numbers, as `fisher::math::complex` does,
-this is the imaginary part of `complex_mul(complex_conj(a), b)`.
+this is the imaginary part of `complex_mul_vec2f(complex_conj_vec2f(a), b)`.
 
 Requires components below about 1.3e19 in magnitude, so that each product
 is finite. NaNs and infinities are outside the supported input domain.

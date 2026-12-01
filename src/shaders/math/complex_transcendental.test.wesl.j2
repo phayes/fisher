@@ -1,8 +1,8 @@
 import fisher::math::complex::{
-    complex_conj,
+    complex_conj_vec2f,
     complex_exp,
     complex_log,
-    complex_mul,
+    complex_mul_vec2f,
     complex_pow,
     complex_root_of_unity,
     complex_sqrt,
@@ -22,8 +22,8 @@ const sqrt_rel_tol = 0.000002;
 
 // The module example: one term of a forward discrete Fourier transform.
 fn dft_term(x: vec2f, j: u32, k: u32, n: u32) -> vec2f {
-    let twiddle = complex_conj(complex_root_of_unity(j * k, n));
-    return complex_mul(x, twiddle);
+    let twiddle = complex_conj_vec2f(complex_root_of_unity(j * k, n));
+    return complex_mul_vec2f(x, twiddle);
 }
 
 @expects(vec2f(2.0, -1.0))
@@ -70,6 +70,21 @@ fn test_log_keeps_tiny_real_part() -> vec2<bool> {
     );
 }
 
+@expects(vec4<bool>(true))
+fn test_log_keeps_tiny_real_part_off_the_real_axis() -> vec4<bool> {
+    // The same magnitude with the larger component imaginary, and with it
+    // negative real: the real part is still about 5e-9. The angles are 1e-4 from
+    // an axis, so 1e-6 covers their bound.
+    let near_i = complex_log(vec2f(0.0001, 1.0));
+    let near_minus_one = complex_log(vec2f(-1.0, 0.0001));
+    return vec4(
+        approx_eq_abs_f32(near_i.x, 4.9999999750000005e-9, 1e-14),
+        approx_eq_abs_f32(near_i.y, 1.5706963267952299, 0.000001),
+        approx_eq_abs_f32(near_minus_one.x, 4.9999999750000005e-9, 1e-14),
+        approx_eq_abs_f32(near_minus_one.y, 3.1414926535901264, 0.000001),
+    );
+}
+
 @expects(vec2<bool>(true))
 fn test_log_away_from_unit_circle() -> vec2<bool> {
     // log(4e10 i) = ln(4e10) + iπ/2 and log(0.1) = ln(0.1). The real parts'
@@ -101,6 +116,14 @@ fn test_sqrt_negative_real_axis() -> vec2<bool> {
     // given.
     let root = complex_sqrt(vec2f(-4.0, 0.0));
     return vec2(approx_eq_abs_f32(root.x, 0.0, 2.0 * sqrt_rel_tol), approx_eq_abs_f32(abs(root.y), 2.0, 2.0 * sqrt_rel_tol));
+}
+
+@expects(true)
+fn test_sqrt_small_components() -> bool {
+    // sqrt(2^-124 + 2^-122 i), scaled up by 2^62. Halving the smaller component
+    // stays normal at the documented 2^-124 limit. |result| is about 2.03.
+    let root = complex_sqrt(vec2f(4.701977403289150e-38, 1.880790961315660e-37)) * 4611686018427387904.0;
+    return approx_eq_abs_vec2f(root, vec2f(1.600485180440241, 1.2496210676876531), 2.03 * sqrt_rel_tol);
 }
 
 @expects(vec2f(0.0, 0.0))
