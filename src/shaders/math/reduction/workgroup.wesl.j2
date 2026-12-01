@@ -13,9 +13,9 @@
 import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
 import fisher::scratch::scratch_1a;
 
-// Lane `0` stores the subgroup count here for a workgroup-uniform read.
+// Lane `0` stores the reduction's result bits here for a workgroup-uniform read.
 @if(subgroups)
-var<workgroup> subgroup_count: u32;
+var<workgroup> subgroup_result: u32;
 
 {% from "identity.j2" import collective_identity %}
 {% for op in ["sum", "product", "min", "max"] %}
@@ -73,61 +73,77 @@ public fn reduce_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, ctx: WorkgroupContex
     require_workgroup_config();
     let lane = ctx.index;
 
-    // Store one contribution per subgroup, or per lane without `subgroups`.
+{% set subgroup_op = {"sum": "subgroupAdd", "product": "subgroupMul", "min": "subgroupMin", "max": "subgroupMax"}[op] %}
+    // With `subgroups`, each subgroup stores one partial result, then every
+    // subgroup combines all of them and lane `0` publishes the result.
     @if(subgroups) {
-        let partial = {{ {"sum": "subgroupAdd", "product": "subgroupMul", "min": "subgroupMin", "max": "subgroupMax"}[op] }}(value);
-        // Choose one writer per subgroup without assuming how lanes map to subgroups.
-        // Naga 30 has no `subgroupElect`, so use the first active lane's index.
-        let leader = subgroupBroadcastFirst(lane);
-        if lane == leader {
+        let partial = {{ subgroup_op }}(value);
+        // `rank` is this lane's position among its subgroup's active lanes, and
+        // `lanes` their number. Rank `0` writes the partial; this assumes nothing
+        // about how lanes map to subgroups.
+        let rank = subgroupExclusiveAdd(1u);
+        let lanes = subgroupAdd(1u);
+        if rank == 0u {
             scratch_1a[ctx.subgroup_id] = bitcast<u32>(partial);
         }
-        // Uniformity analysis treats `ctx.num_subgroups` as non-uniform because
-        // its struct also holds per-lane values. Store it for a uniform read below.
-        if lane == 0u {
-            subgroup_count = ctx.num_subgroups;
+        // Every partial is stored before any lane reads them.
+        workgroupBarrier();
+
+        // Each lane combines every `lanes`-th partial, then its subgroup combines
+        // its lanes, so every subgroup holds the full result.
+        var upper = {{ identity }};
+        for (var slot = rank; slot < ctx.num_subgroups; slot += lanes) {
+            let lower = bitcast<{{ t.wgsl }}>(scratch_1a[slot]);
+            upper = {{ combined }};
         }
+        let total = {{ subgroup_op }}(upper);
+
+        // The result is the same everywhere but not workgroup-uniform to WGSL's
+        // analysis; publish it through a workgroup variable. The variable is free:
+        // the previous call's readers finished before its release barrier.
+        if lane == 0u {
+            subgroup_result = bitcast<u32>(total);
+        }
+        let result = bitcast<{{ t.wgsl }}>(workgroupUniformLoad(&subgroup_result));
+        // Let every lane finish reading before another collective overwrites
+        // `scratch_1a` or another reduction overwrites the result.
+        workgroupBarrier();
+        return result;
     }
+
+    // Without `subgroups`, combine one contribution per lane in a tree. With one
+    // lane, the combining loop is skipped and no barrier is needed here.
     @if(!subgroups) {
         scratch_1a[lane] = bitcast<u32>(value);
-    }
-
-    // Wait for contributions before combining them. `workgroupUniformLoad`
-    // supplies this barrier with `subgroups`; otherwise, only multiple lanes
-    // need a barrier here. A single contribution skips the combining loop.
-    @if(subgroups)
-    var remaining_count = workgroupUniformLoad(&subgroup_count);
-    @if(!subgroups)
-    var remaining_count = WORKGROUP_SIZE;
-    @if(!subgroups) {
+        var remaining_count = WORKGROUP_SIZE;
         if remaining_count > 1u {
             workgroupBarrier();
         }
-    }
 
-    while remaining_count > 1u {
-        // Combine pairs into the lower slots, leaving any unpaired value there.
-        // Each participating lane reads a separate pair and writes its lower slot.
-        let pairs = remaining_count / 2u;
-        let remaining = remaining_count - pairs;
-        if lane < pairs {
-            let lower = bitcast<{{ t.wgsl }}>(scratch_1a[lane]);
-            let upper = bitcast<{{ t.wgsl }}>(scratch_1a[lane + remaining]);
-            scratch_1a[lane] = bitcast<u32>({{ combined }});
+        while remaining_count > 1u {
+            // Combine pairs into the lower slots, leaving any unpaired value there.
+            // Each participating lane reads a separate pair and writes its lower slot.
+            let pairs = remaining_count / 2u;
+            let remaining = remaining_count - pairs;
+            if lane < pairs {
+                let lower = bitcast<{{ t.wgsl }}>(scratch_1a[lane]);
+                let upper = bitcast<{{ t.wgsl }}>(scratch_1a[lane + remaining]);
+                scratch_1a[lane] = bitcast<u32>({{ combined }});
+            }
+            remaining_count = remaining;
+            // Finish these writes before the next round reads them. The final round
+            // relies on the barrier in `workgroupUniformLoad` below.
+            if remaining_count > 1u {
+                workgroupBarrier();
+            }
         }
-        remaining_count = remaining;
-        // Finish these writes before the next round reads them. The final round
-        // relies on the barrier in `workgroupUniformLoad` below.
-        if remaining_count > 1u {
-            workgroupBarrier();
-        }
-    }
 
-    // Wait for the final write and read a workgroup-uniform result.
-    let result = bitcast<{{ t.wgsl }}>(workgroupUniformLoad(&scratch_1a[0]));
-    // Let every lane finish reading before another collective overwrites `scratch_1a`.
-    workgroupBarrier();
-    return result;
+        // Wait for the final write and read a workgroup-uniform result.
+        let result = bitcast<{{ t.wgsl }}>(workgroupUniformLoad(&scratch_1a[0]));
+        // Let every lane finish reading before another collective overwrites `scratch_1a`.
+        workgroupBarrier();
+        return result;
+    }
 }
 {% endfor %}
 {% endfor %}

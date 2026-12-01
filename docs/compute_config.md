@@ -137,7 +137,7 @@ The same entry point works in both link modes:
   support scalar and multidimensional workgroups.
 - With `subgroups` enabled, the context also contains `subgroup_id`,
   `num_subgroups` and `subgroup_size`, supplied by those builtins. Reductions use subgroup arithmetic
-  first, then a workgroup tree over the partial results. The pinned Naga 30
+  first, then every subgroup combines the partial results. The pinned Naga 30
   toolchain requires one-dimensional workgroups for this context.
 
 Set `options.features.set("subgroups", true)` in the Rust linker and enable
@@ -166,9 +166,10 @@ Both modes use `scratch_1a`, still allocated with `WORKGROUP_SIZE` elements.
 A parent collective can retain state in `scratch_1b` across a reduction call.
 The subgroup path writes one partial per subgroup into the prefix indexed by
 `subgroup_id`, then reads only `num_subgroups` partials. Unused capacity is not
-read. The second-stage tree handles any positive count, including counts larger
-than a subgroup. Every scratch read finishes before the final reuse barrier.
-Even a workgroup with one invocation uses scratch storage and barriers.
+read. Each subgroup reads every partial, a subgroup's width at a time, so any
+positive count works, including counts larger than a subgroup, and a reduction
+takes 3 barriers at any size. Every scratch read finishes before the final reuse
+barrier. Even a workgroup with one invocation uses scratch storage and barriers.
 Floating-point operations may run in a different order in each mode, so their
 results can differ.
 
