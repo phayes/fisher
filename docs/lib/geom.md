@@ -865,6 +865,201 @@ public fn delaunay_flip_needed_vec3f(a: vec3f, b: vec3f, c: vec3f, d: vec3f, tan
 
 </div>
 
+## Module `geom/line`
+
+Infinite lines through two points: where two 2D lines cross, and how far a
+point is from a line.
+
+The line through `a` and `b` is the set of points `a + t * (b - a)` for every
+real `t`, not only `t` in [0, 1]; `t` is the point's parameter. For segments,
+which stop at their endpoints, see `fisher::geom::segment`.
+
+Two points whose difference has a computed squared length below 2^-126, the
+smallest normal `f32`, define no line: roughly, points closer than 2^-63,
+about 1.1e-19. Every function applies this rule before anything else, and
+documents what it returns. Near that distance, rounding or flushing of
+subnormals decides.
+
+### LineIntersection
+
+Module: `fisher::geom::line`
+
+Where two 2D lines meet, as returned by `line_intersection_vec2f`.
+
+<div class="fisher-variants" data-family="LineIntersection" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::geom::line::LineIntersection_vec2f">
+
+#### `LineIntersection_vec2f`
+
+```wgsl
+public struct LineIntersection_vec2f {
+    crosses: bool,
+    coincident: bool,
+    t: f32,
+    u: f32,
+}
+```
+
+Fields:
+
+- `crosses: bool`
+
+  Whether the lines cross at exactly one point.
+
+- `coincident: bool`
+
+  Whether the lines are the same line, so every point of one lies on the
+  other.
+
+- `t: f32`
+
+  Parameter of the crossing point along the first line, through `p0` and
+  `p1`. Zero when `crosses` is `false`.
+
+- `u: f32`
+
+  Parameter of the crossing point along the second line, through `q0` and
+  `q1`. Zero when `crosses` is `false`.
+
+</div>
+
+</div>
+
+### line_distance
+
+Module: `fisher::geom::line`
+
+Returns the distance from `p` to the line through `a` and `b`, which is
+never negative.
+
+When `a` and `b` define no line, as the module defines it, returns the
+distance from `p` to `a`. A distance below 2^-63 may be returned as zero.
+
+Requires each nonzero coordinate difference between `p`, `a` and `b` to be from
+2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
+differences stay normal and their sums stay finite.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic and replace divisions with reciprocal multiplies,
+changing the last bits of inexact results. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="line_distance" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::geom::line::line_distance_vec2f">
+
+#### `line_distance_vec2f`
+
+```wgsl
+@must_use
+public fn line_distance_vec2f(p: vec2f, a: vec2f, b: vec2f) -> f32
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::geom::line::line_distance_vec3f">
+
+#### `line_distance_vec3f`
+
+```wgsl
+@must_use
+public fn line_distance_vec3f(p: vec3f, a: vec3f, b: vec3f) -> f32
+```
+
+</div>
+
+</div>
+
+### line_intersection
+
+Module: `fisher::geom::line`
+
+Returns where the line through `p0` and `p1` meets the line through `q0`
+and `q1`.
+
+- **Crossing**: `crosses` is `true`, and the crossing point is
+  `p0 + t * (p1 - p0)` and `q0 + u * (q1 - q0)`. The parameters can have any
+  value.
+- **Parallel**: `crosses` and `coincident` are `false`, and `t` and `u` are 0.
+- **Coincident**: `coincident` is `true`, `crosses` is `false`, and `t` and
+  `u` are 0.
+- **No line**: when `p0` and `p1`, or `q0` and `q1`, define no line as the
+  module defines it, every field is `false` or 0.
+
+The lines count as parallel when the computed cross product of their
+directions is below 2^-126 in magnitude: when the product of the two point
+spacings and the sine of the angle between the lines is that small. Near
+that bound, rounding or flushing decides. Parallel lines count as coincident
+only when the computed cross product of `q0 - p0` with the first direction
+is exactly zero. Use `orient2d_grid_i32` from `fisher::geom::predicates` for
+exact decisions on grid coordinates.
+
+Requires each nonzero coordinate difference between `p0`, `p1`, `q0` and `q1` to be from
+2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
+differences stay normal and their sums stay finite. The parameters must also stay
+within the finite `f32` range, which nearly parallel lines can exceed.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic and replace divisions with reciprocal multiplies,
+changing the last bits of inexact results. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="line_intersection" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::geom::line::line_intersection_vec2f">
+
+#### `line_intersection_vec2f`
+
+```wgsl
+@must_use
+public fn line_intersection_vec2f(p0: vec2f, p1: vec2f, q0: vec2f, q1: vec2f) -> LineIntersection_vec2f
+```
+
+</div>
+
+</div>
+
+### line_signed_distance
+
+Module: `fisher::geom::line`
+
+Returns the signed distance from `p` to the line through `a` and `b`:
+positive when `p` lies to the left, looking from `a` toward `b`, negative to
+the right, and zero on the line.
+
+When `a` and `b` define no line, as the module defines it, returns the
+distance from `p` to `a`, which is never negative.
+
+A point whose distance times the length of `b - a` is below 2^-126 may give
+zero, of either sign. For points very close to the line, rounding can also
+give the wrong sign; use `orient2d_grid_i32` from `fisher::geom::predicates`
+when the side must be exact.
+
+Requires each nonzero coordinate difference between `p`, `a` and `b` to be from
+2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
+differences stay normal and their sums stay finite.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic and replace divisions with reciprocal multiplies,
+changing the last bits of inexact results. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="line_signed_distance" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::geom::line::line_signed_distance_vec2f">
+
+#### `line_signed_distance_vec2f`
+
+```wgsl
+@must_use
+public fn line_signed_distance_vec2f(p: vec2f, a: vec2f, b: vec2f) -> f32
+```
+
+</div>
+
+</div>
+
 ## Module `geom/predicates`
 
 Orientation, incircle and insphere tests: which side of a line or plane a

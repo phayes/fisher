@@ -1,0 +1,131 @@
+// Expected values are worked out by hand. Cases with integer coordinates keep every product and
+// most quotients exact; quotients that may become reciprocal multiplies, and square roots, are
+// compared within 1e-6.
+import fisher::geom::line::{
+    line_distance_vec2f,
+    line_distance_vec3f,
+    line_intersection_vec2f,
+    line_signed_distance_vec2f,
+    LineIntersection_vec2f,
+};
+import fisher::math::float::comparison::approx_eq_abs_f32;
+
+const tol = 0.000001;
+
+// Packs a result as `(crosses, coincident, t, u)`, with the flags as 0 or 1.
+fn packed(result: LineIntersection_vec2f) -> vec4f {
+    return vec4f(select(0.0, 1.0, result.crosses), select(0.0, 1.0, result.coincident), result.t, result.u);
+}
+
+// `line_intersection_vec2f`
+
+// Diagonals crossing at their midpoints, then lines that cross beyond both pairs of points: at
+// x = 6 on the x-axis, `t = 1.5` and `u = 0.5`. A crossing before `p0` gives a negative `t`.
+@expects(mat3x4f(vec4f(1.0, 0.0, 0.5, 0.5), vec4f(1.0, 0.0, 1.5, 0.5), vec4f(1.0, 0.0, -0.5, -1.0)))
+fn test_line_intersection_vec2f_crossing() -> mat3x4f {
+    let h0 = vec2f(0.0);
+    let h1 = vec2f(4.0, 0.0);
+    return mat3x4f(
+        packed(line_intersection_vec2f(h0, vec2f(4.0), vec2f(0.0, 4.0), h1)),
+        packed(line_intersection_vec2f(h0, h1, vec2f(6.0, -2.0), vec2f(6.0, 2.0))),
+        packed(line_intersection_vec2f(h0, h1, vec2f(-2.0, 4.0), vec2f(-2.0, 8.0))),
+    );
+}
+
+// Parallel lines one apart; the same line given by separate points; the same line in the
+// opposite direction.
+@expects(mat3x4f(vec4f(0.0), vec4f(0.0, 1.0, 0.0, 0.0), vec4f(0.0, 1.0, 0.0, 0.0)))
+fn test_line_intersection_vec2f_parallel() -> mat3x4f {
+    let h0 = vec2f(0.0);
+    let h1 = vec2f(4.0, 0.0);
+    return mat3x4f(
+        packed(line_intersection_vec2f(h0, h1, vec2f(0.0, 1.0), vec2f(4.0, 1.0))),
+        packed(line_intersection_vec2f(h0, h1, vec2f(6.0, 0.0), vec2f(9.0, 0.0))),
+        packed(line_intersection_vec2f(h0, h1, vec2f(9.0, 0.0), vec2f(-3.0, 0.0))),
+    );
+}
+
+// Equal points define no line, even when the point lies on the other line.
+@expects(mat2x4f(vec4f(0.0), vec4f(0.0)))
+fn test_line_intersection_vec2f_no_line() -> mat2x4f {
+    let h0 = vec2f(0.0);
+    let h1 = vec2f(4.0, 0.0);
+    return mat2x4f(
+        packed(line_intersection_vec2f(vec2f(2.0, 0.0), vec2f(2.0, 0.0), h0, h1)),
+        packed(line_intersection_vec2f(h0, h1, vec2f(1.0, 5.0), vec2f(1.0, 5.0))),
+    );
+}
+
+// `line_signed_distance_vec2f`
+
+// The line through (1, 1) toward (5, 1) runs along +x. Lanes: 3 to the left, 3 to the right, on
+// the line beyond `b`, and to the left of the reversed line.
+@expects(vec4<bool>(true))
+fn test_line_signed_distance_vec2f() -> vec4<bool> {
+    let a = vec2f(1.0);
+    let b = vec2f(5.0, 1.0);
+    return vec4(
+        approx_eq_abs_f32(line_signed_distance_vec2f(vec2f(2.0, 4.0), a, b), 3.0, tol),
+        approx_eq_abs_f32(line_signed_distance_vec2f(vec2f(2.0, -2.0), a, b), -3.0, tol),
+        line_signed_distance_vec2f(vec2f(9.0, 1.0), a, b) == 0.0,
+        approx_eq_abs_f32(line_signed_distance_vec2f(vec2f(2.0, 4.0), b, a), -3.0, tol),
+    );
+}
+
+// Equal points define no line: the distance to `a`, from a 3-4-5 offset.
+@expects(true)
+fn test_line_signed_distance_vec2f_no_line() -> bool {
+    return approx_eq_abs_f32(line_signed_distance_vec2f(vec2f(4.0, 5.0), vec2f(1.0), vec2f(1.0)), 5.0, tol);
+}
+
+// Far from the origin: `p - a = (1, -2)` and `b - a = (3, -3)`, so the cross product is -3 and the
+// distance is -3 / (3 * sqrt(2)) = -1 / sqrt(2), to the right of the line.
+@expects(true)
+fn test_line_signed_distance_vec2f_far_from_origin() -> bool {
+    let p = vec2f(16777216.0, 16777216.0);
+    let a = vec2f(16777215.0, 16777218.0);
+    let b = vec2f(16777218.0, 16777215.0);
+    return approx_eq_abs_f32(line_signed_distance_vec2f(p, a, b), -0.7071067811865476, tol);
+}
+
+// `line_distance`
+
+// Lanes: 3 from the line, a point beyond `b` still 3 from the infinite line, on the line, and
+// the distance to `a` when equal points define no line.
+@expects(vec4<bool>(true))
+fn test_line_distance_vec2f() -> vec4<bool> {
+    let a = vec2f(1.0);
+    let b = vec2f(5.0, 1.0);
+    return vec4(
+        approx_eq_abs_f32(line_distance_vec2f(vec2f(2.0, -2.0), a, b), 3.0, tol),
+        approx_eq_abs_f32(line_distance_vec2f(vec2f(20.0, 4.0), a, b), 3.0, tol),
+        line_distance_vec2f(vec2f(-7.0, 1.0), a, b) == 0.0,
+        approx_eq_abs_f32(line_distance_vec2f(vec2f(4.0, 5.0), a, a), 5.0, tol),
+    );
+}
+
+// The line along z through (1, 2, 3). Lanes: an offset of (3, 4) at a height beyond `b`, on the
+// line before `a`, and the distance to `a` when equal points define no line.
+@expects(vec3<bool>(true))
+fn test_line_distance_vec3f() -> vec3<bool> {
+    let a = vec3f(1.0, 2.0, 3.0);
+    let b = vec3f(1.0, 2.0, 7.0);
+    return vec3(
+        approx_eq_abs_f32(line_distance_vec3f(vec3f(4.0, 6.0, 100.0), a, b), 5.0, tol),
+        line_distance_vec3f(vec3f(1.0, 2.0, -50.0), a, b) == 0.0,
+        approx_eq_abs_f32(line_distance_vec3f(vec3f(4.0, 6.0, 3.0), a, a), 5.0, tol),
+    );
+}
+
+// Far from the origin, where the closest point on the line isn't representable: the residual
+// `(-0.5, -0.5)` from `a` has length 1 / sqrt(2).
+@expects(vec2<bool>(true))
+fn test_line_distance_far_from_origin() -> vec2<bool> {
+    let p = vec2f(16777216.0, 16777216.0);
+    let a = vec2f(16777215.0, 16777218.0);
+    let b = vec2f(16777218.0, 16777215.0);
+    return vec2(
+        approx_eq_abs_f32(line_distance_vec2f(p, a, b), 0.7071067811865476, tol),
+        approx_eq_abs_f32(line_distance_vec3f(vec3f(p, 9.0), vec3f(a, 9.0), vec3f(b, 9.0)), 0.7071067811865476, tol),
+    );
+}
