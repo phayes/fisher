@@ -51,7 +51,6 @@ const bounded_range_allowance = 1.9073486328125e-6;
 
 // 2^-20, the unbounded cell range's padding per cell of position.
 const unbounded_range_allowance = 9.5367431640625e-7;
-{% from "known_issues.j2" import fast_math_grid_cell_note %}
 {% for lanes in [2, 3] %}
 {% set t = types(kind="float", lanes=lanes)[0] %}
 {% set u = types(kind="integer", signed=false, lanes=lanes)[0] %}
@@ -90,7 +89,12 @@ fn scaled_position_{{ lanes }}d(point: {{ t.wgsl }}, low: {{ t.wgsl }}, high: {{
 /// - Finite `point`, `low`, and `high`, with `low <= high` in every component.
 /// - Each component of `high - low` either zero or from 2^-102 to 2^107.
 ///
-{{ fast_math_grid_cell_note() }}
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, and the compiler may replace the division with multiplication by
+/// a reciprocal or reorder the arithmetic. The one-cell rounding bound is not
+/// guaranteed there. The results at and beyond `low` and `high`, and on flat
+/// axes, are not affected. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 {{ variant("grid_cell", type=t) }}
 @must_use

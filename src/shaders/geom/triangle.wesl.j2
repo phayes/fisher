@@ -23,7 +23,11 @@ import fisher::math::float::reciprocal::div_or_zero_f32;
 /// Requires edge vectors `b - a` and `c - a` whose components are below about
 /// 1.3e19 in magnitude.
 {%- endmacro %}
-{% from "known_issues.j2" import fast_math_last_bits_note as fast_math_note %}
+{% macro fast_math_note() -%}
+/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
+/// function's arithmetic, changing the last bits of inexact results. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+{%- endmacro %}
 {% for v in types(kind="float") if v.lanes > 1 %}
 
 /// Returns the mean of the corners `a`, `b`, and `c`.
