@@ -9,8 +9,6 @@
 //!
 //! For an accurate length, see `fisher::curve::arc_length`.
 //!
-//! NaNs and infinities are outside the supported input domain of every function.
-//!
 //! ```wesl
 //! import fisher::curve::bezier::{CubicBezier_vec3f, cubic_bezier_point_vec3f, cubic_bezier_tangent_vec3f};
 //!

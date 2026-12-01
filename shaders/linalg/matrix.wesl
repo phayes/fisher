@@ -4,8 +4,6 @@
 //!
 //! WGSL already provides `determinant` and `transpose`. Matrices are
 //! column-major: `m[j]` is column `j`, and constructors list columns.
-//!
-//! NaNs and infinities are outside the supported input domain of every function.
 
 /// Returns the cofactor matrix of `m`: the matrix whose entry at row `i`,
 /// column `j` is the determinant of `m` with row `i` and column `j` removed,
@@ -257,8 +255,7 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 /// Column `j` of the result is `a * b[j]`. Multiplying the result by a vector
 /// `v` gives `a * dot(b, v)`.
 ///
-/// Requires every product `a[i] * b[j]` to be finite. NaNs and infinities are
-/// outside the supported input domain.
+/// Requires every product `a[i] * b[j]` to be finite.
 ///
 /// @family outer_product
 /// @variant type=mat2x2f
@@ -275,8 +272,7 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 /// Column `j` of the result is `a * b[j]`. Multiplying the result by a vector
 /// `v` gives `a * dot(b, v)`.
 ///
-/// Requires every product `a[i] * b[j]` to be finite. NaNs and infinities are
-/// outside the supported input domain.
+/// Requires every product `a[i] * b[j]` to be finite.
 ///
 /// @family outer_product
 /// @variant type=mat2x3f
@@ -290,8 +286,7 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 /// Column `j` of the result is `a * b[j]`. Multiplying the result by a vector
 /// `v` gives `a * dot(b, v)`.
 ///
-/// Requires every product `a[i] * b[j]` to be finite. NaNs and infinities are
-/// outside the supported input domain.
+/// Requires every product `a[i] * b[j]` to be finite.
 ///
 /// @family outer_product
 /// @variant type=mat2x4f
@@ -305,8 +300,7 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 /// Column `j` of the result is `a * b[j]`. Multiplying the result by a vector
 /// `v` gives `a * dot(b, v)`.
 ///
-/// Requires every product `a[i] * b[j]` to be finite. NaNs and infinities are
-/// outside the supported input domain.
+/// Requires every product `a[i] * b[j]` to be finite.
 ///
 /// @family outer_product
 /// @variant type=mat3x2f
@@ -320,8 +314,7 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 /// Column `j` of the result is `a * b[j]`. Multiplying the result by a vector
 /// `v` gives `a * dot(b, v)`.
 ///
-/// Requires every product `a[i] * b[j]` to be finite. NaNs and infinities are
-/// outside the supported input domain.
+/// Requires every product `a[i] * b[j]` to be finite.
 ///
 /// @family outer_product
 /// @variant type=mat3x3f
@@ -339,8 +332,7 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 /// Column `j` of the result is `a * b[j]`. Multiplying the result by a vector
 /// `v` gives `a * dot(b, v)`.
 ///
-/// Requires every product `a[i] * b[j]` to be finite. NaNs and infinities are
-/// outside the supported input domain.
+/// Requires every product `a[i] * b[j]` to be finite.
 ///
 /// @family outer_product
 /// @variant type=mat3x4f
@@ -354,8 +346,7 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 /// Column `j` of the result is `a * b[j]`. Multiplying the result by a vector
 /// `v` gives `a * dot(b, v)`.
 ///
-/// Requires every product `a[i] * b[j]` to be finite. NaNs and infinities are
-/// outside the supported input domain.
+/// Requires every product `a[i] * b[j]` to be finite.
 ///
 /// @family outer_product
 /// @variant type=mat4x2f
@@ -369,8 +360,7 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 /// Column `j` of the result is `a * b[j]`. Multiplying the result by a vector
 /// `v` gives `a * dot(b, v)`.
 ///
-/// Requires every product `a[i] * b[j]` to be finite. NaNs and infinities are
-/// outside the supported input domain.
+/// Requires every product `a[i] * b[j]` to be finite.
 ///
 /// @family outer_product
 /// @variant type=mat4x3f
@@ -384,8 +374,7 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 /// Column `j` of the result is `a * b[j]`. Multiplying the result by a vector
 /// `v` gives `a * dot(b, v)`.
 ///
-/// Requires every product `a[i] * b[j]` to be finite. NaNs and infinities are
-/// outside the supported input domain.
+/// Requires every product `a[i] * b[j]` to be finite.
 ///
 /// @family outer_product
 /// @variant type=mat4x4f

@@ -21,8 +21,7 @@
 ///
 /// Requires finite `a`, `b`, and `value`, a finite `value - a`, and `|b - a|` from 2^-126
 /// to 2^126 inclusive in every component; in particular `a` must differ from `b`.
-/// The quotient `(value - a) / (b - a)` must also be finite. NaNs and infinities
-/// are outside the supported input domain.
+/// The quotient `(value - a) / (b - a)` must also be finite.
 ///
 /// Follows WGSL `f32` evaluation: both subtractions are correctly rounded and the
 /// division is within 2.5 ULP. The results at `a` and `b` are close to, but not
@@ -47,8 +46,7 @@
 ///
 /// Requires finite `a`, `b`, and `value`, a finite `value - a`, and `|b - a|` from 2^-126
 /// to 2^126 inclusive in every component; in particular `a` must differ from `b`.
-/// The quotient `(value - a) / (b - a)` must also be finite. NaNs and infinities
-/// are outside the supported input domain.
+/// The quotient `(value - a) / (b - a)` must also be finite.
 ///
 /// Follows WGSL `f32` evaluation: both subtractions are correctly rounded and the
 /// division is within 2.5 ULP. The results at `a` and `b` are close to, but not
@@ -73,8 +71,7 @@
 ///
 /// Requires finite `a`, `b`, and `value`, a finite `value - a`, and `|b - a|` from 2^-126
 /// to 2^126 inclusive in every component; in particular `a` must differ from `b`.
-/// The quotient `(value - a) / (b - a)` must also be finite. NaNs and infinities
-/// are outside the supported input domain.
+/// The quotient `(value - a) / (b - a)` must also be finite.
 ///
 /// Follows WGSL `f32` evaluation: both subtractions are correctly rounded and the
 /// division is within 2.5 ULP. The results at `a` and `b` are close to, but not
@@ -99,8 +96,7 @@
 ///
 /// Requires finite `a`, `b`, and `value`, a finite `value - a`, and `|b - a|` from 2^-126
 /// to 2^126 inclusive in every component; in particular `a` must differ from `b`.
-/// The quotient `(value - a) / (b - a)` must also be finite. NaNs and infinities
-/// are outside the supported input domain.
+/// The quotient `(value - a) / (b - a)` must also be finite.
 ///
 /// Follows WGSL `f32` evaluation: both subtractions are correctly rounded and the
 /// division is within 2.5 ULP. The results at `a` and `b` are close to, but not
@@ -130,8 +126,7 @@
 /// evaluate `mix` as `out_a * (1 - t) + out_b * t` or as `out_a + (out_b - out_a) * t`,
 /// so every intermediate of both forms must be finite: `out_a * (1 - t)`,
 /// `out_b * t`, `out_b - out_a`, `(out_b - out_a) * t`, and the result. This limits
-/// how far `value` may extrapolate. NaNs and infinities are outside the supported
-/// input domain.
+/// how far `value` may extrapolate.
 ///
 /// Follows WGSL `f32` evaluation. The error in `t`, a few ULP, is scaled by
 /// `|out_b - out_a|`, and `mix` adds rounding of its own, so results near zero can
@@ -164,8 +159,7 @@
 /// evaluate `mix` as `out_a * (1 - t) + out_b * t` or as `out_a + (out_b - out_a) * t`,
 /// so every intermediate of both forms must be finite: `out_a * (1 - t)`,
 /// `out_b * t`, `out_b - out_a`, `(out_b - out_a) * t`, and the result. This limits
-/// how far `value` may extrapolate. NaNs and infinities are outside the supported
-/// input domain.
+/// how far `value` may extrapolate.
 ///
 /// Follows WGSL `f32` evaluation. The error in `t`, a few ULP, is scaled by
 /// `|out_b - out_a|`, and `mix` adds rounding of its own, so results near zero can
@@ -199,8 +193,7 @@ public fn remap_vec2f(value: vec2f, in_a: vec2f, in_b: vec2f, out_a: vec2f, out_
 /// evaluate `mix` as `out_a * (1 - t) + out_b * t` or as `out_a + (out_b - out_a) * t`,
 /// so every intermediate of both forms must be finite: `out_a * (1 - t)`,
 /// `out_b * t`, `out_b - out_a`, `(out_b - out_a) * t`, and the result. This limits
-/// how far `value` may extrapolate. NaNs and infinities are outside the supported
-/// input domain.
+/// how far `value` may extrapolate.
 ///
 /// Follows WGSL `f32` evaluation. The error in `t`, a few ULP, is scaled by
 /// `|out_b - out_a|`, and `mix` adds rounding of its own, so results near zero can
@@ -234,8 +227,7 @@ public fn remap_vec3f(value: vec3f, in_a: vec3f, in_b: vec3f, out_a: vec3f, out_
 /// evaluate `mix` as `out_a * (1 - t) + out_b * t` or as `out_a + (out_b - out_a) * t`,
 /// so every intermediate of both forms must be finite: `out_a * (1 - t)`,
 /// `out_b * t`, `out_b - out_a`, `(out_b - out_a) * t`, and the result. This limits
-/// how far `value` may extrapolate. NaNs and infinities are outside the supported
-/// input domain.
+/// how far `value` may extrapolate.
 ///
 /// Follows WGSL `f32` evaluation. The error in `t`, a few ULP, is scaled by
 /// `|out_b - out_a|`, and `mix` adds rounding of its own, so results near zero can

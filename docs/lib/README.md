@@ -2,6 +2,8 @@
 
 # Fisher library reference
 
+NaNs and infinities are outside the supported input domain of every floating-point parameter, unless a function's documentation says otherwise.
+
 - [bits](bits.md)
 - [collections](collections.md)
 - [compute](compute.md)

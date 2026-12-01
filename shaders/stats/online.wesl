@@ -82,7 +82,7 @@ public struct OnlineStats_f32 {
 /// Requires:
 ///
 /// - Finite samples, differences, products of differences, and running `m2` or `comoment`
-///   sums within the finite `f32` range. NaNs and infinities are unsupported.
+///   sums within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -117,7 +117,7 @@ public struct OnlineStats_f32 {
 /// Requires:
 ///
 /// - Finite samples, differences, products of differences, and running `m2` or `comoment`
-///   sums within the finite `f32` range. NaNs and infinities are unsupported.
+///   sums within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -224,7 +224,7 @@ public struct OnlineStats_vec2f {
 /// Requires:
 ///
 /// - Finite samples, differences, products of differences, and running `m2` or `comoment`
-///   sums within the finite `f32` range. NaNs and infinities are unsupported.
+///   sums within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -262,7 +262,7 @@ public fn online_stats_push_vec2f(stats: OnlineStats_vec2f, value: vec2f) -> Onl
 /// Requires:
 ///
 /// - Finite samples, differences, products of differences, and running `m2` or `comoment`
-///   sums within the finite `f32` range. NaNs and infinities are unsupported.
+///   sums within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -378,7 +378,7 @@ public struct OnlineStats_vec3f {
 /// Requires:
 ///
 /// - Finite samples, differences, products of differences, and running `m2` or `comoment`
-///   sums within the finite `f32` range. NaNs and infinities are unsupported.
+///   sums within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -416,7 +416,7 @@ public fn online_stats_push_vec3f(stats: OnlineStats_vec3f, value: vec3f) -> Onl
 /// Requires:
 ///
 /// - Finite samples, differences, products of differences, and running `m2` or `comoment`
-///   sums within the finite `f32` range. NaNs and infinities are unsupported.
+///   sums within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -532,7 +532,7 @@ public struct OnlineStats_vec4f {
 /// Requires:
 ///
 /// - Finite samples, differences, products of differences, and running `m2` or `comoment`
-///   sums within the finite `f32` range. NaNs and infinities are unsupported.
+///   sums within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -570,7 +570,7 @@ public fn online_stats_push_vec4f(stats: OnlineStats_vec4f, value: vec4f) -> Onl
 /// Requires:
 ///
 /// - Finite samples, differences, products of differences, and running `m2` or `comoment`
-///   sums within the finite `f32` range. NaNs and infinities are unsupported.
+///   sums within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -687,7 +687,7 @@ public struct OnlineCovariance_f32 {
 /// Requires:
 ///
 /// - Finite samples, differences, products of differences, and running `m2` or `comoment`
-///   sums within the finite `f32` range. NaNs and infinities are unsupported.
+///   sums within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -729,7 +729,7 @@ public fn online_covariance_push_f32(
 /// Requires:
 ///
 /// - Finite samples, differences, products of differences, and running `m2` or `comoment`
-///   sums within the finite `f32` range. NaNs and infinities are unsupported.
+///   sums within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -845,7 +845,7 @@ public struct OnlineCovariance_vec2f {
 /// Requires:
 ///
 /// - Finite samples, differences, products of differences, and running `m2` or `comoment`
-///   sums within the finite `f32` range. NaNs and infinities are unsupported.
+///   sums within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -889,7 +889,7 @@ public fn online_covariance_push_vec2f(
 /// Requires:
 ///
 /// - Finite samples, differences, products of differences, and running `m2` or `comoment`
-///   sums within the finite `f32` range. NaNs and infinities are unsupported.
+///   sums within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -1011,7 +1011,7 @@ public struct OnlineCovariance_vec3f {
 /// Requires:
 ///
 /// - Finite samples, differences, products of differences, and running `m2` or `comoment`
-///   sums within the finite `f32` range. NaNs and infinities are unsupported.
+///   sums within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -1055,7 +1055,7 @@ public fn online_covariance_push_vec3f(
 /// Requires:
 ///
 /// - Finite samples, differences, products of differences, and running `m2` or `comoment`
-///   sums within the finite `f32` range. NaNs and infinities are unsupported.
+///   sums within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -1177,7 +1177,7 @@ public struct OnlineCovariance_vec4f {
 /// Requires:
 ///
 /// - Finite samples, differences, products of differences, and running `m2` or `comoment`
-///   sums within the finite `f32` range. NaNs and infinities are unsupported.
+///   sums within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -1221,7 +1221,7 @@ public fn online_covariance_push_vec4f(
 /// Requires:
 ///
 /// - Finite samples, differences, products of differences, and running `m2` or `comoment`
-///   sums within the finite `f32` range. NaNs and infinities are unsupported.
+///   sums within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error

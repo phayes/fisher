@@ -22,8 +22,7 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// Returns the squared Euclidean length of `value`, `dot(value, value)`, as an `f32`.
 ///
 /// Requires finite components whose squared length is finite: below about
-/// 3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
-/// supported input domain.
+/// 3.4e38, so a length below about 1.8e19.
 ///
 /// Follows WGSL `f32` evaluation of `dot`. When every square and partial sum is
 /// exactly representable, as for small integer components, the result is exact.
@@ -43,8 +42,7 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// Returns the squared Euclidean length of `value`, `dot(value, value)`, as an `f32`.
 ///
 /// Requires finite components whose squared length is finite: below about
-/// 3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
-/// supported input domain.
+/// 3.4e38, so a length below about 1.8e19.
 ///
 /// Follows WGSL `f32` evaluation of `dot`. When every square and partial sum is
 /// exactly representable, as for small integer components, the result is exact.
@@ -64,8 +62,7 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// Returns the squared Euclidean length of `value`, `dot(value, value)`, as an `f32`.
 ///
 /// Requires finite components whose squared length is finite: below about
-/// 3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
-/// supported input domain.
+/// 3.4e38, so a length below about 1.8e19.
 ///
 /// Follows WGSL `f32` evaluation of `dot`. When every square and partial sum is
 /// exactly representable, as for small integer components, the result is exact.
@@ -88,8 +85,7 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// finite in every component, as well as to `a` and `b`.
 ///
 /// Requires finite components whose squared length is finite: below about
-/// 3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
-/// supported input domain.
+/// 3.4e38, so a length below about 1.8e19.
 ///
 /// Follows WGSL `f32` evaluation of `dot`. When every square and partial sum is
 /// exactly representable, as for small integer components, the result is exact.
@@ -113,8 +109,7 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// finite in every component, as well as to `a` and `b`.
 ///
 /// Requires finite components whose squared length is finite: below about
-/// 3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
-/// supported input domain.
+/// 3.4e38, so a length below about 1.8e19.
 ///
 /// Follows WGSL `f32` evaluation of `dot`. When every square and partial sum is
 /// exactly representable, as for small integer components, the result is exact.
@@ -138,8 +133,7 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// finite in every component, as well as to `a` and `b`.
 ///
 /// Requires finite components whose squared length is finite: below about
-/// 3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
-/// supported input domain.
+/// 3.4e38, so a length below about 1.8e19.
 ///
 /// Follows WGSL `f32` evaluation of `dot`. When every square and partial sum is
 /// exactly representable, as for small integer components, the result is exact.
@@ -164,8 +158,7 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// zero input.
 ///
 /// Requires finite components whose squared length is finite: below about
-/// 3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
-/// supported input domain.
+/// 3.4e38, so a length below about 1.8e19.
 ///
 /// A vector counts as too short when its computed squared length is below
 /// 2^-102, about 1.97e-31, which is a length below 2^-51, about 4.4e-16. This
@@ -199,8 +192,7 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// zero input.
 ///
 /// Requires finite components whose squared length is finite: below about
-/// 3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
-/// supported input domain.
+/// 3.4e38, so a length below about 1.8e19.
 ///
 /// A vector counts as too short when its computed squared length is below
 /// 2^-102, about 1.97e-31, which is a length below 2^-51, about 4.4e-16. This
@@ -234,8 +226,7 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// zero input.
 ///
 /// Requires finite components whose squared length is finite: below about
-/// 3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
-/// supported input domain.
+/// 3.4e38, so a length below about 1.8e19.
 ///
 /// A vector counts as too short when its computed squared length is below
 /// 2^-102, about 1.97e-31, which is a length below 2^-51, about 4.4e-16. This
@@ -268,8 +259,7 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// `fallback` is returned as given; it need not have unit length.
 ///
 /// Requires finite components whose squared length is finite: below about
-/// 3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
-/// supported input domain.
+/// 3.4e38, so a length below about 1.8e19.
 ///
 /// A vector counts as too short when its computed squared length is below
 /// 2^-102, about 1.97e-31, which is a length below 2^-51, about 4.4e-16. This
@@ -306,8 +296,7 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// `fallback` is returned as given; it need not have unit length.
 ///
 /// Requires finite components whose squared length is finite: below about
-/// 3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
-/// supported input domain.
+/// 3.4e38, so a length below about 1.8e19.
 ///
 /// A vector counts as too short when its computed squared length is below
 /// 2^-102, about 1.97e-31, which is a length below 2^-51, about 4.4e-16. This
@@ -344,8 +333,7 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// `fallback` is returned as given; it need not have unit length.
 ///
 /// Requires finite components whose squared length is finite: below about
-/// 3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
-/// supported input domain.
+/// 3.4e38, so a length below about 1.8e19.
 ///
 /// A vector counts as too short when its computed squared length is below
 /// 2^-102, about 1.97e-31, which is a length below 2^-51, about 4.4e-16. This
@@ -404,7 +392,6 @@ fn angle_from_parts(sine: f32, cosine: f32) -> f32 {
 /// Returns 0 when `u` or `v` is a zero vector.
 ///
 /// Requires components no larger than 2^62, about 4.6e18, in magnitude.
-/// NaNs and infinities are outside the supported input domain.
 ///
 /// The error is at most 4096 ULP of the result's distance to the nearest of 0,
 /// π/2, and π, which is the bound WGSL gives `atan`, plus a few multiples of
@@ -433,7 +420,6 @@ fn angle_from_parts(sine: f32, cosine: f32) -> f32 {
 /// Returns 0 when `u` or `v` is a zero vector.
 ///
 /// Requires components no larger than 2^31, about 2.1e9, in magnitude.
-/// NaNs and infinities are outside the supported input domain.
 ///
 /// The error is at most 4096 ULP of the result's distance to the nearest of 0,
 /// π/2, and π, which is the bound WGSL gives `atan`, plus a few multiples of
@@ -463,7 +449,7 @@ fn angle_from_parts(sine: f32, cosine: f32) -> f32 {
 /// This covers a zero `onto`.
 ///
 /// Requires finite components whose squared lengths are finite: lengths below
-/// about 1.8e19. NaNs and infinities are outside the supported input domain.
+/// about 1.8e19.
 ///
 /// Each component of the projection is within a few ULP of the length of `v`.
 /// This holds when `dot(v, onto)` and the scale factor
@@ -495,7 +481,7 @@ fn angle_from_parts(sine: f32, cosine: f32) -> f32 {
 /// This covers a zero `onto`.
 ///
 /// Requires finite components whose squared lengths are finite: lengths below
-/// about 1.8e19. NaNs and infinities are outside the supported input domain.
+/// about 1.8e19.
 ///
 /// Each component of the projection is within a few ULP of the length of `v`.
 /// This holds when `dot(v, onto)` and the scale factor
@@ -527,7 +513,7 @@ fn angle_from_parts(sine: f32, cosine: f32) -> f32 {
 /// This covers a zero `onto`.
 ///
 /// Requires finite components whose squared lengths are finite: lengths below
-/// about 1.8e19. NaNs and infinities are outside the supported input domain.
+/// about 1.8e19.
 ///
 /// Each component of the projection is within a few ULP of the length of `v`.
 /// This holds when `dot(v, onto)` and the scale factor
@@ -562,7 +548,7 @@ fn angle_from_parts(sine: f32, cosine: f32) -> f32 {
 /// This covers a zero `onto`.
 ///
 /// Requires finite components whose squared lengths are finite: lengths below
-/// about 1.8e19. NaNs and infinities are outside the supported input domain.
+/// about 1.8e19.
 ///
 /// Each component of the projection is within a few ULP of the length of `v`.
 /// This holds when `dot(v, onto)` and the scale factor
@@ -595,7 +581,7 @@ fn angle_from_parts(sine: f32, cosine: f32) -> f32 {
 /// This covers a zero `onto`.
 ///
 /// Requires finite components whose squared lengths are finite: lengths below
-/// about 1.8e19. NaNs and infinities are outside the supported input domain.
+/// about 1.8e19.
 ///
 /// Each component of the projection is within a few ULP of the length of `v`.
 /// This holds when `dot(v, onto)` and the scale factor
@@ -628,7 +614,7 @@ fn angle_from_parts(sine: f32, cosine: f32) -> f32 {
 /// This covers a zero `onto`.
 ///
 /// Requires finite components whose squared lengths are finite: lengths below
-/// about 1.8e19. NaNs and infinities are outside the supported input domain.
+/// about 1.8e19.
 ///
 /// Each component of the projection is within a few ULP of the length of `v`.
 /// This holds when `dot(v, onto)` and the scale factor
@@ -674,7 +660,7 @@ fn angle_from_parts(sine: f32, cosine: f32) -> f32 {
 /// this is the imaginary part of `complex_mul_vec2f(complex_conj_vec2f(a), b)`.
 ///
 /// Requires components below about 1.3e19 in magnitude, so that each product
-/// is finite. NaNs and infinities are outside the supported input domain.
+/// is finite.
 ///
 /// The error is a few ULP of the larger product, and products below 2^-126 in
 /// magnitude may be flushed to zero. So nearly parallel vectors can give a

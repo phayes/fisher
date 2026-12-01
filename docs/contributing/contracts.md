@@ -16,11 +16,14 @@ Unless its documentation says otherwise, a Fisher function:
 - is invocation-local,
 - is available in every shader stage,
 - uses no buffers, textures, atomics, or workgroup storage, and
-- accepts every value of its parameter types.
+- accepts every value of its parameter types, except that NaNs and
+  infinities are outside the supported input domain of every floating-point
+  parameter.
 
 Do not restate these defaults on each function: leave out lines such as
-“Invocation-local; available in all shader stages. Uses no shared resources.”
-and “Accepts any `value`.” Document a scope, stage
+“Invocation-local; available in all shader stages. Uses no shared resources.”,
+“Accepts any `value`.” and “NaNs and infinities are outside the supported
+input domain.” Document a scope, stage
 restriction, resource, or precondition when a function departs from the
 default. When a parameter accepts every value but some values behave
 specially, such as a shift amount of `32` or more, describe that behavior.
@@ -207,7 +210,11 @@ NaN propagation and infinity behavior are not general portable guarantees.
 Non-finite constant and override results cause creation errors. Subnormals may
 be flushed to zero, and expression transformations can affect rounding.
 
-If NaNs or infinities are outside the supported domain, say so. 
+NaNs and infinities are outside the supported domain by default, so don't say
+so on each function or module. Describe NaN or infinity behavior only when a
+function handles them in a way its purpose doesn't make obvious, such as the
+sentinel keys of `encode_ordered`. A magnitude bound such as “Requires finite
+products” is a real domain limit, not this default: keep it.
 
 For bit encodings, distinguish properties of stored integer bit patterns from floating-point arithmetic on those patterns.
 

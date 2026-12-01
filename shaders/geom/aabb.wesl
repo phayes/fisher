@@ -21,8 +21,6 @@
 //!
 //! An empty box has `low` above `high`. `aabb_empty` uses the largest finite
 //! `f32` magnitudes, so building and combining boxes needs no special cases.
-//!
-//! NaNs and infinities are outside the supported input domain of every function.
 
 // Provenance: original Fisher code. The ray test is the standard slab method.
 

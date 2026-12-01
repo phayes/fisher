@@ -9,8 +9,6 @@
 //!
 //! To convert Hermite and Catmull–Rom segments to cubic Bézier curves, see
 //! `fisher::curve::hermite`.
-//!
-//! NaNs and infinities are outside the supported input domain of every function.
 
 import fisher::curve::bezier::{
     CubicBezier_vec2f,

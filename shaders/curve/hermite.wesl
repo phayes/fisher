@@ -14,8 +14,6 @@
 //!
 //! Functions take `f32` or 2D, 3D, or 4D vectors.
 //!
-//! NaNs and infinities are outside the supported input domain of every function.
-//!
 //! ```wesl
 //! import fisher::curve::hermite::cubic_hermite_point_vec3f;
 //!

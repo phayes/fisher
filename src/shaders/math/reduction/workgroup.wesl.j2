@@ -48,7 +48,6 @@ var<workgroup> subgroup_count: u32;
 /// no fixed error bound is promised. Subnormal values may be flushed to zero.
 /// The sign of a zero result is unspecified.
 {% else -%}
-/// Requires finite inputs; NaNs and infinities are outside the input domain.
 /// Subnormal values may be flushed to zero. The sign of a zero result is unspecified.
 {% endif -%}
 {% elif op in ["sum", "product"] -%}

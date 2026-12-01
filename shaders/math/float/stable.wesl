@@ -41,7 +41,7 @@ const log1p_large: f32 = 16777216.0;
 /// large or very small values directly. Input signs do not affect the result.
 ///
 /// Requires finite inputs whose true result is at most 3.4e38, slightly below
-/// the largest `f32` value. NaNs and infinities are not supported.
+/// the largest `f32` value.
 ///
 /// When each input is zero or a normal `f32`, the relative error is at most
 /// 2^-20 (about one part in a million) when the implementation evaluates the
@@ -104,7 +104,7 @@ const log1p_large: f32 = 16777216.0;
 /// large or very small values directly. Input signs do not affect the result.
 ///
 /// Requires finite inputs whose true result is at most 3.4e38, slightly below
-/// the largest `f32` value. NaNs and infinities are not supported.
+/// the largest `f32` value.
 ///
 /// When each input is zero or a normal `f32`, the relative error is at most
 /// 2^-20 (about one part in a million) when the implementation evaluates the
@@ -171,7 +171,7 @@ const log1p_large: f32 = 16777216.0;
 /// large or very small values directly. Input signs do not affect the result.
 ///
 /// Requires finite inputs whose true result is at most 3.4e38, slightly below
-/// the largest `f32` value. NaNs and infinities are not supported.
+/// the largest `f32` value.
 ///
 /// When each input is zero or a normal `f32`, the relative error is at most
 /// 2^-20 (about one part in a million) when the implementation evaluates the
@@ -238,7 +238,7 @@ const log1p_large: f32 = 16777216.0;
 /// large or very small values directly. Input signs do not affect the result.
 ///
 /// Requires finite inputs whose true result is at most 3.4e38, slightly below
-/// the largest `f32` value. NaNs and infinities are not supported.
+/// the largest `f32` value.
 ///
 /// When each input is zero or a normal `f32`, the relative error is at most
 /// 2^-20 (about one part in a million) when the implementation evaluates the
@@ -301,7 +301,7 @@ const log1p_large: f32 = 16777216.0;
 /// Preserves accuracy near zero, where adding `x` to `1` can round away most or
 /// all of `x`, making a direct call to `log(1.0 + x)` inaccurate.
 ///
-/// Requires finite `x` with `x > -1`. NaNs and infinities are not supported.
+/// Requires `x > -1`.
 ///
 /// For normal `x`, the relative error is at most 2^-20, about 8 ULP (steps
 /// between nearby representable values), when the implementation evaluates the
@@ -361,7 +361,7 @@ const log1p_large: f32 = 16777216.0;
 /// Preserves accuracy near zero, where adding `x` to `1` can round away most or
 /// all of `x`, making a direct call to `log(1.0 + x)` inaccurate.
 ///
-/// Requires finite `x` with `x > -1`. NaNs and infinities are not supported.
+/// Requires `x > -1`.
 ///
 /// For normal `x`, the relative error is at most 2^-20, about 8 ULP (steps
 /// between nearby representable values), when the implementation evaluates the
@@ -421,7 +421,7 @@ const log1p_large: f32 = 16777216.0;
 /// Preserves accuracy near zero, where adding `x` to `1` can round away most or
 /// all of `x`, making a direct call to `log(1.0 + x)` inaccurate.
 ///
-/// Requires finite `x` with `x > -1`. NaNs and infinities are not supported.
+/// Requires `x > -1`.
 ///
 /// For normal `x`, the relative error is at most 2^-20, about 8 ULP (steps
 /// between nearby representable values), when the implementation evaluates the
@@ -481,7 +481,7 @@ const log1p_large: f32 = 16777216.0;
 /// Preserves accuracy near zero, where adding `x` to `1` can round away most or
 /// all of `x`, making a direct call to `log(1.0 + x)` inaccurate.
 ///
-/// Requires finite `x` with `x > -1`. NaNs and infinities are not supported.
+/// Requires `x > -1`.
 ///
 /// For normal `x`, the relative error is at most 2^-20, about 8 ULP (steps
 /// between nearby representable values), when the implementation evaluates the
@@ -540,7 +540,7 @@ const log1p_large: f32 = 16777216.0;
 /// `1` can leave a result dominated by rounding error.
 ///
 /// Requires finite `x` with `x <= 88` to keep `exp(x)` within the finite `f32`
-/// range. NaNs and infinities are not supported.
+/// range.
 ///
 /// For normal `x` with `|x| <= 0.5`, the relative error is at most 2^-20, about
 /// 8 ULP (steps between nearby representable values). For `|x| > 0.5`, the result
@@ -599,7 +599,7 @@ const log1p_large: f32 = 16777216.0;
 /// `1` can leave a result dominated by rounding error.
 ///
 /// Requires finite `x` with `x <= 88` to keep `exp(x)` within the finite `f32`
-/// range. NaNs and infinities are not supported.
+/// range.
 ///
 /// For normal `x` with `|x| <= 0.5`, the relative error is at most 2^-20, about
 /// 8 ULP (steps between nearby representable values). For `|x| > 0.5`, the result
@@ -658,7 +658,7 @@ const log1p_large: f32 = 16777216.0;
 /// `1` can leave a result dominated by rounding error.
 ///
 /// Requires finite `x` with `x <= 88` to keep `exp(x)` within the finite `f32`
-/// range. NaNs and infinities are not supported.
+/// range.
 ///
 /// For normal `x` with `|x| <= 0.5`, the relative error is at most 2^-20, about
 /// 8 ULP (steps between nearby representable values). For `|x| > 0.5`, the result
@@ -717,7 +717,7 @@ const log1p_large: f32 = 16777216.0;
 /// `1` can leave a result dominated by rounding error.
 ///
 /// Requires finite `x` with `x <= 88` to keep `exp(x)` within the finite `f32`
-/// range. NaNs and infinities are not supported.
+/// range.
 ///
 /// For normal `x` with `|x| <= 0.5`, the relative error is at most 2^-20, about
 /// 8 ULP (steps between nearby representable values). For `|x| > 0.5`, the result

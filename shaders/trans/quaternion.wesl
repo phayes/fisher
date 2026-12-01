@@ -16,8 +16,6 @@
 //! ULP. Products and interpolations of unit quaternions drift from unit length
 //! as rounding accumulates; `quat_normalize` restores it.
 //!
-//! NaNs and infinities are outside the supported input domain of every function.
-//!
 //! ```wesl
 //! import fisher::trans::quaternion::{quat_from_axis_angle, quat_mul, quat_rotate};
 //!

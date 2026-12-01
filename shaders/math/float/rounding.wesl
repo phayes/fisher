@@ -26,9 +26,6 @@ const min_normal = 1.1754943508222875e-38;
 /// zero: `2.5` becomes `3`, and `-2.5` becomes `-3`. WGSL's `round` instead
 /// chooses the even integer at a tie.
 ///
-/// Requires finite input. NaN and infinity are outside the supported input
-/// domain.
-///
 /// The result is exact for every finite input. Values with magnitude at least
 /// 2^23 (`8388608`) are already integers and are returned unchanged. A zero
 /// result may have either sign.
@@ -47,9 +44,6 @@ const min_normal = 1.1754943508222875e-38;
 /// chooses the even integer at a tie.
 ///
 /// Works on each component separately.
-///
-/// Requires finite input. NaN and infinity are outside the supported input
-/// domain.
 ///
 /// The result is exact for every finite input. Values with magnitude at least
 /// 2^23 (`8388608`) are already integers and are returned unchanged. A zero
@@ -70,9 +64,6 @@ const min_normal = 1.1754943508222875e-38;
 ///
 /// Works on each component separately.
 ///
-/// Requires finite input. NaN and infinity are outside the supported input
-/// domain.
-///
 /// The result is exact for every finite input. Values with magnitude at least
 /// 2^23 (`8388608`) are already integers and are returned unchanged. A zero
 /// result may have either sign.
@@ -91,9 +82,6 @@ const min_normal = 1.1754943508222875e-38;
 /// chooses the even integer at a tie.
 ///
 /// Works on each component separately.
-///
-/// Requires finite input. NaN and infinity are outside the supported input
-/// domain.
 ///
 /// The result is exact for every finite input. Values with magnitude at least
 /// 2^23 (`8388608`) are already integers and are returned unchanged. A zero
@@ -158,8 +146,7 @@ const min_normal = 1.1754943508222875e-38;
 /// Requires a finite `value` and a positive `step` from 2^-126 to 2^126
 /// inclusive, in each component. The distance from zero, `|value|`, must be at
 /// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
-/// NaN and infinity are outside the supported input domain. Results beyond
-/// 2^21 steps from zero are unspecified.
+/// Results beyond 2^21 steps from zero are unspecified.
 ///
 /// A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
 /// A zero result may have either sign.
@@ -221,8 +208,7 @@ const min_normal = 1.1754943508222875e-38;
 /// Requires a finite `value` and a positive `step` from 2^-126 to 2^126
 /// inclusive, in each component. The distance from zero, `|value|`, must be at
 /// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
-/// NaN and infinity are outside the supported input domain. Results beyond
-/// 2^21 steps from zero are unspecified.
+/// Results beyond 2^21 steps from zero are unspecified.
 ///
 /// A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
 /// A zero result may have either sign.
@@ -284,8 +270,7 @@ const min_normal = 1.1754943508222875e-38;
 /// Requires a finite `value` and a positive `step` from 2^-126 to 2^126
 /// inclusive, in each component. The distance from zero, `|value|`, must be at
 /// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
-/// NaN and infinity are outside the supported input domain. Results beyond
-/// 2^21 steps from zero are unspecified.
+/// Results beyond 2^21 steps from zero are unspecified.
 ///
 /// A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
 /// A zero result may have either sign.
@@ -347,8 +332,7 @@ const min_normal = 1.1754943508222875e-38;
 /// Requires a finite `value` and a positive `step` from 2^-126 to 2^126
 /// inclusive, in each component. The distance from zero, `|value|`, must be at
 /// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
-/// NaN and infinity are outside the supported input domain. Results beyond
-/// 2^21 steps from zero are unspecified.
+/// Results beyond 2^21 steps from zero are unspecified.
 ///
 /// A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
 /// A zero result may have either sign.
@@ -408,8 +392,7 @@ const min_normal = 1.1754943508222875e-38;
 /// Requires a finite `value` and a positive `step` from 2^-126 to 2^126
 /// inclusive, in each component. The distance from zero, `|value|`, must be at
 /// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
-/// NaN and infinity are outside the supported input domain. Results beyond
-/// 2^21 steps from zero are unspecified.
+/// Results beyond 2^21 steps from zero are unspecified.
 ///
 /// A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
 /// A zero result may have either sign.
@@ -475,8 +458,7 @@ const min_normal = 1.1754943508222875e-38;
 /// Requires a finite `value` and a positive `step` from 2^-126 to 2^126
 /// inclusive, in each component. The distance from zero, `|value|`, must be at
 /// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
-/// NaN and infinity are outside the supported input domain. Results beyond
-/// 2^21 steps from zero are unspecified.
+/// Results beyond 2^21 steps from zero are unspecified.
 ///
 /// A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
 /// A zero result may have either sign.
@@ -542,8 +524,7 @@ const min_normal = 1.1754943508222875e-38;
 /// Requires a finite `value` and a positive `step` from 2^-126 to 2^126
 /// inclusive, in each component. The distance from zero, `|value|`, must be at
 /// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
-/// NaN and infinity are outside the supported input domain. Results beyond
-/// 2^21 steps from zero are unspecified.
+/// Results beyond 2^21 steps from zero are unspecified.
 ///
 /// A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
 /// A zero result may have either sign.
@@ -609,8 +590,7 @@ const min_normal = 1.1754943508222875e-38;
 /// Requires a finite `value` and a positive `step` from 2^-126 to 2^126
 /// inclusive, in each component. The distance from zero, `|value|`, must be at
 /// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
-/// NaN and infinity are outside the supported input domain. Results beyond
-/// 2^21 steps from zero are unspecified.
+/// Results beyond 2^21 steps from zero are unspecified.
 ///
 /// A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
 /// A zero result may have either sign.
@@ -674,8 +654,7 @@ const min_normal = 1.1754943508222875e-38;
 /// Requires a finite `value` and a positive `step` from 2^-102 to 2^126
 /// inclusive, in each component. The distance from zero, `|value|`, must be at
 /// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
-/// NaN and infinity are outside the supported input domain. Results beyond
-/// 2^21 steps from zero are unspecified.
+/// Results beyond 2^21 steps from zero are unspecified.
 ///
 /// A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
 /// A zero result may have either sign.
@@ -748,8 +727,7 @@ const min_normal = 1.1754943508222875e-38;
 /// Requires a finite `value` and a positive `step` from 2^-102 to 2^126
 /// inclusive, in each component. The distance from zero, `|value|`, must be at
 /// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
-/// NaN and infinity are outside the supported input domain. Results beyond
-/// 2^21 steps from zero are unspecified.
+/// Results beyond 2^21 steps from zero are unspecified.
 ///
 /// A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
 /// A zero result may have either sign.
@@ -822,8 +800,7 @@ const min_normal = 1.1754943508222875e-38;
 /// Requires a finite `value` and a positive `step` from 2^-102 to 2^126
 /// inclusive, in each component. The distance from zero, `|value|`, must be at
 /// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
-/// NaN and infinity are outside the supported input domain. Results beyond
-/// 2^21 steps from zero are unspecified.
+/// Results beyond 2^21 steps from zero are unspecified.
 ///
 /// A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
 /// A zero result may have either sign.
@@ -896,8 +873,7 @@ const min_normal = 1.1754943508222875e-38;
 /// Requires a finite `value` and a positive `step` from 2^-102 to 2^126
 /// inclusive, in each component. The distance from zero, `|value|`, must be at
 /// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
-/// NaN and infinity are outside the supported input domain. Results beyond
-/// 2^21 steps from zero are unspecified.
+/// Results beyond 2^21 steps from zero are unspecified.
 ///
 /// A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
 /// A zero result may have either sign.

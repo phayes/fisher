@@ -12,8 +12,6 @@
 //! The `sin` and `cos` that these functions use are accurate to about 2^-11 by
 //! WGSL's bound for angles from -π to π, and have no bound outside that range.
 //! Most GPUs are far more accurate.
-//!
-//! NaNs and infinities are outside the supported input domain of every function.
 
 import fisher::trans::quaternion::{quat_from_to, quat_to_mat3};
 

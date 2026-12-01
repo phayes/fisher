@@ -12,7 +12,6 @@
 {% macro contract(tolerances) -%}
 /// Requires finite `a` and `b` and finite `a - b` in every component.
 /// Also requires {{ tolerances }}.
-/// NaNs and infinities are outside the supported input domain.
 ///
 /// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 /// relative bounds may flush to zero. Positive and negative zero compare equal.

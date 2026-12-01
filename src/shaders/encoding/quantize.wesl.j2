@@ -73,10 +73,8 @@ fn round_scaled_{{ t.name }}(magnitude: {{ t.wgsl }}, scale: {{ u.wgsl }}) -> {{
 /// Encodes each component using the matching component of `bits`.
 {%- endif %}
 ///
-/// - Each component of `bits` must be in `1..=16`; other counts give unspecified
-///   results.
-/// - Each component of `value` must be finite; NaN and infinity are outside the
-///   supported domain.
+/// Each component of `bits` must be in `1..=16`; other counts give unspecified
+/// results.
 ///
 /// Clamps to [0, 1] and scales by `2^bits - 1`; rounding is exact and does not
 /// depend on the GPU or compiler settings. Ties round up: with `bits = 8`, `0.5`
@@ -103,10 +101,8 @@ public fn quantize_unorm_{{ t.name }}(value: {{ t.wgsl }}, bits: {{ u.wgsl }}) -
 /// Encodes each component using the matching component of `bits`.
 {%- endif %}
 ///
-/// - Each component of `bits` must be in `2..=16`; other counts give unspecified
-///   results.
-/// - Each component of `value` must be finite; NaN and infinity are outside the
-///   supported domain.
+/// Each component of `bits` must be in `2..=16`; other counts give unspecified
+/// results.
 ///
 /// Clamps to [-1, 1] and scales by `2^(bits - 1) - 1`; rounding is exact and does
 /// not depend on the GPU or compiler settings. Ties round away from zero, so
@@ -233,10 +229,8 @@ public fn dequantize_snorm_{{ t.name }}(code: {{ i.wgsl }}, bits: {{ u.wgsl }}) 
 
 /// Returns one `u32` containing unsigned normalized codes for `value`.
 ///
-/// - Each component of `bits` must be in `1..=16`, with a sum at most `32`;
-///   other widths give unspecified results.
-/// - Each component of `value` must be finite; NaN and infinity are outside the
-///   supported domain.
+/// Each component of `bits` must be in `1..=16`, with a sum at most `32`; other
+/// widths give unspecified results.
 ///
 /// Each component uses `quantize_unorm` with its matching component of `bits`,
 /// including its clamping and exact rounding rules.
@@ -257,10 +251,8 @@ public fn pack_unorm_{{ t.name }}(value: {{ t.wgsl }}, bits: {{ u.wgsl }}) -> u3
 
 /// Returns one `u32` containing signed normalized codes for `value`.
 ///
-/// - Each component of `bits` must be in `2..=16`, with a sum at most `32`;
-///   other widths give unspecified results.
-/// - Each component of `value` must be finite; NaN and infinity are outside the
-///   supported domain.
+/// Each component of `bits` must be in `2..=16`, with a sum at most `32`; other
+/// widths give unspecified results.
 ///
 /// Each component uses `quantize_snorm` with its matching component of `bits`,
 /// including its clamping and exact rounding rules.

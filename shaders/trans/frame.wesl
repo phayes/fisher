@@ -19,8 +19,6 @@
 //! (about 4.4e-16), the frame functions fall back to `orthonormal_basis`, so
 //! the result is always a valid frame. The fallback is not continuous: frames on either side of it can
 //! differ by any turn about the first direction.
-//!
-//! NaNs and infinities are outside the supported input domain of every function.
 
 import fisher::math::vector::normalize_or_zero_vec3f;
 

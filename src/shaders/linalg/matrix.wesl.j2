@@ -3,8 +3,6 @@
 //!
 //! WGSL already provides `determinant` and `transpose`. Matrices are
 //! column-major: `m[j]` is column `j`, and constructors list columns.
-//!
-//! NaNs and infinities are outside the supported input domain of every function.
 {% set entry_bound = {2: "about 1.3e19", 3: "about 3.8e12", 4: "about 1.9e9"} %}
 {% macro fast_math_note() -%}
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
@@ -153,8 +151,7 @@ public fn inverse_{{ m.name }}(m: {{ m.wgsl }}) -> {{ m.wgsl }} {
 /// Column `j` of the result is `a * b[j]`. Multiplying the result by a vector
 /// `v` gives `a * dot(b, v)`.
 ///
-/// Requires every product `a[i] * b[j]` to be finite. NaNs and infinities are
-/// outside the supported input domain.
+/// Requires every product `a[i] * b[j]` to be finite.
 ///
 {{ variant("outer_product", type=m) }}
 @must_use

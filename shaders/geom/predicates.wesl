@@ -35,9 +35,6 @@
 //! coordinate among their arguments differ by at most 2^31 - 1 grid steps.
 //! Every coordinate difference then fits in an `i32`. Points that span more
 //! give unspecified results.
-//!
-//! The estimates require finite inputs; NaNs and infinities are outside their
-//! supported domain.
 
 import fisher::math::integer::wide::{
     add_i128,

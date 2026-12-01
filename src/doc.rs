@@ -83,7 +83,12 @@ pub fn run(root: &Path) -> Result<()> {
         sections.entry(section.to_owned()).or_default().push(module);
     }
     let mut outputs = BTreeMap::new();
-    let mut index = format!("{HEADER}# Fisher library reference\n\n");
+    let mut index = format!(
+        "{HEADER}# Fisher library reference\n\n\
+         NaNs and infinities are outside the supported input domain of every \
+         floating-point parameter, unless a function's documentation says \
+         otherwise.\n\n"
+    );
     for (section, modules) in sections {
         writeln!(index, "- [{section}]({section}.md)")?;
         outputs.insert(

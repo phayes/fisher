@@ -539,7 +539,6 @@ public fn reduce_product_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
 /// - pass `bitcast<f32>(0x7f7fffffu)` from lanes with no data to contribute; they must still call.
 ///
-/// Requires finite inputs; NaNs and infinities are outside the input domain.
 /// Subnormal values may be flushed to zero. The sign of a zero result is unspecified.
 ///
 /// The result is workgroup-uniform, so it can control a branch or loop that
@@ -789,7 +788,6 @@ public fn reduce_min_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
 /// - pass `-bitcast<f32>(0x7f7fffffu)` from lanes with no data to contribute; they must still call.
 ///
-/// Requires finite inputs; NaNs and infinities are outside the input domain.
 /// Subnormal values may be flushed to zero. The sign of a zero result is unspecified.
 ///
 /// The result is workgroup-uniform, so it can control a branch or loop that

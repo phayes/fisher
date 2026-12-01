@@ -27,8 +27,6 @@ let hit = span.x <= span.y;
 An empty box has `low` above `high`. `aabb_empty` uses the largest finite
 `f32` magnitudes, so building and combining boxes needs no special cases.
 
-NaNs and infinities are outside the supported input domain of every function.
-
 ### Aabb
 
 Module: `fisher::geom::aabb`
@@ -446,9 +444,6 @@ the documented fallback when the computed area is below about 2^-126, the
 smallest normal `f32`. Nearly degenerate triangles give very large weights,
 which must stay within the finite `f32` range.
 
-NaNs and infinities are outside the supported input domain of every
-function.
-
 ### barycentric
 
 Module: `fisher::geom::barycentric`
@@ -707,9 +702,6 @@ This includes coincident corners. Every function applies this rule before
 anything else. Near that area, rounding or flushing of subnormals decides
 which way a triangle counts.
 
-NaNs and infinities are outside the supported input domain of every
-function.
-
 ### circumcentre
 
 Module: `fisher::geom::circumcircle`
@@ -846,8 +838,7 @@ undefined. A vertex lying on the edge has an angle of π. When both `c` and `d`
 lie on the edge, the sum is 2π and the result is `false`.
 
 Requires edge vectors from `c` and `d` to `a` and `b` whose components are no
-larger than 2^31, about 2.1e9, in magnitude. NaNs and infinities are outside
-the supported input domain.
+larger than 2^31, about 2.1e9, in magnitude.
 
 Rounding can change the result only when the angle sum is within about 2^-18
 radians, 3.8e-6, of π + δ or of 2π. This holds when every edge component is
@@ -912,9 +903,6 @@ The exact tests require that, on each axis, the largest and smallest
 coordinate among their arguments differ by at most 2^31 - 1 grid steps.
 Every coordinate difference then fits in an `i32`. Points that span more
 give unspecified results.
-
-The estimates require finite inputs; NaNs and infinities are outside their
-supported domain.
 
 ### incircle_estimate
 
@@ -1113,8 +1101,7 @@ about 1.1e-19. It is the single point at its start, with parameter 0. Every
 function applies this rule before anything else. Near that length, rounding
 or flushing of subnormals decides which way a segment counts.
 
-NaNs and infinities are outside the supported input domain of the `f32`
-functions. `segments_intersect_grid_i32` decides exactly whether two
+`segments_intersect_grid_i32` decides exactly whether two
 segments on integer grid coordinates meet; see `fisher::geom::predicates`
 for the grid contract.
 

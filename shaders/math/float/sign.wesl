@@ -13,10 +13,9 @@
 /// gives a zero of `sign_from`'s sign. For normal and zero magnitudes, all other
 /// bits of `magnitude` are kept exactly.
 ///
-/// Requires finite `magnitude` and `sign_from`; NaNs and infinities are outside the
-/// supported input domain. Subnormal inputs are accepted, but WGSL may flush
-/// subnormals to zero: a subnormal input may already be zero when passed, and
-/// a subnormal result may itself be returned as zero.
+/// Subnormal inputs are accepted, but WGSL may flush subnormals to zero: a
+/// subnormal input may already be zero when passed, and a subnormal result may
+/// itself be returned as zero.
 ///
 /// @family copysign
 /// @variant type=f32
@@ -35,10 +34,9 @@
 /// gives a zero of `sign_from`'s sign. For normal and zero magnitudes, all other
 /// bits of `magnitude` are kept exactly.
 ///
-/// Requires finite `magnitude` and `sign_from`; NaNs and infinities are outside the
-/// supported input domain. Subnormal inputs are accepted, but WGSL may flush
-/// subnormals to zero: a subnormal input may already be zero when passed, and
-/// a subnormal result may itself be returned as zero.
+/// Subnormal inputs are accepted, but WGSL may flush subnormals to zero: a
+/// subnormal input may already be zero when passed, and a subnormal result may
+/// itself be returned as zero.
 ///
 /// @family copysign
 /// @variant type=vec2f
@@ -57,10 +55,9 @@
 /// gives a zero of `sign_from`'s sign. For normal and zero magnitudes, all other
 /// bits of `magnitude` are kept exactly.
 ///
-/// Requires finite `magnitude` and `sign_from`; NaNs and infinities are outside the
-/// supported input domain. Subnormal inputs are accepted, but WGSL may flush
-/// subnormals to zero: a subnormal input may already be zero when passed, and
-/// a subnormal result may itself be returned as zero.
+/// Subnormal inputs are accepted, but WGSL may flush subnormals to zero: a
+/// subnormal input may already be zero when passed, and a subnormal result may
+/// itself be returned as zero.
 ///
 /// @family copysign
 /// @variant type=vec3f
@@ -79,10 +76,9 @@
 /// gives a zero of `sign_from`'s sign. For normal and zero magnitudes, all other
 /// bits of `magnitude` are kept exactly.
 ///
-/// Requires finite `magnitude` and `sign_from`; NaNs and infinities are outside the
-/// supported input domain. Subnormal inputs are accepted, but WGSL may flush
-/// subnormals to zero: a subnormal input may already be zero when passed, and
-/// a subnormal result may itself be returned as zero.
+/// Subnormal inputs are accepted, but WGSL may flush subnormals to zero: a
+/// subnormal input may already be zero when passed, and a subnormal result may
+/// itself be returned as zero.
 ///
 /// @family copysign
 /// @variant type=vec4f

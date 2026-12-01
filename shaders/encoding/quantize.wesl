@@ -121,10 +121,8 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 
 /// Returns the nearest unsigned normalized code for `value` in [0, 1].
 ///
-/// - Each component of `bits` must be in `1..=16`; other counts give unspecified
-///   results.
-/// - Each component of `value` must be finite; NaN and infinity are outside the
-///   supported domain.
+/// Each component of `bits` must be in `1..=16`; other counts give unspecified
+/// results.
 ///
 /// Clamps to [0, 1] and scales by `2^bits - 1`; rounding is exact and does not
 /// depend on the GPU or compiler settings. Ties round up: with `bits = 8`, `0.5`
@@ -145,10 +143,8 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 ///
 /// Encodes each component using the matching component of `bits`.
 ///
-/// - Each component of `bits` must be in `1..=16`; other counts give unspecified
-///   results.
-/// - Each component of `value` must be finite; NaN and infinity are outside the
-///   supported domain.
+/// Each component of `bits` must be in `1..=16`; other counts give unspecified
+/// results.
 ///
 /// Clamps to [0, 1] and scales by `2^bits - 1`; rounding is exact and does not
 /// depend on the GPU or compiler settings. Ties round up: with `bits = 8`, `0.5`
@@ -169,10 +165,8 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 ///
 /// Encodes each component using the matching component of `bits`.
 ///
-/// - Each component of `bits` must be in `1..=16`; other counts give unspecified
-///   results.
-/// - Each component of `value` must be finite; NaN and infinity are outside the
-///   supported domain.
+/// Each component of `bits` must be in `1..=16`; other counts give unspecified
+/// results.
 ///
 /// Clamps to [0, 1] and scales by `2^bits - 1`; rounding is exact and does not
 /// depend on the GPU or compiler settings. Ties round up: with `bits = 8`, `0.5`
@@ -193,10 +187,8 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 ///
 /// Encodes each component using the matching component of `bits`.
 ///
-/// - Each component of `bits` must be in `1..=16`; other counts give unspecified
-///   results.
-/// - Each component of `value` must be finite; NaN and infinity are outside the
-///   supported domain.
+/// Each component of `bits` must be in `1..=16`; other counts give unspecified
+/// results.
 ///
 /// Clamps to [0, 1] and scales by `2^bits - 1`; rounding is exact and does not
 /// depend on the GPU or compiler settings. Ties round up: with `bits = 8`, `0.5`
@@ -215,10 +207,8 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 
 /// Returns the nearest signed normalized code for `value` in [-1, 1].
 ///
-/// - Each component of `bits` must be in `2..=16`; other counts give unspecified
-///   results.
-/// - Each component of `value` must be finite; NaN and infinity are outside the
-///   supported domain.
+/// Each component of `bits` must be in `2..=16`; other counts give unspecified
+/// results.
 ///
 /// Clamps to [-1, 1] and scales by `2^(bits - 1) - 1`; rounding is exact and does
 /// not depend on the GPU or compiler settings. Ties round away from zero, so
@@ -245,10 +235,8 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 ///
 /// Encodes each component using the matching component of `bits`.
 ///
-/// - Each component of `bits` must be in `2..=16`; other counts give unspecified
-///   results.
-/// - Each component of `value` must be finite; NaN and infinity are outside the
-///   supported domain.
+/// Each component of `bits` must be in `2..=16`; other counts give unspecified
+/// results.
 ///
 /// Clamps to [-1, 1] and scales by `2^(bits - 1) - 1`; rounding is exact and does
 /// not depend on the GPU or compiler settings. Ties round away from zero, so
@@ -275,10 +263,8 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 ///
 /// Encodes each component using the matching component of `bits`.
 ///
-/// - Each component of `bits` must be in `2..=16`; other counts give unspecified
-///   results.
-/// - Each component of `value` must be finite; NaN and infinity are outside the
-///   supported domain.
+/// Each component of `bits` must be in `2..=16`; other counts give unspecified
+/// results.
 ///
 /// Clamps to [-1, 1] and scales by `2^(bits - 1) - 1`; rounding is exact and does
 /// not depend on the GPU or compiler settings. Ties round away from zero, so
@@ -305,10 +291,8 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 ///
 /// Encodes each component using the matching component of `bits`.
 ///
-/// - Each component of `bits` must be in `2..=16`; other counts give unspecified
-///   results.
-/// - Each component of `value` must be finite; NaN and infinity are outside the
-///   supported domain.
+/// Each component of `bits` must be in `2..=16`; other counts give unspecified
+/// results.
 ///
 /// Clamps to [-1, 1] and scales by `2^(bits - 1) - 1`; rounding is exact and does
 /// not depend on the GPU or compiler settings. Ties round away from zero, so
@@ -589,10 +573,8 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 
 /// Returns one `u32` containing unsigned normalized codes for `value`.
 ///
-/// - Each component of `bits` must be in `1..=16`, with a sum at most `32`;
-///   other widths give unspecified results.
-/// - Each component of `value` must be finite; NaN and infinity are outside the
-///   supported domain.
+/// Each component of `bits` must be in `1..=16`, with a sum at most `32`; other
+/// widths give unspecified results.
 ///
 /// Each component uses `quantize_unorm` with its matching component of `bits`,
 /// including its clamping and exact rounding rules.
@@ -619,10 +601,8 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 
 /// Returns one `u32` containing unsigned normalized codes for `value`.
 ///
-/// - Each component of `bits` must be in `1..=16`, with a sum at most `32`;
-///   other widths give unspecified results.
-/// - Each component of `value` must be finite; NaN and infinity are outside the
-///   supported domain.
+/// Each component of `bits` must be in `1..=16`, with a sum at most `32`; other
+/// widths give unspecified results.
 ///
 /// Each component uses `quantize_unorm` with its matching component of `bits`,
 /// including its clamping and exact rounding rules.
@@ -651,10 +631,8 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 
 /// Returns one `u32` containing unsigned normalized codes for `value`.
 ///
-/// - Each component of `bits` must be in `1..=16`, with a sum at most `32`;
-///   other widths give unspecified results.
-/// - Each component of `value` must be finite; NaN and infinity are outside the
-///   supported domain.
+/// Each component of `bits` must be in `1..=16`, with a sum at most `32`; other
+/// widths give unspecified results.
 ///
 /// Each component uses `quantize_unorm` with its matching component of `bits`,
 /// including its clamping and exact rounding rules.
@@ -685,10 +663,8 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 
 /// Returns one `u32` containing signed normalized codes for `value`.
 ///
-/// - Each component of `bits` must be in `2..=16`, with a sum at most `32`;
-///   other widths give unspecified results.
-/// - Each component of `value` must be finite; NaN and infinity are outside the
-///   supported domain.
+/// Each component of `bits` must be in `2..=16`, with a sum at most `32`; other
+/// widths give unspecified results.
 ///
 /// Each component uses `quantize_snorm` with its matching component of `bits`,
 /// including its clamping and exact rounding rules.
@@ -716,10 +692,8 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 
 /// Returns one `u32` containing signed normalized codes for `value`.
 ///
-/// - Each component of `bits` must be in `2..=16`, with a sum at most `32`;
-///   other widths give unspecified results.
-/// - Each component of `value` must be finite; NaN and infinity are outside the
-///   supported domain.
+/// Each component of `bits` must be in `2..=16`, with a sum at most `32`; other
+/// widths give unspecified results.
 ///
 /// Each component uses `quantize_snorm` with its matching component of `bits`,
 /// including its clamping and exact rounding rules.
@@ -749,10 +723,8 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 
 /// Returns one `u32` containing signed normalized codes for `value`.
 ///
-/// - Each component of `bits` must be in `2..=16`, with a sum at most `32`;
-///   other widths give unspecified results.
-/// - Each component of `value` must be finite; NaN and infinity are outside the
-///   supported domain.
+/// Each component of `bits` must be in `2..=16`, with a sum at most `32`; other
+/// widths give unspecified results.
 ///
 /// Each component uses `quantize_snorm` with its matching component of `bits`,
 /// including its clamping and exact rounding rules.

@@ -82,7 +82,7 @@ var<workgroup> broadcast_slot: vec4<u32>;
 ///
 {% if t.kind == "float" -%}
 /// Normal components arrive bit for bit. Subnormal components may arrive unchanged
-/// or as zero; zeros may have either sign. NaNs and infinities are not supported.
+/// or as zero; zeros may have either sign.
 {% else -%}
 /// Every bit of `value` arrives unchanged.
 {% endif -%}

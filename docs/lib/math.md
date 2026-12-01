@@ -933,7 +933,6 @@ give `abs_tol` a small positive value when values can be close to zero.
 
 Requires finite `a` and `b` and finite `a - b` in every component.
 Also requires a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive.
-NaNs and infinities are outside the supported input domain.
 
 Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 relative bounds may flush to zero. Positive and negative zero compare equal.
@@ -1101,7 +1100,6 @@ Equivalent to `approx_eq` with `abs_tol = tol` and `rel_tol = 0`.
 
 Requires finite `a` and `b` and finite `a - b` in every component.
 Also requires a finite nonnegative `tol`.
-NaNs and infinities are outside the supported input domain.
 
 Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 relative bounds may flush to zero. Positive and negative zero compare equal.
@@ -1265,7 +1263,6 @@ Module: `fisher::math::float::comparison`
 
 Requires finite `a` and `b` and finite `a - b` in every component.
 Also requires a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive.
-NaNs and infinities are outside the supported input domain.
 
 Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 relative bounds may flush to zero. Positive and negative zero compare equal.
@@ -1510,7 +1507,6 @@ zero; use `approx_eq` with a positive `abs_tol` when values can be close to zero
 
 Requires finite `a` and `b` and finite `a - b` in every component.
 Also requires a `tol` from `0` to `1` inclusive.
-NaNs and infinities are outside the supported input domain.
 
 Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
 relative bounds may flush to zero. Positive and negative zero compare equal.
@@ -1694,9 +1690,8 @@ A `denominator` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 subnormals: nonzero values smaller in magnitude than the smallest normal
 `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 
-All inputs must be finite; NaN and infinity are outside the supported
-domain. Subnormal results may be returned as zero. The sign of any zero
-result is unspecified.
+Subnormal results may be returned as zero. The sign of any zero result is
+unspecified.
 
 Wherever division is used, you must keep the quotient within the finite
 `f32` range (up to about 3.4e38 in magnitude). Quotient overflow is not
@@ -1790,9 +1785,8 @@ A `denominator` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 subnormals: nonzero values smaller in magnitude than the smallest normal
 `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 
-All inputs must be finite; NaN and infinity are outside the supported
-domain. Subnormal results may be returned as zero. The sign of any zero
-result is unspecified.
+Subnormal results may be returned as zero. The sign of any zero result is
+unspecified.
 
 Wherever division is used, you must keep the quotient within the finite
 `f32` range (up to about 3.4e38 in magnitude). Quotient overflow is not
@@ -1885,9 +1879,8 @@ A `value` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 subnormals: nonzero values smaller in magnitude than the smallest normal
 `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 
-All inputs must be finite; NaN and infinity are outside the supported
-domain. Subnormal results may be returned as zero. The sign of any zero
-result is unspecified.
+Subnormal results may be returned as zero. The sign of any zero result is
+unspecified.
 
 When division is used, the reciprocal's magnitude is at most 2^126
 (about 8.5e37), so it cannot overflow.
@@ -1968,9 +1961,8 @@ A `value` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 subnormals: nonzero values smaller in magnitude than the smallest normal
 `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 
-All inputs must be finite; NaN and infinity are outside the supported
-domain. Subnormal results may be returned as zero. The sign of any zero
-result is unspecified.
+Subnormal results may be returned as zero. The sign of any zero result is
+unspecified.
 
 When division is used, the reciprocal's magnitude is at most 2^126
 (about 8.5e37), so it cannot overflow.
@@ -2069,8 +2061,7 @@ Rounds `value` up to a multiple of `step`.
 Requires a finite `value` and a positive `step` from 2^-126 to 2^126
 inclusive, in each component. The distance from zero, `|value|`, must be at
 most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
-NaN and infinity are outside the supported input domain. Results beyond
-2^21 steps from zero are unspecified.
+Results beyond 2^21 steps from zero are unspecified.
 
 A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
 A zero result may have either sign.
@@ -2155,8 +2146,7 @@ Rounds `value` down to a multiple of `step`.
 Requires a finite `value` and a positive `step` from 2^-126 to 2^126
 inclusive, in each component. The distance from zero, `|value|`, must be at
 most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
-NaN and infinity are outside the supported input domain. Results beyond
-2^21 steps from zero are unspecified.
+Results beyond 2^21 steps from zero are unspecified.
 
 A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
 A zero result may have either sign.
@@ -2240,9 +2230,6 @@ Returns the nearest integer to `value`. Exact halfway values round away from
 zero: `2.5` becomes `3`, and `-2.5` becomes `-3`. WGSL's `round` instead
 chooses the even integer at a tie.
 
-Requires finite input. NaN and infinity are outside the supported input
-domain.
-
 The result is exact for every finite input. Values with magnitude at least
 2^23 (`8388608`) are already integers and are returned unchanged. A zero
 result may have either sign.
@@ -2310,8 +2297,7 @@ Rounds `value` to the nearest multiple of `step`.
 Requires a finite `value` and a positive `step` from 2^-102 to 2^126
 inclusive, in each component. The distance from zero, `|value|`, must be at
 most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
-NaN and infinity are outside the supported input domain. Results beyond
-2^21 steps from zero are unspecified.
+Results beyond 2^21 steps from zero are unspecified.
 
 A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
 A zero result may have either sign.
@@ -2409,10 +2395,9 @@ The result is `|magnitude|` when `sign_from` is positive or positive zero, and
 gives a zero of `sign_from`'s sign. For normal and zero magnitudes, all other
 bits of `magnitude` are kept exactly.
 
-Requires finite `magnitude` and `sign_from`; NaNs and infinities are outside the
-supported input domain. Subnormal inputs are accepted, but WGSL may flush
-subnormals to zero: a subnormal input may already be zero when passed, and
-a subnormal result may itself be returned as zero.
+Subnormal inputs are accepted, but WGSL may flush subnormals to zero: a
+subnormal input may already be zero when passed, and a subnormal result may
+itself be returned as zero.
 
 <div class="fisher-variants" data-family="copysign" data-axes="type">
 
@@ -2495,7 +2480,7 @@ Preserves accuracy near zero, where `exp(x)` is close to `1` and subtracting
 `1` can leave a result dominated by rounding error.
 
 Requires finite `x` with `x <= 88` to keep `exp(x)` within the finite `f32`
-range. NaNs and infinities are not supported.
+range.
 
 For normal `x` with `|x| <= 0.5`, the relative error is at most 2^-20, about
 8 ULP (steps between nearby representable values). For `|x| > 0.5`, the result
@@ -2577,7 +2562,7 @@ Scaling the inputs avoids overflow and loss of accuracy from squaring very
 large or very small values directly. Input signs do not affect the result.
 
 Requires finite inputs whose true result is at most 3.4e38, slightly below
-the largest `f32` value. NaNs and infinities are not supported.
+the largest `f32` value.
 
 When each input is zero or a normal `f32`, the relative error is at most
 2^-20 (about one part in a million) when the implementation evaluates the
@@ -2660,7 +2645,7 @@ Returns the natural logarithm (base `e`) of `1 + x`.
 Preserves accuracy near zero, where adding `x` to `1` can round away most or
 all of `x`, making a direct call to `log(1.0 + x)` inaccurate.
 
-Requires finite `x` with `x > -1`. NaNs and infinities are not supported.
+Requires `x > -1`.
 
 For normal `x`, the relative error is at most 2^-20, about 8 ULP (steps
 between nearby representable values), when the implementation evaluates the
@@ -5673,8 +5658,7 @@ value elsewhere, including outside the range from `a` to `b`.
 
 Requires finite `a`, `b`, and `value`, a finite `value - a`, and `|b - a|` from 2^-126
 to 2^126 inclusive in every component; in particular `a` must differ from `b`.
-The quotient `(value - a) / (b - a)` must also be finite. NaNs and infinities
-are outside the supported input domain.
+The quotient `(value - a) / (b - a)` must also be finite.
 
 Follows WGSL `f32` evaluation: both subtractions are correctly rounded and the
 division is within 2.5 ULP. The results at `a` and `b` are close to, but not
@@ -5756,8 +5740,7 @@ finite `t`. Also requires finite `out_a` and `out_b`. WGSL implementations may
 evaluate `mix` as `out_a * (1 - t) + out_b * t` or as `out_a + (out_b - out_a) * t`,
 so every intermediate of both forms must be finite: `out_a * (1 - t)`,
 `out_b * t`, `out_b - out_a`, `(out_b - out_a) * t`, and the result. This limits
-how far `value` may extrapolate. NaNs and infinities are outside the supported
-input domain.
+how far `value` may extrapolate.
 
 Follows WGSL `f32` evaluation. The error in `t`, a few ULP, is scaled by
 `|out_b - out_a|`, and `mix` adds rounding of its own, so results near zero can
@@ -5949,7 +5932,6 @@ public fn reduce_max_f32(value: f32, ctx: WorkgroupContext) -> f32
 - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
 - pass `-bitcast<f32>(0x7f7fffffu)` from lanes with no data to contribute; they must still call.
 
-Requires finite inputs; NaNs and infinities are outside the input domain.
 Subnormal values may be flushed to zero. The sign of a zero result is unspecified.
 
 </div>
@@ -6025,7 +6007,6 @@ public fn reduce_min_f32(value: f32, ctx: WorkgroupContext) -> f32
 - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
 - pass `bitcast<f32>(0x7f7fffffu)` from lanes with no data to contribute; they must still call.
 
-Requires finite inputs; NaNs and infinities are outside the input domain.
 Subnormal values may be flushed to zero. The sign of a zero result is unspecified.
 
 </div>
@@ -6274,7 +6255,6 @@ public fn angle_between_vec2f(u: vec2f, v: vec2f) -> f32
 ```
 
 Requires components no larger than 2^62, about 4.6e18, in magnitude.
-NaNs and infinities are outside the supported input domain.
 
 The bound holds when every component is zero or at least 2^-126, about 1.2e-38,
 in magnitude, and the product of the vector lengths is at least
@@ -6294,7 +6274,6 @@ public fn angle_between_vec3f(u: vec3f, v: vec3f) -> f32
 ```
 
 Requires components no larger than 2^31, about 2.1e9, in magnitude.
-NaNs and infinities are outside the supported input domain.
 
 The bound holds when every component is zero or at least 2^-63, about 1.1e-19,
 in magnitude, and the product of the vector lengths is at least
@@ -6321,7 +6300,7 @@ Treating `a` and `b` as complex numbers, as `fisher::math::complex` does,
 this is the imaginary part of `complex_mul_vec2f(complex_conj_vec2f(a), b)`.
 
 Requires components below about 1.3e19 in magnitude, so that each product
-is finite. NaNs and infinities are outside the supported input domain.
+is finite.
 
 The error is a few ULP of the larger product, and products below 2^-126 in
 magnitude may be flushed to zero. So nearly parallel vectors can give a
@@ -6357,8 +6336,7 @@ The requirements below apply to the difference `b - a`, which must itself be
 finite in every component, as well as to `a` and `b`.
 
 Requires finite components whose squared length is finite: below about
-3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
-supported input domain.
+3.4e38, so a length below about 1.8e19.
 
 Follows WGSL `f32` evaluation of `dot`. When every square and partial sum is
 exactly representable, as for small integer components, the result is exact.
@@ -6413,8 +6391,7 @@ Module: `fisher::math::vector`
 Returns the squared Euclidean length of `value`, `dot(value, value)`, as an `f32`.
 
 Requires finite components whose squared length is finite: below about
-3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
-supported input domain.
+3.4e38, so a length below about 1.8e19.
 
 Follows WGSL `f32` evaluation of `dot`. When every square and partial sum is
 exactly representable, as for small integer components, the result is exact.
@@ -6472,8 +6449,7 @@ short to normalize reliably.
 `fallback` is returned as given; it need not have unit length.
 
 Requires finite components whose squared length is finite: below about
-3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
-supported input domain.
+3.4e38, so a length below about 1.8e19.
 
 A vector counts as too short when its computed squared length is below
 2^-102, about 1.97e-31, which is a length below 2^-51, about 4.4e-16. This
@@ -6542,8 +6518,7 @@ The zero result is positive zero in every component, even for a negative
 zero input.
 
 Requires finite components whose squared length is finite: below about
-3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
-supported input domain.
+3.4e38, so a length below about 1.8e19.
 
 A vector counts as too short when its computed squared length is below
 2^-102, about 1.97e-31, which is a length below 2^-51, about 4.4e-16. This
@@ -6637,7 +6612,7 @@ when the computed squared length of `onto` is below 2^-126, about 1.2e-38.
 This covers a zero `onto`.
 
 Requires finite components whose squared lengths are finite: lengths below
-about 1.8e19. NaNs and infinities are outside the supported input domain.
+about 1.8e19.
 
 Each component of the projection is within a few ULP of the length of `v`.
 This holds when `dot(v, onto)` and the scale factor
@@ -6707,7 +6682,7 @@ when the computed squared length of `onto` is below 2^-126, about 1.2e-38.
 This covers a zero `onto`.
 
 Requires finite components whose squared lengths are finite: lengths below
-about 1.8e19. NaNs and infinities are outside the supported input domain.
+about 1.8e19.
 
 Each component of the projection is within a few ULP of the length of `v`.
 This holds when `dot(v, onto)` and the scale factor

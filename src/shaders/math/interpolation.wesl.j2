@@ -18,8 +18,7 @@
 {% macro inverse_lerp_domain() -%}
 /// Requires finite `a`, `b`, and `value`, a finite `value - a`, and `|b - a|` from 2^-126
 /// to 2^126 inclusive in every component; in particular `a` must differ from `b`.
-/// The quotient `(value - a) / (b - a)` must also be finite. NaNs and infinities
-/// are outside the supported input domain.
+/// The quotient `(value - a) / (b - a)` must also be finite.
 {%- endmacro %}
 {% macro fast_math_note() -%}
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
@@ -69,8 +68,7 @@ public fn inverse_lerp_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}, value: {{ 
 /// evaluate `mix` as `out_a * (1 - t) + out_b * t` or as `out_a + (out_b - out_a) * t`,
 /// so every intermediate of both forms must be finite: `out_a * (1 - t)`,
 /// `out_b * t`, `out_b - out_a`, `(out_b - out_a) * t`, and the result. This limits
-/// how far `value` may extrapolate. NaNs and infinities are outside the supported
-/// input domain.
+/// how far `value` may extrapolate.
 ///
 /// Follows WGSL `f32` evaluation. The error in `t`, a few ULP, is scaled by
 /// `|out_b - out_a|`, and `mix` adds rounding of its own, so results near zero can

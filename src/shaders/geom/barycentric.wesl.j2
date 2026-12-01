@@ -22,9 +22,6 @@
 //! the documented fallback when the computed area is below about 2^-126, the
 //! smallest normal `f32`. Nearly degenerate triangles give very large weights,
 //! which must stay within the finite `f32` range.
-//!
-//! NaNs and infinities are outside the supported input domain of every
-//! function.
 
 import fisher::math::float::reciprocal::{div_or_zero_f32, div_or_zero_vec2f, div_or_zero_vec3f};
 

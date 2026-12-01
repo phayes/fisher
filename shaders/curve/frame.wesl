@@ -29,8 +29,6 @@
 //!     return reference;
 //! }
 //! ```
-//!
-//! NaNs and infinities are outside the supported input domain.
 
 import fisher::trans::frame::frame_from_tangent;
 

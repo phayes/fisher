@@ -16,8 +16,6 @@
 //! 4×4 matrices here are affine: the bottom row is `(0, 0, 0, 1)`, and points
 //! transform as `m * vec4f(p, 1.0)`.
 //!
-//! NaNs and infinities are outside the supported input domain of every function.
-//!
 //! ```wesl
 //! import fisher::trans::affine::{Similarity, similarity_compose, similarity_point, transform_normal};
 //!

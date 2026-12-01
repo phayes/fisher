@@ -22,9 +22,8 @@ const min_divisor = 1.1754943508222875e-38;
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
 /// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
-/// All inputs must be finite; NaN and infinity are outside the supported
-/// domain. Subnormal results may be returned as zero. The sign of any zero
-/// result is unspecified.
+/// Subnormal results may be returned as zero. The sign of any zero result is
+/// unspecified.
 ///
 /// When division is used, the reciprocal's magnitude is at most 2^126
 /// (about 8.5e37), so it cannot overflow.
@@ -58,9 +57,8 @@ const min_divisor = 1.1754943508222875e-38;
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
 /// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
-/// All inputs must be finite; NaN and infinity are outside the supported
-/// domain. Subnormal results may be returned as zero. The sign of any zero
-/// result is unspecified.
+/// Subnormal results may be returned as zero. The sign of any zero result is
+/// unspecified.
 ///
 /// When division is used, the reciprocal's magnitude is at most 2^126
 /// (about 8.5e37), so it cannot overflow.
@@ -94,9 +92,8 @@ const min_divisor = 1.1754943508222875e-38;
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
 /// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
-/// All inputs must be finite; NaN and infinity are outside the supported
-/// domain. Subnormal results may be returned as zero. The sign of any zero
-/// result is unspecified.
+/// Subnormal results may be returned as zero. The sign of any zero result is
+/// unspecified.
 ///
 /// When division is used, the reciprocal's magnitude is at most 2^126
 /// (about 8.5e37), so it cannot overflow.
@@ -130,9 +127,8 @@ const min_divisor = 1.1754943508222875e-38;
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
 /// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
-/// All inputs must be finite; NaN and infinity are outside the supported
-/// domain. Subnormal results may be returned as zero. The sign of any zero
-/// result is unspecified.
+/// Subnormal results may be returned as zero. The sign of any zero result is
+/// unspecified.
 ///
 /// When division is used, the reciprocal's magnitude is at most 2^126
 /// (about 8.5e37), so it cannot overflow.
@@ -161,9 +157,8 @@ const min_divisor = 1.1754943508222875e-38;
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
 /// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
-/// All inputs must be finite; NaN and infinity are outside the supported
-/// domain. Subnormal results may be returned as zero. The sign of any zero
-/// result is unspecified.
+/// Subnormal results may be returned as zero. The sign of any zero result is
+/// unspecified.
 ///
 /// When division is used, the reciprocal's magnitude is at most 2^126
 /// (about 8.5e37), so it cannot overflow.
@@ -194,9 +189,8 @@ const min_divisor = 1.1754943508222875e-38;
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
 /// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
-/// All inputs must be finite; NaN and infinity are outside the supported
-/// domain. Subnormal results may be returned as zero. The sign of any zero
-/// result is unspecified.
+/// Subnormal results may be returned as zero. The sign of any zero result is
+/// unspecified.
 ///
 /// When division is used, the reciprocal's magnitude is at most 2^126
 /// (about 8.5e37), so it cannot overflow.
@@ -227,9 +221,8 @@ const min_divisor = 1.1754943508222875e-38;
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
 /// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
-/// All inputs must be finite; NaN and infinity are outside the supported
-/// domain. Subnormal results may be returned as zero. The sign of any zero
-/// result is unspecified.
+/// Subnormal results may be returned as zero. The sign of any zero result is
+/// unspecified.
 ///
 /// When division is used, the reciprocal's magnitude is at most 2^126
 /// (about 8.5e37), so it cannot overflow.
@@ -260,9 +253,8 @@ const min_divisor = 1.1754943508222875e-38;
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
 /// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
-/// All inputs must be finite; NaN and infinity are outside the supported
-/// domain. Subnormal results may be returned as zero. The sign of any zero
-/// result is unspecified.
+/// Subnormal results may be returned as zero. The sign of any zero result is
+/// unspecified.
 ///
 /// When division is used, the reciprocal's magnitude is at most 2^126
 /// (about 8.5e37), so it cannot overflow.
@@ -295,9 +287,8 @@ const min_divisor = 1.1754943508222875e-38;
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
 /// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
-/// All inputs must be finite; NaN and infinity are outside the supported
-/// domain. Subnormal results may be returned as zero. The sign of any zero
-/// result is unspecified.
+/// Subnormal results may be returned as zero. The sign of any zero result is
+/// unspecified.
 ///
 /// Wherever division is used, you must keep the quotient within the finite
 /// `f32` range (up to about 3.4e38 in magnitude). Quotient overflow is not
@@ -346,9 +337,8 @@ const min_divisor = 1.1754943508222875e-38;
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
 /// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
-/// All inputs must be finite; NaN and infinity are outside the supported
-/// domain. Subnormal results may be returned as zero. The sign of any zero
-/// result is unspecified.
+/// Subnormal results may be returned as zero. The sign of any zero result is
+/// unspecified.
 ///
 /// Wherever division is used, you must keep the quotient within the finite
 /// `f32` range (up to about 3.4e38 in magnitude). Quotient overflow is not
@@ -397,9 +387,8 @@ const min_divisor = 1.1754943508222875e-38;
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
 /// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
-/// All inputs must be finite; NaN and infinity are outside the supported
-/// domain. Subnormal results may be returned as zero. The sign of any zero
-/// result is unspecified.
+/// Subnormal results may be returned as zero. The sign of any zero result is
+/// unspecified.
 ///
 /// Wherever division is used, you must keep the quotient within the finite
 /// `f32` range (up to about 3.4e38 in magnitude). Quotient overflow is not
@@ -448,9 +437,8 @@ const min_divisor = 1.1754943508222875e-38;
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
 /// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
-/// All inputs must be finite; NaN and infinity are outside the supported
-/// domain. Subnormal results may be returned as zero. The sign of any zero
-/// result is unspecified.
+/// Subnormal results may be returned as zero. The sign of any zero result is
+/// unspecified.
 ///
 /// Wherever division is used, you must keep the quotient within the finite
 /// `f32` range (up to about 3.4e38 in magnitude). Quotient overflow is not
@@ -493,9 +481,8 @@ const min_divisor = 1.1754943508222875e-38;
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
 /// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
-/// All inputs must be finite; NaN and infinity are outside the supported
-/// domain. Subnormal results may be returned as zero. The sign of any zero
-/// result is unspecified.
+/// Subnormal results may be returned as zero. The sign of any zero result is
+/// unspecified.
 ///
 /// Wherever division is used, you must keep the quotient within the finite
 /// `f32` range (up to about 3.4e38 in magnitude). Quotient overflow is not
@@ -536,9 +523,8 @@ const min_divisor = 1.1754943508222875e-38;
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
 /// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
-/// All inputs must be finite; NaN and infinity are outside the supported
-/// domain. Subnormal results may be returned as zero. The sign of any zero
-/// result is unspecified.
+/// Subnormal results may be returned as zero. The sign of any zero result is
+/// unspecified.
 ///
 /// Wherever division is used, you must keep the quotient within the finite
 /// `f32` range (up to about 3.4e38 in magnitude). Quotient overflow is not
@@ -579,9 +565,8 @@ const min_divisor = 1.1754943508222875e-38;
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
 /// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
-/// All inputs must be finite; NaN and infinity are outside the supported
-/// domain. Subnormal results may be returned as zero. The sign of any zero
-/// result is unspecified.
+/// Subnormal results may be returned as zero. The sign of any zero result is
+/// unspecified.
 ///
 /// Wherever division is used, you must keep the quotient within the finite
 /// `f32` range (up to about 3.4e38 in magnitude). Quotient overflow is not
@@ -622,9 +607,8 @@ const min_divisor = 1.1754943508222875e-38;
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
 /// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
-/// All inputs must be finite; NaN and infinity are outside the supported
-/// domain. Subnormal results may be returned as zero. The sign of any zero
-/// result is unspecified.
+/// Subnormal results may be returned as zero. The sign of any zero result is
+/// unspecified.
 ///
 /// Wherever division is used, you must keep the quotient within the finite
 /// `f32` range (up to about 3.4e38 in magnitude). Quotient overflow is not

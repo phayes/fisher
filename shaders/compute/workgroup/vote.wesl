@@ -62,7 +62,7 @@ var<workgroup> broadcast_slot: vec4<u32>;
 /// contains more collectives.
 ///
 /// Normal components arrive bit for bit. Subnormal components may arrive unchanged
-/// or as zero; zeros may have either sign. NaNs and infinities are not supported.
+/// or as zero; zeros may have either sign.
 ///
 /// Uses one 16-byte workgroup variable per entry point.
 ///
@@ -168,7 +168,7 @@ public fn broadcast_u32(value: u32, source_lane: u32, ctx: WorkgroupContext) -> 
 /// contains more collectives.
 ///
 /// Normal components arrive bit for bit. Subnormal components may arrive unchanged
-/// or as zero; zeros may have either sign. NaNs and infinities are not supported.
+/// or as zero; zeros may have either sign.
 ///
 /// Uses one 16-byte workgroup variable per entry point.
 ///
@@ -274,7 +274,7 @@ public fn broadcast_vec2u(value: vec2u, source_lane: u32, ctx: WorkgroupContext)
 /// contains more collectives.
 ///
 /// Normal components arrive bit for bit. Subnormal components may arrive unchanged
-/// or as zero; zeros may have either sign. NaNs and infinities are not supported.
+/// or as zero; zeros may have either sign.
 ///
 /// Uses one 16-byte workgroup variable per entry point.
 ///
@@ -380,7 +380,7 @@ public fn broadcast_vec3u(value: vec3u, source_lane: u32, ctx: WorkgroupContext)
 /// contains more collectives.
 ///
 /// Normal components arrive bit for bit. Subnormal components may arrive unchanged
-/// or as zero; zeros may have either sign. NaNs and infinities are not supported.
+/// or as zero; zeros may have either sign.
 ///
 /// Uses one 16-byte workgroup variable per entry point.
 ///

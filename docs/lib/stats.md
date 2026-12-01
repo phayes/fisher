@@ -408,7 +408,7 @@ Returns one accumulator holding the pairs of both `a` and `b`.
 Requires:
 
 - Finite samples, differences, products of differences, and running `m2` or `comoment`
-  sums within the finite `f32` range. NaNs and infinities are unsupported.
+  sums within the finite `f32` range.
 - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 
 Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -553,7 +553,7 @@ Returns `cov` with the pair `x`, `y` added.
 Requires:
 
 - Finite samples, differences, products of differences, and running `m2` or `comoment`
-  sums within the finite `f32` range. NaNs and infinities are unsupported.
+  sums within the finite `f32` range.
 - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 
 Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -751,7 +751,7 @@ Returns one accumulator holding the samples of both `a` and `b`.
 Requires:
 
 - Finite samples, differences, products of differences, and running `m2` or `comoment`
-  sums within the finite `f32` range. NaNs and infinities are unsupported.
+  sums within the finite `f32` range.
 - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 
 Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -895,7 +895,7 @@ Returns `stats` with `value` added.
 Requires:
 
 - Finite samples, differences, products of differences, and running `m2` or `comoment`
-  sums within the finite `f32` range. NaNs and infinities are unsupported.
+  sums within the finite `f32` range.
 - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 
 Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error

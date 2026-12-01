@@ -53,9 +53,8 @@ fn fold(point: vec2f) -> vec2f {
 
 /// Returns a point in [-1, 1]^2 representing the orientation of `direction`.
 ///
-/// - Components must be finite; NaN and infinity are outside the supported domain.
-/// - Length must be from 2^-60 to 2^60; unit length is not required. The zero
-///   vector gives an unspecified result.
+/// Requires a length from 2^-60 to 2^60; unit length is not required. The zero
+/// vector gives an unspecified result.
 ///
 /// Coordinates stay in [-1, 1] after rounding. The upper half maps to the diamond
 /// `|x| + |y| <= 1`; the lower half folds into corner triangles. When
@@ -88,9 +87,6 @@ public fn octahedral_encode(direction: vec3f) -> vec2f {
 
 /// Returns the unit-length direction represented by the octahedral `point`.
 ///
-/// Pass finite components, such as a result from `octahedral_encode`; NaN and
-/// infinity are outside the supported domain.
-///
 /// Clamps to [-1, 1], so every finite input gives a direction. `(0, 0)` maps to
 /// `(0, 0, 1)`; all four corners map to `(0, 0, -1)`. Mirrored outer-edge points,
 /// such as `(1, 0.5)` and `(1, -0.5)`, give the same direction.
@@ -118,7 +114,6 @@ public fn octahedral_decode(point: vec2f) -> vec3f {
 ///
 /// - `bits` is the width of each coordinate, in `2..=16`; other counts give
 ///   unspecified results. Pass the same `bits` to `octahedral_unpack`.
-/// - Components must be finite; NaN and infinity are outside the supported domain.
 /// - Length must be from 2^-60 to 2^60; only orientation is stored. The zero vector
 ///   gives an unspecified result.
 ///

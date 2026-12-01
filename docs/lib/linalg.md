@@ -10,8 +10,6 @@ outer products, and the cross-product matrix.
 WGSL already provides `determinant` and `transpose`. Matrices are
 column-major: `m[j]` is column `j`, and constructors list columns.
 
-NaNs and infinities are outside the supported input domain of every function.
-
 ### adjugate
 
 Module: `fisher::linalg::matrix`
@@ -244,8 +242,7 @@ Module: `fisher::linalg::matrix`
 Column `j` of the result is `a * b[j]`. Multiplying the result by a vector
 `v` gives `a * dot(b, v)`.
 
-Requires every product `a[i] * b[j]` to be finite. NaNs and infinities are
-outside the supported input domain.
+Requires every product `a[i] * b[j]` to be finite.
 
 <div class="fisher-variants" data-family="outer_product" data-axes="type">
 

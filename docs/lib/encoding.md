@@ -50,9 +50,6 @@ Module: `fisher::encoding::octahedral`
 
 Returns the unit-length direction represented by the octahedral `point`.
 
-Pass finite components, such as a result from `octahedral_encode`; NaN and
-infinity are outside the supported domain.
-
 Clamps to [-1, 1], so every finite input gives a direction. `(0, 0)` maps to
 `(0, 0, 1)`; all four corners map to `(0, 0, -1)`. Mirrored outer-edge points,
 such as `(1, 0.5)` and `(1, -0.5)`, give the same direction.
@@ -86,9 +83,8 @@ Module: `fisher::encoding::octahedral`
 
 Returns a point in [-1, 1]^2 representing the orientation of `direction`.
 
-- Components must be finite; NaN and infinity are outside the supported domain.
-- Length must be from 2^-60 to 2^60; unit length is not required. The zero
-  vector gives an unspecified result.
+Requires a length from 2^-60 to 2^60; unit length is not required. The zero
+vector gives an unspecified result.
 
 Coordinates stay in [-1, 1] after rounding. The upper half maps to the diamond
 `|x| + |y| <= 1`; the lower half folds into corner triangles. When
@@ -132,7 +128,6 @@ Returns one `u32` storing the orientation of `direction` as two coordinates.
 
 - `bits` is the width of each coordinate, in `2..=16`; other counts give
   unspecified results. Pass the same `bits` to `octahedral_unpack`.
-- Components must be finite; NaN and infinity are outside the supported domain.
 - Length must be from 2^-60 to 2^60; only orientation is stored. The zero vector
   gives an unspecified result.
 
@@ -413,10 +408,8 @@ Module: `fisher::encoding::quantize`
 
 Returns one `u32` containing signed normalized codes for `value`.
 
-- Each component of `bits` must be in `2..=16`, with a sum at most `32`;
-  other widths give unspecified results.
-- Each component of `value` must be finite; NaN and infinity are outside the
-  supported domain.
+Each component of `bits` must be in `2..=16`, with a sum at most `32`; other
+widths give unspecified results.
 
 Each component uses `quantize_snorm` with its matching component of `bits`,
 including its clamping and exact rounding rules.
@@ -481,10 +474,8 @@ Module: `fisher::encoding::quantize`
 
 Returns one `u32` containing unsigned normalized codes for `value`.
 
-- Each component of `bits` must be in `1..=16`, with a sum at most `32`;
-  other widths give unspecified results.
-- Each component of `value` must be finite; NaN and infinity are outside the
-  supported domain.
+Each component of `bits` must be in `1..=16`, with a sum at most `32`; other
+widths give unspecified results.
 
 Each component uses `quantize_unorm` with its matching component of `bits`,
 including its clamping and exact rounding rules.
@@ -548,10 +539,8 @@ Module: `fisher::encoding::quantize`
 
 Returns the nearest signed normalized code for `value` in [-1, 1].
 
-- Each component of `bits` must be in `2..=16`; other counts give unspecified
-  results.
-- Each component of `value` must be finite; NaN and infinity are outside the
-  supported domain.
+Each component of `bits` must be in `2..=16`; other counts give unspecified
+results.
 
 Clamps to [-1, 1] and scales by `2^(bits - 1) - 1`; rounding is exact and does
 not depend on the GPU or compiler settings. Ties round away from zero, so
@@ -624,10 +613,8 @@ Module: `fisher::encoding::quantize`
 
 Returns the nearest unsigned normalized code for `value` in [0, 1].
 
-- Each component of `bits` must be in `1..=16`; other counts give unspecified
-  results.
-- Each component of `value` must be finite; NaN and infinity are outside the
-  supported domain.
+Each component of `bits` must be in `1..=16`; other counts give unspecified
+results.
 
 Clamps to [0, 1] and scales by `2^bits - 1`; rounding is exact and does not
 depend on the GPU or compiler settings. Ties round up: with `bits = 8`, `0.5`

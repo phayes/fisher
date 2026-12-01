@@ -2460,7 +2460,7 @@ public fn broadcast_f32(value: f32, source_lane: u32, ctx: WorkgroupContext) -> 
 ```
 
 Normal components arrive bit for bit. Subnormal components may arrive unchanged
-or as zero; zeros may have either sign. NaNs and infinities are not supported.
+or as zero; zeros may have either sign.
 
 </div>
 
@@ -2497,7 +2497,7 @@ public fn broadcast_vec2f(value: vec2f, source_lane: u32, ctx: WorkgroupContext)
 ```
 
 Normal components arrive bit for bit. Subnormal components may arrive unchanged
-or as zero; zeros may have either sign. NaNs and infinities are not supported.
+or as zero; zeros may have either sign.
 
 </div>
 
@@ -2534,7 +2534,7 @@ public fn broadcast_vec3f(value: vec3f, source_lane: u32, ctx: WorkgroupContext)
 ```
 
 Normal components arrive bit for bit. Subnormal components may arrive unchanged
-or as zero; zeros may have either sign. NaNs and infinities are not supported.
+or as zero; zeros may have either sign.
 
 </div>
 
@@ -2571,7 +2571,7 @@ public fn broadcast_vec4f(value: vec4f, source_lane: u32, ctx: WorkgroupContext)
 ```
 
 Normal components arrive bit for bit. Subnormal components may arrive unchanged
-or as zero; zeros may have either sign. NaNs and infinities are not supported.
+or as zero; zeros may have either sign.
 
 </div>
 
