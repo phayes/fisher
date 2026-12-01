@@ -1351,8 +1351,9 @@ Usage notes:
 - Cost: without `subgroups`, an inclusive scan takes `2 * ceil(log2(WORKGROUP_SIZE))`
   workgroup barriers, 12 at 64 lanes, and an exclusive scan up to 2 more. With
   `subgroups`, a scan takes 2 barriers when the GPU numbers subgroup lanes in
-  `ctx.index` order, as Apple M1 Max does. Otherwise it detects the
-  difference and costs the same as without `subgroups`.
+  `ctx.index` order, as Apple M1 Max does. Otherwise it falls back to the
+  workgroup scan, which costs one barrier more than without `subgroups`,
+  plus the discarded subgroup work. A one-lane workgroup takes no barriers.
 
 ### exclusive_scan_max
 
@@ -1885,11 +1886,14 @@ Which to use:
 - The counting functions take 2 workgroup barriers, and each lane loads all
   `WORKGROUP_SIZE` keys: `WORKGROUP_SIZE * WORKGROUP_SIZE` loads per workgroup.
 - The radix functions take about `2 * ceil(log2(WORKGROUP_SIZE)) + 6` barriers per
-  key bit: about 576 for a full `u32` key at 64 lanes.
+  key bit: about 576 for a full `u32` key at 64 lanes. With `subgroups`, on a GPU
+  that numbers subgroup lanes in `ctx.index` order, they take about 8 per key
+  bit: about 256 for a full `u32` key.
 - Counting cost grows with the square of `WORKGROUP_SIZE`; radix cost grows with
   the number of key bits.
 
-Measured on one Apple M1 Max with Metal (other devices may differ):
+Measured on one Apple M1 Max with Metal (other devices may differ). Without
+`subgroups`:
 
 - `count_sort_rank_u32` beat `sort_rank_u32` at 32 to 256 lanes, by about 5 times
   at 64 lanes and 1.8 times at 256. At 1024 lanes it took 1.8 times as long.
@@ -1898,6 +1902,16 @@ Measured on one Apple M1 Max with Metal (other devices may differ):
   for 32 bits.
 - `count_bucket_rank_u32` against `bucket_rank_16` won at 32 lanes, tied at 64,
   and lost from 128 lanes up.
+
+With `subgroups`, the radix functions ran 1.3 to 2 times faster and the counting
+functions were unchanged:
+
+- `count_sort_rank_u32` beat `sort_rank_u32` at 32 to 256 lanes, by about 4 times
+  at 64 lanes and narrowly at 256. At 1024 lanes it took 3.5 times as long.
+- The largest workgroup where counting still won: 32 lanes for 6 bits, 64 for
+  10 bits, 128 for 16 bits (a tie) and 256 for 32 bits (narrowly).
+- `count_bucket_rank_u32` against `bucket_rank_16` won at 32 lanes and lost from
+  64 lanes up.
 
 This entry point is the scatter step of one radix-sort pass over 4-bit digits.
 Another pass has already stored in `digit_offsets` where each digit's keys
@@ -2002,14 +2016,18 @@ bucket:
 Results may differ between lanes and are not workgroup-uniform.
 
 Cost: 5 rounds of about `2 * ceil(log2(WORKGROUP_SIZE)) + 6` workgroup
-barriers each, about 90 in all for 64 lanes. One lane also steps
-through all 16 buckets once while the others wait.
+barriers each, about 90 in all for 64 lanes. With `subgroups`, on a GPU
+that numbers subgroup lanes in `ctx.index` order, each round takes about 8,
+about 40 in all. One lane also steps through all 16
+buckets once while the others wait.
 
 For small workgroups, `count_bucket_rank_u32` needs only 2 barriers and
 `WORKGROUP_SIZE` loads per lane, and keeps every key in its own bucket.
 
 Also uses the 64-byte workgroup variable of `histogram_16` and
-the 16-byte variable of `broadcast`.
+the 16-byte variable of `broadcast`. With `subgroups`, also uses the workgroup
+scans' variable, which counts as 16 bytes toward the device's workgroup
+storage limit.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
@@ -2055,14 +2073,18 @@ bucket:
 Results may differ between lanes and are not workgroup-uniform.
 
 Cost: 9 rounds of about `2 * ceil(log2(WORKGROUP_SIZE)) + 6` workgroup
-barriers each, about 162 in all for 64 lanes. One lane also steps
-through all 256 buckets once while the others wait.
+barriers each, about 162 in all for 64 lanes. With `subgroups`, on a GPU
+that numbers subgroup lanes in `ctx.index` order, each round takes about 8,
+about 72 in all. One lane also steps through all 256
+buckets once while the others wait.
 
 For small workgroups, `count_bucket_rank_u32` needs only 2 barriers and
 `WORKGROUP_SIZE` loads per lane, and keeps every key in its own bucket.
 
 Also uses the 1024-byte workgroup variable of `histogram_256` and
-the 16-byte variable of `broadcast`.
+the 16-byte variable of `broadcast`. With `subgroups`, also uses the workgroup
+scans' variable, which counts as 16 bytes toward the device's workgroup
+storage limit.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
@@ -2109,8 +2131,9 @@ Results may differ between lanes and are not workgroup-uniform.
 
 Cost: one round per bit of `WORKGROUP_SIZE` (7 rounds for 64 lanes). Each round
 takes about `2 * ceil(log2(WORKGROUP_SIZE)) + 6` workgroup barriers, about 126 in
-all for 64 lanes. One lane also steps through all `WORKGROUP_SIZE` buckets once
-while the others wait.
+all for 64 lanes. With `subgroups`, on a GPU that numbers subgroup lanes in
+`ctx.index` order, each round takes about 8, about 56 in all. One lane also
+steps through all `WORKGROUP_SIZE` buckets once while the others wait.
 
 For small workgroups, `count_bucket_rank_u32` needs only 2 barriers and
 `WORKGROUP_SIZE` loads per lane, and keeps every key in its own bucket.
@@ -2118,7 +2141,8 @@ For small workgroups, `count_bucket_rank_u32` needs only 2 barriers and
 Also uses the workgroup variable of `histogram_lanes` (`4 * WORKGROUP_SIZE`
 bytes) and the 16-byte variable of `broadcast`. With the scratch bank, the total
 is `8 * WORKGROUP_SIZE + 16` bytes, rounding each variable up to a multiple of
-16 bytes toward the device's workgroup storage limit.
+16 bytes toward the device's workgroup storage limit. With `subgroups`, the
+workgroup scans' variable adds 16 bytes more.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
@@ -2273,11 +2297,15 @@ Results are not workgroup-uniform.
 
 Cost: `min(bits, 32)` rounds, one per key bit, of about
 `2 * ceil(log2(WORKGROUP_SIZE)) + 6` workgroup barriers each, plus 2 more: about
-18 per bit for 64 lanes. For small workgroups, `count_sort_rank_u32` needs only
-2 barriers and `WORKGROUP_SIZE` loads per lane. It compares all 32 bits, so
-clear the bits above `bits` first to get the same result.
+18 per bit for 64 lanes. With `subgroups`, on a GPU that numbers subgroup lanes
+in `ctx.index` order, each round takes about 8. For small workgroups,
+`count_sort_rank_u32` needs only 2 barriers and `WORKGROUP_SIZE` loads per
+lane. It compares all 32 bits, so clear the bits above `bits` first to get the
+same result.
 
-Also uses the 16-byte workgroup variable of `broadcast`.
+Also uses the 16-byte workgroup variable of `broadcast`. With `subgroups`, also
+uses the workgroup scans' variable, which counts as 16 bytes toward the
+device's workgroup storage limit.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
@@ -2316,11 +2344,14 @@ Every lane gets a different position from `0` to `WORKGROUP_SIZE - 1`.
 Results are not workgroup-uniform.
 
 Cost: 32 rounds, one per key bit, of about `2 * ceil(log2(WORKGROUP_SIZE)) + 6`
-workgroup barriers each: about 576 in all for 64 lanes. For small workgroups,
-`count_sort_rank_u32` returns the same position with only 2 barriers and
-`WORKGROUP_SIZE` loads per lane.
+workgroup barriers each: about 576 in all for 64 lanes. With `subgroups`, on a
+GPU that numbers subgroup lanes in `ctx.index` order, each round takes about 8,
+about 256 in all. For small workgroups, `count_sort_rank_u32` returns the same
+position with only 2 barriers and `WORKGROUP_SIZE` loads per lane.
 
-Also uses the 16-byte workgroup variable of `broadcast`.
+Also uses the 16-byte workgroup variable of `broadcast`. With `subgroups`, also
+uses the workgroup scans' variable, which counts as 16 bytes toward the
+device's workgroup storage limit.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 

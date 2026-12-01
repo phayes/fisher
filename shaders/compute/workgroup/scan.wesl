@@ -53,8 +53,9 @@
 //! - Cost: without `subgroups`, an inclusive scan takes `2 * ceil(log2(WORKGROUP_SIZE))`
 //!   workgroup barriers, 12 at 64 lanes, and an exclusive scan up to 2 more. With
 //!   `subgroups`, a scan takes 2 barriers when the GPU numbers subgroup lanes in
-//!   `ctx.index` order, as Apple M1 Max does. Otherwise it detects the
-//!   difference and costs the same as without `subgroups`.
+//!   `ctx.index` order, as Apple M1 Max does. Otherwise it falls back to the
+//!   workgroup scan, which costs one barrier more than without `subgroups`,
+//!   plus the discarded subgroup work. A one-lane workgroup takes no barriers.
 
 import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
 import fisher::scratch::scratch_1a;
@@ -624,6 +625,14 @@ fn subgroup_scan_min_f32(value: f32, rank: u32) -> f32 {
     // Double the covered range with shuffles. The round count covers the
     // largest possible subgroup, capped by the workgroup size, so that every
     // lane runs the same shuffles; extra rounds change nothing.
+    //
+    // Shuffles read by `subgroup_invocation_id`. In compute, those IDs start at
+    // zero and are dense, and every lane is active because callers arrive in
+    // uniform control flow, so `rank` equals the ID and needs no extra check.
+    // A shuffle whose source would be below ID `0`, including any `offset` at or
+    // above the subgroup size, returns an indeterminate value; the `rank` guard
+    // discards it. WGSL only rejects a `delta` above 127, which `offset` never
+    // reaches.
     var running = value;
     for(var offset = 1u; offset < min(WORKGROUP_SIZE, 128u); offset *= 2u) {
         let earlier = subgroupShuffleUp(running, offset);
@@ -801,6 +810,14 @@ fn subgroup_scan_min_i32(value: i32, rank: u32) -> i32 {
     // Double the covered range with shuffles. The round count covers the
     // largest possible subgroup, capped by the workgroup size, so that every
     // lane runs the same shuffles; extra rounds change nothing.
+    //
+    // Shuffles read by `subgroup_invocation_id`. In compute, those IDs start at
+    // zero and are dense, and every lane is active because callers arrive in
+    // uniform control flow, so `rank` equals the ID and needs no extra check.
+    // A shuffle whose source would be below ID `0`, including any `offset` at or
+    // above the subgroup size, returns an indeterminate value; the `rank` guard
+    // discards it. WGSL only rejects a `delta` above 127, which `offset` never
+    // reaches.
     var running = value;
     for(var offset = 1u; offset < min(WORKGROUP_SIZE, 128u); offset *= 2u) {
         let earlier = subgroupShuffleUp(running, offset);
@@ -976,6 +993,14 @@ fn subgroup_scan_min_u32(value: u32, rank: u32) -> u32 {
     // Double the covered range with shuffles. The round count covers the
     // largest possible subgroup, capped by the workgroup size, so that every
     // lane runs the same shuffles; extra rounds change nothing.
+    //
+    // Shuffles read by `subgroup_invocation_id`. In compute, those IDs start at
+    // zero and are dense, and every lane is active because callers arrive in
+    // uniform control flow, so `rank` equals the ID and needs no extra check.
+    // A shuffle whose source would be below ID `0`, including any `offset` at or
+    // above the subgroup size, returns an indeterminate value; the `rank` guard
+    // discards it. WGSL only rejects a `delta` above 127, which `offset` never
+    // reaches.
     var running = value;
     for(var offset = 1u; offset < min(WORKGROUP_SIZE, 128u); offset *= 2u) {
         let earlier = subgroupShuffleUp(running, offset);
@@ -1151,6 +1176,14 @@ fn subgroup_scan_max_f32(value: f32, rank: u32) -> f32 {
     // Double the covered range with shuffles. The round count covers the
     // largest possible subgroup, capped by the workgroup size, so that every
     // lane runs the same shuffles; extra rounds change nothing.
+    //
+    // Shuffles read by `subgroup_invocation_id`. In compute, those IDs start at
+    // zero and are dense, and every lane is active because callers arrive in
+    // uniform control flow, so `rank` equals the ID and needs no extra check.
+    // A shuffle whose source would be below ID `0`, including any `offset` at or
+    // above the subgroup size, returns an indeterminate value; the `rank` guard
+    // discards it. WGSL only rejects a `delta` above 127, which `offset` never
+    // reaches.
     var running = value;
     for(var offset = 1u; offset < min(WORKGROUP_SIZE, 128u); offset *= 2u) {
         let earlier = subgroupShuffleUp(running, offset);
@@ -1328,6 +1361,14 @@ fn subgroup_scan_max_i32(value: i32, rank: u32) -> i32 {
     // Double the covered range with shuffles. The round count covers the
     // largest possible subgroup, capped by the workgroup size, so that every
     // lane runs the same shuffles; extra rounds change nothing.
+    //
+    // Shuffles read by `subgroup_invocation_id`. In compute, those IDs start at
+    // zero and are dense, and every lane is active because callers arrive in
+    // uniform control flow, so `rank` equals the ID and needs no extra check.
+    // A shuffle whose source would be below ID `0`, including any `offset` at or
+    // above the subgroup size, returns an indeterminate value; the `rank` guard
+    // discards it. WGSL only rejects a `delta` above 127, which `offset` never
+    // reaches.
     var running = value;
     for(var offset = 1u; offset < min(WORKGROUP_SIZE, 128u); offset *= 2u) {
         let earlier = subgroupShuffleUp(running, offset);
@@ -1503,6 +1544,14 @@ fn subgroup_scan_max_u32(value: u32, rank: u32) -> u32 {
     // Double the covered range with shuffles. The round count covers the
     // largest possible subgroup, capped by the workgroup size, so that every
     // lane runs the same shuffles; extra rounds change nothing.
+    //
+    // Shuffles read by `subgroup_invocation_id`. In compute, those IDs start at
+    // zero and are dense, and every lane is active because callers arrive in
+    // uniform control flow, so `rank` equals the ID and needs no extra check.
+    // A shuffle whose source would be below ID `0`, including any `offset` at or
+    // above the subgroup size, returns an indeterminate value; the `rank` guard
+    // discards it. WGSL only rejects a `delta` above 127, which `offset` never
+    // reaches.
     var running = value;
     for(var offset = 1u; offset < min(WORKGROUP_SIZE, 128u); offset *= 2u) {
         let earlier = subgroupShuffleUp(running, offset);
