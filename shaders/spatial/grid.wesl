@@ -53,7 +53,8 @@ public fn grid_cell_2d(point: vec2f, low: vec2f, high: vec2f, cells_per_axis: u3
     let divisor = select(vec2f(1.0), extent, has_extent);
 
     // Scale the in-box offset to cell units. The extent limits keep every
-    // order WGSL may evaluate this product and quotient in finite and normal.
+    // order WGSL may evaluate this product and quotient in finite. A subnormal
+    // intermediate only arises for offsets that map to cell 0 either way.
     // Clamp in integers, because rounding just below `high` can give exactly
     // `cells_per_axis`.
     let inside = clamp(point, low, high);
@@ -105,7 +106,8 @@ public fn grid_cell_3d(point: vec3f, low: vec3f, high: vec3f, cells_per_axis: u3
     let divisor = select(vec3f(1.0), extent, has_extent);
 
     // Scale the in-box offset to cell units. The extent limits keep every
-    // order WGSL may evaluate this product and quotient in finite and normal.
+    // order WGSL may evaluate this product and quotient in finite. A subnormal
+    // intermediate only arises for offsets that map to cell 0 either way.
     // Clamp in integers, because rounding just below `high` can give exactly
     // `cells_per_axis`.
     let inside = clamp(point, low, high);

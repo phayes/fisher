@@ -14,6 +14,7 @@
   - [Math](lib/math.md)
   - [Memory](lib/memory.md)
   - [Rand](lib/rand.md)
+  - [Spatial](lib/spatial.md)
   - [Stats](lib/stats.md)
 - [Contributing](contributing/index.md)
   - [Writing shaders](contributing/writing_shaders.md)
