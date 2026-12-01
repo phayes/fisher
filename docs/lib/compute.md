@@ -1197,10 +1197,17 @@ Which to use:
   `WORKGROUP_SIZE` keys: `WORKGROUP_SIZE * WORKGROUP_SIZE` loads per workgroup.
 - The radix functions take about `2 * ceil(log2(WORKGROUP_SIZE)) + 6` barriers per
   key bit: about 576 for a full `u32` key at 64 lanes.
-- So the counting functions suit small workgroups, such as 64 or 128 lanes. The
-  radix functions suit large workgroups, or keys known to fit in a few bits.
-- These costs are counted from the code, not measured; the crossover depends on
-  the device.
+- Counting cost grows with the square of `WORKGROUP_SIZE`; radix cost grows with
+  the number of key bits.
+
+Measured on one Apple M1 Max with Metal (other devices may differ):
+
+- `count_sort_rank_u32` beat `sort_rank_u32` at 32 to 256 lanes, by about 5.6 times
+  at 64 lanes and 1.8 times at 256. At 1024 lanes it took 1.8 times as long.
+- Against `sort_rank_bits_u32` with 6 bits, and against `bucket_rank_16`, the
+  counting functions won at 32 lanes, tied at 64, and lost from 128 lanes up.
+- Use a counting function for full `u32` keys up to 256 lanes, or for any keys at
+  64 lanes or fewer. Otherwise use a radix function.
 
 This entry point is the scatter step of one radix-sort pass over 4-bit digits.
 Another pass has already stored in `digit_offsets` where each digit's keys
