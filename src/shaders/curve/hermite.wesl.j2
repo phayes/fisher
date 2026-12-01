@@ -1,0 +1,153 @@
+//! Cubic Hermite and uniform Catmull–Rom curve segments, and their conversion
+//! to cubic Bézier curves.
+//!
+//! A Hermite segment runs from `p0` at `t` = 0 to `p1` at `t` = 1, leaving `p0`
+//! with velocity `m0` and arriving at `p1` with velocity `m1` (derivatives with
+//! respect to `t`). Segments that share an end point and its velocity join
+//! smoothly.
+//!
+//! A uniform Catmull–Rom segment runs from `p1` to `p2` through four
+//! consecutive points of a sequence. It is the Hermite segment whose velocities
+//! are `(p2 - p0) / 2` and `(p3 - p1) / 2`, so a chain of segments over a
+//! sequence passes through every interior point with a continuous velocity.
+//!
+//! Functions take `f32` or 2D, 3D, or 4D vectors.
+//!
+//! NaNs and infinities are outside the supported input domain of every function.
+//!
+//! ```wesl
+//! import fisher::curve::hermite::cubic_hermite_point_vec3f;
+//!
+//! // The position at `time` between two keyframes: `p0` with velocity `v0` at
+//! // time `t0`, and `p1` with velocity `v1` at time `t1`. Velocities are per
+//! // second, so they are scaled to the segment's parameter, which runs from 0
+//! // to 1 over `t1 - t0` seconds.
+//! fn animate(p0: vec3f, v0: vec3f, t0: f32, p1: vec3f, v1: vec3f, t1: f32, time: f32) -> vec3f {
+//!     let span = t1 - t0;
+//!     return cubic_hermite_point_vec3f(p0, v0 * span, p1, v1 * span, (time - t0) / span);
+//! }
+//! ```
+
+import fisher::curve::bezier::{
+{% for t in types(kind="float") %}
+    CubicBezier_{{ t.name }},
+{% endfor %}
+};
+{% macro domain() -%}
+/// Requires `t` from 0 to 1, and point and velocity components no larger than
+/// about 1e37 in magnitude. Outside [0, 1] the polynomial is extrapolated, with
+/// no accuracy bound.
+{%- endmacro %}
+{% macro fast_math_note() -%}
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
+/// bits of the result. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+{%- endmacro %}
+{% for t in types(kind="float") %}
+
+/// Returns the point at `t` of the Hermite segment from `p0` with velocity
+/// `m0` to `p1` with velocity `m1`.
+///
+/// For normal components, the result at `t` = 0 is `p0` and at `t` = 1 is
+/// `p1`, so segments that share an end point join without a gap.
+///
+{{ domain() }}
+///
+{{ fast_math_note() }}
+///
+{{ variant("cubic_hermite_point", type=t) }}
+@must_use
+public fn cubic_hermite_point_{{ t.name }}(p0: {{ t.wgsl }}, m0: {{ t.wgsl }}, p1: {{ t.wgsl }}, m1: {{ t.wgsl }}, t: f32) -> {{ t.wgsl }} {
+    // Hermite basis functions.
+    let tt = t * t;
+    let ttt = tt * t;
+    let h00 = 2.0 * ttt - 3.0 * tt + 1.0;
+    let h10 = ttt - 2.0 * tt + t;
+    let h01 = 3.0 * tt - 2.0 * ttt;
+    let h11 = ttt - tt;
+    return p0 * h00 + m0 * h10 + p1 * h01 + m1 * h11;
+}
+
+/// Returns the derivative with respect to `t`, the velocity, at `t` of the
+/// Hermite segment from `p0` with velocity `m0` to `p1` with velocity `m1`.
+///
+/// It is `m0` at `t` = 0 and `m1` at `t` = 1.
+///
+{{ domain() }}
+///
+{{ fast_math_note() }}
+///
+{{ variant("cubic_hermite_derivative", type=t) }}
+@must_use
+public fn cubic_hermite_derivative_{{ t.name }}(p0: {{ t.wgsl }}, m0: {{ t.wgsl }}, p1: {{ t.wgsl }}, m1: {{ t.wgsl }}, t: f32) -> {{ t.wgsl }} {
+    // Derivatives of the Hermite basis functions.
+    let tt = t * t;
+    let d00 = 6.0 * tt - 6.0 * t;
+    let d10 = 3.0 * tt - 4.0 * t + 1.0;
+    let d11 = 3.0 * tt - 2.0 * t;
+    return (p0 - p1) * d00 + m0 * d10 + m1 * d11;
+}
+
+/// Returns the cubic Bézier curve that traces the same segment as the Hermite
+/// segment from `p0` with velocity `m0` to `p1` with velocity `m1`:
+/// control points `p0`, `p0 + m0 / 3`, `p1 - m1 / 3`, and `p1`.
+///
+/// Use it to apply the Bézier functions, such as arc length or splitting, to a
+/// Hermite segment.
+///
+/// Requires point and velocity components no larger than about 1e37 in
+/// magnitude.
+///
+{{ variant("cubic_hermite_to_bezier", type=t) }}
+@must_use
+public fn cubic_hermite_to_bezier_{{ t.name }}(p0: {{ t.wgsl }}, m0: {{ t.wgsl }}, p1: {{ t.wgsl }}, m1: {{ t.wgsl }}) -> CubicBezier_{{ t.name }} {
+    return CubicBezier_{{ t.name }}(p0, p0 + m0 / 3.0, p1 - m1 / 3.0, p1);
+}
+
+/// Returns the point at `t` of the uniform Catmull–Rom segment from `p1` to
+/// `p2`, with neighbours `p0` before and `p3` after.
+///
+/// For normal components, the result at `t` = 0 is `p1` and at `t` = 1 is
+/// `p2`. The velocity there is `(p2 - p0) / 2` and `(p3 - p1) / 2`.
+///
+/// Requires `t` from 0 to 1, and point components no larger than about 1e37 in
+/// magnitude.
+///
+{{ fast_math_note() }}
+///
+{{ variant("catmull_rom_point", type=t) }}
+@must_use
+public fn catmull_rom_point_{{ t.name }}(p0: {{ t.wgsl }}, p1: {{ t.wgsl }}, p2: {{ t.wgsl }}, p3: {{ t.wgsl }}, t: f32) -> {{ t.wgsl }} {
+    return cubic_hermite_point_{{ t.name }}(p1, 0.5 * (p2 - p0), p2, 0.5 * (p3 - p1), t);
+}
+
+/// Returns the derivative with respect to `t`, the velocity, at `t` of the
+/// uniform Catmull–Rom segment from `p1` to `p2`, with neighbours `p0` before
+/// and `p3` after.
+///
+/// It is `(p2 - p0) / 2` at `t` = 0 and `(p3 - p1) / 2` at `t` = 1.
+///
+/// Requires `t` from 0 to 1, and point components no larger than about 1e37 in
+/// magnitude.
+///
+{{ fast_math_note() }}
+///
+{{ variant("catmull_rom_derivative", type=t) }}
+@must_use
+public fn catmull_rom_derivative_{{ t.name }}(p0: {{ t.wgsl }}, p1: {{ t.wgsl }}, p2: {{ t.wgsl }}, p3: {{ t.wgsl }}, t: f32) -> {{ t.wgsl }} {
+    return cubic_hermite_derivative_{{ t.name }}(p1, 0.5 * (p2 - p0), p2, 0.5 * (p3 - p1), t);
+}
+
+/// Returns the cubic Bézier curve that traces the same segment as the uniform
+/// Catmull–Rom segment from `p1` to `p2`, with neighbours `p0` and `p3`:
+/// control points `p1`, `p1 + (p2 - p0) / 6`, `p2 - (p3 - p1) / 6`, and `p2`.
+///
+/// Requires point components no larger than about 1e37 in magnitude.
+///
+{{ variant("catmull_rom_to_bezier", type=t) }}
+@must_use
+public fn catmull_rom_to_bezier_{{ t.name }}(p0: {{ t.wgsl }}, p1: {{ t.wgsl }}, p2: {{ t.wgsl }}, p3: {{ t.wgsl }}) -> CubicBezier_{{ t.name }} {
+    return CubicBezier_{{ t.name }}(p1, p1 + (p2 - p0) / 6.0, p2 - (p3 - p1) / 6.0, p2);
+}
+{% endfor %}

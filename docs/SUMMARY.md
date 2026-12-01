@@ -8,6 +8,7 @@
   - [Collections](lib/collections.md)
   - [Compute](lib/compute.md)
   - [Core](lib/core.md)
+  - [Curve](lib/curve.md)
   - [Encoding](lib/encoding.md)
   - [Geom](lib/geom.md)
   - [Hash](lib/hash.md)

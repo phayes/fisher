@@ -6,6 +6,7 @@
 - [collections](collections.md)
 - [compute](compute.md)
 - [core](core.md)
+- [curve](curve.md)
 - [encoding](encoding.md)
 - [geom](geom.md)
 - [hash](hash.md)

@@ -1,0 +1,83 @@
+{% set families = [
+    "cubic_hermite_point", "cubic_hermite_derivative", "cubic_hermite_to_bezier",
+    "catmull_rom_point", "catmull_rom_derivative", "catmull_rom_to_bezier",
+] %}
+{% for t in types(kind="float") %}
+{% for family in families %}
+import fisher::curve::hermite::{{ family }}_{{ t.name }};
+{% endfor %}
+import fisher::curve::bezier::cubic_bezier_point_{{ t.name }};
+import fisher::math::float::comparison::approx_eq_abs_{{ t.name }};
+{% endfor %}
+
+// The values below are small integers or dyadic rationals worked out by hand,
+// except thirds and sixths in the Bézier control points. 1e-5 allows a few ULP
+// of values below 40.
+const tol = 0.00001;
+
+{#
+  `lit(t, x)` scales a 1D value per component: component k holds (k + 1) * x.
+#}
+{% macro lit(t, x) -%}
+{{ literal(t, x) if t.lanes == 1 else literal(t, [x, 2 * x, 3 * x, 4 * x][:t.lanes]) }}
+{%- endmacro %}
+{% for t in types(kind="float") %}
+
+// `{{ t.name }}`.
+
+@expects(vec4<bool>(true))
+fn test_cubic_hermite_{{ t.name }}() -> vec4<bool> {
+    // From 1 with velocity 2 to 3 with velocity -4. At t = 0.5 the basis is
+    // (0.5, 0.125, 0.5, -0.125), giving 2.75; its derivatives are
+    // (-1.5, -0.25, 1.5, -0.25), giving 3.5.
+    let p0 = {{ lit(t, 1) }};
+    let m0 = {{ lit(t, 2) }};
+    let p1 = {{ lit(t, 3) }};
+    let m1 = {{ lit(t, -4) }};
+    return vec4(
+        all(cubic_hermite_point_{{ t.name }}(p0, m0, p1, m1, 0.0) == p0) && all(cubic_hermite_point_{{ t.name }}(p0, m0, p1, m1, 1.0) == p1),
+        approx_eq_abs_{{ t.name }}(cubic_hermite_point_{{ t.name }}(p0, m0, p1, m1, 0.5), {{ lit(t, 2.75) }}, tol),
+        approx_eq_abs_{{ t.name }}(cubic_hermite_derivative_{{ t.name }}(p0, m0, p1, m1, 0.5), {{ lit(t, 3.5) }}, tol),
+        approx_eq_abs_{{ t.name }}(cubic_hermite_derivative_{{ t.name }}(p0, m0, p1, m1, 0.0), m0, tol)
+            && approx_eq_abs_{{ t.name }}(cubic_hermite_derivative_{{ t.name }}(p0, m0, p1, m1, 1.0), m1, tol),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_cubic_hermite_to_bezier_{{ t.name }}() -> vec2<bool> {
+    // Control points 1, 1 + 2/3, 3 + 4/3, 3. Its midpoint, (1 + 5 + 13 + 3) / 8,
+    // is the Hermite midpoint 2.75.
+    let b = cubic_hermite_to_bezier_{{ t.name }}({{ lit(t, 1) }}, {{ lit(t, 2) }}, {{ lit(t, 3) }}, {{ lit(t, -4) }});
+    return vec2(
+        approx_eq_abs_{{ t.name }}(b.p1, {{ lit(t, 1.6666666666666667) }}, tol) && approx_eq_abs_{{ t.name }}(b.p2, {{ lit(t, 4.333333333333333) }}, tol)
+            && all(b.p0 == {{ lit(t, 1) }}) && all(b.p3 == {{ lit(t, 3) }}),
+        approx_eq_abs_{{ t.name }}(cubic_bezier_point_{{ t.name }}(b, 0.5), {{ lit(t, 2.75) }}, tol),
+    );
+}
+
+@expects(vec4<bool>(true))
+fn test_catmull_rom_{{ t.name }}() -> vec4<bool> {
+    // The points 0, 1, 4, 9 lie on x^2 at x = 0, 1, 2, 3. Uniform Catmull–Rom
+    // reproduces it on the middle segment: 2.25 at x = 1.5, with slope 3, and
+    // slopes 2 and 4 at the ends.
+    let p0 = {{ lit(t, 0) }};
+    let p1 = {{ lit(t, 1) }};
+    let p2 = {{ lit(t, 4) }};
+    let p3 = {{ lit(t, 9) }};
+    return vec4(
+        all(catmull_rom_point_{{ t.name }}(p0, p1, p2, p3, 0.0) == p1) && all(catmull_rom_point_{{ t.name }}(p0, p1, p2, p3, 1.0) == p2),
+        approx_eq_abs_{{ t.name }}(catmull_rom_point_{{ t.name }}(p0, p1, p2, p3, 0.5), {{ lit(t, 2.25) }}, tol),
+        approx_eq_abs_{{ t.name }}(catmull_rom_derivative_{{ t.name }}(p0, p1, p2, p3, 0.5), {{ lit(t, 3.0) }}, tol),
+        approx_eq_abs_{{ t.name }}(catmull_rom_derivative_{{ t.name }}(p0, p1, p2, p3, 0.0), {{ lit(t, 2.0) }}, tol)
+            && approx_eq_abs_{{ t.name }}(catmull_rom_derivative_{{ t.name }}(p0, p1, p2, p3, 1.0), {{ lit(t, 4.0) }}, tol),
+    );
+}
+
+@expects(true)
+fn test_catmull_rom_to_bezier_{{ t.name }}() -> bool {
+    // Control points 1, 1 + 4/6, 4 - 8/6, 4.
+    let b = catmull_rom_to_bezier_{{ t.name }}({{ lit(t, 0) }}, {{ lit(t, 1) }}, {{ lit(t, 4) }}, {{ lit(t, 9) }});
+    return all(b.p0 == {{ lit(t, 1) }}) && approx_eq_abs_{{ t.name }}(b.p1, {{ lit(t, 1.6666666666666667) }}, tol)
+        && approx_eq_abs_{{ t.name }}(b.p2, {{ lit(t, 2.6666666666666665) }}, tol) && all(b.p3 == {{ lit(t, 4) }});
+}
+{% endfor %}

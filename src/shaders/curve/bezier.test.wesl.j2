@@ -1,0 +1,191 @@
+{% set families = [
+    "quadratic_bezier_point", "quadratic_bezier_derivative", "quadratic_bezier_second_derivative", "quadratic_bezier_split",
+    "cubic_bezier_point", "cubic_bezier_derivative", "cubic_bezier_second_derivative", "cubic_bezier_split",
+] %}
+{% for t in types(kind="float") %}
+import fisher::curve::bezier::{QuadraticBezier_{{ t.name }}, CubicBezier_{{ t.name }}};
+{% for family in families %}
+import fisher::curve::bezier::{{ family }}_{{ t.name }};
+{% endfor %}
+import fisher::math::float::comparison::approx_eq_abs_{{ t.name }};
+{% endfor %}
+{% for t in types(kind="float") if t.lanes > 1 %}
+import fisher::curve::bezier::{quadratic_bezier_tangent_{{ t.name }}, cubic_bezier_tangent_{{ t.name }}, quadratic_bezier_length_estimate_{{ t.name }}};
+{% endfor %}
+
+// The 1D control points below are small integers and t = 0.25, so every step is
+// a dyadic rational and the expected values were worked out by hand. 1e-5
+// allows a few ULP of values below 40.
+const tol = 0.00001;
+
+{#
+  `lit(t, x)` scales a 1D value per component: component k holds (k + 1) * x.
+  Points and derivatives scale the same way, so each component checks the 1D
+  case with a different factor.
+#}
+{% macro lit(t, x) -%}
+{{ literal(t, x) if t.lanes == 1 else literal(t, [x, 2 * x, 3 * x, 4 * x][:t.lanes]) }}
+{%- endmacro %}
+{% for t in types(kind="float") %}
+
+// Quadratic 1, 5, -3 and cubic 1, 5, -3, 2, for `{{ t.name }}`.
+
+fn quadratic_{{ t.name }}() -> QuadraticBezier_{{ t.name }} {
+    return QuadraticBezier_{{ t.name }}({{ lit(t, 1) }}, {{ lit(t, 5) }}, {{ lit(t, -3) }});
+}
+
+fn cubic_{{ t.name }}() -> CubicBezier_{{ t.name }} {
+    return CubicBezier_{{ t.name }}({{ lit(t, 1) }}, {{ lit(t, 5) }}, {{ lit(t, -3) }}, {{ lit(t, 2) }});
+}
+
+@expects(vec4<bool>(true))
+fn test_quadratic_bezier_point_{{ t.name }}() -> vec4<bool> {
+    // 0.5625 * 1 + 0.375 * 5 + 0.0625 * -3 = 2.25 at t = 0.25.
+    let c = quadratic_{{ t.name }}();
+    return vec4(
+        all(quadratic_bezier_point_{{ t.name }}(c, 0.0) == c.p0),
+        all(quadratic_bezier_point_{{ t.name }}(c, 1.0) == c.p2),
+        approx_eq_abs_{{ t.name }}(quadratic_bezier_point_{{ t.name }}(c, 0.25), {{ lit(t, 2.25) }}, tol),
+        approx_eq_abs_{{ t.name }}(quadratic_bezier_point_{{ t.name }}(c, 0.5), {{ lit(t, 2.0) }}, tol),
+    );
+}
+
+@expects(vec4<bool>(true))
+fn test_quadratic_bezier_derivatives_{{ t.name }}() -> vec4<bool> {
+    // 2 * (4 * 0.75 - 8 * 0.25) = 2 at t = 0.25; the ends give 2 * 4 and
+    // 2 * -8; the second derivative is 2 * (1 - 10 - 3) = -24.
+    let c = quadratic_{{ t.name }}();
+    return vec4(
+        approx_eq_abs_{{ t.name }}(quadratic_bezier_derivative_{{ t.name }}(c, 0.25), {{ lit(t, 2.0) }}, tol),
+        approx_eq_abs_{{ t.name }}(quadratic_bezier_derivative_{{ t.name }}(c, 0.0), {{ lit(t, 8.0) }}, tol),
+        approx_eq_abs_{{ t.name }}(quadratic_bezier_derivative_{{ t.name }}(c, 1.0), {{ lit(t, -16.0) }}, tol),
+        approx_eq_abs_{{ t.name }}(quadratic_bezier_second_derivative_{{ t.name }}(c), {{ lit(t, -24.0) }}, tol),
+    );
+}
+
+@expects(vec4<bool>(true))
+fn test_cubic_bezier_point_{{ t.name }}() -> vec4<bool> {
+    // 0.421875 * 1 + 0.421875 * 5 + 0.140625 * -3 + 0.015625 * 2 = 2.140625.
+    let c = cubic_{{ t.name }}();
+    return vec4(
+        all(cubic_bezier_point_{{ t.name }}(c, 0.0) == c.p0),
+        all(cubic_bezier_point_{{ t.name }}(c, 1.0) == c.p3),
+        approx_eq_abs_{{ t.name }}(cubic_bezier_point_{{ t.name }}(c, 0.25), {{ lit(t, 2.140625) }}, tol),
+        approx_eq_abs_{{ t.name }}(cubic_bezier_point_{{ t.name }}(c, 0.5), {{ lit(t, 1.125) }}, tol),
+    );
+}
+
+@expects(vec4<bool>(true))
+fn test_cubic_bezier_derivatives_{{ t.name }}() -> vec4<bool> {
+    // Leg differences 4, -8, 5: 3 * (4 * 0.5625 - 8 * 0.375 + 5 * 0.0625)
+    // = -1.3125 at t = 0.25, and 3 * 5 = 15 at t = 1. Second differences -12
+    // and 13: 6 * (-12 * 0.75 + 13 * 0.25) = -34.5 at t = 0.25, and 6 * 13 at
+    // t = 1.
+    let c = cubic_{{ t.name }}();
+    return vec4(
+        approx_eq_abs_{{ t.name }}(cubic_bezier_derivative_{{ t.name }}(c, 0.25), {{ lit(t, -1.3125) }}, tol),
+        approx_eq_abs_{{ t.name }}(cubic_bezier_derivative_{{ t.name }}(c, 1.0), {{ lit(t, 15.0) }}, tol),
+        approx_eq_abs_{{ t.name }}(cubic_bezier_second_derivative_{{ t.name }}(c, 0.25), {{ lit(t, -34.5) }}, tol),
+        approx_eq_abs_{{ t.name }}(cubic_bezier_second_derivative_{{ t.name }}(c, 1.0), {{ lit(t, 78.0) }}, tol),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_bezier_derivative_finite_difference_{{ t.name }}() -> vec2<bool> {
+    // Central differences with step h = 2^-8 at t = 0.6. They are exact for the
+    // quadratic apart from rounding; for the cubic the truncation error is
+    // h^2 / 6 times the third derivative, 6 * 25, which is about 3.8e-4 per unit
+    // of the per-component factor (up to 4). Rounding adds about 2^-23 * 50 / h.
+    let h = 0.00390625;
+    let q = quadratic_{{ t.name }}();
+    let c = cubic_{{ t.name }}();
+    let q_difference = (quadratic_bezier_point_{{ t.name }}(q, 0.6 + h) - quadratic_bezier_point_{{ t.name }}(q, 0.6 - h)) / (2.0 * h);
+    let c_difference = (cubic_bezier_point_{{ t.name }}(c, 0.6 + h) - cubic_bezier_point_{{ t.name }}(c, 0.6 - h)) / (2.0 * h);
+    return vec2(
+        approx_eq_abs_{{ t.name }}(quadratic_bezier_derivative_{{ t.name }}(q, 0.6), q_difference, 0.002),
+        approx_eq_abs_{{ t.name }}(cubic_bezier_derivative_{{ t.name }}(c, 0.6), c_difference, 0.004),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_quadratic_bezier_split_{{ t.name }}() -> vec2<bool> {
+    // At t = 0.25: first legs 2 and 3, then the split point 2.25.
+    let halves = quadratic_bezier_split_{{ t.name }}(quadratic_{{ t.name }}(), 0.25);
+    let first = halves[0];
+    let second = halves[1];
+    return vec2(
+        all(first.p0 == {{ lit(t, 1) }}) && approx_eq_abs_{{ t.name }}(first.p1, {{ lit(t, 2.0) }}, tol)
+            && approx_eq_abs_{{ t.name }}(first.p2, {{ lit(t, 2.25) }}, tol),
+        all(second.p0 == first.p2) && approx_eq_abs_{{ t.name }}(second.p1, {{ lit(t, 3.0) }}, tol)
+            && all(second.p2 == {{ lit(t, -3) }}),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_cubic_bezier_split_{{ t.name }}() -> vec2<bool> {
+    // At t = 0.25: levels (2, 3, -1.75), (2.25, 1.8125), then the split point
+    // 2.140625, which is the point at t = 0.25.
+    let halves = cubic_bezier_split_{{ t.name }}(cubic_{{ t.name }}(), 0.25);
+    let first = halves[0];
+    let second = halves[1];
+    return vec2(
+        all(first.p0 == {{ lit(t, 1) }}) && approx_eq_abs_{{ t.name }}(first.p1, {{ lit(t, 2.0) }}, tol)
+            && approx_eq_abs_{{ t.name }}(first.p2, {{ lit(t, 2.25) }}, tol)
+            && approx_eq_abs_{{ t.name }}(first.p3, {{ lit(t, 2.140625) }}, tol),
+        all(second.p0 == first.p3) && approx_eq_abs_{{ t.name }}(second.p1, {{ lit(t, 1.8125) }}, tol)
+            && approx_eq_abs_{{ t.name }}(second.p2, {{ lit(t, -1.75) }}, tol)
+            && all(second.p3 == {{ lit(t, 2) }}),
+    );
+}
+{% endfor %}
+{% for t in types(kind="float") if t.lanes > 1 %}
+{% set pad = [0] * (t.lanes - 2) %}
+{% macro v(x, y) -%}{{ literal(t, [x, y] + pad) }}{%- endmacro %}
+
+// Tangents and the length estimate, `{{ t.name }}`, in the xy plane.
+
+@expects(vec4<bool>(true))
+fn test_bezier_tangent_{{ t.name }}() -> vec4<bool> {
+    // The arch (0, 0), (1, 1), (2, 0) leaves along (1, 1) and is level at its
+    // middle. The cubic (0, 0), (1, 2), (3, 2), (4, 0) is level at t = 0.5,
+    // where its derivative is (4.5, 0), and arrives along (1, -2) / sqrt(5).
+    let arch = QuadraticBezier_{{ t.name }}({{ v(0, 0) }}, {{ v(1, 1) }}, {{ v(2, 0) }});
+    let hump = CubicBezier_{{ t.name }}({{ v(0, 0) }}, {{ v(1, 2) }}, {{ v(3, 2) }}, {{ v(4, 0) }});
+    return vec4(
+        approx_eq_abs_{{ t.name }}(quadratic_bezier_tangent_{{ t.name }}(arch, 0.0), {{ v(0.7071067811865476, 0.7071067811865476) }}, tol),
+        approx_eq_abs_{{ t.name }}(quadratic_bezier_tangent_{{ t.name }}(arch, 0.5), {{ v(1, 0) }}, tol),
+        approx_eq_abs_{{ t.name }}(cubic_bezier_tangent_{{ t.name }}(hump, 0.5), {{ v(1, 0) }}, tol),
+        approx_eq_abs_{{ t.name }}(cubic_bezier_tangent_{{ t.name }}(hump, 1.0), {{ v(0.4472135954999579, -0.8944271909999159) }}, tol),
+    );
+}
+
+@expects(vec4<bool>(true))
+fn test_bezier_tangent_fallback_{{ t.name }}() -> vec4<bool> {
+    // A control point on the start point makes the derivative at t = 0 zero;
+    // the tangent falls back to the direction from the first to the last point.
+    // With every point equal, it is zero.
+    let quadratic = QuadraticBezier_{{ t.name }}({{ v(0, 0) }}, {{ v(0, 0) }}, {{ v(3, 4) }});
+    let cubic = CubicBezier_{{ t.name }}({{ v(0, 0) }}, {{ v(0, 0) }}, {{ v(0, 0) }}, {{ v(0, 3) }});
+    let point = QuadraticBezier_{{ t.name }}({{ v(1, 2) }}, {{ v(1, 2) }}, {{ v(1, 2) }});
+    return vec4(
+        approx_eq_abs_{{ t.name }}(quadratic_bezier_tangent_{{ t.name }}(quadratic, 0.0), {{ v(0.6, 0.8) }}, tol),
+        approx_eq_abs_{{ t.name }}(cubic_bezier_tangent_{{ t.name }}(cubic, 0.0), {{ v(0, 1) }}, tol),
+        approx_eq_abs_{{ t.name }}(cubic_bezier_tangent_{{ t.name }}(cubic, 1.0), {{ v(0, 1) }}, tol),
+        all(quadratic_bezier_tangent_{{ t.name }}(point, 0.5) == {{ t.zero }}),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_quadratic_bezier_length_estimate_{{ t.name }}() -> vec2<bool> {
+    // A straight segment with its control point at the middle has length 2.
+    // The arch has chord 2 and polygon 2 sqrt(2), so the estimate is
+    // (4 + 2 sqrt(2)) / 3; its true length, about 2.2956, is within 0.9%.
+    let straight = QuadraticBezier_{{ t.name }}({{ v(0, 0) }}, {{ v(1, 0) }}, {{ v(2, 0) }});
+    let arch = QuadraticBezier_{{ t.name }}({{ v(0, 0) }}, {{ v(1, 1) }}, {{ v(2, 0) }});
+    let estimate = quadratic_bezier_length_estimate_{{ t.name }}(arch);
+    return vec2(
+        approx_eq_abs_f32(quadratic_bezier_length_estimate_{{ t.name }}(straight), 2.0, tol),
+        approx_eq_abs_f32(estimate, 2.2761423749153966, tol) && abs(estimate - 2.295587149392638) < 0.02 * 2.295587149392638,
+    );
+}
+{% endfor %}
