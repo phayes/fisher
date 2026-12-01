@@ -1447,15 +1447,8 @@ Rounds `value` down to the nearest multiple of `alignment`. For example, `value`
 `13` with `alignment` `5` returns `10`. Values that are already multiples are
 returned unchanged.
 
-Requires every component of `alignment` to be nonzero. Uses an integer
-remainder; `align_down_pow2` is cheaper when the alignment is a power of two.
-
-Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-incorrect results for `u32` remainder (the amount left over after division).
-This function returns a wrong result when `value` is a constant of
-`4294967168` or more and `alignment` is known only when the shader runs.
-`align_down_pow2` is not affected. See
-[known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+Requires every component of `alignment` to be nonzero. Uses integer
+division; `align_down_pow2` is cheaper when the alignment is a power of two.
 
 <div class="fisher-variants" data-family="align_down" data-axes="type">
 
@@ -1585,20 +1578,13 @@ Rounds `value` up to the nearest multiple of `alignment`. For example, `value` `
 with `alignment` `5` returns `15`. Values that are already multiples are returned
 unchanged.
 
-Requires every component of `alignment` to be nonzero. Uses an integer
-remainder; `align_up_pow2` is cheaper when the alignment is a power of two.
+Requires every component of `alignment` to be nonzero. Uses integer
+division; `align_up_pow2` is cheaper when the alignment is a power of two.
 
 When the rounded value would exceed `4294967295`, the result wraps modulo
 2^32, giving a small value less than `alignment`. This happens only for values
 above the largest multiple of `alignment` that fits in `u32`. A result smaller
 than `value` signals this overflow.
-
-Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-incorrect results for `u32` remainder (the amount left over after division).
-This function returns a wrong result when `value` is a constant of
-`4294967168` or more and `alignment` is known only when the shader runs.
-`align_up_pow2` is not affected. See
-[known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 <div class="fisher-variants" data-family="align_up" data-axes="type">
 

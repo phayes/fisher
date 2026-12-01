@@ -1,3 +1,4 @@
+{% from "testing/long_division.j2" import lane_divisors %}
 {% for t in types(kind="integer") %}
 import fisher::math::integer::numeric::lcm_{{ t.name }};
 {% endfor %}
@@ -70,6 +71,16 @@ fn test_lcm_each_component_{{ t.name }}() -> {{ t.mask }} {
     let a = {{ literal(t, a[:t.lanes]) }};
     let b = {{ literal(t, b[:t.lanes]) }};
     return lcm_{{ t.name }}(a, b) == {{ literal(u, expected[:t.lanes]) }};
+}
+{% endif %}
+{% if not t.signed %}
+
+// `4294967291` is prime, so its least common multiple with any smaller `b`
+// is the product, wrapped modulo 2^32. `b` is known only at run time.
+@expects({{ all_true }})
+fn test_lcm_constant_prime_by_lane_{{ t.name }}(lane: u32) -> {{ t.mask }} {
+    let b = {{ lane_divisors(t) }};
+    return lcm_{{ t.name }}({{ literal(t, 4294967291) }}, b) == {{ literal(t, 4294967291) }} * b;
 }
 {% endif %}
 {% endfor %}

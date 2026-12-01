@@ -17,17 +17,17 @@ is a draft.
 - **First seen:** on the same machine running macOS 26.5.2.
 - **Fix version:** none known. See [Dawn's workaround](#dawns-workaround) for
   the claim that macOS 26.6 fixed it.
-- **Effect on Fisher:** four `lcm` tests fail on this adapter. They are kept as
-  written because the expected value is correct.
-
-  ```text
-  test_lcm_large_primes_wrap_u32
-  test_lcm_large_primes_wrap_vec2u
-  test_lcm_large_primes_wrap_vec3u
-  test_lcm_large_primes_wrap_vec4u
-  ```
-
-  Other affected functions are listed on the known issues page.
+- **Effect on Fisher:** worked around. Fisher's unsigned divisions go through
+  `floor_quotient` in `math::integer::division`, which halves the dividend
+  before dividing so the division never sees a dividend of 2^31 or more. The
+  affected functions and the workaround are listed on the known issues page.
+  Tests that divide constants in the affected range by `lane + 1u` cover each
+  affected function, and fail on this adapter without the workaround: 563
+  failures across `div_floor`, `div_ceil`, `lcm`, `align_down`/`align_up`,
+  `unflatten_*` and `dispatch_size_1d`.
+- **Removing the workaround:** once a macOS release passes
+  [`fisher_test_probe.test.wesl.j2`](#through-fishers-test-runner) and
+  `U32DivModRepro.swift`, follow the `TODO` on `floor_quotient`.
 
 ## The pattern
 

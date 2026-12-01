@@ -107,13 +107,6 @@ import fisher::math::integer::division::div_ceil_u32;
 /// - `x` and `y` never exceed `max_per_dimension`. `z` can, but only when
 ///   `max_per_dimension` is below `1626`; check `z` before dispatching then.
 /// - Every `item_count` works, up to `4294967295`, without overflow.
-///
-/// Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-/// incorrect `u32` division results. Counts can be wrong when `item_count`, or
-/// the required workgroup count, is a constant of `4294967168` or more and the
-/// corresponding divisor (`workgroup_size` or `max_per_dimension`) is known
-/// only when the shader runs. See
-/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 @must_use
 public fn dispatch_size_1d(item_count: u32, workgroup_size: u32, max_per_dimension: u32) -> vec3u {
     let groups = div_ceil_u32(item_count, workgroup_size);

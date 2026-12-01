@@ -96,12 +96,6 @@ must fit in `u32`. The returned index is less than that count.
 
 Module: `fisher::memory::index`
 
-Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-incorrect results for `u32` division. This function returns a wrong
-coordinate when `index` is a constant of `4294967168` or more and `dims` is
-known only when the shader runs. See
-[known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
-
 <div class="fisher-variants" data-family="unflatten" data-axes="type">
 
 <div class="fisher-variant" data-type="vec2u" data-qualified-name="fisher::memory::index::unflatten_2d">

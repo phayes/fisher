@@ -8,6 +8,162 @@
 //! magnitude of `divisor`, which can exceed the signed integer range.
 //! For unsigned integers, `/` and `%` already give Euclidean division.
 
+// Returns `value / divisor` for a nonzero `divisor`, the same result as the
+// `/` operator, while never dividing a value of 2^31 or more.
+//
+// Workaround for an Apple Metal shader compiler defect. On Apple Silicon, `/`
+// and `%` on `u32` return wrong results when the dividend is a constant the
+// compiler can see, from `4294967168` upward, and the divisor is known only
+// when the shader runs. For example, `4294967291u / d` with `d == 1u` returns
+// `4294967294`. A constant reaches these functions whenever a caller passes a
+// literal and the call is inlined. The defect is in Apple's GPU compiler, not
+// in wgpu or Naga, and fast math does not affect it. It was observed on an
+// Apple M1 Max with macOS 26.5.2 and 26.7.3. Every public unsigned division
+// and remainder in Fisher whose dividend may be such a constant goes through
+// this function, directly or through `div_floor`.
+//
+// Halving the dividend keeps the division away from the affected range:
+// dividends below 2^31 have given correct results in every probe. Write
+// `value = 2m + b`, where `m = value >> 1` and `b` is the low bit, and let
+// `m = q1 * divisor + r1` with `r1 < divisor`. Then
+// `value = 2 * q1 * divisor + (2 * r1 + b)`, and `2 * r1 + b < 2 * divisor`,
+// so the true quotient is `2 * q1` or `2 * q1 + 1`. One comparison of the
+// leftover against `divisor` picks between them. `2 * q1 * divisor` is at most
+// `value`, so neither the product nor the subtraction overflows. On the
+// affected Mac this gave correct results for every constant in the range,
+// for scalars and vectors, with divisors up to `4294967295`.
+//
+// Cost: one extra shift, multiply, subtraction, comparison and select per
+// division, on every platform.
+//
+// TODO: Replace the body with `return value / divisor;` once Apple fixes the
+// compiler. To check a macOS release, run
+// docs/dev/issues/metal-u32-divmod/fisher_test_probe.test.wesl.j2 as that file
+// describes, or `U32DivModRepro.swift` in the same directory; both must pass.
+// Then remove the workaround notes from docs/known_issues.md.
+fn floor_quotient_u32(value: u32, divisor: u32) -> u32 {
+    let even_quotient = ((value >> 1u) / divisor) << 1u;
+    let leftover = value - even_quotient * divisor;
+    return even_quotient + select(0u, 1u, leftover >= divisor);
+}
+
+// Returns `value / divisor` for a nonzero `divisor`, the same result as the
+// `/` operator, while never dividing a value of 2^31 or more.
+//
+// Workaround for an Apple Metal shader compiler defect. On Apple Silicon, `/`
+// and `%` on `u32` return wrong results when the dividend is a constant the
+// compiler can see, from `4294967168` upward, and the divisor is known only
+// when the shader runs. For example, `4294967291u / d` with `d == 1u` returns
+// `4294967294`. A constant reaches these functions whenever a caller passes a
+// literal and the call is inlined. The defect is in Apple's GPU compiler, not
+// in wgpu or Naga, and fast math does not affect it. It was observed on an
+// Apple M1 Max with macOS 26.5.2 and 26.7.3. Every public unsigned division
+// and remainder in Fisher whose dividend may be such a constant goes through
+// this function, directly or through `div_floor`.
+//
+// Halving the dividend keeps the division away from the affected range:
+// dividends below 2^31 have given correct results in every probe. Write
+// `value = 2m + b`, where `m = value >> 1` and `b` is the low bit, and let
+// `m = q1 * divisor + r1` with `r1 < divisor`. Then
+// `value = 2 * q1 * divisor + (2 * r1 + b)`, and `2 * r1 + b < 2 * divisor`,
+// so the true quotient is `2 * q1` or `2 * q1 + 1`. One comparison of the
+// leftover against `divisor` picks between them. `2 * q1 * divisor` is at most
+// `value`, so neither the product nor the subtraction overflows. On the
+// affected Mac this gave correct results for every constant in the range,
+// for scalars and vectors, with divisors up to `4294967295`.
+//
+// Cost: one extra shift, multiply, subtraction, comparison and select per
+// division, on every platform.
+//
+// TODO: Replace the body with `return value / divisor;` once Apple fixes the
+// compiler. To check a macOS release, run
+// docs/dev/issues/metal-u32-divmod/fisher_test_probe.test.wesl.j2 as that file
+// describes, or `U32DivModRepro.swift` in the same directory; both must pass.
+// Then remove the workaround notes from docs/known_issues.md.
+fn floor_quotient_vec2u(value: vec2u, divisor: vec2u) -> vec2u {
+    let even_quotient = ((value >> vec2u(1u)) / divisor) << vec2u(1u);
+    let leftover = value - even_quotient * divisor;
+    return even_quotient + select(vec2u(0u), vec2u(1u), leftover >= divisor);
+}
+
+// Returns `value / divisor` for a nonzero `divisor`, the same result as the
+// `/` operator, while never dividing a value of 2^31 or more.
+//
+// Workaround for an Apple Metal shader compiler defect. On Apple Silicon, `/`
+// and `%` on `u32` return wrong results when the dividend is a constant the
+// compiler can see, from `4294967168` upward, and the divisor is known only
+// when the shader runs. For example, `4294967291u / d` with `d == 1u` returns
+// `4294967294`. A constant reaches these functions whenever a caller passes a
+// literal and the call is inlined. The defect is in Apple's GPU compiler, not
+// in wgpu or Naga, and fast math does not affect it. It was observed on an
+// Apple M1 Max with macOS 26.5.2 and 26.7.3. Every public unsigned division
+// and remainder in Fisher whose dividend may be such a constant goes through
+// this function, directly or through `div_floor`.
+//
+// Halving the dividend keeps the division away from the affected range:
+// dividends below 2^31 have given correct results in every probe. Write
+// `value = 2m + b`, where `m = value >> 1` and `b` is the low bit, and let
+// `m = q1 * divisor + r1` with `r1 < divisor`. Then
+// `value = 2 * q1 * divisor + (2 * r1 + b)`, and `2 * r1 + b < 2 * divisor`,
+// so the true quotient is `2 * q1` or `2 * q1 + 1`. One comparison of the
+// leftover against `divisor` picks between them. `2 * q1 * divisor` is at most
+// `value`, so neither the product nor the subtraction overflows. On the
+// affected Mac this gave correct results for every constant in the range,
+// for scalars and vectors, with divisors up to `4294967295`.
+//
+// Cost: one extra shift, multiply, subtraction, comparison and select per
+// division, on every platform.
+//
+// TODO: Replace the body with `return value / divisor;` once Apple fixes the
+// compiler. To check a macOS release, run
+// docs/dev/issues/metal-u32-divmod/fisher_test_probe.test.wesl.j2 as that file
+// describes, or `U32DivModRepro.swift` in the same directory; both must pass.
+// Then remove the workaround notes from docs/known_issues.md.
+fn floor_quotient_vec3u(value: vec3u, divisor: vec3u) -> vec3u {
+    let even_quotient = ((value >> vec3u(1u)) / divisor) << vec3u(1u);
+    let leftover = value - even_quotient * divisor;
+    return even_quotient + select(vec3u(0u), vec3u(1u), leftover >= divisor);
+}
+
+// Returns `value / divisor` for a nonzero `divisor`, the same result as the
+// `/` operator, while never dividing a value of 2^31 or more.
+//
+// Workaround for an Apple Metal shader compiler defect. On Apple Silicon, `/`
+// and `%` on `u32` return wrong results when the dividend is a constant the
+// compiler can see, from `4294967168` upward, and the divisor is known only
+// when the shader runs. For example, `4294967291u / d` with `d == 1u` returns
+// `4294967294`. A constant reaches these functions whenever a caller passes a
+// literal and the call is inlined. The defect is in Apple's GPU compiler, not
+// in wgpu or Naga, and fast math does not affect it. It was observed on an
+// Apple M1 Max with macOS 26.5.2 and 26.7.3. Every public unsigned division
+// and remainder in Fisher whose dividend may be such a constant goes through
+// this function, directly or through `div_floor`.
+//
+// Halving the dividend keeps the division away from the affected range:
+// dividends below 2^31 have given correct results in every probe. Write
+// `value = 2m + b`, where `m = value >> 1` and `b` is the low bit, and let
+// `m = q1 * divisor + r1` with `r1 < divisor`. Then
+// `value = 2 * q1 * divisor + (2 * r1 + b)`, and `2 * r1 + b < 2 * divisor`,
+// so the true quotient is `2 * q1` or `2 * q1 + 1`. One comparison of the
+// leftover against `divisor` picks between them. `2 * q1 * divisor` is at most
+// `value`, so neither the product nor the subtraction overflows. On the
+// affected Mac this gave correct results for every constant in the range,
+// for scalars and vectors, with divisors up to `4294967295`.
+//
+// Cost: one extra shift, multiply, subtraction, comparison and select per
+// division, on every platform.
+//
+// TODO: Replace the body with `return value / divisor;` once Apple fixes the
+// compiler. To check a macOS release, run
+// docs/dev/issues/metal-u32-divmod/fisher_test_probe.test.wesl.j2 as that file
+// describes, or `U32DivModRepro.swift` in the same directory; both must pass.
+// Then remove the workaround notes from docs/known_issues.md.
+fn floor_quotient_vec4u(value: vec4u, divisor: vec4u) -> vec4u {
+    let even_quotient = ((value >> vec4u(1u)) / divisor) << vec4u(1u);
+    let leftover = value - even_quotient * divisor;
+    return even_quotient + select(vec4u(0u), vec4u(1u), leftover >= divisor);
+}
+
 /// Ceiling division: `value / divisor`, rounded up toward positive infinity,
 /// without the overflow of the usual `(value + divisor - 1) / divisor` trick.
 ///
@@ -32,17 +188,12 @@
 ///
 /// Preconditions: every component of `divisor` must be nonzero.
 ///
-/// Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-/// incorrect results for `u32` division and remainder (the amount left over
-/// after division). This function returns a wrong result when `value` is a
-/// constant of `4294967168` or more and `divisor` is known only when the shader
-/// runs. See
-/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
-///
 /// @family div_ceil
 /// @variant type=u32
 @must_use public fn div_ceil_u32(value: u32, divisor: u32) -> u32 {
-    return value / divisor + select(0u, 1u, value % divisor != 0u);
+    // `floor_quotient` works around an Apple Metal compiler defect; see there.
+    let quotient = floor_quotient_u32(value, divisor);
+    return quotient + select(0u, 1u, value - quotient * divisor != 0u);
 }
 
 /// Ceiling division: `value / divisor`, rounded up toward positive infinity,
@@ -73,17 +224,12 @@
 ///
 /// Preconditions: every component of `divisor` must be nonzero.
 ///
-/// Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-/// incorrect results for `u32` division and remainder (the amount left over
-/// after division). This function returns a wrong result when `value` is a
-/// constant of `4294967168` or more and `divisor` is known only when the shader
-/// runs. See
-/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
-///
 /// @family div_ceil
 /// @variant type=vec2u
 @must_use public fn div_ceil_vec2u(value: vec2u, divisor: vec2u) -> vec2u {
-    return value / divisor + select(vec2u(0u), vec2u(1u), value % divisor != vec2u(0u));
+    // `floor_quotient` works around an Apple Metal compiler defect; see there.
+    let quotient = floor_quotient_vec2u(value, divisor);
+    return quotient + select(vec2u(0u), vec2u(1u), value - quotient * divisor != vec2u(0u));
 }
 
 /// Ceiling division: `value / divisor`, rounded up toward positive infinity,
@@ -114,17 +260,12 @@
 ///
 /// Preconditions: every component of `divisor` must be nonzero.
 ///
-/// Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-/// incorrect results for `u32` division and remainder (the amount left over
-/// after division). This function returns a wrong result when `value` is a
-/// constant of `4294967168` or more and `divisor` is known only when the shader
-/// runs. See
-/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
-///
 /// @family div_ceil
 /// @variant type=vec3u
 @must_use public fn div_ceil_vec3u(value: vec3u, divisor: vec3u) -> vec3u {
-    return value / divisor + select(vec3u(0u), vec3u(1u), value % divisor != vec3u(0u));
+    // `floor_quotient` works around an Apple Metal compiler defect; see there.
+    let quotient = floor_quotient_vec3u(value, divisor);
+    return quotient + select(vec3u(0u), vec3u(1u), value - quotient * divisor != vec3u(0u));
 }
 
 /// Ceiling division: `value / divisor`, rounded up toward positive infinity,
@@ -155,17 +296,12 @@
 ///
 /// Preconditions: every component of `divisor` must be nonzero.
 ///
-/// Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-/// incorrect results for `u32` division and remainder (the amount left over
-/// after division). This function returns a wrong result when `value` is a
-/// constant of `4294967168` or more and `divisor` is known only when the shader
-/// runs. See
-/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
-///
 /// @family div_ceil
 /// @variant type=vec4u
 @must_use public fn div_ceil_vec4u(value: vec4u, divisor: vec4u) -> vec4u {
-    return value / divisor + select(vec4u(0u), vec4u(1u), value % divisor != vec4u(0u));
+    // `floor_quotient` works around an Apple Metal compiler defect; see there.
+    let quotient = floor_quotient_vec4u(value, divisor);
+    return quotient + select(vec4u(0u), vec4u(1u), value - quotient * divisor != vec4u(0u));
 }
 
 /// Returns `value / divisor` rounded down toward negative infinity.
@@ -189,17 +325,11 @@
 ///
 /// Requires every component of `divisor` to be nonzero.
 ///
-/// Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-/// incorrect results for `u32` division and remainder (the amount left over
-/// after division). This function returns a wrong result when `value` is a
-/// constant of `4294967168` or more and `divisor` is known only when the shader
-/// runs. See
-/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
-///
 /// @family div_floor
 /// @variant type=u32
 @must_use public fn div_floor_u32(value: u32, divisor: u32) -> u32 {
-    return value / divisor;
+    // `floor_quotient` works around an Apple Metal compiler defect; see there.
+    return floor_quotient_u32(value, divisor);
 }
 
 /// Returns `value / divisor` rounded down toward negative infinity.
@@ -227,17 +357,11 @@
 ///
 /// Requires every component of `divisor` to be nonzero.
 ///
-/// Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-/// incorrect results for `u32` division and remainder (the amount left over
-/// after division). This function returns a wrong result when `value` is a
-/// constant of `4294967168` or more and `divisor` is known only when the shader
-/// runs. See
-/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
-///
 /// @family div_floor
 /// @variant type=vec2u
 @must_use public fn div_floor_vec2u(value: vec2u, divisor: vec2u) -> vec2u {
-    return value / divisor;
+    // `floor_quotient` works around an Apple Metal compiler defect; see there.
+    return floor_quotient_vec2u(value, divisor);
 }
 
 /// Returns `value / divisor` rounded down toward negative infinity.
@@ -265,17 +389,11 @@
 ///
 /// Requires every component of `divisor` to be nonzero.
 ///
-/// Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-/// incorrect results for `u32` division and remainder (the amount left over
-/// after division). This function returns a wrong result when `value` is a
-/// constant of `4294967168` or more and `divisor` is known only when the shader
-/// runs. See
-/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
-///
 /// @family div_floor
 /// @variant type=vec3u
 @must_use public fn div_floor_vec3u(value: vec3u, divisor: vec3u) -> vec3u {
-    return value / divisor;
+    // `floor_quotient` works around an Apple Metal compiler defect; see there.
+    return floor_quotient_vec3u(value, divisor);
 }
 
 /// Returns `value / divisor` rounded down toward negative infinity.
@@ -303,17 +421,11 @@
 ///
 /// Requires every component of `divisor` to be nonzero.
 ///
-/// Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-/// incorrect results for `u32` division and remainder (the amount left over
-/// after division). This function returns a wrong result when `value` is a
-/// constant of `4294967168` or more and `divisor` is known only when the shader
-/// runs. See
-/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
-///
 /// @family div_floor
 /// @variant type=vec4u
 @must_use public fn div_floor_vec4u(value: vec4u, divisor: vec4u) -> vec4u {
-    return value / divisor;
+    // `floor_quotient` works around an Apple Metal compiler defect; see there.
+    return floor_quotient_vec4u(value, divisor);
 }
 
 /// Euclidean quotient: `value / divisor`, rounded so that the matching

@@ -2685,13 +2685,6 @@ The one quotient that doesn't fit in `i32`, `-2147483648 / -1`, returns
 public fn div_ceil_u32(value: u32, divisor: u32) -> u32
 ```
 
-Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-incorrect results for `u32` division and remainder (the amount left over
-after division). This function returns a wrong result when `value` is a
-constant of `4294967168` or more and `divisor` is known only when the shader
-runs. See
-[known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
-
 </div>
 
 <div class="fisher-variant" data-type="vec2i" data-qualified-name="fisher::math::integer::division::div_ceil_vec2i">
@@ -2720,13 +2713,6 @@ public fn div_ceil_vec2u(value: vec2u, divisor: vec2u) -> vec2u
 ```
 
 Divides each component using the matching component of `divisor`.
-
-Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-incorrect results for `u32` division and remainder (the amount left over
-after division). This function returns a wrong result when `value` is a
-constant of `4294967168` or more and `divisor` is known only when the shader
-runs. See
-[known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 </div>
 
@@ -2757,13 +2743,6 @@ public fn div_ceil_vec3u(value: vec3u, divisor: vec3u) -> vec3u
 
 Divides each component using the matching component of `divisor`.
 
-Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-incorrect results for `u32` division and remainder (the amount left over
-after division). This function returns a wrong result when `value` is a
-constant of `4294967168` or more and `divisor` is known only when the shader
-runs. See
-[known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
-
 </div>
 
 <div class="fisher-variant" data-type="vec4i" data-qualified-name="fisher::math::integer::division::div_ceil_vec4i">
@@ -2792,13 +2771,6 @@ public fn div_ceil_vec4u(value: vec4u, divisor: vec4u) -> vec4u
 ```
 
 Divides each component using the matching component of `divisor`.
-
-Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-incorrect results for `u32` division and remainder (the amount left over
-after division). This function returns a wrong result when `value` is a
-constant of `4294967168` or more and `divisor` is known only when the shader
-runs. See
-[known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 </div>
 
@@ -2903,13 +2875,6 @@ WGSL's signed division rule. All other quotients are representable.
 public fn div_floor_u32(value: u32, divisor: u32) -> u32
 ```
 
-Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-incorrect results for `u32` division and remainder (the amount left over
-after division). This function returns a wrong result when `value` is a
-constant of `4294967168` or more and `divisor` is known only when the shader
-runs. See
-[known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
-
 </div>
 
 <div class="fisher-variant" data-type="vec2i" data-qualified-name="fisher::math::integer::division::div_floor_vec2i">
@@ -2938,13 +2903,6 @@ public fn div_floor_vec2u(value: vec2u, divisor: vec2u) -> vec2u
 ```
 
 Divides each component using the matching component of `divisor`.
-
-Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-incorrect results for `u32` division and remainder (the amount left over
-after division). This function returns a wrong result when `value` is a
-constant of `4294967168` or more and `divisor` is known only when the shader
-runs. See
-[known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 </div>
 
@@ -2975,13 +2933,6 @@ public fn div_floor_vec3u(value: vec3u, divisor: vec3u) -> vec3u
 
 Divides each component using the matching component of `divisor`.
 
-Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-incorrect results for `u32` division and remainder (the amount left over
-after division). This function returns a wrong result when `value` is a
-constant of `4294967168` or more and `divisor` is known only when the shader
-runs. See
-[known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
-
 </div>
 
 <div class="fisher-variant" data-type="vec4i" data-qualified-name="fisher::math::integer::division::div_floor_vec4i">
@@ -3010,13 +2961,6 @@ public fn div_floor_vec4u(value: vec4u, divisor: vec4u) -> vec4u
 ```
 
 Divides each component using the matching component of `divisor`.
-
-Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-incorrect results for `u32` division and remainder (the amount left over
-after division). This function returns a wrong result when `value` is a
-constant of `4294967168` or more and `divisor` is known only when the shader
-runs. See
-[known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 </div>
 
@@ -3708,13 +3652,6 @@ the least common multiple of `-2147483648` and `1` is `2147483648`.
 public fn lcm_u32(a: u32, b: u32) -> u32
 ```
 
-Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-incorrect results when dividing unsigned 32-bit integers (`u32`). In
-testing, this affected constants of `4294967168` or more used as the value
-being divided; values computed while the shader runs were not affected.
-For example, `lcm_u32(4294967291u, 4294967279u)` returns `34` instead of `85`.
-See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
-
 </div>
 
 <div class="fisher-variant" data-type="vec2i" data-qualified-name="fisher::math::integer::numeric::lcm_vec2i">
@@ -3745,13 +3682,6 @@ public fn lcm_vec2u(a: vec2u, b: vec2u) -> vec2u
 ```
 
 Works on each component separately.
-
-Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-incorrect results when dividing unsigned 32-bit integers (`u32`). In
-testing, this affected constants of `4294967168` or more used as the value
-being divided; values computed while the shader runs were not affected.
-For example, `lcm_u32(4294967291u, 4294967279u)` returns `34` instead of `85`.
-See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 </div>
 
@@ -3784,13 +3714,6 @@ public fn lcm_vec3u(a: vec3u, b: vec3u) -> vec3u
 
 Works on each component separately.
 
-Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-incorrect results when dividing unsigned 32-bit integers (`u32`). In
-testing, this affected constants of `4294967168` or more used as the value
-being divided; values computed while the shader runs were not affected.
-For example, `lcm_u32(4294967291u, 4294967279u)` returns `34` instead of `85`.
-See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
-
 </div>
 
 <div class="fisher-variant" data-type="vec4i" data-qualified-name="fisher::math::integer::numeric::lcm_vec4i">
@@ -3821,13 +3744,6 @@ public fn lcm_vec4u(a: vec4u, b: vec4u) -> vec4u
 ```
 
 Works on each component separately.
-
-Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-incorrect results when dividing unsigned 32-bit integers (`u32`). In
-testing, this affected constants of `4294967168` or more used as the value
-being divided; values computed while the shader runs were not affected.
-For example, `lcm_u32(4294967291u, 4294967279u)` returns `34` instead of `85`.
-See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 
 </div>
 

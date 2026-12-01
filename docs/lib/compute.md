@@ -143,13 +143,6 @@ Results:
   `max_per_dimension` is below `1626`; check `z` before dispatching then.
 - Every `item_count` works, up to `4294967295`, without overflow.
 
-Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-incorrect `u32` division results. Counts can be wrong when `item_count`, or
-the required workgroup count, is a constant of `4294967168` or more and the
-corresponding divisor (`workgroup_size` or `max_per_dimension`) is known
-only when the shader runs. See
-[known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
-
 <div class="fisher-variants" data-family="dispatch_size_1d" data-axes="">
 
 <div class="fisher-variant" data-qualified-name="fisher::compute::dispatch::dispatch_size_1d">

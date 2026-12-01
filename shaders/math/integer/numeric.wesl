@@ -21,6 +21,14 @@ import fisher::math::integer::arith::unsigned_abs_vec3i;
 
 import fisher::math::integer::arith::unsigned_abs_vec4i;
 
+import fisher::math::integer::division::div_floor_u32;
+
+import fisher::math::integer::division::div_floor_vec2u;
+
+import fisher::math::integer::division::div_floor_vec3u;
+
+import fisher::math::integer::division::div_floor_vec4u;
+
 /// Returns the greatest common divisor of `a` and `b`: the largest positive
 /// integer that divides both without a remainder, with zero handled as below.
 ///
@@ -66,11 +74,13 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
     // their common divisors. When the remainder reaches zero, the other value
     // is the answer. At most 46 steps are needed for any pair of 32-bit inputs.
     //
-    // The remainder calculation below is intentionally left unchanged because
-    // this WGSL shader code is correct. On Apple Silicon, Apple's Metal shader
-    // compiler can generate incorrect code for remainder as described in the
-    // known issue above, although no wrong result from this function has been
-    // observed. See docs/dev/issues/metal-u32-divmod/ for the investigation.
+    // This remainder uses plain `%`, not the `floor_quotient` workaround for
+    // the Apple Metal compiler defect described in the known issue above. No
+    // wrong result from this function has been observed, probably because the
+    // dividend is a loop variable rather than a constant. The workaround would add
+    // several operations to each of up to 46 steps. Route it through
+    // `div_floor` if a failure is ever observed. See
+    // docs/dev/issues/metal-u32-divmod/ for the investigation.
     for(var iteration = 0u; iteration < 46u && smaller != 0u; iteration++) {
         let remainder = larger % smaller;
         larger = smaller;
@@ -247,13 +257,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 ///
 /// Runs a loop of at most 46 steps per component.
 ///
-/// Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-/// incorrect results when dividing unsigned 32-bit integers (`u32`). In
-/// testing, this affected constants of `4294967168` or more used as the value
-/// being divided; values computed while the shader runs were not affected.
-/// For example, `lcm_u32(4294967291u, 4294967279u)` returns `34` instead of `85`.
-/// See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
-///
 /// @family lcm
 /// @variant type=u32
 @must_use public fn lcm_u32(a: u32, b: u32) -> u32 {
@@ -261,12 +264,9 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
     // the intermediate value. When both inputs are zero, use a divisor of one
     // to avoid division by zero; the product still gives the required zero.
     //
-    // This division is intentionally left unchanged because this WGSL shader
-    // code is correct. On Apple Silicon, the Metal shader compiler bug described
-    // in the known issue above makes the `large_primes_wrap` test in
-    // `lcm.test.wesl.j2` fail; that failure is expected on those systems. See
-    // docs/dev/issues/metal-u32-divmod/ for the investigation.
-    return a / max(gcd_u32(a, b), 1u) * b;
+    // `div_floor` instead of `/` works around an Apple Metal compiler defect
+    // with a constant `a`; see `floor_quotient` in `math::integer::division`.
+    return div_floor_u32(a, max(gcd_u32(a, b), 1u)) * b;
 }
 
 /// Returns the least common multiple of `a` and `b`: the smallest positive
@@ -306,13 +306,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 ///
 /// Runs a loop of at most 46 steps per component.
 ///
-/// Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-/// incorrect results when dividing unsigned 32-bit integers (`u32`). In
-/// testing, this affected constants of `4294967168` or more used as the value
-/// being divided; values computed while the shader runs were not affected.
-/// For example, `lcm_u32(4294967291u, 4294967279u)` returns `34` instead of `85`.
-/// See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
-///
 /// @family lcm
 /// @variant type=vec2u
 @must_use public fn lcm_vec2u(a: vec2u, b: vec2u) -> vec2u {
@@ -320,12 +313,9 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
     // the intermediate value. When both inputs are zero, use a divisor of one
     // to avoid division by zero; the product still gives the required zero.
     //
-    // This division is intentionally left unchanged because this WGSL shader
-    // code is correct. On Apple Silicon, the Metal shader compiler bug described
-    // in the known issue above makes the `large_primes_wrap` test in
-    // `lcm.test.wesl.j2` fail; that failure is expected on those systems. See
-    // docs/dev/issues/metal-u32-divmod/ for the investigation.
-    return a / max(gcd_vec2u(a, b), vec2u(1u)) * b;
+    // `div_floor` instead of `/` works around an Apple Metal compiler defect
+    // with a constant `a`; see `floor_quotient` in `math::integer::division`.
+    return div_floor_vec2u(a, max(gcd_vec2u(a, b), vec2u(1u))) * b;
 }
 
 /// Returns the least common multiple of `a` and `b`: the smallest positive
@@ -365,13 +355,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 ///
 /// Runs a loop of at most 46 steps per component.
 ///
-/// Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-/// incorrect results when dividing unsigned 32-bit integers (`u32`). In
-/// testing, this affected constants of `4294967168` or more used as the value
-/// being divided; values computed while the shader runs were not affected.
-/// For example, `lcm_u32(4294967291u, 4294967279u)` returns `34` instead of `85`.
-/// See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
-///
 /// @family lcm
 /// @variant type=vec3u
 @must_use public fn lcm_vec3u(a: vec3u, b: vec3u) -> vec3u {
@@ -379,12 +362,9 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
     // the intermediate value. When both inputs are zero, use a divisor of one
     // to avoid division by zero; the product still gives the required zero.
     //
-    // This division is intentionally left unchanged because this WGSL shader
-    // code is correct. On Apple Silicon, the Metal shader compiler bug described
-    // in the known issue above makes the `large_primes_wrap` test in
-    // `lcm.test.wesl.j2` fail; that failure is expected on those systems. See
-    // docs/dev/issues/metal-u32-divmod/ for the investigation.
-    return a / max(gcd_vec3u(a, b), vec3u(1u)) * b;
+    // `div_floor` instead of `/` works around an Apple Metal compiler defect
+    // with a constant `a`; see `floor_quotient` in `math::integer::division`.
+    return div_floor_vec3u(a, max(gcd_vec3u(a, b), vec3u(1u))) * b;
 }
 
 /// Returns the least common multiple of `a` and `b`: the smallest positive
@@ -424,13 +404,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 ///
 /// Runs a loop of at most 46 steps per component.
 ///
-/// Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-/// incorrect results when dividing unsigned 32-bit integers (`u32`). In
-/// testing, this affected constants of `4294967168` or more used as the value
-/// being divided; values computed while the shader runs were not affected.
-/// For example, `lcm_u32(4294967291u, 4294967279u)` returns `34` instead of `85`.
-/// See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
-///
 /// @family lcm
 /// @variant type=vec4u
 @must_use public fn lcm_vec4u(a: vec4u, b: vec4u) -> vec4u {
@@ -438,12 +411,9 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
     // the intermediate value. When both inputs are zero, use a divisor of one
     // to avoid division by zero; the product still gives the required zero.
     //
-    // This division is intentionally left unchanged because this WGSL shader
-    // code is correct. On Apple Silicon, the Metal shader compiler bug described
-    // in the known issue above makes the `large_primes_wrap` test in
-    // `lcm.test.wesl.j2` fail; that failure is expected on those systems. See
-    // docs/dev/issues/metal-u32-divmod/ for the investigation.
-    return a / max(gcd_vec4u(a, b), vec4u(1u)) * b;
+    // `div_floor` instead of `/` works around an Apple Metal compiler defect
+    // with a constant `a`; see `floor_quotient` in `math::integer::division`.
+    return div_floor_vec4u(a, max(gcd_vec4u(a, b), vec4u(1u))) * b;
 }
 
 /// Returns the square root of `n` rounded down to an integer: the largest

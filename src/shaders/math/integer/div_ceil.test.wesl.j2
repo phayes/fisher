@@ -1,6 +1,9 @@
+{% from "testing/long_division.j2" import define_long_division, lane_divisors, each_component %}
+{% set large_values = [2147483649, 4294967168, 4294967291, 4294967295] %}
 {% for t in types(kind="integer") %}
 import fisher::math::integer::division::div_ceil_{{ t.name }};
 {% endfor %}
+{{ define_long_division() }}
 {% for t in types(kind="integer") %}
 {% set all_true = "true" if t.lanes == 1 else t.mask ~ "(true)" %}
 
@@ -67,5 +70,15 @@ fn test_div_ceil_each_component_{{ t.name }}() -> {{ t.mask }} {
 fn test_div_ceil_max_does_not_overflow_{{ t.name }}() -> {{ t.mask }} {
     return div_ceil_{{ t.name }}({{ literal(t, t.max) }}, {{ literal(t, 2) }}) == {{ literal(t, t.max // 2 + 1) }};
 }
+{% for value in large_values %}
+
+// A constant `value` with a divisor known only at run time.
+@expects({{ all_true }})
+fn test_div_ceil_constant_{{ value }}_by_lane_{{ t.name }}(lane: u32) -> {{ t.mask }} {
+    let divisor = {{ lane_divisors(t) }};
+    let expected = {{ each_component(t, "long_division(" ~ value ~ "u, {d}).x + min(long_division(" ~ value ~ "u, {d}).y, 1u)", "divisor") }};
+    return div_ceil_{{ t.name }}({{ literal(t, value) }}, divisor) == expected;
+}
+{% endfor %}
 {% endif %}
 {% endfor %}

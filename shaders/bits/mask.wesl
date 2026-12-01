@@ -11,6 +11,14 @@
 //! vector for every argument and treat each component separately, so each lane
 //! can use a different bit count, rotation amount, or alignment.
 
+import fisher::math::integer::division::div_floor_u32;
+
+import fisher::math::integer::division::div_floor_vec2u;
+
+import fisher::math::integer::division::div_floor_vec3u;
+
+import fisher::math::integer::division::div_floor_vec4u;
+
 /// Returns a mask with the lowest `n` bits set and all other bits clear.
 /// For example, `n = 4` returns `0xF`; `n = 0` returns `0`; `n = 32` returns `0xFFFFFFFF`.
 ///
@@ -377,20 +385,15 @@
 /// `13` with `alignment` `5` returns `10`. Values that are already multiples are
 /// returned unchanged.
 ///
-/// Requires every component of `alignment` to be nonzero. Uses an integer
-/// remainder; `align_down_pow2` is cheaper when the alignment is a power of two.
-///
-/// Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-/// incorrect results for `u32` remainder (the amount left over after division).
-/// This function returns a wrong result when `value` is a constant of
-/// `4294967168` or more and `alignment` is known only when the shader runs.
-/// `align_down_pow2` is not affected. See
-/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+/// Requires every component of `alignment` to be nonzero. Uses integer
+/// division; `align_down_pow2` is cheaper when the alignment is a power of two.
 ///
 /// @family align_down
 /// @variant type=u32
 @must_use public fn align_down_u32(value: u32, alignment: u32) -> u32 {
-    return value - value % alignment;
+    // `div_floor` instead of `%` works around an Apple Metal compiler defect
+    // with a constant `value`; see `floor_quotient` in `math::integer::division`.
+    return div_floor_u32(value, alignment) * alignment;
 }
 
 /// Rounds `value` down to the nearest multiple of `alignment`. For example, `value`
@@ -399,20 +402,15 @@
 ///
 /// Rounds each component to the matching component of `alignment`.
 ///
-/// Requires every component of `alignment` to be nonzero. Uses an integer
-/// remainder; `align_down_pow2` is cheaper when the alignment is a power of two.
-///
-/// Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-/// incorrect results for `u32` remainder (the amount left over after division).
-/// This function returns a wrong result when `value` is a constant of
-/// `4294967168` or more and `alignment` is known only when the shader runs.
-/// `align_down_pow2` is not affected. See
-/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+/// Requires every component of `alignment` to be nonzero. Uses integer
+/// division; `align_down_pow2` is cheaper when the alignment is a power of two.
 ///
 /// @family align_down
 /// @variant type=vec2u
 @must_use public fn align_down_vec2u(value: vec2u, alignment: vec2u) -> vec2u {
-    return value - value % alignment;
+    // `div_floor` instead of `%` works around an Apple Metal compiler defect
+    // with a constant `value`; see `floor_quotient` in `math::integer::division`.
+    return div_floor_vec2u(value, alignment) * alignment;
 }
 
 /// Rounds `value` down to the nearest multiple of `alignment`. For example, `value`
@@ -421,20 +419,15 @@
 ///
 /// Rounds each component to the matching component of `alignment`.
 ///
-/// Requires every component of `alignment` to be nonzero. Uses an integer
-/// remainder; `align_down_pow2` is cheaper when the alignment is a power of two.
-///
-/// Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-/// incorrect results for `u32` remainder (the amount left over after division).
-/// This function returns a wrong result when `value` is a constant of
-/// `4294967168` or more and `alignment` is known only when the shader runs.
-/// `align_down_pow2` is not affected. See
-/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+/// Requires every component of `alignment` to be nonzero. Uses integer
+/// division; `align_down_pow2` is cheaper when the alignment is a power of two.
 ///
 /// @family align_down
 /// @variant type=vec3u
 @must_use public fn align_down_vec3u(value: vec3u, alignment: vec3u) -> vec3u {
-    return value - value % alignment;
+    // `div_floor` instead of `%` works around an Apple Metal compiler defect
+    // with a constant `value`; see `floor_quotient` in `math::integer::division`.
+    return div_floor_vec3u(value, alignment) * alignment;
 }
 
 /// Rounds `value` down to the nearest multiple of `alignment`. For example, `value`
@@ -443,40 +436,28 @@
 ///
 /// Rounds each component to the matching component of `alignment`.
 ///
-/// Requires every component of `alignment` to be nonzero. Uses an integer
-/// remainder; `align_down_pow2` is cheaper when the alignment is a power of two.
-///
-/// Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-/// incorrect results for `u32` remainder (the amount left over after division).
-/// This function returns a wrong result when `value` is a constant of
-/// `4294967168` or more and `alignment` is known only when the shader runs.
-/// `align_down_pow2` is not affected. See
-/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+/// Requires every component of `alignment` to be nonzero. Uses integer
+/// division; `align_down_pow2` is cheaper when the alignment is a power of two.
 ///
 /// @family align_down
 /// @variant type=vec4u
 @must_use public fn align_down_vec4u(value: vec4u, alignment: vec4u) -> vec4u {
-    return value - value % alignment;
+    // `div_floor` instead of `%` works around an Apple Metal compiler defect
+    // with a constant `value`; see `floor_quotient` in `math::integer::division`.
+    return div_floor_vec4u(value, alignment) * alignment;
 }
 
 /// Rounds `value` up to the nearest multiple of `alignment`. For example, `value` `13`
 /// with `alignment` `5` returns `15`. Values that are already multiples are returned
 /// unchanged.
 ///
-/// Requires every component of `alignment` to be nonzero. Uses an integer
-/// remainder; `align_up_pow2` is cheaper when the alignment is a power of two.
+/// Requires every component of `alignment` to be nonzero. Uses integer
+/// division; `align_up_pow2` is cheaper when the alignment is a power of two.
 ///
 /// When the rounded value would exceed `4294967295`, the result wraps modulo
 /// 2^32, giving a small value less than `alignment`. This happens only for values
 /// above the largest multiple of `alignment` that fits in `u32`. A result smaller
 /// than `value` signals this overflow.
-///
-/// Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-/// incorrect results for `u32` remainder (the amount left over after division).
-/// This function returns a wrong result when `value` is a constant of
-/// `4294967168` or more and `alignment` is known only when the shader runs.
-/// `align_up_pow2` is not affected. See
-/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 ///
 /// @family align_up
 /// @variant type=u32
@@ -484,7 +465,10 @@
     // Add only the distance to the next multiple. Unlike the usual
     // `(value + alignment - 1) / alignment * alignment`, nothing wraps unless the
     // rounded result itself is too large.
-    let remainder = value % alignment;
+    //
+    // `div_floor` instead of `%` works around an Apple Metal compiler defect
+    // with a constant `value`; see `floor_quotient` in `math::integer::division`.
+    let remainder = value - div_floor_u32(value, alignment) * alignment;
     return select(value + (alignment - remainder), value, remainder == 0u);
 }
 
@@ -494,20 +478,13 @@
 ///
 /// Rounds each component to the matching component of `alignment`.
 ///
-/// Requires every component of `alignment` to be nonzero. Uses an integer
-/// remainder; `align_up_pow2` is cheaper when the alignment is a power of two.
+/// Requires every component of `alignment` to be nonzero. Uses integer
+/// division; `align_up_pow2` is cheaper when the alignment is a power of two.
 ///
 /// When the rounded value would exceed `4294967295`, the result wraps modulo
 /// 2^32, giving a small value less than `alignment`. This happens only for values
 /// above the largest multiple of `alignment` that fits in `u32`. A result smaller
 /// than `value` signals this overflow.
-///
-/// Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-/// incorrect results for `u32` remainder (the amount left over after division).
-/// This function returns a wrong result when `value` is a constant of
-/// `4294967168` or more and `alignment` is known only when the shader runs.
-/// `align_up_pow2` is not affected. See
-/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 ///
 /// @family align_up
 /// @variant type=vec2u
@@ -515,7 +492,10 @@
     // Add only the distance to the next multiple. Unlike the usual
     // `(value + alignment - 1) / alignment * alignment`, nothing wraps unless the
     // rounded result itself is too large.
-    let remainder = value % alignment;
+    //
+    // `div_floor` instead of `%` works around an Apple Metal compiler defect
+    // with a constant `value`; see `floor_quotient` in `math::integer::division`.
+    let remainder = value - div_floor_vec2u(value, alignment) * alignment;
     return select(value + (alignment - remainder), value, remainder == vec2u(0u));
 }
 
@@ -525,20 +505,13 @@
 ///
 /// Rounds each component to the matching component of `alignment`.
 ///
-/// Requires every component of `alignment` to be nonzero. Uses an integer
-/// remainder; `align_up_pow2` is cheaper when the alignment is a power of two.
+/// Requires every component of `alignment` to be nonzero. Uses integer
+/// division; `align_up_pow2` is cheaper when the alignment is a power of two.
 ///
 /// When the rounded value would exceed `4294967295`, the result wraps modulo
 /// 2^32, giving a small value less than `alignment`. This happens only for values
 /// above the largest multiple of `alignment` that fits in `u32`. A result smaller
 /// than `value` signals this overflow.
-///
-/// Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-/// incorrect results for `u32` remainder (the amount left over after division).
-/// This function returns a wrong result when `value` is a constant of
-/// `4294967168` or more and `alignment` is known only when the shader runs.
-/// `align_up_pow2` is not affected. See
-/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 ///
 /// @family align_up
 /// @variant type=vec3u
@@ -546,7 +519,10 @@
     // Add only the distance to the next multiple. Unlike the usual
     // `(value + alignment - 1) / alignment * alignment`, nothing wraps unless the
     // rounded result itself is too large.
-    let remainder = value % alignment;
+    //
+    // `div_floor` instead of `%` works around an Apple Metal compiler defect
+    // with a constant `value`; see `floor_quotient` in `math::integer::division`.
+    let remainder = value - div_floor_vec3u(value, alignment) * alignment;
     return select(value + (alignment - remainder), value, remainder == vec3u(0u));
 }
 
@@ -556,20 +532,13 @@
 ///
 /// Rounds each component to the matching component of `alignment`.
 ///
-/// Requires every component of `alignment` to be nonzero. Uses an integer
-/// remainder; `align_up_pow2` is cheaper when the alignment is a power of two.
+/// Requires every component of `alignment` to be nonzero. Uses integer
+/// division; `align_up_pow2` is cheaper when the alignment is a power of two.
 ///
 /// When the rounded value would exceed `4294967295`, the result wraps modulo
 /// 2^32, giving a small value less than `alignment`. This happens only for values
 /// above the largest multiple of `alignment` that fits in `u32`. A result smaller
 /// than `value` signals this overflow.
-///
-/// Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-/// incorrect results for `u32` remainder (the amount left over after division).
-/// This function returns a wrong result when `value` is a constant of
-/// `4294967168` or more and `alignment` is known only when the shader runs.
-/// `align_up_pow2` is not affected. See
-/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 ///
 /// @family align_up
 /// @variant type=vec4u
@@ -577,6 +546,9 @@
     // Add only the distance to the next multiple. Unlike the usual
     // `(value + alignment - 1) / alignment * alignment`, nothing wraps unless the
     // rounded result itself is too large.
-    let remainder = value % alignment;
+    //
+    // `div_floor` instead of `%` works around an Apple Metal compiler defect
+    // with a constant `value`; see `floor_quotient` in `math::integer::division`.
+    let remainder = value - div_floor_vec4u(value, alignment) * alignment;
     return select(value + (alignment - remainder), value, remainder == vec4u(0u));
 }

@@ -1,9 +1,11 @@
+{% from "testing/long_division.j2" import define_long_division, lane_divisors, each_component %}
 {% for t in types(kind="integer", signed=false) %}
 import fisher::bits::mask::align_down_pow2_{{ t.name }};
 import fisher::bits::mask::align_up_pow2_{{ t.name }};
 import fisher::bits::mask::align_down_{{ t.name }};
 import fisher::bits::mask::align_up_{{ t.name }};
 {% endfor %}
+{{ define_long_division() }}
 
 {# Power-of-two alignment: (test name, `value`, `alignment`, rounded down, rounded up) #}
 {% set pow2_cases = [
@@ -105,4 +107,19 @@ fn test_align_up_per_lane_{{ t.name }}() -> {{ t.wgsl }} {
     );
 }
 {% endif %}
+{% set all_true = "true" if t.lanes == 1 else t.mask ~ "(true)" %}
+{% for value in [2147483649, 4294967168, 4294967291, 4294967295] %}
+{% set remainder = "long_division(" ~ value ~ "u, {d}).y" %}
+
+// A constant `value` with an alignment known only at run time. Rounding up
+// wraps modulo 2^32 when the next multiple does not fit.
+@expects({{ all_true }})
+fn test_align_constant_{{ value }}_by_lane_{{ t.name }}(lane: u32) -> {{ t.mask }} {
+    let alignment = {{ lane_divisors(t) }};
+    let down = {{ each_component(t, "(" ~ value ~ "u - " ~ remainder ~ ")", "alignment") }};
+    let up = {{ each_component(t, "select(" ~ value ~ "u + {d} - " ~ remainder ~ ", " ~ value ~ "u, " ~ remainder ~ " == 0u)", "alignment") }};
+    return (align_down_{{ t.name }}({{ literal(t, value) }}, alignment) == down)
+        & (align_up_{{ t.name }}({{ literal(t, value) }}, alignment) == up);
+}
+{% endfor %}
 {% endfor %}

@@ -11,6 +11,10 @@
 //! can use a different bit count, rotation amount, or alignment.
 
 {% for t in types(kind="integer", signed=false) %}
+import fisher::math::integer::division::div_floor_{{ t.name }};
+{% endfor %}
+
+{% for t in types(kind="integer", signed=false) %}
 
 /// Returns a mask with the lowest `n` bits set and all other bits clear.
 /// For example, `n = 4` returns `0xF`; `n = 0` returns `0`; `n = 32` returns `0xFFFFFFFF`.
@@ -138,20 +142,15 @@ public fn align_up_pow2_{{ t.name }}(value: {{ t.wgsl }}, alignment: {{ t.wgsl }
 /// Rounds each component to the matching component of `alignment`.
 {%- endif %}
 ///
-/// Requires every component of `alignment` to be nonzero. Uses an integer
-/// remainder; `align_down_pow2` is cheaper when the alignment is a power of two.
-///
-/// Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-/// incorrect results for `u32` remainder (the amount left over after division).
-/// This function returns a wrong result when `value` is a constant of
-/// `4294967168` or more and `alignment` is known only when the shader runs.
-/// `align_down_pow2` is not affected. See
-/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+/// Requires every component of `alignment` to be nonzero. Uses integer
+/// division; `align_down_pow2` is cheaper when the alignment is a power of two.
 ///
 {{ variant("align_down", type=t) }}
 @must_use
 public fn align_down_{{ t.name }}(value: {{ t.wgsl }}, alignment: {{ t.wgsl }}) -> {{ t.wgsl }} {
-    return value - value % alignment;
+    // `div_floor` instead of `%` works around an Apple Metal compiler defect
+    // with a constant `value`; see `floor_quotient` in `math::integer::division`.
+    return div_floor_{{ t.name }}(value, alignment) * alignment;
 }
 {% endfor %}
 
@@ -165,20 +164,13 @@ public fn align_down_{{ t.name }}(value: {{ t.wgsl }}, alignment: {{ t.wgsl }}) 
 /// Rounds each component to the matching component of `alignment`.
 {%- endif %}
 ///
-/// Requires every component of `alignment` to be nonzero. Uses an integer
-/// remainder; `align_up_pow2` is cheaper when the alignment is a power of two.
+/// Requires every component of `alignment` to be nonzero. Uses integer
+/// division; `align_up_pow2` is cheaper when the alignment is a power of two.
 ///
 /// When the rounded value would exceed `4294967295`, the result wraps modulo
 /// 2^32, giving a small value less than `alignment`. This happens only for values
 /// above the largest multiple of `alignment` that fits in `u32`. A result smaller
 /// than `value` signals this overflow.
-///
-/// Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-/// incorrect results for `u32` remainder (the amount left over after division).
-/// This function returns a wrong result when `value` is a constant of
-/// `4294967168` or more and `alignment` is known only when the shader runs.
-/// `align_up_pow2` is not affected. See
-/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 ///
 {{ variant("align_up", type=t) }}
 @must_use
@@ -186,7 +178,10 @@ public fn align_up_{{ t.name }}(value: {{ t.wgsl }}, alignment: {{ t.wgsl }}) ->
     // Add only the distance to the next multiple. Unlike the usual
     // `(value + alignment - 1) / alignment * alignment`, nothing wraps unless the
     // rounded result itself is too large.
-    let remainder = value % alignment;
+    //
+    // `div_floor` instead of `%` works around an Apple Metal compiler defect
+    // with a constant `value`; see `floor_quotient` in `math::integer::division`.
+    let remainder = value - div_floor_{{ t.name }}(value, alignment) * alignment;
     return select(value + (alignment - remainder), value, remainder == {{ t.zero }});
 }
 {% endfor %}

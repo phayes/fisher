@@ -5,6 +5,29 @@ import fisher::compute::dispatch::{
     grid_stride_next,
     linear_invocation_index
 };
+{% from "testing/long_division.j2" import define_long_division %}
+
+{{ define_long_division() }}
+
+// Returns `ceil(n / d)` for a nonzero `d`, from `long_division`.
+fn long_div_ceil(n: u32, d: u32) -> u32 {
+    let split = long_division(n, d);
+    return split.x + min(split.y, 1u);
+}
+{% for count in [2147483649, 4294967168, 4294967291, 4294967295] %}
+
+// A constant `item_count` with `workgroup_size`, then `max_per_dimension`,
+// known only at run time. With a small limit `d`, the counts spill into `y`
+// and `z`: `x = d`, `y = d` and `z = ceil(ceil(count / d) / d)`.
+@expects(vec2<bool>(true))
+fn test_dispatch_size_1d_constant_{{ count }}_by_lane(lane: u32) -> vec2<bool> {
+    let d = lane + 1u;
+    let by_size = all(dispatch_size_1d({{ count }}u, d, 4294967295u) == vec3u(long_div_ceil({{ count }}u, d), 1u, 1u));
+    let rows = long_div_ceil({{ count }}u, d);
+    let by_limit = all(dispatch_size_1d({{ count }}u, 1u, d) == vec3u(d, d, long_div_ceil(rows, d)));
+    return vec2(by_size, by_limit);
+}
+{% endfor %}
 
 {# Cases give a name, `item_count`, `workgroup_size`, `max_per_dimension`,
    and expected `vec3u` workgroup counts. Literal expectations cover empty

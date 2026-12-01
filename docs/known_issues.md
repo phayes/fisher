@@ -13,7 +13,7 @@ instead.
 | Issue | Platforms | Affects |
 | --- | --- | --- |
 | [Fast math on Metal](#fast-math-on-metal) | Metal through wgpu | Accuracy of floating-point functions |
-| [Unsigned division and remainder on Apple Silicon](#unsigned-division-and-remainder-on-apple-silicon) | Metal on Apple Silicon; observed on macOS 26.5.2 and 26.7.3 | `u32` division and remainder |
+| [Unsigned division and remainder on Apple Silicon](#unsigned-division-and-remainder-on-apple-silicon) | Metal on Apple Silicon; observed on macOS 26.5.2 and 26.7.3 | `u32` division and remainder in your own shaders; Fisher's functions work around it |
 
 ## Fast math on Metal
 
@@ -85,10 +85,11 @@ functions.
 macOS 26.5.2 and macOS 26.7.3 (build 25G342). No macOS version is known to fix
 it. Other Apple GPUs have not been tested.
 
-**Status:** open. Fisher does not work around it.
+**Status:** open in Apple's compiler. Fisher works around it in its own
+functions; `u32` division in your own shader code is still affected.
 
 Apple's Metal shader compiler can produce a wrong result for `u32` division
-(`/`) and remainder (`%`). The WGSL that Fisher generates is correct.
+(`/`) and remainder (`%`).
 
 The defect is in Apple's compiler, not in wgpu or Naga:
 
@@ -129,36 +130,41 @@ divisor is known only at run time.
 The smallest failing shader is `result = 4294967291u / d;` with `d` equal to `1`
 at run time, which returns `4294967294`.
 
-A constant reaches these functions when the caller passes a literal or a
-`const` and the compiler inlines the call.
+A constant reaches a function when the caller passes a literal or a `const`
+and the compiler inlines the call.
 
-**Impact.** The unsigned `lcm` tests for one case fail on the affected adapter:
-`lcm_u32(4294967291u, 4294967279u)` returns `34` and should return `85`. The
-tests are kept because the expected value is correct. Probes on macOS 26.7.3,
-with a constant in the affected range and a run-time divisor, gave these
-results:
+**How Fisher works around it.** Fisher's unsigned divisions halve the dividend
+before dividing, then correct the quotient by at most one. The division then
+never sees a dividend of 2^31 or more, where no failure has been observed. The
+result is exact for every input, on every platform, at the cost of a few extra
+integer operations per division. Tests that divide constants in the affected
+range by run-time divisors pass on the affected adapter.
 
 | Function | Module | Status |
 | --- | --- | --- |
-| `lcm` (unsigned variants) | `math::integer::numeric` | Wrong result observed: `lcm_u32(4294967291u, 3u)` returned `4294967290`, expected `4294967281`. |
+| `div_ceil`, `div_floor` (unsigned variants) | `math::integer::division` | Worked around. Without it, `div_floor_u32(4294967291u, 1u)` returned `4294967294`. |
+| `lcm` (unsigned variants) | `math::integer::numeric` | Worked around. Without it, `lcm_u32(4294967291u, 4294967279u)` returned `34` instead of `85`. |
+| `align_down`, `align_up` | `bits::mask` | Worked around. Without it, `align_down_u32(4294967291u, 7u)` returned `4294967292`, expected `4294967285`. The `_pow2` variants use masks and were never affected. |
+| `unflatten_2d`, `unflatten_3d`, `unflatten_4d` | `memory::index` | Worked around, for every division. Without it, `unflatten_2d(4294967291u, vec2u(7u, 1u))` returned `(4294967295, 613566756)`, expected `(6, 613566755)`. |
+| `dispatch_size_1d` | `compute::dispatch` | Worked around through `div_ceil_u32`. Without it, `dispatch_size_1d(4294967168u, 1u, 7u)` returned `(7, 7, 87652394)`, expected `(7, 7, 87652392)`. |
+| `gcd` (unsigned variants) | `math::integer::numeric` | Not worked around. Uses `u32` remainder, but no wrong result has been observed, with a run-time or constant second argument, for scalars and `vec4u`. The signed variants work on magnitudes of at most `2147483648` and are not affected. |
 | `lcm` (signed variants) | `math::integer::numeric` | Not affected: they divide magnitudes of at most `2147483648`, outside the range. |
-| `gcd` (unsigned variants) | `math::integer::numeric` | Uses `u32` remainder. No wrong result observed, with a run-time or constant second argument, for scalars and `vec4u`. The signed variants work on magnitudes of at most `2147483648` and are not affected. |
-| `div_ceil`, `div_floor` (unsigned variants) | `math::integer::division` | Wrong result observed: `div_floor_u32(4294967291u, 1u)` returned `4294967294`; `div_ceil_u32` returned `4294967295`. |
-| `align_down`, `align_up` | `bits::mask` | Wrong result observed: `align_down_u32(4294967291u, 7u)` returned `4294967292`, expected `4294967285`. The `_pow2` variants use masks and are not affected. |
-| `unflatten_2d`, `unflatten_3d`, `unflatten_4d` | `memory::index` | Wrong result observed: `unflatten_2d(4294967291u, vec2u(7u, 1u))` returned `(4294967295, 613566756)`, expected `(6, 613566755)`. `unflatten_4d(4294967291u, vec4u(7u, 3u, 5u, 1u))` returned `(4294967295, 0, 2, 40904450)`, expected `(6, 2, 1, 40904450)`. |
-| `dispatch_size_1d` | `compute::dispatch` | Wrong result observed: `dispatch_size_1d(4294967168u, 1u, 7u)` returned `(7, 7, 87652394)`, expected `(7, 7, 87652392)`; with `max_per_dimension` equal to `4294967295`, `x` was wrong. With `65535` the results were correct. |
 | `wrap_index_2d`, `wrap_index_3d` | `memory::stride` | Not affected, and none observed: the remainder whose result is returned always has a dividend below 2^31. |
 | `pcg32_next_bounded_u32` | `rand::pcg` | Not affected, and none observed with a run-time or constant `bound`. Its one remainder is `(0 - bound) % bound`: the dividend is a constant only when `bound` is, and then the divisor is a constant too. |
 | `radical_inverse_base3`, `radical_inverse_base5`, `radical_inverse_base7`, `halton` | `rand::sequence` | Not affected: every division and remainder has a constant divisor. A constant index in the range gave the expected results with fast math off. |
 
-**What callers can do.** No macOS update is known to fix this. On Apple
-Silicon, avoid using a constant of `4294967168` or more as the dividend of a
-`u32` division or remainder, in Fisher functions and in your own shader code
-alike.
+**What callers can do.** Fisher's functions need nothing from callers. In
+your own shader code on Apple Silicon, avoid using a constant of `4294967168`
+or more as the dividend of a `u32` `/` or `%`. If the value must be a constant,
+use one of these:
 
-If the value must be a constant, add a zero that the shader reads while it
-runs, such as a zero from a uniform buffer: `(4294967291u + zero) / d`. This
-gave correct results for scalars and vectors in testing.
+- Call `div_floor_u32` or `div_ceil_u32` from `math::integer::division`
+  instead of `/`, and compute a remainder as `value - div_floor_u32(value, d) * d`.
+- Add a zero that the shader reads while it runs, such as a zero from a
+  uniform buffer: `(4294967291u + zero) / d`.
+
+Both gave correct results for scalars and vectors in testing. No macOS update
+is known to fix the defect.
 
 These conditions come from probes on one adapter, not from a diagnosis of the
 compiler, so treat them as observed, not exhaustive. The

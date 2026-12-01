@@ -20,6 +20,8 @@
 //! For arrays with padding or custom spacing, use WGSL's built-in
 //! `dot(coord, strides)` with strides measured in array elements.
 
+import fisher::math::integer::division::div_floor_u32;
+
 /// Returns the linear index of `coord` in a grid of size `dims`, with `x` varying
 /// fastest: `coord.x + coord.y * dims.x`.
 ///
@@ -56,16 +58,12 @@
 /// the product of all components of `dims`. That product may exceed the `u32`
 /// range. The result is then less than `dims` in every component.
 ///
-/// Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-/// incorrect results for `u32` division. This function returns a wrong
-/// coordinate when `index` is a constant of `4294967168` or more and `dims` is
-/// known only when the shader runs. See
-/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
-///
 /// @family unflatten
 /// @variant type=vec2u
 @must_use public fn unflatten_2d(index: u32, dims: vec2u) -> vec2u {
-    let y = index / dims.x;
+    // `div_floor` instead of `/` works around an Apple Metal compiler defect
+    // with a constant `index`; see `floor_quotient` in `math::integer::division`.
+    let y = div_floor_u32(index, dims.x);
     return vec2u(index - y * dims.x, y);
 }
 
@@ -76,19 +74,17 @@
 /// the product of all components of `dims`. That product may exceed the `u32`
 /// range. The result is then less than `dims` in every component.
 ///
-/// Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-/// incorrect results for `u32` division. This function returns a wrong
-/// coordinate when `index` is a constant of `4294967168` or more and `dims` is
-/// known only when the shader runs. See
-/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
-///
 /// @family unflatten
 /// @variant type=vec3u
 @must_use public fn unflatten_3d(index: u32, dims: vec3u) -> vec3u {
     // Divide by each extent in turn rather than by `dims.x * dims.y`, so no
     // intermediate product is formed.
-    let row = index / dims.x;
-    let z = row / dims.y;
+    //
+    // `div_floor` instead of `/` works around an Apple Metal compiler defect;
+    // see `floor_quotient` in `math::integer::division`. Every division needs
+    // it: with a constant `dims.x`, `row` is a constant too.
+    let row = div_floor_u32(index, dims.x);
+    let z = div_floor_u32(row, dims.y);
     return vec3u(index - row * dims.x, row - z * dims.y, z);
 }
 
@@ -118,19 +114,17 @@
 /// may exceed the `u32` range, though `index` must still fit in `u32`. Each
 /// returned coordinate is less than the matching component of `dims`.
 ///
-/// Known issue: on Metal on Apple Silicon, Apple's shader compiler can produce
-/// incorrect results for `u32` division. This function returns a wrong
-/// coordinate when `index` is a constant of `4294967168` or more and `dims` is
-/// known only when the shader runs. See
-/// [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
-///
 /// @family unflatten
 /// @variant type=vec4u
 @must_use public fn unflatten_4d(index: u32, dims: vec4u) -> vec4u {
     // Divide by one axis size at a time to avoid multiplying sizes together.
     // Their product could exceed the `u32` range even for a valid `index`.
-    let row = index / dims.x;
-    let plane = row / dims.y;
-    let w = plane / dims.z;
+    //
+    // `div_floor` instead of `/` works around an Apple Metal compiler defect;
+    // see `floor_quotient` in `math::integer::division`. Every division needs
+    // it: with constant leading extents, `row` and `plane` are constants too.
+    let row = div_floor_u32(index, dims.x);
+    let plane = div_floor_u32(row, dims.y);
+    let w = div_floor_u32(plane, dims.z);
     return vec4u(index - row * dims.x, row - plane * dims.y, plane - w * dims.z, w);
 }
