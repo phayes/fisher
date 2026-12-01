@@ -204,13 +204,15 @@ fn exchange(word: u32, destination: u32, position: u32) -> u32 {
 /// takes about `2 * ceil(log2(WORKGROUP_SIZE)) + 6` workgroup barriers, about 126 in
 /// all for 64 lanes. With `subgroups`, on a GPU that numbers subgroup lanes in
 /// `ctx.index` order, each round takes about 8, about 56 in all. One lane also
-/// steps through all `WORKGROUP_SIZE` buckets once while the others wait.
+/// steps through all `WORKGROUP_SIZE` buckets once while the others wait; with
+/// `subgroups`, one subgroup does, a subgroup's width of buckets at a time.
 {% else -%}
 /// Cost: {{ size.passes | replace("u", "") }} rounds of about `2 * ceil(log2(WORKGROUP_SIZE)) + 6` workgroup
 /// barriers each, about {{ (size.passes | replace("u", "") | int) * 18 }} in all for 64 lanes. With `subgroups`, on a GPU
 /// that numbers subgroup lanes in `ctx.index` order, each round takes about 8,
 /// about {{ (size.passes | replace("u", "") | int) * 8 }} in all. One lane also steps through all {{ size.shown }}
-/// buckets once while the others wait.
+/// buckets once while the others wait; with `subgroups`, one subgroup does, a
+/// subgroup's width of buckets at a time.
 {% endif -%}
 ///
 /// For small workgroups, `count_bucket_rank_u32` needs only 2 barriers and
@@ -221,12 +223,13 @@ fn exchange(word: u32, destination: u32, position: u32) -> u32 {
 /// bytes) and the 16-byte variable of `broadcast`. With the scratch bank, the total
 /// is `8 * WORKGROUP_SIZE + 16` bytes, rounding each variable up to a multiple of
 /// 16 bytes toward the device's workgroup storage limit. With `subgroups`, the
-/// workgroup scans' variable adds 16 bytes more.
+/// variables of the workgroup scans and of `histogram_lanes_finish` add 16 bytes
+/// each.
 {% else -%}
 /// Also uses the {{ 4 * size.shown | int }}-byte workgroup variable of `histogram_{{ size.suffix }}` and
-/// the 16-byte variable of `broadcast`. With `subgroups`, also uses the workgroup
-/// scans' variable, which counts as 16 bytes toward the device's workgroup
-/// storage limit.
+/// the 16-byte variable of `broadcast`. With `subgroups`, also uses the variables
+/// of the workgroup scans and of `histogram_{{ size.suffix }}_finish`, which count as
+/// 16 bytes each toward the device's workgroup storage limit.
 {% endif -%}
 ///
 {{ scratch("1a") }}

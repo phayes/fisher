@@ -11,7 +11,8 @@
 //! - Each bin count has its own workgroup storage; an entry point pays only for
 //!   the counts it calls. The one-shot function and the steps of one size share
 //!   the same storage. `_claim_start` and `_claim` use a second variable of the
-//!   same size, so an entry point pays for it only if it claims.
+//!   same size, so an entry point pays for it only if it claims. With
+//!   `subgroups`, every size's `_finish` also shares one 16-byte variable.
 //! - `BinRange`: the asked-about bin's `count` and `start`, the number of values in
 //!   lower bins.
 //!
@@ -145,6 +146,11 @@ public struct BinRange {
     count: u32,
 }
 
+// The number of lanes in lane `0`'s subgroup, published by `_finish` so that every
+// lane reads it as a workgroup-uniform chunk size.
+@if(subgroups)
+var<workgroup> histogram_chunk: u32;
+
 // Per-bin counts for the `histogram_16` functions, then running totals through
 // each bin.
 var<workgroup> histogram_16_bins: array<atomic<u32>, 16u>;
@@ -206,15 +212,53 @@ public fn histogram_16_add(bin: u32) {
 /// - call it once per count, after `histogram_16_begin`.
 ///
 /// When it returns, every lane's adds are counted.
+///
+/// Cost: 2 workgroup barriers. Between them, one lane steps through all
+/// 16 bins while the others wait; with `subgroups`, one subgroup does,
+/// a subgroup's width of bins at a time.
+///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// shared by every histogram size, which counts as 16 bytes toward the device's
+/// workgroup storage limit.
 public fn histogram_16_finish(ctx: WorkgroupContext) {
     require_workgroup_config();
-    // Every lane's adds land before lane `0` totals them.
-    workgroupBarrier();
-    if ctx.index == 0u {
-        var running = 0u;
-        for(var b = 0u; b < 16u; b++) {
-            running += atomicLoad(&histogram_16_bins[b]);
-            atomicStore(&histogram_16_bins[b], running);
+    // Lane `0`'s subgroup turns counts into running totals, one chunk of bins
+    // per step, each lane handling the bin at its `rank` in the chunk. Each lane
+    // reads and writes only its own bin, so chunks need no barriers. Every
+    // subgroup runs the subgroup operations; only the writer touches bins.
+    @if(subgroups) {
+        let rank = subgroupExclusiveAdd(1u);
+        let lanes = subgroupAdd(1u);
+        let writer = subgroupAny(ctx.index == 0u);
+        if ctx.index == 0u {
+            histogram_chunk = lanes;
+        }
+        // Every lane's adds land, and the chunk size is visible, before the totals.
+        let chunk = workgroupUniformLoad(&histogram_chunk);
+        var carried = 0u;
+        for(var base = 0u; base < 16u; base += chunk) {
+            let b = base + rank;
+            let owned = writer && b < 16u;
+            var count = 0u;
+            if owned {
+                count = atomicLoad(&histogram_16_bins[b]);
+            }
+            let through = carried + subgroupInclusiveAdd(count);
+            if owned {
+                atomicStore(&histogram_16_bins[b], through);
+            }
+            carried += subgroupAdd(count);
+        }
+    }
+    @if(!subgroups) {
+        // Every lane's adds land before lane `0` totals them.
+        workgroupBarrier();
+        if ctx.index == 0u {
+            var running = 0u;
+            for(var b = 0u; b < 16u; b++) {
+                running += atomicLoad(&histogram_16_bins[b]);
+                atomicStore(&histogram_16_bins[b], running);
+            }
         }
     }
     // The totals are complete before any lane reads.
@@ -329,6 +373,8 @@ public fn histogram_16_claim(bin: u32) -> u32 {
 ///
 /// Uses one 64-byte workgroup variable per entry point,
 /// shared with the other `histogram_16` functions.
+/// With `subgroups`, also uses the 4-byte workgroup variable of
+/// `histogram_16_finish`, which counts as 16 bytes.
 public fn histogram_16(bin: u32, query: u32, ctx: WorkgroupContext) -> BinRange {
     require_workgroup_config();
     histogram_16_begin(ctx);
@@ -400,15 +446,53 @@ public fn histogram_256_add(bin: u32) {
 /// - call it once per count, after `histogram_256_begin`.
 ///
 /// When it returns, every lane's adds are counted.
+///
+/// Cost: 2 workgroup barriers. Between them, one lane steps through all
+/// 256 bins while the others wait; with `subgroups`, one subgroup does,
+/// a subgroup's width of bins at a time.
+///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// shared by every histogram size, which counts as 16 bytes toward the device's
+/// workgroup storage limit.
 public fn histogram_256_finish(ctx: WorkgroupContext) {
     require_workgroup_config();
-    // Every lane's adds land before lane `0` totals them.
-    workgroupBarrier();
-    if ctx.index == 0u {
-        var running = 0u;
-        for(var b = 0u; b < 256u; b++) {
-            running += atomicLoad(&histogram_256_bins[b]);
-            atomicStore(&histogram_256_bins[b], running);
+    // Lane `0`'s subgroup turns counts into running totals, one chunk of bins
+    // per step, each lane handling the bin at its `rank` in the chunk. Each lane
+    // reads and writes only its own bin, so chunks need no barriers. Every
+    // subgroup runs the subgroup operations; only the writer touches bins.
+    @if(subgroups) {
+        let rank = subgroupExclusiveAdd(1u);
+        let lanes = subgroupAdd(1u);
+        let writer = subgroupAny(ctx.index == 0u);
+        if ctx.index == 0u {
+            histogram_chunk = lanes;
+        }
+        // Every lane's adds land, and the chunk size is visible, before the totals.
+        let chunk = workgroupUniformLoad(&histogram_chunk);
+        var carried = 0u;
+        for(var base = 0u; base < 256u; base += chunk) {
+            let b = base + rank;
+            let owned = writer && b < 256u;
+            var count = 0u;
+            if owned {
+                count = atomicLoad(&histogram_256_bins[b]);
+            }
+            let through = carried + subgroupInclusiveAdd(count);
+            if owned {
+                atomicStore(&histogram_256_bins[b], through);
+            }
+            carried += subgroupAdd(count);
+        }
+    }
+    @if(!subgroups) {
+        // Every lane's adds land before lane `0` totals them.
+        workgroupBarrier();
+        if ctx.index == 0u {
+            var running = 0u;
+            for(var b = 0u; b < 256u; b++) {
+                running += atomicLoad(&histogram_256_bins[b]);
+                atomicStore(&histogram_256_bins[b], running);
+            }
         }
     }
     // The totals are complete before any lane reads.
@@ -523,6 +607,8 @@ public fn histogram_256_claim(bin: u32) -> u32 {
 ///
 /// Uses one 1024-byte workgroup variable per entry point,
 /// shared with the other `histogram_256` functions.
+/// With `subgroups`, also uses the 4-byte workgroup variable of
+/// `histogram_256_finish`, which counts as 16 bytes.
 public fn histogram_256(bin: u32, query: u32, ctx: WorkgroupContext) -> BinRange {
     require_workgroup_config();
     histogram_256_begin(ctx);
@@ -594,15 +680,53 @@ public fn histogram_lanes_add(bin: u32) {
 /// - call it once per count, after `histogram_lanes_begin`.
 ///
 /// When it returns, every lane's adds are counted.
+///
+/// Cost: 2 workgroup barriers. Between them, one lane steps through all
+/// WORKGROUP_SIZE bins while the others wait; with `subgroups`, one subgroup does,
+/// a subgroup's width of bins at a time.
+///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// shared by every histogram size, which counts as 16 bytes toward the device's
+/// workgroup storage limit.
 public fn histogram_lanes_finish(ctx: WorkgroupContext) {
     require_workgroup_config();
-    // Every lane's adds land before lane `0` totals them.
-    workgroupBarrier();
-    if ctx.index == 0u {
-        var running = 0u;
-        for(var b = 0u; b < WORKGROUP_SIZE; b++) {
-            running += atomicLoad(&histogram_lanes_bins[b]);
-            atomicStore(&histogram_lanes_bins[b], running);
+    // Lane `0`'s subgroup turns counts into running totals, one chunk of bins
+    // per step, each lane handling the bin at its `rank` in the chunk. Each lane
+    // reads and writes only its own bin, so chunks need no barriers. Every
+    // subgroup runs the subgroup operations; only the writer touches bins.
+    @if(subgroups) {
+        let rank = subgroupExclusiveAdd(1u);
+        let lanes = subgroupAdd(1u);
+        let writer = subgroupAny(ctx.index == 0u);
+        if ctx.index == 0u {
+            histogram_chunk = lanes;
+        }
+        // Every lane's adds land, and the chunk size is visible, before the totals.
+        let chunk = workgroupUniformLoad(&histogram_chunk);
+        var carried = 0u;
+        for(var base = 0u; base < WORKGROUP_SIZE; base += chunk) {
+            let b = base + rank;
+            let owned = writer && b < WORKGROUP_SIZE;
+            var count = 0u;
+            if owned {
+                count = atomicLoad(&histogram_lanes_bins[b]);
+            }
+            let through = carried + subgroupInclusiveAdd(count);
+            if owned {
+                atomicStore(&histogram_lanes_bins[b], through);
+            }
+            carried += subgroupAdd(count);
+        }
+    }
+    @if(!subgroups) {
+        // Every lane's adds land before lane `0` totals them.
+        workgroupBarrier();
+        if ctx.index == 0u {
+            var running = 0u;
+            for(var b = 0u; b < WORKGROUP_SIZE; b++) {
+                running += atomicLoad(&histogram_lanes_bins[b]);
+                atomicStore(&histogram_lanes_bins[b], running);
+            }
         }
     }
     // The totals are complete before any lane reads.
@@ -718,6 +842,8 @@ public fn histogram_lanes_claim(bin: u32) -> u32 {
 /// Uses one workgroup variable of `4 * WORKGROUP_SIZE` bytes per entry point,
 /// shared with the other `histogram_lanes` functions. It counts toward the
 /// device's workgroup storage limit rounded up to a multiple of 16 bytes.
+/// With `subgroups`, also uses the 4-byte workgroup variable of
+/// `histogram_lanes_finish`, which counts as 16 bytes.
 public fn histogram_lanes(bin: u32, query: u32, ctx: WorkgroupContext) -> BinRange {
     require_workgroup_config();
     histogram_lanes_begin(ctx);

@@ -426,7 +426,8 @@ Workgroup histograms: count how many values fall into each of a fixed number of 
 - Each bin count has its own workgroup storage; an entry point pays only for
   the counts it calls. The one-shot function and the steps of one size share
   the same storage. `_claim_start` and `_claim` use a second variable of the
-  same size, so an entry point pays for it only if it claims.
+  same size, so an entry point pays for it only if it claims. With
+  `subgroups`, every size's `_finish` also shares one 16-byte variable.
 - `BinRange`: the asked-about bin's `count` and `start`, the number of values in
   lower bins.
 
@@ -616,6 +617,8 @@ Results may differ between lanes and are not workgroup-uniform.
 
 Uses one 64-byte workgroup variable per entry point,
 shared with the other `histogram_16` functions.
+With `subgroups`, also uses the 4-byte workgroup variable of
+`histogram_16_finish`, which counts as 16 bytes.
 
 <div class="fisher-variants" data-family="histogram_16" data-axes="">
 
@@ -773,6 +776,14 @@ The caller must:
 
 When it returns, every lane's adds are counted.
 
+Cost: 2 workgroup barriers. Between them, one lane steps through all
+16 bins while the others wait; with `subgroups`, one subgroup does,
+a subgroup's width of bins at a time.
+
+With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+shared by every histogram size, which counts as 16 bytes toward the device's
+workgroup storage limit.
+
 <div class="fisher-variants" data-family="histogram_16_finish" data-axes="">
 
 <div class="fisher-variant" data-qualified-name="fisher::compute::workgroup::histogram::histogram_16_finish">
@@ -853,6 +864,8 @@ Results may differ between lanes and are not workgroup-uniform.
 
 Uses one 1024-byte workgroup variable per entry point,
 shared with the other `histogram_256` functions.
+With `subgroups`, also uses the 4-byte workgroup variable of
+`histogram_256_finish`, which counts as 16 bytes.
 
 <div class="fisher-variants" data-family="histogram_256" data-axes="">
 
@@ -1010,6 +1023,14 @@ The caller must:
 
 When it returns, every lane's adds are counted.
 
+Cost: 2 workgroup barriers. Between them, one lane steps through all
+256 bins while the others wait; with `subgroups`, one subgroup does,
+a subgroup's width of bins at a time.
+
+With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+shared by every histogram size, which counts as 16 bytes toward the device's
+workgroup storage limit.
+
 <div class="fisher-variants" data-family="histogram_256_finish" data-axes="">
 
 <div class="fisher-variant" data-qualified-name="fisher::compute::workgroup::histogram::histogram_256_finish">
@@ -1091,6 +1112,8 @@ Results may differ between lanes and are not workgroup-uniform.
 Uses one workgroup variable of `4 * WORKGROUP_SIZE` bytes per entry point,
 shared with the other `histogram_lanes` functions. It counts toward the
 device's workgroup storage limit rounded up to a multiple of 16 bytes.
+With `subgroups`, also uses the 4-byte workgroup variable of
+`histogram_lanes_finish`, which counts as 16 bytes.
 
 <div class="fisher-variants" data-family="histogram_lanes" data-axes="">
 
@@ -1247,6 +1270,14 @@ The caller must:
 - call it once per count, after `histogram_lanes_begin`.
 
 When it returns, every lane's adds are counted.
+
+Cost: 2 workgroup barriers. Between them, one lane steps through all
+WORKGROUP_SIZE bins while the others wait; with `subgroups`, one subgroup does,
+a subgroup's width of bins at a time.
+
+With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+shared by every histogram size, which counts as 16 bytes toward the device's
+workgroup storage limit.
 
 <div class="fisher-variants" data-family="histogram_lanes_finish" data-axes="">
 
@@ -2008,15 +2039,16 @@ Cost: 5 rounds of about `2 * ceil(log2(WORKGROUP_SIZE)) + 6` workgroup
 barriers each, about 90 in all for 64 lanes. With `subgroups`, on a GPU
 that numbers subgroup lanes in `ctx.index` order, each round takes about 8,
 about 40 in all. One lane also steps through all 16
-buckets once while the others wait.
+buckets once while the others wait; with `subgroups`, one subgroup does, a
+subgroup's width of buckets at a time.
 
 For small workgroups, `count_bucket_rank_u32` needs only 2 barriers and
 `WORKGROUP_SIZE` loads per lane, and keeps every key in its own bucket.
 
 Also uses the 64-byte workgroup variable of `histogram_16` and
-the 16-byte variable of `broadcast`. With `subgroups`, also uses the workgroup
-scans' variable, which counts as 16 bytes toward the device's workgroup
-storage limit.
+the 16-byte variable of `broadcast`. With `subgroups`, also uses the variables
+of the workgroup scans and of `histogram_16_finish`, which count as
+16 bytes each toward the device's workgroup storage limit.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
@@ -2065,15 +2097,16 @@ Cost: 9 rounds of about `2 * ceil(log2(WORKGROUP_SIZE)) + 6` workgroup
 barriers each, about 162 in all for 64 lanes. With `subgroups`, on a GPU
 that numbers subgroup lanes in `ctx.index` order, each round takes about 8,
 about 72 in all. One lane also steps through all 256
-buckets once while the others wait.
+buckets once while the others wait; with `subgroups`, one subgroup does, a
+subgroup's width of buckets at a time.
 
 For small workgroups, `count_bucket_rank_u32` needs only 2 barriers and
 `WORKGROUP_SIZE` loads per lane, and keeps every key in its own bucket.
 
 Also uses the 1024-byte workgroup variable of `histogram_256` and
-the 16-byte variable of `broadcast`. With `subgroups`, also uses the workgroup
-scans' variable, which counts as 16 bytes toward the device's workgroup
-storage limit.
+the 16-byte variable of `broadcast`. With `subgroups`, also uses the variables
+of the workgroup scans and of `histogram_256_finish`, which count as
+16 bytes each toward the device's workgroup storage limit.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
@@ -2122,7 +2155,8 @@ Cost: one round per bit of `WORKGROUP_SIZE` (7 rounds for 64 lanes). Each round
 takes about `2 * ceil(log2(WORKGROUP_SIZE)) + 6` workgroup barriers, about 126 in
 all for 64 lanes. With `subgroups`, on a GPU that numbers subgroup lanes in
 `ctx.index` order, each round takes about 8, about 56 in all. One lane also
-steps through all `WORKGROUP_SIZE` buckets once while the others wait.
+steps through all `WORKGROUP_SIZE` buckets once while the others wait; with
+`subgroups`, one subgroup does, a subgroup's width of buckets at a time.
 
 For small workgroups, `count_bucket_rank_u32` needs only 2 barriers and
 `WORKGROUP_SIZE` loads per lane, and keeps every key in its own bucket.
@@ -2131,7 +2165,8 @@ Also uses the workgroup variable of `histogram_lanes` (`4 * WORKGROUP_SIZE`
 bytes) and the 16-byte variable of `broadcast`. With the scratch bank, the total
 is `8 * WORKGROUP_SIZE + 16` bytes, rounding each variable up to a multiple of
 16 bytes toward the device's workgroup storage limit. With `subgroups`, the
-workgroup scans' variable adds 16 bytes more.
+variables of the workgroup scans and of `histogram_lanes_finish` add 16 bytes
+each.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 

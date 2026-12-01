@@ -10,7 +10,8 @@
 //! - Each bin count has its own workgroup storage; an entry point pays only for
 //!   the counts it calls. The one-shot function and the steps of one size share
 //!   the same storage. `_claim_start` and `_claim` use a second variable of the
-//!   same size, so an entry point pays for it only if it claims.
+//!   same size, so an entry point pays for it only if it claims. With
+//!   `subgroups`, every size's `_finish` also shares one 16-byte variable.
 //! - `BinRange`: the asked-about bin's `count` and `start`, the number of values in
 //!   lower bins.
 //!
@@ -144,6 +145,11 @@ public struct BinRange {
     count: u32,
 }
 
+// The number of lanes in lane `0`'s subgroup, published by `_finish` so that every
+// lane reads it as a workgroup-uniform chunk size.
+@if(subgroups)
+var<workgroup> histogram_chunk: u32;
+
 {#
   Each size has a function-name suffix, a WESL expression for its bin count (`n`),
   and the bin count and last bin as shown in its documentation (`shown`, `last`).
@@ -221,15 +227,53 @@ public fn {{ histogram }}_add(bin: u32) {
 /// - call it once per count, after `{{ histogram }}_begin`.
 ///
 /// When it returns, every lane's adds are counted.
+///
+/// Cost: 2 workgroup barriers. Between them, one lane steps through all
+/// {{ size.shown }} bins while the others wait; with `subgroups`, one subgroup does,
+/// a subgroup's width of bins at a time.
+///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// shared by every histogram size, which counts as 16 bytes toward the device's
+/// workgroup storage limit.
 public fn {{ histogram }}_finish(ctx: WorkgroupContext) {
     require_workgroup_config();
-    // Every lane's adds land before lane `0` totals them.
-    workgroupBarrier();
-    if ctx.index == 0u {
-        var running = 0u;
-        for (var b = 0u; b < {{ size.n }}; b++) {
-            running += atomicLoad(&{{ bins }}[b]);
-            atomicStore(&{{ bins }}[b], running);
+    // Lane `0`'s subgroup turns counts into running totals, one chunk of bins
+    // per step, each lane handling the bin at its `rank` in the chunk. Each lane
+    // reads and writes only its own bin, so chunks need no barriers. Every
+    // subgroup runs the subgroup operations; only the writer touches bins.
+    @if(subgroups) {
+        let rank = subgroupExclusiveAdd(1u);
+        let lanes = subgroupAdd(1u);
+        let writer = subgroupAny(ctx.index == 0u);
+        if ctx.index == 0u {
+            histogram_chunk = lanes;
+        }
+        // Every lane's adds land, and the chunk size is visible, before the totals.
+        let chunk = workgroupUniformLoad(&histogram_chunk);
+        var carried = 0u;
+        for (var base = 0u; base < {{ size.n }}; base += chunk) {
+            let b = base + rank;
+            let owned = writer && b < {{ size.n }};
+            var count = 0u;
+            if owned {
+                count = atomicLoad(&{{ bins }}[b]);
+            }
+            let through = carried + subgroupInclusiveAdd(count);
+            if owned {
+                atomicStore(&{{ bins }}[b], through);
+            }
+            carried += subgroupAdd(count);
+        }
+    }
+    @if(!subgroups) {
+        // Every lane's adds land before lane `0` totals them.
+        workgroupBarrier();
+        if ctx.index == 0u {
+            var running = 0u;
+            for (var b = 0u; b < {{ size.n }}; b++) {
+                running += atomicLoad(&{{ bins }}[b]);
+                atomicStore(&{{ bins }}[b], running);
+            }
         }
     }
     // The totals are complete before any lane reads.
@@ -360,6 +404,8 @@ public fn {{ histogram }}_claim(bin: u32) -> u32 {
 /// Uses one {{ 4 * size.shown | int }}-byte workgroup variable per entry point,
 /// shared with the other `{{ histogram }}` functions.
 {% endif -%}
+/// With `subgroups`, also uses the 4-byte workgroup variable of
+/// `{{ histogram }}_finish`, which counts as 16 bytes.
 public fn {{ histogram }}(bin: u32, query: u32, ctx: WorkgroupContext) -> BinRange {
     require_workgroup_config();
     {{ histogram }}_begin(ctx);
