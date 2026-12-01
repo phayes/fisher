@@ -4,11 +4,13 @@
 
 ## Module `geom/triangle`
 
-Centroid, area, and normal of a triangle given by its three corners.
+Centroid, area, normal, and corner angles of a triangle given by its three
+corners.
 
 `triangle_centroid` takes 2D, 3D, or 4D corners; the other functions take
 `vec3f` corners. Sum `triangle_area_vector` over the faces around a vertex for
-an area-weighted vertex normal.
+an area-weighted vertex normal. `triangle_corner_cotangent` gives the weights
+of the cotangent Laplacian without trigonometric functions.
 
 Corner order sets the orientation: the area vector and the normal point toward
 the side from which `a`, `b`, `c` appear counter-clockwise.
@@ -134,6 +136,93 @@ public fn triangle_centroid_vec3f(a: vec3f, b: vec3f, c: vec3f) -> vec3f
 ```wgsl
 @must_use
 public fn triangle_centroid_vec4f(a: vec4f, b: vec4f, c: vec4f) -> vec4f
+```
+
+</div>
+
+</div>
+
+### triangle_corner_angle
+
+Module: `fisher::geom::triangle`
+
+Returns the interior angle at `corner` of the triangle with corners `corner`,
+`p`, and `q`, in radians from 0 to π.
+
+Stays accurate near 0 and π. Returns 0 when `p` or `q` coincides with
+`corner`.
+
+Requires edge vectors `p - corner` and `q - corner` whose components are no
+larger than 2^31, about 2.1e9, in magnitude.
+
+The error is that of `angle_between` in `fisher::math::vector`: at most about
+2.5e-4 radians by the WGSL `atan` bound, and far smaller on most GPUs.
+
+The accuracy bound holds when every edge component is zero or at least 2^-31,
+about 4.7e-10, in magnitude. Smaller nonzero components can lose accuracy to
+underflow.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic, changing the last bits of inexact results. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="triangle_corner_angle" data-axes="type">
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::geom::triangle::triangle_corner_angle_vec3f">
+
+#### `triangle_corner_angle_vec3f`
+
+```wgsl
+@must_use
+public fn triangle_corner_angle_vec3f(corner: vec3f, p: vec3f, q: vec3f) -> f32
+```
+
+</div>
+
+</div>
+
+### triangle_corner_cotangent
+
+Module: `fisher::geom::triangle`
+
+Returns the cotangent of the interior angle at `corner` of the triangle with
+corners `corner`, `p`, and `q`, without trigonometric functions.
+
+The cotangent is positive for an acute angle, zero for a right angle, and
+negative for an obtuse one.
+
+Returns 0 for a degenerate corner, where the angle is 0 or π: when the cross
+product of the edge vectors has a computed length below 2^-126. This covers
+collinear and coincident corners. Nearly degenerate corners give large results,
+and rounding can give a degenerate corner a large result instead of 0.
+
+Requires edge vectors `p - corner` and `q - corner` whose components are no
+larger than 2^31, about 2.1e9, in magnitude.
+
+The result must stay below about 3.4e38 in magnitude, which nearly degenerate
+corners can exceed.
+
+For an angle \\(\theta\\) with \\(\sin\theta \ge 2^{-20}\\), the absolute error
+is a few multiples of \\(2^{-24} / \sin^2\theta\\), plus 2.5 ULP. Closer to 0
+or π, rounding of the cross product dominates and no bound is promised.
+
+The accuracy bound holds when every edge component is zero or at least 2^-31,
+about 4.7e-10, in magnitude. Smaller nonzero components can lose accuracy to
+underflow.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic, changing the last bits of inexact results. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="triangle_corner_cotangent" data-axes="type">
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::geom::triangle::triangle_corner_cotangent_vec3f">
+
+#### `triangle_corner_cotangent_vec3f`
+
+```wgsl
+@must_use
+public fn triangle_corner_cotangent_vec3f(corner: vec3f, p: vec3f, q: vec3f) -> f32
 ```
 
 </div>

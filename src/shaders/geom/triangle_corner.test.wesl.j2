@@ -1,0 +1,112 @@
+import fisher::geom::triangle::{triangle_corner_angle_vec3f, triangle_corner_cotangent_vec3f};
+import fisher::math::float::comparison::{approx_eq_abs_f32, approx_eq_rel_f32};
+
+// Angle tolerances follow the documented bound: 4096 ULP of the distance to the
+// nearest of 0, pi/2 and pi, plus a few multiples of 2^-24.
+
+// Results at 0, pi/2 or pi: 5 * 2^-24.
+const at_axis_tol = 0.0000003;
+
+// Distances between 0.5 and pi/4: 4096 * 2^-24 = 2^-12, plus the few-ULP term.
+const wide_tol = 0.00025;
+
+// A distance of atan(2^-12), just below 2^-12: 4096 * 2^-36 = 2^-24, plus the
+// few-ULP term.
+const small_tol = 0.0000002;
+
+// A result of pi - atan(2^-10): 2^-22 for `atan`, plus rounding of pi and of the
+// difference.
+const near_pi_tol = 0.0000005;
+
+// Cotangents of the cases below come from exact dot and cross products. `length`
+// adds up to 4.5 ULP and the division 2.5 ULP: 7 * 2^-23 is below 1e-6.
+const cot_tol = 0.000001;
+
+// A 3-4-5 right triangle away from the origin, with the right angle at `right_a`.
+// The angle at `right_b` is acos(0.6) and the angle at `right_c` is acos(0.8).
+const right_a = vec3f(1.0, 2.0, 3.0);
+const right_b = vec3f(4.0, 2.0, 3.0);
+const right_c = vec3f(1.0, 6.0, 3.0);
+
+// `triangle_corner_angle`.
+
+@expects(vec3<bool>(true))
+fn test_triangle_corner_angle_right_vec3f() -> vec3<bool> {
+    return vec3(
+        approx_eq_abs_f32(triangle_corner_angle_vec3f(right_a, right_b, right_c), 1.5707963267948966, at_axis_tol),
+        approx_eq_abs_f32(triangle_corner_angle_vec3f(right_b, right_c, right_a), 0.9272952180016123, wide_tol),
+        approx_eq_abs_f32(triangle_corner_angle_vec3f(right_c, right_a, right_b), 0.6435011087932844, wide_tol),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_triangle_corner_angle_needle_vec3f() -> vec2<bool> {
+    // Edges (1, 0, 0) and (1, 2^-12, 0) from `corner`, then (1, 0, 0) and
+    // (-1, 2^-10, 0). `acos` of the normalized dot product gives 0 and pi.
+    let corner = vec3f(5.0, -3.0, 2.0);
+    let p = vec3f(6.0, -3.0, 2.0);
+    return vec2(
+        approx_eq_abs_f32(triangle_corner_angle_vec3f(corner, p, vec3f(6.0, -2.999755859375, 2.0)), 0.00024414062014936177, small_tol),
+        approx_eq_abs_f32(triangle_corner_angle_vec3f(corner, p, vec3f(4.0, -2.9990234375, 2.0)), 3.1406160914002337, near_pi_tol),
+    );
+}
+
+@expects(vec2f(0.0))
+fn test_triangle_corner_angle_coincident_vec3f() -> vec2f {
+    return vec2f(
+        triangle_corner_angle_vec3f(right_a, right_a, right_c),
+        triangle_corner_angle_vec3f(right_b, right_c, right_b),
+    );
+}
+
+// `triangle_corner_cotangent`.
+
+@expects(vec3<bool>(true))
+fn test_triangle_corner_cotangent_right_vec3f() -> vec3<bool> {
+    // cot(pi/2) = 0, cot(acos(0.6)) = 0.6 / 0.8, cot(acos(0.8)) = 0.8 / 0.6.
+    return vec3(
+        triangle_corner_cotangent_vec3f(right_a, right_b, right_c) == 0.0,
+        approx_eq_rel_f32(triangle_corner_cotangent_vec3f(right_b, right_c, right_a), 0.75, cot_tol),
+        approx_eq_rel_f32(triangle_corner_cotangent_vec3f(right_c, right_a, right_b), 1.3333333333333333, cot_tol),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_triangle_corner_cotangent_tilted_and_obtuse_vec3f() -> vec2<bool> {
+    // Tilted: edges (-3, -2, 0) and (-15, 16, 13) have a dot product of 13 and a
+    // cross product of length 91. Obtuse: edges (1, 0, 0) and (-1, 2, 0) have a
+    // dot product of -1 and a cross product of length 2.
+    let corner = vec3f(5.0, -3.0, 2.0);
+    return vec2(
+        approx_eq_rel_f32(triangle_corner_cotangent_vec3f(vec3f(2.0, 7.0, 2.0), vec3f(-1.0, 5.0, 2.0), vec3f(-13.0, 23.0, 15.0)), 0.14285714285714285, cot_tol),
+        approx_eq_rel_f32(triangle_corner_cotangent_vec3f(corner, vec3f(6.0, -3.0, 2.0), vec3f(4.0, -1.0, 2.0)), -0.5, cot_tol),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_triangle_corner_cotangent_scale_vec3f() -> vec2<bool> {
+    // The 3-4-5 triangle with legs scaled by 2^28, giving components up to 2^30
+    // against the 2^31 bound, and by 2^-20, where the edge-length product,
+    // 15 * 2^-40, is above 2^-38. Both have cotangent 0.75 at the corner with the
+    // 3 leg.
+    let big = 268435456.0;
+    let tiny = 0.00000095367431640625;
+    return vec2(
+        approx_eq_rel_f32(triangle_corner_cotangent_vec3f(vec3f(3.0 * big, 0.0, 0.0), vec3f(0.0), vec3f(0.0, 4.0 * big, 0.0)), 0.75, cot_tol),
+        approx_eq_rel_f32(triangle_corner_cotangent_vec3f(vec3f(3.0 * tiny, 0.0, 0.0), vec3f(0.0), vec3f(0.0, 4.0 * tiny, 0.0)), 0.75, cot_tol),
+    );
+}
+
+@expects(vec3f(0.0))
+fn test_triangle_corner_cotangent_degenerate_vec3f() -> vec3f {
+    // A corner between collinear neighbours (angle pi), a corner at the end of a
+    // collinear triple (angle 0), and a coincident neighbour.
+    let a = vec3f(1.0, 1.0, 1.0);
+    let b = vec3f(2.0, 3.0, 4.0);
+    let c = vec3f(3.0, 5.0, 7.0);
+    return vec3f(
+        triangle_corner_cotangent_vec3f(b, a, c),
+        triangle_corner_cotangent_vec3f(a, b, c),
+        triangle_corner_cotangent_vec3f(a, a, c),
+    );
+}
