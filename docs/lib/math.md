@@ -19,6 +19,10 @@ by a real number, for `vec2f` and for matrices. Beware that `a * b` on two
 real matrix product; use `complex_mul` for complex products. `dot(z, z)` is
 |z|².
 
+Error bounds assume every input component is zero or at least 2^-126 (about
+1.2e-38) in magnitude. Smaller inputs, intermediate values and results may be
+flushed to zero.
+
 Angles are in radians. `complex_arg` returns an angle from -π to π, and
 `complex_log`, `complex_sqrt` and `complex_pow` return principal values, with
 the branch cut along the negative real axis.
@@ -214,8 +218,8 @@ Returns the complex quotient `a / b`.
 Avoids the overflow and underflow of the textbook formula, which divides by
 |b|²: dividing by values near 1e20 or 1e-20 works.
 
-Requires nonzero `b` whose larger component magnitude is at most 2^125
-(about 4.3e37), components of `a` below 2^126 (about 8.5e37) in magnitude,
+Requires nonzero `b` whose larger component magnitude is at most 2^124
+(about 2.1e37), components of `a` below 2^126 (about 8.5e37) in magnitude,
 and a quotient whose components are finite.
 
 Each component of the result is within a few ULP of |a| / |b| of the exact
@@ -294,8 +298,9 @@ Module: `fisher::math::complex`
 Returns the Hermitian inner product of `a` and `b`: the sum over columns of
 `complex_conj_vec2f(a[i])` times `b[i]`.
 
-`complex_dot` of a matrix with itself has the sum of the squared magnitudes
-of its columns as the real part and zero as the imaginary part.
+`complex_dot` of a matrix with itself is, mathematically, the sum of the
+squared magnitudes of its columns, with a zero imaginary part. The computed
+imaginary part may differ from zero by the rounding error below.
 
 Requires components no larger than about 6e18 in magnitude, so that every
 product and sum stays finite.
@@ -355,9 +360,9 @@ Returns `e` raised to the complex power `z`: `exp(z.x)` times the unit
 complex number at `z.y` radians.
 
 Requires `z.x` no larger than 88, so that `exp(z.x)` stays finite. For
-`z.y` from -π to π, each component is within about 2^-10 times `exp(z.x)`
-of the exact value, from WGSL's bounds for `exp`, `sin` and `cos`; outside
-that range there is no bound. Most GPUs are far more accurate. Components
+`z.x` from -87 to 88 and `z.y` from -π to π, each component is within about
+2^-10 times `exp(z.x)` of the exact value, from WGSL's bounds for `exp`,
+`sin` and `cos`; outside those ranges there is no bound. Most GPUs are far more accurate. Components
 below 2^-126 in magnitude may be flushed to zero.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
@@ -414,8 +419,11 @@ Module: `fisher::math::complex`
 Returns the complex number with magnitude `r` at `angle` radians,
 `r * vec2f(cos(angle), sin(angle))`.
 
-A negative `r` points the opposite way. Requires an `angle` from -π to π
-for the accuracy bound: each component is within about 2^-11 times |r| of
+A negative `r` points the opposite way. Requires |r| at most 2^127 (about
+1.7e38), so that rounding in `sin` and `cos` cannot overflow the result.
+
+Requires an `angle` from -π to π for the accuracy bound: each component is
+within about 2^-11 times |r| of
 the exact value, from WGSL's bound for `sin` and `cos`. Most GPUs are far
 more accurate. Components below 2^-126 in magnitude may be flushed to zero.
 
@@ -561,7 +569,8 @@ finite, with the real part no larger than 88.
 
 The error grows with |p|: relative to |z|^p, each component is within about
 2^-10 plus |p| times the absolute error of `complex_log(z)`. The bound
-requires |p · complex_arg(z)| to be at most π. Most GPUs are far more
+requires the real part of `p * complex_log(z)` to be at least -87, and
+|p · complex_arg(z)| to be at most π. Most GPUs are far more
 accurate. Components below 2^-126 in magnitude may be flushed to zero.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
@@ -590,8 +599,8 @@ Module: `fisher::math::complex`
 
 Returns the complex reciprocal `1 / z`.
 
-Requires `z` whose larger component magnitude is from 2^-100 to 2^125,
-about 7.9e-31 to 4.3e37. Each component of the result is within a few ULP
+Requires `z` whose larger component magnitude is from 2^-100 to 2^124,
+about 7.9e-31 to 2.1e37. Each component of the result is within a few ULP
 of 1 / |z| of the exact value. Result components below 2^-126 in magnitude
 may be flushed to zero.
 

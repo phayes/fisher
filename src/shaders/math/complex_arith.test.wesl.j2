@@ -101,11 +101,11 @@ fn test_div_by_axes() -> vec4<bool> {
 fn test_div_extreme_magnitudes() -> vec4<bool> {
     // Dividing by |b|^2 would overflow for 1e30 and 3e20 + 4e20i, and
     // underflow for 3e-25 + 4e-25i. The last case puts the larger component of
-    // `b` at its 2^125 limit: 2^124 / (2^125 + 2^125 i) = 0.25 - 0.25i.
+    // `b` at its 2^124 limit: 2^123 / (2^124 + 2^124 i) = 0.25 - 0.25i.
     let equal = complex_div_vec2f(vec2f(1e30, 1e30), vec2f(1e30, 1e30));
     let large = complex_div_vec2f(vec2f(-5e20, 1e21), vec2f(3e20, 4e20));
     let tiny = complex_div_vec2f(vec2f(-5e-25, 1e-24), vec2f(3e-25, 4e-25));
-    let limit = complex_div_vec2f(vec2f(2.1267647932558654e37, 0.0), vec2f(4.253529586511731e37, 4.253529586511731e37));
+    let limit = complex_div_vec2f(vec2f(1.0633823966279327e37, 0.0), vec2f(2.1267647932558654e37, 2.1267647932558654e37));
     return vec4(
         approx_eq_abs_vec2f(equal, vec2f(1.0, 0.0), div_tol),
         approx_eq_abs_vec2f(large, vec2f(1.0, 2.0), div_tol),
