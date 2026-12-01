@@ -420,12 +420,12 @@ Returns the complex number with magnitude `r` at `angle` radians,
 `r * vec2f(cos(angle), sin(angle))`.
 
 A negative `r` points the opposite way. Requires |r| at most 2^127 (about
-1.7e38), so that rounding in `sin` and `cos` cannot overflow the result.
+1.7e38).
 
 Requires an `angle` from -π to π for the accuracy bound: each component is
-within about 2^-11 times |r| of
-the exact value, from WGSL's bound for `sin` and `cos`. Most GPUs are far
-more accurate. Components below 2^-126 in magnitude may be flushed to zero.
+within about 2^-11 times |r| of the exact value, from WGSL's bound for `sin`
+and `cos`. Most GPUs are far more accurate. Components below 2^-126 in
+magnitude may be flushed to zero.
 
 <div class="fisher-variants" data-family="complex_from_polar" data-axes="">
 
