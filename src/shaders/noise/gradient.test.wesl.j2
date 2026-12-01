@@ -216,3 +216,76 @@ fn hessian_matches_differences(p: Split_vec2f, seed: u32) -> bool {
 fn test_gradient_noise_split_hessian_matches_differences_vec2f() -> vec2<bool> {
     return vec2(hessian_matches_differences(point_a(), 7u), hessian_matches_differences(point_b(), 1234u));
 }
+
+// Cross-edge continuity: the same lattice edge seen from both sides of the
+// boundary between cells -1 and 0. One side samples fraction 0 of cell 0; the
+// other samples fraction `1 - 2^-24` of cell -1, 2^-24 away. Over that distance
+// the value moves by at most `|gradient| * 2^-24`, below 1.3e-7, and the
+// gradient by at most `|Hessian| * 2^-24`, below 5e-7. Adding the rounding of
+// both sides, `2 * value_tol` and `2 * grad_tol`, gives tolerances of 1e-5 and
+// 5e-5. Swapping two corners' gradients or ramps changes the result on one side
+// of the edge by more than 0.01.
+
+const just_below_one = 0.99999994;
+const edge_value_tol = 0.00001;
+const edge_grad_tol = 0.00005;
+
+fn edges_match_vec2f(inside: Split_vec2f, outside: Split_vec2f, seed: u32) -> bool {
+    let a = gradient_noise_split_grad_vec2f(inside, seed);
+    let b = gradient_noise_split_grad_vec2f(outside, seed);
+    return approx_eq_abs_f32(a.x, b.x, edge_value_tol) && approx_eq_abs_vec2f(a.yz, b.yz, edge_grad_tol);
+}
+
+fn edges_match_vec3f(inside: Split_vec3f, outside: Split_vec3f, seed: u32) -> bool {
+    let a = gradient_noise_split_grad_vec3f(inside, seed);
+    let b = gradient_noise_split_grad_vec3f(outside, seed);
+    return approx_eq_abs_f32(a.x, b.x, edge_value_tol) && approx_eq_abs_vec3f(a.yzw, b.yzw, edge_grad_tol);
+}
+
+// The x = 0 edge and the y = 0 edge, each away from a lattice point.
+@expects(vec2<bool>(true))
+fn test_gradient_noise_split_continuous_across_edges_vec2f() -> vec2<bool> {
+    return vec2(
+        edges_match_vec2f(Split_vec2f(vec2i(0i, 3i), vec2f(0.0, 0.375)), Split_vec2f(vec2i(-1i, 3i), vec2f(just_below_one, 0.375)), 7u),
+        edges_match_vec2f(Split_vec2f(vec2i(2i, 0i), vec2f(0.625, 0.0)), Split_vec2f(vec2i(2i, -1i), vec2f(0.625, just_below_one)), 7u),
+    );
+}
+
+// The x = 0, y = 0 and z = 0 faces, each away from a lattice edge.
+@expects(vec3<bool>(true))
+fn test_gradient_noise_split_continuous_across_faces_vec3f() -> vec3<bool> {
+    return vec3(
+        edges_match_vec3f(Split_vec3f(vec3i(0i, -2i, 5i), vec3f(0.0, 0.25, 0.5)), Split_vec3f(vec3i(-1i, -2i, 5i), vec3f(just_below_one, 0.25, 0.5)), 9u),
+        edges_match_vec3f(Split_vec3f(vec3i(4i, 0i, 1i), vec3f(0.125, 0.0, 0.75)), Split_vec3f(vec3i(4i, -1i, 1i), vec3f(0.125, just_below_one, 0.75)), 9u),
+        edges_match_vec3f(Split_vec3f(vec3i(3i, 1i, 0i), vec3f(0.375, 0.625, 0.0)), Split_vec3f(vec3i(3i, 1i, -1i), vec3f(0.375, 0.625, just_below_one)), 9u),
+    );
+}
+
+// At a lattice point the value is 0 and the gradient is that point's unit
+// lattice gradient. The table entries are unit length to within 1e-7, and
+// rounding the length adds less, so a tolerance of 1e-6 holds. The point is
+// reached from the far corner of cell (-1, -1) too, which only a correct
+// corner order makes agree.
+@expects(vec4<bool>(true))
+fn test_gradient_noise_split_lattice_point_unit_gradient_vec2f() -> vec4<bool> {
+    let here = gradient_noise_split_grad_vec2f(Split_vec2f(vec2i(0i, 0i), vec2f(0.0)), 11u);
+    let from_corner = gradient_noise_split_grad_vec2f(Split_vec2f(vec2i(-1i, -1i), vec2f(just_below_one)), 11u);
+    return vec4(
+        here.x == 0.0,
+        approx_eq_abs_f32(length(here.yz), 1.0, 0.000001),
+        approx_eq_abs_f32(from_corner.x, 0.0, edge_value_tol),
+        approx_eq_abs_vec2f(from_corner.yz, here.yz, edge_grad_tol),
+    );
+}
+
+@expects(vec4<bool>(true))
+fn test_gradient_noise_split_lattice_point_unit_gradient_vec3f() -> vec4<bool> {
+    let here = gradient_noise_split_grad_vec3f(Split_vec3f(vec3i(0i, 0i, 0i), vec3f(0.0)), 11u);
+    let from_corner = gradient_noise_split_grad_vec3f(Split_vec3f(vec3i(-1i, -1i, -1i), vec3f(just_below_one)), 11u);
+    return vec4(
+        here.x == 0.0,
+        approx_eq_abs_f32(length(here.yzw), 1.0, 0.000001),
+        approx_eq_abs_f32(from_corner.x, 0.0, edge_value_tol),
+        approx_eq_abs_vec3f(from_corner.yzw, here.yzw, edge_grad_tol),
+    );
+}

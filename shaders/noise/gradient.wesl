@@ -21,12 +21,18 @@
 //! import fisher::noise::gradient::gradient_noise_split_grad_vec2f;
 //! import fisher::noise::split::split_from_parts_vec2f;
 //!
-//! // Terrain height and slope at `local` metres into chunk `chunk`, with
-//! // features about 64 metres across.
-//! let p = split_from_parts_vec2f(chunk * 4, local / 64.0);
-//! let sample = gradient_noise_split_grad_vec2f(p, seed);
-//! let height = 30.0 * sample.x;
-//! let slope = 30.0 * sample.yz / 64.0;
+//! // Terrain chunks are 256 metres square, and features about 64 metres across,
+//! // so each chunk is 256 / 64 = 4 noise cells across.
+//! const feature_metres = 64.0;
+//! const cells_per_chunk = 4i;
+//!
+//! // Returns the height in metres, and its slope, at `local` metres into chunk
+//! // `chunk`. Heights range up to about 30 metres either way.
+//! fn terrain(chunk: vec2i, local: vec2f, seed: u32) -> vec3f {
+//!     let p = split_from_parts_vec2f(chunk * cells_per_chunk, local / feature_metres);
+//!     let sample = gradient_noise_split_grad_vec2f(p, seed);
+//!     return vec3f(30.0 * sample.x, 30.0 * sample.yz / feature_metres);
+//! }
 //! ```
 //!
 //! The same position and seed give the same result on every device, up to
@@ -127,6 +133,10 @@ fn corner_ramps_vec2f(g: mat4x2f, f: vec2f) -> vec4f {
 /// Requires every `p.cell` component below the `i32` maximum, so the cell's
 /// far corner can be addressed.
 ///
+/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
+/// function's arithmetic, changing the last bits of the result. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family gradient_noise_split
 /// @variant type=vec2f
 @must_use public fn gradient_noise_split_vec2f(p: Split_vec2f, seed: u32) -> f32 {
@@ -143,6 +153,10 @@ fn corner_ramps_vec2f(g: mat4x2f, f: vec2f) -> vec4f {
 ///
 /// Requires every `p.cell` component below the `i32` maximum, so the cell's
 /// far corner can be addressed.
+///
+/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
+/// function's arithmetic, changing the last bits of the result. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family gradient_noise_split_grad
 /// @variant type=vec2f
@@ -170,6 +184,10 @@ fn corner_ramps_vec2f(g: mat4x2f, f: vec2f) -> vec4f {
 ///
 /// Requires every `p.cell` component below the `i32` maximum, so the cell's
 /// far corner can be addressed.
+///
+/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
+/// function's arithmetic, changing the last bits of the result. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family gradient_noise_split_hessian
 /// @variant type=vec2f
@@ -199,6 +217,10 @@ fn corner_ramps_vec2f(g: mat4x2f, f: vec2f) -> vec4f {
 /// grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
 /// split version there.
 ///
+/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
+/// function's arithmetic, changing the last bits of the result. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family gradient_noise
 /// @variant type=vec2f
 @must_use public fn gradient_noise_vec2f(position: vec2f, seed: u32) -> f32 {
@@ -215,6 +237,10 @@ fn corner_ramps_vec2f(g: mat4x2f, f: vec2f) -> vec4f {
 /// grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
 /// split version there.
 ///
+/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
+/// function's arithmetic, changing the last bits of the result. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family gradient_noise_grad
 /// @variant type=vec2f
 @must_use public fn gradient_noise_grad_vec2f(position: vec2f, seed: u32) -> vec3f {
@@ -230,6 +256,10 @@ fn corner_ramps_vec2f(g: mat4x2f, f: vec2f) -> vec4f {
 /// below the `i32` maximum. Detail fades far from the origin, as `f32` spacing
 /// grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
 /// split version there.
+///
+/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
+/// function's arithmetic, changing the last bits of the result. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family gradient_noise_hessian
 /// @variant type=vec2f
@@ -302,6 +332,10 @@ fn cell3(p: Split_vec3f, seed: u32) -> Cell3 {
 /// Requires every `p.cell` component below the `i32` maximum, so the cell's
 /// far corners can be addressed.
 ///
+/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
+/// function's arithmetic, changing the last bits of the result. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family gradient_noise_split
 /// @variant type=vec3f
 @must_use public fn gradient_noise_split_vec3f(p: Split_vec3f, seed: u32) -> f32 {
@@ -319,6 +353,10 @@ fn cell3(p: Split_vec3f, seed: u32) -> Cell3 {
 ///
 /// Requires every `p.cell` component below the `i32` maximum, so the cell's
 /// far corners can be addressed.
+///
+/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
+/// function's arithmetic, changing the last bits of the result. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family gradient_noise_split_grad
 /// @variant type=vec3f
@@ -351,6 +389,10 @@ fn cell3(p: Split_vec3f, seed: u32) -> Cell3 {
 /// grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
 /// split version there.
 ///
+/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
+/// function's arithmetic, changing the last bits of the result. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family gradient_noise
 /// @variant type=vec3f
 @must_use public fn gradient_noise_vec3f(position: vec3f, seed: u32) -> f32 {
@@ -366,6 +408,10 @@ fn cell3(p: Split_vec3f, seed: u32) -> Cell3 {
 /// below the `i32` maximum. Detail fades far from the origin, as `f32` spacing
 /// grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
 /// split version there.
+///
+/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
+/// function's arithmetic, changing the last bits of the result. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family gradient_noise_grad
 /// @variant type=vec3f

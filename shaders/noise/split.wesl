@@ -14,12 +14,17 @@
 //! - Convert back with `split_to`, which rounds to `f32`.
 //!
 //! ```wesl
-//! import fisher::noise::split::{split_double_vec2f, split_from_parts_vec2f, split_translate_vec2f};
+//! import fisher::noise::split::{Split_vec2f, split_double_vec2f, split_from_parts_vec2f, split_translate_vec2f};
 //!
-//! // A world position: chunk `chunk` of 256 cells, plus `local` cells within it.
-//! let p = split_from_parts_vec2f(chunk * 256, local);
-//! // The same position at twice the frequency, then shifted by half a cell.
-//! let q = split_translate_vec2f(split_double_vec2f(p), vec2f(0.5));
+//! // World chunks are 256 cells square.
+//! const cells_per_chunk = 256i;
+//!
+//! // Returns the position `local` cells into chunk `chunk`, at twice the
+//! // frequency and shifted by half a cell.
+//! fn next_octave(chunk: vec2i, local: vec2f) -> Split_vec2f {
+//!     let p = split_from_parts_vec2f(chunk * cells_per_chunk, local);
+//!     return split_translate_vec2f(split_double_vec2f(p), vec2f(0.5));
+//! }
 //! ```
 //!
 //! Every function returns a fraction at least `0` and below `1` in every

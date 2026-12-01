@@ -26,12 +26,18 @@ choose their size. Values stay below about `0.71` in magnitude in 2D, and
 import fisher::noise::gradient::gradient_noise_split_grad_vec2f;
 import fisher::noise::split::split_from_parts_vec2f;
 
-// Terrain height and slope at `local` metres into chunk `chunk`, with
-// features about 64 metres across.
-let p = split_from_parts_vec2f(chunk * 4, local / 64.0);
-let sample = gradient_noise_split_grad_vec2f(p, seed);
-let height = 30.0 * sample.x;
-let slope = 30.0 * sample.yz / 64.0;
+// Terrain chunks are 256 metres square, and features about 64 metres across,
+// so each chunk is 256 / 64 = 4 noise cells across.
+const feature_metres = 64.0;
+const cells_per_chunk = 4i;
+
+// Returns the height in metres, and its slope, at `local` metres into chunk
+// `chunk`. Heights range up to about 30 metres either way.
+fn terrain(chunk: vec2i, local: vec2f, seed: u32) -> vec3f {
+    let p = split_from_parts_vec2f(chunk * cells_per_chunk, local / feature_metres);
+    let sample = gradient_noise_split_grad_vec2f(p, seed);
+    return vec3f(30.0 * sample.x, 30.0 * sample.yz / feature_metres);
+}
 ```
 
 The same position and seed give the same result on every device, up to
@@ -47,6 +53,10 @@ Requires finite `position` with every component above the `i32` minimum and
 below the `i32` maximum. Detail fades far from the origin, as `f32` spacing
 grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
 split version there.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic, changing the last bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="gradient_noise" data-axes="type">
 
@@ -88,6 +98,10 @@ Requires finite `position` with every component above the `i32` minimum and
 below the `i32` maximum. Detail fades far from the origin, as `f32` spacing
 grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
 split version there.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic, changing the last bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="gradient_noise_grad" data-axes="type">
 
@@ -135,6 +149,10 @@ below the `i32` maximum. Detail fades far from the origin, as `f32` spacing
 grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
 split version there.
 
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic, changing the last bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
 <div class="fisher-variants" data-family="gradient_noise_hessian" data-axes="type">
 
 <div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::noise::gradient::gradient_noise_hessian_vec2f">
@@ -153,6 +171,10 @@ public fn gradient_noise_hessian_vec2f(position: vec2f, seed: u32) -> vec3f
 ### gradient_noise_split
 
 Module: `fisher::noise::gradient`
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic, changing the last bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="gradient_noise_split" data-axes="type">
 
@@ -205,6 +227,10 @@ Module: `fisher::noise::gradient`
 The value is the same as `gradient_noise_split` gives, up to rounding. The
 gradient is the rate of change per cell, along each axis.
 
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic, changing the last bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
 <div class="fisher-variants" data-family="gradient_noise_split_grad" data-axes="type">
 
 <div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::noise::gradient::gradient_noise_split_grad_vec2f">
@@ -255,6 +281,10 @@ They are the Hessian of `gradient_noise_split`, for example for curvature.
 Requires every `p.cell` component below the `i32` maximum, so the cell's
 far corner can be addressed.
 
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic, changing the last bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
 <div class="fisher-variants" data-family="gradient_noise_split_hessian" data-axes="type">
 
 <div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::noise::gradient::gradient_noise_split_hessian_vec2f">
@@ -287,12 +317,17 @@ cell is from the origin, so noise sampled from it looks the same everywhere.
 - Convert back with `split_to`, which rounds to `f32`.
 
 ```wesl
-import fisher::noise::split::{split_double_vec2f, split_from_parts_vec2f, split_translate_vec2f};
+import fisher::noise::split::{Split_vec2f, split_double_vec2f, split_from_parts_vec2f, split_translate_vec2f};
 
-// A world position: chunk `chunk` of 256 cells, plus `local` cells within it.
-let p = split_from_parts_vec2f(chunk * 256, local);
-// The same position at twice the frequency, then shifted by half a cell.
-let q = split_translate_vec2f(split_double_vec2f(p), vec2f(0.5));
+// World chunks are 256 cells square.
+const cells_per_chunk = 256i;
+
+// Returns the position `local` cells into chunk `chunk`, at twice the
+// frequency and shifted by half a cell.
+fn next_octave(chunk: vec2i, local: vec2f) -> Split_vec2f {
+    let p = split_from_parts_vec2f(chunk * cells_per_chunk, local);
+    return split_translate_vec2f(split_double_vec2f(p), vec2f(0.5));
+}
 ```
 
 Every function returns a fraction at least `0` and below `1` in every
