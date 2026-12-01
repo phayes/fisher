@@ -1027,6 +1027,99 @@ bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern
 
 </div>
 
+## Module `bits/float/compare`
+
+Comparison of `f32` values stored as their IEEE-754 bit patterns.
+
+`same_value_bits` tells whether two `f32` encodings hold the same value, using
+integer operations only. Use it on bits loaded from storage, such as a buffer
+declared as `array<u32>`, when the answer must not depend on how a device
+treats subnormals or the sign of zero. For `f32` values already in registers,
+use `==`.
+
+### same_value_bits
+
+Module: `fisher::bits::float::compare`
+
+Two encodings match when their bits are identical, or when both are zeros:
+`0x00000000` (`+0.0`) matches `0x80000000` (`-0.0`). Every other pair is unequal.
+
+Exact for every bit pattern, and differs from float `==` in two ways:
+
+- Subnormals are compared by their bits, never flushed to zero. A subnormal
+  does not match a zero, or a subnormal with different bits.
+- A NaN encoding matches an identical NaN encoding, where float `==` would
+  return `false`. NaNs with different bits do not match.
+
+Infinities match only an infinity of the same sign, as with float `==`.
+
+Uses only integer operations.
+
+<div class="fisher-variants" data-family="same_value_bits" data-axes="type">
+
+<div class="fisher-variant" data-type="u32" data-qualified-name="fisher::bits::float::compare::same_value_bits_u32">
+
+#### `same_value_bits_u32`
+
+```wgsl
+@must_use
+public fn same_value_bits_u32(a: u32, b: u32) -> bool
+```
+
+Returns `true` when `a` and `b` encode the same `f32` value.
+
+</div>
+
+<div class="fisher-variant" data-type="vec2u" data-qualified-name="fisher::bits::float::compare::same_value_bits_vec2u">
+
+#### `same_value_bits_vec2u`
+
+```wgsl
+@must_use
+public fn same_value_bits_vec2u(a: vec2u, b: vec2u) -> vec2<bool>
+```
+
+Returns a mask that is `true` in each component where `a` and `b` encode the same `f32` value.
+
+Pass the mask to `all` to test whether two whole vectors, such as positions,
+are equal.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::bits::float::compare::same_value_bits_vec3u">
+
+#### `same_value_bits_vec3u`
+
+```wgsl
+@must_use
+public fn same_value_bits_vec3u(a: vec3u, b: vec3u) -> vec3<bool>
+```
+
+Returns a mask that is `true` in each component where `a` and `b` encode the same `f32` value.
+
+Pass the mask to `all` to test whether two whole vectors, such as positions,
+are equal.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4u" data-qualified-name="fisher::bits::float::compare::same_value_bits_vec4u">
+
+#### `same_value_bits_vec4u`
+
+```wgsl
+@must_use
+public fn same_value_bits_vec4u(a: vec4u, b: vec4u) -> vec4<bool>
+```
+
+Returns a mask that is `true` in each component where `a` and `b` encode the same `f32` value.
+
+Pass the mask to `all` to test whether two whole vectors, such as positions,
+are equal.
+
+</div>
+
+</div>
+
 ## Module `bits/float/ordered`
 
 Order-preserving integer encoding of `f32` values: `encode_ordered` and `decode_ordered`.

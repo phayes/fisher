@@ -1,0 +1,41 @@
+//! Comparison of `f32` values stored as their IEEE-754 bit patterns.
+//!
+//! `same_value_bits` tells whether two `f32` encodings hold the same value, using
+//! integer operations only. Use it on bits loaded from storage, such as a buffer
+//! declared as `array<u32>`, when the answer must not depend on how a device
+//! treats subnormals or the sign of zero. For `f32` values already in registers,
+//! use `==`.
+{% for u in types(kind="integer", signed=false) %}
+
+{% if u.lanes == 1 -%}
+/// Returns `true` when `a` and `b` encode the same `f32` value.
+{%- else -%}
+/// Returns a mask that is `true` in each component where `a` and `b` encode the same `f32` value.
+///
+/// Pass the mask to `all` to test whether two whole vectors, such as positions,
+/// are equal.
+{%- endif %}
+///
+/// Two encodings match when their bits are identical, or when both are zeros:
+/// `0x00000000` (`+0.0`) matches `0x80000000` (`-0.0`). Every other pair is unequal.
+///
+/// Exact for every bit pattern, and differs from float `==` in two ways:
+///
+/// - Subnormals are compared by their bits, never flushed to zero. A subnormal
+///   does not match a zero, or a subnormal with different bits.
+/// - A NaN encoding matches an identical NaN encoding, where float `==` would
+///   return `false`. NaNs with different bits do not match.
+///
+/// Infinities match only an infinity of the same sign, as with float `==`.
+///
+/// Uses only integer operations.
+///
+{{ variant("same_value_bits", type=u) }}
+@must_use
+public fn same_value_bits_{{ u.name }}(a: {{ u.wgsl }}, b: {{ u.wgsl }}) -> {{ u.mask }} {
+    {% set magnitude_mask = "0x7fffffffu" if u.lanes == 1 else u.wgsl ~ "(0x7fffffffu)" %}
+    // Both are zeros when neither has a bit set outside the sign bit.
+    let both_zero = ((a | b) & {{ magnitude_mask }}) == {{ u.zero }};
+    return (a == b) | both_zero;
+}
+{% endfor %}
