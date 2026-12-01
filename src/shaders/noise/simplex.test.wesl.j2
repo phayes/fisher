@@ -53,12 +53,19 @@ fn test_simplex_noise_grad_vec3f() -> vec3<bool> {
     );
 }
 
-// At a lattice point only the first corner is in range, at offset zero. The
-// origin is a lattice point in both; (1, 2, 3), whose coordinates sum to a
-// multiple of 3, is one in 3D.
-@expects(vec3f(0.0))
-fn test_simplex_noise_zero_at_lattice_points() -> vec3f {
-    return vec3f(simplex_noise_vec2f(vec2f(0.0), 5u), simplex_noise_vec3f(vec3f(0.0), 5u), simplex_noise_vec3f(vec3f(1.0, 2.0, 3.0), 5u));
+// At a lattice point only the first corner is in range, at offset zero. At the
+// origin every term of that offset is zero, so it stays zero in any evaluation
+// order. (1, 2, 3), whose coordinates sum to a multiple of 3, is a lattice
+// point in 3D, but reassociating the unskew can leave an offset of a few times
+// 2^-22 there, so its value is near zero within `value_tol`.
+@expects(vec2f(0.0))
+fn test_simplex_noise_zero_at_origin() -> vec2f {
+    return vec2f(simplex_noise_vec2f(vec2f(0.0), 5u), simplex_noise_vec3f(vec3f(0.0), 5u));
+}
+
+@expects(true)
+fn test_simplex_noise_near_zero_at_lattice_point_vec3f() -> bool {
+    return approx_eq_abs_f32(simplex_noise_vec3f(vec3f(1.0, 2.0, 3.0), 5u), 0.0, value_tol);
 }
 
 // Continuity checks compare two samples `e = 2^-20` apart, or less, on either

@@ -575,8 +575,9 @@ The same position and seed give the same result on every device, up to
 
 Module: `fisher::noise::simplex`
 
-The result is roughly from `-1` to `1`, `0` at lattice points such as the
-origin, and has continuous first and second derivatives.
+The result is roughly from `-1` to `1`, and has continuous first and second
+derivatives. It is `0` at the origin, and close to `0` at the other lattice
+points, up to the rounding of the position.
 
 Requires finite `position` with every component at most 2^21 in magnitude.
 Detail fades far from the origin, as `f32` spacing grows: at 2^16 the
