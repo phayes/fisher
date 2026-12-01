@@ -296,7 +296,7 @@ fn test_eroded_gradient_split_grad_vec2f() -> vec3<bool> {
 // Zero octaves give zero; huge erosion stays finite and damps toward zero.
 @expects(vec3<bool>(true))
 fn test_eroded_gradient_split_limits() -> vec3<bool> {
-    let huge = 1.2676506e30; // 2^100
+    let huge = 1.2379400392853803e27; // 2^90, the documented limit
     let g = eroded_gradient_split_grad_vec2f(point_a(), 7u, 4u, 0.5, huge);
     return vec3(
         eroded_gradient_split_vec2f(point_a(), 7u, 0u, 0.5, 2.0) == 0.0,

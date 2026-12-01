@@ -295,9 +295,9 @@ fn value_fbm(p: Split_vec2f, seed: u32) -> f32 {
 }
 ```
 
-Every sum is divided by the total amplitude, so its result stays within the
-range of one octave: at most `sqrt(2) / 2`, about `0.7071`, in magnitude for
-2D gradient noise.
+Every sum is divided by the total amplitude. fBm, turbulence and eroded
+noise then stay within the range of one octave of 2D gradient noise: at most
+`sqrt(2) / 2`, about `0.7071`, in magnitude. Ridged noise is from `0` to `1`.
 
 ### eroded_gradient_split
 
@@ -318,7 +318,7 @@ of `0` gives the same noise as `fbm_gradient_split`, up to rounding.
 `octaves` sets how many octaves to sum: `0` gives `0`, and values above 24
 count as 24. `gain` is the amplitude of each octave relative to the one
 before, from `0` to `1`. `erosion` is the strength of the damping, from
-`0` to 2^100.
+`0` to 2^90.
 
 Requires every `p.cell` component from `-2^(31 - n)` to `2^(31 - n) - 1`,
 where `n` is the number of octaves summed, so every octave's cells stay in
@@ -360,13 +360,13 @@ magnitude, up to rounding. Damping lowers the typical amplitude; `erosion`
 of `0` gives the same noise as `fbm_gradient_split`, up to rounding.
 
 The value is the same as `eroded_gradient_split` gives, up to rounding. The
-gradient is exact: it includes the damping's own rate of change, from each
-octave's second derivatives, and is the rate of change per cell of `p`.
+gradient is the full analytic derivative, per cell of `p`: it includes the
+damping's own rate of change, from each octave's second derivatives.
 
 `octaves` sets how many octaves to sum: `0` gives `0`, and values above 24
 count as 24. `gain` is the amplitude of each octave relative to the one
 before, from `0` to `1`. `erosion` is the strength of the damping, from
-`0` to 2^100.
+`0` to 2^90.
 
 Requires every `p.cell` component from `-2^(31 - n)` to `2^(31 - n) - 1`,
 where `n` is the number of octaves summed, so every octave's cells stay in
@@ -1232,8 +1232,9 @@ fraction within that cell.
 An `f32` position loses detail as it grows: at 2^20 its spacing is already
 1/8. A split coordinate keeps the fraction at full precision however far the
 cell is from the origin, so noise sampled from it looks the same everywhere.
-`fisher::noise::gradient`, `fisher::noise::value` and
-`fisher::noise::cellular` accept split coordinates directly.
+`fisher::noise::gradient`, `fisher::noise::value`,
+`fisher::noise::cellular` and `fisher::noise::fractal` accept split
+coordinates directly.
 
 - Build one from a small position with `split_from`, or from a cell you
   already know plus a local offset with `split_from_parts`.

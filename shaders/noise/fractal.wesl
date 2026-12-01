@@ -42,22 +42,25 @@
 //! }
 //! ```
 //!
-//! Every sum is divided by the total amplitude, so its result stays within the
-//! range of one octave: at most `sqrt(2) / 2`, about `0.7071`, in magnitude for
-//! 2D gradient noise.
+//! Every sum is divided by the total amplitude. fBm, turbulence and eroded
+//! noise then stay within the range of one octave of 2D gradient noise: at most
+//! `sqrt(2) / 2`, about `0.7071`, in magnitude. Ridged noise is from `0` to `1`.
 
 // Provenance: original Fisher code. `fractal_octave_seed` is procgena's
 // `derive_seed` (`procgena_terrain::hash`, MIT): the first word of
 // `pcg3d(seed, octave, 0x7e44a1d5)`. Ridged noise follows procgena's `ridged`,
 // with its weighting by the octave below (after Game-Heightmap-Generator, MIT)
 // made a parameter. Eroded noise follows procgena's `fbm` with erosion, after
-// Inigo Quilez's derivative-damped fBm; its exact gradient follows procgena's
-// `fbm_slope`.
+// Inigo Quilez's derivative-damped fBm; its analytic gradient follows
+// procgena's `fbm_slope`.
 //
-// Eroded domain: 2D gradient noise's gradient is below 2.1 in magnitude (the
-// largest over every choice of corner gradients, on a 1/24 grid of each cell,
-// is 2.07), so `|S|` is below 2.1 times the sum of at most 24 amplitudes, about
-// 51, and `erosion * |S|^2` stays below 2^112 for `erosion` up to 2^100.
+// Eroded domain: over every choice of corner gradients, on a 1/24 grid of each
+// cell, 2D gradient noise's gradient reaches 2.07 in magnitude and its Hessian
+// 9.18 in norm. So `|S|` is below 2.1 times the sum of at most 24 amplitudes,
+// about 51, and `|bend|` below 9.2 times the sum of `2^k` for 24 octaves,
+// below 2^28. The largest product in the gradient, `2 * erosion * bend * S` in
+// any association, then stays below 2^124 for `erosion` up to 2^90, and
+// `erosion * |S|^2` below 2^102.
 
 import fisher::hash::float::{hash_to_unit_vec2f, hash_to_unit_vec3f};
 import fisher::hash::integer::pcg3d_vec3u;
@@ -629,7 +632,7 @@ public fn turbulence_gradient_split_grad_vec2f(
 /// `octaves` sets how many octaves to sum: `0` gives `0`, and values above 24
 /// count as 24. `gain` is the amplitude of each octave relative to the one
 /// before, from `0` to `1`. `erosion` is the strength of the damping, from
-/// `0` to 2^100.
+/// `0` to 2^90.
 ///
 /// Requires every `p.cell` component from `-2^(31 - n)` to `2^(31 - n) - 1`,
 /// where `n` is the number of octaves summed, so every octave's cells stay in
@@ -691,13 +694,13 @@ public fn eroded_gradient_split_vec2f(
 /// of `0` gives the same noise as `fbm_gradient_split`, up to rounding.
 ///
 /// The value is the same as `eroded_gradient_split` gives, up to rounding. The
-/// gradient is exact: it includes the damping's own rate of change, from each
-/// octave's second derivatives, and is the rate of change per cell of `p`.
+/// gradient is the full analytic derivative, per cell of `p`: it includes the
+/// damping's own rate of change, from each octave's second derivatives.
 ///
 /// `octaves` sets how many octaves to sum: `0` gives `0`, and values above 24
 /// count as 24. `gain` is the amplitude of each octave relative to the one
 /// before, from `0` to `1`. `erosion` is the strength of the damping, from
-/// `0` to 2^100.
+/// `0` to 2^90.
 ///
 /// Requires every `p.cell` component from `-2^(31 - n)` to `2^(31 - n) - 1`,
 /// where `n` is the number of octaves summed, so every octave's cells stay in
