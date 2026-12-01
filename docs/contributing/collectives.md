@@ -82,9 +82,24 @@ shaders and the reference. Never reuse a bank whose contents are still live.
 Helpers sharing an owner's state may rely on that owner's synchronization.
 The owning function must satisfy the complete protocol.
 
-A workgroup barrier cannot synchronize separate workgroups. Algorithms that
-span workgroups need host-side dependencies between dispatches, described in
-[their contracts](contracts.md#describe-execution-scope-separately-from-shader-stage).
+### Read shared values with `workgroupUniformLoad`
+
+A barrier may only run where the compiler can prove every invocation reaches
+it. A value read from workgroup memory with an ordinary load doesn't count as
+the same everywhere, even when it is. Neither does any member of
+`WorkgroupContext`.
+
+Read a value with `workgroupUniformLoad` when it decides whether a barrier runs:
+
+- The result a collective returns, because callers branch and loop on it.
+- A count or flag that controls your own loop or branch around a barrier.
+  One invocation writes it to a workgroup variable; all read it back.
+
+Use an ordinary load for everything else.
+
+- Follow it with `workgroupBarrier()` before the storage is reused, as in rule 4.
+- Return the loaded value by itself. In a struct with per-invocation members,
+  or replaced by an input parameter, it stops counting as uniform.
 
 ## Declare scratch banks
 
