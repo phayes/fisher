@@ -152,11 +152,14 @@ fn test_angle_between_small_components_vec2f() -> vec2<bool> {
     // products of 2^-90 and an angle of pi/4.
     let accurate = angle_between_vec2f(vec2f(7.52316384526264e-37, 0.0), vec2f(1073741824.0, 1073741824.0));
     // Outside the bound: a subnormal component of 2^-130 (bits 0x00080000)
-    // against 2^62 also gives pi/4, but may be flushed to zero first, giving 0.
+    // against 2^62 gives pi/4 when kept. Each operation may flush it
+    // independently: flushed in both the cross and dot products gives 0, flushed
+    // only in the cross product gives 0, and flushed only in the dot product
+    // gives pi/2.
     let unbounded = angle_between_vec2f(vec2f(f32_from_bits(0x00080000u), 0.0), vec2f(4.611686018427388e18, 4.611686018427388e18));
     return vec2(
         approx_eq_abs_f32(accurate, 0.7853981633974483, at_diagonal_tol),
-        approx_eq_abs_f32(unbounded, 0.7853981633974483, at_diagonal_tol) || approx_eq_abs_f32(unbounded, 0.0, at_axis_tol),
+        approx_eq_abs_f32(unbounded, 0.7853981633974483, at_diagonal_tol) || approx_eq_abs_f32(unbounded, 0.0, at_axis_tol) || approx_eq_abs_f32(unbounded, 1.5707963267948966, at_axis_tol),
     );
 }
 
