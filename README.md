@@ -12,10 +12,10 @@ Fisher aims to make GPU computation more modular, composable, and portable throu
 
 ## Getting Started
 
-- [The Fisher Book](https://phayes.github.io/fisher/) — Comprehensive documentation, concepts, and examples.
-- [Getting Started & Tutorials](https://phayes.github.io/fisher/getting-started.html) — Learn how to integrate Fisher into your project and write your first compute shader.
-- [Library Reference](docs/lib/README.md) — Detailed function signatures, documentation, and API contracts.
-- [Compute Configuration](docs/compute_config.md) — Configure workgroup dimensions, invocation contexts, and subgroup functionality.
+- [The Fisher Book](https://phayes.github.io/fisher/) - Comprehensive documentation, concepts, and examples.
+- [Getting Started & Tutorials](https://phayes.github.io/fisher/getting-started.html) - Learn how to integrate Fisher into your project and write your first compute shader.
+- [Library Reference](docs/lib/README.md) - Detailed function signatures, documentation, and API contracts.
+- [Compute Configuration](docs/compute_config.md) - Configure workgroup dimensions, invocation contexts, and subgroup functionality.
 
 ## Design Philosophy
 
