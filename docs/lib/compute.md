@@ -1167,6 +1167,337 @@ Integer sums wrap modulo 2^32.
 
 </div>
 
+## Module `compute/workgroup/sort`
+
+Workgroup collectives that place each lane's key in stable sorted order.
+
+- `bucket_rank_16`, `bucket_rank_256`, `bucket_rank_lanes`: for keys below 16,
+  256 or `WORKGROUP_SIZE`, where the key's bucket starts and the lane's rank
+  among lanes with the same key; each returns a `BucketRank`.
+- `BucketRank`: a lane's bucket `start` and its `rank` within the bucket.
+- `sort_rank_u32`: the lane's position when every lane's `u32` key is sorted.
+- `sort_rank_bits_u32`: the same, comparing only a key's low bits, for keys known
+  to be small.
+
+Ranks are stable: lanes with equal keys keep their `ctx.index` order.
+
+This entry point is the scatter step of one radix-sort pass over 4-bit digits.
+Another pass has already stored in `digit_offsets` where each digit's keys
+begin in `sorted`:
+
+```wesl
+public import fisher::compute_config::WORKGROUP_SIZE;
+import fisher::compute_config::WorkgroupContext;
+import fisher::compute::workgroup::sort::bucket_rank_16;
+
+@group(0) @binding(0) var<storage, read> keys: array<u32>;
+@group(0) @binding(1) var<storage, read> digit_offsets: array<u32, 16>;
+@group(0) @binding(2) var<storage, read_write> sorted: array<u32>;
+
+@compute @workgroup_size(WORKGROUP_SIZE)
+fn main(ctx: WorkgroupContext) {
+    // Lanes past the end of `keys` pass digit `16`, which ranks after every digit.
+    let in_range = ctx.index < arrayLength(&keys);
+    var key = 0u;
+    var digit = 16u;
+    if in_range {
+        key = keys[ctx.index];
+        digit = key & 15u;
+    }
+    // Every lane calls `bucket_rank_16`; only lanes with a key write one.
+    let placed = bucket_rank_16(digit, ctx);
+    if in_range {
+        sorted[digit_offsets[digit] + placed.rank] = key;
+    }
+}
+```
+
+- Dispatch one workgroup. Only the first `WORKGROUP_SIZE` keys are ranked.
+- Every lane must call each function, in the same order, passing its entry
+  point's `ctx`.
+- `start + rank` is the lane's position when the workgroup's keys are sorted.
+- To sort a workgroup's keys, write each to its rank:
+  `sorted[sort_rank_u32(key, ctx)] = key`. Lanes without a key pass
+  `4294967295u` and skip the write. When they come after every lane with a
+  key, as at the end of the input, they rank last.
+
+### BucketRank
+
+Module: `fisher::compute::workgroup::sort`
+
+Where a lane's key falls among the workgroup's keys sorted by bucket.
+
+<div class="fisher-variants" data-family="BucketRank" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::compute::workgroup::sort::BucketRank">
+
+#### `BucketRank`
+
+```wgsl
+public struct BucketRank {
+    start: u32,
+    rank: u32,
+}
+```
+
+Fields:
+
+- `start: u32`
+
+  The number of lanes whose key is in a lower bucket: where this lane's bucket
+  starts in sorted order.
+
+- `rank: u32`
+
+  The number of lanes before this one in `ctx.index` order with a key in the
+  same bucket.
+
+</div>
+
+</div>
+
+### bucket_rank_16
+
+Module: `fisher::compute::workgroup::sort`
+
+Returns where this lane's `key` falls when the workgroup's keys are sorted
+into buckets `0` to `15`, keeping lanes with equal keys in
+`ctx.index` order.
+Workgroup collective; compute stage only.
+
+The caller must:
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`.
+
+Keys of `16` or more share one overflow bucket after every other
+bucket:
+
+- Its `start` is the number of lanes with a key below `16`.
+- Its lanes rank in `ctx.index` order, whatever their key. For example, keys
+  `16` and `4294967295u` share the bucket.
+- Pass such a key from inactive lanes and skip their writes, as the module
+  example does.
+
+Results may differ between lanes and are not workgroup-uniform.
+
+Cost: 5 rounds of about `2 * ceil(log2(WORKGROUP_SIZE)) + 6` workgroup
+barriers each, about 90 in all for 64 lanes. One lane also steps
+through all 16 buckets once while the others wait.
+
+Also uses the 64-byte workgroup variable of `histogram_16` and
+the 16-byte variable of `broadcast`.
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
+
+<div class="fisher-variants" data-family="bucket_rank_16" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::compute::workgroup::sort::bucket_rank_16">
+
+#### `bucket_rank_16`
+
+```wgsl
+public fn bucket_rank_16(key: u32, ctx: WorkgroupContext) -> BucketRank
+```
+
+</div>
+
+</div>
+
+### bucket_rank_256
+
+Module: `fisher::compute::workgroup::sort`
+
+Returns where this lane's `key` falls when the workgroup's keys are sorted
+into buckets `0` to `255`, keeping lanes with equal keys in
+`ctx.index` order.
+Workgroup collective; compute stage only.
+
+The caller must:
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`.
+
+Keys of `256` or more share one overflow bucket after every other
+bucket:
+
+- Its `start` is the number of lanes with a key below `256`.
+- Its lanes rank in `ctx.index` order, whatever their key. For example, keys
+  `256` and `4294967295u` share the bucket.
+- Pass such a key from inactive lanes and skip their writes, as the module
+  example does.
+
+Results may differ between lanes and are not workgroup-uniform.
+
+Cost: 9 rounds of about `2 * ceil(log2(WORKGROUP_SIZE)) + 6` workgroup
+barriers each, about 162 in all for 64 lanes. One lane also steps
+through all 256 buckets once while the others wait.
+
+Also uses the 1024-byte workgroup variable of `histogram_256` and
+the 16-byte variable of `broadcast`.
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
+
+<div class="fisher-variants" data-family="bucket_rank_256" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::compute::workgroup::sort::bucket_rank_256">
+
+#### `bucket_rank_256`
+
+```wgsl
+public fn bucket_rank_256(key: u32, ctx: WorkgroupContext) -> BucketRank
+```
+
+</div>
+
+</div>
+
+### bucket_rank_lanes
+
+Module: `fisher::compute::workgroup::sort`
+
+Returns where this lane's `key` falls when the workgroup's keys are sorted
+into buckets `0` to `WORKGROUP_SIZE - 1`, keeping lanes with equal keys in
+`ctx.index` order.
+Workgroup collective; compute stage only.
+
+The caller must:
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`.
+
+Keys of `WORKGROUP_SIZE` or more share one overflow bucket after every other
+bucket:
+
+- Its `start` is the number of lanes with a key below `WORKGROUP_SIZE`.
+- Its lanes rank in `ctx.index` order, whatever their key. For example, keys
+  `WORKGROUP_SIZE` and `4294967295u` share the bucket.
+- Pass such a key from inactive lanes and skip their writes, as the module
+  example does.
+
+Results may differ between lanes and are not workgroup-uniform.
+
+Cost: one round per bit of `WORKGROUP_SIZE` (7 rounds for 64 lanes). Each round
+takes about `2 * ceil(log2(WORKGROUP_SIZE)) + 6` workgroup barriers, about 126 in
+all for 64 lanes. One lane also steps through all `WORKGROUP_SIZE` buckets once
+while the others wait.
+
+Also uses the workgroup variable of `histogram_lanes` (`4 * WORKGROUP_SIZE`
+bytes) and the 16-byte variable of `broadcast`. With the scratch bank, the total
+is `8 * WORKGROUP_SIZE + 16` bytes, rounding each variable up to a multiple of
+16 bytes toward the device's workgroup storage limit.
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
+
+<div class="fisher-variants" data-family="bucket_rank_lanes" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::compute::workgroup::sort::bucket_rank_lanes">
+
+#### `bucket_rank_lanes`
+
+```wgsl
+public fn bucket_rank_lanes(key: u32, ctx: WorkgroupContext) -> BucketRank
+```
+
+</div>
+
+</div>
+
+### sort_rank_bits_u32
+
+Module: `fisher::compute::workgroup::sort`
+
+Returns this lane's position when every lane's `key` is sorted in ascending
+order of its low `bits` bits, keeping lanes with equal low bits in `ctx.index`
+order. Use it in place of `sort_rank_u32` when keys are known to fit in fewer
+bits; its cost grows with `bits`.
+Workgroup collective; compute stage only.
+
+The caller must:
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- pass the same `bits` on every lane, as a workgroup-uniform value such as a
+  constant, an override or a `workgroupUniformLoad` result. Shader creation
+  fails for a value WGSL can't prove uniform.
+
+Bits of `key` at position `bits` and above are ignored: keys that differ only
+there count as equal and keep `ctx.index` order. A `bits` of `0` returns
+`ctx.index`; a `bits` above `32` sorts on all 32.
+
+Inactive lanes still call it. Pass a key with every low bit set from them and
+skip their writes; when they follow every active lane, they rank last.
+
+Every lane gets a different position from `0` to `WORKGROUP_SIZE - 1`.
+Results are not workgroup-uniform.
+
+Cost: `bits` rounds, one per key bit, of about
+`2 * ceil(log2(WORKGROUP_SIZE)) + 6` workgroup barriers each: about 18 per bit
+for 64 lanes.
+
+Also uses the 16-byte workgroup variable of `broadcast`.
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
+
+<div class="fisher-variants" data-family="sort_rank_bits_u32" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::compute::workgroup::sort::sort_rank_bits_u32">
+
+#### `sort_rank_bits_u32`
+
+```wgsl
+public fn sort_rank_bits_u32(key: u32, bits: u32, ctx: WorkgroupContext) -> u32
+```
+
+</div>
+
+</div>
+
+### sort_rank_u32
+
+Module: `fisher::compute::workgroup::sort`
+
+Returns this lane's position when every lane's `key` is sorted in ascending
+order, keeping lanes with equal keys in `ctx.index` order.
+Workgroup collective; compute stage only.
+
+The caller must:
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`.
+
+Inactive lanes still call it. Pass `4294967295u` from them and skip their
+writes; when they follow every active lane, they rank last.
+
+Every lane gets a different position from `0` to `WORKGROUP_SIZE - 1`.
+Results are not workgroup-uniform.
+
+Cost: 32 rounds, one per key bit, of about `2 * ceil(log2(WORKGROUP_SIZE)) + 6`
+workgroup barriers each: about 576 in all for 64 lanes.
+
+Also uses the 16-byte workgroup variable of `broadcast`.
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
+
+<div class="fisher-variants" data-family="sort_rank_u32" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::compute::workgroup::sort::sort_rank_u32">
+
+#### `sort_rank_u32`
+
+```wgsl
+public fn sort_rank_u32(key: u32, ctx: WorkgroupContext) -> u32
+```
+
+</div>
+
+</div>
+
 ## Module `compute/workgroup/vote`
 
 Workgroup collectives that share one lane's value or combine a `bool` from every lane.

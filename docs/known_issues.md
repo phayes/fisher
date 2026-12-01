@@ -14,6 +14,7 @@ instead.
 | --- | --- | --- |
 | [Fast math on Metal](#fast-math-on-metal) | Metal through wgpu | Accuracy of floating-point functions |
 | [Unsigned division and remainder on Apple Silicon](#unsigned-division-and-remainder-on-apple-silicon) | Metal on Apple Silicon; observed on macOS 26.5.2 and 26.7.3 | `u32` division and remainder in your own shaders; Fisher's functions work around it |
+| [Two-word workgroup exchanges on Apple Silicon](#two-word-workgroup-exchanges-on-apple-silicon) | Metal on Apple Silicon; observed on macOS 26.7.3 | `vec2` values passed between lanes through workgroup memory in your own shaders, in workgroups of 17 to 31 invocations |
 
 ## Fast math on Metal
 
@@ -173,3 +174,40 @@ These conditions come from probes on one adapter, not from a diagnosis of the
 compiler, so treat them as observed, not exhaustive. The
 [investigation](dev/issues/metal-u32-divmod/README.md) has the reproductions
 and the probe results.
+
+## Two-word workgroup exchanges on Apple Silicon
+
+**Platforms:** Metal on Apple Silicon. Observed on an Apple M1 Max running macOS
+26.7.3 (build 25G342). Other Apple GPUs and macOS versions have not been tested.
+
+**Status:** open in Apple's compiler. Fisher's functions avoid the pattern; your
+own shaders can still hit it.
+
+When lanes pass `vec2<u32>` values to each other through a workgroup array, a lane
+can read the right first word and a wrong second word. Any workgroup array of
+two-word elements can be affected, including arrays your own shaders declare and
+Fisher's two-word scratch banks. The defect is in Apple's compiler, not in wgpu or
+Naga: hand-written Metal fails the same way.
+
+**Trigger, as observed.**
+
+- The workgroup has 17 to 31 invocations. Sizes up to 16 and from 32 up were
+  correct, and so was every other size tested.
+- A lane writes a two-word element at another lane's index, and that lane reads it
+  after a barrier. Lanes that only write their own index were not affected.
+- Elements of one or four words were not affected.
+- WESL's `subgroups` setting makes no difference.
+
+The smallest failing shader exchanges values one slot down in a workgroup of 31:
+lane 16 reads `(117, 0)` instead of `(117, 17)`.
+
+**How Fisher works around it.** Fisher exchanges such values one word at a time,
+through one-word workgroup arrays.
+
+| Function | Module | Status |
+| --- | --- | --- |
+| `bucket_rank_16`, `bucket_rank_256`, `bucket_rank_lanes` | `compute::workgroup::sort` | Worked around. With a two-word exchange, `bucket_rank_lanes` gave a wrong rank at 31 invocations. |
+| `sort_rank_u32`, `sort_rank_bits_u32` | `compute::workgroup::sort` | Worked around, with the same exchange as `bucket_rank`. |
+
+The [investigation](dev/issues/metal-vec2-threadgroup-exchange/README.md) has the
+reproductions and the probe results.
