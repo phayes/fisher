@@ -537,17 +537,16 @@ An LBVH over `count` keys sorted by Morton code (see
 key in sorted order, and `count - 1` internal nodes. Internal node `0` is
 the root. Each internal node can find its own key range and children
 independently of the others, so one invocation per node can build the
-whole tree in a single pass without atomics. This follows Karras,
-"Maximizing Parallelism in the Construction of BVHs, Octrees, and k-d
-Trees" (HPG 2012).
+whole tree in a single pass without atomics.
 
-A node's search needs codes at positions that depend on earlier codes, and
-the codes live in your buffer. So the search runs as a loop that you drive:
+The codes stay in your buffer. You hold each node's search state in a
+local variable and do every load, in a loop:
 
 1. Start with `lbvh_search_begin(node, count)`.
 2. While `lbvh_search_done` is false, load the code at
    `lbvh_search_probe` and pass its `lbvh_common_prefix` with the node's own
-   code to `lbvh_search_step`.
+   code to `lbvh_search_step`. The probe is always a key below `count` and
+   never the node's own key, so it is always safe to load.
 3. Read the node's keys and children with `lbvh_search_result`.
 
 The node covers keys `first` to `last`. Its left child covers `first` to
@@ -633,9 +632,9 @@ Fields:
 
 Module: `fisher::spatial::lbvh`
 
-The state of one internal node's search. Create it with
-`lbvh_search_begin` and advance it with `lbvh_search_step`. Its fields are
-working values; read the outcome with `lbvh_search_result`.
+The state of one internal node's search, held by the caller. Create it
+with `lbvh_search_begin`, advance it with `lbvh_search_step`, and read the
+outcome with `lbvh_search_result`. Don't read or change its fields.
 
 <div class="fisher-variants" data-family="LbvhSearch" data-axes="">
 
@@ -656,44 +655,6 @@ public struct LbvhSearch {
     split_offset: u32,
 }
 ```
-
-Fields:
-
-- `node: u32`
-
-  The internal node being searched.
-
-- `count: u32`
-
-  Number of keys.
-
-- `phase: u32`
-
-  The current phase of the search.
-
-- `forward: u32`
-
-  `1` when the node's range extends to higher keys, `0` for lower keys.
-
-- `threshold: i32`
-
-  The prefix length that a probe must exceed to pass.
-
-- `next_prefix: i32`
-
-  The prefix length with the next key, kept until the direction is chosen.
-
-- `stride: u32`
-
-  The probe distance being tried.
-
-- `length: u32`
-
-  The distance to the far end of the node's range found so far.
-
-- `split_offset: u32`
-
-  The distance from the node to its split found so far.
 
 </div>
 
