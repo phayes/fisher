@@ -116,8 +116,9 @@ helpers for these structures:
   positions, row ranges, or the next value to try in a compare-exchange loop.
 - The caller declares the buffer and binding and does every load, store, and
   atomic.
-- Library code uses no storage pointer parameters, bindings, or atomics.
-  Module examples may use all three to show the caller's side.
+- These helpers take no storage pointers, declare no bindings, and don't do
+  the caller's loads, stores, or atomics. Module examples may use all three
+  to show the caller's side.
 
 Write helpers so that later functions taking a storage pointer can be built
 from them. A future complete insert should be a loop around the same helpers a

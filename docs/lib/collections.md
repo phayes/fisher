@@ -335,7 +335,8 @@ fn find(offset: u32, capacity: u32, key: u32) -> u32 {
 }
 
 // Adds `key` with `value` unless it is already present. Returns false if
-// the key was present or the table is full.
+// the key was present or the table is full. `value` must differ from
+// `not_found`, or `find` can't tell it from a missing key.
 fn insert(offset: u32, capacity: u32, key: u32, value: u32) -> bool {
     var slot = probe_first(lowbias32_u32(key), capacity);
     var probes = 0u;
