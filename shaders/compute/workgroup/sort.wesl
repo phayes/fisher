@@ -308,9 +308,9 @@ public fn sort_rank_u32(key: u32, ctx: WorkgroupContext) -> u32 {
 /// Every lane gets a different position from `0` to `WORKGROUP_SIZE - 1`.
 /// Results are not workgroup-uniform.
 ///
-/// Cost: `bits` rounds, one per key bit, of about
-/// `2 * ceil(log2(WORKGROUP_SIZE)) + 6` workgroup barriers each: about 18 per bit
-/// for 64 lanes.
+/// Cost: `min(bits, 32)` rounds, one per key bit, of about
+/// `2 * ceil(log2(WORKGROUP_SIZE)) + 6` workgroup barriers each, plus 2 more: about
+/// 18 per bit for 64 lanes.
 ///
 /// Also uses the 16-byte workgroup variable of `broadcast`.
 ///
