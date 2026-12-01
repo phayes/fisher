@@ -1,0 +1,61 @@
+{% set vectors = types(kind="float") | selectattr("lanes", "gt", 1) | list %}
+{% for t in vectors %}
+import fisher::math::vector::{project_{{ t.name }}, reject_{{ t.name }}};
+import fisher::math::float::comparison::approx_eq_abs_{{ t.name }};
+{% endfor %}
+
+// The cases below have exact dot products and squared lengths. The only
+// rounding is in the quotient (or a reciprocal multiply under fast math) and
+// the final multiply and subtraction: a few ULP of `|v|`, which is below 8,
+// so 4 * 8 * 2^-23 covers it.
+const tol = 0.000004;
+{% for t in vectors %}
+{% set n = t.lanes %}
+{#
+  Per width: `onto` is off-axis and not unit length, so dividing by its length
+  instead of its squared length, or swapping the arguments, changes the result.
+  `along` is the expected projection and `across` the expected rejection.
+#}
+{% set onto = {2: [2, 2], 3: [1, 2, 2], 4: [1, 1, 1, 1]}[n] %}
+{% set v = {2: [3, -1], 3: [5, 1, 1], 4: [3, -1, 2, 4]}[n] %}
+{% set along = {2: [1, 1], 3: [1, 2, 2], 4: [2, 2, 2, 2]}[n] %}
+{% set across = {2: [2, -2], 3: [4, -1, -1], 4: [1, -3, 0, 2]}[n] %}
+{% set normal = {2: [1, -1], 3: [2, -1, 0], 4: [1, -1, 1, -1]}[n] %}
+
+// `project` and `reject`, `{{ t.name }}`.
+
+@expects(vec2<bool>(true))
+fn test_project_reject_split_{{ t.name }}() -> vec2<bool> {
+    let v = {{ literal(t, v) }};
+    let onto = {{ literal(t, onto) }};
+    return vec2(
+        approx_eq_abs_{{ t.name }}(project_{{ t.name }}(v, onto), {{ literal(t, along) }}, tol),
+        approx_eq_abs_{{ t.name }}(reject_{{ t.name }}(v, onto), {{ literal(t, across) }}, tol),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_project_reject_perpendicular_{{ t.name }}() -> vec2<bool> {
+    // `normal` is perpendicular to `onto`: nothing of it lies along `onto`.
+    let v = {{ literal(t, normal) }};
+    let onto = {{ literal(t, onto) }};
+    return vec2(
+        approx_eq_abs_{{ t.name }}(project_{{ t.name }}(v, onto), {{ t.zero }}, tol),
+        approx_eq_abs_{{ t.name }}(reject_{{ t.name }}(v, onto), v, tol),
+    );
+}
+
+@expects(vec4<bool>(true))
+fn test_project_reject_short_onto_{{ t.name }}() -> vec4<bool> {
+    // A zero `onto`, and one whose squared length, about 1e-40 per component,
+    // is below 2^-126.
+    let v = {{ literal(t, v) }};
+    let tiny = {{ literal(t, [1e-20] * n) }};
+    return vec4(
+        all(project_{{ t.name }}(v, {{ t.zero }}) == {{ t.zero }}),
+        all(reject_{{ t.name }}(v, {{ t.zero }}) == v),
+        all(project_{{ t.name }}(v, tiny) == {{ t.zero }}),
+        all(reject_{{ t.name }}(v, tiny) == v),
+    );
+}
+{% endfor %}

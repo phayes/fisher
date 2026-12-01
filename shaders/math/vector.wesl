@@ -6,8 +6,13 @@
 //! `normalize_or_zero` and `normalize_or` return a unit-length vector, or a
 //! zero or caller-supplied fallback for vectors too short to normalize
 //! reliably. `angle_between` returns the angle between two vectors.
+//!
+//! `project` and `reject` split a vector into its parts along and across
+//! another vector. For `vec2f`, `perp` turns a vector a quarter turn
+//! counter-clockwise, and `cross` returns the signed area spanned by two vectors.
 
 import fisher::math::consts::pi;
+import fisher::math::float::reciprocal::div_or_zero_f32;
 
 // The smallest squared length, 2^-102, that `normalize_or` scales to unit length.
 // At or above it, squares lost to subnormal flushing (each below 2^-126) change
@@ -449,4 +454,212 @@ fn angle_from_parts(sine: f32, cosine: f32) -> f32 {
 /// @variant type=vec3f
 @must_use public fn angle_between_vec3f(u: vec3f, v: vec3f) -> f32 {
     return angle_from_parts(length(cross(u, v)), dot(u, v));
+}
+
+/// Returns the projection of `v` onto `onto`: the part of `v` parallel to `onto`.
+///
+/// `onto` need not have unit length. Returns the zero vector for the projection
+/// when the computed squared length of `onto` is below 2^-126, about 1.2e-38.
+/// This covers a zero `onto`.
+///
+/// Requires finite components whose squared lengths are finite: lengths below
+/// about 1.8e19. NaNs and infinities are outside the supported input domain.
+///
+/// Each component of the projection is within a few ULP of the length of `v`.
+/// When `onto` is shorter than about 2^-51, squares of its components may be
+/// flushed to zero, adding error.
+///
+/// For a unit-length `onto`, `onto * dot(v, onto)` gives the same result with
+/// less work.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. The compiler may fuse or reorder the dot products or replace the
+/// division with a reciprocal multiply, changing the last bits of the result.
+/// The zero-length threshold is not affected. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+/// @family project
+/// @variant type=vec2f
+@must_use public fn project_vec2f(v: vec2f, onto: vec2f) -> vec2f {
+    return onto * div_or_zero_f32(dot(v, onto), dot(onto, onto));
+}
+
+/// Returns the projection of `v` onto `onto`: the part of `v` parallel to `onto`.
+///
+/// `onto` need not have unit length. Returns the zero vector for the projection
+/// when the computed squared length of `onto` is below 2^-126, about 1.2e-38.
+/// This covers a zero `onto`.
+///
+/// Requires finite components whose squared lengths are finite: lengths below
+/// about 1.8e19. NaNs and infinities are outside the supported input domain.
+///
+/// Each component of the projection is within a few ULP of the length of `v`.
+/// When `onto` is shorter than about 2^-51, squares of its components may be
+/// flushed to zero, adding error.
+///
+/// For a unit-length `onto`, `onto * dot(v, onto)` gives the same result with
+/// less work.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. The compiler may fuse or reorder the dot products or replace the
+/// division with a reciprocal multiply, changing the last bits of the result.
+/// The zero-length threshold is not affected. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+/// @family project
+/// @variant type=vec3f
+@must_use public fn project_vec3f(v: vec3f, onto: vec3f) -> vec3f {
+    return onto * div_or_zero_f32(dot(v, onto), dot(onto, onto));
+}
+
+/// Returns the projection of `v` onto `onto`: the part of `v` parallel to `onto`.
+///
+/// `onto` need not have unit length. Returns the zero vector for the projection
+/// when the computed squared length of `onto` is below 2^-126, about 1.2e-38.
+/// This covers a zero `onto`.
+///
+/// Requires finite components whose squared lengths are finite: lengths below
+/// about 1.8e19. NaNs and infinities are outside the supported input domain.
+///
+/// Each component of the projection is within a few ULP of the length of `v`.
+/// When `onto` is shorter than about 2^-51, squares of its components may be
+/// flushed to zero, adding error.
+///
+/// For a unit-length `onto`, `onto * dot(v, onto)` gives the same result with
+/// less work.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. The compiler may fuse or reorder the dot products or replace the
+/// division with a reciprocal multiply, changing the last bits of the result.
+/// The zero-length threshold is not affected. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+/// @family project
+/// @variant type=vec4f
+@must_use public fn project_vec4f(v: vec4f, onto: vec4f) -> vec4f {
+    return onto * div_or_zero_f32(dot(v, onto), dot(onto, onto));
+}
+
+/// Returns the rejection of `v` from `onto`: the part of `v` perpendicular to
+/// `onto`, `v - project(v, onto)`.
+///
+/// Returns `v` unchanged when `onto` is too short, as described below.
+///
+/// `onto` need not have unit length. Returns the zero vector for the projection
+/// when the computed squared length of `onto` is below 2^-126, about 1.2e-38.
+/// This covers a zero `onto`.
+///
+/// Requires finite components whose squared lengths are finite: lengths below
+/// about 1.8e19. NaNs and infinities are outside the supported input domain.
+///
+/// Each component of the projection is within a few ULP of the length of `v`.
+/// When `onto` is shorter than about 2^-51, squares of its components may be
+/// flushed to zero, adding error. The rejection has the same absolute error, so its
+/// relative error is large when `v` is nearly parallel to `onto`.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. The compiler may fuse or reorder the dot products or replace the
+/// division with a reciprocal multiply, changing the last bits of the result.
+/// The zero-length threshold is not affected. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+/// @family reject
+/// @variant type=vec2f
+@must_use public fn reject_vec2f(v: vec2f, onto: vec2f) -> vec2f {
+    return v - project_vec2f(v, onto);
+}
+
+/// Returns the rejection of `v` from `onto`: the part of `v` perpendicular to
+/// `onto`, `v - project(v, onto)`.
+///
+/// Returns `v` unchanged when `onto` is too short, as described below.
+///
+/// `onto` need not have unit length. Returns the zero vector for the projection
+/// when the computed squared length of `onto` is below 2^-126, about 1.2e-38.
+/// This covers a zero `onto`.
+///
+/// Requires finite components whose squared lengths are finite: lengths below
+/// about 1.8e19. NaNs and infinities are outside the supported input domain.
+///
+/// Each component of the projection is within a few ULP of the length of `v`.
+/// When `onto` is shorter than about 2^-51, squares of its components may be
+/// flushed to zero, adding error. The rejection has the same absolute error, so its
+/// relative error is large when `v` is nearly parallel to `onto`.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. The compiler may fuse or reorder the dot products or replace the
+/// division with a reciprocal multiply, changing the last bits of the result.
+/// The zero-length threshold is not affected. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+/// @family reject
+/// @variant type=vec3f
+@must_use public fn reject_vec3f(v: vec3f, onto: vec3f) -> vec3f {
+    return v - project_vec3f(v, onto);
+}
+
+/// Returns the rejection of `v` from `onto`: the part of `v` perpendicular to
+/// `onto`, `v - project(v, onto)`.
+///
+/// Returns `v` unchanged when `onto` is too short, as described below.
+///
+/// `onto` need not have unit length. Returns the zero vector for the projection
+/// when the computed squared length of `onto` is below 2^-126, about 1.2e-38.
+/// This covers a zero `onto`.
+///
+/// Requires finite components whose squared lengths are finite: lengths below
+/// about 1.8e19. NaNs and infinities are outside the supported input domain.
+///
+/// Each component of the projection is within a few ULP of the length of `v`.
+/// When `onto` is shorter than about 2^-51, squares of its components may be
+/// flushed to zero, adding error. The rejection has the same absolute error, so its
+/// relative error is large when `v` is nearly parallel to `onto`.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. The compiler may fuse or reorder the dot products or replace the
+/// division with a reciprocal multiply, changing the last bits of the result.
+/// The zero-length threshold is not affected. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+/// @family reject
+/// @variant type=vec4f
+@must_use public fn reject_vec4f(v: vec4f, onto: vec4f) -> vec4f {
+    return v - project_vec4f(v, onto);
+}
+
+/// Returns `v` turned a quarter turn counter-clockwise: `vec2f(-v.y, v.x)`.
+///
+/// Counter-clockwise means from the +x axis toward the +y axis. The result is
+/// exact and has the same length as `v`.
+///
+/// @family perp
+/// @variant type=vec2f
+@must_use public fn perp_vec2f(v: vec2f) -> vec2f {
+    return vec2f(-v.y, v.x);
+}
+
+/// Returns the 2D cross product `a.x * b.y - a.y * b.x`.
+///
+/// This is the z component of the 3D cross product of `a` and `b` extended with
+/// zero z, and the signed area of the parallelogram they span. It is positive
+/// when `b` points counter-clockwise from `a`, negative when clockwise, and zero
+/// when they are parallel. Swapping the arguments negates the result.
+///
+/// Requires components below about 1.3e19 in magnitude, so that each product
+/// is finite. NaNs and infinities are outside the supported input domain.
+///
+/// When both products are exactly representable, as for small integer
+/// components, the result is exact. Otherwise the error is a few ULP of the
+/// larger product, so nearly parallel vectors can give a result of the wrong
+/// sign or a nonzero result.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. The compiler may fuse a product with the subtraction, changing the
+/// last bits of inexact results. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+/// @family cross
+/// @variant type=vec2f
+@must_use public fn cross_vec2f(a: vec2f, b: vec2f) -> f32 {
+    return a.x * b.y - a.y * b.x;
 }

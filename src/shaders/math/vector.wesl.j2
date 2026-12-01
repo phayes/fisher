@@ -5,8 +5,13 @@
 //! `normalize_or_zero` and `normalize_or` return a unit-length vector, or a
 //! zero or caller-supplied fallback for vectors too short to normalize
 //! reliably. `angle_between` returns the angle between two vectors.
+//!
+//! `project` and `reject` split a vector into its parts along and across
+//! another vector. For `vec2f`, `perp` turns a vector a quarter turn
+//! counter-clockwise, and `cross` returns the signed area spanned by two vectors.
 
 import fisher::math::consts::pi;
+import fisher::math::float::reciprocal::div_or_zero_f32;
 
 // The smallest squared length, 2^-102, that `normalize_or` scales to unit length.
 // At or above it, squares lost to subnormal flushing (each below 2^-126) change
@@ -174,3 +179,95 @@ public fn angle_between_{{ t.name }}(u: {{ t.wgsl }}, v: {{ t.wgsl }}) -> f32 {
     {% endif %}
 }
 {% endfor %}
+{% macro projection_contract() -%}
+/// `onto` need not have unit length. Returns the zero vector for the projection
+/// when the computed squared length of `onto` is below 2^-126, about 1.2e-38.
+/// This covers a zero `onto`.
+///
+/// Requires finite components whose squared lengths are finite: lengths below
+/// about 1.8e19. NaNs and infinities are outside the supported input domain.
+///
+/// Each component of the projection is within a few ULP of the length of `v`.
+/// When `onto` is shorter than about 2^-51, squares of its components may be
+/// flushed to zero, adding error.
+{%- endmacro %}
+{% for t in types(kind="float") if t.lanes > 1 %}
+
+/// Returns the projection of `v` onto `onto`: the part of `v` parallel to `onto`.
+///
+{{ projection_contract() }}
+///
+/// For a unit-length `onto`, `onto * dot(v, onto)` gives the same result with
+/// less work.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. The compiler may fuse or reorder the dot products or replace the
+/// division with a reciprocal multiply, changing the last bits of the result.
+/// The zero-length threshold is not affected. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+{{ variant("project", type=t) }}
+@must_use
+public fn project_{{ t.name }}(v: {{ t.wgsl }}, onto: {{ t.wgsl }}) -> {{ t.wgsl }} {
+    return onto * div_or_zero_f32(dot(v, onto), dot(onto, onto));
+}
+{% endfor %}
+{% for t in types(kind="float") if t.lanes > 1 %}
+
+/// Returns the rejection of `v` from `onto`: the part of `v` perpendicular to
+/// `onto`, `v - project(v, onto)`.
+///
+/// Returns `v` unchanged when `onto` is too short, as described below.
+///
+{{ projection_contract() }} The rejection has the same absolute error, so its
+/// relative error is large when `v` is nearly parallel to `onto`.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. The compiler may fuse or reorder the dot products or replace the
+/// division with a reciprocal multiply, changing the last bits of the result.
+/// The zero-length threshold is not affected. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+{{ variant("reject", type=t) }}
+@must_use
+public fn reject_{{ t.name }}(v: {{ t.wgsl }}, onto: {{ t.wgsl }}) -> {{ t.wgsl }} {
+    return v - project_{{ t.name }}(v, onto);
+}
+{% endfor %}
+
+/// Returns `v` turned a quarter turn counter-clockwise: `vec2f(-v.y, v.x)`.
+///
+/// Counter-clockwise means from the +x axis toward the +y axis. The result is
+/// exact and has the same length as `v`.
+///
+{{ variant("perp", type=named_types.vec2f) }}
+@must_use
+public fn perp_vec2f(v: vec2f) -> vec2f {
+    return vec2f(-v.y, v.x);
+}
+
+/// Returns the 2D cross product `a.x * b.y - a.y * b.x`.
+///
+/// This is the z component of the 3D cross product of `a` and `b` extended with
+/// zero z, and the signed area of the parallelogram they span. It is positive
+/// when `b` points counter-clockwise from `a`, negative when clockwise, and zero
+/// when they are parallel. Swapping the arguments negates the result.
+///
+/// Requires components below about 1.3e19 in magnitude, so that each product
+/// is finite. NaNs and infinities are outside the supported input domain.
+///
+/// When both products are exactly representable, as for small integer
+/// components, the result is exact. Otherwise the error is a few ULP of the
+/// larger product, so nearly parallel vectors can give a result of the wrong
+/// sign or a nonzero result.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. The compiler may fuse a product with the subtraction, changing the
+/// last bits of inexact results. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+{{ variant("cross", type=named_types.vec2f) }}
+@must_use
+public fn cross_vec2f(a: vec2f, b: vec2f) -> f32 {
+    return a.x * b.y - a.y * b.x;
+}

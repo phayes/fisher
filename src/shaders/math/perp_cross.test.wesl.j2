@@ -1,0 +1,37 @@
+import fisher::math::vector::{perp_vec2f, cross_vec2f};
+
+@expects(vec2f(2.0, 3.0))
+fn test_perp_counter_clockwise() -> vec2f {
+    return perp_vec2f(vec2f(3.0, -2.0));
+}
+
+@expects(vec4f(0.0, 1.0, -1.0, 0.0))
+fn test_perp_axes() -> vec4f {
+    // +x turns to +y, and +y turns to -x.
+    return vec4f(perp_vec2f(vec2f(1.0, 0.0)), perp_vec2f(vec2f(0.0, 1.0)));
+}
+
+@expects(vec2f(1.0, -1.0))
+fn test_cross_axes() -> vec2f {
+    let x = vec2f(1.0, 0.0);
+    let y = vec2f(0.0, 1.0);
+    return vec2f(cross_vec2f(x, y), cross_vec2f(y, x));
+}
+
+@expects(vec2f(5.0, -5.0))
+fn test_cross_sign_follows_order() -> vec2f {
+    // 3 * 2 - 1 * 1 = 5; swapping the arguments negates it.
+    let a = vec2f(3.0, 1.0);
+    let b = vec2f(1.0, 2.0);
+    return vec2f(cross_vec2f(a, b), cross_vec2f(b, a));
+}
+
+@expects(vec2f(0.0, 13.0))
+fn test_cross_parallel_and_perpendicular() -> vec2f {
+    // Parallel vectors span no area; (2, 3) is (3, -2) turned a quarter turn,
+    // so they span a square of area 3^2 + 2^2.
+    return vec2f(
+        cross_vec2f(vec2f(2.0, 4.0), vec2f(-1.0, -2.0)),
+        cross_vec2f(vec2f(3.0, -2.0), vec2f(2.0, 3.0)),
+    );
+}

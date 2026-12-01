@@ -4,8 +4,9 @@
 
 ## Module `math/consts`
 
-Mathematical constants: `pi`, `tau`, `golden_ratio`, `euler_gamma`, `e`, `log2_10`,
-`log2_e`, `log10_2`, `log10_e`, `ln_2`, and `ln_10`.
+Mathematical constants: `pi`, `tau`, `golden_ratio`, `golden_angle`,
+`euler_gamma`, `e`, `sqrt_2`, `sqrt_3`, `frac_1_sqrt_2`, `log2_10`, `log2_e`,
+`log10_2`, `log10_e`, `ln_2`, and `ln_10`.
 
 Each constant is an untyped (abstract) float written to more digits than
 `f32` holds. It takes the type of the expression it is used in, so `2.0 * pi`
@@ -43,6 +44,17 @@ public const golden_ratio = 1.618033988749894848204586834365638118;
 
 The golden ratio (φ)
 
+#### `golden_angle`
+
+```wgsl
+public const golden_angle = 2.399963229728653322231555506633613853;
+```
+
+The golden angle, in radians
+
+Equal to π(3 − √5), about 137.5°. It is the smaller of the two arcs that
+divide a full turn in the golden ratio.
+
 #### `euler_gamma`
 
 ```wgsl
@@ -58,6 +70,32 @@ public const e = 2.7182818284590452353602874713526625;
 ```
 
 Euler's number (e)
+
+#### `sqrt_2`
+
+```wgsl
+public const sqrt_2 = 1.414213562373095048801688724209698079;
+```
+
+√2
+
+#### `sqrt_3`
+
+```wgsl
+public const sqrt_3 = 1.732050807568877293527446341505872367;
+```
+
+√3
+
+#### `frac_1_sqrt_2`
+
+```wgsl
+public const frac_1_sqrt_2 = 0.707106781186547524400844362104849039;
+```
+
+1/√2
+
+Equal to √2/2.
 
 #### `log2_10`
 
@@ -5439,6 +5477,10 @@ Floating-point vector length and normalization helpers.
 zero or caller-supplied fallback for vectors too short to normalize
 reliably. `angle_between` returns the angle between two vectors.
 
+`project` and `reject` split a vector into its parts along and across
+another vector. For `vec2f`, `perp` turns a vector a quarter turn
+counter-clockwise, and `cross` returns the signed area spanned by two vectors.
+
 ### angle_between
 
 Module: `fisher::math::vector`
@@ -5496,6 +5538,45 @@ in magnitude, and the product of the vector lengths is at least
 2^-38, about 3.6e-12.
 Otherwise underflow can add error. The result is 0 once the cross and dot
 products both compute below 2^-126.
+
+</div>
+
+</div>
+
+### cross
+
+Module: `fisher::math::vector`
+
+Returns the 2D cross product `a.x * b.y - a.y * b.x`.
+
+This is the z component of the 3D cross product of `a` and `b` extended with
+zero z, and the signed area of the parallelogram they span. It is positive
+when `b` points counter-clockwise from `a`, negative when clockwise, and zero
+when they are parallel. Swapping the arguments negates the result.
+
+Requires components below about 1.3e19 in magnitude, so that each product
+is finite. NaNs and infinities are outside the supported input domain.
+
+When both products are exactly representable, as for small integer
+components, the result is exact. Otherwise the error is a few ULP of the
+larger product, so nearly parallel vectors can give a result of the wrong
+sign or a nonzero result.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled. The compiler may fuse a product with the subtraction, changing the
+last bits of inexact results. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="cross" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::math::vector::cross_vec2f">
+
+#### `cross_vec2f`
+
+```wgsl
+@must_use
+public fn cross_vec2f(a: vec2f, b: vec2f) -> f32
+```
 
 </div>
 
@@ -5749,6 +5830,157 @@ public fn normalize_or_zero_vec3f(value: vec3f) -> vec3f
 ```wgsl
 @must_use
 public fn normalize_or_zero_vec4f(value: vec4f) -> vec4f
+```
+
+</div>
+
+</div>
+
+### perp
+
+Module: `fisher::math::vector`
+
+Returns `v` turned a quarter turn counter-clockwise: `vec2f(-v.y, v.x)`.
+
+Counter-clockwise means from the +x axis toward the +y axis. The result is
+exact and has the same length as `v`.
+
+<div class="fisher-variants" data-family="perp" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::math::vector::perp_vec2f">
+
+#### `perp_vec2f`
+
+```wgsl
+@must_use
+public fn perp_vec2f(v: vec2f) -> vec2f
+```
+
+</div>
+
+</div>
+
+### project
+
+Module: `fisher::math::vector`
+
+Returns the projection of `v` onto `onto`: the part of `v` parallel to `onto`.
+
+`onto` need not have unit length. Returns the zero vector for the projection
+when the computed squared length of `onto` is below 2^-126, about 1.2e-38.
+This covers a zero `onto`.
+
+Requires finite components whose squared lengths are finite: lengths below
+about 1.8e19. NaNs and infinities are outside the supported input domain.
+
+Each component of the projection is within a few ULP of the length of `v`.
+When `onto` is shorter than about 2^-51, squares of its components may be
+flushed to zero, adding error.
+
+For a unit-length `onto`, `onto * dot(v, onto)` gives the same result with
+less work.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled. The compiler may fuse or reorder the dot products or replace the
+division with a reciprocal multiply, changing the last bits of the result.
+The zero-length threshold is not affected. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="project" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::math::vector::project_vec2f">
+
+#### `project_vec2f`
+
+```wgsl
+@must_use
+public fn project_vec2f(v: vec2f, onto: vec2f) -> vec2f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::vector::project_vec3f">
+
+#### `project_vec3f`
+
+```wgsl
+@must_use
+public fn project_vec3f(v: vec3f, onto: vec3f) -> vec3f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::math::vector::project_vec4f">
+
+#### `project_vec4f`
+
+```wgsl
+@must_use
+public fn project_vec4f(v: vec4f, onto: vec4f) -> vec4f
+```
+
+</div>
+
+</div>
+
+### reject
+
+Module: `fisher::math::vector`
+
+Returns the rejection of `v` from `onto`: the part of `v` perpendicular to
+`onto`, `v - project(v, onto)`.
+
+Returns `v` unchanged when `onto` is too short, as described below.
+
+`onto` need not have unit length. Returns the zero vector for the projection
+when the computed squared length of `onto` is below 2^-126, about 1.2e-38.
+This covers a zero `onto`.
+
+Requires finite components whose squared lengths are finite: lengths below
+about 1.8e19. NaNs and infinities are outside the supported input domain.
+
+Each component of the projection is within a few ULP of the length of `v`.
+When `onto` is shorter than about 2^-51, squares of its components may be
+flushed to zero, adding error. The rejection has the same absolute error, so its
+relative error is large when `v` is nearly parallel to `onto`.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled. The compiler may fuse or reorder the dot products or replace the
+division with a reciprocal multiply, changing the last bits of the result.
+The zero-length threshold is not affected. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="reject" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::math::vector::reject_vec2f">
+
+#### `reject_vec2f`
+
+```wgsl
+@must_use
+public fn reject_vec2f(v: vec2f, onto: vec2f) -> vec2f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::vector::reject_vec3f">
+
+#### `reject_vec3f`
+
+```wgsl
+@must_use
+public fn reject_vec3f(v: vec3f, onto: vec3f) -> vec3f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::math::vector::reject_vec4f">
+
+#### `reject_vec4f`
+
+```wgsl
+@must_use
+public fn reject_vec4f(v: vec4f, onto: vec4f) -> vec4f
 ```
 
 </div>

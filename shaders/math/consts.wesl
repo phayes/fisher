@@ -1,6 +1,7 @@
 // Generated from src/shaders/math/consts.wesl.j2. Do not edit.
-//! Mathematical constants: `pi`, `tau`, `golden_ratio`, `euler_gamma`, `e`, `log2_10`,
-//! `log2_e`, `log10_2`, `log10_e`, `ln_2`, and `ln_10`.
+//! Mathematical constants: `pi`, `tau`, `golden_ratio`, `golden_angle`,
+//! `euler_gamma`, `e`, `sqrt_2`, `sqrt_3`, `frac_1_sqrt_2`, `log2_10`, `log2_e`,
+//! `log10_2`, `log10_e`, `ln_2`, and `ln_10`.
 //!
 //! Each constant is an untyped (abstract) float written to more digits than
 //! `f32` holds. It takes the type of the expression it is used in, so `2.0 * pi`
@@ -19,11 +20,28 @@ public const tau = 6.28318530717958647692528676655900577;
 /// The golden ratio (φ)
 public const golden_ratio = 1.618033988749894848204586834365638118;
 
+/// The golden angle, in radians
+///
+/// Equal to π(3 − √5), about 137.5°. It is the smaller of the two arcs that
+/// divide a full turn in the golden ratio.
+public const golden_angle = 2.399963229728653322231555506633613853;
+
 /// The Euler-Mascheroni constant (γ)
 public const euler_gamma = 0.577215664901532860606512090082402431;
 
 /// Euler's number (e)
 public const e = 2.7182818284590452353602874713526625;
+
+/// √2
+public const sqrt_2 = 1.414213562373095048801688724209698079;
+
+/// √3
+public const sqrt_3 = 1.732050807568877293527446341505872367;
+
+/// 1/√2
+///
+/// Equal to √2/2.
+public const frac_1_sqrt_2 = 0.707106781186547524400844362104849039;
 
 /// log<sub>2</sub>(10)
 public const log2_10 = 3.32192809488736234787031942948939018;
