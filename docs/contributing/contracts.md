@@ -3,9 +3,7 @@
 [Contributor guide](index.md)
 
 A caller should be able to use a Fisher function correctly without reading its
-implementation. This page covers what a contract must state. How to word and
-format it, including which comment goes where, how brief to be, and when to
-use backticks, is in the [style guide](style_guide.md).
+implementation. This page covers what a contract must state.
 
 Document supported types, parameter meanings, valid inputs, and result
 ownership. State whether vectors operate component by component. Explain
@@ -42,60 +40,6 @@ For a collective, explain whether calls and surrounding loops must be uniform
 across the subgroup or workgroup. Specify lane numbering, workgroup dimensions,
 minimum or maximum sizes, and any power-of-two or divisibility requirements.
 Make clear whether a size is a pipeline override or a hardware property.
-
-Use the shared configuration and validation helpers described in
-[compute configuration](../compute_config.md). A function that needs only the
-total should not require a particular dimensional shape. Require a power of
-two only when the algorithm depends on it.
-
-Inactive logical elements are different from invocations that do not
-participate. For a sum, excess invocations can contribute zero while still
-calling the collective. This complete entry point sums 50 contributions with
-a host-configured workgroup size of 64:
-
-```wesl
-public import fisher::compute_config::WORKGROUP_SIZE;
-import fisher::compute_config::WorkgroupContext;
-import fisher::math::reduction::workgroup::reduce_sum_u32;
-
-@group(0) @binding(0) var<storage, read_write> sums: array<u32>;
-
-@compute @workgroup_size(WORKGROUP_SIZE)
-fn main(ctx: WorkgroupContext) {
-    let total = reduce_sum_u32(select(0u, 1u, ctx.index < 50u), ctx);
-    if ctx.index == 0u {
-        sums[0] = total;
-    }
-}
-```
-
-For this example, bind at least one `u32` output element and dispatch exactly
-one workgroup. All 64 invocations reach the reduction; only the output write
-is conditional. Putting the reduction inside `if ctx.index < 50u` or returning
-from excess lanes first would violate its participation contract. With input
-buffers, also guard out-of-range loads before the collective; `select` is not
-a substitute for a bounds check around a load.
-
-### Synchronization and scratch reuse
-
-Name the memory being synchronized and the scope of that synchronization.
-Describe barriers performed inside the function and barriers the caller must
-provide. State when results become available to other participants and when
-scratch can be reused.
-
-For example, an appropriate contract for `reduce_sum_u32` is:
-
-```wesl
-/// Returns the sum to every invocation in the workgroup, modulo 2^32.
-/// Workgroup collective; compute stage only.
-/// All invocations must call in workgroup-uniform control flow, passing their
-/// entry-point `WorkgroupContext` unchanged. Logical padding must contribute zero.
-/// Requires a positive `WORKGROUP_SIZE` equal to the entry point's total
-/// invocations. Supports one invocation and non-power-of-two sizes.
-/// Internal workgroup barriers synchronize scratch reads and writes. A final
-/// barrier permits sequential calls to reuse it; overlapping use is unsupported.
-/// @scratch 1a
-```
 
 The `@scratch 1a` tag, written in the template as `{{ scratch("1a") }}`, makes
 reference documentation name the exact `fisher::scratch::scratch_1a` allocation

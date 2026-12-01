@@ -304,3 +304,5 @@ Rendering fails if a module isn't valid WESL that wgslfmt can parse. The error
 names the template and quotes the offending line of rendered output. wgslfmt doesn't yet accept `public import`
 re-exports, so generated modules can't use them. Hand-written consumer fixtures
 under `tests/shaders/` aren't formatted and may use them.
+
+
