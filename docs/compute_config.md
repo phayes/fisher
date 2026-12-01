@@ -72,9 +72,9 @@ var<workgroup> scratch: array<f32, WORKGROUP_SIZE>;
 
 Fisher's own collectives do not declare arrays like this. They share the
 one-, two-, and four-word size classes in `fisher::scratch`, each sized by
-`WORKGROUP_SIZE`, with independent a/b banks. An entry point pays for each
+`WORKGROUP_SIZE`, with independent **A**/**B** banks. An entry point pays for each
 bank it uses once, however many Fisher collectives it calls. See
-[synchronization and scratch reuse](contributing/contracts.md#synchronization-and-scratch-reuse)
+[synchronization and scratch reuse](contributing/collectives.md#synchronize-access-and-reuse)
 for the rules every scratch user follows.
 
 Libraries that need X/Y/Z should call `require_dimensional_config()`.

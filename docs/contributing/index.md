@@ -7,8 +7,10 @@ engine or host GPU API.
 
 This guide covers the development workflow. For details, read:
 
-- [Writing shader templates](writing_shaders.md) for module organization, type
+- [Writing shaders](writing_shaders.md) for module organization, type
   specialization, and template helpers.
+- [Writing collectives](collectives.md) for scratch banks, nested calls, and
+  synchronization.
 - [Writing shader contracts](contracts.md) for execution, resources, and
   numerical correctness.
 - [Style guide](style_guide.md) for comments and documentation: wording,
@@ -63,7 +65,7 @@ that belong directly under a domain. Group related operations by purpose,
 without requiring direct dependencies or shared tests. Specialize only for types
 where the operation makes sense. Keep shared type facts in `src/types.toml`;
 keep decisions about which types an operation supports in its template. The
-[template guide](templates.md) explains the naming rules and available helpers.
+[template guide](writing_shaders.md) explains the naming rules and available helpers.
 
 Add tests that call every specialization you introduce. Cover ordinary use and
 the boundaries of the documented contract, including integer overflow or
@@ -79,13 +81,9 @@ library together.
 
 ## Compose algorithms that use scratch
 
-Shared scratch is internal to Fisher. Leaf collectives use bank a; a parent
-that needs its own state to survive those calls uses bank b. Assign banks by
-simultaneous lifetimes, including transitive callees, rather than call depth.
-We currently provide two banks per size class and can add c and further banks
-when needed. Follow [internal bank ownership](contracts.md#internal-bank-ownership-and-nested-calls),
-including exact `@scratch` declarations and tests that verify parent state
-survives nested calls. Public callers do not select banks.
+Follow [writing collectives](collectives.md) to choose scratch banks, preserve
+state across nested calls, and synchronize reuse. Declare the banks each
+function reaches and test that parent state survives its callees.
 
 ## Check your change
 

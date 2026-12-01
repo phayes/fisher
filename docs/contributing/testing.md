@@ -137,6 +137,19 @@ zero checks rounding up, and component one checks exact division.
 
 ## Floating-point comparisons
 
+Choose inputs and tolerances that support the documented accuracy. Explain
+the tolerance; do not loosen it just to silence a failure. For reductions,
+cover cancellation and mixed magnitudes, allowing for differences in addition
+order against an independent reference.
+
+For subnormals and zeros passed through `f32`, accept every
+[permitted outcome](contracts.md#subnormals-and-the-sign-of-zero) using literal
+expected values. Keep exact expectations for normal bit patterns and integer
+variants. A separate probe of whether bits survived cannot supply the expected
+result: separate expressions may produce different permitted outcomes.
+Use the runtime bit helpers from [your first test](#your-first-test) to avoid
+creation errors from non-finite constant expressions.
+
 `@expects` uses exact equality, with no implicit tolerance. Positive and
 negative zero compare equal; NaN never matches.
 
@@ -227,13 +240,17 @@ Include behavior at size one and at odd sizes in your expectations. All lanes
 must reach collective operations and barriers in uniform control flow; do not
 call a reduction only inside `if lane == 0u`.
 
+Cover logically partial groups and result visibility on every promised lane.
+Use consumer fixtures under `tests/shaders/` when dimensions or resource
+bindings require an entry point that this test format cannot express.
+
 Tests start with fresh private and workgroup state. If you want to check that
 an operation can safely reuse scratch storage, call it more than once inside
 the same test, and call it back to back with other collectives that share its
 `fisher::scratch` bank. Do not rely on a previous test having run first.
 
-For nested algorithms, write distinctive parent state into bank b, call a real
-collective using bank a, and read the preserved state afterward, preferably
+For nested algorithms, write distinctive parent state into bank **B**, call a real
+collective using bank **A**, and read the preserved state afterward, preferably
 from a neighbouring lane. Verify both the collective result and preserved
 state against independent expected values. Repeat the composed call to check
 reuse. A test must fail if the child accidentally uses the parent's bank;
@@ -263,7 +280,7 @@ fn test_div_ceil_rounds_up_{{ t.name }}() -> {{ t.wgsl }} {
 
 Include the type name in each generated test name to keep names unique and
 failures recognizable. `literal` formats scalars and vectors for the selected
-type. The [template guide](templates.md) describes the available
+type. The [template guide](writing_shaders.md) describes the available
 template helpers.
 
 ## Reading failures

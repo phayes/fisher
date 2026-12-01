@@ -19,7 +19,7 @@ functions each issue affects.
 ## Contributing
 
 Start with the [contributor guide](contributing/index.md) for the development
-workflow. The detailed guides cover [shader templates](contributing/templates.md),
+workflow. The detailed guides cover [shader templates](contributing/writing_shaders.md),
 [contracts](contributing/contracts.md), [style](contributing/style_guide.md),
 [tests](contributing/testing.md), and
 the [tooling architecture](contributing/architecture.md).

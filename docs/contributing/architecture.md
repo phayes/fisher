@@ -18,7 +18,7 @@ The four main paths are:
 
 `wesl.toml` names `shaders/` as the WESL root. Specialization happens offline
 by type; workgroup sizes are supplied at pipeline creation through the shared
-`fisher::compute_config` module. See [writing templates](templates.md) for
+`fisher::compute_config` module. See [writing templates](writing_shaders.md) for
 module organization and helpers, and [compute configuration](../compute_config.md)
 for the pipeline contract.
 
@@ -43,10 +43,14 @@ formatted by wgslfmt, the formatter from wgsl-analyzer, pinned to one commit as
 a git dependency. All commands render through this one path, so `generate`,
 `check`, `doc`, and `test` all see the same formatted WESL.
 
-Generation first renders a complete temporary tree, then updates changed
-library files and removes obsolete ones. Output is deterministic and contains
-no timestamps or machine-specific paths. The [template guide](templates.md#generate-and-inspect-the-result)
-describes output ownership and the limits of that update process.
+The generator owns the entire output tree. It renders a complete temporary
+tree, then updates changed files and removes obsolete ones. Output uses UTF-8
+with LF endings and a generated-source header, without timestamps or
+machine-specific paths.
+
+Render errors leave existing output untouched; unchanged files retain their
+modification times. The final update is not transactional against I/O failures
+or concurrent generators. Template and output trees cannot contain symlinks.
 
 ## Library documentation
 
@@ -57,11 +61,13 @@ the `variant()` template helper, then writes a deterministic Markdown reference
 under `docs/lib/`. Each module lists its constants, then its structs, then its
 functions. Common paragraphs appear once per family; type-specific paragraphs
 remain with their variants.
-See [documenting function families](templates.md#document-function-families)
-and [documenting structs](templates.md#document-structs) for authoring guidance. `book.toml` and `docs/SUMMARY.md` configure mdBook
-rendering into `target/book/`. The assets in `docs/assets/` add progressive type
-tabs without changing the Markdown output. GitHub Pages publishing remains
-planned.
+See [documenting function families](writing_shaders.md#group-variants)
+and [documenting structs](writing_shaders.md#document-fields) for authoring
+guidance. `book.toml` and `docs/SUMMARY.md` configure mdBook rendering into
+`target/book/`. The assets in `docs/assets/` add progressive type
+tabs without changing the Markdown output. When changing these assets, check
+keyboard navigation, fragment links, and copy controls in a browser. All
+variants should remain visible without JavaScript and when printing.
 
 ## Validation and GPU execution
 
