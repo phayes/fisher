@@ -1145,6 +1145,96 @@ public fn quadratic_bezier_tangent_vec4f(curve: QuadraticBezier_vec4f, t: f32) -
 
 </div>
 
+## Module `curve/frame`
+
+Rotation-minimizing frames along a sampled 3D curve.
+
+A rotation-minimizing frame follows a curve without twisting about its
+tangent, unlike the Frenet frame, which flips at inflections and is undefined
+on straight parts. Use it to orient tubes, ribbons, branches, and cameras
+along a path. Start with any unit reference vector perpendicular to the first
+tangent, then step it from sample to sample.
+
+```wesl
+import fisher::curve::bezier::{CubicBezier_vec3f, cubic_bezier_point_vec3f, cubic_bezier_tangent_vec3f};
+import fisher::curve::frame::rotation_minimizing_step;
+import fisher::trans::frame::orthonormal_basis;
+
+// The reference vector after `steps` equal steps along `curve`, starting from
+// an arbitrary perpendicular at `t` = 0.
+fn reference_at_end(curve: CubicBezier_vec3f, steps: u32) -> vec3f {
+    var point = curve.p0;
+    var tangent = cubic_bezier_tangent_vec3f(curve, 0.0);
+    var reference = orthonormal_basis(tangent)[0];
+    for (var i = 1u; i <= steps; i++) {
+        let t = f32(i) / f32(steps);
+        let next_point = cubic_bezier_point_vec3f(curve, t);
+        let next_tangent = cubic_bezier_tangent_vec3f(curve, t);
+        reference = rotation_minimizing_step(point, tangent, reference, next_point, next_tangent);
+        point = next_point;
+        tangent = next_tangent;
+    }
+    return reference;
+}
+```
+
+NaNs and infinities are outside the supported input domain.
+
+### rotation_minimizing_step
+
+Module: `fisher::curve::frame`
+
+Returns the reference vector at `x1` of a rotation-minimizing frame, given
+the frame at the previous sample `x0`: its unit tangent `t0` and unit
+reference `r0`, perpendicular to `t0`. `t1` is the unit tangent at `x1`.
+
+The result is a unit vector perpendicular to `t1`. Complete the frame with
+`cross(t1, result)`, or with `frame_from_tangent(t1, result)` from
+`fisher::trans::frame`.
+
+Uses the double reflection method of Wang, Jüttler, Zheng, and Liu,
+"Computation of Rotation Minimizing Frames" (ACM TOG, 2008): reflect the
+frame across the plane halfway between the samples, then across the plane
+that takes the reflected tangent to `t1`. The frame then turns about the
+tangent no more than the curve requires. The result approximates the exact
+rotation-minimizing frame more closely the smaller the steps; the tangent
+should turn only a little between samples.
+
+Falls back to the part of `r0` perpendicular to `t1`, normalized:
+
+- when `x1` is within 2^-51, about 4.4e-16, of `x0`;
+- when the first reflection takes `t0` to within 2^-10 of `t1`. This happens
+  only when both tangents are nearly perpendicular to the chord `x1 - x0`,
+  which means the curve is sampled too coarsely.
+
+The result is made perpendicular to `t1` again at every step, so rounding
+does not accumulate into a frame that is no longer orthonormal.
+
+Requires unit-length `t0`, `t1`, and `r0`, accurate to a few ULP, `r0`
+perpendicular to `t0` to a few ULP, and point components no larger than about
+1e18 in magnitude, so that the squared chord length stays finite.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled. The compiler may fuse or reorder the arithmetic, changing the last
+bits of the result. Near either fallback threshold, this can decide which
+result is returned. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="rotation_minimizing_step" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::curve::frame::rotation_minimizing_step">
+
+#### `rotation_minimizing_step`
+
+```wgsl
+@must_use
+public fn rotation_minimizing_step(x0: vec3f, t0: vec3f, r0: vec3f, x1: vec3f, t1: vec3f) -> vec3f
+```
+
+</div>
+
+</div>
+
 ## Module `curve/hermite`
 
 Cubic Hermite and uniform Catmull–Rom curve segments, and their conversion

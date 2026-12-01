@@ -1,0 +1,62 @@
+import fisher::curve::frame::rotation_minimizing_step;
+import fisher::math::float::comparison::approx_eq_abs_vec3f;
+
+// Results are unit vectors within a few ULP; 1e-6 allows about 8 ULP.
+const tol = 0.000001;
+
+// cos(0.1) and sin(0.1).
+const c = 0.9950041652780258;
+const s = 0.09983341664682815;
+
+@expects(vec2<bool>(true))
+fn test_rotation_minimizing_step_straight() -> vec2<bool> {
+    // Along a straight line the reference does not turn.
+    let t = vec3f(0.0, 0.0, 1.0);
+    return vec2(
+        approx_eq_abs_vec3f(rotation_minimizing_step(vec3f(0.0), t, vec3f(1.0, 0.0, 0.0), vec3f(0.0, 0.0, 2.0), t), vec3f(1.0, 0.0, 0.0), tol),
+        approx_eq_abs_vec3f(rotation_minimizing_step(vec3f(1.0, 2.0, 3.0), t, vec3f(0.6, 0.8, 0.0), vec3f(1.0, 2.0, 3.5), t), vec3f(0.6, 0.8, 0.0), tol),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_rotation_minimizing_step_circle() -> vec2<bool> {
+    // On a circle in the xy plane, double reflection is exact: a reference along
+    // the plane's normal stays there, and one toward the centre keeps pointing
+    // at it, here after a step of 0.1 radians.
+    let x0 = vec3f(1.0, 0.0, 0.0);
+    let t0 = vec3f(0.0, 1.0, 0.0);
+    let x1 = vec3f(c, s, 0.0);
+    let t1 = vec3f(-s, c, 0.0);
+    return vec2(
+        approx_eq_abs_vec3f(rotation_minimizing_step(x0, t0, vec3f(0.0, 0.0, 1.0), x1, t1), vec3f(0.0, 0.0, 1.0), tol),
+        approx_eq_abs_vec3f(rotation_minimizing_step(x0, t0, vec3f(-1.0, 0.0, 0.0), x1, t1), vec3f(-c, -s, 0.0), tol),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_rotation_minimizing_step_tilted_circle() -> vec2<bool> {
+    // The same circle turned a quarter turn about +x, into the xz plane: (x, y, z)
+    // becomes (x, -z, y). The results turn with it.
+    let x0 = vec3f(1.0, 0.0, 0.0);
+    let t0 = vec3f(0.0, 0.0, 1.0);
+    let x1 = vec3f(c, 0.0, s);
+    let t1 = vec3f(-s, 0.0, c);
+    return vec2(
+        approx_eq_abs_vec3f(rotation_minimizing_step(x0, t0, vec3f(0.0, -1.0, 0.0), x1, t1), vec3f(0.0, -1.0, 0.0), tol),
+        approx_eq_abs_vec3f(rotation_minimizing_step(x0, t0, vec3f(-1.0, 0.0, 0.0), x1, t1), vec3f(-c, 0.0, -s), tol),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_rotation_minimizing_step_fallbacks() -> vec2<bool> {
+    // Coincident samples: the part of r0 = +y perpendicular to t1 = (0, 0.6, 0.8)
+    // is (0, 0.64, -0.48), normalized to (0, 0.8, -0.6). Tangents both
+    // perpendicular to the chord: the first reflection leaves t0 on t1, and the
+    // result is r0 itself.
+    let p = vec3f(1.0, 2.0, 3.0);
+    let up = vec3f(0.0, 1.0, 0.0);
+    return vec2(
+        approx_eq_abs_vec3f(rotation_minimizing_step(p, vec3f(0.0, 0.0, 1.0), up, p, vec3f(0.0, 0.6, 0.8)), vec3f(0.0, 0.8, -0.6), tol),
+        approx_eq_abs_vec3f(rotation_minimizing_step(vec3f(0.0), up, vec3f(0.0, 0.0, 1.0), vec3f(1.0, 0.0, 0.0), up), vec3f(0.0, 0.0, 1.0), tol),
+    );
+}

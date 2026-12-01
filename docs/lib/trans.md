@@ -564,7 +564,7 @@ then unit length and perpendicular to within a few ULP. Outside the fallback
 range, the second column is within about 2^-13 radians of the exact direction.
 
 For frames along a curve that should not twist from one sample to the next,
-see the rotation-minimizing frames in `fisher::curve`.
+see `rotation_minimizing_step` in `fisher::curve::frame`.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled. The compiler may fuse or reorder the arithmetic, changing the last
