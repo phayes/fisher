@@ -78,6 +78,25 @@ fn test_segment_distance_squared_vec3f() -> vec2f {
     );
 }
 
+// Far from the origin, where the closest point `(16777216.5, 16777216.5)` isn't representable:
+// `p - a = (1, -2)`, `b - a = (3, -3)`, `t = 0.5`, and the residual `(-0.5, -0.5)` is exact.
+// The last two lanes swap `a` and `b`.
+@expects(vec4f(0.5))
+fn test_segment_distance_squared_far_from_origin() -> vec4f {
+    let p2 = vec2f(16777216.0, 16777216.0);
+    let a2 = vec2f(16777215.0, 16777218.0);
+    let b2 = vec2f(16777218.0, 16777215.0);
+    let p3 = vec3f(p2, -16777216.0);
+    let a3 = vec3f(a2, -16777216.0);
+    let b3 = vec3f(b2, -16777216.0);
+    return vec4f(
+        segment_distance_squared_vec2f(p2, a2, b2),
+        segment_distance_squared_vec3f(p3, a3, b3),
+        segment_distance_squared_vec2f(p2, b2, a2),
+        segment_distance_squared_vec3f(p3, b3, a3),
+    );
+}
+
 @expects(vec2f(6.0, 5.0))
 fn test_segment_distance_vec2f() -> vec2f {
     return vec2f(
@@ -187,15 +206,6 @@ fn test_segment_intersection_vec2f_short_crossing() -> vec3f {
     return packed(segment_intersection_vec2f(vec2f(0.0), vec2f(k, 0.0), vec2f(0.5 * k, -0.5 * k), vec2f(0.5 * k)));
 }
 
-// A first segment of length 2^-64 is a point next to a second segment of length 2, so it is
-// tested as the point `p0`, which lies 2^-65 off the second segment. Its squared length, 2^-128,
-// counts as zero whether or not subnormals are flushed, and the cross product that places `p0`
-// off the line, 2^-64, is normal.
-@expects(vec3f(0.0))
-fn test_segment_intersection_vec2f_tiny_first_segment() -> vec3f {
-    let k = 5.421010862427522e-20;
-    return packed(segment_intersection_vec2f(vec2f(0.0), vec2f(k, 0.0), vec2f(0.5 * k, -1.0), vec2f(0.5 * k, 1.0)));
-}
 
 @expects(vec3f(0.0))
 fn test_segment_intersection_vec2f_parallel() -> vec3f {

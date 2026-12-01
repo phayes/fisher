@@ -55,10 +55,9 @@ fn edge_areas(p: vec2f, a: vec2f, b: vec2f, c: vec2f) -> vec3f {
 ///
 /// The weights sum to 1 up to rounding.
 ///
-/// Requires coordinate differences between the points no larger than 2^62,
-/// about 4.6e18, in magnitude, so products of two differences and their sums
-/// stay finite. Nonzero differences below 2^-63 can make those products
-/// subnormal, and they may flush to zero. The weights must also stay within the finite
+/// Requires each nonzero coordinate difference between the points to be from
+/// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
+/// differences stay normal and their sums stay finite. The weights must also stay within the finite
 /// `f32` range, which a point far from a nearly degenerate triangle can exceed.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
@@ -80,10 +79,10 @@ fn edge_areas(p: vec2f, a: vec2f, b: vec2f, c: vec2f) -> vec3f {
 /// the zero vector for a zero-area triangle: when the computed squared area,
 /// scaled by 4, is below 2^-126.
 ///
-/// Requires coordinate differences between the points no larger than 2^30,
-/// about 1.1e9, in magnitude, so products of four differences stay finite.
-/// Nonzero differences below 2^-31 can make those products subnormal, and they
-/// may flush to zero. The weights must also stay within the finite `f32`
+/// Requires each nonzero coordinate difference between the points to be from
+/// 2^-31 to 2^30 in magnitude, about 4.7e-10 to 1.1e9, so products of four
+/// differences stay normal and their sums stay finite. The weights must also
+/// stay within the finite `f32`
 /// range, which a point far from a nearly degenerate triangle can exceed.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
@@ -120,10 +119,9 @@ fn edge_areas(p: vec2f, a: vec2f, b: vec2f, c: vec2f) -> vec3f {
 ///
 /// Rounding can change the result for points within a few ULP of an edge.
 ///
-/// Requires coordinate differences between the points no larger than 2^62,
-/// about 4.6e18, in magnitude, so products of two differences and their sums
-/// stay finite. Nonzero differences below 2^-63 can make those products
-/// subnormal, and they may flush to zero.
+/// Requires each nonzero coordinate difference between the points to be from
+/// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
+/// differences stay normal and their sums stay finite.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic. This can change the result for points very close to
@@ -220,10 +218,9 @@ public fn barycentric_interpolate_vec4f(weights: vec3f, a: vec4f, b: vec4f, c: v
 /// zero, the result is that height. Returns `heights.x` when the triangle has
 /// zero area, as `barycentric_vec2f` defines it.
 ///
-/// Requires coordinate differences between the points no larger than 2^62,
-/// about 4.6e18, in magnitude, so products of two differences and their sums
-/// stay finite. Nonzero differences below 2^-63 can make those products
-/// subnormal, and they may flush to zero. The barycentric weights of `p`, and height
+/// Requires each nonzero coordinate difference between the points to be from
+/// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
+/// differences stay normal and their sums stay finite. The barycentric weights of `p`, and height
 /// differences times those weights, must also stay within the finite `f32`
 /// range.
 ///
@@ -248,10 +245,9 @@ public fn triangle_height_vec2f(p: vec2f, a: vec2f, b: vec2f, c: vec2f, heights:
 /// vector when twice the triangle's computed area is below 2^-126 in
 /// magnitude, which covers zero-area triangles.
 ///
-/// Requires coordinate differences between the points no larger than 2^62,
-/// about 4.6e18, in magnitude, so products of two differences and their sums
-/// stay finite. Nonzero differences below 2^-63 can make those products
-/// subnormal, and they may flush to zero. Height differences times coordinate
+/// Requires each nonzero coordinate difference between the points to be from
+/// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
+/// differences stay normal and their sums stay finite. Height differences times coordinate
 /// differences, and the result, must also stay finite.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this

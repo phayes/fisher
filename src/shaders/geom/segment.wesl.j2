@@ -38,9 +38,9 @@ fn clamped_ratio(numerator: f32, denominator: f32) -> f32 {
     return numerator / denominator;
 }
 {% macro square_domain(names) -%}
-/// Requires coordinate differences between {{ names }} no larger than 2^62,
-/// about 4.6e18, in magnitude, so squares and their sums stay finite. Nonzero
-/// differences below 2^-63 have subnormal squares, which may flush to zero.
+/// Requires each nonzero coordinate difference between {{ names }} to be from
+/// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
+/// differences stay normal and their sums stay finite.
 {%- endmacro %}
 {% macro fast_math_issue() -%}
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
@@ -99,7 +99,8 @@ public fn segment_closest_point_{{ t.name }}(p: {{ t.wgsl }}, a: {{ t.wgsl }}, b
 {{ variant("segment_distance_squared", type=t) }}
 @must_use
 public fn segment_distance_squared_{{ t.name }}(p: {{ t.wgsl }}, a: {{ t.wgsl }}, b: {{ t.wgsl }}) -> f32 {
-    let offset = p - segment_closest_point_{{ t.name }}(p, a, b);
+    // Measure from `a`, so the residual keeps its bits far from the origin.
+    let offset = (p - a) - (b - a) * segment_closest_parameter_{{ t.name }}(p, a, b);
     return dot(offset, offset);
 }
 
@@ -137,10 +138,9 @@ public fn segment_distance_{{ t.name }}(p: {{ t.wgsl }}, a: {{ t.wgsl }}, b: {{ 
 /// rounding. Use `segment_intersection_vec2f` to test whether they cross.
 {%- endif %}
 ///
-/// Requires coordinate differences between `p0`, `p1`, `q0` and `q1` no larger
-/// than 2^30, about 1.1e9, in magnitude, so products of four differences stay
-/// finite. Nonzero differences below 2^-31 can make those products subnormal,
-/// and they may flush to zero.
+/// Requires each nonzero coordinate difference between `p0`, `p1`, `q0` and
+/// `q1` to be from 2^-31 to 2^30 in magnitude, about 4.7e-10 to 1.1e9, so
+/// products of four differences stay normal and their sums stay finite.
 ///
 {{ fast_math_issue() }}
 ///

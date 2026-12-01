@@ -45,9 +45,9 @@ fn clamped_ratio(numerator: f32, denominator: f32) -> f32 {
 ///
 /// Returns 0 for a zero-length segment, as the module defines it.
 ///
-/// Requires coordinate differences between `p`, `a` and `b` no larger than 2^62,
-/// about 4.6e18, in magnitude, so squares and their sums stay finite. Nonzero
-/// differences below 2^-63 have subnormal squares, which may flush to zero.
+/// Requires each nonzero coordinate difference between `p`, `a` and `b` to be from
+/// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
+/// differences stay normal and their sums stay finite.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic and replace divisions with reciprocal multiplies,
@@ -69,9 +69,9 @@ fn clamped_ratio(numerator: f32, denominator: f32) -> f32 {
 ///
 /// Returns `a` for a zero-length segment, as the module defines it.
 ///
-/// Requires coordinate differences between `p`, `a` and `b` no larger than 2^62,
-/// about 4.6e18, in magnitude, so squares and their sums stay finite. Nonzero
-/// differences below 2^-63 have subnormal squares, which may flush to zero.
+/// Requires each nonzero coordinate difference between `p`, `a` and `b` to be from
+/// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
+/// differences stay normal and their sums stay finite.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic and replace divisions with reciprocal multiplies,
@@ -90,9 +90,9 @@ fn clamped_ratio(numerator: f32, denominator: f32) -> f32 {
 /// Compare it with a squared tolerance to test whether `p` is near the
 /// segment without a square root.
 ///
-/// Requires coordinate differences between `p`, `a` and `b` no larger than 2^62,
-/// about 4.6e18, in magnitude, so squares and their sums stay finite. Nonzero
-/// differences below 2^-63 have subnormal squares, which may flush to zero. The
+/// Requires each nonzero coordinate difference between `p`, `a` and `b` to be from
+/// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
+/// differences stay normal and their sums stay finite. The
 /// result is then finite. A result below 2^-126 may be returned as zero.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
@@ -103,16 +103,17 @@ fn clamped_ratio(numerator: f32, denominator: f32) -> f32 {
 /// @family segment_distance_squared
 /// @variant type=vec2f
 @must_use public fn segment_distance_squared_vec2f(p: vec2f, a: vec2f, b: vec2f) -> f32 {
-    let offset = p - segment_closest_point_vec2f(p, a, b);
+    // Measure from `a`, so the residual keeps its bits far from the origin.
+    let offset = (p - a) - (b - a) * segment_closest_parameter_vec2f(p, a, b);
     return dot(offset, offset);
 }
 
 /// Returns the distance from `p` to the closest point on the segment from `a`
 /// to `b`.
 ///
-/// Requires coordinate differences between `p`, `a` and `b` no larger than 2^62,
-/// about 4.6e18, in magnitude, so squares and their sums stay finite. Nonzero
-/// differences below 2^-63 have subnormal squares, which may flush to zero. The
+/// Requires each nonzero coordinate difference between `p`, `a` and `b` to be from
+/// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
+/// differences stay normal and their sums stay finite. The
 /// result is then finite. A result below 2^-63 may be returned as zero.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
@@ -144,10 +145,9 @@ fn clamped_ratio(numerator: f32, denominator: f32) -> f32 {
 /// Crossing segments give the parameters of their intersection, up to
 /// rounding. Use `segment_intersection_vec2f` to test whether they cross.
 ///
-/// Requires coordinate differences between `p0`, `p1`, `q0` and `q1` no larger
-/// than 2^30, about 1.1e9, in magnitude, so products of four differences stay
-/// finite. Nonzero differences below 2^-31 can make those products subnormal,
-/// and they may flush to zero.
+/// Requires each nonzero coordinate difference between `p0`, `p1`, `q0` and
+/// `q1` to be from 2^-31 to 2^30 in magnitude, about 4.7e-10 to 1.1e9, so
+/// products of four differences stay normal and their sums stay finite.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic and replace divisions with reciprocal multiplies,
@@ -203,9 +203,9 @@ public fn segment_closest_parameters_vec2f(p0: vec2f, p1: vec2f, q0: vec2f, q1: 
 ///
 /// Returns 0 for a zero-length segment, as the module defines it.
 ///
-/// Requires coordinate differences between `p`, `a` and `b` no larger than 2^62,
-/// about 4.6e18, in magnitude, so squares and their sums stay finite. Nonzero
-/// differences below 2^-63 have subnormal squares, which may flush to zero.
+/// Requires each nonzero coordinate difference between `p`, `a` and `b` to be from
+/// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
+/// differences stay normal and their sums stay finite.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic and replace divisions with reciprocal multiplies,
@@ -227,9 +227,9 @@ public fn segment_closest_parameters_vec2f(p0: vec2f, p1: vec2f, q0: vec2f, q1: 
 ///
 /// Returns `a` for a zero-length segment, as the module defines it.
 ///
-/// Requires coordinate differences between `p`, `a` and `b` no larger than 2^62,
-/// about 4.6e18, in magnitude, so squares and their sums stay finite. Nonzero
-/// differences below 2^-63 have subnormal squares, which may flush to zero.
+/// Requires each nonzero coordinate difference between `p`, `a` and `b` to be from
+/// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
+/// differences stay normal and their sums stay finite.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic and replace divisions with reciprocal multiplies,
@@ -248,9 +248,9 @@ public fn segment_closest_parameters_vec2f(p0: vec2f, p1: vec2f, q0: vec2f, q1: 
 /// Compare it with a squared tolerance to test whether `p` is near the
 /// segment without a square root.
 ///
-/// Requires coordinate differences between `p`, `a` and `b` no larger than 2^62,
-/// about 4.6e18, in magnitude, so squares and their sums stay finite. Nonzero
-/// differences below 2^-63 have subnormal squares, which may flush to zero. The
+/// Requires each nonzero coordinate difference between `p`, `a` and `b` to be from
+/// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
+/// differences stay normal and their sums stay finite. The
 /// result is then finite. A result below 2^-126 may be returned as zero.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
@@ -261,16 +261,17 @@ public fn segment_closest_parameters_vec2f(p0: vec2f, p1: vec2f, q0: vec2f, q1: 
 /// @family segment_distance_squared
 /// @variant type=vec3f
 @must_use public fn segment_distance_squared_vec3f(p: vec3f, a: vec3f, b: vec3f) -> f32 {
-    let offset = p - segment_closest_point_vec3f(p, a, b);
+    // Measure from `a`, so the residual keeps its bits far from the origin.
+    let offset = (p - a) - (b - a) * segment_closest_parameter_vec3f(p, a, b);
     return dot(offset, offset);
 }
 
 /// Returns the distance from `p` to the closest point on the segment from `a`
 /// to `b`.
 ///
-/// Requires coordinate differences between `p`, `a` and `b` no larger than 2^62,
-/// about 4.6e18, in magnitude, so squares and their sums stay finite. Nonzero
-/// differences below 2^-63 have subnormal squares, which may flush to zero. The
+/// Requires each nonzero coordinate difference between `p`, `a` and `b` to be from
+/// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
+/// differences stay normal and their sums stay finite. The
 /// result is then finite. A result below 2^-63 may be returned as zero.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
@@ -299,10 +300,9 @@ public fn segment_closest_parameters_vec2f(p0: vec2f, p1: vec2f, q0: vec2f, q1: 
 /// the equally close pairs, but for short segments that are not truly parallel
 /// the pair may not be the closest.
 ///
-/// Requires coordinate differences between `p0`, `p1`, `q0` and `q1` no larger
-/// than 2^30, about 1.1e9, in magnitude, so products of four differences stay
-/// finite. Nonzero differences below 2^-31 can make those products subnormal,
-/// and they may flush to zero.
+/// Requires each nonzero coordinate difference between `p0`, `p1`, `q0` and
+/// `q1` to be from 2^-31 to 2^30 in magnitude, about 4.7e-10 to 1.1e9, so
+/// products of four differences stay normal and their sums stay finite.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic and replace divisions with reciprocal multiplies,
@@ -389,9 +389,9 @@ public struct SegmentIntersection_vec2f {
 /// for nearly parallel segments and for crossings within a few ULP of an
 /// endpoint. Use `segments_intersect_grid_i32` when the decision must be exact.
 ///
-/// Requires coordinate differences between `p0`, `p1`, `q0` and `q1` no larger than 2^62,
-/// about 4.6e18, in magnitude, so squares and their sums stay finite. Nonzero
-/// differences below 2^-63 have subnormal squares, which may flush to zero.
+/// Requires each nonzero coordinate difference between `p0`, `p1`, `q0` and `q1` to be from
+/// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
+/// differences stay normal and their sums stay finite.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic and replace divisions with reciprocal multiplies.

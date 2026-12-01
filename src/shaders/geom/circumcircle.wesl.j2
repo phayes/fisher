@@ -26,18 +26,17 @@ const min_doubled_area = 1.0842021724855044e-19;
 /// [known issues](../known_issues.md#fast-math-on-metal).
 {%- endmacro %}
 {% for t in types(kind="float") if t.lanes in [2, 3] %}
-{% macro domain(bound, low, degree) -%}
-/// Requires coordinate differences between the corners no larger than
-/// {{ bound }}, in magnitude, so products of {{ degree }} differences stay
-/// finite. Nonzero differences below {{ low }} can make those products
-/// subnormal, and they may flush to zero.
+{% macro domain(range, degree) -%}
+/// Requires each nonzero coordinate difference between the corners to be from
+/// {{ range }} in magnitude, so products of {{ degree }} differences stay
+/// normal and their sums stay finite.
 {%- endmacro %}
 {% if t.lanes == 2 %}
-{% set centre_domain = domain("2^40, about 1.1e12", "2^-42", "three") %}
+{% set centre_domain = domain("2^-42 to 2^40, about 2.3e-13 to 1.1e12,", "three") %}
 {% set radius_domain = centre_domain %}
 {% else %}
-{% set centre_domain = domain("2^24, about 1.7e7", "2^-25", "five") %}
-{% set radius_domain = domain("2^30, about 1.1e9", "2^-31", "four") %}
+{% set centre_domain = domain("2^-25 to 2^24, about 3.0e-8 to 1.7e7,", "five") %}
+{% set radius_domain = domain("2^-31 to 2^30, about 4.7e-10 to 1.1e9,", "four") %}
 {% endif %}
 
 // Returns the computed doubled area of the triangle with edge vectors `ab`

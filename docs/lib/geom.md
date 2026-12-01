@@ -477,10 +477,9 @@ Returns the zero vector when twice the triangle's computed area is below
 
 The weights sum to 1 up to rounding.
 
-Requires coordinate differences between the points no larger than 2^62,
-about 4.6e18, in magnitude, so products of two differences and their sums
-stay finite. Nonzero differences below 2^-63 can make those products
-subnormal, and they may flush to zero. The weights must also stay within the finite
+Requires each nonzero coordinate difference between the points to be from
+2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
+differences stay normal and their sums stay finite. The weights must also stay within the finite
 `f32` range, which a point far from a nearly degenerate triangle can exceed.
 
 </div>
@@ -502,10 +501,10 @@ weights may be negative when that point lies outside the triangle. Returns
 the zero vector for a zero-area triangle: when the computed squared area,
 scaled by 4, is below 2^-126.
 
-Requires coordinate differences between the points no larger than 2^30,
-about 1.1e9, in magnitude, so products of four differences stay finite.
-Nonzero differences below 2^-31 can make those products subnormal, and they
-may flush to zero. The weights must also stay within the finite `f32`
+Requires each nonzero coordinate difference between the points to be from
+2^-31 to 2^30 in magnitude, about 4.7e-10 to 1.1e9, so products of four
+differences stay normal and their sums stay finite. The weights must also
+stay within the finite `f32`
 range, which a point far from a nearly degenerate triangle can exceed.
 
 </div>
@@ -595,10 +594,9 @@ point in exactly one triangle, use `orient2d_grid_i32` from
 
 Rounding can change the result for points within a few ULP of an edge.
 
-Requires coordinate differences between the points no larger than 2^62,
-about 4.6e18, in magnitude, so products of two differences and their sums
-stay finite. Nonzero differences below 2^-63 can make those products
-subnormal, and they may flush to zero.
+Requires each nonzero coordinate difference between the points to be from
+2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
+differences stay normal and their sums stay finite.
 
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
 function's arithmetic. This can change the result for points very close to
@@ -631,10 +629,9 @@ The gradient points uphill, and its length is the slope. Returns the zero
 vector when twice the triangle's computed area is below 2^-126 in
 magnitude, which covers zero-area triangles.
 
-Requires coordinate differences between the points no larger than 2^62,
-about 4.6e18, in magnitude, so products of two differences and their sums
-stay finite. Nonzero differences below 2^-63 can make those products
-subnormal, and they may flush to zero. Height differences times coordinate
+Requires each nonzero coordinate difference between the points to be from
+2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
+differences stay normal and their sums stay finite. Height differences times coordinate
 differences, and the result, must also stay finite.
 
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
@@ -668,10 +665,9 @@ triangle stays flat: when all three heights equal the same normal `f32` or
 zero, the result is that height. Returns `heights.x` when the triangle has
 zero area, as `barycentric_vec2f` defines it.
 
-Requires coordinate differences between the points no larger than 2^62,
-about 4.6e18, in magnitude, so products of two differences and their sums
-stay finite. Nonzero differences below 2^-63 can make those products
-subnormal, and they may flush to zero. The barycentric weights of `p`, and height
+Requires each nonzero coordinate difference between the points to be from
+2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
+differences stay normal and their sums stay finite. The barycentric weights of `p`, and height
 differences times those weights, must also stay within the finite `f32`
 range.
 
@@ -740,10 +736,9 @@ it can also decide whether the fallback circle is used. See
 public fn circumcentre_vec2f(a: vec2f, b: vec2f, c: vec2f) -> vec2f
 ```
 
-Requires coordinate differences between the corners no larger than
-2^40, about 1.1e12, in magnitude, so products of three differences stay
-finite. Nonzero differences below 2^-42 can make those products
-subnormal, and they may flush to zero. The centre must also lie
+Requires each nonzero coordinate difference between the corners to be from
+2^-42 to 2^40, about 2.3e-13 to 1.1e12, in magnitude, so products of three differences stay
+normal and their sums stay finite. The centre must also lie
 within the finite `f32` range; a nearly degenerate triangle puts it far
 away.
 
@@ -758,10 +753,9 @@ away.
 public fn circumcentre_vec3f(a: vec3f, b: vec3f, c: vec3f) -> vec3f
 ```
 
-Requires coordinate differences between the corners no larger than
-2^24, about 1.7e7, in magnitude, so products of five differences stay
-finite. Nonzero differences below 2^-25 can make those products
-subnormal, and they may flush to zero. The centre must also lie
+Requires each nonzero coordinate difference between the corners to be from
+2^-25 to 2^24, about 3.0e-8 to 1.7e7, in magnitude, so products of five differences stay
+normal and their sums stay finite. The centre must also lie
 within the finite `f32` range; a nearly degenerate triangle puts it far
 away.
 
@@ -795,10 +789,9 @@ it can also decide whether the fallback circle is used. See
 public fn circumradius_vec2f(a: vec2f, b: vec2f, c: vec2f) -> f32
 ```
 
-Requires coordinate differences between the corners no larger than
-2^40, about 1.1e12, in magnitude, so products of three differences stay
-finite. Nonzero differences below 2^-42 can make those products
-subnormal, and they may flush to zero. The radius must also lie
+Requires each nonzero coordinate difference between the corners to be from
+2^-42 to 2^40, about 2.3e-13 to 1.1e12, in magnitude, so products of three differences stay
+normal and their sums stay finite. The radius must also lie
 within the finite `f32` range; a nearly degenerate triangle makes it very
 large.
 
@@ -813,10 +806,9 @@ large.
 public fn circumradius_vec3f(a: vec3f, b: vec3f, c: vec3f) -> f32
 ```
 
-Requires coordinate differences between the corners no larger than
-2^30, about 1.1e9, in magnitude, so products of four differences stay
-finite. Nonzero differences below 2^-31 can make those products
-subnormal, and they may flush to zero. The radius must also lie
+Requires each nonzero coordinate difference between the corners to be from
+2^-31 to 2^30, about 4.7e-10 to 1.1e9, in magnitude, so products of four differences stay
+normal and their sums stay finite. The radius must also lie
 within the finite `f32` range; a nearly degenerate triangle makes it very
 large.
 
@@ -1176,9 +1168,9 @@ to the segment.
 
 Returns 0 for a zero-length segment, as the module defines it.
 
-Requires coordinate differences between `p`, `a` and `b` no larger than 2^62,
-about 4.6e18, in magnitude, so squares and their sums stay finite. Nonzero
-differences below 2^-63 have subnormal squares, which may flush to zero.
+Requires each nonzero coordinate difference between `p`, `a` and `b` to be from
+2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
+differences stay normal and their sums stay finite.
 
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
 function's arithmetic and replace divisions with reciprocal multiplies,
@@ -1230,10 +1222,9 @@ count as parallel, `s` starts from 0: when they overlap, this gives one of
 the equally close pairs, but for short segments that are not truly parallel
 the pair may not be the closest.
 
-Requires coordinate differences between `p0`, `p1`, `q0` and `q1` no larger
-than 2^30, about 1.1e9, in magnitude, so products of four differences stay
-finite. Nonzero differences below 2^-31 can make those products subnormal,
-and they may flush to zero.
+Requires each nonzero coordinate difference between `p0`, `p1`, `q0` and
+`q1` to be from 2^-31 to 2^30 in magnitude, about 4.7e-10 to 1.1e9, so
+products of four differences stay normal and their sums stay finite.
 
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
 function's arithmetic and replace divisions with reciprocal multiplies,
@@ -1277,9 +1268,9 @@ Returns the point on the segment from `a` to `b` closest to `p`.
 
 Returns `a` for a zero-length segment, as the module defines it.
 
-Requires coordinate differences between `p`, `a` and `b` no larger than 2^62,
-about 4.6e18, in magnitude, so squares and their sums stay finite. Nonzero
-differences below 2^-63 have subnormal squares, which may flush to zero.
+Requires each nonzero coordinate difference between `p`, `a` and `b` to be from
+2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
+differences stay normal and their sums stay finite.
 
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
 function's arithmetic and replace divisions with reciprocal multiplies,
@@ -1319,9 +1310,9 @@ Module: `fisher::geom::segment`
 Returns the distance from `p` to the closest point on the segment from `a`
 to `b`.
 
-Requires coordinate differences between `p`, `a` and `b` no larger than 2^62,
-about 4.6e18, in magnitude, so squares and their sums stay finite. Nonzero
-differences below 2^-63 have subnormal squares, which may flush to zero. The
+Requires each nonzero coordinate difference between `p`, `a` and `b` to be from
+2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
+differences stay normal and their sums stay finite. The
 result is then finite. A result below 2^-63 may be returned as zero.
 
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
@@ -1365,9 +1356,9 @@ from `a` to `b`.
 Compare it with a squared tolerance to test whether `p` is near the
 segment without a square root.
 
-Requires coordinate differences between `p`, `a` and `b` no larger than 2^62,
-about 4.6e18, in magnitude, so squares and their sums stay finite. Nonzero
-differences below 2^-63 have subnormal squares, which may flush to zero. The
+Requires each nonzero coordinate difference between `p`, `a` and `b` to be from
+2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
+differences stay normal and their sums stay finite. The
 result is then finite. A result below 2^-126 may be returned as zero.
 
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
@@ -1426,9 +1417,9 @@ measure their offset are exactly zero. Rounding can also change the result
 for nearly parallel segments and for crossings within a few ULP of an
 endpoint. Use `segments_intersect_grid_i32` when the decision must be exact.
 
-Requires coordinate differences between `p0`, `p1`, `q0` and `q1` no larger than 2^62,
-about 4.6e18, in magnitude, so squares and their sums stay finite. Nonzero
-differences below 2^-63 have subnormal squares, which may flush to zero.
+Requires each nonzero coordinate difference between `p0`, `p1`, `q0` and `q1` to be from
+2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
+differences stay normal and their sums stay finite.
 
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
 function's arithmetic and replace divisions with reciprocal multiplies.

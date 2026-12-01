@@ -47,10 +47,9 @@ fn fallback_offset_vec2f(ab: vec2f, ac: vec2f) -> vec2f {
 /// Returns the midpoint of a longest edge for a degenerate triangle, as the
 /// module defines it.
 ///
-/// Requires coordinate differences between the corners no larger than
-/// 2^40, about 1.1e12, in magnitude, so products of three differences stay
-/// finite. Nonzero differences below 2^-42 can make those products
-/// subnormal, and they may flush to zero. The centre must also lie
+/// Requires each nonzero coordinate difference between the corners to be from
+/// 2^-42 to 2^40, about 2.3e-13 to 1.1e12, in magnitude, so products of three differences stay
+/// normal and their sums stay finite. The centre must also lie
 /// within the finite `f32` range; a nearly degenerate triangle puts it far
 /// away.
 ///
@@ -87,10 +86,9 @@ fn fallback_offset_vec2f(ab: vec2f, ac: vec2f) -> vec2f {
 /// Returns half the length of a longest edge for a degenerate triangle, as the
 /// module defines it.
 ///
-/// Requires coordinate differences between the corners no larger than
-/// 2^40, about 1.1e12, in magnitude, so products of three differences stay
-/// finite. Nonzero differences below 2^-42 can make those products
-/// subnormal, and they may flush to zero. The radius must also lie
+/// Requires each nonzero coordinate difference between the corners to be from
+/// 2^-42 to 2^40, about 2.3e-13 to 1.1e12, in magnitude, so products of three differences stay
+/// normal and their sums stay finite. The radius must also lie
 /// within the finite `f32` range; a nearly degenerate triangle makes it very
 /// large.
 ///
@@ -144,10 +142,9 @@ fn fallback_offset_vec3f(ab: vec3f, ac: vec3f) -> vec3f {
 /// Returns the midpoint of a longest edge for a degenerate triangle, as the
 /// module defines it.
 ///
-/// Requires coordinate differences between the corners no larger than
-/// 2^24, about 1.7e7, in magnitude, so products of five differences stay
-/// finite. Nonzero differences below 2^-25 can make those products
-/// subnormal, and they may flush to zero. The centre must also lie
+/// Requires each nonzero coordinate difference between the corners to be from
+/// 2^-25 to 2^24, about 3.0e-8 to 1.7e7, in magnitude, so products of five differences stay
+/// normal and their sums stay finite. The centre must also lie
 /// within the finite `f32` range; a nearly degenerate triangle puts it far
 /// away.
 ///
@@ -182,10 +179,9 @@ fn fallback_offset_vec3f(ab: vec3f, ac: vec3f) -> vec3f {
 /// Returns half the length of a longest edge for a degenerate triangle, as the
 /// module defines it.
 ///
-/// Requires coordinate differences between the corners no larger than
-/// 2^30, about 1.1e9, in magnitude, so products of four differences stay
-/// finite. Nonzero differences below 2^-31 can make those products
-/// subnormal, and they may flush to zero. The radius must also lie
+/// Requires each nonzero coordinate difference between the corners to be from
+/// 2^-31 to 2^30, about 4.7e-10 to 1.1e9, in magnitude, so products of four differences stay
+/// normal and their sums stay finite. The radius must also lie
 /// within the finite `f32` range; a nearly degenerate triangle makes it very
 /// large.
 ///
