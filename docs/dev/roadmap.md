@@ -24,11 +24,12 @@ switching over:
 
 ## TODO
 
-Decisions to revisit. Neither blocks the work above.
+Decisions to revisit. None blocks the work above.
 
 - [ ] **Review `src/shaders/identity.j2`.** This shared template file holds the
   identity table for `sum`, `product`, `min` and `max`, used by the reductions
-  and the scans, and the one spelling of the largest finite `f32`. It replaced
+  and the scans, and the one spelling of the largest finite `f32`, also used
+  by `geom::aabb`. It replaced
   two copies of the same table. Decide whether a shared file is the right
   home, or whether each template should state its own identities. It also
   still defines `collective_identity_doc`, which nothing calls; remove it or
