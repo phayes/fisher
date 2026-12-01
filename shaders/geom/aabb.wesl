@@ -144,9 +144,11 @@ public struct Aabb_vec2f {
 ///   parallel to that axis and misses unless `origin` lies within the box on it.
 /// - `t_enter` and `t_exit` are accurate to a few ULP, so a ray that grazes an
 ///   edge or corner may hit or miss.
-/// - A face closer to `origin` than 2^-126 along its axis may be treated as
-///   passing through `origin`, moving its `t` by up to `2^-126 / |direction|`
-///   on that axis.
+/// - Values below 2^-126 in magnitude may be flushed to zero. A face closer to
+///   `origin` than 2^-126 along its axis may be treated as passing through
+///   `origin`, and a face's `t` below 2^-126 in magnitude may be treated as
+///   `0`. Either can turn a hit into a miss, or a miss into a hit, when
+///   `t_min` or `t_max` is that close to the face's `t`.
 ///
 /// Requires:
 ///
@@ -310,9 +312,11 @@ public struct Aabb_vec3f {
 ///   parallel to that axis and misses unless `origin` lies within the box on it.
 /// - `t_enter` and `t_exit` are accurate to a few ULP, so a ray that grazes an
 ///   edge or corner may hit or miss.
-/// - A face closer to `origin` than 2^-126 along its axis may be treated as
-///   passing through `origin`, moving its `t` by up to `2^-126 / |direction|`
-///   on that axis.
+/// - Values below 2^-126 in magnitude may be flushed to zero. A face closer to
+///   `origin` than 2^-126 along its axis may be treated as passing through
+///   `origin`, and a face's `t` below 2^-126 in magnitude may be treated as
+///   `0`. Either can turn a hit into a miss, or a miss into a hit, when
+///   `t_min` or `t_max` is that close to the face's `t`.
 ///
 /// Requires:
 ///

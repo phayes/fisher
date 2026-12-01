@@ -205,6 +205,16 @@ fn test_aabb_distance_squared_vec2f() -> vec2f {
     ["miss_parallel_outside_slab", "vec2f(6.0, 0.0)", "vec2f(0.0, 1.0)", "0.0", "100.0", "vec2f(1.0, 0.0)"],
     ["miss_beside_box", "vec2f(0.0, 0.0)", "vec2f(-1.0, 1.0)", "0.0", "100.0", "vec2f(1.0, 0.0)"],
 ] %}
+// The x faces are 2^-120 and 2^-119 from the origin, so their `t` values,
+// 2^-130 and 2^-129, are subnormal. Exactly, the ray at t = 0 is outside the
+// box and misses; if both `t` values flush to zero it gets the hit (0, 0).
+// Those are the only permitted outcomes.
+@expects(true)
+fn test_aabb_ray_interval_vec2f_subnormal_t_is_hit_or_miss() -> bool {
+    let box = Aabb_vec2f(vec2f(7.523164e-37, -1.0), vec2f(1.5046328e-36, 1.0));
+    let span = aabb_ray_interval_vec2f(box, vec2f(0.0), vec2f(1024.0, 0.0), 0.0, 0.0);
+    return all(span == vec2f(1.0, 0.0)) || all(span == vec2f(0.0));
+}
 {% for name, origin, direction, t_min, t_max, expected in rays_2d %}
 
 @expects(true)
