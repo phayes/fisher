@@ -1,0 +1,219 @@
+import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
+import fisher::scratch::scratch_1a;
+import fisher::compute::workgroup::histogram::{
+    histogram_16,
+    histogram_16_add,
+    histogram_16_begin,
+    histogram_16_finish,
+    histogram_16_read,
+    histogram_256,
+    histogram_256_add,
+    histogram_256_begin,
+    histogram_256_finish,
+    histogram_256_read,
+    histogram_lanes,
+    histogram_lanes_add,
+    histogram_lanes_begin,
+    histogram_lanes_finish,
+    histogram_lanes_read,
+};
+import fisher::math::reduction::workgroup::reduce_sum_u32;
+
+{#
+  Each size has a function-name suffix, a WESL expression for its bin count (`n`)
+  and one for its last bin (`last`), and the one-shot function of another size
+  (`other`) to run in the middle of an accumulation.
+#}
+{% for size in [
+    {"suffix": "16", "n": "16u", "last": "15u", "other": "histogram_256"},
+    {"suffix": "256", "n": "256u", "last": "255u", "other": "histogram_lanes"},
+    {"suffix": "lanes", "n": "WORKGROUP_SIZE", "last": "(WORKGROUP_SIZE - 1u)", "other": "histogram_16"},
+] %}
+{% set histogram = "histogram_" ~ size.suffix %}
+
+// The bin of lane `lane`'s add number `i` in `test_{{ histogram }}_varying_adds`.
+// Adds `0` and `1` share a bin and add `2` uses another; bins `n` and `n + 1` are
+// past the end.
+fn {{ histogram }}_varying_bin(lane: u32, i: u32) -> u32 {
+    return (lane + (i / 2u) * 5u) % ({{ size.n }} + 2u);
+}
+
+// The expected `(start, count)` of bin `query` in `test_{{ histogram }}_varying_adds`,
+// found by replaying every lane's adds.
+fn {{ histogram }}_varying_expected(query: u32) -> vec2<u32> {
+    var below = 0u;
+    var at = 0u;
+    for (var j = 0u; j < WORKGROUP_SIZE; j++) {
+        for (var i = 0u; i < j % 4u; i++) {
+            let b = {{ histogram }}_varying_bin(j, i);
+            if b < {{ size.n }} {
+                if b < query {
+                    below++;
+                } else if b == query {
+                    at++;
+                }
+            }
+        }
+    }
+    return vec2(below, at);
+}
+
+@expects(vec2<bool>(true))
+fn test_{{ histogram }}_varying_adds(ctx: WorkgroupContext) -> vec2<bool> {
+    // Lane `j` adds `j % 4` times, so some lanes add nothing; each lane also adds
+    // one far bin past the end. Lane `j` then reads bins `j`, `j + WORKGROUP_SIZE`,
+    // ... up to the two bins past the end, each twice.
+    let lane = ctx.index;
+    {{ histogram }}_begin(ctx);
+    for (var i = 0u; i < lane % 4u; i++) {
+        {{ histogram }}_add({{ histogram }}_varying_bin(lane, i));
+    }
+    {{ histogram }}_add(4294967295u);
+    {{ histogram }}_finish(ctx);
+    var first_ok = true;
+    var again_ok = true;
+    for (var query = lane; query < {{ size.n }} + 2u; query += WORKGROUP_SIZE) {
+        let expected = {{ histogram }}_varying_expected(query);
+        let range = {{ histogram }}_read(query);
+        let again = {{ histogram }}_read(query);
+        first_ok &= (range.start == expected.x) & (range.count == expected.y);
+        again_ok &= (again.start == expected.x) & (again.count == expected.y);
+    }
+    workgroupBarrier();
+    return vec2(first_ok, again_ok);
+}
+
+@expects(vec2<bool>(true))
+fn test_{{ histogram }}_totals_above_lanes(ctx: WorkgroupContext) -> vec2<bool> {
+    // Lane `j` adds bin `j % n` five times and bin `n` once. Bin `b` then holds
+    // five adds per lane that maps to it.
+    let lane = ctx.index;
+    let rounds = WORKGROUP_SIZE / {{ size.n }};
+    let rest = WORKGROUP_SIZE % {{ size.n }};
+    {{ histogram }}_begin(ctx);
+    for (var i = 0u; i < 5u; i++) {
+        {{ histogram }}_add(lane % {{ size.n }});
+    }
+    {{ histogram }}_add({{ size.n }});
+    {{ histogram }}_finish(ctx);
+    var bins_ok = true;
+    for (var query = lane; query < {{ size.n }}; query += WORKGROUP_SIZE) {
+        let range = {{ histogram }}_read(query);
+        bins_ok &= range.count == 5u * (rounds + select(0u, 1u, query < rest));
+        bins_ok &= range.start == 5u * (query * rounds + min(query, rest));
+    }
+    let past = {{ histogram }}_read({{ size.n }});
+    workgroupBarrier();
+    return vec2(bins_ok, (past.count == 0u) & (past.start == 5u * WORKGROUP_SIZE));
+}
+
+@expects(vec4<bool>(true))
+fn test_{{ histogram }}_begin_clears_earlier_count(ctx: WorkgroupContext) -> vec4<bool> {
+    // The first count leaves nonzero running totals in every bin. A second count
+    // with no adds must then read zero everywhere.
+    let lane = ctx.index;
+    {{ histogram }}_begin(ctx);
+    {{ histogram }}_add(0u);
+    {{ histogram }}_add(0u);
+    {{ histogram }}_finish(ctx);
+    let filled = {{ histogram }}_read({{ size.last }});
+    workgroupBarrier();
+    {{ histogram }}_begin(ctx);
+    {{ histogram }}_finish(ctx);
+    var empty = true;
+    for (var query = lane; query < {{ size.n }}; query += WORKGROUP_SIZE) {
+        let range = {{ histogram }}_read(query);
+        empty &= (range.count == 0u) & (range.start == 0u);
+    }
+    let past = {{ histogram }}_read({{ size.n }});
+    workgroupBarrier();
+    // With one bin, the last bin is bin `0`.
+    let one_bin = {{ size.last }} == 0u;
+    return vec4(
+        filled.count == select(0u, 2u * WORKGROUP_SIZE, one_bin),
+        filled.start == select(2u * WORKGROUP_SIZE, 0u, one_bin),
+        empty,
+        (past.count == 0u) & (past.start == 0u),
+    );
+}
+
+@expects(vec4<bool>(true))
+fn test_{{ histogram }}_counts_in_sequence(ctx: WorkgroupContext) -> vec4<bool> {
+    // The first count adds the last bin three times per lane. The second adds bin
+    // `0` once from each even lane and must not see the first count's adds.
+    let lane = ctx.index;
+    {{ histogram }}_begin(ctx);
+    for (var i = 0u; i < 3u; i++) {
+        {{ histogram }}_add({{ size.last }});
+    }
+    {{ histogram }}_finish(ctx);
+    let first = {{ histogram }}_read({{ size.last }});
+    workgroupBarrier();
+    {{ histogram }}_begin(ctx);
+    if lane % 2u == 0u {
+        {{ histogram }}_add(0u);
+    }
+    {{ histogram }}_finish(ctx);
+    let bottom = {{ histogram }}_read(0u);
+    let top = {{ histogram }}_read({{ size.last }});
+    workgroupBarrier();
+    // There are `(WORKGROUP_SIZE + 1) / 2` even lanes. With one bin, the last bin
+    // is bin `0`.
+    let one_bin = {{ size.last }} == 0u;
+    return vec4(
+        (first.count == 3u * WORKGROUP_SIZE) & (first.start == 0u),
+        (bottom.count == (WORKGROUP_SIZE + 1u) / 2u) & (bottom.start == 0u),
+        top.count == select(0u, (WORKGROUP_SIZE + 1u) / 2u, one_bin),
+        top.start == select((WORKGROUP_SIZE + 1u) / 2u, 0u, one_bin),
+    );
+}
+
+@expects(vec4<bool>(true))
+fn test_{{ histogram }}_mixed_with_collectives(ctx: WorkgroupContext) -> vec4<bool> {
+    // Lane `j` adds bin `j % n` before and after a reduction and a one-shot count of
+    // another size. After the release barrier, the same size's one-shot count must
+    // start empty.
+    let lane = ctx.index;
+    let rounds = WORKGROUP_SIZE / {{ size.n }};
+    let rest = WORKGROUP_SIZE % {{ size.n }};
+    {{ histogram }}_begin(ctx);
+    {{ histogram }}_add(lane % {{ size.n }});
+    let lanes = reduce_sum_u32(1u, ctx);
+    let other = {{ size.other }}(0u, 0u, ctx);
+    {{ histogram }}_add(lane % {{ size.n }});
+    {{ histogram }}_finish(ctx);
+    var bins_ok = true;
+    for (var query = lane; query < {{ size.n }}; query += WORKGROUP_SIZE) {
+        let range = {{ histogram }}_read(query);
+        bins_ok &= range.count == 2u * (rounds + select(0u, 1u, query < rest));
+        bins_ok &= range.start == 2u * (query * rounds + min(query, rest));
+    }
+    workgroupBarrier();
+    let one_shot = {{ histogram }}({{ size.last }}, 0u, ctx);
+    let one_bin = {{ size.last }} == 0u;
+    return vec4(
+        bins_ok,
+        lanes == WORKGROUP_SIZE,
+        (other.count == WORKGROUP_SIZE) & (other.start == 0u),
+        (one_shot.count == select(0u, WORKGROUP_SIZE, one_bin)) & (one_shot.start == 0u),
+    );
+}
+
+@expects(vec4<bool>(true))
+fn test_{{ histogram }}_steps_preserve_scratch(ctx: WorkgroupContext) -> vec4<bool> {
+    // A parent keeps per-lane state in `scratch_1a` through every step and reads it
+    // back from the neighbouring lane after adding and after reading.
+    let lane = ctx.index;
+    let neighbour = (lane + 1u) % WORKGROUP_SIZE;
+    scratch_1a[lane] = 7u * lane + 3u;
+    {{ histogram }}_begin(ctx);
+    {{ histogram }}_add(0u);
+    {{ histogram }}_finish(ctx);
+    let after_add = scratch_1a[neighbour] == 7u * neighbour + 3u;
+    let range = {{ histogram }}_read(0u);
+    workgroupBarrier();
+    let after_read = scratch_1a[neighbour] == 7u * neighbour + 3u;
+    workgroupBarrier();
+    return vec4(range.count == WORKGROUP_SIZE, range.start == 0u, after_add, after_read);
+}
+{% endfor %}
