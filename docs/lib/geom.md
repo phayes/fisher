@@ -1463,7 +1463,9 @@ public fn segments_intersect_grid_i32(p0: vec2i, p1: vec2i, q0: vec2i, q1: vec2i
 Centroid, area, normal, and corner angles of a triangle given by its three
 corners.
 
-`triangle_centroid` takes 2D, 3D, or 4D corners; the other functions take
+`triangle_centroid` takes 2D, 3D, or 4D corners. `triangle_signed_area` takes
+2D corners; `triangle_quality`, `triangle_corner_angle` and
+`triangle_corner_cotangent` take 2D or 3D corners; the other functions take
 `vec3f` corners. Sum `triangle_area_vector` over the faces around a vertex for
 an area-weighted vertex normal. `triangle_corner_cotangent` gives the weights
 of the cotangent Laplacian without trigonometric functions.
@@ -1608,21 +1610,28 @@ Returns the interior angle at `corner` of the triangle with corners `corner`,
 Stays accurate near 0 and π. Returns 0 when `p` or `q` coincides with
 `corner`.
 
-Requires edge vectors `p - corner` and `q - corner` whose components are no
-larger than 2^31, about 2.1e9, in magnitude.
-
 The error is that of `angle_between` in `fisher::math::vector`: at most about
 2.5e-4 radians by the WGSL `atan` bound, and far smaller on most GPUs.
-
-The accuracy bound holds when every edge component is zero or at least 2^-63,
-about 1.1e-19, in magnitude, and the product of the two edge lengths is at
-least 2^-38, about 3.6e-12. Otherwise underflow can add error.
 
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
 function's arithmetic, changing the last bits of inexact results. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="triangle_corner_angle" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::geom::triangle::triangle_corner_angle_vec2f">
+
+#### `triangle_corner_angle_vec2f`
+
+```wgsl
+@must_use
+public fn triangle_corner_angle_vec2f(corner: vec2f, p: vec2f, q: vec2f) -> f32
+```
+
+Requires each nonzero coordinate difference between `corner`, `p` and `q`
+to be from 2^-50 to 2^62 in magnitude, about 8.9e-16 to 4.6e18.
+
+</div>
 
 <div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::geom::triangle::triangle_corner_angle_vec3f">
 
@@ -1632,6 +1641,13 @@ function's arithmetic, changing the last bits of inexact results. See
 @must_use
 public fn triangle_corner_angle_vec3f(corner: vec3f, p: vec3f, q: vec3f) -> f32
 ```
+
+Requires edge vectors `p - corner` and `q - corner` whose components are no
+larger than 2^31, about 2.1e9, in magnitude.
+
+The accuracy bound holds when every edge component is zero or at least 2^-63,
+about 1.1e-19, in magnitude, and the product of the two edge lengths is at
+least 2^-38, about 3.6e-12. Otherwise underflow can add error.
 
 </div>
 
@@ -1646,6 +1662,45 @@ corners `corner`, `p`, and `q`, without trigonometric functions.
 
 The cotangent is positive for an acute angle, zero for a right angle, and
 negative for an obtuse one.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic, changing the last bits of inexact results. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="triangle_corner_cotangent" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::geom::triangle::triangle_corner_cotangent_vec2f">
+
+#### `triangle_corner_cotangent_vec2f`
+
+```wgsl
+@must_use
+public fn triangle_corner_cotangent_vec2f(corner: vec2f, p: vec2f, q: vec2f) -> f32
+```
+
+Returns 0 for a degenerate corner, where the angle is 0 or π: when the
+computed cross product of the edge vectors is below 2^-126 in magnitude.
+This covers collinear and coincident corners; as a Laplacian weight, 0 means
+the corner contributes nothing. Nearly degenerate corners give large
+results, and rounding can give a degenerate corner a large result instead
+of 0.
+
+Requires each nonzero coordinate difference between `corner`, `p` and `q`
+to be from 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products
+of two differences stay normal and their sums stay finite. The result must
+also stay within the finite `f32` range, which nearly degenerate corners can
+exceed. Its error relative to its size grows as the angle nears 0 or π.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::geom::triangle::triangle_corner_cotangent_vec3f">
+
+#### `triangle_corner_cotangent_vec3f`
+
+```wgsl
+@must_use
+public fn triangle_corner_cotangent_vec3f(corner: vec3f, p: vec3f, q: vec3f) -> f32
+```
 
 Returns 0 for a degenerate corner, where the angle is 0 or π: when the cross
 product of the edge vectors has a computed length below 2^-126. This covers
@@ -1666,21 +1721,6 @@ or π, rounding of the cross product dominates and no bound is promised.
 The accuracy bound holds when every edge component is zero or at least 2^-63,
 about 1.1e-19, in magnitude, and the product of the two edge lengths is at
 least 2^-38, about 3.6e-12. Otherwise underflow can add error.
-
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of inexact results. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
-<div class="fisher-variants" data-family="triangle_corner_cotangent" data-axes="type">
-
-<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::geom::triangle::triangle_corner_cotangent_vec3f">
-
-#### `triangle_corner_cotangent_vec3f`
-
-```wgsl
-@must_use
-public fn triangle_corner_cotangent_vec3f(corner: vec3f, p: vec3f, q: vec3f) -> f32
-```
 
 </div>
 
@@ -1717,6 +1757,93 @@ nearly collinear corners, can decide whether the result is zero. See
 ```wgsl
 @must_use
 public fn triangle_normal_vec3f(a: vec3f, b: vec3f, c: vec3f) -> vec3f
+```
+
+</div>
+
+</div>
+
+### triangle_quality
+
+Module: `fisher::geom::triangle`
+
+Returns the triangle's quality, `4 * sqrt(3) * area / (sum of squared edge
+lengths)`: 1 for an equilateral triangle, smaller for less regular shapes,
+and 0 for collinear corners.
+
+The result is never negative or above 1. Up to rounding, it doesn't depend
+on the corner order or the triangle's size. Returns 0 when the computed sum of squared
+edge lengths is below 2^-126, which covers three coincident corners.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic, changing the last bits of inexact results. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="triangle_quality" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::geom::triangle::triangle_quality_vec2f">
+
+#### `triangle_quality_vec2f`
+
+```wgsl
+@must_use
+public fn triangle_quality_vec2f(a: vec2f, b: vec2f, c: vec2f) -> f32
+```
+
+Requires each nonzero coordinate difference between the corners to be from
+2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
+differences stay normal and their sums stay finite.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::geom::triangle::triangle_quality_vec3f">
+
+#### `triangle_quality_vec3f`
+
+```wgsl
+@must_use
+public fn triangle_quality_vec3f(a: vec3f, b: vec3f, c: vec3f) -> f32
+```
+
+Requires each nonzero coordinate difference between the corners to be from
+2^-31 to 2^30 in magnitude, about 4.7e-10 to 1.1e9, so products of four
+differences stay normal and their sums stay finite.
+
+</div>
+
+</div>
+
+### triangle_signed_area
+
+Module: `fisher::geom::triangle`
+
+Returns the signed area of the triangle `a`, `b`, `c`: positive when the
+corners are counter-clockwise, negative when they are clockwise, and zero
+when they are collinear or coincide.
+
+To get the signed area of a simple polygon with corners `v[0]` to
+`v[n - 1]`, sum `triangle_signed_area_vec2f(v[0], v[i], v[i + 1])` for `i`
+from 1 to `n - 2`. The polygon need not be convex.
+
+Requires each nonzero coordinate difference between the corners to be from
+2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
+differences stay normal and their sum stays finite. For nearly collinear
+corners, rounding can give the wrong sign or zero; use `orient2d_grid_i32`
+from `fisher::geom::predicates` when the sign must be exact.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic, changing the last bits of inexact results. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="triangle_signed_area" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::geom::triangle::triangle_signed_area_vec2f">
+
+#### `triangle_signed_area_vec2f`
+
+```wgsl
+@must_use
+public fn triangle_signed_area_vec2f(a: vec2f, b: vec2f, c: vec2f) -> f32
 ```
 
 </div>

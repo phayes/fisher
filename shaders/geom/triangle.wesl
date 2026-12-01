@@ -2,7 +2,9 @@
 //! Centroid, area, normal, and corner angles of a triangle given by its three
 //! corners.
 //!
-//! `triangle_centroid` takes 2D, 3D, or 4D corners; the other functions take
+//! `triangle_centroid` takes 2D, 3D, or 4D corners. `triangle_signed_area` takes
+//! 2D corners; `triangle_quality`, `triangle_corner_angle` and
+//! `triangle_corner_cotangent` take 2D or 3D corners; the other functions take
 //! `vec3f` corners. Sum `triangle_area_vector` over the faces around a vertex for
 //! an area-weighted vertex normal. `triangle_corner_cotangent` gives the weights
 //! of the cotangent Laplacian without trigonometric functions.
@@ -17,7 +19,7 @@
 //!
 //! NaNs and infinities are outside the supported input domain of every function.
 
-import fisher::math::vector::{angle_between_vec3f, normalize_or_zero_vec3f};
+import fisher::math::vector::{angle_between_vec2f, angle_between_vec3f, normalize_or_zero_vec3f};
 import fisher::math::float::reciprocal::div_or_zero_f32;
 
 /// Returns the mean of the corners `a`, `b`, and `c`.
@@ -210,4 +212,143 @@ import fisher::math::float::reciprocal::div_or_zero_f32;
     let u = p - corner;
     let v = q - corner;
     return div_or_zero_f32(dot(u, v), length(cross(u, v)));
+}
+
+/// Returns the signed area of the triangle `a`, `b`, `c`: positive when the
+/// corners are counter-clockwise, negative when they are clockwise, and zero
+/// when they are collinear or coincide.
+///
+/// To get the signed area of a simple polygon with corners `v[0]` to
+/// `v[n - 1]`, sum `triangle_signed_area_vec2f(v[0], v[i], v[i + 1])` for `i`
+/// from 1 to `n - 2`. The polygon need not be convex.
+///
+/// Requires each nonzero coordinate difference between the corners to be from
+/// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
+/// differences stay normal and their sum stays finite. For nearly collinear
+/// corners, rounding can give the wrong sign or zero; use `orient2d_grid_i32`
+/// from `fisher::geom::predicates` when the sign must be exact.
+///
+/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
+/// function's arithmetic, changing the last bits of inexact results. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+/// @family triangle_signed_area
+/// @variant type=vec2f
+@must_use public fn triangle_signed_area_vec2f(a: vec2f, b: vec2f, c: vec2f) -> f32 {
+    let ab = b - a;
+    let ac = c - a;
+    return 0.5 * (ab.x * ac.y - ab.y * ac.x);
+}
+
+/// Returns the triangle's quality, `4 * sqrt(3) * area / (sum of squared edge
+/// lengths)`: 1 for an equilateral triangle, smaller for less regular shapes,
+/// and 0 for collinear corners.
+///
+/// The result is never negative or above 1. Up to rounding, it doesn't depend
+/// on the corner order or the triangle's size. Returns 0 when the computed sum of squared
+/// edge lengths is below 2^-126, which covers three coincident corners.
+///
+/// Requires each nonzero coordinate difference between the corners to be from
+/// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
+/// differences stay normal and their sums stay finite.
+///
+/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
+/// function's arithmetic, changing the last bits of inexact results. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+/// @family triangle_quality
+/// @variant type=vec2f
+@must_use public fn triangle_quality_vec2f(a: vec2f, b: vec2f, c: vec2f) -> f32 {
+    let ab = b - a;
+    let bc = c - b;
+    let ca = a - c;
+
+    let doubled_area = abs(ab.x * bc.y - ab.y * bc.x);
+
+    // 4 * sqrt(3) * area is 2 * sqrt(3) times the doubled area.
+    let squared_edges = dot(ab, ab) + dot(bc, bc) + dot(ca, ca);
+    return min(div_or_zero_f32(3.4641016151377544 * doubled_area, squared_edges), 1.0);
+}
+
+/// Returns the triangle's quality, `4 * sqrt(3) * area / (sum of squared edge
+/// lengths)`: 1 for an equilateral triangle, smaller for less regular shapes,
+/// and 0 for collinear corners.
+///
+/// The result is never negative or above 1. Up to rounding, it doesn't depend
+/// on the corner order or the triangle's size. Returns 0 when the computed sum of squared
+/// edge lengths is below 2^-126, which covers three coincident corners.
+///
+/// Requires each nonzero coordinate difference between the corners to be from
+/// 2^-31 to 2^30 in magnitude, about 4.7e-10 to 1.1e9, so products of four
+/// differences stay normal and their sums stay finite.
+///
+/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
+/// function's arithmetic, changing the last bits of inexact results. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+/// @family triangle_quality
+/// @variant type=vec3f
+@must_use public fn triangle_quality_vec3f(a: vec3f, b: vec3f, c: vec3f) -> f32 {
+    let ab = b - a;
+    let bc = c - b;
+    let ca = a - c;
+
+    let doubled_area = length(cross(ab, bc));
+
+    // 4 * sqrt(3) * area is 2 * sqrt(3) times the doubled area.
+    let squared_edges = dot(ab, ab) + dot(bc, bc) + dot(ca, ca);
+    return min(div_or_zero_f32(3.4641016151377544 * doubled_area, squared_edges), 1.0);
+}
+
+/// Returns the interior angle at `corner` of the triangle with corners `corner`,
+/// `p`, and `q`, in radians from 0 to π.
+///
+/// Stays accurate near 0 and π. Returns 0 when `p` or `q` coincides with
+/// `corner`.
+///
+/// Requires each nonzero coordinate difference between `corner`, `p` and `q`
+/// to be from 2^-50 to 2^62 in magnitude, about 8.9e-16 to 4.6e18.
+///
+/// The error is that of `angle_between` in `fisher::math::vector`: at most about
+/// 2.5e-4 radians by the WGSL `atan` bound, and far smaller on most GPUs.
+///
+/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
+/// function's arithmetic, changing the last bits of inexact results. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+/// @family triangle_corner_angle
+/// @variant type=vec2f
+@must_use public fn triangle_corner_angle_vec2f(corner: vec2f, p: vec2f, q: vec2f) -> f32 {
+    return angle_between_vec2f(p - corner, q - corner);
+}
+
+/// Returns the cotangent of the interior angle at `corner` of the triangle with
+/// corners `corner`, `p`, and `q`, without trigonometric functions.
+///
+/// The cotangent is positive for an acute angle, zero for a right angle, and
+/// negative for an obtuse one.
+///
+/// Returns 0 for a degenerate corner, where the angle is 0 or π: when the
+/// computed cross product of the edge vectors is below 2^-126 in magnitude.
+/// This covers collinear and coincident corners; as a Laplacian weight, 0 means
+/// the corner contributes nothing. Nearly degenerate corners give large
+/// results, and rounding can give a degenerate corner a large result instead
+/// of 0.
+///
+/// Requires each nonzero coordinate difference between `corner`, `p` and `q`
+/// to be from 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products
+/// of two differences stay normal and their sums stay finite. The result must
+/// also stay within the finite `f32` range, which nearly degenerate corners can
+/// exceed. Its error relative to its size grows as the angle nears 0 or π.
+///
+/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
+/// function's arithmetic, changing the last bits of inexact results. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+/// @family triangle_corner_cotangent
+/// @variant type=vec2f
+@must_use public fn triangle_corner_cotangent_vec2f(corner: vec2f, p: vec2f, q: vec2f) -> f32 {
+    let u = p - corner;
+    let v = q - corner;
+    return div_or_zero_f32(dot(u, v), abs(u.x * v.y - u.y * v.x));
 }
