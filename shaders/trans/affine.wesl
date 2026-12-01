@@ -93,8 +93,10 @@ public struct Similarity {
 /// `similarity_point(a, similarity_point(b, p))` up to rounding, matching the
 /// order of `quat_mul` and of matrix products.
 ///
-/// Requires unit-length rotations, accurate to a few ULP, and a product of
-/// scales and a combined translation that stay finite. The rotation of the
+/// Requires unit-length rotations, accurate to a few ULP, a finite product of
+/// scales, and `b.translation * a.scale` with components no larger than about
+/// 1e18 in magnitude, as `quat_rotate` requires. The combined translation must
+/// stay finite. The rotation of the
 /// result drifts from unit length by a few ULP per composition; renormalize it
 /// with `quat_normalize` after long chains.
 ///
@@ -115,8 +117,8 @@ public struct Similarity {
 ///
 /// Requires a unit-length `s.rotation`, accurate to a few ULP, and a scale from
 /// 2^-126 to 2^126 in magnitude, about 1.2e-38 to 8.5e37, so that its
-/// reciprocal is a normal `f32`. The inverse translation, `s.translation /
-/// s.scale` rotated, must stay finite.
+/// reciprocal is a normal `f32`. `s.translation / s.scale` must have components
+/// no larger than about 1e18 in magnitude, as `quat_rotate` requires.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The compiler may fuse or reorder the arithmetic, changing the last
@@ -137,6 +139,11 @@ public struct Similarity {
 ///
 /// Requires a unit-length `s.rotation`, accurate to a few ULP, and a finite
 /// `s.scale`.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
+/// bits of the result. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 @must_use public fn similarity_to_mat4(s: Similarity) -> mat4x4f {
     let linear = quat_to_mat3(s.rotation) * s.scale;
     return mat4x4f(
@@ -234,6 +241,10 @@ public struct Similarity {
 /// columns, accurate to a few ULP. For any other `m`, such as one with scaling,
 /// the result is not its inverse; use `affine_inverse` instead.
 ///
+/// Requires translation components no larger than about 1e38 in magnitude, so
+/// that the inverse translation, a sum of three products with rotation
+/// entries, stays finite.
+///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The compiler may fuse or reorder the arithmetic, changing the last
 /// bits of the result. See
@@ -259,6 +270,11 @@ public struct Similarity {
 /// Inverts only the top-left 3×3 block, with `inverse_mat3x3f` from
 /// `fisher::linalg::matrix`, whose contract applies to that block, and then
 /// the translation. The bottom row of `m` is taken as `(0, 0, 0, 1)`.
+///
+/// Also requires the inverse translation, the inverted block times the
+/// translation, to be finite, including each product and partial sum. For
+/// example, a block of `0.5` times the identity with a translation component
+/// of 2^127 gives an inverse translation of -2^128, which overflows.
 ///
 /// For a rotation and translation, `rigid_inverse` is cheaper and more
 /// accurate.
@@ -300,10 +316,12 @@ public struct Similarity {
 /// To move a normal the other way, from the transformed space back, use
 /// `transpose(m)` in place of the cofactor matrix: `normalize(transpose(m) * n)`.
 ///
-/// Requires entries of `m` and components of `n` no larger than about 3.8e12
-/// in magnitude, so that the determinant (a sum of products of three entries)
-/// and the cofactor products with `n` stay finite. Outside that range the
-/// result is not specified.
+/// Requires entries of `m` and components of `n` no larger than 2^20, about
+/// 1e6, in magnitude, so that the determinant and the transformed normal,
+/// products of three of them, stay finite and the transformed normal can be
+/// normalized. Requires a determinant of `m` that is zero or at least 2^-126,
+/// about 1.2e-38, in magnitude, so that its sign is not lost to flushing.
+/// Outside that range the result is not specified.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The compiler may fuse or reorder the arithmetic, changing the last
