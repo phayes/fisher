@@ -44,19 +44,24 @@ public struct Split_vec2f {
 /// Returns the split coordinate `cell + offset`, with `offset` of any size or
 /// sign: its whole part moves to the cell and the rest becomes the fraction.
 ///
-/// Requires finite `offset` with every component in the `i32` range, and
-/// `cell + floor(offset) + 1` within the `i32` range in every component.
+/// Requires finite `offset`, and `cell + floor(offset)` from the `i32` minimum
+/// to one below the `i32` maximum in every component, so a carry of one more
+/// cell still fits.
 ///
-/// The fraction is exact when an `offset` component is at least `0` or at most
-/// `-1`. Between `-1` and `0` it is `offset + 1`, rounded to `f32`; when that
-/// rounds up to `1`, the result moves to the next cell with a fraction of `0`.
+/// The position `cell + fraction` is within 2^-23 of `cell + offset`. The
+/// fraction can round: an `offset` component just below `0` can give a fraction
+/// that rounds up to `1`, and the result then moves to the next cell with a
+/// fraction of `0`.
 ///
 /// @family split_from_parts
 /// @variant type=vec2f
 @must_use public fn split_from_parts_vec2f(cell: vec2i, offset: vec2f) -> Split_vec2f {
     let whole = floor(offset);
-    let fraction = offset - whole;
-    // A tiny negative offset gives `offset + 1`, which can round up to 1.
+    // Rounding, reassociation or flushing can leave `offset - whole` slightly
+    // outside [0, 1): just below 0, or exactly 1 for a tiny negative offset.
+    // Clamping below and carrying above both move the position by at most
+    // that rounding.
+    let fraction = max(offset - whole, vec2f(0.0));
     let wrap = fraction >= vec2f(1.0);
     return Split_vec2f(
             cell + vec2i(whole) + select(vec2i(0i), vec2i(1i), wrap),
@@ -66,9 +71,9 @@ public struct Split_vec2f {
 
 /// Returns `position` as a split coordinate.
 ///
-/// Requires finite `position` with every component in the `i32` range. The
-/// fraction is exact except for components between `-1` and `0`, as
-/// `split_from_parts` describes.
+/// Requires finite `position` whose floor is in the `i32` range and below the
+/// `i32` maximum in every component. The position `cell + fraction` is within
+/// 2^-23 of `position`, as `split_from_parts` describes.
 ///
 /// Positions far from the origin have already lost detail as `f32` values.
 /// To keep it, build the coordinate from a cell and a local offset with
@@ -91,11 +96,12 @@ public struct Split_vec2f {
     return vec2f(split.cell) + split.fraction;
 }
 
-/// Returns `split` doubled, exactly.
+/// Returns `split` doubled.
 ///
 /// Doubling moves the fraction's carry into the cell, so the result's cell is
 /// `2 * cell` or `2 * cell + 1`. Use it to step a fractal sum from one octave to
-/// the next with no rounding.
+/// the next. The result is exact when the fraction is a normal `f32` or zero;
+/// a subnormal fraction may flush to zero first.
 ///
 /// Requires every cell component from `-2^30` to `2^30 - 1`, so the result
 /// stays in the `i32` range. Each doubling halves that range, so `n` doublings
@@ -104,8 +110,8 @@ public struct Split_vec2f {
 /// @family split_double
 /// @variant type=vec2f
 @must_use public fn split_double_vec2f(split: Split_vec2f) -> Split_vec2f {
-    // Doubling a fraction below 1 is exact and stays below 2, and subtracting a
-    // carry of 1 from a value in [1, 2) is exact.
+    // For a normal fraction below 1, doubling is exact and stays below 2, and
+    // subtracting a carry of 1 from a value in [1, 2) is exact.
     let doubled = 2.0 * split.fraction;
     let carry = floor(doubled);
     return Split_vec2f(2 * split.cell + vec2i(carry), doubled - carry);
@@ -113,12 +119,12 @@ public struct Split_vec2f {
 
 /// Returns `split` moved by `offset`.
 ///
-/// Requires finite `offset` with every component in the `i32` range, and the
-/// moved cell plus one within the `i32` range in every component.
+/// Requires finite `offset`, and `split.cell + floor(offset)` from the `i32`
+/// minimum to one below the `i32` maximum in every component, so a carry of
+/// one more cell still fits.
 ///
-/// The fraction carries at most one rounding of `f32` addition, an error of at
-/// most 2^-24, however far the cell is from the origin. An offset component
-/// between `-1` and `0` adds the rounding `split_from_parts` describes.
+/// The result's position is within 2^-21 of `split` plus `offset`, however far
+/// the cell is from the origin.
 ///
 /// @family split_translate
 /// @variant type=vec2f
@@ -131,12 +137,12 @@ public struct Split_vec2f {
 /// Returns the split coordinate of `-(cell + fraction)`.
 ///
 /// Where a fraction component is `0`, the result's cell is `-cell` with a
-/// fraction of `0`. Elsewhere it is `-cell - 1` with a fraction of
-/// `1 - fraction`, rounded to `f32`; a fraction below 2^-25 rounds to `1` and
-/// gives `-cell` with a fraction of `0` instead.
+/// fraction of `0`. Elsewhere it is usually `-cell - 1` with a fraction of
+/// `1 - fraction`, rounded to `f32`. When that rounds to `1`, as it can for a
+/// fraction below 2^-24, the result is `-cell` with a fraction of `0` instead.
+/// Either way the position is within 2^-23 of the exact negation.
 ///
-/// Requires no cell component equal to the `i32` minimum where the fraction
-/// component is `0` or below 2^-25.
+/// Requires every cell component above the `i32` minimum.
 ///
 /// @family split_negate
 /// @variant type=vec2f
@@ -160,19 +166,24 @@ public struct Split_vec3f {
 /// Returns the split coordinate `cell + offset`, with `offset` of any size or
 /// sign: its whole part moves to the cell and the rest becomes the fraction.
 ///
-/// Requires finite `offset` with every component in the `i32` range, and
-/// `cell + floor(offset) + 1` within the `i32` range in every component.
+/// Requires finite `offset`, and `cell + floor(offset)` from the `i32` minimum
+/// to one below the `i32` maximum in every component, so a carry of one more
+/// cell still fits.
 ///
-/// The fraction is exact when an `offset` component is at least `0` or at most
-/// `-1`. Between `-1` and `0` it is `offset + 1`, rounded to `f32`; when that
-/// rounds up to `1`, the result moves to the next cell with a fraction of `0`.
+/// The position `cell + fraction` is within 2^-23 of `cell + offset`. The
+/// fraction can round: an `offset` component just below `0` can give a fraction
+/// that rounds up to `1`, and the result then moves to the next cell with a
+/// fraction of `0`.
 ///
 /// @family split_from_parts
 /// @variant type=vec3f
 @must_use public fn split_from_parts_vec3f(cell: vec3i, offset: vec3f) -> Split_vec3f {
     let whole = floor(offset);
-    let fraction = offset - whole;
-    // A tiny negative offset gives `offset + 1`, which can round up to 1.
+    // Rounding, reassociation or flushing can leave `offset - whole` slightly
+    // outside [0, 1): just below 0, or exactly 1 for a tiny negative offset.
+    // Clamping below and carrying above both move the position by at most
+    // that rounding.
+    let fraction = max(offset - whole, vec3f(0.0));
     let wrap = fraction >= vec3f(1.0);
     return Split_vec3f(
             cell + vec3i(whole) + select(vec3i(0i), vec3i(1i), wrap),
@@ -182,9 +193,9 @@ public struct Split_vec3f {
 
 /// Returns `position` as a split coordinate.
 ///
-/// Requires finite `position` with every component in the `i32` range. The
-/// fraction is exact except for components between `-1` and `0`, as
-/// `split_from_parts` describes.
+/// Requires finite `position` whose floor is in the `i32` range and below the
+/// `i32` maximum in every component. The position `cell + fraction` is within
+/// 2^-23 of `position`, as `split_from_parts` describes.
 ///
 /// Positions far from the origin have already lost detail as `f32` values.
 /// To keep it, build the coordinate from a cell and a local offset with
@@ -207,11 +218,12 @@ public struct Split_vec3f {
     return vec3f(split.cell) + split.fraction;
 }
 
-/// Returns `split` doubled, exactly.
+/// Returns `split` doubled.
 ///
 /// Doubling moves the fraction's carry into the cell, so the result's cell is
 /// `2 * cell` or `2 * cell + 1`. Use it to step a fractal sum from one octave to
-/// the next with no rounding.
+/// the next. The result is exact when the fraction is a normal `f32` or zero;
+/// a subnormal fraction may flush to zero first.
 ///
 /// Requires every cell component from `-2^30` to `2^30 - 1`, so the result
 /// stays in the `i32` range. Each doubling halves that range, so `n` doublings
@@ -220,8 +232,8 @@ public struct Split_vec3f {
 /// @family split_double
 /// @variant type=vec3f
 @must_use public fn split_double_vec3f(split: Split_vec3f) -> Split_vec3f {
-    // Doubling a fraction below 1 is exact and stays below 2, and subtracting a
-    // carry of 1 from a value in [1, 2) is exact.
+    // For a normal fraction below 1, doubling is exact and stays below 2, and
+    // subtracting a carry of 1 from a value in [1, 2) is exact.
     let doubled = 2.0 * split.fraction;
     let carry = floor(doubled);
     return Split_vec3f(2 * split.cell + vec3i(carry), doubled - carry);
@@ -229,12 +241,12 @@ public struct Split_vec3f {
 
 /// Returns `split` moved by `offset`.
 ///
-/// Requires finite `offset` with every component in the `i32` range, and the
-/// moved cell plus one within the `i32` range in every component.
+/// Requires finite `offset`, and `split.cell + floor(offset)` from the `i32`
+/// minimum to one below the `i32` maximum in every component, so a carry of
+/// one more cell still fits.
 ///
-/// The fraction carries at most one rounding of `f32` addition, an error of at
-/// most 2^-24, however far the cell is from the origin. An offset component
-/// between `-1` and `0` adds the rounding `split_from_parts` describes.
+/// The result's position is within 2^-21 of `split` plus `offset`, however far
+/// the cell is from the origin.
 ///
 /// @family split_translate
 /// @variant type=vec3f
@@ -247,12 +259,12 @@ public struct Split_vec3f {
 /// Returns the split coordinate of `-(cell + fraction)`.
 ///
 /// Where a fraction component is `0`, the result's cell is `-cell` with a
-/// fraction of `0`. Elsewhere it is `-cell - 1` with a fraction of
-/// `1 - fraction`, rounded to `f32`; a fraction below 2^-25 rounds to `1` and
-/// gives `-cell` with a fraction of `0` instead.
+/// fraction of `0`. Elsewhere it is usually `-cell - 1` with a fraction of
+/// `1 - fraction`, rounded to `f32`. When that rounds to `1`, as it can for a
+/// fraction below 2^-24, the result is `-cell` with a fraction of `0` instead.
+/// Either way the position is within 2^-23 of the exact negation.
 ///
-/// Requires no cell component equal to the `i32` minimum where the fraction
-/// component is `0` or below 2^-25.
+/// Requires every cell component above the `i32` minimum.
 ///
 /// @family split_negate
 /// @variant type=vec3f
