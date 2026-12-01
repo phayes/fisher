@@ -9,6 +9,7 @@
   - [Compute](lib/compute.md)
   - [Core](lib/core.md)
   - [Encoding](lib/encoding.md)
+  - [Geom](lib/geom.md)
   - [Hash](lib/hash.md)
   - [Math](lib/math.md)
   - [Memory](lib/memory.md)
