@@ -1,15 +1,17 @@
 // Generated from src/shaders/geom/predicates.wesl.j2. Do not edit.
-//! Orientation and incircle tests: which side of a line or plane a point lies
-//! on, and whether a point lies inside a circle through three others.
+//! Orientation, incircle and insphere tests: which side of a line or plane a
+//! point lies on, and whether a point lies inside a circle through three others
+//! or a sphere through four.
 //!
 //! These are the decisions behind Delaunay triangulation, point location and
 //! convex hulls. A wrong answer there can corrupt a mesh, so the module offers
 //! two kinds of function:
 //!
 //! - **Exact tests on grid coordinates**: `orient2d_grid_i32`,
-//!   `incircle_grid_i32` and `orient3d_grid_i32` take integer coordinates and
-//!   return `-1`, `0` or `1`. The answer is always correct, including `0` for
-//!   exactly collinear, cocircular or coplanar points.
+//!   `incircle_grid_i32`, `orient3d_grid_i32` and `insphere_grid_i32` take
+//!   integer coordinates and return `-1`, `0` or `1`. The answer is always
+//!   correct, including `0` for exactly collinear, cocircular, coplanar or
+//!   cospherical points.
 //! - **Estimates**: `orient2d_estimate`, `incircle_estimate` and
 //!   `orient3d_estimate` take `f32` coordinates and return the determinant
 //!   itself. Their sign can be wrong when the points are close to degenerate.
@@ -46,11 +48,23 @@ import fisher::math::integer::wide::{
     sign_i64,
     sub_i64
 };
+import fisher::math::integer::wide::{Int192, add_i192, mul_wide_i128_i64, neg_i128, sign_i192};
 
 // Returns `p.x * q.y - p.y * q.x` exactly as a signed 64-bit number. Requires
 // components no larger than 2^31 - 1 in magnitude, so the result fits.
 fn cross_i64(p: vec2i, q: vec2i) -> vec2u {
     return sub_i64(mul_wide_i32(p.x, q.y), mul_wide_i32(p.y, q.x));
+}
+
+// Returns `dot(cross(u, v), w)` exactly as a signed 128-bit number. Requires
+// components no larger than 2^31 - 1 in magnitude and a result below 2^127 in
+// magnitude.
+fn triple_product_i128(u: vec3i, v: vec3i, w: vec3i) -> vec4u {
+    // Each cross-product component fits in 64 bits.
+    let x_term = mul_wide_i64(cross_i64(u.yz, v.yz), i64_from_i32(w.x));
+    let y_term = mul_wide_i64(cross_i64(u.zx, v.zx), i64_from_i32(w.y));
+    let z_term = mul_wide_i64(cross_i64(u.xy, v.xy), i64_from_i32(w.z));
+    return add_i128(add_i128(x_term, y_term), z_term);
 }
 
 /// Returns `1` when `a`, `b`, `c` are counter-clockwise, `-1` when they are
@@ -128,18 +142,71 @@ fn cross_i64(p: vec2i, q: vec2i) -> vec2u {
 /// coordinate among `a`, `b`, `c` and `d` to differ by at most 2^31 - 1.
 ///
 @must_use public fn orient3d_grid_i32(a: vec3i, b: vec3i, c: vec3i, d: vec3i) -> i32 {
-    // Each cross-product component fits in 64 bits, and the determinant is at
-    // most 2 * L^3 in magnitude for a span of L grid steps, below 2^94.
-    let u = b - a;
-    let v = c - a;
-    let w = d - a;
-    let normal_x = cross_i64(u.yz, v.yz);
-    let normal_y = cross_i64(u.zx, v.zx);
-    let normal_z = cross_i64(u.xy, v.xy);
-    let x_term = mul_wide_i64(normal_x, i64_from_i32(w.x));
-    let y_term = mul_wide_i64(normal_y, i64_from_i32(w.y));
-    let z_term = mul_wide_i64(normal_z, i64_from_i32(w.z));
-    return sign_i128(add_i128(add_i128(x_term, y_term), z_term));
+    // The determinant is at most 2 * L^3 in magnitude for a span of L grid
+    // steps, below 2^94.
+    return sign_i128(triple_product_i128(b - a, c - a, d - a));
+}
+
+// Returns `lift * minor` as a 192-bit number, where the 64-bit `lift_x` and
+// `lift_yz` sum to `lift`. Splitting the lift lets each part fit a signed
+// 64-bit number.
+fn lifted_term(lift_x: vec2u, lift_yz: vec2u, minor: vec4u) -> Int192 {
+    return add_i192(mul_wide_i128_i64(minor, lift_x), mul_wide_i128_i64(minor, lift_yz));
+}
+
+/// Returns `1` when `e` lies strictly inside the sphere through `a`, `b`, `c`
+/// and `d`, `-1` when it lies strictly outside, and `0` when it lies on the
+/// sphere. This holds when `orient3d_grid_i32(a, b, c, d)` is `1`; when it is
+/// `-1`, the signs swap.
+///
+/// Check the orientation of `a`, `b`, `c`, `d` with `orient3d_grid_i32`
+/// first:
+///
+/// - When `a`, `b`, `c`, `d` are coplanar, the result is `0` for `e` in their
+///   plane. Otherwise it is nonzero but is not an inside or outside answer.
+/// - When two of `a`, `b`, `c`, `d` coincide, the result is `0`.
+///
+/// Five cospherical points give `0`. Breaking that tie is up to the caller.
+/// Note that Shewchuk's predicates use the opposite sign for both `orient3d`
+/// and `insphere`, so the two conventions agree on inside and outside.
+///
+/// The result is exact. Requires, on each axis, the largest and smallest
+/// coordinate among `a`, `b`, `c`, `d` and `e` to differ by at most 2^31 - 1.
+///
+@must_use public fn insphere_grid_i32(a: vec3i, b: vec3i, c: vec3i, d: vec3i, e: vec3i) -> i32 {
+    // Lift each point, relative to `e`, by its squared distance
+    // x^2 + y^2 + z^2. A lift can reach 3 * L^2, above 2^63, so keep it as x^2
+    // and y^2 + z^2, each of which fits a signed 64-bit number.
+    let ae = a - e;
+    let be = b - e;
+    let ce = c - e;
+    let de = d - e;
+    let a_x = mul_wide_i32(ae.x, ae.x);
+    let b_x = mul_wide_i32(be.x, be.x);
+    let c_x = mul_wide_i32(ce.x, ce.x);
+    let d_x = mul_wide_i32(de.x, de.x);
+    let a_yz = add_i64(mul_wide_i32(ae.y, ae.y), mul_wide_i32(ae.z, ae.z));
+    let b_yz = add_i64(mul_wide_i32(be.y, be.y), mul_wide_i32(be.z, be.z));
+    let c_yz = add_i64(mul_wide_i32(ce.y, ce.y), mul_wide_i32(ce.z, ce.z));
+    let d_yz = add_i64(mul_wide_i32(de.y, de.y), mul_wide_i32(de.z, de.z));
+
+    // Expand the negated 4x4 determinant along the lift column. Each 3x3 minor
+    // is an orientation determinant, below 2 * L^3 < 2^94, and each product is
+    // below 2^157.
+    let a_term = lifted_term(a_x, a_yz, triple_product_i128(be, ce, de));
+    let b_term = lifted_term(b_x, b_yz, neg_i128(triple_product_i128(ae, ce, de)));
+    let c_term = lifted_term(c_x, c_yz, triple_product_i128(ae, be, de));
+    let d_term = lifted_term(d_x, d_yz, neg_i128(triple_product_i128(ae, be, ce)));
+
+    // The full determinant is at most about 2.62 * L^5 in magnitude, below
+    // 2^157. It equals the 5x5 determinant with rows (x, y, z, |p|^2, 1).
+    // Column operations that leave it unchanged centre x, y and z on the middle
+    // of their range, to at most L/2 in magnitude, and turn the lift column into
+    // |p - centre|^2 - 3 L^2 / 8, at most 3 L^2 / 8 in magnitude. Hadamard's
+    // bound, the product of the column lengths over five rows, is then
+    // (sqrt(5) L / 2)^3 * (sqrt(5) * 3 L^2 / 8) * sqrt(5) = 2.62 * L^5. So the
+    // wrapping 192-bit sum is exact even if a partial sum wraps.
+    return sign_i192(add_i192(add_i192(a_term, b_term), add_i192(c_term, d_term)));
 }
 
 /// Returns an estimate of `cross(b - a, c - a)`, twice the signed area of the

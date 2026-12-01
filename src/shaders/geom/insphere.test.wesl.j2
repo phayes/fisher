@@ -1,0 +1,85 @@
+// Tests for `insphere_grid_i32`. Small cases are checked by hand against the sphere's centre and
+// radius. Large cases sit at the edge of the documented span, 2^31 - 1 grid steps, with negative
+// coordinates; their signs were computed on the host with Python's arbitrary-precision integers,
+// and the sign convention was checked against an exact circumcentre on 3000 random cases.
+import fisher::geom::predicates::{insphere_grid_i32, orient3d_grid_i32};
+
+const low = -1073741824i;
+const span = 2147483647i;
+
+// The sphere through the origin and (4, 0, 0), (0, 4, 0), (0, 0, 4) has centre (2, 2, 2) and
+// squared radius 12. Lanes: inside, on the sphere at (4, 4, 0), and outside; then with `b` and
+// `c` swapped, which reverses the orientation and the signs. The last check confirms the
+// orientation the convention refers to.
+@expects(vec3<bool>(true))
+fn test_insphere_grid_small() -> vec3<bool> {
+    let a = vec3i(0i);
+    let b = vec3i(4i, 0i, 0i);
+    let c = vec3i(0i, 4i, 0i);
+    let d = vec3i(0i, 0i, 4i);
+    let positive = vec3i(
+        insphere_grid_i32(a, b, c, d, vec3i(1i)),
+        insphere_grid_i32(a, b, c, d, vec3i(4i, 4i, 0i)),
+        insphere_grid_i32(a, b, c, d, vec3i(9i)),
+    );
+    let negative = vec3i(
+        insphere_grid_i32(a, c, b, d, vec3i(1i)),
+        insphere_grid_i32(a, c, b, d, vec3i(4i, 4i, 0i)),
+        insphere_grid_i32(a, c, b, d, vec3i(9i)),
+    );
+    return vec3(all(positive == vec3i(1i, 0i, -1i)), all(negative == vec3i(-1i, 0i, 1i)), orient3d_grid_i32(a, b, c, d) == 1i);
+}
+
+// The corners of a cube of side `L - 2` are cospherical. `e` at the far corner is on the sphere;
+// one step inward or outward along x gives terms near 2^156 whose sum is near 2^124. The lift
+// of `a` relative to `e` is near 3 * 2^62, above the signed 64-bit range.
+@expects(vec2<bool>(true))
+fn test_insphere_grid_large_cospherical() -> vec2<bool> {
+    let base = vec3i(low + 1i);
+    let side = span - 2i;
+    let a = base;
+    let b = base + vec3i(side, 0i, 0i);
+    let c = base + vec3i(0i, side, 0i);
+    let d = base + vec3i(0i, 0i, side);
+    let far = base + vec3i(side);
+    let results = vec3i(
+        insphere_grid_i32(a, b, c, d, far),
+        insphere_grid_i32(a, b, c, d, far - vec3i(1i, 0i, 0i)),
+        insphere_grid_i32(a, b, c, d, far + vec3i(1i, 0i, 0i)),
+    );
+    let swapped = vec3i(
+        insphere_grid_i32(a, c, b, d, far),
+        insphere_grid_i32(a, c, b, d, far - vec3i(1i, 0i, 0i)),
+        insphere_grid_i32(a, c, b, d, far + vec3i(1i, 0i, 0i)),
+    );
+    return vec2(all(results == vec3i(0i, 1i, -1i)), all(swapped == vec3i(0i, -1i, 1i)));
+}
+
+// Points spread over the whole span give a determinant of 1.5 * L^5, near 2^156, the largest
+// found by a random search over the corners, edge midpoints, face centres and centre of the span.
+@expects(vec2i(-1i, 1i))
+fn test_insphere_grid_large_determinant() -> vec2i {
+    let centre = vec3i(low + span / 2i);
+    let y_corner = vec3i(low, low + span, low);
+    let z_corner = vec3i(low, low, low + span);
+    let far = vec3i(low + span);
+    let x_corner = vec3i(low + span, low, low);
+    return vec2i(
+        insphere_grid_i32(centre, y_corner, z_corner, far, x_corner),
+        insphere_grid_i32(y_corner, centre, z_corner, far, x_corner),
+    );
+}
+
+// Lanes: coplanar `a`, `b`, `c`, `d` with `e` in their plane; two coincident points; coplanar
+// `a`, `b`, `c`, `d` with `e` off their plane, which is nonzero.
+@expects(vec3<bool>(true))
+fn test_insphere_grid_degenerate() -> vec3<bool> {
+    let a = vec3i(0i);
+    let b = vec3i(4i, 0i, 0i);
+    let c = vec3i(0i, 4i, 0i);
+    return vec3(
+        insphere_grid_i32(a, b, c, vec3i(4i, 4i, 0i), vec3i(1i, 3i, 0i)) == 0i,
+        insphere_grid_i32(a, a, c, vec3i(0i, 0i, 4i), vec3i(1i, 2i, 3i)) == 0i,
+        insphere_grid_i32(a, b, c, vec3i(1i, 1i, 0i), vec3i(1i, 1i, 5i)) != 0i,
+    );
+}

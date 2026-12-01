@@ -867,17 +867,19 @@ public fn delaunay_flip_needed_vec3f(a: vec3f, b: vec3f, c: vec3f, d: vec3f, tan
 
 ## Module `geom/predicates`
 
-Orientation and incircle tests: which side of a line or plane a point lies
-on, and whether a point lies inside a circle through three others.
+Orientation, incircle and insphere tests: which side of a line or plane a
+point lies on, and whether a point lies inside a circle through three others
+or a sphere through four.
 
 These are the decisions behind Delaunay triangulation, point location and
 convex hulls. A wrong answer there can corrupt a mesh, so the module offers
 two kinds of function:
 
 - **Exact tests on grid coordinates**: `orient2d_grid_i32`,
-  `incircle_grid_i32` and `orient3d_grid_i32` take integer coordinates and
-  return `-1`, `0` or `1`. The answer is always correct, including `0` for
-  exactly collinear, cocircular or coplanar points.
+  `incircle_grid_i32`, `orient3d_grid_i32` and `insphere_grid_i32` take
+  integer coordinates and return `-1`, `0` or `1`. The answer is always
+  correct, including `0` for exactly collinear, cocircular, coplanar or
+  cospherical points.
 - **Estimates**: `orient2d_estimate`, `incircle_estimate` and
   `orient3d_estimate` take `f32` coordinates and return the determinant
   itself. Their sign can be wrong when the points are close to degenerate.
@@ -967,6 +969,44 @@ coordinate among `a`, `b`, `c` and `d` to differ by at most 2^31 - 1.
 ```wgsl
 @must_use
 public fn incircle_grid_i32(a: vec2i, b: vec2i, c: vec2i, d: vec2i) -> i32
+```
+
+</div>
+
+</div>
+
+### insphere_grid_i32
+
+Module: `fisher::geom::predicates`
+
+Returns `1` when `e` lies strictly inside the sphere through `a`, `b`, `c`
+and `d`, `-1` when it lies strictly outside, and `0` when it lies on the
+sphere. This holds when `orient3d_grid_i32(a, b, c, d)` is `1`; when it is
+`-1`, the signs swap.
+
+Check the orientation of `a`, `b`, `c`, `d` with `orient3d_grid_i32`
+first:
+
+- When `a`, `b`, `c`, `d` are coplanar, the result is `0` for `e` in their
+  plane. Otherwise it is nonzero but is not an inside or outside answer.
+- When two of `a`, `b`, `c`, `d` coincide, the result is `0`.
+
+Five cospherical points give `0`. Breaking that tie is up to the caller.
+Note that Shewchuk's predicates use the opposite sign for both `orient3d`
+and `insphere`, so the two conventions agree on inside and outside.
+
+The result is exact. Requires, on each axis, the largest and smallest
+coordinate among `a`, `b`, `c`, `d` and `e` to differ by at most 2^31 - 1.
+
+<div class="fisher-variants" data-family="insphere_grid_i32" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::geom::predicates::insphere_grid_i32">
+
+#### `insphere_grid_i32`
+
+```wgsl
+@must_use
+public fn insphere_grid_i32(a: vec3i, b: vec3i, c: vec3i, d: vec3i, e: vec3i) -> i32
 ```
 
 </div>
