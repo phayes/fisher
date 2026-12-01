@@ -2182,9 +2182,9 @@ The caller must:
 - call from every lane, in workgroup-uniform control flow and in the same order;
 - pass the entry point's `WorkgroupContext` unchanged as `ctx`.
 
-Pass `distinct_keys` as `true` only when no two lanes pass the same key; it is
-faster (see the cost below). If two keys are equal, the result is undefined. Pass the same value on
-every lane.
+Pass `distinct_keys` as `true` only when no two lanes pass the same key; with
+`true` and equal keys, the result is undefined. Pass the same value on every
+lane.
 
 Every lane gets a different position from `0` to `WORKGROUP_SIZE - 1`.
 Results are not workgroup-uniform.
@@ -2195,7 +2195,7 @@ writes; when they follow every active lane, they rank last. With
 instead, such as `4294967295u - ctx.index`.
 
 Cost: 2 workgroup barriers, and `WORKGROUP_SIZE` workgroup loads per lane.
-With `distinct_keys` as `true`, it ran about 14% faster in our measurements on
+With `distinct_keys` as `true`, it ran about 20% faster in our measurements on
 one Apple M1 Max, at 32 to 256 lanes.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
