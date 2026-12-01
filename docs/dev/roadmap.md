@@ -2,6 +2,10 @@
 
 Delete sections and revise roadmap as tasks are completed.
 
+DECIDE ON NEW NAME: waniken
+nibe
+kikinim
+
 ## Next
 
 The next work to start. Details are in the linked sections below.
