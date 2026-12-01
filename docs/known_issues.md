@@ -15,6 +15,7 @@ instead.
 | [Fast math on Metal](#fast-math-on-metal) | Metal through wgpu | Accuracy of floating-point functions |
 | [Unsigned division and remainder on Apple Silicon](#unsigned-division-and-remainder-on-apple-silicon) | Metal on Apple Silicon; observed on macOS 26.5.2 and 26.7.3 | `u32` division and remainder in your own shaders; Fisher's functions work around it |
 | [Hexadecimal float literals in WESL](#hexadecimal-float-literals-in-wesl) | Every backend, when shaders are parsed by `wesl` 0.6.0 | Hexadecimal float literals in your own shaders; Fisher uses none |
+| [Two-word workgroup exchanges on Apple Silicon](#two-word-workgroup-exchanges-on-apple-silicon) | Metal on Apple Silicon; observed on macOS 26.7.3 | `vec2` values passed between lanes through workgroup memory in your own shaders, in workgroups of 17 to 31 invocations |
 
 ## Fast math on Metal
 
@@ -59,8 +60,9 @@ failure. Every listed function passes its tests on that adapter as written.
 | `approx_eq`, `approx_eq_abs`, `approx_eq_rel`, `approx_eq_each` | `math::float::comparison` | When an argument is an expression, the compiler can merge it with the subtraction inside the comparison. The comparison can report a match for values that differ when each is rounded on its own. This is the observed case. |
 | `recip_or`, `recip_or_zero`, `div_or`, `div_or_zero` | `math::float::reciprocal` | The 2.5 ULP division accuracy is not guaranteed if the division becomes a reciprocal multiply. The choice between dividing and using the fallback is not affected. |
 | `inverse_lerp`, `remap` | `math::interpolation` | The quotient can be evaluated through a reciprocal, and the result can be recombined with later arithmetic. Expect a few ULP of extra error. |
-| `length_squared`, `distance_squared`, `normalize_or`, `normalize_or_zero` | `math::vector` | Sums of products can be fused or reordered. Expect differences in the last bits. The fallback threshold in `normalize_or` is not affected. |
-| `triangle_centroid`, `triangle_area_vector`, `triangle_normal`, `triangle_area` | `geom::triangle` | `triangle_centroid`'s three divisions can be combined into one division of the sum, which can overflow to infinity for corners whose sum exceeds the `f32` range; its tests pass on an Apple M1 Max. The cross product and sum of squares can be fused or reordered, changing the last bits of inexact results. For nearly collinear corners, this can also decide whether `triangle_normal` returns zero or a unit normal. These risks are inferred from the arithmetic; no failure has been observed. |
+| `length_squared`, `distance_squared`, `normalize_or`, `normalize_or_zero`, `angle_between` | `math::vector` | Sums of products can be fused or reordered. Expect differences in the last bits. The fallback threshold in `normalize_or` is not affected. |
+| `delaunay_flip_needed` | `geom::delaunay` | The dot and cross products and the final comparison can be fused or reordered. This can change the result only within the documented rounding margin around π + δ and 2π. This risk is inferred from the arithmetic; no failure has been observed. |
+| `triangle_centroid`, `triangle_area_vector`, `triangle_normal`, `triangle_area`, `triangle_corner_angle`, `triangle_corner_cotangent` | `geom::triangle` | `triangle_centroid`'s three divisions can be combined into one division of the sum, which can overflow to infinity for corners whose sum exceeds the `f32` range; its tests pass on an Apple M1 Max. The cross product and sum of squares can be fused or reordered, changing the last bits of inexact results. For nearly collinear corners, this can also decide whether `triangle_normal` returns zero or a unit normal, and whether `triangle_corner_cotangent` returns 0 or a very large value: with `corner` at the origin and `p` = `q` = (1 + 2^-23, 1 + 2^-23, 0), fusing one cross-product term can leave a residual of 2^-46 instead of 0. These risks are inferred from the arithmetic; no failure has been observed. |
 | `is_nan_bits`, `is_inf_bits`, `is_finite_bits` (`f32` and float vector variants) | `bits::float::classify` | The compiler may assume a float is never a NaN or an infinity before the function sees it. The `u32` variants classify stored bits and are not affected. |
 | `copysign` | `math::float::sign` | A sign taken from a zero may be either sign. The contract already leaves the sign of zero unspecified. |
 | `normal_pair`, `pcg32_next_normal_pair_vec2f` | `rand::distribution`, `rand::pcg` | The logarithm, square root and angle products can be fused or reordered. Expect differences in the last bits; the documented error bound is not guaranteed. The result stays finite, because the logarithm's argument is never zero. |
@@ -204,3 +206,40 @@ before any backend sees it, other backends are expected to behave the same.
 code that imports Fisher, write float constants in decimal. Every power of two
 in the `f32` range has an exact decimal spelling: 2^-20 is
 `9.5367431640625e-7`.
+
+## Two-word workgroup exchanges on Apple Silicon
+
+**Platforms:** Metal on Apple Silicon. Observed on an Apple M1 Max running macOS
+26.7.3 (build 25G342). Other Apple GPUs and macOS versions have not been tested.
+
+**Status:** open in Apple's compiler. Fisher's functions avoid the pattern; your
+own shaders can still hit it.
+
+When lanes pass `vec2<u32>` values to each other through a workgroup array, a lane
+can read the right first word and a wrong second word. Any workgroup array of
+two-word elements can be affected, including arrays your own shaders declare and
+Fisher's two-word scratch banks. The defect is in Apple's compiler, not in wgpu or
+Naga: hand-written Metal fails the same way.
+
+**Trigger, as observed.**
+
+- The workgroup has 17 to 31 invocations. Sizes up to 16 and from 32 up were
+  correct, and so was every other size tested.
+- A lane writes a two-word element at another lane's index, and that lane reads it
+  after a barrier. Lanes that only write their own index were not affected.
+- Elements of one or four words were not affected.
+- WESL's `subgroups` setting makes no difference.
+
+The smallest failing shader exchanges values one slot down in a workgroup of 31:
+lane 16 reads `(117, 0)` instead of `(117, 17)`.
+
+**How Fisher works around it.** Fisher exchanges such values one word at a time,
+through one-word workgroup arrays.
+
+| Function | Module | Status |
+| --- | --- | --- |
+| `bucket_rank_16`, `bucket_rank_256`, `bucket_rank_lanes` | `compute::workgroup::sort` | Worked around. With a two-word exchange, `bucket_rank_lanes` gave a wrong rank at 31 invocations. |
+| `sort_rank_u32`, `sort_rank_bits_u32` | `compute::workgroup::sort` | Worked around, with the same exchange as `bucket_rank`. |
+
+The [investigation](dev/issues/metal-vec2-threadgroup-exchange/README.md) has the
+reproductions and the probe results.

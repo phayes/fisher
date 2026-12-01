@@ -4493,7 +4493,69 @@ Floating-point vector length and normalization helpers.
 `f32`, avoiding the square root when only comparisons or sums are needed.
 `normalize_or_zero` and `normalize_or` return a unit-length vector, or a
 zero or caller-supplied fallback for vectors too short to normalize
-reliably.
+reliably. `angle_between` returns the angle between two vectors.
+
+### angle_between
+
+Module: `fisher::math::vector`
+
+Returns the angle between `u` and `v` in radians, from 0 to π.
+
+Stays accurate near 0 and π, where `acos` of a dot product loses precision.
+Returns 0 when `u` or `v` is a zero vector.
+
+The error is at most 4096 ULP of the result's distance to the nearest of 0,
+π/2, and π, which is the bound WGSL gives `atan`, plus a few multiples of
+2^-24 radians. That is at most about 2.5e-4 radians; most GPUs are far more
+accurate.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled. The compiler may fuse or reorder the products, changing the last
+bits of the result. See [known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="angle_between" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::math::vector::angle_between_vec2f">
+
+#### `angle_between_vec2f`
+
+```wgsl
+@must_use
+public fn angle_between_vec2f(u: vec2f, v: vec2f) -> f32
+```
+
+Requires components no larger than 2^62, about 4.6e18, in magnitude.
+NaNs and infinities are outside the supported input domain.
+
+The bound holds when every component is zero or at least 2^-126, about 1.2e-38,
+in magnitude, and the product of the vector lengths is at least
+2^-100, about 7.9e-31.
+Otherwise underflow can add error. The result is 0 once the cross and dot
+products both compute below 2^-126.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::vector::angle_between_vec3f">
+
+#### `angle_between_vec3f`
+
+```wgsl
+@must_use
+public fn angle_between_vec3f(u: vec3f, v: vec3f) -> f32
+```
+
+Requires components no larger than 2^31, about 2.1e9, in magnitude.
+NaNs and infinities are outside the supported input domain.
+
+The bound holds when every component is zero or at least 2^-63, about 1.1e-19,
+in magnitude, and the product of the vector lengths is at least
+2^-38, about 3.6e-12.
+Otherwise underflow can add error. The result is 0 once the cross and dot
+products both compute below 2^-126.
+
+</div>
+
+</div>
 
 ### distance_squared
 

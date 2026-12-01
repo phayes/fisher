@@ -5,7 +5,9 @@
 //! `f32`, avoiding the square root when only comparisons or sums are needed.
 //! `normalize_or_zero` and `normalize_or` return a unit-length vector, or a
 //! zero or caller-supplied fallback for vectors too short to normalize
-//! reliably.
+//! reliably. `angle_between` returns the angle between two vectors.
+
+import fisher::math::consts::pi;
 
 // The smallest squared length, 2^-102, that `normalize_or` scales to unit length.
 // At or above it, squares lost to subnormal flushing (each below 2^-126) change
@@ -367,4 +369,84 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
     let safe_length_squared = max(length_squared, min_normalizable_length_squared);
     let normalized = value * inverseSqrt(safe_length_squared);
     return select(fallback, normalized, length_squared >= min_normalizable_length_squared);
+}
+
+// The smallest normal `f32`, 2^-126. Angle parts below it are treated as zero.
+const min_angle_part = 1.1754943508222875e-38;
+
+// Returns the angle in [0, pi] whose sine and cosine are proportional to `sine`
+// (nonnegative) and `cosine`, or 0 when both are below 2^-126.
+fn angle_from_parts(sine: f32, cosine: f32) -> f32 {
+    // Reduce to `atan` of a ratio in [0, 1]. WGSL bounds the accuracy of `atan`
+    // for every input, but not that of `atan2` when either operand is zero.
+    let abs_cosine = abs(cosine);
+    let larger = max(sine, abs_cosine);
+    let usable = larger >= min_angle_part;
+    let reduced = atan(min(sine, abs_cosine) / select(1.0, larger, usable));
+
+    // Map the reduced angle back to [0, pi]: measure it from 0 or pi when the
+    // cosine part is larger, and from pi / 2 otherwise.
+    let obtuse = cosine < 0.0;
+    let near_axis = select(reduced, pi - reduced, obtuse);
+    let near_right = select(0.5 * pi - reduced, 0.5 * pi + reduced, obtuse);
+    let angle = select(near_right, near_axis, sine <= abs_cosine);
+    return select(0.0, angle, usable);
+}
+
+/// Returns the angle between `u` and `v` in radians, from 0 to π.
+///
+/// Stays accurate near 0 and π, where `acos` of a dot product loses precision.
+/// Returns 0 when `u` or `v` is a zero vector.
+///
+/// Requires components no larger than 2^62, about 4.6e18, in magnitude.
+/// NaNs and infinities are outside the supported input domain.
+///
+/// The error is at most 4096 ULP of the result's distance to the nearest of 0,
+/// π/2, and π, which is the bound WGSL gives `atan`, plus a few multiples of
+/// 2^-24 radians. That is at most about 2.5e-4 radians; most GPUs are far more
+/// accurate.
+///
+/// The bound holds when every component is zero or at least 2^-126, about 1.2e-38,
+/// in magnitude, and the product of the vector lengths is at least
+/// 2^-100, about 7.9e-31.
+/// Otherwise underflow can add error. The result is 0 once the cross and dot
+/// products both compute below 2^-126.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. The compiler may fuse or reorder the products, changing the last
+/// bits of the result. See [known issues](../known_issues.md#fast-math-on-metal).
+///
+/// @family angle_between
+/// @variant type=vec2f
+@must_use public fn angle_between_vec2f(u: vec2f, v: vec2f) -> f32 {
+    return angle_from_parts(abs(u.x * v.y - u.y * v.x), dot(u, v));
+}
+
+/// Returns the angle between `u` and `v` in radians, from 0 to π.
+///
+/// Stays accurate near 0 and π, where `acos` of a dot product loses precision.
+/// Returns 0 when `u` or `v` is a zero vector.
+///
+/// Requires components no larger than 2^31, about 2.1e9, in magnitude.
+/// NaNs and infinities are outside the supported input domain.
+///
+/// The error is at most 4096 ULP of the result's distance to the nearest of 0,
+/// π/2, and π, which is the bound WGSL gives `atan`, plus a few multiples of
+/// 2^-24 radians. That is at most about 2.5e-4 radians; most GPUs are far more
+/// accurate.
+///
+/// The bound holds when every component is zero or at least 2^-63, about 1.1e-19,
+/// in magnitude, and the product of the vector lengths is at least
+/// 2^-38, about 3.6e-12.
+/// Otherwise underflow can add error. The result is 0 once the cross and dot
+/// products both compute below 2^-126.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. The compiler may fuse or reorder the products, changing the last
+/// bits of the result. See [known issues](../known_issues.md#fast-math-on-metal).
+///
+/// @family angle_between
+/// @variant type=vec3f
+@must_use public fn angle_between_vec3f(u: vec3f, v: vec3f) -> f32 {
+    return angle_from_parts(length(cross(u, v)), dot(u, v));
 }
