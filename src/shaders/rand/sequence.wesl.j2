@@ -48,7 +48,6 @@ public fn van_der_corput_f32(index: u32) -> f32 {
     {"base": 5, "digits": 13, "period": 1220703125},
     {"base": 7, "digits": 11, "period": 1977326743},
 ] %}
-{% from "known_issues.j2" import fast_math_error_bound_note %}
 {% for p in prime_bases %}
 
 /// Returns sample `index` of the base {{ p.base }} van der Corput sequence: the base
@@ -61,7 +60,11 @@ public fn van_der_corput_f32(index: u32) -> f32 {
 ///   value of those digits when evaluated in source order. A result that would round
 ///   to `1.0` is returned as `0.99999994`.
 ///
-{{ fast_math_error_bound_note() }}
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, allowing the compiler to reorder this function's arithmetic or combine
+/// it with arithmetic in the code that calls it. This function's tests pass on
+/// that backend, but the error bound above is not guaranteed there. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 @must_use
 public fn radical_inverse_base{{ p.base }}_f32(index: u32) -> f32 {
@@ -88,7 +91,11 @@ public fn radical_inverse_base{{ p.base }}_f32(index: u32) -> f32 {
 /// `radical_inverse_base*` results, with the same ranges, accuracy and periods.
 /// Component `x` repeats soonest, every 2^24 indices.
 ///
-{{ fast_math_error_bound_note() }}
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, allowing the compiler to reorder this function's arithmetic or combine
+/// it with arithmetic in the code that calls it. This function's tests pass on
+/// that backend, but the error bound above is not guaranteed there. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 {{ variant("halton", type=t) }}
 @must_use

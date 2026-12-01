@@ -63,7 +63,6 @@ import fisher::hash::float::hash_to_unit_f32;
 import fisher::math::integer::wide::{add_carry_u32, mul_wide_u32};
 import fisher::rand::distribution::{normal_pair_vec2f, uniform_range_f32};
 
-{% from "known_issues.j2" import fast_math_error_bound_note %}
 
 /// A PCG32 generator. Create it with `pcg32_from_seed` or `pcg32_from_seed_stream`,
 /// keep it in a function-scope `var`, and pass `&rng` to the `pcg32_*` functions.
@@ -183,7 +182,11 @@ public fn pcg32_next_range_f32(rng: ptr<function, Pcg32>, low: f32, high: f32) -
 /// Uses `normal_pair_vec2f`: first draw as `x`, second as `y`,
 /// with the same guarantees and error bound.
 ///
-{{ fast_math_error_bound_note() }}
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, allowing the compiler to reorder this function's arithmetic or combine
+/// it with arithmetic in the code that calls it. This function's tests pass on
+/// that backend, but the error bound above is not guaranteed there. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 @must_use
 public fn pcg32_next_normal_pair_vec2f(rng: ptr<function, Pcg32>) -> vec2f {

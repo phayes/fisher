@@ -31,7 +31,6 @@ const stable_tiny: f32 = 0.000000476837158203125;
 // the value by less than `1 / x`, below 2^-28 of the result, and avoids
 // overflowing `1 + x` at the largest `f32`.
 const log1p_large: f32 = 16777216.0;
-{% from "known_issues.j2" import fast_math_error_bound_note %}
 {% for t in types(kind="float") %}
 
 /// Returns `sqrt(x * x + y * y)`, the length of a right triangle's hypotenuse
@@ -59,7 +58,11 @@ const log1p_large: f32 = 16777216.0;
 /// whichever value was used. If both inputs are subnormal or zero, there is no
 /// error bound and the result may be zero.
 ///
-{{ fast_math_error_bound_note() }}
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, allowing the compiler to reorder this function's arithmetic or combine
+/// it with arithmetic in the code that calls it. This function's tests pass on
+/// that backend, but the error bound above is not guaranteed there. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 {{ variant("hypot", type=t) }}
 @must_use
@@ -110,7 +113,11 @@ public fn hypot_{{ t.name }}(x: {{ t.wgsl }}, y: {{ t.wgsl }}) -> {{ t.wgsl }} {
 /// input. WGSL may flush subnormals, values below the normal `f32` range, to zero.
 /// For subnormal `x`, the result is either within the same error bound or zero.
 ///
-{{ fast_math_error_bound_note() }}
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, allowing the compiler to reorder this function's arithmetic or combine
+/// it with arithmetic in the code that calls it. This function's tests pass on
+/// that backend, but the error bound above is not guaranteed there. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 {{ variant("log1p", type=t) }}
 @must_use
@@ -169,7 +176,11 @@ public fn log1p_{{ t.name }}(x: {{ t.wgsl }}) -> {{ t.wgsl }} {
 /// WGSL may flush subnormals, values below the normal `f32` range, to zero.
 /// For subnormal `x`, the result is either within the relative error bound or zero.
 ///
-{{ fast_math_error_bound_note() }}
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, allowing the compiler to reorder this function's arithmetic or combine
+/// it with arithmetic in the code that calls it. This function's tests pass on
+/// that backend, but the error bound above is not guaranteed there. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 {{ variant("expm1", type=t) }}
 @must_use
