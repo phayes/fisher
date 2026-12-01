@@ -51,10 +51,14 @@ const MODES: &[(&str, &[(&str, bool)])] = &[("plain", &[]), ("subgroups", &[("su
 /// Unchanged templates produce the same file names on each run. Declaration
 /// order can vary, so the files are not suitable for byte-for-byte comparisons.
 ///
-/// Returns an error if rendering templates, resolving imports, validating test
-/// modules with Naga, or reading or writing files fails. Files already written
-/// remain in `out` if a later step fails.
+/// Returns an error if `out` is a symbolic link or contains one; nothing is
+/// written in that case. Also returns an error if rendering templates,
+/// resolving imports, validating test modules with Naga, or reading or writing
+/// files fails. Files already written remain in `out` if a later step fails.
 pub fn run(root: &Path, out: &Path) -> Result<usize> {
+    // Refuse to write through symbolic links already in `out`, as `generate` does
+    // for `shaders/`. A link there could send files outside the directory.
+    generate::files(out).with_context(|| format!("cannot write into {}", out.display()))?;
     let library = generate::render(root, Templates::Library)?;
     let fixtures = root.join("tests/shaders");
     let mut written = 0;

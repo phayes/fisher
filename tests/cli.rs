@@ -401,6 +401,51 @@ fn help_works_outside_repository_and_commands_fail_clearly() {
 
 #[cfg(unix)]
 #[test]
+fn symlinks_cannot_redirect_emitted_writes() {
+    use std::os::unix::fs::symlink;
+    // Each case puts one symbolic link where `emit-wgsl` would write: the output
+    // directory itself, a directory inside it, and a file inside it.
+    for case in ["output directory", "inner directory", "file"] {
+        let repo = fixture();
+        let outside = tempfile::tempdir().unwrap();
+        let out = repo.path().join("out");
+        let target = outside.path().join("target.wgsl");
+        match case {
+            "output directory" => symlink(outside.path(), &out).unwrap(),
+            "inner directory" => {
+                fs::create_dir_all(out.join("plain")).unwrap();
+                symlink(outside.path(), out.join("plain/library")).unwrap();
+            }
+            _ => {
+                fs::create_dir_all(out.join("plain/library")).unwrap();
+                fs::write(&target, "untouched").unwrap();
+                symlink(&target, out.join("plain/library/scratch.wgsl")).unwrap();
+            }
+        }
+        let output = run(repo.path(), &["emit-wgsl", "out"]);
+        assert!(!output.status.success(), "{case}");
+        assert!(
+            String::from_utf8_lossy(&output.stderr).contains("symlinks are not supported"),
+            "{case}"
+        );
+
+        // Nothing was written outside, and nothing inside either.
+        let outside_files: Vec<_> = fs::read_dir(outside.path())
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name())
+            .collect();
+        if case == "file" {
+            assert_eq!(outside_files, ["target.wgsl"], "{case}");
+            assert_eq!(fs::read_to_string(&target).unwrap(), "untouched", "{case}");
+        } else {
+            assert!(outside_files.is_empty(), "{case}");
+        }
+        assert!(!out.join("subgroups").exists(), "{case}");
+    }
+}
+
+#[cfg(unix)]
+#[test]
 fn symlinks_cannot_redirect_generated_writes() {
     let repo = fixture();
     let outside = tempfile::tempdir().unwrap();

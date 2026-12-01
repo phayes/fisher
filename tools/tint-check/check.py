@@ -31,30 +31,48 @@ Files whose relative paths start with `subgroups/` get an `enable subgroups;`
 directive, which Tint requires for operations within subgroups. If the adapter
 cannot support subgroups, these files are skipped and the check is incomplete.
 
+The directory must not contain symbolic links; the check stops if it finds one.
+
 Diagnostics use `file:line:column: type: message`, followed by the source line.
 Line numbers refer to the files of this export; a later export can order
-declarations differently. Exit status is 0 when all files
-were checked without errors, 1 for shader errors, and 2 for a reported setup
-failure, an incomplete check, or unexpected results from the control shaders.
+declarations differently.
+
+Exit status:
+
+- 0: every file was checked and none has an error.
+- 1: every file was checked and at least one has an error.
+- 2: the check is incomplete or cannot be trusted. Causes include a missing or
+  stalled Chrome, an invalid setting, a symbolic link, no WebGPU adapter, no
+  subgroup support, a report that does not cover exactly the files sent, and
+  wrong results from the control shaders.
+
 The controls check that a barrier reached by all invocations is accepted and
 one reached by only some is rejected.
+
+`test_check.py` beside this file tests the failure cases without Chrome:
+
+    python3 -m unittest discover -s tools/tint-check
 """
 
+import hmac
 import http.server
 import json
+import math
 import os
+import secrets
 import shlex
 import shutil
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 from pathlib import Path
 
 CHROME_NAMES = ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome"]
 MACOS_CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-# Use WebGPU without a browser window or physical GPU. `run_chrome` supplies
-# a temporary profile so the default launch does not use the user's profile.
+# Run WebGPU without a browser window on the software adapter. Disable startup
+# prompts, background network activity, sync and extensions.
 CHROME_FLAGS = [
     "--headless=new",
     "--enable-unsafe-webgpu",
@@ -66,15 +84,77 @@ CHROME_FLAGS = [
     "--disable-extensions",
 ]
 PAGE = Path(__file__).with_name("page.html")
+# Seconds allowed for `chrome --version` to answer.
+VERSION_TIMEOUT = 30
+# Largest report accepted from the page, in bytes.
+MAX_REPORT_BYTES = 64 * 1024 * 1024
 
 
-def find_chrome():
+class CheckError(Exception):
+    """The check could not run or its result cannot be trusted (exit status 2)."""
+
+
+def read_settings(environ):
+    """Return `(extra_flags, timeout)` from the environment.
+
+    `extra_flags` is the parsed `TINT_CHECK_CHROME_FLAGS` list. `timeout` is
+    `TINT_CHECK_TIMEOUT` in seconds. Raise `CheckError` for unbalanced quotes in
+    the flags or a timeout that is not a finite positive number.
+    """
+    try:
+        extra_flags = shlex.split(environ.get("TINT_CHECK_CHROME_FLAGS", ""))
+    except ValueError as error:
+        raise CheckError("TINT_CHECK_CHROME_FLAGS could not be parsed: %s" % error)
+    text = environ.get("TINT_CHECK_TIMEOUT", "300")
+    try:
+        timeout = float(text)
+    except ValueError:
+        timeout = math.nan
+    if not (math.isfinite(timeout) and timeout > 0):
+        raise CheckError(
+            "TINT_CHECK_TIMEOUT must be a finite positive number of seconds, not %r." % text)
+    return extra_flags, timeout
+
+
+def collect_shaders(root):
+    """Return the contents of every `.wgsl` file under `root`, keyed by path.
+
+    Keys are paths relative to `root` with `/` separators. Each file is read
+    once, here, so later changes on disk cannot alter what is checked. Raise
+    `CheckError` for a symbolic link, an unreadable entry, or no shaders at all.
+    """
+    def unreadable(error):
+        raise CheckError("could not read %s: %s" % (error.filename, error.strerror))
+
+    shaders = {}
+    for directory, subdirectories, names in os.walk(root, onerror=unreadable, followlinks=False):
+        for name in subdirectories + names:
+            path = Path(directory, name)
+            # A link could point outside `root` or change target between checks.
+            if path.is_symlink():
+                raise CheckError("symbolic links are not supported: %s" % path)
+        for name in names:
+            path = Path(directory, name)
+            if path.suffix != ".wgsl":
+                continue
+            if not path.is_file():
+                raise CheckError("not a regular file: %s" % path)
+            try:
+                shaders[path.relative_to(root).as_posix()] = path.read_bytes()
+            except OSError as error:
+                raise CheckError("could not read %s: %s" % (path, error.strerror))
+    if not shaders:
+        raise CheckError("no .wgsl files under %s" % root)
+    return shaders
+
+
+def find_chrome(environ):
     """Return the Chrome path selected by `CHROME` or the default search.
 
     Return `None` if it cannot be found. An unresolved `CHROME` setting does not
     fall back to another installation.
     """
-    chosen = os.environ.get("CHROME")
+    chosen = environ.get("CHROME")
     if chosen:
         return chosen if Path(chosen).is_file() else shutil.which(chosen)
     for name in CHROME_NAMES:
@@ -84,13 +164,33 @@ def find_chrome():
     return MACOS_CHROME if Path(MACOS_CHROME).is_file() else None
 
 
-def make_handler(root, files, state):
-    """Return an HTTP handler for the checker page and shader files.
+def chrome_version(chrome):
+    """Return the version line printed by `chrome --version`.
 
-    `files` lists shader paths relative to `root`. The handler stores the
-    browser's result in `state["report"]` and signals `state["done"]` on receipt.
+    Raise `CheckError` if Chrome cannot be started or does not answer within
+    `VERSION_TIMEOUT` seconds.
     """
-    allowed = set(files)
+    try:
+        result = subprocess.run(
+            [chrome, "--version"], capture_output=True, text=True, timeout=VERSION_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        raise CheckError(
+            "Chrome at %s did not report its version within %d seconds."
+            % (chrome, VERSION_TIMEOUT))
+    except OSError as error:
+        raise CheckError("could not start Chrome at %s: %s" % (chrome, error))
+    return result.stdout.strip() or "unknown version"
+
+
+def make_handler(shaders, token, state):
+    """Return an HTTP handler for the checker page and the shaders.
+
+    `shaders` maps relative paths to file contents. `token` is the secret that
+    the page URL carries and the report must repeat. The handler stores the
+    first valid report in `state["report"]`, or a description of a malformed
+    one in `state["problem"]`, then signals `state["done"]`.
+    """
+    manifest = json.dumps(sorted(shaders)).encode()
 
     class Handler(http.server.BaseHTTPRequestHandler):
         def send_body(self, body, content_type):
@@ -100,24 +200,37 @@ def make_handler(root, files, state):
             self.end_headers()
             self.wfile.write(body)
 
+        def has_token(self):
+            # Only the page opened by this run knows the token.
+            query = self.path.partition("?")[2]
+            return hmac.compare_digest(query, "token=" + token)
+
         def do_GET(self):
-            if self.path == "/":
+            path = self.path.partition("?")[0]
+            if path == "/" and self.has_token():
                 self.send_body(PAGE.read_bytes(), "text/html; charset=utf-8")
-            elif self.path == "/manifest.json":
-                self.send_body(json.dumps(files).encode(), "application/json")
-            elif self.path.startswith("/wgsl/") and self.path[len("/wgsl/"):] in allowed:
-                # Serve only paths listed in the shader manifest.
-                body = (root / self.path[len("/wgsl/"):]).read_bytes()
-                self.send_body(body, "text/plain; charset=utf-8")
+            elif path == "/manifest.json":
+                self.send_body(manifest, "application/json")
+            elif path.startswith("/wgsl/") and path[len("/wgsl/"):] in shaders:
+                self.send_body(shaders[path[len("/wgsl/"):]], "text/plain; charset=utf-8")
             else:
                 self.send_error(404)
 
         def do_POST(self):
-            if self.path != "/result":
-                self.send_error(404)
+            if self.path.partition("?")[0] != "/result" or not self.has_token():
+                self.send_error(403)
                 return
-            length = int(self.headers.get("Content-Length", 0))
-            state["report"] = json.loads(self.rfile.read(length))
+            # Keep the first report; ignore anything sent after it.
+            if state["done"].is_set():
+                self.send_error(409)
+                return
+            try:
+                length = int(self.headers.get("Content-Length", ""))
+                if not 0 <= length <= MAX_REPORT_BYTES:
+                    raise ValueError("report of %d bytes is outside the accepted size" % length)
+                state["report"] = json.loads(self.rfile.read(length).decode("utf-8"))
+            except ValueError as error:
+                state["problem"] = "the report could not be read: %s" % error
             self.send_body(b"", "text/plain")
             state["done"].set()
 
@@ -127,111 +240,155 @@ def make_handler(root, files, state):
     return Handler
 
 
-def run_chrome(chrome, root, files, timeout):
-    """Compile shaders in Chrome without a browser window and return its report.
+def run_chrome(chrome, shaders, extra_flags, timeout):
+    """Compile `shaders` in Chrome without a browser window and return its report.
 
-    `chrome` is the executable; `files` contains shader paths relative to
-    `root`. The report timeout is `timeout` seconds. If Chrome exits early
-    or times out without reporting, print a diagnostic to stderr and return
-    `None`. Launch errors propagate to the caller.
+    `chrome` is the executable, `shaders` maps relative paths to file contents,
+    `extra_flags` are added to the command line, and `timeout` is the number of
+    seconds to wait for the report. The report is returned as parsed JSON and is
+    not yet validated. Raise `CheckError` if Chrome cannot be started, exits
+    early, sends an unreadable report, or sends none in time.
     """
-    state = {"done": threading.Event(), "report": None}
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), make_handler(root, files, state))
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    profile = tempfile.mkdtemp(prefix="fisher-tint-check-")
-    extra = shlex.split(os.environ.get("TINT_CHECK_CHROME_FLAGS", ""))
-    url = "http://127.0.0.1:%d/" % server.server_address[1]
-    command = [chrome, *CHROME_FLAGS, "--user-data-dir=" + profile, *extra, url]
-    log = tempfile.TemporaryFile()
-    process = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=log)
+    token = secrets.token_urlsafe(24)
+    state = {"done": threading.Event(), "report": None, "problem": None}
+    server = profile = log = process = None
     try:
-        # Stop waiting if Chrome exits or the report timeout expires.
-        waited = 0.0
-        while not state["done"].wait(0.5):
-            waited += 0.5
-            if process.poll() is not None or waited >= timeout:
-                break
-    finally:
-        process.terminate()
+        # Serve the page and shaders on a local port chosen by the system.
+        server = http.server.ThreadingHTTPServer(
+            ("127.0.0.1", 0), make_handler(shaders, token, state))
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        profile = tempfile.mkdtemp(prefix="fisher-tint-check-")
+        log = tempfile.TemporaryFile()
+        url = "http://127.0.0.1:%d/?token=%s" % (server.server_address[1], token)
+        command = [chrome, *CHROME_FLAGS, "--user-data-dir=" + profile, *extra_flags, url]
         try:
-            process.wait(10)
-        except subprocess.TimeoutExpired:
-            process.kill()
-        server.shutdown()
-        shutil.rmtree(profile, ignore_errors=True)
-    if state["report"] is None:
-        reason = "timed out after %d seconds" % timeout if waited >= timeout else "exited early"
-        log.seek(0)
-        tail = log.read().decode(errors="replace").strip().splitlines()[-15:]
-        print("error: Chrome %s without reporting results." % reason, file=sys.stderr)
-        print("\n".join(tail), file=sys.stderr)
-    return state["report"]
+            process = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=log)
+        except OSError as error:
+            raise CheckError("could not start Chrome at %s: %s" % (chrome, error))
+
+        # Wait for the report, Chrome's exit, or the deadline.
+        deadline = time.monotonic() + timeout
+        reason = None
+        while not state["done"].wait(0.25):
+            if process.poll() is not None:
+                # Chrome may have reported just before exiting.
+                if not state["done"].wait(1):
+                    reason = "exited early"
+                break
+            if time.monotonic() >= deadline:
+                reason = "timed out after %g seconds" % timeout
+                break
+        if state["problem"]:
+            raise CheckError(state["problem"])
+        if state["report"] is None:
+            log.seek(0)
+            tail = log.read().decode(errors="replace").strip().splitlines()[-15:]
+            detail = "\n".join(tail)
+            raise CheckError(
+                "Chrome %s without reporting results.%s"
+                % (reason or "stopped", "\n" + detail if detail else ""))
+        return state["report"]
+    finally:
+        if process is not None:
+            process.terminate()
+            try:
+                process.wait(10)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait()
+        if server is not None:
+            server.shutdown()
+            server.server_close()
+        if log is not None:
+            log.close()
+        if profile is not None:
+            shutil.rmtree(profile, ignore_errors=True)
 
 
-def main(arguments):
-    if len(arguments) != 1 or arguments[0] in ("-h", "--help"):
-        print(__doc__.strip())
-        return 0 if arguments and arguments[0] in ("-h", "--help") else 2
+def validate_report(report, names):
+    """Check that `report` is well formed and covers exactly the files `names`.
 
-    # Find shaders recursively under the supplied directory.
-    root = Path(arguments[0]).resolve()
-    files = sorted(
-        path.relative_to(root).as_posix()
-        for path in root.rglob("*.wgsl")
-        # Leave out links that point outside the directory.
-        if path.is_file() and root in path.resolve().parents
-    )
-    if not files:
-        print("error: no .wgsl files under %s" % root, file=sys.stderr)
-        return 2
-
-    # Report the Chrome installation used for this check.
-    chrome = find_chrome()
-    if chrome is None:
-        print(
-            "error: Chrome not found. Install Google Chrome or Chromium, or set CHROME to "
-            "its executable. Nothing was checked.",
-            file=sys.stderr,
-        )
-        return 2
-    try:
-        version = subprocess.run([chrome, "--version"], capture_output=True, text=True)
-    except OSError as error:
-        print("error: could not start Chrome at %s: %s" % (chrome, error), file=sys.stderr)
-        return 2
-    print("Chrome: %s (%s)" % (version.stdout.strip() or "unknown version", chrome))
-
-    # Request the browser compilation report.
-    try:
-        timeout = float(os.environ.get("TINT_CHECK_TIMEOUT", "300"))
-    except ValueError:
-        print("error: TINT_CHECK_TIMEOUT must be a number of seconds.", file=sys.stderr)
-        return 2
-    try:
-        report = run_chrome(chrome, root, files, timeout)
-    except OSError as error:
-        print("error: could not start Chrome at %s: %s" % (chrome, error), file=sys.stderr)
-        return 2
-    if report is None:
-        return 2
+    Return its list of file entries. Raise `CheckError` if the page reported a
+    failure, the controls gave the wrong verdicts, a field has the wrong type,
+    or the reported files are not exactly `names`, each once.
+    """
+    if not isinstance(report, dict):
+        raise CheckError("the report is not a JSON object.")
     if report.get("fatal"):
-        print("error: the check could not run: %s" % report["fatal"], file=sys.stderr)
-        return 2
-    print("Adapter: %s" % report.get("adapter", "unknown"))
+        raise CheckError("the check could not run: %s" % report["fatal"])
 
-    # Require both control shaders to give their expected results.
-    if not (report.get("controlAccepted") and report.get("controlRejected")):
-        print(
-            "error: the control shaders gave the wrong verdicts (valid shader accepted: %s, "
+    # Refuse results from a compiler that gets the known cases wrong.
+    accepted, rejected = report.get("controlAccepted"), report.get("controlRejected")
+    if accepted is not True or rejected is not True:
+        raise CheckError(
+            "the control shaders gave the wrong verdicts (valid shader accepted: %s, "
             "non-uniform barrier rejected: %s). Results are not trustworthy."
-            % (report.get("controlAccepted"), report.get("controlRejected")),
-            file=sys.stderr,
+            % (accepted, rejected))
+
+    # Check the shape of every entry before using any of it.
+    entries = report.get("files")
+    if not isinstance(entries, list):
+        raise CheckError("the report has no list of files.")
+    for entry in entries:
+        well_formed = (
+            isinstance(entry, dict)
+            and isinstance(entry.get("file"), str)
+            and isinstance(entry.get("skipped"), bool)
+            and isinstance(entry.get("messages"), list)
+            and all(
+                isinstance(message, dict)
+                and isinstance(message.get("type"), str)
+                and isinstance(message.get("text"), str)
+                and type(message.get("line")) is int
+                and type(message.get("column")) is int
+                and isinstance(message.get("source", ""), str)
+                for message in entry["messages"])
         )
-        return 2
+        if not well_formed:
+            raise CheckError("the report has a malformed file entry: %r" % (entry,))
+
+    # Require one result for each file sent: none missing, extra or repeated.
+    reported = [entry["file"] for entry in entries]
+    missing = sorted(set(names) - set(reported))
+    extra = sorted(set(reported) - set(names))
+    repeated = sorted({name for name in reported if reported.count(name) > 1})
+    if missing or extra or repeated:
+        raise CheckError(
+            "the report does not cover exactly the %d file(s) sent (missing: %s; "
+            "unexpected: %s; repeated: %s)."
+            % (len(names), missing[:5] or "none", extra[:5] or "none", repeated[:5] or "none"))
+    return entries
+
+
+def check(arguments, environ):
+    """Run the whole check and return the exit status 0 or 1.
+
+    `arguments` holds the directory to check. Raise `CheckError` for anything
+    that leaves the check incomplete or untrustworthy.
+    """
+    # Read every setting before starting anything.
+    extra_flags, timeout = read_settings(environ)
+    root = Path(arguments[0]).resolve()
+    if not root.is_dir():
+        raise CheckError("not a directory: %s" % root)
+    shaders = collect_shaders(root)
+
+    # Find Chrome and say which one is used.
+    chrome = find_chrome(environ)
+    if chrome is None:
+        raise CheckError(
+            "Chrome not found. Install Google Chrome or Chromium, or set CHROME to "
+            "its executable. Nothing was checked.")
+    print("Chrome: %s (%s)" % (chrome_version(chrome), chrome))
+
+    # Compile everything in the browser and check the report is complete.
+    report = run_chrome(chrome, shaders, extra_flags, timeout)
+    entries = validate_report(report, list(shaders))
+    print("Adapter: %s" % report.get("adapter", "unknown"))
 
     # Print diagnostics and count files with errors or missing coverage.
     failed, skipped = [], 0
-    for entry in report["files"]:
+    for entry in entries:
         skipped += entry["skipped"]
         for message in entry["messages"]:
             print("%s:%d:%d: %s: %s" % (
@@ -241,17 +398,26 @@ def main(arguments):
                 print("    %s" % message["source"])
         if any(message["type"] == "error" for message in entry["messages"]):
             failed.append(entry["file"])
-    checked = len(report["files"]) - skipped
-    print("Checked %d file(s): %d with errors." % (checked, len(failed)))
+    print("Checked %d file(s): %d with errors." % (len(entries) - skipped, len(failed)))
     if skipped:
-        print(
-            "error: %d subgroup file(s) were not checked because the adapter does not "
-            "support the `subgroups` feature." % skipped,
-            file=sys.stderr,
-        )
-        return 2
+        raise CheckError(
+            "%d subgroup file(s) were not checked because the adapter does not "
+            "support the `subgroups` feature." % skipped)
     return 1 if failed else 0
 
 
+def main(arguments, environ):
+    """Run the command line and return its exit status."""
+    if len(arguments) != 1 or arguments[0] in ("-h", "--help"):
+        print(__doc__.strip())
+        return 0 if arguments and arguments[0] in ("-h", "--help") else 2
+    try:
+        return check(arguments, environ)
+    except CheckError as error:
+        sys.stdout.flush()
+        print("error: %s" % error, file=sys.stderr)
+        return 2
+
+
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(main(sys.argv[1:], os.environ))

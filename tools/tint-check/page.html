@@ -87,5 +87,6 @@ try {
 } catch (error) {
   report.fatal = String(error && error.message || error);
 }
-await fetch('/result', { method: 'POST', body: JSON.stringify(report) });
+// Send the report back with the token from this page's URL, which check.py requires.
+await fetch('/result' + location.search, { method: 'POST', body: JSON.stringify(report) });
 </script>
