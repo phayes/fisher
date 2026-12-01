@@ -34,7 +34,10 @@ const weight_3 = 0.18134189168918099148;
 /// The result is signed: negative when `t1` is less than `t0`.
 ///
 /// Requires `t0` and `t1` from 0 to 1, and control-point components no larger
-/// than about 1e18 in magnitude, so that squared speeds stay finite.
+/// than about 1e18 in magnitude, so that squared speeds stay finite. Nonzero
+/// differences between control points must also be at least about 2^-63,
+/// about 1.1e-19, in magnitude: below that, squared speeds can underflow or
+/// flush, and the result may be 0.
 ///
 /// The quadrature error depends on how sharply the control polygon turns:
 /// the largest angle between consecutive legs, such as `p1 - p0` and

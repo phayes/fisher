@@ -965,8 +965,8 @@ public fn cubic_bezier_split_vec4f(
 /// When the derivative is shorter than 2^-51, about 4.4e-16, as at an end where
 /// a control point coincides with the end point, the result is the direction
 /// from `p0` to `p2` instead. That is a fallback, not the limit of the
-/// tangent. When `p0` and `p2` coincide too, the result is the zero
-/// vector.
+/// tangent. When the chord from `p0` to `p2` is also shorter than about
+/// 2^-51, including when they coincide, the result is the zero vector.
 ///
 /// Requires `t` from 0 to 1, and control-point components no larger than about
 /// 1e18 in magnitude so that the derivative can be normalized. The result has
@@ -989,8 +989,8 @@ public fn cubic_bezier_split_vec4f(
 /// When the derivative is shorter than 2^-51, about 4.4e-16, as at an end where
 /// a control point coincides with the end point, the result is the direction
 /// from `p0` to `p3` instead. That is a fallback, not the limit of the
-/// tangent. When `p0` and `p3` coincide too, the result is the zero
-/// vector.
+/// tangent. When the chord from `p0` to `p3` is also shorter than about
+/// 2^-51, including when they coincide, the result is the zero vector.
 ///
 /// Requires `t` from 0 to 1, and control-point components no larger than about
 /// 1e18 in magnitude so that the derivative can be normalized. The result has
@@ -1046,8 +1046,8 @@ public fn cubic_bezier_split_vec4f(
 /// When the derivative is shorter than 2^-51, about 4.4e-16, as at an end where
 /// a control point coincides with the end point, the result is the direction
 /// from `p0` to `p2` instead. That is a fallback, not the limit of the
-/// tangent. When `p0` and `p2` coincide too, the result is the zero
-/// vector.
+/// tangent. When the chord from `p0` to `p2` is also shorter than about
+/// 2^-51, including when they coincide, the result is the zero vector.
 ///
 /// Requires `t` from 0 to 1, and control-point components no larger than about
 /// 1e18 in magnitude so that the derivative can be normalized. The result has
@@ -1070,8 +1070,8 @@ public fn cubic_bezier_split_vec4f(
 /// When the derivative is shorter than 2^-51, about 4.4e-16, as at an end where
 /// a control point coincides with the end point, the result is the direction
 /// from `p0` to `p3` instead. That is a fallback, not the limit of the
-/// tangent. When `p0` and `p3` coincide too, the result is the zero
-/// vector.
+/// tangent. When the chord from `p0` to `p3` is also shorter than about
+/// 2^-51, including when they coincide, the result is the zero vector.
 ///
 /// Requires `t` from 0 to 1, and control-point components no larger than about
 /// 1e18 in magnitude so that the derivative can be normalized. The result has
@@ -1127,8 +1127,8 @@ public fn cubic_bezier_split_vec4f(
 /// When the derivative is shorter than 2^-51, about 4.4e-16, as at an end where
 /// a control point coincides with the end point, the result is the direction
 /// from `p0` to `p2` instead. That is a fallback, not the limit of the
-/// tangent. When `p0` and `p2` coincide too, the result is the zero
-/// vector.
+/// tangent. When the chord from `p0` to `p2` is also shorter than about
+/// 2^-51, including when they coincide, the result is the zero vector.
 ///
 /// Requires `t` from 0 to 1, and control-point components no larger than about
 /// 1e18 in magnitude so that the derivative can be normalized. The result has
@@ -1151,8 +1151,8 @@ public fn cubic_bezier_split_vec4f(
 /// When the derivative is shorter than 2^-51, about 4.4e-16, as at an end where
 /// a control point coincides with the end point, the result is the direction
 /// from `p0` to `p3` instead. That is a fallback, not the limit of the
-/// tangent. When `p0` and `p3` coincide too, the result is the zero
-/// vector.
+/// tangent. When the chord from `p0` to `p3` is also shorter than about
+/// 2^-51, including when they coincide, the result is the zero vector.
 ///
 /// Requires `t` from 0 to 1, and control-point components no larger than about
 /// 1e18 in magnitude so that the derivative can be normalized. The result has

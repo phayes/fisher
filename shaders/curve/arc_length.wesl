@@ -43,7 +43,10 @@ const weight_3 = 0.18134189168918099148;
 /// The result is signed: negative when `t1` is less than `t0`.
 ///
 /// Requires `t0` and `t1` from 0 to 1, and control-point components no larger
-/// than about 1e18 in magnitude, so that squared speeds stay finite.
+/// than about 1e18 in magnitude, so that squared speeds stay finite. Nonzero
+/// differences between control points must also be at least about 2^-63,
+/// about 1.1e-19, in magnitude: below that, squared speeds can underflow or
+/// flush, and the result may be 0.
 ///
 /// The quadrature error depends on how sharply the control polygon turns:
 /// the largest angle between consecutive legs, such as `p1 - p0` and
@@ -89,7 +92,10 @@ public fn quadratic_bezier_arc_length_vec2f(curve: QuadraticBezier_vec2f, t0: f3
 /// The result is signed: negative when `t1` is less than `t0`.
 ///
 /// Requires `t0` and `t1` from 0 to 1, and control-point components no larger
-/// than about 1e18 in magnitude, so that squared speeds stay finite.
+/// than about 1e18 in magnitude, so that squared speeds stay finite. Nonzero
+/// differences between control points must also be at least about 2^-63,
+/// about 1.1e-19, in magnitude: below that, squared speeds can underflow or
+/// flush, and the result may be 0.
 ///
 /// The quadrature error depends on how sharply the control polygon turns:
 /// the largest angle between consecutive legs, such as `p1 - p0` and
@@ -136,7 +142,10 @@ public fn cubic_bezier_arc_length_vec2f(curve: CubicBezier_vec2f, t0: f32, t1: f
 /// The result is signed: negative when `t1` is less than `t0`.
 ///
 /// Requires `t0` and `t1` from 0 to 1, and control-point components no larger
-/// than about 1e18 in magnitude, so that squared speeds stay finite.
+/// than about 1e18 in magnitude, so that squared speeds stay finite. Nonzero
+/// differences between control points must also be at least about 2^-63,
+/// about 1.1e-19, in magnitude: below that, squared speeds can underflow or
+/// flush, and the result may be 0.
 ///
 /// The quadrature error depends on how sharply the control polygon turns:
 /// the largest angle between consecutive legs, such as `p1 - p0` and
@@ -182,7 +191,10 @@ public fn quadratic_bezier_arc_length_vec3f(curve: QuadraticBezier_vec3f, t0: f3
 /// The result is signed: negative when `t1` is less than `t0`.
 ///
 /// Requires `t0` and `t1` from 0 to 1, and control-point components no larger
-/// than about 1e18 in magnitude, so that squared speeds stay finite.
+/// than about 1e18 in magnitude, so that squared speeds stay finite. Nonzero
+/// differences between control points must also be at least about 2^-63,
+/// about 1.1e-19, in magnitude: below that, squared speeds can underflow or
+/// flush, and the result may be 0.
 ///
 /// The quadrature error depends on how sharply the control polygon turns:
 /// the largest angle between consecutive legs, such as `p1 - p0` and
@@ -229,7 +241,10 @@ public fn cubic_bezier_arc_length_vec3f(curve: CubicBezier_vec3f, t0: f32, t1: f
 /// The result is signed: negative when `t1` is less than `t0`.
 ///
 /// Requires `t0` and `t1` from 0 to 1, and control-point components no larger
-/// than about 1e18 in magnitude, so that squared speeds stay finite.
+/// than about 1e18 in magnitude, so that squared speeds stay finite. Nonzero
+/// differences between control points must also be at least about 2^-63,
+/// about 1.1e-19, in magnitude: below that, squared speeds can underflow or
+/// flush, and the result may be 0.
 ///
 /// The quadrature error depends on how sharply the control polygon turns:
 /// the largest angle between consecutive legs, such as `p1 - p0` and
@@ -275,7 +290,10 @@ public fn quadratic_bezier_arc_length_vec4f(curve: QuadraticBezier_vec4f, t0: f3
 /// The result is signed: negative when `t1` is less than `t0`.
 ///
 /// Requires `t0` and `t1` from 0 to 1, and control-point components no larger
-/// than about 1e18 in magnitude, so that squared speeds stay finite.
+/// than about 1e18 in magnitude, so that squared speeds stay finite. Nonzero
+/// differences between control points must also be at least about 2^-63,
+/// about 1.1e-19, in magnitude: below that, squared speeds can underflow or
+/// flush, and the result may be 0.
 ///
 /// The quadrature error depends on how sharply the control polygon turns:
 /// the largest angle between consecutive legs, such as `p1 - p0` and

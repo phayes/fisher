@@ -294,8 +294,16 @@ public fn affine_inverse(m: mat4x4f) -> mat4x4f {
 ///
 /// The result is the direction of the inverse transpose of `m` times `n`, so it
 /// stays perpendicular to the transformed surface under any scaling or shear.
-/// It keeps pointing to the same side of the surface, also for a mirroring
-/// `m` (negative determinant).
+/// Its side follows the sign of the computed determinant of `m`: it is negated
+/// when that is negative, so for a mirroring `m` it keeps pointing to the same
+/// side of the surface.
+///
+/// For a nearly singular or very small `m`, rounding or flushing of the
+/// cofactors and the determinant can give the determinant the wrong sign, or
+/// zero, and the opposite normal may come back. For example,
+/// `m = diag(-2^20, 2^-70, 2^-76)` has determinant -2^-126, but the cofactor
+/// 2^-146 that it is computed from may flush to zero, and then
+/// `n = (0, 0, 1)` comes back as `(0, 0, -1)`.
 ///
 /// `n` need not be unit length. Uses the cofactor matrix of `m`, so no inverse
 /// is needed, and a singular `m` that flattens the surface still gives the
@@ -309,9 +317,7 @@ public fn affine_inverse(m: mat4x4f) -> mat4x4f {
 /// Requires entries of `m` and components of `n` no larger than 2^20, about
 /// 1e6, in magnitude, so that the determinant and the transformed normal,
 /// products of three of them, stay finite and the transformed normal can be
-/// normalized. Requires a determinant of `m` that is zero or at least 2^-126,
-/// about 1.2e-38, in magnitude, so that its sign is not lost to flushing.
-/// Outside that range the result is not specified.
+/// normalized.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The compiler may fuse or reorder the arithmetic, changing the last

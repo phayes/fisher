@@ -26,7 +26,10 @@ Returns the length of `curve` from parameter `t0` to `t1`.
 The result is signed: negative when `t1` is less than `t0`.
 
 Requires `t0` and `t1` from 0 to 1, and control-point components no larger
-than about 1e18 in magnitude, so that squared speeds stay finite.
+than about 1e18 in magnitude, so that squared speeds stay finite. Nonzero
+differences between control points must also be at least about 2^-63,
+about 1.1e-19, in magnitude: below that, squared speeds can underflow or
+flush, and the result may be 0.
 
 The quadrature error depends on how sharply the control polygon turns:
 the largest angle between consecutive legs, such as `p1 - p0` and
@@ -93,7 +96,10 @@ Returns the length of `curve` from parameter `t0` to `t1`.
 The result is signed: negative when `t1` is less than `t0`.
 
 Requires `t0` and `t1` from 0 to 1, and control-point components no larger
-than about 1e18 in magnitude, so that squared speeds stay finite.
+than about 1e18 in magnitude, so that squared speeds stay finite. Nonzero
+differences between control points must also be at least about 2^-63,
+about 1.1e-19, in magnitude: below that, squared speeds can underflow or
+flush, and the result may be 0.
 
 The quadrature error depends on how sharply the control polygon turns:
 the largest angle between consecutive legs, such as `p1 - p0` and
@@ -717,8 +723,8 @@ Returns the unit tangent of `curve` at `t`: the direction of its derivative.
 When the derivative is shorter than 2^-51, about 4.4e-16, as at an end where
 a control point coincides with the end point, the result is the direction
 from `p0` to `p3` instead. That is a fallback, not the limit of the
-tangent. When `p0` and `p3` coincide too, the result is the zero
-vector.
+tangent. When the chord from `p0` to `p3` is also shorter than about
+2^-51, including when they coincide, the result is the zero vector.
 
 Requires `t` from 0 to 1, and control-point components no larger than about
 1e18 in magnitude so that the derivative can be normalized. The result has
@@ -1104,8 +1110,8 @@ Returns the unit tangent of `curve` at `t`: the direction of its derivative.
 When the derivative is shorter than 2^-51, about 4.4e-16, as at an end where
 a control point coincides with the end point, the result is the direction
 from `p0` to `p2` instead. That is a fallback, not the limit of the
-tangent. When `p0` and `p2` coincide too, the result is the zero
-vector.
+tangent. When the chord from `p0` to `p2` is also shorter than about
+2^-51, including when they coincide, the result is the zero vector.
 
 Requires `t` from 0 to 1, and control-point components no larger than about
 1e18 in magnitude so that the derivative can be normalized. The result has
@@ -1215,9 +1221,11 @@ Falls back to the part of `r0` perpendicular to `t1`, normalized:
   only when both tangents are nearly perpendicular to the chord `x1 - x0`,
   which means the curve is sampled too coarsely.
 
-If the fallback's `r0` is itself parallel to `t1`, the result is the first
-column of `orthonormal_basis(t1)` from `fisher::trans::frame`, as for
-`frame_from_tangent`.
+The final step uses `frame_from_tangent` from `fisher::trans::frame`, with
+its fallback: if the reflected or projected reference is within about
+0.056° of `t1` or `-t1` (an angle whose sine is below 2^-10), the result is
+the first column of `orthonormal_basis(t1)` instead. For example, a fallback
+step with `t1 = (0, 1, 2^-12)` and `r0 = (0, 1, 0)` returns `(1, 0, 0)`.
 
 The result is made perpendicular to `t1` again at every step, so rounding
 does not accumulate into a frame that is no longer orthonormal.
