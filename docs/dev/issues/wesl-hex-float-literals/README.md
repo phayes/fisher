@@ -2,8 +2,9 @@
 
 `wgsl-parse` 0.6.0, the parser inside `wesl` 0.6.0, reads the exponent of a
 hexadecimal float literal as a power of 16. WGSL defines it as a power of 2.
-Every hexadecimal float literal in a shader that `wesl` parses therefore gets
-the wrong value, before any backend sees it.
+A hexadecimal float literal with a nonzero exponent, such as `0x1p4f`, therefore
+gets the wrong value in a shader that `wesl` parses, before any backend sees it.
+Literals with no exponent or `p0`, such as `0x1.8` and `0x1p0f`, are unaffected.
 
 ## Status
 

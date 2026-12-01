@@ -27,8 +27,8 @@ Hexadecimal float literals apply the `p` exponent as a power of 16 instead of 2
 
 In `wgsl-parse` (0.6.0, and `main` as of 2026-11-28), a hexadecimal float
 literal's binary exponent is applied as a power of 16. WGSL defines the number
-after `p` as a power of 2, so every hexadecimal float literal gets the wrong
-value.
+after `p` as a power of 2, so every hexadecimal float literal with a nonzero
+exponent gets the wrong value; `0x1p0f` and `0x1.8` are unaffected.
 
 Reproduction, one line of WGSL:
 
