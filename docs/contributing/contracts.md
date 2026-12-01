@@ -104,6 +104,76 @@ For **aliasing**, say whether input, output, and scratch may overlap, including
 partial overlap. If in-place operation is supported, describe its limits and
 how concurrent accesses remain safe. Do not leave overlap behavior implicit.
 
+## Storage the caller owns
+
+Some data structures, such as bitsets and hash tables, live in buffers that
+the caller declares. Fisher functions can't take a pointer to storage until
+Naga supports WGSL's `unrestricted_pointer_parameters` language feature, and
+library modules declare no bindings. Until then, Fisher offers value-level
+helpers for these structures:
+
+- Helpers take and return plain values: buffer indices, masks, probe
+  positions, row ranges, or the next value to try in a compare-exchange loop.
+- The caller declares the buffer and binding and does every load, store, and
+  atomic.
+- Library code uses no pointer parameters, bindings, or atomics. Module
+  examples may use all three to show the caller's side.
+
+Write helpers so that later functions taking a storage pointer can be built
+from them. A future complete insert should be a loop around the same helpers a
+caller uses today, so both agree on where every key and bit lives.
+
+Each module of such helpers documents what the caller needs to lay out and
+share the storage correctly:
+
+- **Layout, in words.** Units (`u32` words, entries, or bits), where each item
+  lives, and what an offset parameter is measured from. A caller should be able
+  to size and initialize the buffer from this alone.
+- **Reserved values.** Each sentinel as a public constant, what it marks, how
+  the caller initializes storage with it, and which inputs must never equal it.
+- **Arithmetic limits.** The overflow precondition on every offset or count.
+- **The caller's synchronization.** Which accesses must be atomic, which may
+  run concurrently, how a retry loop makes progress, and when results become
+  visible to other invocations. Follow the [atomics](#describe-every-resource-the-caller-must-provide)
+  guidance above: a successful exchange doesn't publish other writes.
+
+Give each module a short example of the caller's loop. This one inserts a key
+into an open-addressing hash table with `fisher::collections::hash_probe`:
+
+```wesl
+import fisher::collections::hash_probe::{
+    probe_empty_key,
+    probe_entry_offset,
+    probe_first,
+    probe_next,
+};
+import fisher::hash::integer::lowbias32_u32;
+
+@group(0) @binding(0) var<storage, read_write> table: array<atomic<u32>>;
+
+// Adds `key` to a table of `capacity` one-word entries starting at `offset`.
+// Returns false if the key was present or the table is full.
+fn insert(offset: u32, capacity: u32, key: u32) -> bool {
+    var slot = probe_first(lowbias32_u32(key), capacity);
+    var probes = 0u;
+    while (probes < capacity) {
+        let at = probe_entry_offset(offset, slot, 1u);
+        let claim = atomicCompareExchangeWeak(&table[at], probe_empty_key, key);
+        if (claim.exchanged) { return true; }
+        if (claim.old_value == key) { return false; }
+        // A weak exchange can fail spuriously: retry the same entry.
+        if (claim.old_value != probe_empty_key) {
+            slot = probe_next(slot, capacity);
+            probes++;
+        }
+    }
+    return false;
+}
+```
+
+The helpers compute where to look; the loop owns the atomics, the retry on a
+spurious failure, and the bound on probes.
+
 ## Define numerical behavior precisely
 
 ### Integers
