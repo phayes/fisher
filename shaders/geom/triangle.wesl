@@ -161,8 +161,8 @@ import fisher::math::float::reciprocal::div_or_zero_f32;
 /// 2.5e-4 radians by the WGSL `atan` bound, and far smaller on most GPUs.
 ///
 /// The accuracy bound holds when every edge component is zero or at least 2^-31,
-/// about 4.7e-10, in magnitude. Smaller nonzero components can lose accuracy to
-/// underflow.
+/// about 4.7e-10, in magnitude, and the product of the two edge lengths is at
+/// least 2^-38, about 3.6e-12. Otherwise underflow can add error.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic, changing the last bits of inexact results. See
@@ -196,8 +196,8 @@ import fisher::math::float::reciprocal::div_or_zero_f32;
 /// or π, rounding of the cross product dominates and no bound is promised.
 ///
 /// The accuracy bound holds when every edge component is zero or at least 2^-31,
-/// about 4.7e-10, in magnitude. Smaller nonzero components can lose accuracy to
-/// underflow.
+/// about 4.7e-10, in magnitude, and the product of the two edge lengths is at
+/// least 2^-38, about 3.6e-12. Otherwise underflow can add error.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic, changing the last bits of inexact results. See

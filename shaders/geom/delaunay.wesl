@@ -41,10 +41,11 @@ fn corner_parts(corner: vec3f, p: vec3f, q: vec3f) -> vec2f {
 /// larger than 2^31, about 2.1e9, in magnitude. NaNs and infinities are outside
 /// the supported input domain.
 ///
-/// When every edge component is zero or at least 2^-31, about 4.7e-10, in
-/// magnitude, rounding can change the result only when the angle sum is within
-/// about 2^-18 radians, 3.8e-6, of π + δ or of 2π. Smaller nonzero components can
-/// lose accuracy to underflow.
+/// Rounding can change the result only when the angle sum is within about 2^-18
+/// radians, 3.8e-6, of π + δ or of 2π. This holds when every edge component is
+/// zero or at least 2^-31, about 4.7e-10, in magnitude, and at each of `c` and
+/// `d` the product of the two edge lengths is at least 2^-38, about 3.6e-12.
+/// Otherwise underflow can add error.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic. This can change the result only within the rounding

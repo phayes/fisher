@@ -401,14 +401,15 @@ fn angle_from_parts(sine: f32, cosine: f32) -> f32 {
 /// Requires components no larger than 2^62, about 4.6e18, in magnitude.
 /// NaNs and infinities are outside the supported input domain.
 ///
-/// When every component is zero or at least 2^-63, about 1.1e-19, in magnitude,
-/// the error is at most 4096 ULP of the result's distance to the nearest of 0,
+/// The error is at most 4096 ULP of the result's distance to the nearest of 0,
 /// π/2, and π, which is the bound WGSL gives `atan`, plus a few multiples of
 /// 2^-24 radians. That is at most about 2.5e-4 radians; most GPUs are far more
 /// accurate.
 ///
-/// Smaller nonzero components can lose accuracy to underflow. The result is 0
-/// once the cross and dot products both compute below 2^-126.
+/// The bound holds when every component is zero or at least 2^-63, about 1.1e-19,
+/// in magnitude, and \\(|u| \cdot |v|\\) is at least 2^-100, about 7.9e-31.
+/// Otherwise underflow can add error. The result is 0 once the cross and dot
+/// products both compute below 2^-126.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The compiler may fuse or reorder the products, changing the last
@@ -428,14 +429,15 @@ fn angle_from_parts(sine: f32, cosine: f32) -> f32 {
 /// Requires components no larger than 2^31, about 2.1e9, in magnitude.
 /// NaNs and infinities are outside the supported input domain.
 ///
-/// When every component is zero or at least 2^-31, about 4.7e-10, in magnitude,
-/// the error is at most 4096 ULP of the result's distance to the nearest of 0,
+/// The error is at most 4096 ULP of the result's distance to the nearest of 0,
 /// π/2, and π, which is the bound WGSL gives `atan`, plus a few multiples of
 /// 2^-24 radians. That is at most about 2.5e-4 radians; most GPUs are far more
 /// accurate.
 ///
-/// Smaller nonzero components can lose accuracy to underflow. The result is 0
-/// once the cross and dot products both compute below 2^-126.
+/// The bound holds when every component is zero or at least 2^-31, about 4.7e-10,
+/// in magnitude, and \\(|u| \cdot |v|\\) is at least 2^-38, about 3.6e-12.
+/// Otherwise underflow can add error. The result is 0 once the cross and dot
+/// products both compute below 2^-126.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The compiler may fuse or reorder the products, changing the last

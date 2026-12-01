@@ -35,10 +35,11 @@ Requires edge vectors from `c` and `d` to `a` and `b` whose components are no
 larger than 2^31, about 2.1e9, in magnitude. NaNs and infinities are outside
 the supported input domain.
 
-When every edge component is zero or at least 2^-31, about 4.7e-10, in
-magnitude, rounding can change the result only when the angle sum is within
-about 2^-18 radians, 3.8e-6, of π + δ or of 2π. Smaller nonzero components can
-lose accuracy to underflow.
+Rounding can change the result only when the angle sum is within about 2^-18
+radians, 3.8e-6, of π + δ or of 2π. This holds when every edge component is
+zero or at least 2^-31, about 4.7e-10, in magnitude, and at each of `c` and
+`d` the product of the two edge lengths is at least 2^-38, about 3.6e-12.
+Otherwise underflow can add error.
 
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
 function's arithmetic. This can change the result only within the rounding
@@ -216,8 +217,8 @@ The error is that of `angle_between` in `fisher::math::vector`: at most about
 2.5e-4 radians by the WGSL `atan` bound, and far smaller on most GPUs.
 
 The accuracy bound holds when every edge component is zero or at least 2^-31,
-about 4.7e-10, in magnitude. Smaller nonzero components can lose accuracy to
-underflow.
+about 4.7e-10, in magnitude, and the product of the two edge lengths is at
+least 2^-38, about 3.6e-12. Otherwise underflow can add error.
 
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
 function's arithmetic, changing the last bits of inexact results. See
@@ -264,8 +265,8 @@ is a few multiples of \\(2^{-24} / \sin^2\theta\\), plus 2.5 ULP. Closer to 0
 or π, rounding of the cross product dominates and no bound is promised.
 
 The accuracy bound holds when every edge component is zero or at least 2^-31,
-about 4.7e-10, in magnitude. Smaller nonzero components can lose accuracy to
-underflow.
+about 4.7e-10, in magnitude, and the product of the two edge lengths is at
+least 2^-38, about 3.6e-12. Otherwise underflow can add error.
 
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
 function's arithmetic, changing the last bits of inexact results. See
