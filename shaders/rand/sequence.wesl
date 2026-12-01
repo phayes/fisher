@@ -40,8 +40,6 @@ import fisher::hash::float::{
 /// - Only the low 24 bits of `index` are used, so the sequence repeats every 2^24
 ///   indices. Indices below 2^24 give exact, distinct values.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// @family van_der_corput
 /// @variant type=f32
 @must_use public fn van_der_corput_f32(index: u32) -> f32 {
@@ -59,8 +57,6 @@ import fisher::hash::float::{
 /// - The result is in [0, 1), within 7 ULP (float spacings) of the exact mirrored
 ///   value of those digits when evaluated in source order. A result that would round
 ///   to `1.0` is returned as `0.99999994`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled, allowing the compiler to reorder this function's arithmetic or combine
@@ -94,8 +90,6 @@ import fisher::hash::float::{
 ///   value of those digits when evaluated in source order. A result that would round
 ///   to `1.0` is returned as `0.99999994`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled, allowing the compiler to reorder this function's arithmetic or combine
 /// it with arithmetic in the code that calls it. This function's tests pass on
@@ -128,8 +122,6 @@ import fisher::hash::float::{
 ///   value of those digits when evaluated in source order. A result that would round
 ///   to `1.0` is returned as `0.99999994`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled, allowing the compiler to reorder this function's arithmetic or combine
 /// it with arithmetic in the code that calls it. This function's tests pass on
@@ -159,8 +151,6 @@ import fisher::hash::float::{
 /// `radical_inverse_base*` results, with the same ranges, accuracy and periods.
 /// Component `x` repeats soonest, every 2^24 indices.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled, allowing the compiler to reorder this function's arithmetic or combine
 /// it with arithmetic in the code that calls it. This function's tests pass on
@@ -181,8 +171,6 @@ import fisher::hash::float::{
 /// Component `x` is `van_der_corput_f32(index)` and the others are the matching
 /// `radical_inverse_base*` results, with the same ranges, accuracy and periods.
 /// Component `x` repeats soonest, every 2^24 indices.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled, allowing the compiler to reorder this function's arithmetic or combine
@@ -208,8 +196,6 @@ import fisher::hash::float::{
 /// Component `x` is `van_der_corput_f32(index)` and the others are the matching
 /// `radical_inverse_base*` results, with the same ranges, accuracy and periods.
 /// Component `x` repeats soonest, every 2^24 indices.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled, allowing the compiler to reorder this function's arithmetic or combine
@@ -243,8 +229,6 @@ import fisher::hash::float::{
 ///   `r2_vec2f` use good steps.
 /// - A random `offset` gives an independent-looking copy of the sequence.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// @family kronecker
 /// @variant type=f32
 @must_use public fn kronecker_f32(index: u32, step: u32, offset: u32) -> f32 {
@@ -265,8 +249,6 @@ import fisher::hash::float::{
 ///   fractional part. Vector components need unrelated steps. `r1_f32` and
 ///   `r2_vec2f` use good steps.
 /// - A random `offset` gives an independent-looking copy of the sequence.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// @family kronecker
 /// @variant type=vec2f
@@ -289,8 +271,6 @@ import fisher::hash::float::{
 ///   `r2_vec2f` use good steps.
 /// - A random `offset` gives an independent-looking copy of the sequence.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// @family kronecker
 /// @variant type=vec3f
 @must_use public fn kronecker_vec3f(index: u32, step: vec3u, offset: vec3u) -> vec3f {
@@ -312,8 +292,6 @@ import fisher::hash::float::{
 ///   `r2_vec2f` use good steps.
 /// - A random `offset` gives an independent-looking copy of the sequence.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// @family kronecker
 /// @variant type=vec4f
 @must_use public fn kronecker_vec4f(index: u32, step: vec4u, offset: vec4u) -> vec4f {
@@ -324,8 +302,6 @@ import fisher::hash::float::{
 /// whose step is the golden ratio's fractional part, about 0.618034.
 ///
 /// Accepts every `index`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// @family r1
 /// @variant type=f32
@@ -340,8 +316,6 @@ import fisher::hash::float::{
 ///
 /// R2 covers the unit square evenly for any number of samples, so you don't need to
 /// choose a sample count in advance. Its steps are about 0.754878 and 0.569840.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// @family r2
 /// @variant type=vec2f

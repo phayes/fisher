@@ -28,9 +28,6 @@ bits unchanged. For example, `0x58` (binary `0101_1000`) returns `0x50`
 (binary `0101_0000`). Returns `0` when `value` is `0` or has only one `1` bit.
 Vectors clear the lowest set bit of each component separately.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
-Accepts any `value`.
-
 <div class="fisher-variants" data-family="clear_lowest_set" data-axes="type">
 
 <div class="fisher-variant" data-type="u32" data-qualified-name="fisher::bits::field::clear_lowest_set_u32">
@@ -88,9 +85,6 @@ Returns `value` with only its rightmost `1` bit kept; all other bits become
 Returns `0` when `value` is `0`.
 Vectors keep the lowest set bit of each component separately.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
-Accepts any `value`.
-
 <div class="fisher-variants" data-family="isolate_lowest_set" data-axes="type">
 
 <div class="fisher-variant" data-type="u32" data-qualified-name="fisher::bits::field::isolate_lowest_set_u32">
@@ -147,9 +141,6 @@ Returns `1` if `value` contains an odd number of `1` bits, or `0` if it contains
 an even number. This odd-or-even result is called parity. For example, `0x7`
 (binary `111`) returns `1`, while `0x3` (binary `11`) and `0` both return `0`.
 Vectors return a separate parity result for each component.
-
-Invocation-local; available in all shader stages. Uses no shared resources.
-Accepts any `value`.
 
 <div class="fisher-variants" data-family="parity" data-axes="type">
 
@@ -214,9 +205,8 @@ For a fast Fourier transform that uses bit-reversed ordering of `2^count`
 elements, pass an element's index as `value` to get its reordered index.
 An index below `2^count` maps to another index below `2^count`.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
-Accepts any `value` and `count`. A count of `0` or `1` returns `value`
-unchanged. A count of `32` or more reverses all 32 bits.
+A count of `0` or `1` returns `value` unchanged. A count of `32` or more
+reverses all 32 bits.
 
 <div class="fisher-variants" data-family="reverse_low_bits" data-axes="type">
 
@@ -275,9 +265,6 @@ eight bits; the order of bits within each byte stays the same. For example,
 `0x12345678` returns `0x78563412`. Use this to swap between little-endian and
 big-endian byte order when reading or writing data.
 Vectors reverse the byte order of each component separately.
-
-Invocation-local; available in all shader stages. Uses no shared resources.
-Accepts any `value`.
 
 <div class="fisher-variants" data-family="swap_bytes" data-axes="type">
 
@@ -354,7 +341,6 @@ Module: `fisher::bits::float::classify`
 A finite encoding has at least one exponent bit clear: zero, subnormal, or
 normal, with either sign. NaNs and infinities do not match.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 Uses only integer operations.
 
 <div class="fisher-variants" data-family="is_finite_bits" data-axes="type">
@@ -528,7 +514,6 @@ Module: `fisher::bits::float::classify`
 An infinity encoding has every exponent bit set and a zero mantissa.
 Positive and negative infinity both match.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 Uses only integer operations.
 
 <div class="fisher-variants" data-family="is_inf_bits" data-axes="type">
@@ -702,7 +687,6 @@ Module: `fisher::bits::float::classify`
 A NaN encoding has every exponent bit set and a nonzero mantissa. Either
 sign matches, and quiet and signalling NaNs both match.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 Uses only integer operations.
 
 <div class="fisher-variants" data-family="is_nan_bits" data-axes="type">
@@ -876,7 +860,6 @@ Module: `fisher::bits::float::classify`
 A subnormal encoding has every exponent bit clear and a nonzero mantissa,
 with either sign. Zero is not subnormal.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 Uses only integer operations.
 
 <div class="fisher-variants" data-family="is_subnormal_bits" data-axes="type">
@@ -1050,8 +1033,6 @@ WGSL lets an implementation flush a subnormal to zero and ignore the sign of a z
 key for a subnormal therefore decodes either to that subnormal or to a zero of either
 sign, and a key for a zero decodes to a zero of either sign.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
-
 Requires keys produced by `encode_ordered` from finite values. Other keys decode to the
 bits of an infinity or NaN, which are outside the supported domain: WGSL does not
 guarantee that such an `f32` result keeps its bits.
@@ -1124,8 +1105,6 @@ A subnormal therefore encodes either to its own key or to one of the two zero ke
 and a zero encodes to either zero key. Zeros and subnormals still encode above every
 negative normal value and below every positive one, but their order among themselves
 is not guaranteed.
-
-Invocation-local; available in all shader stages. Uses no shared resources.
 
 Requires finite inputs. Infinities and NaNs are outside the supported domain: WGSL lets
 implementations assume runtime `f32` values are finite, so their bits are not guaranteed
@@ -1210,8 +1189,6 @@ least significant bit and `y` owns the next bit.
 Compacting a value returned by `spread_bits_2d` recovers the original low
 16 bits. Spreading a compacted value preserves only the original even bits.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
-
 <div class="fisher-variants" data-family="compact_bits_2d" data-axes="">
 
 <div class="fisher-variant" data-qualified-name="fisher::bits::interleave::compact_bits_2d">
@@ -1243,8 +1220,6 @@ Compacting a value returned by `spread_bits_3d` recovers the original low
 10 bits. Spreading a compacted value preserves only the original bits
 `0`, `3`, ..., `27`.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
-
 <div class="fisher-variants" data-family="compact_bits_3d" data-axes="">
 
 <div class="fisher-variant" data-qualified-name="fisher::bits::interleave::compact_bits_3d">
@@ -1263,8 +1238,6 @@ public fn compact_bits_3d(value: u32) -> u32
 ### deinterleave
 
 Module: `fisher::bits::interleave`
-
-Invocation-local; available in all shader stages. Uses no shared resources.
 
 <div class="fisher-variants" data-family="deinterleave" data-axes="type">
 
@@ -1319,8 +1292,6 @@ only bits `0` to `29` of `value`.
 ### interleave
 
 Module: `fisher::bits::interleave`
-
-Invocation-local; available in all shader stages. Uses no shared resources.
 
 <div class="fisher-variants" data-family="interleave" data-axes="type">
 
@@ -1377,8 +1348,6 @@ zero. Only even output bits (`0`, `2`, ..., `30`) can be set.
 This places the bits at component `x`'s positions in a two-component value,
 where `x` owns the least significant bit and `y` owns the next bit.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
-
 <div class="fisher-variants" data-family="spread_bits_2d" data-axes="">
 
 <div class="fisher-variant" data-qualified-name="fisher::bits::interleave::spread_bits_2d">
@@ -1405,8 +1374,6 @@ Uses input bits `0` to `9`; bits `10` to `31` are ignored and need not be
 zero. Only output bits `0`, `3`, ..., `27` can be set.
 This places the bits at component `x`'s positions in a three-component value,
 where `x` owns the least significant bit, followed by `y`, then `z`.
-
-Invocation-local; available in all shader stages. Uses no shared resources.
 
 <div class="fisher-variants" data-family="spread_bits_3d" data-axes="">
 
@@ -1446,7 +1413,6 @@ Rounds `value` down to the nearest multiple of `alignment`. For example, `value`
 returned unchanged.
 Vectors round each component to the matching component of `alignment`.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 Requires every component of `alignment` to be nonzero. Uses an integer
 remainder; `align_down_pow2` is cheaper when the alignment is a power of two.
 
@@ -1514,7 +1480,6 @@ power of two. For example, `value` `13` with `alignment` `4` returns `12`.
 Values that are already multiples are returned unchanged.
 Vectors round each component to the matching component of `alignment`.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 Requires every component of `alignment` to be a power of two (`1`, `2`, `4`, up to
 `2147483648`). Other alignments, including `0`, give meaningless results; this
 is not checked. Use `align_down` for alignments that are not powers of two.
@@ -1576,7 +1541,6 @@ with `alignment` `5` returns `15`. Values that are already multiples are returne
 unchanged.
 Vectors round each component to the matching component of `alignment`.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 Requires every component of `alignment` to be nonzero. Uses an integer
 remainder; `align_up_pow2` is cheaper when the alignment is a power of two.
 
@@ -1649,7 +1613,6 @@ power of two. For example, `value` `13` with `alignment` `4` returns `16`.
 Values that are already multiples are returned unchanged.
 Vectors round each component to the matching component of `alignment`.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 Requires every component of `alignment` to be a power of two (`1`, `2`, `4`, up to
 `2147483648`). Other alignments, including `0`, give meaningless results; this
 is not checked. Use `align_up` for alignments that are not powers of two.
@@ -1714,8 +1677,7 @@ Returns a mask with the lowest `n` bits set and all other bits clear.
 For example, `n = 4` returns `0xF`; `n = 0` returns `0`; `n = 32` returns `0xFFFFFFFF`.
 Vectors build a separate mask for each component.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
-Accepts any `n`; values of `n` above 32 also return `0xFFFFFFFF`.
+Values of `n` above 32 also return `0xFFFFFFFF`.
 
 <div class="fisher-variants" data-family="low_mask" data-axes="type">
 
@@ -1774,9 +1736,8 @@ Bits shifted out at the top reappear at the bottom. For example, rotating
 `0x80000001` left by `1` returns `0x00000003`.
 Vectors rotate each component by the matching component of `amount`.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
-Accepts any `amount`. Rotation repeats every 32 bits, so an amount of `32` or
-more rotates by `amount % 32`; amounts `0` and `32` return `value` unchanged.
+Rotation repeats every 32 bits, so an amount of `32` or more rotates by
+`amount % 32`; amounts `0` and `32` return `value` unchanged.
 
 <div class="fisher-variants" data-family="rotate_left" data-axes="type">
 
@@ -1835,9 +1796,8 @@ Bits shifted out at the bottom reappear at the top. For example, rotating
 `0x80000001` right by `1` returns `0xC0000000`.
 Vectors rotate each component by the matching component of `amount`.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
-Accepts any `amount`. Rotation repeats every 32 bits, so an amount of `32` or
-more rotates by `amount % 32`; amounts `0` and `32` return `value` unchanged.
+Rotation repeats every 32 bits, so an amount of `32` or more rotates by
+`amount % 32`; amounts `0` and `32` return `value` unchanged.
 
 <div class="fisher-variants" data-family="rotate_right" data-axes="type">
 
@@ -1916,8 +1876,6 @@ Module: `fisher::bits::power_of_two`
 
 Returns `ceil(log2(value))`: the exponent of the smallest power of two that is
 greater than or equal to `value`. Vectors work on each component separately.
-
-Invocation-local; available in all shader stages. Uses no shared resources.
 
 <div class="fisher-variants" data-family="ceil_log2" data-axes="type">
 
@@ -2046,8 +2004,6 @@ Module: `fisher::bits::power_of_two`
 Returns `floor(log2(value))`: the position of the highest set bit, counting
 from `0` for the lowest bit. Vectors work on each component separately.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
-
 <div class="fisher-variants" data-family="floor_log2" data-axes="type">
 
 <div class="fisher-variant" data-type="i32" data-qualified-name="fisher::bits::power_of_two::floor_log2_i32">
@@ -2173,7 +2129,6 @@ value with exactly one bit set. Zero is not a power of two.
 Returns `bool` for a scalar; vectors check each component separately and
 return a vector of `bool`.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 Accepts every value.
 
 <div class="fisher-variants" data-family="is_power_of_two" data-axes="type">
@@ -2283,7 +2238,6 @@ Module: `fisher::bits::power_of_two`
 Returns the smallest power of two that is greater than or equal to `value`.
 Vectors round each component separately.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 Accepts every value. Returns `0` when the result doesn't fit in the type, so
 check for `0` if inputs can be that large.
 

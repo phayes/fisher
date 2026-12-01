@@ -12,8 +12,6 @@
 const min_normalizable_length_squared = 1.9721522630525295e-31;
 
 {% macro length_contract() -%}
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires finite components whose squared length is finite: below about
 /// 3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
 /// supported input domain.
@@ -28,8 +26,6 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// [known issues](../known_issues.md#fast-math-on-metal).
 {%- endmacro %}
 {% macro normalize_contract() -%}
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires finite components whose squared length is finite: below about
 /// 3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
 /// supported input domain.

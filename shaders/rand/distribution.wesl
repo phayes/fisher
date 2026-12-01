@@ -42,8 +42,6 @@ const below_pi: f32 = 3.1415925025939941;
 ///   as zero, and the guarantees above then apply to zero: a subnormal `low` can give
 ///   `0.0`. A zero result may have either sign.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// @family uniform_range
 /// @variant type=f32
 @must_use public fn uniform_range_f32(bits: u32, low: f32, high: f32) -> f32 {
@@ -74,8 +72,6 @@ const below_pi: f32 = 3.1415925025939941;
 /// - A subnormal endpoint (nonzero, smaller in magnitude than 2^-126) may be treated
 ///   as zero, and the guarantees above then apply to zero: a subnormal `low` can give
 ///   `0.0`. A zero result may have either sign.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// @family uniform_range
 /// @variant type=vec2f
@@ -108,8 +104,6 @@ const below_pi: f32 = 3.1415925025939941;
 ///   as zero, and the guarantees above then apply to zero: a subnormal `low` can give
 ///   `0.0`. A zero result may have either sign.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// @family uniform_range
 /// @variant type=vec3f
 @must_use public fn uniform_range_vec3f(bits: vec3u, low: vec3f, high: vec3f) -> vec3f {
@@ -141,8 +135,6 @@ const below_pi: f32 = 3.1415925025939941;
 ///   as zero, and the guarantees above then apply to zero: a subnormal `low` can give
 ///   `0.0`. A zero result may have either sign.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// @family uniform_range
 /// @variant type=vec4f
 @must_use public fn uniform_range_vec4f(bits: vec4u, low: vec4f, high: vec4f) -> vec4f {
@@ -166,8 +158,6 @@ const below_pi: f32 = 3.1415925025939941;
 ///   probability about 8e-9.
 /// - When the top 24 bits of `bits.x` are zero, both components are within about
 ///   0.001 of zero.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled, allowing the compiler to reorder this function's arithmetic or combine

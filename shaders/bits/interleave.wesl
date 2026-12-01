@@ -21,8 +21,6 @@
 /// zero. Only even output bits (`0`, `2`, ..., `30`) can be set.
 /// This places the bits at component `x`'s positions in a two-component value,
 /// where `x` owns the least significant bit and `y` owns the next bit.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 @must_use public fn spread_bits_2d(value: u32) -> u32 {
     // Discard unused input bits, then shift and mask to leave one zero between bits.
     var bits = value & 0x0000FFFFu;
@@ -43,8 +41,6 @@
 ///
 /// Compacting a value returned by `spread_bits_2d` recovers the original low
 /// 16 bits. Spreading a compacted value preserves only the original even bits.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 @must_use public fn compact_bits_2d(value: u32) -> u32 {
     // Keep the even input bits, then shift and mask to bring them together.
     var bits = value & 0x55555555u;
@@ -62,8 +58,6 @@
 /// zero. Only output bits `0`, `3`, ..., `27` can be set.
 /// This places the bits at component `x`'s positions in a three-component value,
 /// where `x` owns the least significant bit, followed by `y`, then `z`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 @must_use public fn spread_bits_3d(value: u32) -> u32 {
     // Discard unused input bits, then shift and mask to leave two zeros between bits.
     var bits = value & 0x000003FFu;
@@ -85,8 +79,6 @@
 /// Compacting a value returned by `spread_bits_3d` recovers the original low
 /// 10 bits. Spreading a compacted value preserves only the original bits
 /// `0`, `3`, ..., `27`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 @must_use public fn compact_bits_3d(value: u32) -> u32 {
     // Keep input bits `0`, `3`, ..., `27`, then shift and mask to bring them together.
     var bits = value & 0x09249249u;
@@ -105,8 +97,6 @@
 /// Uses bits `0` to `15` of each component; bits `16` to `31` are ignored and
 /// need not be zero. Any of the 32 output bits can be set.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// @family interleave
 /// @variant type=vec2u
 @must_use public fn interleave_2d(value: vec2u) -> u32 {
@@ -121,8 +111,6 @@
 /// Uses bits `0` to `9` of each component; bits `10` to `31` are ignored and
 /// need not be zero. Only output bits `0` to `29` can be set; bits `30` and `31`
 /// are always zero.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// @family interleave
 /// @variant type=vec3u
@@ -143,8 +131,6 @@
 /// of each original component. Interleaving this function's result recovers
 /// `value` unchanged.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// @family deinterleave
 /// @variant type=vec2u
 @must_use public fn deinterleave_2d(value: u32) -> vec2u {
@@ -162,8 +148,6 @@
 /// Deinterleaving a value returned by `interleave_3d` recovers the low 10 bits
 /// of each original component. Interleaving this function's result recovers
 /// only bits `0` to `29` of `value`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// @family deinterleave
 /// @variant type=vec3u

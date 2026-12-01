@@ -40,8 +40,6 @@ const log1p_large: f32 = 16777216.0;
 /// Scaling the inputs avoids overflow and loss of accuracy from squaring very
 /// large or very small values directly. Input signs do not affect the result.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires finite inputs whose true result is at most 3.4e38, slightly below
 /// the largest `f32` value. NaNs and infinities are not supported.
 ///
@@ -102,8 +100,6 @@ const log1p_large: f32 = 16777216.0;
 ///
 /// Scaling the inputs avoids overflow and loss of accuracy from squaring very
 /// large or very small values directly. Input signs do not affect the result.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires finite inputs whose true result is at most 3.4e38, slightly below
 /// the largest `f32` value. NaNs and infinities are not supported.
@@ -170,8 +166,6 @@ const log1p_large: f32 = 16777216.0;
 /// Scaling the inputs avoids overflow and loss of accuracy from squaring very
 /// large or very small values directly. Input signs do not affect the result.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires finite inputs whose true result is at most 3.4e38, slightly below
 /// the largest `f32` value. NaNs and infinities are not supported.
 ///
@@ -237,8 +231,6 @@ const log1p_large: f32 = 16777216.0;
 /// Scaling the inputs avoids overflow and loss of accuracy from squaring very
 /// large or very small values directly. Input signs do not affect the result.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires finite inputs whose true result is at most 3.4e38, slightly below
 /// the largest `f32` value. NaNs and infinities are not supported.
 ///
@@ -303,8 +295,6 @@ const log1p_large: f32 = 16777216.0;
 /// Preserves accuracy near zero, where adding `x` to `1` can round away most or
 /// all of `x`, making a direct call to `log(1.0 + x)` inaccurate.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires finite `x` with `x > -1`. NaNs and infinities are not supported.
 ///
 /// For normal `x`, the relative error is at most 2^-20, about 8 ULP (steps
@@ -362,8 +352,6 @@ const log1p_large: f32 = 16777216.0;
 ///
 /// Preserves accuracy near zero, where adding `x` to `1` can round away most or
 /// all of `x`, making a direct call to `log(1.0 + x)` inaccurate.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires finite `x` with `x > -1`. NaNs and infinities are not supported.
 ///
@@ -423,8 +411,6 @@ const log1p_large: f32 = 16777216.0;
 /// Preserves accuracy near zero, where adding `x` to `1` can round away most or
 /// all of `x`, making a direct call to `log(1.0 + x)` inaccurate.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires finite `x` with `x > -1`. NaNs and infinities are not supported.
 ///
 /// For normal `x`, the relative error is at most 2^-20, about 8 ULP (steps
@@ -482,8 +468,6 @@ const log1p_large: f32 = 16777216.0;
 ///
 /// Preserves accuracy near zero, where adding `x` to `1` can round away most or
 /// all of `x`, making a direct call to `log(1.0 + x)` inaccurate.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires finite `x` with `x > -1`. NaNs and infinities are not supported.
 ///
@@ -544,8 +528,6 @@ const log1p_large: f32 = 16777216.0;
 /// Preserves accuracy near zero, where `exp(x)` is close to `1` and subtracting
 /// `1` can leave a result dominated by rounding error.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires finite `x` with `x <= 88` to keep `exp(x)` within the finite `f32`
 /// range. NaNs and infinities are not supported.
 ///
@@ -603,8 +585,6 @@ const log1p_large: f32 = 16777216.0;
 ///
 /// Preserves accuracy near zero, where `exp(x)` is close to `1` and subtracting
 /// `1` can leave a result dominated by rounding error.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires finite `x` with `x <= 88` to keep `exp(x)` within the finite `f32`
 /// range. NaNs and infinities are not supported.
@@ -664,8 +644,6 @@ const log1p_large: f32 = 16777216.0;
 /// Preserves accuracy near zero, where `exp(x)` is close to `1` and subtracting
 /// `1` can leave a result dominated by rounding error.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires finite `x` with `x <= 88` to keep `exp(x)` within the finite `f32`
 /// range. NaNs and infinities are not supported.
 ///
@@ -723,8 +701,6 @@ const log1p_large: f32 = 16777216.0;
 ///
 /// Preserves accuracy near zero, where `exp(x)` is close to `1` and subtracting
 /// `1` can leave a result dominated by rounding error.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires finite `x` with `x <= 88` to keep `exp(x)` within the finite `f32`
 /// range. NaNs and infinities are not supported.

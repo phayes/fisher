@@ -71,8 +71,6 @@ public struct OnlineStats_f32 {
 
 /// Returns an empty accumulator, with every field zero.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// @family online_stats_init
 /// @variant type=f32
 @must_use public fn online_stats_init_f32() -> OnlineStats_f32 {
@@ -80,8 +78,6 @@ public struct OnlineStats_f32 {
 }
 
 /// Returns `stats` with `value` added.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires:
 ///
@@ -117,8 +113,6 @@ public struct OnlineStats_f32 {
 }
 
 /// Returns one accumulator holding the samples of both `a` and `b`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires:
 ///
@@ -163,8 +157,6 @@ public fn online_stats_merge_f32(a: OnlineStats_f32, b: OnlineStats_f32) -> Onli
 ///
 /// Returns exactly zero for fewer than two samples.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
 /// or combine them with the caller's own arithmetic, which can change the last bits of results.
 /// The exact results described above are unaffected. See
@@ -183,8 +175,6 @@ public fn online_stats_merge_f32(a: OnlineStats_f32, b: OnlineStats_f32) -> Onli
 /// from independent samples drawn from it.
 ///
 /// Returns exactly zero for fewer than two samples, where the estimate is undefined.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
 /// or combine them with the caller's own arithmetic, which can change the last bits of results.
@@ -223,8 +213,6 @@ public struct OnlineStats_vec2f {
 
 /// Returns an empty accumulator, with every field zero.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// @family online_stats_init
 /// @variant type=vec2f
 @must_use public fn online_stats_init_vec2f() -> OnlineStats_vec2f {
@@ -232,8 +220,6 @@ public struct OnlineStats_vec2f {
 }
 
 /// Returns `stats` with `value` added.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires:
 ///
@@ -272,8 +258,6 @@ public fn online_stats_push_vec2f(stats: OnlineStats_vec2f, value: vec2f) -> Onl
 }
 
 /// Returns one accumulator holding the samples of both `a` and `b`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires:
 ///
@@ -323,8 +307,6 @@ public fn online_stats_merge_vec2f(
 ///
 /// Returns exactly zero for fewer than two samples.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Vector components are separate statistics that share one `count`.
 ///
 /// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
@@ -345,8 +327,6 @@ public fn online_stats_merge_vec2f(
 /// from independent samples drawn from it.
 ///
 /// Returns exactly zero for fewer than two samples, where the estimate is undefined.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Vector components are separate statistics that share one `count`.
 ///
@@ -387,8 +367,6 @@ public struct OnlineStats_vec3f {
 
 /// Returns an empty accumulator, with every field zero.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// @family online_stats_init
 /// @variant type=vec3f
 @must_use public fn online_stats_init_vec3f() -> OnlineStats_vec3f {
@@ -396,8 +374,6 @@ public struct OnlineStats_vec3f {
 }
 
 /// Returns `stats` with `value` added.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires:
 ///
@@ -436,8 +412,6 @@ public fn online_stats_push_vec3f(stats: OnlineStats_vec3f, value: vec3f) -> Onl
 }
 
 /// Returns one accumulator holding the samples of both `a` and `b`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires:
 ///
@@ -487,8 +461,6 @@ public fn online_stats_merge_vec3f(
 ///
 /// Returns exactly zero for fewer than two samples.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Vector components are separate statistics that share one `count`.
 ///
 /// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
@@ -509,8 +481,6 @@ public fn online_stats_merge_vec3f(
 /// from independent samples drawn from it.
 ///
 /// Returns exactly zero for fewer than two samples, where the estimate is undefined.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Vector components are separate statistics that share one `count`.
 ///
@@ -551,8 +521,6 @@ public struct OnlineStats_vec4f {
 
 /// Returns an empty accumulator, with every field zero.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// @family online_stats_init
 /// @variant type=vec4f
 @must_use public fn online_stats_init_vec4f() -> OnlineStats_vec4f {
@@ -560,8 +528,6 @@ public struct OnlineStats_vec4f {
 }
 
 /// Returns `stats` with `value` added.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires:
 ///
@@ -600,8 +566,6 @@ public fn online_stats_push_vec4f(stats: OnlineStats_vec4f, value: vec4f) -> Onl
 }
 
 /// Returns one accumulator holding the samples of both `a` and `b`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires:
 ///
@@ -651,8 +615,6 @@ public fn online_stats_merge_vec4f(
 ///
 /// Returns exactly zero for fewer than two samples.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Vector components are separate statistics that share one `count`.
 ///
 /// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
@@ -673,8 +635,6 @@ public fn online_stats_merge_vec4f(
 /// from independent samples drawn from it.
 ///
 /// Returns exactly zero for fewer than two samples, where the estimate is undefined.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Vector components are separate statistics that share one `count`.
 ///
@@ -716,8 +676,6 @@ public struct OnlineCovariance_f32 {
 
 /// Returns an empty accumulator, with every field zero.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// @family online_covariance_init
 /// @variant type=f32
 @must_use public fn online_covariance_init_f32() -> OnlineCovariance_f32 {
@@ -725,8 +683,6 @@ public struct OnlineCovariance_f32 {
 }
 
 /// Returns `cov` with the pair `x`, `y` added.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires:
 ///
@@ -769,8 +725,6 @@ public fn online_covariance_push_f32(
 }
 
 /// Returns one accumulator holding the pairs of both `a` and `b`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires:
 ///
@@ -821,8 +775,6 @@ public fn online_covariance_merge_f32(
 ///
 /// Returns exactly zero for fewer than two pairs.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
 /// or combine them with the caller's own arithmetic, which can change the last bits of results.
 /// The exact results described above are unaffected. See
@@ -841,8 +793,6 @@ public fn online_covariance_merge_f32(
 /// covariance from independent pairs drawn from it.
 ///
 /// Returns exactly zero for fewer than two pairs, where the estimate is undefined.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
 /// or combine them with the caller's own arithmetic, which can change the last bits of results.
@@ -884,8 +834,6 @@ public struct OnlineCovariance_vec2f {
 
 /// Returns an empty accumulator, with every field zero.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// @family online_covariance_init
 /// @variant type=vec2f
 @must_use public fn online_covariance_init_vec2f() -> OnlineCovariance_vec2f {
@@ -893,8 +841,6 @@ public struct OnlineCovariance_vec2f {
 }
 
 /// Returns `cov` with the pair `x`, `y` added.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires:
 ///
@@ -939,8 +885,6 @@ public fn online_covariance_push_vec2f(
 }
 
 /// Returns one accumulator holding the pairs of both `a` and `b`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires:
 ///
@@ -993,8 +937,6 @@ public fn online_covariance_merge_vec2f(
 ///
 /// Returns exactly zero for fewer than two pairs.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Vector components are separate statistics that share one `count`.
 ///
 /// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
@@ -1015,8 +957,6 @@ public fn online_covariance_merge_vec2f(
 /// covariance from independent pairs drawn from it.
 ///
 /// Returns exactly zero for fewer than two pairs, where the estimate is undefined.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Vector components are separate statistics that share one `count`.
 ///
@@ -1060,8 +1000,6 @@ public struct OnlineCovariance_vec3f {
 
 /// Returns an empty accumulator, with every field zero.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// @family online_covariance_init
 /// @variant type=vec3f
 @must_use public fn online_covariance_init_vec3f() -> OnlineCovariance_vec3f {
@@ -1069,8 +1007,6 @@ public struct OnlineCovariance_vec3f {
 }
 
 /// Returns `cov` with the pair `x`, `y` added.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires:
 ///
@@ -1115,8 +1051,6 @@ public fn online_covariance_push_vec3f(
 }
 
 /// Returns one accumulator holding the pairs of both `a` and `b`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires:
 ///
@@ -1169,8 +1103,6 @@ public fn online_covariance_merge_vec3f(
 ///
 /// Returns exactly zero for fewer than two pairs.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Vector components are separate statistics that share one `count`.
 ///
 /// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
@@ -1191,8 +1123,6 @@ public fn online_covariance_merge_vec3f(
 /// covariance from independent pairs drawn from it.
 ///
 /// Returns exactly zero for fewer than two pairs, where the estimate is undefined.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Vector components are separate statistics that share one `count`.
 ///
@@ -1236,8 +1166,6 @@ public struct OnlineCovariance_vec4f {
 
 /// Returns an empty accumulator, with every field zero.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// @family online_covariance_init
 /// @variant type=vec4f
 @must_use public fn online_covariance_init_vec4f() -> OnlineCovariance_vec4f {
@@ -1245,8 +1173,6 @@ public struct OnlineCovariance_vec4f {
 }
 
 /// Returns `cov` with the pair `x`, `y` added.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires:
 ///
@@ -1291,8 +1217,6 @@ public fn online_covariance_push_vec4f(
 }
 
 /// Returns one accumulator holding the pairs of both `a` and `b`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires:
 ///
@@ -1345,8 +1269,6 @@ public fn online_covariance_merge_vec4f(
 ///
 /// Returns exactly zero for fewer than two pairs.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Vector components are separate statistics that share one `count`.
 ///
 /// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
@@ -1367,8 +1289,6 @@ public fn online_covariance_merge_vec4f(
 /// covariance from independent pairs drawn from it.
 ///
 /// Returns exactly zero for fewer than two pairs, where the estimate is undefined.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Vector components are separate statistics that share one `count`.
 ///

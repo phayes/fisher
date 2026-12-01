@@ -49,9 +49,6 @@
 //!   `fisher::math::reduction::workgroup`.
 //! - Credits: Welford for pushes; Chan, Golub and LeVeque for merges.
 
-{% macro scope() -%}
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-{%- endmacro %}
 {% macro component_note() -%}
 /// Vector components are separate statistics that share one `count`.
 {%- endmacro %}
@@ -97,8 +94,6 @@ public struct OnlineStats_{{ t.name }} {
 
 /// Returns an empty accumulator, with every field zero.
 ///
-{{ scope() }}
-///
 {{ variant("online_stats_init", type=t) }}
 @must_use
 public fn online_stats_init_{{ t.name }}() -> OnlineStats_{{ t.name }} {
@@ -106,8 +101,6 @@ public fn online_stats_init_{{ t.name }}() -> OnlineStats_{{ t.name }} {
 }
 
 /// Returns `stats` with `value` added.
-///
-{{ scope() }}
 ///
 {{ requirements() }}
 ///
@@ -137,8 +130,6 @@ public fn online_stats_push_{{ t.name }}(stats: OnlineStats_{{ t.name }}, value:
 }
 
 /// Returns one accumulator holding the samples of both `a` and `b`.
-///
-{{ scope() }}
 ///
 {{ requirements() }}
 ///
@@ -176,8 +167,6 @@ public fn online_stats_merge_{{ t.name }}(a: OnlineStats_{{ t.name }}, b: Online
 ///
 /// Returns exactly zero for fewer than two samples.
 ///
-{{ scope() }}
-///
 {% if t.lanes > 1 -%}
 {{ component_note() }}
 ///
@@ -197,8 +186,6 @@ public fn online_stats_population_variance_{{ t.name }}(stats: OnlineStats_{{ t.
 /// from independent samples drawn from it.
 ///
 /// Returns exactly zero for fewer than two samples, where the estimate is undefined.
-///
-{{ scope() }}
 ///
 {% if t.lanes > 1 -%}
 {{ component_note() }}
@@ -244,8 +231,6 @@ public struct OnlineCovariance_{{ t.name }} {
 
 /// Returns an empty accumulator, with every field zero.
 ///
-{{ scope() }}
-///
 {{ variant("online_covariance_init", type=t) }}
 @must_use
 public fn online_covariance_init_{{ t.name }}() -> OnlineCovariance_{{ t.name }} {
@@ -253,8 +238,6 @@ public fn online_covariance_init_{{ t.name }}() -> OnlineCovariance_{{ t.name }}
 }
 
 /// Returns `cov` with the pair `x`, `y` added.
-///
-{{ scope() }}
 ///
 {{ requirements() }}
 ///
@@ -286,8 +269,6 @@ public fn online_covariance_push_{{ t.name }}(cov: OnlineCovariance_{{ t.name }}
 }
 
 /// Returns one accumulator holding the pairs of both `a` and `b`.
-///
-{{ scope() }}
 ///
 {{ requirements() }}
 ///
@@ -328,8 +309,6 @@ public fn online_covariance_merge_{{ t.name }}(a: OnlineCovariance_{{ t.name }},
 ///
 /// Returns exactly zero for fewer than two pairs.
 ///
-{{ scope() }}
-///
 {% if t.lanes > 1 -%}
 {{ component_note() }}
 ///
@@ -349,8 +328,6 @@ public fn online_covariance_population_{{ t.name }}(cov: OnlineCovariance_{{ t.n
 /// covariance from independent pairs drawn from it.
 ///
 /// Returns exactly zero for fewer than two pairs, where the estimate is undefined.
-///
-{{ scope() }}
 ///
 {% if t.lanes > 1 -%}
 {{ component_note() }}

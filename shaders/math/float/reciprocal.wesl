@@ -18,8 +18,6 @@ const min_divisor = 1.1754943508222875e-38;
 /// `fallback` is the finite value to return instead of dividing; it is not
 /// divided or rescaled.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// A `value` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 /// `f32`) uses the fallback. This includes zero of either sign and all
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
@@ -56,8 +54,6 @@ const min_divisor = 1.1754943508222875e-38;
 ///
 /// `fallback` is the finite value to return instead of dividing; it is not
 /// divided or rescaled.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// A `value` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 /// `f32`) uses the fallback. This includes zero of either sign and all
@@ -96,8 +92,6 @@ const min_divisor = 1.1754943508222875e-38;
 /// `fallback` is the finite value to return instead of dividing; it is not
 /// divided or rescaled.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// A `value` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 /// `f32`) uses the fallback. This includes zero of either sign and all
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
@@ -135,8 +129,6 @@ const min_divisor = 1.1754943508222875e-38;
 /// `fallback` is the finite value to return instead of dividing; it is not
 /// divided or rescaled.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// A `value` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 /// `f32`) uses the fallback. This includes zero of either sign and all
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
@@ -170,8 +162,6 @@ const min_divisor = 1.1754943508222875e-38;
 
 /// Returns `1 / value`, using zero wherever `value` is too small.
 /// For vectors, each component is handled independently.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// A `value` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 /// `f32`) uses the fallback. This includes zero of either sign and all
@@ -207,8 +197,6 @@ const min_divisor = 1.1754943508222875e-38;
 /// Returns `1 / value`, using zero wherever `value` is too small.
 /// For vectors, each component is handled independently.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// A `value` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 /// `f32`) uses the fallback. This includes zero of either sign and all
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
@@ -243,8 +231,6 @@ const min_divisor = 1.1754943508222875e-38;
 /// Returns `1 / value`, using zero wherever `value` is too small.
 /// For vectors, each component is handled independently.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// A `value` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 /// `f32`) uses the fallback. This includes zero of either sign and all
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
@@ -278,8 +264,6 @@ const min_divisor = 1.1754943508222875e-38;
 
 /// Returns `1 / value`, using zero wherever `value` is too small.
 /// For vectors, each component is handled independently.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// A `value` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 /// `f32`) uses the fallback. This includes zero of either sign and all
@@ -318,8 +302,6 @@ const min_divisor = 1.1754943508222875e-38;
 ///
 /// `fallback` is the finite value to return instead of dividing; it is not
 /// divided or rescaled.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// A `denominator` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 /// `f32`) uses the fallback. This includes zero of either sign and all
@@ -372,8 +354,6 @@ const min_divisor = 1.1754943508222875e-38;
 /// `fallback` is the finite value to return instead of dividing; it is not
 /// divided or rescaled.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// A `denominator` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 /// `f32`) uses the fallback. This includes zero of either sign and all
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
@@ -424,8 +404,6 @@ const min_divisor = 1.1754943508222875e-38;
 ///
 /// `fallback` is the finite value to return instead of dividing; it is not
 /// divided or rescaled.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// A `denominator` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 /// `f32`) uses the fallback. This includes zero of either sign and all
@@ -478,8 +456,6 @@ const min_divisor = 1.1754943508222875e-38;
 /// `fallback` is the finite value to return instead of dividing; it is not
 /// divided or rescaled.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// A `denominator` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 /// `f32`) uses the fallback. This includes zero of either sign and all
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
@@ -527,8 +503,6 @@ const min_divisor = 1.1754943508222875e-38;
 /// Returns `numerator / denominator`, using zero wherever the denominator
 /// is too small. For vectors, each component is handled independently.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// A `denominator` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 /// `f32`) uses the fallback. This includes zero of either sign and all
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
@@ -571,8 +545,6 @@ const min_divisor = 1.1754943508222875e-38;
 
 /// Returns `numerator / denominator`, using zero wherever the denominator
 /// is too small. For vectors, each component is handled independently.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// A `denominator` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 /// `f32`) uses the fallback. This includes zero of either sign and all
@@ -617,8 +589,6 @@ const min_divisor = 1.1754943508222875e-38;
 /// Returns `numerator / denominator`, using zero wherever the denominator
 /// is too small. For vectors, each component is handled independently.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// A `denominator` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 /// `f32`) uses the fallback. This includes zero of either sign and all
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
@@ -661,8 +631,6 @@ const min_divisor = 1.1754943508222875e-38;
 
 /// Returns `numerator / denominator`, using zero wherever the denominator
 /// is too small. For vectors, each component is handled independently.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// A `denominator` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 /// `f32`) uses the fallback. This includes zero of either sign and all

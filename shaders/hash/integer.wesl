@@ -43,7 +43,6 @@
 ///
 /// Distinct values always give distinct results.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every `u32`. Arithmetic wraps modulo 2^32.
 ///
 /// @family pcg
@@ -64,7 +63,6 @@
 /// Distinct values always give distinct results. `lowbias32` maps `0` to `0`, so
 /// add or combine a nonzero constant first if a zero input must not give zero.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every `u32`. Arithmetic wraps modulo 2^32.
 ///
 /// @family lowbias32
@@ -87,7 +85,6 @@
 /// results, and for a fixed value, distinct seeds do too. The result equals
 /// `pcg_u32(seed + pcg_u32(value))`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every `u32` `seed` and `value`. Arithmetic wraps modulo 2^32.
 ///
 /// @family hash_combine
@@ -102,7 +99,6 @@
 ///
 /// Distinct values always give distinct results.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every `vec3u`. Arithmetic wraps modulo 2^32.
 ///
 /// @family pcg3d
@@ -126,7 +122,6 @@
 ///
 /// Distinct values always give distinct results.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every `vec4u`. Arithmetic wraps modulo 2^32.
 ///
 /// @family pcg4d

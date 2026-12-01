@@ -134,8 +134,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// This follows Direct3D's tie rule. Vulkan allows either neighbour for ties but
 /// fixes clamping and the endpoint codes. Vectors use matching components of `bits`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// @family quantize_unorm
 /// @variant type=f32
 @must_use public fn quantize_unorm_f32(value: f32, bits: u32) -> u32 {
@@ -157,8 +155,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 ///
 /// This follows Direct3D's tie rule. Vulkan allows either neighbour for ties but
 /// fixes clamping and the endpoint codes. Vectors use matching components of `bits`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// @family quantize_unorm
 /// @variant type=vec2f
@@ -182,8 +178,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// This follows Direct3D's tie rule. Vulkan allows either neighbour for ties but
 /// fixes clamping and the endpoint codes. Vectors use matching components of `bits`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// @family quantize_unorm
 /// @variant type=vec3f
 @must_use public fn quantize_unorm_vec3f(value: vec3f, bits: vec3u) -> vec3u {
@@ -205,8 +199,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 ///
 /// This follows Direct3D's tie rule. Vulkan allows either neighbour for ties but
 /// fixes clamping and the endpoint codes. Vectors use matching components of `bits`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// @family quantize_unorm
 /// @variant type=vec4f
@@ -233,8 +225,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// Values below `-1.0` give `-(2^(bits - 1) - 1)`; values above `1.0` give
 /// `2^(bits - 1) - 1`. Never returns `-2^(bits - 1)`. Zeros and subnormals give `0`.
 /// Vectors use matching components of `bits`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// @family quantize_snorm
 /// @variant type=f32
@@ -265,8 +255,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// `2^(bits - 1) - 1`. Never returns `-2^(bits - 1)`. Zeros and subnormals give `0`.
 /// Vectors use matching components of `bits`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// @family quantize_snorm
 /// @variant type=vec2f
 @must_use public fn quantize_snorm_vec2f(value: vec2f, bits: vec2u) -> vec2i {
@@ -295,8 +283,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// Values below `-1.0` give `-(2^(bits - 1) - 1)`; values above `1.0` give
 /// `2^(bits - 1) - 1`. Never returns `-2^(bits - 1)`. Zeros and subnormals give `0`.
 /// Vectors use matching components of `bits`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// @family quantize_snorm
 /// @variant type=vec3f
@@ -327,8 +313,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// `2^(bits - 1) - 1`. Never returns `-2^(bits - 1)`. Zeros and subnormals give `0`.
 /// Vectors use matching components of `bits`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// @family quantize_snorm
 /// @variant type=vec4f
 @must_use public fn quantize_snorm_vec4f(value: vec4f, bits: vec4u) -> vec4i {
@@ -352,8 +336,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 ///
 /// With the same `bits`, `quantize_unorm` recovers every code from `0` to
 /// `2^bits - 1`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Known issue: wgpu enables fast math on Metal. The compiler may replace division
 /// with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not
@@ -383,8 +365,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// With the same `bits`, `quantize_unorm` recovers every code from `0` to
 /// `2^bits - 1`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Known issue: wgpu enables fast math on Metal. The compiler may replace division
 /// with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not
 /// guaranteed. Exact zero and clamped endpoint results are unaffected. See
@@ -413,8 +393,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// With the same `bits`, `quantize_unorm` recovers every code from `0` to
 /// `2^bits - 1`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Known issue: wgpu enables fast math on Metal. The compiler may replace division
 /// with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not
 /// guaranteed. Exact zero and clamped endpoint results are unaffected. See
@@ -442,8 +420,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 ///
 /// With the same `bits`, `quantize_unorm` recovers every code from `0` to
 /// `2^bits - 1`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Known issue: wgpu enables fast math on Metal. The compiler may replace division
 /// with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not
@@ -475,8 +451,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// With the same `bits`, `quantize_snorm` recovers every code from
 /// `-(2^(bits - 1) - 1)` to `2^(bits - 1) - 1`. The extra code `-2^(bits - 1)`
 /// comes back as `-(2^(bits - 1) - 1)`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Known issue: wgpu enables fast math on Metal. The compiler may replace division
 /// with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not
@@ -511,8 +485,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// `-(2^(bits - 1) - 1)` to `2^(bits - 1) - 1`. The extra code `-2^(bits - 1)`
 /// comes back as `-(2^(bits - 1) - 1)`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Known issue: wgpu enables fast math on Metal. The compiler may replace division
 /// with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not
 /// guaranteed. Exact zero and clamped endpoint results are unaffected. See
@@ -546,8 +518,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// `-(2^(bits - 1) - 1)` to `2^(bits - 1) - 1`. The extra code `-2^(bits - 1)`
 /// comes back as `-(2^(bits - 1) - 1)`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Known issue: wgpu enables fast math on Metal. The compiler may replace division
 /// with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not
 /// guaranteed. Exact zero and clamped endpoint results are unaffected. See
@@ -580,8 +550,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// With the same `bits`, `quantize_snorm` recovers every code from
 /// `-(2^(bits - 1) - 1)` to `2^(bits - 1) - 1`. The extra code `-2^(bits - 1)`
 /// comes back as `-(2^(bits - 1) - 1)`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Known issue: wgpu enables fast math on Metal. The compiler may replace division
 /// with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not
@@ -617,8 +585,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// `vec2u(10, 10)`,
 /// `x` occupies bits `0` to `9`, and `y` occupies bits `10` to `19`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// @family pack_unorm
 /// @variant type=vec2f
 @must_use public fn pack_unorm_vec2f(value: vec2f, bits: vec2u) -> u32 {
@@ -648,8 +614,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// For example, with `bits` of
 /// `vec3u(10, 10, 10)`,
 /// `x` occupies bits `0` to `9`, and `y` occupies bits `10` to `19`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// @family pack_unorm
 /// @variant type=vec3f
@@ -682,8 +646,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// For example, with `bits` of
 /// `vec4u(10, 10, 10, 2)`,
 /// `x` occupies bits `0` to `9`, and `y` occupies bits `10` to `19`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// @family pack_unorm
 /// @variant type=vec4f
@@ -720,8 +682,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// `vec2u(10, 10)`,
 /// `x` occupies bits `0` to `9`, and `y` occupies bits `10` to `19`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// @family pack_snorm
 /// @variant type=vec2f
 @must_use public fn pack_snorm_vec2f(value: vec2f, bits: vec2u) -> u32 {
@@ -752,8 +712,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// For example, with `bits` of
 /// `vec3u(10, 10, 10)`,
 /// `x` occupies bits `0` to `9`, and `y` occupies bits `10` to `19`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// @family pack_snorm
 /// @variant type=vec3f
@@ -788,8 +746,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// `vec4u(10, 10, 10, 2)`,
 /// `x` occupies bits `0` to `9`, and `y` occupies bits `10` to `19`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// @family pack_snorm
 /// @variant type=vec4f
 @must_use public fn pack_snorm_vec4f(value: vec4f, bits: vec4u) -> u32 {
@@ -823,8 +779,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// `vec2u(10, 10)`,
 /// `x` occupies bits `0` to `9`, and `y` occupies bits `10` to `19`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Known issue: wgpu enables fast math on Metal. The compiler may replace division
 /// with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not
 /// guaranteed. Exact zero and clamped endpoint results are unaffected. See
@@ -855,8 +809,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// For example, with `bits` of
 /// `vec3u(10, 10, 10)`,
 /// `x` occupies bits `0` to `9`, and `y` occupies bits `10` to `19`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Known issue: wgpu enables fast math on Metal. The compiler may replace division
 /// with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not
@@ -893,8 +845,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// For example, with `bits` of
 /// `vec4u(10, 10, 10, 2)`,
 /// `x` occupies bits `0` to `9`, and `y` occupies bits `10` to `19`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Known issue: wgpu enables fast math on Metal. The compiler may replace division
 /// with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not
@@ -936,8 +886,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// `vec2u(10, 10)`,
 /// `x` occupies bits `0` to `9`, and `y` occupies bits `10` to `19`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Known issue: wgpu enables fast math on Metal. The compiler may replace division
 /// with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not
 /// guaranteed. Exact zero and clamped endpoint results are unaffected. See
@@ -974,8 +922,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// For example, with `bits` of
 /// `vec3u(10, 10, 10)`,
 /// `x` occupies bits `0` to `9`, and `y` occupies bits `10` to `19`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Known issue: wgpu enables fast math on Metal. The compiler may replace division
 /// with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not
@@ -1015,8 +961,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// For example, with `bits` of
 /// `vec4u(10, 10, 10, 2)`,
 /// `x` occupies bits `0` to `9`, and `y` occupies bits `10` to `19`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Known issue: wgpu enables fast math on Metal. The compiler may replace division
 /// with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not

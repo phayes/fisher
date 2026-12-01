@@ -39,8 +39,6 @@ import fisher::hash::float::{
 /// - Only the low 24 bits of `index` are used, so the sequence repeats every 2^24
 ///   indices. Indices below 2^24 give exact, distinct values.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 {{ variant("van_der_corput", type=named_types.f32) }}
 @must_use
 public fn van_der_corput_f32(index: u32) -> f32 {
@@ -66,8 +64,6 @@ public fn van_der_corput_f32(index: u32) -> f32 {
 /// - The result is in [0, 1), within 7 ULP (float spacings) of the exact mirrored
 ///   value of those digits when evaluated in source order. A result that would round
 ///   to `1.0` is returned as `0.99999994`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 {{ fast_math_error_bound_note() }}
 ///
@@ -97,8 +93,6 @@ public fn radical_inverse_base{{ p.base }}_f32(index: u32) -> f32 {
 /// Component `x` is `van_der_corput_f32(index)` and the others are the matching
 /// `radical_inverse_base*` results, with the same ranges, accuracy and periods.
 /// Component `x` repeats soonest, every 2^24 indices.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 {{ fast_math_error_bound_note() }}
 ///
@@ -130,8 +124,6 @@ public fn halton_{{ t.name }}(index: u32) -> {{ t.wgsl }} {
 ///   `r2_vec2f` use good steps.
 /// - A random `offset` gives an independent-looking copy of the sequence.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 {{ variant("kronecker", type=t) }}
 @must_use
 public fn kronecker_{{ t.name }}(index: u32, step: {{ u.wgsl }}, offset: {{ u.wgsl }}) -> {{ t.wgsl }} {
@@ -143,8 +135,6 @@ public fn kronecker_{{ t.name }}(index: u32, step: {{ u.wgsl }}, offset: {{ u.wg
 /// whose step is the golden ratio's fractional part, about 0.618034.
 ///
 /// Accepts every `index`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 {{ variant("r1", type=named_types.f32) }}
 @must_use
@@ -159,8 +149,6 @@ public fn r1_f32(index: u32) -> f32 {
 ///
 /// R2 covers the unit square evenly for any number of samples, so you don't need to
 /// choose a sample count in advance. Its steps are about 0.754878 and 0.569840.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 {{ variant("r2", type=named_types.vec2f) }}
 @must_use

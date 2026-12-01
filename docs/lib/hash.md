@@ -28,7 +28,6 @@ with no rounding. The largest result is `0.99999994` (`1 - 2^-24`).
 Uniformly distributed input bits give equal chances for each of the 2^24
 possible results.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 Accepts every bit pattern.
 
 <div class="fisher-variants" data-family="hash_to_unit" data-axes="type">
@@ -107,7 +106,6 @@ on the order of the words. For a fixed seed, distinct values give distinct
 results, and for a fixed value, distinct seeds do too. The result equals
 `pcg_u32(seed + pcg_u32(value))`.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 Accepts every `u32` `seed` and `value`. Arithmetic wraps modulo 2^32.
 
 <div class="fisher-variants" data-family="hash_combine" data-axes="type">
@@ -136,7 +134,6 @@ to even odds.
 Distinct values always give distinct results. `lowbias32` maps `0` to `0`, so
 add or combine a nonzero constant first if a zero input must not give zero.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 Accepts every `u32`. Arithmetic wraps modulo 2^32.
 
 <div class="fisher-variants" data-family="lowbias32" data-axes="type">
@@ -162,7 +159,6 @@ Returns the PCG hash of `value`. A good default hash for one `u32`.
 
 Distinct values always give distinct results.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 Accepts every `u32`. Arithmetic wraps modulo 2^32.
 
 <div class="fisher-variants" data-family="pcg" data-axes="type">
@@ -190,7 +186,6 @@ coordinates or `(x, y, seed)` triples directly.
 
 Distinct values always give distinct results.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 Accepts every `vec3u`. Arithmetic wraps modulo 2^32.
 
 <div class="fisher-variants" data-family="pcg3d" data-axes="type">
@@ -218,7 +213,6 @@ coordinates or `(x, y, z, seed)` tuples directly.
 
 Distinct values always give distinct results.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 Accepts every `vec4u`. Arithmetic wraps modulo 2^32.
 
 <div class="fisher-variants" data-family="pcg4d" data-axes="type">
@@ -260,7 +254,6 @@ Use it to hash one integer or to finish mixing an existing hash value.
 Distinct inputs always give distinct results. Zero maps to zero; add or
 combine a nonzero constant first if a zero input must give a nonzero result.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 Accepts every `u32`. Arithmetic wraps modulo 2^32.
 
 <div class="fisher-variants" data-family="fmix32" data-axes="type">
@@ -302,7 +295,6 @@ Returns one `u32` hash combining both components of `value`.
 This is the same as `hash_combine_u32(value.x, value.y)` from
 `fisher::hash::integer`.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 Accepts every `vec2u`. Arithmetic wraps modulo 2^32.
 
 </div>
@@ -318,7 +310,6 @@ public fn hash_vec3u(value: vec3u) -> u32
 
 Returns one `u32` hash combining all three components of `value`.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 Accepts every `vec3u`. Arithmetic wraps modulo 2^32.
 
 </div>
@@ -334,7 +325,6 @@ public fn hash_vec4u(value: vec4u) -> u32
 
 Returns one `u32` hash combining all four components of `value`.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 Accepts every `vec4u`. Arithmetic wraps modulo 2^32.
 
 </div>
@@ -351,7 +341,6 @@ coordinates or an `(index, seed)` pair when two output values are needed.
 
 Distinct input vectors always give distinct output vectors.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 Accepts every `vec2u`. Arithmetic wraps modulo 2^32.
 
 <div class="fisher-variants" data-family="pcg2d" data-axes="type">

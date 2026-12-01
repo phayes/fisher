@@ -57,7 +57,6 @@ import fisher::hash::integer::hash_combine_u32;
 ///
 /// Distinct input vectors always give distinct output vectors.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every `vec2u`. Arithmetic wraps modulo 2^32.
 ///
 /// @family pcg2d
@@ -83,7 +82,6 @@ import fisher::hash::integer::hash_combine_u32;
 /// This is the same as `hash_combine_u32(value.x, value.y)` from
 /// `fisher::hash::integer`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every `vec2u`. Arithmetic wraps modulo 2^32.
 ///
 /// @family hash
@@ -98,7 +96,6 @@ import fisher::hash::integer::hash_combine_u32;
 /// result. Different vectors can still produce the same hash, so the result
 /// is not a unique identifier for a vector.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every `vec3u`. Arithmetic wraps modulo 2^32.
 ///
 /// @family hash
@@ -113,7 +110,6 @@ import fisher::hash::integer::hash_combine_u32;
 /// result. Different vectors can still produce the same hash, so the result
 /// is not a unique identifier for a vector.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every `vec4u`. Arithmetic wraps modulo 2^32.
 ///
 /// @family hash
@@ -128,7 +124,6 @@ import fisher::hash::integer::hash_combine_u32;
 /// Distinct inputs always give distinct results. Zero maps to zero; add or
 /// combine a nonzero constant first if a zero input must give a nonzero result.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every `u32`. Arithmetic wraps modulo 2^32.
 ///
 /// @family fmix32

@@ -23,8 +23,6 @@
 /// Returns the linear index of `coord` in a grid of size `dims`, with `x` varying
 /// fastest: `coord.x + coord.y * dims.x`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires `coord < dims` in every component, and the product of all components
 /// of `dims` to fit in `u32`. The result is then less than that product.
 ///
@@ -38,8 +36,6 @@
 
 /// Returns the linear index of `coord` in a grid of size `dims`, with `x` varying
 /// fastest: `coord.x + coord.y * dims.x + coord.z * dims.x * dims.y`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires `coord < dims` in every component, and the product of all components
 /// of `dims` to fit in `u32`. The result is then less than that product.
@@ -55,8 +51,6 @@
 
 /// Returns the coordinate of linear `index` in a grid of size `dims`, with `x`
 /// varying fastest. This is the inverse of `flatten_2d`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires every component of `dims` to be positive and `index` to be less than
 /// the product of all components of `dims`. That product may exceed the `u32`
@@ -77,8 +71,6 @@
 
 /// Returns the coordinate of linear `index` in a grid of size `dims`, with `x`
 /// varying fastest. This is the inverse of `flatten_3d`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires every component of `dims` to be positive and `index` to be less than
 /// the product of all components of `dims`. That product may exceed the `u32`
@@ -104,8 +96,6 @@
 /// Elements are stored without gaps, with `x` changing fastest, followed by
 /// `y`, `z`, and `w`. Each step along `w` skips a complete three-dimensional grid.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Every component of `coord` must be less than the matching component of
 /// `dims`. The total element count, the product of all components of `dims`,
 /// must fit in `u32`. The returned index is less than that count.
@@ -122,8 +112,6 @@
 /// Returns the four-dimensional coordinate at array position `index` in a grid
 /// of size `dims`. Uses the same storage order as `flatten_4d`: `x` changes
 /// fastest, followed by `y`, `z`, and `w`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Every component of `dims` must be positive. `index` must be less than the
 /// total element count, the product of all components of `dims`. That count

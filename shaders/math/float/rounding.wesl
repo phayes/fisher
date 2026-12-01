@@ -26,8 +26,6 @@ const min_normal = 1.1754943508222875e-38;
 /// halfway values round away from zero: `2.5` becomes `3`, and `-2.5` becomes
 /// `-3`. WGSL's `round` instead chooses the even integer at a tie.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires finite input. NaN and infinity are outside the supported input
 /// domain.
 ///
@@ -47,8 +45,6 @@ const min_normal = 1.1754943508222875e-38;
 /// Returns the nearest integer to `value`, component by component. Exact
 /// halfway values round away from zero: `2.5` becomes `3`, and `-2.5` becomes
 /// `-3`. WGSL's `round` instead chooses the even integer at a tie.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires finite input. NaN and infinity are outside the supported input
 /// domain.
@@ -70,8 +66,6 @@ const min_normal = 1.1754943508222875e-38;
 /// halfway values round away from zero: `2.5` becomes `3`, and `-2.5` becomes
 /// `-3`. WGSL's `round` instead chooses the even integer at a tie.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires finite input. NaN and infinity are outside the supported input
 /// domain.
 ///
@@ -91,8 +85,6 @@ const min_normal = 1.1754943508222875e-38;
 /// Returns the nearest integer to `value`, component by component. Exact
 /// halfway values round away from zero: `2.5` becomes `3`, and `-2.5` becomes
 /// `-3`. WGSL's `round` instead chooses the even integer at a tie.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires finite input. NaN and infinity are outside the supported input
 /// domain.
@@ -157,8 +149,6 @@ const min_normal = 1.1754943508222875e-38;
 
 /// Rounds `value` down to a multiple of `step`, component by component.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires a finite `value` and a positive `step` from 2^-126 to 2^126
 /// inclusive, in each component. The distance from zero, `|value|`, must be at
 /// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
@@ -219,8 +209,6 @@ const min_normal = 1.1754943508222875e-38;
 }
 
 /// Rounds `value` down to a multiple of `step`, component by component.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires a finite `value` and a positive `step` from 2^-126 to 2^126
 /// inclusive, in each component. The distance from zero, `|value|`, must be at
@@ -283,8 +271,6 @@ const min_normal = 1.1754943508222875e-38;
 
 /// Rounds `value` down to a multiple of `step`, component by component.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires a finite `value` and a positive `step` from 2^-126 to 2^126
 /// inclusive, in each component. The distance from zero, `|value|`, must be at
 /// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
@@ -346,8 +332,6 @@ const min_normal = 1.1754943508222875e-38;
 
 /// Rounds `value` down to a multiple of `step`, component by component.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires a finite `value` and a positive `step` from 2^-126 to 2^126
 /// inclusive, in each component. The distance from zero, `|value|`, must be at
 /// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
@@ -408,8 +392,6 @@ const min_normal = 1.1754943508222875e-38;
 }
 
 /// Rounds `value` up to a multiple of `step`, component by component.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires a finite `value` and a positive `step` from 2^-126 to 2^126
 /// inclusive, in each component. The distance from zero, `|value|`, must be at
@@ -476,8 +458,6 @@ const min_normal = 1.1754943508222875e-38;
 
 /// Rounds `value` up to a multiple of `step`, component by component.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires a finite `value` and a positive `step` from 2^-126 to 2^126
 /// inclusive, in each component. The distance from zero, `|value|`, must be at
 /// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
@@ -542,8 +522,6 @@ const min_normal = 1.1754943508222875e-38;
 }
 
 /// Rounds `value` up to a multiple of `step`, component by component.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires a finite `value` and a positive `step` from 2^-126 to 2^126
 /// inclusive, in each component. The distance from zero, `|value|`, must be at
@@ -610,8 +588,6 @@ const min_normal = 1.1754943508222875e-38;
 
 /// Rounds `value` up to a multiple of `step`, component by component.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires a finite `value` and a positive `step` from 2^-126 to 2^126
 /// inclusive, in each component. The distance from zero, `|value|`, must be at
 /// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
@@ -676,8 +652,6 @@ const min_normal = 1.1754943508222875e-38;
 }
 
 /// Rounds `value` to the nearest multiple of `step`, component by component.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires a finite `value` and a positive `step` from 2^-102 to 2^126
 /// inclusive, in each component. The distance from zero, `|value|`, must be at
@@ -751,8 +725,6 @@ const min_normal = 1.1754943508222875e-38;
 
 /// Rounds `value` to the nearest multiple of `step`, component by component.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires a finite `value` and a positive `step` from 2^-102 to 2^126
 /// inclusive, in each component. The distance from zero, `|value|`, must be at
 /// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
@@ -825,8 +797,6 @@ const min_normal = 1.1754943508222875e-38;
 
 /// Rounds `value` to the nearest multiple of `step`, component by component.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires a finite `value` and a positive `step` from 2^-102 to 2^126
 /// inclusive, in each component. The distance from zero, `|value|`, must be at
 /// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
@@ -898,8 +868,6 @@ const min_normal = 1.1754943508222875e-38;
 }
 
 /// Rounds `value` to the nearest multiple of `step`, component by component.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires a finite `value` and a positive `step` from 2^-102 to 2^126
 /// inclusive, in each component. The distance from zero, `|value|`, must be at

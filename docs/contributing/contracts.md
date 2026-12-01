@@ -9,6 +9,22 @@ failure or out-of-domain behavior where the function defines it; otherwise,
 state a precondition. Do not imply that a precondition is checked at runtime
 unless it actually is.
 
+## State only what differs from the default
+
+Unless its documentation says otherwise, a Fisher function:
+
+- is invocation-local,
+- is available in every shader stage,
+- uses no buffers, textures, atomics, or workgroup storage, and
+- accepts every value of its parameter types.
+
+Do not restate these defaults on each function: leave out lines such as
+“Invocation-local; available in all shader stages. Uses no shared resources.”
+and “Accepts any `value`.” Document a scope, stage
+restriction, resource, or precondition when a function departs from the
+default. When a parameter accepts every value but some values behave
+specially, such as a shift amount of `32` or more, describe that behavior.
+
 ## Describe execution scope separately from shader stage
 
 Classify an operation by who must cooperate:
@@ -28,7 +44,7 @@ Classify an operation by who must cooperate:
   shader function.
 
 Record shader-stage restrictions independently: for example, “workgroup
-collective; compute stage only” or “invocation-local; all shader stages.”
+collective; compute stage only” or “invocation-local; compute stage only.”
 Check the operations used by the implementation and its callees before making
 that claim. Also name optional capabilities and how callers enable them.
 

@@ -10,8 +10,6 @@
 //! the result.
 
 {% macro contract(tolerances) -%}
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires finite `a` and `b` and finite `a - b` in every component.
 /// Also requires {{ tolerances }}.
 /// NaNs and infinities are outside the supported input domain.

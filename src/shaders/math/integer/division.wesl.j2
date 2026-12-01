@@ -21,7 +21,6 @@
 /// without the overflow of the usual `(value + divisor - 1) / divisor` trick.
 /// Vectors divide each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Preconditions: every component of `divisor` must be nonzero.
 {%- if t.signed %}
 ///
@@ -52,7 +51,6 @@ public fn div_ceil_{{ t.name }}(value: {{ t.wgsl }}, divisor: {{ t.wgsl }}) -> {
 /// Returns `value / divisor` rounded down toward negative infinity.
 /// Vectors divide each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Requires every component of `divisor` to be nonzero.
 {%- if t.signed %}
 ///
@@ -84,7 +82,6 @@ public fn div_floor_{{ t.name }}(value: {{ t.wgsl }}, divisor: {{ t.wgsl }}) -> 
 /// `rem_euclid` is never negative. For a positive divisor this rounds down.
 /// Vectors divide each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Preconditions: every component of `divisor` must be nonzero.
 ///
 /// The one quotient that doesn't fit in `{{ t.scalar or t.name }}`, `{{ t.min }} / -1`, returns
@@ -104,7 +101,6 @@ public fn div_euclid_{{ t.name }}(value: {{ t.wgsl }}, divisor: {{ t.wgsl }}) ->
 /// `0 <= result <` the mathematical magnitude of `divisor`, including a minimum
 /// signed divisor. Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Preconditions: every component of `divisor` must be nonzero.
 ///
 {{ variant("rem_euclid", type=t) }}

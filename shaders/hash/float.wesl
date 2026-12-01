@@ -19,7 +19,6 @@
 /// Uniformly distributed input bits give equal chances for each of the 2^24
 /// possible results.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every bit pattern.
 ///
 /// @family hash_to_unit
@@ -40,7 +39,6 @@
 /// Uniformly distributed input bits give equal chances for each of the 2^24
 /// possible results.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every bit pattern.
 ///
 /// @family hash_to_unit
@@ -61,7 +59,6 @@
 /// Uniformly distributed input bits give equal chances for each of the 2^24
 /// possible results.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every bit pattern.
 ///
 /// @family hash_to_unit
@@ -82,7 +79,6 @@
 /// Uniformly distributed input bits give equal chances for each of the 2^24
 /// possible results.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every bit pattern.
 ///
 /// @family hash_to_unit

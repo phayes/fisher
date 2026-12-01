@@ -30,8 +30,6 @@
 /// negative normal value and below every positive one, but their order among themselves
 /// is not guaranteed.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires finite inputs. Infinities and NaNs are outside the supported domain: WGSL lets
 /// implementations assume runtime `f32` values are finite, so their bits are not guaranteed
 /// to reach this function intact, and no key or order is promised for them. Keys outside
@@ -65,8 +63,6 @@
 /// and a zero encodes to either zero key. Zeros and subnormals still encode above every
 /// negative normal value and below every positive one, but their order among themselves
 /// is not guaranteed.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires finite inputs. Infinities and NaNs are outside the supported domain: WGSL lets
 /// implementations assume runtime `f32` values are finite, so their bits are not guaranteed
@@ -102,8 +98,6 @@
 /// negative normal value and below every positive one, but their order among themselves
 /// is not guaranteed.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires finite inputs. Infinities and NaNs are outside the supported domain: WGSL lets
 /// implementations assume runtime `f32` values are finite, so their bits are not guaranteed
 /// to reach this function intact, and no key or order is promised for them. Keys outside
@@ -138,8 +132,6 @@
 /// negative normal value and below every positive one, but their order among themselves
 /// is not guaranteed.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires finite inputs. Infinities and NaNs are outside the supported domain: WGSL lets
 /// implementations assume runtime `f32` values are finite, so their bits are not guaranteed
 /// to reach this function intact, and no key or order is promised for them. Keys outside
@@ -168,8 +160,6 @@
 /// key for a subnormal therefore decodes either to that subnormal or to a zero of either
 /// sign, and a key for a zero decodes to a zero of either sign.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires keys produced by `encode_ordered` from finite values. Other keys decode to the
 /// bits of an infinity or NaN, which are outside the supported domain: WGSL does not
 /// guarantee that such an `f32` result keeps its bits.
@@ -193,8 +183,6 @@
 /// WGSL lets an implementation flush a subnormal to zero and ignore the sign of a zero. A
 /// key for a subnormal therefore decodes either to that subnormal or to a zero of either
 /// sign, and a key for a zero decodes to a zero of either sign.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires keys produced by `encode_ordered` from finite values. Other keys decode to the
 /// bits of an infinity or NaN, which are outside the supported domain: WGSL does not
@@ -220,8 +208,6 @@
 /// key for a subnormal therefore decodes either to that subnormal or to a zero of either
 /// sign, and a key for a zero decodes to a zero of either sign.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires keys produced by `encode_ordered` from finite values. Other keys decode to the
 /// bits of an infinity or NaN, which are outside the supported domain: WGSL does not
 /// guarantee that such an `f32` result keeps its bits.
@@ -245,8 +231,6 @@
 /// WGSL lets an implementation flush a subnormal to zero and ignore the sign of a zero. A
 /// key for a subnormal therefore decodes either to that subnormal or to a zero of either
 /// sign, and a key for a zero decodes to a zero of either sign.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires keys produced by `encode_ordered` from finite values. Other keys decode to the
 /// bits of an infinity or NaN, which are outside the supported domain: WGSL does not

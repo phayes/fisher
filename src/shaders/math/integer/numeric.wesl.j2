@@ -23,7 +23,6 @@ import fisher::math::integer::arith::unsigned_abs_{{ t.name }};
 /// integer that divides both without a remainder, with zero handled as below.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// If either input is `0`, returns the absolute value of the other input
@@ -88,7 +87,6 @@ public fn gcd_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}) -> {{ u.wgsl }} {
 /// integer divisible by both, with zero and overflow handled as below.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// If either input is `0`, returns `0`.
@@ -142,8 +140,6 @@ public fn lcm_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}) -> {{ u.wgsl }} {
 /// integer whose square is at most `n`. This result is exact for every input
 /// that meets the requirements below. Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 {%- if t.signed %}
 /// Requires `n` to be zero or positive in every component.
 {%- else %}
@@ -183,7 +179,6 @@ public fn isqrt_{{ t.name }}(n: {{ t.wgsl }}) -> {{ t.wgsl }} {
 /// Vectors work on each component separately: each base component uses the
 /// matching exponent component.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Returns `1` when `exponent` is `0`, including when `base` is also `0`.
@@ -239,7 +234,6 @@ public fn ipow_{{ t.name }}(base: {{ t.wgsl }}, exponent: {{ u.wgsl }}) -> {{ t.
 /// its number of decimal digits. For example, `999` returns `2` and `1000` returns `3`.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 {%- if t.signed %}
