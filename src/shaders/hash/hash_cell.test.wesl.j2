@@ -3,9 +3,31 @@
 // JCGT 9(3), 2020, with each cell component's two's-complement bits followed by
 // the seed as the last input word. The transcription reproduces the `pcg3d` and
 // `pcg4d` reference values in `integer.test.wesl.j2`. Cases cover negative cells,
-// swapped components, a second seed, and the `i32` extremes.
+// swapped components, a second seed, and the `i32` extremes. For `vec4i` the
+// reference XORs the cell's bits with `pcg4d(seed, seed, seed, seed)` before
+// hashing, as documented.
 
-import fisher::hash::vector::{hash_cell_vec2i, hash_cell_vec3i};
+import fisher::hash::vector::{hash_cell_vec2i, hash_cell_vec3i, hash_cell_vec4i};
+
+@expects(vec4u(267744773u, 3278819533u, 2801861996u, 1536464157u))
+fn test_hash_cell_negative_vec4i() -> vec4u {
+    return hash_cell_vec4i(vec4i(-3i, 5i, -7i, 11i), 7u);
+}
+
+@expects(vec4u(1486705041u, 3644813853u, 3284083260u, 2453781598u))
+fn test_hash_cell_swapped_vec4i() -> vec4u {
+    return hash_cell_vec4i(vec4i(5i, -3i, -7i, 11i), 7u);
+}
+
+@expects(vec4u(2027262497u, 2023894781u, 210800750u, 3005448081u))
+fn test_hash_cell_seed_vec4i() -> vec4u {
+    return hash_cell_vec4i(vec4i(-3i, 5i, -7i, 11i), 8u);
+}
+
+@expects(vec4u(1149571319u, 1270056621u, 1339737694u, 198575775u))
+fn test_hash_cell_extremes_vec4i() -> vec4u {
+    return hash_cell_vec4i(vec4i(-2147483647i - 1i, 2147483647i, -1i, 0i), 0xdeadbeefu);
+}
 
 @expects(vec3u(1795296703u, 3383337330u, 506100684u))
 fn test_hash_cell_negative_vec2i() -> vec3u {

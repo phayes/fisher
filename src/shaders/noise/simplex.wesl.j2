@@ -1,10 +1,11 @@
-//! Simplex noise in 2D and 3D, with analytic gradients.
+//! Simplex noise in 2D, 3D and 4D, with analytic gradients.
 //!
 //! Simplex noise gives smoothly varying pseudo-random values, roughly from `-1`
 //! to `1`, with features about one lattice cell across. It samples a lattice of
-//! triangles (2D) or tetrahedra (3D) instead of squares or cubes, so it shows
-//! fewer axis-aligned artefacts than `fisher::noise::gradient`, and each sample
-//! blends only 3 (2D) or 4 (3D) lattice points.
+//! triangles (2D), tetrahedra (3D) or their 4D counterparts instead of squares
+//! or cubes, so it shows fewer axis-aligned artefacts than
+//! `fisher::noise::gradient`, and each sample blends only 3, 4 or 5 lattice
+//! points. 4D noise suits 3D noise that changes smoothly over time.
 //!
 //! - `simplex_noise` returns the noise at a position for `seed`.
 //! - `simplex_noise_grad` also returns the gradient.
@@ -28,9 +29,11 @@
 // Provenance: the lattice geometry follows the simplex noise of webgl-noise,
 // https://github.com/stegu/webgl-noise at commit
 // 22434e04d7753f7e949e8d724ab3da2864c17a0f (`src/noise2D.glsl`,
-// `src/noise3D.glsl` and `src/noise3Dgrad.glsl`, by Ian McEwan, Ashima Arts,
-// maintained by Stefan Gustavson): the skew and unskew factors, the choice and
-// order of corners, and the radial falloff. Its licence notice reads:
+// `src/noise3D.glsl`, `src/noise3Dgrad.glsl` and `src/noise4D.glsl`, by Ian
+// McEwan, Ashima Arts, maintained by Stefan Gustavson): the skew and unskew
+// factors, the choice and order of corners (in 4D, by ranking the components
+// of the offset from the first corner), and the radial falloff. Its licence
+// notice reads:
 //
 //   Copyright (C) 2011 by Ashima Arts (Simplex noise)
 //   Copyright (C) 2011-2016 by Stefan Gustavson (Classic noise and others)
@@ -58,33 +61,57 @@
 //   cell and a seed, through the lattice gradients shared with
 //   `fisher::noise::gradient`, instead of the `mod289` permutation polynomial
 //   and its 41-point and 7x7 gradient grids. The noise therefore takes a seed
-//   and doesn't repeat every 289 cells.
+//   and doesn't repeat every 289 cells. In 4D the gradient is one of the 32
+//   directions `(0, +-1, +-1, +-1)` and their permutations, scaled to unit
+//   length, number `k = hash_cell_vec4i(cell, seed).x & 31`: bits 3 and 4 of `k`
+//   pick the zero axis (x, y, z, then w), and bits 0 to 2 negate the remaining
+//   components in order.
+// - 4D ties: each pair of components `i < j` of the offset is compared with
+//   `x0[i] >= x0[j]`, so equal components rank lower axes first and every tie
+//   picks a valid corner.
 // - 3D ties: upstream orders the corners with `step(x0.yzx, x0.xyz)`, which
 //   picks `(0, 0, 0)` as the second corner where all three components of `x0`
 //   are equal, duplicating the first corner. Its noise is then discontinuous at
 //   every lattice point and along each cell's main diagonal. Here the third
 //   comparison is strict (`x0.z > x0.x`), so every tie picks a valid corner.
-// - Both kernels use a squared radius of 0.5, so corners outside a sample's
-//   simplex contribute nothing and the noise is continuous across simplex
-//   faces. Upstream 2D uses 0.5 too; older revisions of `noise3D.glsl` used 0.6.
-// - The output scales, 99.2 in 2D and 107.6 in 3D, are derived for these
-//   gradients and kernels. Each corner contributes `t^4 (g . d)` with
+// - Every kernel uses a squared radius of 0.5. The nearest lattice point
+//   outside a sample's simplex is at squared distance 0.5 or more (exactly 0.5
+//   at the closest point of a face, in 2D, 3D and, by numerical minimization
+//   over the simplex, 4D), so those points contribute nothing and the noise is
+//   continuous across simplex faces. Upstream 2D uses 0.5 too; older revisions
+//   of `noise3D.glsl` used 0.6.
+// - The output scales, 99.2 in 2D, 107.6 in 3D and 108.5 in 4D, are derived for
+//   these gradients and kernels. Each corner contributes `t^4 (g . d)` with
 //   `t = max(0.5 - |d|^2, 0)` and unit `g`, so the sum is at most
 //   `S = max over positions of the sum of t^4 |d|`. Maximizing that numerically
-//   over a simplex gives `S` = 0.0100802 in 2D and 0.0092891 in 3D; the scales
-//   are just below `1 / S`, so the result stays within `[-1, 1]` up to rounding
-//   if that maximum is right. Random samples reach 0.99997 in 2D and 0.990 in
-//   3D.
+//   over a simplex gives `S` = 0.0100802 in 2D, 0.0092891 in 3D and 0.0092108
+//   in 4D; the scales are just below `1 / S`, so the result stays within
+//   `[-1, 1]` up to rounding if that maximum is right. Random samples reach
+//   0.99997 in 2D, 0.990 in 3D and 0.986 in 4D.
 //
-// Domain: the skewed position is at most twice the largest position component
-// in magnitude, and the unskew sums the three base cell coordinates. With
-// components up to 2^21 those are whole numbers below 2^24, exact in `f32`, and
-// the cells and the `+1` corners fit in `i32`.
+// Domain: the skewed position is at most 2.24 times the largest position
+// component in magnitude, and the unskew sums the base cell coordinates. With
+// components up to 2^21 in 2D and 3D, or 2^20 in 4D, those are whole numbers
+// below 2^24, exact in `f32`, and the cells and the `+1` corners fit in `i32`.
 
 {% from "noise/lattice_gradient.j2" import define_lattice_gradients %}
-import fisher::hash::vector::{hash_cell_vec2i, hash_cell_vec3i};
+import fisher::hash::vector::{hash_cell_vec2i, hash_cell_vec3i, hash_cell_vec4i};
 
 {{ define_lattice_gradients() }}
+
+// The unit gradient at 4D lattice point `cell`.
+fn lattice_gradient_vec4f(cell: vec4i, seed: u32) -> vec4f {
+    let k = hash_cell_vec4i(cell, seed).x & 31u;
+    let a = select(0.57735026, -0.57735026, (k & 1u) != 0u);
+    let b = select(0.57735026, -0.57735026, (k & 2u) != 0u);
+    let c = select(0.57735026, -0.57735026, (k & 4u) != 0u);
+    let zero_axis = k >> 3u;
+    return select(
+        select(select(vec4f(a, b, c, 0.0), vec4f(a, b, 0.0, c), zero_axis == 2u), vec4f(a, 0.0, b, c), zero_axis == 1u),
+        vec4f(0.0, a, b, c),
+        zero_axis == 0u,
+    );
+}
 
 // One corner's contribution and its gradient, unscaled: `d` is the position
 // minus the corner, and `g` the corner's unit gradient.
@@ -152,8 +179,8 @@ fn simplex_vec3f(position: vec3f, seed: u32) -> vec4f {
     return 107.6 * sum;
 }
 
-{% macro domain() -%}
-/// Requires finite `position` with every component at most 2^21 in magnitude.
+{% macro domain(limit="2^21") -%}
+/// Requires finite `position` with every component at most {{ limit }} in magnitude.
 /// Detail fades far from the origin, as `f32` spacing grows: at 2^16 the
 /// position is already rounded to 2^-7 of a cell.
 ///
@@ -191,3 +218,94 @@ public fn simplex_noise_grad_{{ t.name }}(position: {{ t.wgsl }}, seed: u32) -> 
     return simplex_{{ t.name }}(position, seed);
 }
 {% endfor %}
+
+/// 4D simplex noise at one position: its value and gradient.
+{{ variant("SimplexGrad", type=named_types.vec4f) }}
+public struct SimplexGrad_vec4f {
+    /// The noise value, as `simplex_noise_vec4f` gives, up to rounding.
+    value: f32,
+
+    /// The rate of change of `value` per unit of the position, along each axis.
+    gradient: vec4f,
+}
+
+// One corner's contribution and its gradient, unscaled: `d` is the position
+// minus the corner, and `g` the corner's unit gradient.
+fn corner_vec4f(d: vec4f, g: vec4f) -> SimplexGrad_vec4f {
+    let t = max(0.5 - dot(d, d), 0.0);
+    let t2 = t * t;
+    let gd = dot(g, d);
+    return SimplexGrad_vec4f(t2 * t2 * gd, t2 * t2 * g - 8.0 * t2 * t * gd * d);
+}
+
+// 4D simplex noise and its gradient.
+fn simplex_vec4f(position: vec4f, seed: u32) -> SimplexGrad_vec4f {
+    const F = 0.30901699437494745; // (sqrt(5) - 1) / 4
+    const G = 0.1381966011250105; // (5 - sqrt(5)) / 20
+
+    // Skew to find the base cell, then unskew the offset from its first corner.
+    let base = floor(position + (position.x + position.y + position.z + position.w) * F);
+    let x0 = position - base + (base.x + base.y + base.z + base.w) * G;
+
+    // Rank the components of x0, from 0 (smallest) to 3 (largest). Each pair
+    // `i < j` counts for `i` when `x0[i] >= x0[j]`, so ties rank lower axes first.
+    let xy = step(x0.y, x0.x);
+    let xz = step(x0.z, x0.x);
+    let xw = step(x0.w, x0.x);
+    let yz = step(x0.z, x0.y);
+    let yw = step(x0.w, x0.y);
+    let zw = step(x0.w, x0.z);
+    let rank = vec4f(
+        xy + xz + xw,
+        (1.0 - xy) + yz + yw,
+        (1.0 - xz) + (1.0 - yz) + zw,
+        (1.0 - xw) + (1.0 - yw) + (1.0 - zw),
+    );
+
+    // The middle corners step along the highest-ranked axes first.
+    let i1 = step(vec4f(3.0), rank);
+    let i2 = step(vec4f(2.0), rank);
+    let i3 = step(vec4f(1.0), rank);
+    let x1 = x0 - i1 + G;
+    let x2 = x0 - i2 + 2.0 * G;
+    let x3 = x0 - i3 + 3.0 * G;
+    let x4 = x0 - 1.0 + 4.0 * G;
+
+    // Sum the corners' contributions.
+    let cell = vec4i(base);
+    let c0 = corner_vec4f(x0, lattice_gradient_vec4f(cell, seed));
+    let c1 = corner_vec4f(x1, lattice_gradient_vec4f(cell + vec4i(i1), seed));
+    let c2 = corner_vec4f(x2, lattice_gradient_vec4f(cell + vec4i(i2), seed));
+    let c3 = corner_vec4f(x3, lattice_gradient_vec4f(cell + vec4i(i3), seed));
+    let c4 = corner_vec4f(x4, lattice_gradient_vec4f(cell + vec4i(1, 1, 1, 1), seed));
+    return SimplexGrad_vec4f(
+        108.5 * (c0.value + c1.value + c2.value + c3.value + c4.value),
+        108.5 * (c0.gradient + c1.gradient + c2.gradient + c3.gradient + c4.gradient),
+    );
+}
+
+/// Returns 4D simplex noise at `position` for `seed`.
+///
+/// The result is roughly from `-1` to `1`, and has continuous first and second
+/// derivatives. It is `0` at the origin, and close to `0` at the other lattice
+/// points, up to the rounding of the position.
+///
+{{ domain("2^20") }}
+///
+{{ variant("simplex_noise", type=named_types.vec4f) }}
+@must_use
+public fn simplex_noise_vec4f(position: vec4f, seed: u32) -> f32 {
+    return simplex_vec4f(position, seed).value;
+}
+
+/// Returns 4D simplex noise at `position` for `seed`, with its gradient.
+///
+/// The value is the same as `simplex_noise` gives, up to rounding.
+///
+{{ domain("2^20") }}
+///
+{{ variant("simplex_noise_grad", type=named_types.vec4f) }}
+@must_use
+public fn simplex_noise_grad_vec4f(position: vec4f, seed: u32) -> SimplexGrad_vec4f {
+    return simplex_vec4f(position, seed);
+}

@@ -49,8 +49,8 @@
 // code."
 //
 // `hash_vec2u`, `hash_vec3u` and `hash_vec4u` are Fisher's own composition of
-// `fisher::hash::integer::pcg_u32`. `hash_cell_vec2i` and `hash_cell_vec3i`
-// are Fisher's own use of `pcg3d_vec3u` and `pcg4d_vec4u`.
+// `fisher::hash::integer::pcg_u32`. `hash_cell_vec2i`, `hash_cell_vec3i` and
+// `hash_cell_vec4i` are Fisher's own use of `pcg3d_vec3u` and `pcg4d_vec4u`.
 
 import fisher::hash::integer::pcg_u32;
 import fisher::hash::integer::hash_combine_u32;
@@ -145,6 +145,25 @@ import fisher::hash::integer::{pcg3d_vec3u, pcg4d_vec4u};
 /// @variant type=vec3i
 @must_use public fn hash_cell_vec3i(cell: vec3i, seed: u32) -> vec4u {
     return pcg4d_vec4u(vec4u(bitcast<vec3u>(cell), seed));
+}
+
+/// Returns four hash words for the signed lattice cell `cell` under `seed`.
+///
+/// Every word depends on all four cell components and the seed, so take as
+/// many words as you need. Neighbouring cells, swapped components, and
+/// different seeds give unrelated results. Every `i32` cell is accepted,
+/// including negative ones.
+///
+/// Under one seed, distinct cells always give distinct results. Five words
+/// don't fit in four, so a cell under one seed can, rarely, give the same
+/// result as another cell under another seed.
+///
+/// @family hash_cell
+/// @variant type=vec4i
+@must_use public fn hash_cell_vec4i(cell: vec4i, seed: u32) -> vec4u {
+    // Scramble the cell with a key derived from the seed, then hash it.
+    let key = pcg4d_vec4u(vec4u(seed));
+    return pcg4d_vec4u(bitcast<vec4u>(cell) ^ key);
 }
 
 /// Returns a scrambled `u32` using `fmix32`, MurmurHash3's final mixing step.

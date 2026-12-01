@@ -398,8 +398,6 @@ Returns one `u32` hash combining all four components of `value`.
 
 Module: `fisher::hash::vector`
 
-Distinct `(cell, seed)` pairs always give distinct results.
-
 <div class="fisher-variants" data-family="hash_cell" data-axes="type">
 
 <div class="fisher-variant" data-type="vec2i" data-qualified-name="fisher::hash::vector::hash_cell_vec2i">
@@ -419,6 +417,8 @@ jittered feature point. Neighbouring cells, swapped components, and
 different seeds give unrelated results. Every `i32` cell is accepted,
 including negative ones.
 
+Distinct `(cell, seed)` pairs always give distinct results.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3i" data-qualified-name="fisher::hash::vector::hash_cell_vec3i">
@@ -437,6 +437,30 @@ many words as you need: for example `.x` for a gradient choice and `.yzw` for
 a jittered feature point. Neighbouring cells, swapped components, and
 different seeds give unrelated results. Every `i32` cell is accepted,
 including negative ones.
+
+Distinct `(cell, seed)` pairs always give distinct results.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4i" data-qualified-name="fisher::hash::vector::hash_cell_vec4i">
+
+#### `hash_cell_vec4i`
+
+```wgsl
+@must_use
+public fn hash_cell_vec4i(cell: vec4i, seed: u32) -> vec4u
+```
+
+Returns four hash words for the signed lattice cell `cell` under `seed`.
+
+Every word depends on all four cell components and the seed, so take as
+many words as you need. Neighbouring cells, swapped components, and
+different seeds give unrelated results. Every `i32` cell is accepted,
+including negative ones.
+
+Under one seed, distinct cells always give distinct results. Five words
+don't fit in four, so a cell under one seed can, rarely, give the same
+result as another cell under another seed.
 
 </div>
 

@@ -176,7 +176,7 @@ range by run-time divisors pass on the affected adapter.
 | `gcd` (unsigned variants) | `math::integer::numeric` | Not worked around. Uses `u32` remainder, but no wrong result has been observed, with a run-time or constant second argument, for scalars and `vec4u`. The signed variants work on magnitudes of at most `2147483648` and are not affected. |
 | `lcm` (signed variants) | `math::integer::numeric` | Not affected: they divide magnitudes of at most `2147483648`, outside the range. |
 | `wrap_index_2d`, `wrap_index_3d` | `memory::stride` | Not affected, and none observed: the remainder whose result is returned always has a dividend below 2^31. |
-| `gradient_noise`, `gradient_noise_grad`, `gradient_noise_split`, `gradient_noise_split_grad` (3D variants); `simplex_noise`, `simplex_noise_grad` (3D variants) | `noise::gradient`, `noise::simplex` | Not affected: the one remainder, `hash % 12u`, has a constant divisor. |
+| `gradient_noise`, `gradient_noise_grad`, `gradient_noise_split`, `gradient_noise_split_grad` (3D variants); `simplex_noise`, `simplex_noise_grad` (3D variants) | `noise::gradient`, `noise::simplex` | Not affected: the one remainder, `hash % 12u`, has a constant divisor. The 4D simplex variants use a mask instead. |
 | `pcg32_next_bounded_u32` | `rand::pcg` | Not affected, and none observed with a run-time or constant `bound`. Its one remainder is `(0 - bound) % bound`: the dividend is a constant only when `bound` is, and then the divisor is a constant too. |
 | `radical_inverse_base3`, `radical_inverse_base5`, `radical_inverse_base7`, `halton` | `rand::sequence` | Not affected: every division and remainder has a constant divisor. A constant index in the range gave the expected results with fast math off. |
 

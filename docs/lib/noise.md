@@ -1104,13 +1104,14 @@ public fn gradient_noise_split_hessian_vec2f(p: Split_vec2f, seed: u32) -> vec3f
 
 ## Module `noise/simplex`
 
-Simplex noise in 2D and 3D, with analytic gradients.
+Simplex noise in 2D, 3D and 4D, with analytic gradients.
 
 Simplex noise gives smoothly varying pseudo-random values, roughly from `-1`
 to `1`, with features about one lattice cell across. It samples a lattice of
-triangles (2D) or tetrahedra (3D) instead of squares or cubes, so it shows
-fewer axis-aligned artefacts than `fisher::noise::gradient`, and each sample
-blends only 3 (2D) or 4 (3D) lattice points.
+triangles (2D), tetrahedra (3D) or their 4D counterparts instead of squares
+or cubes, so it shows fewer axis-aligned artefacts than
+`fisher::noise::gradient`, and each sample blends only 3, 4 or 5 lattice
+points. 4D noise suits 3D noise that changes smoothly over time.
 
 - `simplex_noise` returns the noise at a position for `seed`.
 - `simplex_noise_grad` also returns the gradient.
@@ -1131,6 +1132,39 @@ fn gust(position: vec2f, t: f32, seed: u32) -> f32 {
 The same position and seed give the same result on every device, up to
 `f32` rounding.
 
+### SimplexGrad
+
+Module: `fisher::noise::simplex`
+
+4D simplex noise at one position: its value and gradient.
+
+<div class="fisher-variants" data-family="SimplexGrad" data-axes="type">
+
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::noise::simplex::SimplexGrad_vec4f">
+
+#### `SimplexGrad_vec4f`
+
+```wgsl
+public struct SimplexGrad_vec4f {
+    value: f32,
+    gradient: vec4f,
+}
+```
+
+Fields:
+
+- `value: f32`
+
+  The noise value, as `simplex_noise_vec4f` gives, up to rounding.
+
+- `gradient: vec4f`
+
+  The rate of change of `value` per unit of the position, along each axis.
+
+</div>
+
+</div>
+
 ### simplex_noise
 
 Module: `fisher::noise::simplex`
@@ -1138,10 +1172,6 @@ Module: `fisher::noise::simplex`
 The result is roughly from `-1` to `1`, and has continuous first and second
 derivatives. It is `0` at the origin, and close to `0` at the other lattice
 points, up to the rounding of the position.
-
-Requires finite `position` with every component at most 2^21 in magnitude.
-Detail fades far from the origin, as `f32` spacing grows: at 2^16 the
-position is already rounded to 2^-7 of a cell.
 
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
 function's arithmetic, changing the last bits of the result. See
@@ -1160,6 +1190,10 @@ public fn simplex_noise_vec2f(position: vec2f, seed: u32) -> f32
 
 Returns 2D simplex noise at `position` for `seed`.
 
+Requires finite `position` with every component at most 2^21 in magnitude.
+Detail fades far from the origin, as `f32` spacing grows: at 2^16 the
+position is already rounded to 2^-7 of a cell.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::noise::simplex::simplex_noise_vec3f">
@@ -1173,6 +1207,27 @@ public fn simplex_noise_vec3f(position: vec3f, seed: u32) -> f32
 
 Returns 3D simplex noise at `position` for `seed`.
 
+Requires finite `position` with every component at most 2^21 in magnitude.
+Detail fades far from the origin, as `f32` spacing grows: at 2^16 the
+position is already rounded to 2^-7 of a cell.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::noise::simplex::simplex_noise_vec4f">
+
+#### `simplex_noise_vec4f`
+
+```wgsl
+@must_use
+public fn simplex_noise_vec4f(position: vec4f, seed: u32) -> f32
+```
+
+Returns 4D simplex noise at `position` for `seed`.
+
+Requires finite `position` with every component at most 2^20 in magnitude.
+Detail fades far from the origin, as `f32` spacing grows: at 2^16 the
+position is already rounded to 2^-7 of a cell.
+
 </div>
 
 </div>
@@ -1180,13 +1235,6 @@ Returns 3D simplex noise at `position` for `seed`.
 ### simplex_noise_grad
 
 Module: `fisher::noise::simplex`
-
-The value is the same as `simplex_noise` gives, up to rounding. The gradient
-is the rate of change per unit of `position`, along each axis.
-
-Requires finite `position` with every component at most 2^21 in magnitude.
-Detail fades far from the origin, as `f32` spacing grows: at 2^16 the
-position is already rounded to 2^-7 of a cell.
 
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
 function's arithmetic, changing the last bits of the result. See
@@ -1206,6 +1254,13 @@ public fn simplex_noise_grad_vec2f(position: vec2f, seed: u32) -> vec3f
 Returns 2D simplex noise at `position` for `seed`, with its
 gradient: `(value, d/dx, d/dy)`.
 
+The value is the same as `simplex_noise` gives, up to rounding. The gradient
+is the rate of change per unit of `position`, along each axis.
+
+Requires finite `position` with every component at most 2^21 in magnitude.
+Detail fades far from the origin, as `f32` spacing grows: at 2^16 the
+position is already rounded to 2^-7 of a cell.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::noise::simplex::simplex_noise_grad_vec3f">
@@ -1219,6 +1274,32 @@ public fn simplex_noise_grad_vec3f(position: vec3f, seed: u32) -> vec4f
 
 Returns 3D simplex noise at `position` for `seed`, with its
 gradient: `(value, d/dx, d/dy, d/dz)`.
+
+The value is the same as `simplex_noise` gives, up to rounding. The gradient
+is the rate of change per unit of `position`, along each axis.
+
+Requires finite `position` with every component at most 2^21 in magnitude.
+Detail fades far from the origin, as `f32` spacing grows: at 2^16 the
+position is already rounded to 2^-7 of a cell.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::noise::simplex::simplex_noise_grad_vec4f">
+
+#### `simplex_noise_grad_vec4f`
+
+```wgsl
+@must_use
+public fn simplex_noise_grad_vec4f(position: vec4f, seed: u32) -> SimplexGrad_vec4f
+```
+
+Returns 4D simplex noise at `position` for `seed`, with its gradient.
+
+The value is the same as `simplex_noise` gives, up to rounding.
+
+Requires finite `position` with every component at most 2^20 in magnitude.
+Detail fades far from the origin, as `f32` spacing grows: at 2^16 the
+position is already rounded to 2^-7 of a cell.
 
 </div>
 
