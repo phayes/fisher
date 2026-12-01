@@ -41,14 +41,9 @@
 // Inigo Quilez's analytic-derivative formulation of gradient noise, as in
 // procgena's terrain noise (`procgena_terrain::noise`, MIT).
 //
-// Lattice gradients:
-// - 2D: one of 16 unit directions at multiples of 22.5 degrees, number
-//   `hash_cell_vec2i(cell, seed).x >> 28`, counting anticlockwise from +x.
-//   This is procgena's table and index, so the noise matches procgena's for
-//   cells with non-negative components.
-// - 3D: one of Perlin's 16 improved-noise gradients (the 12 cube edge
-//   directions, four of them twice), number
-//   `hash_cell_vec3i(cell, seed).x >> 28`, scaled to unit length.
+// Lattice gradients are described with their helpers below. The 2D table and
+// index are procgena's, so the 2D noise matches procgena's for cells with
+// non-negative components.
 //
 // Range: the noise is a fade-weighted average of each corner's ramp
 // `g . (f - corner)` with unit `g`. By Jensen's inequality its magnitude is at
@@ -56,6 +51,7 @@
 // is a sum over axes of `(1 - u) t^2 + u (1 - t)^2 <= 1/4`. So the magnitude is
 // at most `sqrt(N) / 2`.
 
+{% from "noise/lattice_gradient.j2" import define_lattice_gradients %}
 import fisher::hash::vector::{hash_cell_vec2i, hash_cell_vec3i};
 import fisher::math::interpolation::{
     fade_quintic_derivative_vec2f,
@@ -66,32 +62,7 @@ import fisher::math::interpolation::{
 };
 import fisher::noise::split::{Split_vec2f, Split_vec3f, split_from_vec2f, split_from_vec3f};
 
-// `cos(k * 22.5 degrees)` for `k` from 0 to 15.
-fn cos_sixteenth(k: u32) -> f32 {
-    // Fold the angle into the first quadrant, then restore the sign.
-    let half_turn = min(k, 16u - k);
-    let quadrant = min(half_turn, 8u - half_turn);
-    let magnitude = select(vec4f(1.0, 0.9238795, 0.70710677, 0.38268343)[min(quadrant, 3u)], 0.0, quadrant == 4u);
-    return select(magnitude, -magnitude, half_turn > 4u);
-}
-
-// The unit gradient at 2D lattice point `cell`.
-fn lattice_gradient_vec2f(cell: vec2i, seed: u32) -> vec2f {
-    let k = hash_cell_vec2i(cell, seed).x >> 28u;
-    // `sin(a) = cos(a - 90 degrees)`, four sixteenths of a turn back.
-    return vec2f(cos_sixteenth(k), cos_sixteenth((k + 12u) & 15u));
-}
-
-// The unit gradient at 3D lattice point `cell`.
-fn lattice_gradient_vec3f(cell: vec3i, seed: u32) -> vec3f {
-    // Perlin's improved-noise choice: the sum of two signed unit axes.
-    let h = hash_cell_vec3i(cell, seed).x >> 28u;
-    let first = select(vec3f(0.0, 1.0, 0.0), vec3f(1.0, 0.0, 0.0), h < 8u);
-    let second = select(select(vec3f(0.0, 0.0, 1.0), vec3f(1.0, 0.0, 0.0), h == 12u || h == 14u), vec3f(0.0, 1.0, 0.0), h < 4u);
-    let first_sign = select(1.0, -1.0, (h & 1u) != 0u);
-    let second_sign = select(1.0, -1.0, (h & 2u) != 0u);
-    return (first_sign * first + second_sign * second) * 0.70710677;
-}
+{{ define_lattice_gradients() }}
 
 // The gradients at the corners of 2D cell `cell`, as columns: (0, 0), (1, 0),
 // (0, 1) and (1, 1) from it.

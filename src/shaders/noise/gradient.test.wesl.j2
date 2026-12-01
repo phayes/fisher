@@ -3,8 +3,8 @@
 //   `hash/hash_cell.test.wesl.j2`;
 // - 2D gradients `(cos, sin)` of `k * pi / 8` for `k = hash >> 28`, procgena's
 //   terrain table, with procgena's value, gradient and Hessian formulas;
-// - 3D gradients from Perlin's improved-noise `grad` table, scaled by
-//   `1 / sqrt(2)`, summed corner by corner as a trilinear blend with weights
+// - 3D gradients: a written-out table of the 12 cube edge directions, in the
+//   documented order, picked by `hash % 12` and scaled by `1 / sqrt(2)`, summed corner by corner as a trilinear blend with weights
 //   from the quintic fade and its derivative.
 // The reference's own gradients and Hessian agree with f64 central differences
 // to 1e-8.
@@ -123,16 +123,16 @@ fn test_gradient_noise_hessian_position_vec2f() -> bool {
 @expects(vec2<bool>(true))
 fn test_gradient_noise_split_value_vec3f() -> vec2<bool> {
     return vec2(
-        approx_eq_abs_f32(gradient_noise_split_vec3f(point_3a(), 9u), -0.34036125, value_tol),
-        approx_eq_abs_f32(gradient_noise_split_vec3f(point_3far(), 42u), -0.194675508, value_tol),
+        approx_eq_abs_f32(gradient_noise_split_vec3f(point_3a(), 9u), -0.116344569, value_tol),
+        approx_eq_abs_f32(gradient_noise_split_vec3f(point_3far(), 42u), 0.0622538842, value_tol),
     );
 }
 
 @expects(vec2<bool>(true))
 fn test_gradient_noise_split_grad_vec3f() -> vec2<bool> {
     return vec2(
-        approx_eq_abs_vec4f(gradient_noise_split_grad_vec3f(point_3a(), 9u), vec4f(-0.34036125, -0.543929543, 0.183325619, 0.347277955), grad_tol),
-        approx_eq_abs_vec4f(gradient_noise_split_grad_vec3f(point_3far(), 42u), vec4f(-0.194675508, -0.570750532, -0.624749865, -0.549207399), grad_tol),
+        approx_eq_abs_vec4f(gradient_noise_split_grad_vec3f(point_3a(), 9u), vec4f(-0.116344569, -0.0382980182, 0.330281175, -0.265668648), grad_tol),
+        approx_eq_abs_vec4f(gradient_noise_split_grad_vec3f(point_3far(), 42u), vec4f(0.0622538842, -0.312711015, -0.472600196, 0.818920064), grad_tol),
     );
 }
 
@@ -140,19 +140,19 @@ fn test_gradient_noise_split_grad_vec3f() -> vec2<bool> {
 
 @expects(true)
 fn test_gradient_noise_position_vec3f() -> bool {
-    return approx_eq_abs_f32(gradient_noise_vec3f(vec3f(2.25, -2.375, 5.875), 9u), -0.34036125, value_tol);
+    return approx_eq_abs_f32(gradient_noise_vec3f(vec3f(2.25, -2.375, 5.875), 9u), -0.116344569, value_tol);
 }
 
 @expects(true)
 fn test_gradient_noise_grad_position_vec3f() -> bool {
-    return approx_eq_abs_vec4f(gradient_noise_grad_vec3f(vec3f(2.25, -2.375, 5.875), 9u), vec4f(-0.34036125, -0.543929543, 0.183325619, 0.347277955), grad_tol);
+    return approx_eq_abs_vec4f(gradient_noise_grad_vec3f(vec3f(2.25, -2.375, 5.875), 9u), vec4f(-0.116344569, -0.0382980182, 0.330281175, -0.265668648), grad_tol);
 }
 
 // Analytic derivatives against central differences of the shader's own values,
 // stepping the fraction by `h` within one cell so each step is exact.
 //
 // Gradient, `h = 2^-6`: the truncation error is at most `|f'''| h^2 / 6`, and
-// sampling the reference found `|f'''|` below 78 in 2D and 53 in 3D, so below
+// sampling the reference found `|f'''|` below 78 in 2D and 61 in 3D, so below
 // 3.1e-3. Rounding adds at most `2 * value_tol / (2h)`, 2.6e-4. Tolerance 5e-3.
 //
 // Hessian, from differences of the gradient with `h = 2^-8`: the fourth

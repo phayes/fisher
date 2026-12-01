@@ -1,0 +1,47 @@
+{#
+  Private lattice-gradient helpers shared by the noise modules. Call
+  `define_lattice_gradients()` once at module scope, after importing
+  `hash_cell_vec2i` and `hash_cell_vec3i` from `fisher::hash::vector`.
+#}
+
+{% macro define_lattice_gradients() -%}
+// Lattice gradients, shared by `fisher::noise::gradient` and
+// `fisher::noise::simplex`:
+// - 2D: one of 16 unit directions at multiples of 22.5 degrees, number
+//   `hash_cell_vec2i(cell, seed).x >> 28`, counting anticlockwise from +x.
+//   This is procgena's terrain table and index.
+// - 3D: one of the 12 cube edge directions `(+-1, +-1, 0)`, `(+-1, 0, +-1)`
+//   and `(0, +-1, +-1)`, scaled to unit length, number
+//   `k = hash_cell_vec3i(cell, seed).x % 12`. Bits 2 and 3 of `k` pick the
+//   zero axis (z, then y, then x), bit 0 the sign of the first non-zero
+//   component and bit 1 the sign of the second. Because 2^32 isn't a multiple
+//   of 12, the first four directions are more likely by about 3e-9: practically
+//   uniform.
+
+// `cos(k * 22.5 degrees)` for `k` from 0 to 15.
+fn cos_sixteenth(k: u32) -> f32 {
+    // Fold the angle into the first quadrant, then restore the sign.
+    let half_turn = min(k, 16u - k);
+    let quadrant = min(half_turn, 8u - half_turn);
+    let magnitude = select(vec4f(1.0, 0.9238795, 0.70710677, 0.38268343)[min(quadrant, 3u)], 0.0, quadrant == 4u);
+    return select(magnitude, -magnitude, half_turn > 4u);
+}
+
+// The unit gradient at 2D lattice point `cell`.
+fn lattice_gradient_vec2f(cell: vec2i, seed: u32) -> vec2f {
+    let k = hash_cell_vec2i(cell, seed).x >> 28u;
+    // `sin(a) = cos(a - 90 degrees)`, four sixteenths of a turn back.
+    return vec2f(cos_sixteenth(k), cos_sixteenth((k + 12u) & 15u));
+}
+
+// The unit gradient at 3D lattice point `cell`.
+fn lattice_gradient_vec3f(cell: vec3i, seed: u32) -> vec3f {
+    // A constant divisor: not affected by the `u32` remainder defect on Apple
+    // Silicon, which needs a divisor known only at run time.
+    let k = hash_cell_vec3i(cell, seed).x % 12u;
+    let first = select(0.70710677, -0.70710677, (k & 1u) != 0u);
+    let second = select(0.70710677, -0.70710677, (k & 2u) != 0u);
+    let zero_axis = k >> 2u;
+    return select(select(vec3f(0.0, first, second), vec3f(first, 0.0, second), zero_axis == 1u), vec3f(first, second, 0.0), zero_axis == 0u);
+}
+{%- endmacro %}
