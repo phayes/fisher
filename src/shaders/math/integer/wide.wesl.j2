@@ -28,6 +28,10 @@
 //! - `cmp` and `sign` return `-1`, `0`, or `1`, and depend on signedness.
 //! - `i64_from_i32` and `i128_from_i64` sign-extend to the next size.
 //!
+//! A 192-bit number is an `Int192`, with a `vec4u` low part and a `vec2u` high part. It
+//! holds the product of a 128-bit and a 64-bit number, from `mul_wide_i128_i64`, and sums of
+//! such products, from `add_i192`; `sign_i192` reads the result.
+//!
 //! For example, this returns the sign of `a * b - c * d` exactly for every `i32` input. The
 //! products lie in [-2^62, 2^62], so their difference cannot wrap:
 //!
@@ -321,4 +325,59 @@ public fn neg_i128(value: vec4u) -> vec4u {
 public fn sign_i128(value: vec4u) -> i32 {
     let nonzero = select(0i, 1i, any(value != vec4u(0u)));
     return select(nonzero, -1i, bitcast<i32>(value.w) < 0i);
+}
+
+/// A signed 192-bit two's-complement number.
+public struct Int192 {
+    /// Bits 0 to 127, least significant word first.
+    low: vec4u,
+
+    /// Bits 128 to 191, least significant word first. The top bit is the sign.
+    high: vec2u,
+}
+
+/// Returns the full 192-bit two's-complement product of the signed 128-bit `a`
+/// and the signed 64-bit `b`.
+///
+/// The product is exact for every input: it lies within [-2^190, 2^190].
+///
+@must_use
+public fn mul_wide_i128_i64(a: vec4u, b: vec2u) -> Int192 {
+    // Multiply the bit patterns as unsigned, in two 64-bit halves of `a`: the
+    // high half's product lands 64 bits up.
+    let low_half = mul_wide_u64(a.xy, b);
+    let high_half = mul_wide_u64(a.zw, b);
+    let upper = add_i128(vec4u(low_half.zw, 0u, 0u), high_half);
+
+    // Correct for signs, modulo 2^192: a negative `a` has the unsigned value
+    // `a + 2^128`, adding `2^128 * b`, and a negative `b` has the unsigned value
+    // `b + 2^64`, adding `2^64 * a`.
+    let fix_b = select(vec4u(0u), a, bitcast<i32>(b.y) < 0i);
+    let fix_a = select(vec2u(0u), b, bitcast<i32>(a.w) < 0i);
+    let corrected = sub_i128(sub_i128(upper, fix_b), vec4u(0u, 0u, fix_a));
+    return Int192(vec4u(low_half.xy, corrected.xy), corrected.zw);
+}
+
+/// Returns `a + b` for 192-bit numbers, wrapping modulo 2^192.
+///
+/// Gives the same bits for signed and unsigned operands. A signed sum outside
+/// [-2^191, 2^191) wraps to the other end of the range.
+///
+@must_use
+public fn add_i192(a: Int192, b: Int192) -> Int192 {
+    let w0 = add_carry_u32(a.low.x, b.low.x, 0u);
+    let w1 = add_carry_u32(a.low.y, b.low.y, w0.y);
+    let w2 = add_carry_u32(a.low.z, b.low.z, w1.y);
+    let w3 = add_carry_u32(a.low.w, b.low.w, w2.y);
+    let w4 = add_carry_u32(a.high.x, b.high.x, w3.y);
+    return Int192(vec4u(w0.x, w1.x, w2.x, w3.x), vec2u(w4.x, a.high.y + b.high.y + w4.y));
+}
+
+/// Returns `-1`, `0`, or `1` as the signed 192-bit `value` is negative, zero,
+/// or positive.
+///
+@must_use
+public fn sign_i192(value: Int192) -> i32 {
+    let nonzero = any(value.low != vec4u(0u)) || any(value.high != vec2u(0u));
+    return select(select(0i, 1i, nonzero), -1i, bitcast<i32>(value.high.y) < 0i);
 }

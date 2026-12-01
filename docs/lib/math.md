@@ -4576,6 +4576,10 @@ bit of the last word.
 - `cmp` and `sign` return `-1`, `0`, or `1`, and depend on signedness.
 - `i64_from_i32` and `i128_from_i64` sign-extend to the next size.
 
+A 192-bit number is an `Int192`, with a `vec4u` low part and a `vec2u` high part. It
+holds the product of a 128-bit and a 64-bit number, from `mul_wide_i128_i64`, and sums of
+such products, from `add_i192`; `sign_i192` reads the result.
+
 For example, this returns the sign of `a * b - c * d` exactly for every `i32` input. The
 products lie in [-2^62, 2^62], so their difference cannot wrap:
 
@@ -4586,6 +4590,39 @@ fn sign_of_difference(a: i32, b: i32, c: i32, d: i32) -> i32 {
     return sign_i64(sub_i64(mul_wide_i32(a, b), mul_wide_i32(c, d)));
 }
 ```
+
+### Int192
+
+Module: `fisher::math::integer::wide`
+
+A signed 192-bit two's-complement number.
+
+<div class="fisher-variants" data-family="Int192" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::math::integer::wide::Int192">
+
+#### `Int192`
+
+```wgsl
+public struct Int192 {
+    low: vec4u,
+    high: vec2u,
+}
+```
+
+Fields:
+
+- `low: vec4u`
+
+  Bits 0 to 127, least significant word first.
+
+- `high: vec2u`
+
+  Bits 128 to 191, least significant word first. The top bit is the sign.
+
+</div>
+
+</div>
 
 ### add_carry
 
@@ -4633,6 +4670,30 @@ Gives the same bits for signed and unsigned operands. A signed sum outside
 ```wgsl
 @must_use
 public fn add_i128(a: vec4u, b: vec4u) -> vec4u
+```
+
+</div>
+
+</div>
+
+### add_i192
+
+Module: `fisher::math::integer::wide`
+
+Returns `a + b` for 192-bit numbers, wrapping modulo 2^192.
+
+Gives the same bits for signed and unsigned operands. A signed sum outside
+[-2^191, 2^191) wraps to the other end of the range.
+
+<div class="fisher-variants" data-family="add_i192" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::math::integer::wide::add_i192">
+
+#### `add_i192`
+
+```wgsl
+@must_use
+public fn add_i192(a: Int192, b: Int192) -> Int192
 ```
 
 </div>
@@ -4915,6 +4976,30 @@ Returns the full 64-bit product `a * b` as `vec2u(lo, hi)`, where `lo` is the lo
 
 </div>
 
+### mul_wide_i128_i64
+
+Module: `fisher::math::integer::wide`
+
+Returns the full 192-bit two's-complement product of the signed 128-bit `a`
+and the signed 64-bit `b`.
+
+The product is exact for every input: it lies within [-2^190, 2^190].
+
+<div class="fisher-variants" data-family="mul_wide_i128_i64" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::math::integer::wide::mul_wide_i128_i64">
+
+#### `mul_wide_i128_i64`
+
+```wgsl
+@must_use
+public fn mul_wide_i128_i64(a: vec4u, b: vec2u) -> Int192
+```
+
+</div>
+
+</div>
+
 ### mul_wide_i64
 
 Module: `fisher::math::integer::wide`
@@ -5022,6 +5107,28 @@ or positive.
 ```wgsl
 @must_use
 public fn sign_i128(value: vec4u) -> i32
+```
+
+</div>
+
+</div>
+
+### sign_i192
+
+Module: `fisher::math::integer::wide`
+
+Returns `-1`, `0`, or `1` as the signed 192-bit `value` is negative, zero,
+or positive.
+
+<div class="fisher-variants" data-family="sign_i192" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::math::integer::wide::sign_i192">
+
+#### `sign_i192`
+
+```wgsl
+@must_use
+public fn sign_i192(value: Int192) -> i32
 ```
 
 </div>

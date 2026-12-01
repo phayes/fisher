@@ -1,0 +1,143 @@
+// Tests for 192-bit numbers. Expected words were computed on the host with Python's
+// arbitrary-precision integers, reducing each result modulo 2^192; small cases were also checked
+// by hand. Each check compares the low and high parts separately, so a failure shows which part
+// is wrong.
+import fisher::math::integer::wide::{add_i192, Int192, mul_wide_i128_i64, sign_i192};
+
+fn parts_equal(value: Int192, low: vec4u, high: vec2u) -> vec2<bool> {
+    return vec2(all(value.low == low), all(value.high == high));
+}
+
+const i128_min = vec4u(0u, 0u, 0u, 0x80000000u);
+const i128_max = vec4u(0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0x7FFFFFFFu);
+const i64_min = vec2u(0u, 0x80000000u);
+const i64_max = vec2u(0xFFFFFFFFu, 0x7FFFFFFFu);
+
+// `mul_wide_i128_i64`
+
+// `-2^127 * -2^63 = 2^190`, the largest product.
+@expects(vec2<bool>(true))
+fn test_mul_wide_i128_i64_min_times_min() -> vec2<bool> {
+    return parts_equal(mul_wide_i128_i64(i128_min, i64_min), vec4u(0u), vec2u(0u, 0x40000000u));
+}
+
+// `-2^127 * -1 = 2^127`, which does not fit in 128 signed bits.
+@expects(vec2<bool>(true))
+fn test_mul_wide_i128_i64_min_times_minus_one() -> vec2<bool> {
+    return parts_equal(mul_wide_i128_i64(i128_min, vec2u(0xFFFFFFFFu)), vec4u(0u, 0u, 0u, 0x80000000u), vec2u(0u));
+}
+
+// `-2^127 * (2^63 - 1)` and `(2^127 - 1) * -2^63`: each sign correction alone.
+@expects(vec4<bool>(true))
+fn test_mul_wide_i128_i64_min_times_max() -> vec4<bool> {
+    let first = parts_equal(mul_wide_i128_i64(i128_min, i64_max), vec4u(0u, 0u, 0u, 0x80000000u), vec2u(0u, 0xC0000000u));
+    let second = parts_equal(mul_wide_i128_i64(i128_max, i64_min), vec4u(0u, 0x80000000u, 0u, 0u), vec2u(0u, 0xC0000000u));
+    return vec4(first, second);
+}
+
+// `(2^127 - 1) * (2^63 - 1)`: every partial product is large.
+@expects(vec2<bool>(true))
+fn test_mul_wide_i128_i64_max_times_max() -> vec2<bool> {
+    return parts_equal(
+        mul_wide_i128_i64(i128_max, i64_max),
+        vec4u(1u, 0x80000000u, 0xFFFFFFFFu, 0x7FFFFFFFu),
+        vec2u(0xFFFFFFFFu, 0x3FFFFFFFu),
+    );
+}
+
+// `-1 * -1 = 1` and `-1 * 1 = -1`.
+@expects(vec4<bool>(true))
+fn test_mul_wide_i128_i64_minus_one() -> vec4<bool> {
+    let positive = parts_equal(mul_wide_i128_i64(vec4u(0xFFFFFFFFu), vec2u(0xFFFFFFFFu)), vec4u(1u, 0u, 0u, 0u), vec2u(0u));
+    let negative = parts_equal(mul_wide_i128_i64(vec4u(0xFFFFFFFFu), vec2u(1u, 0u)), vec4u(0xFFFFFFFFu), vec2u(0xFFFFFFFFu));
+    return vec4(positive, negative);
+}
+
+// Sign combinations of `A = 0x01234567_89ABCDEF_FEDCBA98_76543210` and
+// `B = 0x0FEDCBA9_87654321`.
+const product_low = vec4u(0x7A44A410u, 0xCDEEC6CDu, 0x7AE3DE7Bu, 0x31FF1992u);
+const product_high = vec2u(0x0AD77D74u, 0x00121FA0u);
+const negated_low = vec4u(0x85BB5BF0u, 0x32113932u, 0x851C2184u, 0xCE00E66Du);
+const negated_high = vec2u(0xF528828Bu, 0xFFEDE05Fu);
+const a_positive = vec4u(0x76543210u, 0xFEDCBA98u, 0x89ABCDEFu, 0x01234567u);
+const a_negative = vec4u(0x89ABCDF0u, 0x01234567u, 0x76543210u, 0xFEDCBA98u);
+const b_positive = vec2u(0x87654321u, 0x0FEDCBA9u);
+const b_negative = vec2u(0x789ABCDFu, 0xF0123456u);
+
+@expects(vec4<bool>(true))
+fn test_mul_wide_i128_i64_positive_a() -> vec4<bool> {
+    return vec4(
+        parts_equal(mul_wide_i128_i64(a_positive, b_positive), product_low, product_high),
+        parts_equal(mul_wide_i128_i64(a_positive, b_negative), negated_low, negated_high),
+    );
+}
+
+@expects(vec4<bool>(true))
+fn test_mul_wide_i128_i64_negative_a() -> vec4<bool> {
+    return vec4(
+        parts_equal(mul_wide_i128_i64(a_negative, b_positive), negated_low, negated_high),
+        parts_equal(mul_wide_i128_i64(a_negative, b_negative), product_low, product_high),
+    );
+}
+
+// `add_i192`
+
+// A carry ripples from word 0 into word 5.
+@expects(vec2<bool>(true))
+fn test_add_i192_carry_ripples() -> vec2<bool> {
+    let a = Int192(vec4u(0xFFFFFFFFu), vec2u(0xFFFFFFFFu, 0u));
+    return parts_equal(add_i192(a, Int192(vec4u(1u, 0u, 0u, 0u), vec2u(0u))), vec4u(0u), vec2u(0u, 1u));
+}
+
+// `-1 + 1 = 0`, and `2^191 - 1 + 1` wraps to `-2^191`.
+@expects(vec4<bool>(true))
+fn test_add_i192_wraps() -> vec4<bool> {
+    let one = Int192(vec4u(1u, 0u, 0u, 0u), vec2u(0u));
+    let minus_one = Int192(vec4u(0xFFFFFFFFu), vec2u(0xFFFFFFFFu));
+    let max = Int192(vec4u(0xFFFFFFFFu), vec2u(0xFFFFFFFFu, 0x7FFFFFFFu));
+    return vec4(
+        parts_equal(add_i192(minus_one, one), vec4u(0u), vec2u(0u)),
+        parts_equal(add_i192(max, one), vec4u(0u), vec2u(0u, 0x80000000u)),
+    );
+}
+
+// Words 0 and 1 sum to `0xFFFFFFFF` without carrying; words 2, 3 and 4 carry.
+@expects(vec2<bool>(true))
+fn test_add_i192_mixed() -> vec2<bool> {
+    let x = Int192(vec4u(0x4B5A6978u, 0x0F1E2D3Cu, 0x76543210u, 0xFEDCBA98u), vec2u(0x89ABCDEFu, 0x01234567u));
+    let y = Int192(vec4u(0xB4A59687u, 0xF0E1D2C3u, 0xFFFFFFFFu, 0x80000000u), vec2u(0x00000001u, 0x7FFFFFFFu));
+    return parts_equal(add_i192(x, y), vec4u(0xFFFFFFFFu, 0xFFFFFFFFu, 0x7654320Fu, 0x7EDCBA99u), vec2u(0x89ABCDF1u, 0x81234566u));
+}
+
+// `sign_i192`
+
+// Each lane has exactly one nonzero word in the low part.
+@expects(vec4i(1i))
+fn test_sign_i192_low_words() -> vec4i {
+    return vec4i(
+        sign_i192(Int192(vec4u(1u, 0u, 0u, 0u), vec2u(0u))),
+        sign_i192(Int192(vec4u(0u, 0x80000000u, 0u, 0u), vec2u(0u))),
+        sign_i192(Int192(vec4u(0u, 0u, 1u, 0u), vec2u(0u))),
+        sign_i192(Int192(vec4u(0u, 0u, 0u, 0x80000000u), vec2u(0u))),
+    );
+}
+
+// Lanes: a nonzero word 4, a positive word 5, and zero.
+@expects(vec3i(1i, 1i, 0i))
+fn test_sign_i192_high_words() -> vec3i {
+    return vec3i(
+        sign_i192(Int192(vec4u(0u), vec2u(0x80000000u, 0u))),
+        sign_i192(Int192(vec4u(0u), vec2u(0u, 0x7FFFFFFFu))),
+        sign_i192(Int192(vec4u(0u), vec2u(0u))),
+    );
+}
+
+// Lanes: -1, the minimum, and a value whose only set bit besides the sign is in word 0.
+@expects(vec3i(-1i))
+fn test_sign_i192_negative() -> vec3i {
+    return vec3i(
+        sign_i192(Int192(vec4u(0xFFFFFFFFu), vec2u(0xFFFFFFFFu))),
+        sign_i192(Int192(vec4u(0u), vec2u(0u, 0x80000000u))),
+        sign_i192(Int192(vec4u(1u, 0u, 0u, 0u), vec2u(0u, 0x80000000u))),
+    );
+}
