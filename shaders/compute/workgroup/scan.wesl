@@ -5,6 +5,8 @@
 //! - `inclusive_scan_sum`, `exclusive_scan_sum`: running sums.
 //! - `inclusive_scan_min`, `exclusive_scan_min`: running minimums.
 //! - `inclusive_scan_max`, `exclusive_scan_max`: running maximums.
+//! - `inclusive_scan_sum_total_u32`: a `u32` running sum and the workgroup's
+//!   total from one call, returned as a `ScanTotal`.
 //!
 //! Each has `f32`, `i32` and `u32` variants. An inclusive scan includes the lane's
 //! own value; an exclusive scan stops just before it. For inputs `3`, `1`, `4`, `1`,
@@ -49,7 +51,7 @@
 //! - For a single total rather than a running value per lane, use the reductions
 //!   in `fisher::math::reduction::workgroup`.
 //! - For `u32` offsets and their total from one call, use `allocate_ranges_ordered`
-//!   in `fisher::compute::workgroup::allocate`.
+//!   in `fisher::compute::workgroup::allocate`, or `inclusive_scan_sum_total_u32`.
 //! - Cost: an inclusive scan takes `2 * ceil(log2(WORKGROUP_SIZE))` workgroup
 //!   barriers, 12 at 64 lanes, and an exclusive scan up to 2 more. A one-lane
 //!   workgroup takes none.
@@ -60,6 +62,16 @@
 
 import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
 import fisher::scratch::scratch_1a;
+
+/// One lane's result from `inclusive_scan_sum_total_u32`.
+public struct ScanTotal {
+    /// The sum over this lane and every lane before it in `ctx.index` order,
+    /// modulo 2^32.
+    through: u32,
+    /// The sum over every lane, modulo 2^32. The same on every lane, but not
+    /// workgroup-uniform.
+    total: u32,
+}
 
 // Set to `1` once any subgroup finds its lanes out of `ctx.index` order. The
 // layout is fixed for the whole dispatch, so the flag is never cleared.
@@ -1118,4 +1130,78 @@ public fn exclusive_scan_max_u32(value: u32, ctx: WorkgroupContext) -> u32 {
     }
     workgroupBarrier();
     return scan_max_u32(shifted, lane, WORKGROUP_SIZE - 1u);
+}
+
+/// Returns the sum of `value` over this lane and every lane before it in
+/// `ctx.index` order, and the sum over every lane.
+///
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+/// - call from every lane, in the same order and in workgroup-uniform control
+///   flow, without returning early or leaving a surrounding loop early;
+/// - pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+/// - pass `0u` from lanes with nothing to contribute; they still receive their
+///   own result.
+///
+/// Sums wrap modulo 2^32. `through` may differ between lanes. `total` is the same
+/// on every lane but not workgroup-uniform; publish it with `broadcast_u32` from
+/// `fisher::compute::workgroup::vote` before branching on it around more
+/// collectives.
+///
+/// To get each lane's range of slots, use `allocate_ranges_ordered` in
+/// `fisher::compute::workgroup::allocate`, which returns `through - value` as the
+/// offset.
+///
+/// Cost: the barriers of `inclusive_scan_sum_u32`, plus 2 more on its workgroup
+/// path. With `subgroups`, when the GPU numbers subgroup lanes in `ctx.index`
+/// order, the total costs no extra barrier.
+///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
+///
+/// @scratch 1a
+public fn inclusive_scan_sum_total_u32(value: u32, ctx: WorkgroupContext) -> ScanTotal {
+    require_workgroup_config();
+    let lane = ctx.index;
+    // With one lane, return directly; no scratch access or barrier is needed.
+    if WORKGROUP_SIZE == 1u {
+        return ScanTotal(value, value);
+    }
+
+    // Scan within each subgroup, then add the totals of earlier subgroups and of
+    // all subgroups.
+    @if(subgroups) {
+        let rank = subgroupExclusiveAdd(1u);
+        let lanes = subgroupAdd(1u);
+        let through = subgroupInclusiveAdd(value);
+        if publish_subgroup_total(through, rank, lanes, ctx) {
+            // Each lane adds every `lanes`-th stored total, then the subgroup adds its lanes.
+            var earlier = 0u;
+            var all = 0u;
+            for(var slot = rank; slot < ctx.num_subgroups; slot += lanes) {
+                let stored = scratch_1a[slot];
+                all += stored;
+                earlier += select(0u, stored, slot < ctx.subgroup_id);
+            }
+            let result = ScanTotal(subgroupAdd(earlier) + through, subgroupAdd(all));
+            // Every lane has read the stored totals before another collective reuses `scratch_1a`.
+            workgroupBarrier();
+            return result;
+        }
+        // Lanes are not in `ctx.index` order; use the workgroup scan below.
+    }
+
+    // The last lane's running sum is the total; share it through `scratch_1a`,
+    // which the scan has released.
+    let running = scan_sum_u32(value, lane, WORKGROUP_SIZE);
+    if lane == WORKGROUP_SIZE - 1u {
+        scratch_1a[0] = running;
+    }
+    workgroupBarrier();
+    let total = scratch_1a[0];
+    workgroupBarrier();
+    return ScanTotal(running, total);
 }

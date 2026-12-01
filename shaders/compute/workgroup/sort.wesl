@@ -25,11 +25,10 @@
 //!
 //! - The counting functions take 2 workgroup barriers, and each lane loads all
 //!   `WORKGROUP_SIZE` keys: `WORKGROUP_SIZE * WORKGROUP_SIZE` loads per workgroup.
-//! - The radix functions take about `2 * ceil(log2(WORKGROUP_SIZE)) + 4` barriers per
-//!   key bit, 2 more for the first few bits of a full `u32` key: about 524 for a
-//!   full `u32` key at 64 lanes. With `subgroups`, on a GPU that numbers subgroup
-//!   lanes in `ctx.index` order, they take about 6 per key bit: about 204 for a
-//!   full `u32` key.
+//! - The radix functions take `2 * ceil(log2(WORKGROUP_SIZE)) + 4` barriers per
+//!   key bit, 2 more for the first few bits of a full `u32` key: 522 for a full
+//!   `u32` key at 64 lanes. With `subgroups`, on a GPU that numbers subgroup lanes
+//!   in `ctx.index` order, they take 4 per key bit: 138 for a full `u32` key.
 //! - Counting cost grows with the square of `WORKGROUP_SIZE`; radix cost grows with
 //!   the number of key bits.
 //!
@@ -113,11 +112,11 @@ public struct BucketRank {
 // comparing only its low `passes` bits. Pass the same `passes` on every lane,
 // from workgroup-uniform values.
 //
-// Cost per pass: one `allocate_ranges_ordered` (an inclusive scan, about
-// `2 * ceil(log2(WORKGROUP_SIZE))` barriers, or 2 on the scan's subgroup path, and
-// a broadcast, 2) and one one-word exchange (2), or two (4) while the key bits
-// still to sort and the origin don't fit in one word together. The last pass
-// returns destinations with one exchange instead.
+// Cost per pass: one `allocate_ranges_ordered` (`2 * ceil(log2(WORKGROUP_SIZE)) + 2`
+// barriers, or 2 on the scan's subgroup path) and one one-word exchange (2), or
+// two (4) while the key bits still to sort after the pass and the origin don't
+// fit in one word together. The last pass returns destinations with one
+// exchange instead. With no passes, only that exchange runs.
 //
 // Each pass splits on one bit, lowest first: lanes whose bit is clear keep their
 // order at the front, the rest follow in order. Lanes hold the key and its origin
@@ -127,8 +126,8 @@ public struct BucketRank {
 // ends with a barrier after its last read.
 fn split_sort_destination(value: u32, passes: u32, ctx: WorkgroupContext) -> u32 {
     let position = ctx.index;
-    // Bits that hold any lane index, at least one.
-    let origin_bits = 32u - countLeadingZeros(WORKGROUP_SIZE);
+    // Bits that hold any lane index; zero for a one-lane workgroup.
+    let origin_bits = 32u - countLeadingZeros(WORKGROUP_SIZE - 1u);
     let origin_mask = (1u << origin_bits) - 1u;
     var key = value;
     var origin = position;
@@ -206,20 +205,20 @@ fn exchange(word: u32, destination: u32, position: u32) -> u32 {
 ///
 /// Results may differ between lanes and are not workgroup-uniform.
 ///
-/// Cost: 5 rounds of about `2 * ceil(log2(WORKGROUP_SIZE)) + 4` workgroup
-/// barriers each, about 80 in all for 64 lanes. With `subgroups`, on a GPU
-/// that numbers subgroup lanes in `ctx.index` order, each round takes about 6,
-/// about 30 in all. One lane also steps through all 16
-/// buckets once while the others wait; with `subgroups`, one subgroup does, a
-/// subgroup's width of buckets at a time.
+/// Cost: 5 rounds of `2 * ceil(log2(WORKGROUP_SIZE)) + 4` workgroup barriers each,
+/// plus 4 for the histogram: 84 in all for 64 lanes. With `subgroups`, on a
+/// GPU that numbers subgroup lanes in `ctx.index` order, each round takes 4: 24
+/// in all. One lane also steps through all 16 buckets once while the others
+/// wait; with `subgroups`, one subgroup does, a subgroup's width of buckets at a
+/// time.
 ///
 /// For small workgroups, `count_bucket_rank_u32` needs only 2 barriers and
 /// `WORKGROUP_SIZE` loads per lane, and keeps every key in its own bucket.
 ///
-/// Also uses the 64-byte workgroup variable of `histogram_16` and
-/// the 16-byte variable of `broadcast`. With `subgroups`, also uses the variables
-/// of the workgroup scans and of `histogram_16_finish`, which count as
-/// 16 bytes each toward the device's workgroup storage limit.
+/// Also uses the 64-byte workgroup variable of `histogram_16`. With
+/// `subgroups`, also uses the variables of the workgroup scans and of
+/// `histogram_16_finish`, which count as 16 bytes each toward the device's
+/// workgroup storage limit.
 ///
 /// @scratch 1a
 public fn bucket_rank_16(key: u32, ctx: WorkgroupContext) -> BucketRank {
@@ -257,20 +256,20 @@ public fn bucket_rank_16(key: u32, ctx: WorkgroupContext) -> BucketRank {
 ///
 /// Results may differ between lanes and are not workgroup-uniform.
 ///
-/// Cost: 9 rounds of about `2 * ceil(log2(WORKGROUP_SIZE)) + 4` workgroup
-/// barriers each, about 144 in all for 64 lanes. With `subgroups`, on a GPU
-/// that numbers subgroup lanes in `ctx.index` order, each round takes about 6,
-/// about 54 in all. One lane also steps through all 256
-/// buckets once while the others wait; with `subgroups`, one subgroup does, a
-/// subgroup's width of buckets at a time.
+/// Cost: 9 rounds of `2 * ceil(log2(WORKGROUP_SIZE)) + 4` workgroup barriers each,
+/// plus 4 for the histogram: 148 in all for 64 lanes. With `subgroups`, on a
+/// GPU that numbers subgroup lanes in `ctx.index` order, each round takes 4: 40
+/// in all. One lane also steps through all 256 buckets once while the others
+/// wait; with `subgroups`, one subgroup does, a subgroup's width of buckets at a
+/// time.
 ///
 /// For small workgroups, `count_bucket_rank_u32` needs only 2 barriers and
 /// `WORKGROUP_SIZE` loads per lane, and keeps every key in its own bucket.
 ///
-/// Also uses the 1024-byte workgroup variable of `histogram_256` and
-/// the 16-byte variable of `broadcast`. With `subgroups`, also uses the variables
-/// of the workgroup scans and of `histogram_256_finish`, which count as
-/// 16 bytes each toward the device's workgroup storage limit.
+/// Also uses the 1024-byte workgroup variable of `histogram_256`. With
+/// `subgroups`, also uses the variables of the workgroup scans and of
+/// `histogram_256_finish`, which count as 16 bytes each toward the device's
+/// workgroup storage limit.
 ///
 /// @scratch 1a
 public fn bucket_rank_256(key: u32, ctx: WorkgroupContext) -> BucketRank {
@@ -308,22 +307,21 @@ public fn bucket_rank_256(key: u32, ctx: WorkgroupContext) -> BucketRank {
 ///
 /// Results may differ between lanes and are not workgroup-uniform.
 ///
-/// Cost: one round per bit of `WORKGROUP_SIZE` (7 rounds for 64 lanes). Each round
-/// takes about `2 * ceil(log2(WORKGROUP_SIZE)) + 4` workgroup barriers, about 112 in
-/// all for 64 lanes. With `subgroups`, on a GPU that numbers subgroup lanes in
-/// `ctx.index` order, each round takes about 6, about 42 in all. One lane also
-/// steps through all `WORKGROUP_SIZE` buckets once while the others wait; with
-/// `subgroups`, one subgroup does, a subgroup's width of buckets at a time.
+/// Cost: one round per bit of `WORKGROUP_SIZE` (7 rounds for 64 lanes) of
+/// `2 * ceil(log2(WORKGROUP_SIZE)) + 4` workgroup barriers each, plus 4 for the
+/// histogram: 116 in all for 64 lanes. With `subgroups`, on a GPU that numbers
+/// subgroup lanes in `ctx.index` order, each round takes 4: 32 in all. One lane
+/// also steps through all `WORKGROUP_SIZE` buckets once while the others wait;
+/// with `subgroups`, one subgroup does, a subgroup's width of buckets at a time.
 ///
 /// For small workgroups, `count_bucket_rank_u32` needs only 2 barriers and
 /// `WORKGROUP_SIZE` loads per lane, and keeps every key in its own bucket.
 ///
 /// Also uses the workgroup variable of `histogram_lanes` (`4 * WORKGROUP_SIZE`
-/// bytes) and the 16-byte variable of `broadcast`. With the scratch bank, the total
-/// is `8 * WORKGROUP_SIZE + 16` bytes, rounding each variable up to a multiple of
-/// 16 bytes toward the device's workgroup storage limit. With `subgroups`, the
-/// variables of the workgroup scans and of `histogram_lanes_finish` add 16 bytes
-/// each.
+/// bytes). With the scratch bank, the total is `8 * WORKGROUP_SIZE` bytes,
+/// rounding each variable up to a multiple of 16 bytes toward the device's
+/// workgroup storage limit. With `subgroups`, the variables of the workgroup
+/// scans and of `histogram_lanes_finish` add 16 bytes each.
 ///
 /// @scratch 1a
 public fn bucket_rank_lanes(key: u32, ctx: WorkgroupContext) -> BucketRank {
@@ -358,15 +356,15 @@ public fn bucket_rank_lanes(key: u32, ctx: WorkgroupContext) -> BucketRank {
 /// Every lane gets a different position from `0` to `WORKGROUP_SIZE - 1`.
 /// Results are not workgroup-uniform.
 ///
-/// Cost: 32 rounds, one per key bit, of about `2 * ceil(log2(WORKGROUP_SIZE)) + 4`
-/// workgroup barriers each, 2 more in the first few rounds: about 524 in all for
-/// 64 lanes. With `subgroups`, on a GPU that numbers subgroup lanes in `ctx.index`
-/// order, each round takes about 6, about 204 in all. For small workgroups, `count_sort_rank_u32` returns the same
-/// position with only 2 barriers and `WORKGROUP_SIZE` loads per lane.
+/// Cost: 32 rounds, one per key bit, of `2 * ceil(log2(WORKGROUP_SIZE)) + 4`
+/// workgroup barriers each, 2 more in the first few rounds: 522 in all for 64
+/// lanes. With `subgroups`, on a GPU that numbers subgroup lanes in `ctx.index`
+/// order, each round takes 4: 138 in all. For small workgroups,
+/// `count_sort_rank_u32` returns the same position with only 2 barriers and
+/// `WORKGROUP_SIZE` loads per lane.
 ///
-/// Also uses the 16-byte workgroup variable of `broadcast`. With `subgroups`, also
-/// uses the workgroup scans' variable, which counts as 16 bytes toward the
-/// device's workgroup storage limit.
+/// With `subgroups`, also uses the workgroup scans' 4-byte workgroup variable,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
 ///
 /// @scratch 1a
 public fn sort_rank_u32(key: u32, ctx: WorkgroupContext) -> u32 {
@@ -399,19 +397,18 @@ public fn sort_rank_u32(key: u32, ctx: WorkgroupContext) -> u32 {
 /// Every lane gets a different position from `0` to `WORKGROUP_SIZE - 1`.
 /// Results are not workgroup-uniform.
 ///
-/// Cost: `min(bits, 32)` rounds, one per key bit, of about
-/// `2 * ceil(log2(WORKGROUP_SIZE)) + 4` workgroup barriers each, plus 2 more: about
-/// 16 per bit for 64 lanes. With `subgroups`, on a GPU that numbers subgroup lanes
-/// in `ctx.index` order, each round takes about 6. Rounds take 2 barriers more
-/// while more than `31 - floor(log2(WORKGROUP_SIZE))` key bits remain to sort, 25
-/// at 64 lanes. For small workgroups,
+/// Cost: `min(bits, 32)` rounds, one per key bit, of
+/// `2 * ceil(log2(WORKGROUP_SIZE)) + 4` workgroup barriers each: 16 per bit for
+/// 64 lanes. With `subgroups`, on a GPU that numbers subgroup lanes in
+/// `ctx.index` order, each round takes 4. A round takes 2 barriers more while
+/// more than `32 - ceil(log2(WORKGROUP_SIZE))` key bits remain to sort after it,
+/// 26 at 64 lanes. A `bits` of `0` takes 2 barriers. For small workgroups,
 /// `count_sort_rank_u32` needs only 2 barriers and `WORKGROUP_SIZE` loads per
 /// lane. It compares all 32 bits, so clear the bits above `bits` first to get the
 /// same result.
 ///
-/// Also uses the 16-byte workgroup variable of `broadcast`. With `subgroups`, also
-/// uses the workgroup scans' variable, which counts as 16 bytes toward the
-/// device's workgroup storage limit.
+/// With `subgroups`, also uses the workgroup scans' 4-byte workgroup variable,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
 ///
 /// @scratch 1a
 public fn sort_rank_bits_u32(key: u32, bits: u32, ctx: WorkgroupContext) -> u32 {

@@ -50,8 +50,7 @@
 //! ```
 
 import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
-import fisher::compute::workgroup::scan::inclusive_scan_sum_u32;
-import fisher::compute::workgroup::vote::broadcast_u32;
+import fisher::compute::workgroup::scan::inclusive_scan_sum_total_u32;
 
 // The next free slot. Zero between calls: workgroup memory starts zeroed, and
 // every call resets it before returning.
@@ -155,17 +154,20 @@ public fn allocate_ranges(count: u32, ctx: WorkgroupContext) -> RangeAllocation 
 /// `fisher::compute::workgroup::vote` before branching on it around more
 /// collectives.
 ///
-/// Uses one 16-byte workgroup variable per entry point, shared with `broadcast`
-/// in `fisher::compute::workgroup::vote`. With `subgroups`, also uses the
-/// workgroup scans' 4-byte workgroup variable, which counts as 16 bytes toward
-/// the device's workgroup storage limit.
+/// For the running sum through each lane instead of before it, use
+/// `inclusive_scan_sum_total_u32` in `fisher::compute::workgroup::scan`, which
+/// this function calls.
+///
+/// Cost: that of `inclusive_scan_sum_total_u32`.
+///
+/// With `subgroups`, also uses the workgroup scans' 4-byte workgroup variable,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
 ///
 /// @scratch 1a
 public fn allocate_ranges_ordered(count: u32, ctx: WorkgroupContext) -> RangeAllocation {
     require_workgroup_config();
-    // The running sum through this lane ends this lane's range; the last lane's
-    // running sum is the total. Subtraction is exact modulo 2^32.
-    let through = inclusive_scan_sum_u32(count, ctx);
-    let total = broadcast_u32(through, WORKGROUP_SIZE - 1u, ctx);
-    return RangeAllocation(through - count, total);
+    // The running sum through this lane ends this lane's range. Subtraction is
+    // exact modulo 2^32.
+    let sums = inclusive_scan_sum_total_u32(count, ctx);
+    return RangeAllocation(sums.through - count, sums.total);
 }
