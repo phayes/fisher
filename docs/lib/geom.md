@@ -988,7 +988,8 @@ Check the orientation of `a`, `b`, `c`, `d` with `orient3d_grid_i32`
 first:
 
 - When `a`, `b`, `c`, `d` are coplanar, the result is `0` for `e` in their
-  plane. Otherwise it is nonzero but is not an inside or outside answer.
+  plane. Otherwise it may be zero or nonzero, and has no inside or outside
+  meaning.
 - When two of `a`, `b`, `c`, `d` coincide, the result is `0`.
 
 Five cospherical points give `0`. Breaking that tie is up to the caller.

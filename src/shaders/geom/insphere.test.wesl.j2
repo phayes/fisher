@@ -71,15 +71,28 @@ fn test_insphere_grid_large_determinant() -> vec2i {
 }
 
 // Lanes: coplanar `a`, `b`, `c`, `d` with `e` in their plane; two coincident points; coplanar
-// `a`, `b`, `c`, `d` with `e` off their plane, which is nonzero.
-@expects(vec3<bool>(true))
-fn test_insphere_grid_degenerate() -> vec3<bool> {
+// and concyclic `a`, `b`, `c`, `d` with `e` off their plane, which is also 0.
+@expects(vec3i(0i))
+fn test_insphere_grid_degenerate() -> vec3i {
     let a = vec3i(0i);
     let b = vec3i(4i, 0i, 0i);
     let c = vec3i(0i, 4i, 0i);
-    return vec3(
-        insphere_grid_i32(a, b, c, vec3i(4i, 4i, 0i), vec3i(1i, 3i, 0i)) == 0i,
-        insphere_grid_i32(a, a, c, vec3i(0i, 0i, 4i), vec3i(1i, 2i, 3i)) == 0i,
-        insphere_grid_i32(a, b, c, vec3i(1i, 1i, 0i), vec3i(1i, 1i, 5i)) != 0i,
+    return vec3i(
+        insphere_grid_i32(a, b, c, vec3i(4i, 4i, 0i), vec3i(1i, 3i, 0i)),
+        insphere_grid_i32(a, a, c, vec3i(0i, 0i, 4i), vec3i(1i, 2i, 3i)),
+        insphere_grid_i32(a, b, c, vec3i(4i, 4i, 0i), vec3i(1i, 1i, 5i)),
     );
+}
+
+// Four corners of the full-span cube, with `e` at the opposite corner `(0, 0, 0)`: the lifted
+// term of `a` reaches 6 * L^5, the largest single term. The five points are cospherical, so the
+// result is 0; `e` one step inside, at `(1, 1, 1)`, gives 1.
+@expects(vec2i(0i, 1i))
+fn test_insphere_grid_largest_term() -> vec2i {
+    let origin = vec3i(low);
+    let a = origin + vec3i(span);
+    let b = origin + vec3i(span, span, 0i);
+    let c = origin + vec3i(span, 0i, span);
+    let d = origin + vec3i(0i, span, span);
+    return vec2i(insphere_grid_i32(a, b, c, d, origin), insphere_grid_i32(a, b, c, d, origin + vec3i(1i)));
 }

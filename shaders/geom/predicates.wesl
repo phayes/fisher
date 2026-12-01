@@ -163,7 +163,8 @@ fn lifted_term(lift_x: vec2u, lift_yz: vec2u, minor: vec4u) -> Int192 {
 /// first:
 ///
 /// - When `a`, `b`, `c`, `d` are coplanar, the result is `0` for `e` in their
-///   plane. Otherwise it is nonzero but is not an inside or outside answer.
+///   plane. Otherwise it may be zero or nonzero, and has no inside or outside
+///   meaning.
 /// - When two of `a`, `b`, `c`, `d` coincide, the result is `0`.
 ///
 /// Five cospherical points give `0`. Breaking that tie is up to the caller.
@@ -191,8 +192,8 @@ fn lifted_term(lift_x: vec2u, lift_yz: vec2u, minor: vec4u) -> Int192 {
     let d_yz = add_i64(mul_wide_i32(de.y, de.y), mul_wide_i32(de.z, de.z));
 
     // Expand the negated 4x4 determinant along the lift column. Each 3x3 minor
-    // is an orientation determinant, below 2 * L^3 < 2^94, and each product is
-    // below 2^157.
+    // is an orientation determinant, at most 2 * L^3 < 2^94 in magnitude, and
+    // each lift is at most 3 * L^2, so each term is at most 6 * L^5 < 2^158.
     let a_term = lifted_term(a_x, a_yz, triple_product_i128(be, ce, de));
     let b_term = lifted_term(b_x, b_yz, neg_i128(triple_product_i128(ae, ce, de)));
     let c_term = lifted_term(c_x, c_yz, triple_product_i128(ae, be, de));
