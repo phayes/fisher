@@ -14,6 +14,7 @@ instead.
 | --- | --- | --- |
 | [Fast math on Metal](#fast-math-on-metal) | Metal through wgpu | Accuracy of floating-point functions |
 | [Unsigned division and remainder on Apple Silicon](#unsigned-division-and-remainder-on-apple-silicon) | Metal on Apple Silicon; observed on macOS 26.5.2 and 26.7.3 | `u32` division and remainder in your own shaders; Fisher's functions work around it |
+| [Hexadecimal float literals in WESL](#hexadecimal-float-literals-in-wesl) | Every backend, when shaders are parsed by `wesl` 0.6.0 | Hexadecimal float literals in your own shaders; Fisher uses none |
 
 ## Fast math on Metal
 
@@ -173,3 +174,33 @@ These conditions come from probes on one adapter, not from a diagnosis of the
 compiler, so treat them as observed, not exhaustive. The
 [investigation](dev/issues/metal-u32-divmod/README.md) has the reproductions
 and the probe results.
+
+## Hexadecimal float literals in WESL
+
+**Platforms:** every backend, when shaders are parsed by the `wesl` crate.
+Found in `wesl` 0.6.0, whose parser is `wgsl-parse` 0.6.0, the versions pinned
+in `Cargo.lock`. No fixed version is known.
+
+**Status:** open in `wgsl-parse`. Fisher's library uses no hexadecimal float
+literals, so its functions are not affected.
+
+A hexadecimal float literal such as `0x1p-20f` gives the wrong value. WGSL
+defines the number after `p` as a power of 2, but `wgsl-parse` applies it as a
+power of 16:
+
+| Literal | Correct value | Value after parsing |
+| --- | --- | --- |
+| `0x1p4f` | 16 | 65536 (2^16) |
+| `0x1p-20f` | 2^-20 | 2^-80 |
+| `0x1p-20` | 2^-20 | 2^-80 |
+
+The cause is the hexadecimal float format in `wgsl-parse`'s lexer
+(`src/lexer.rs`), which sets the exponent base to 16. It affects `f32`, `f16`,
+`f64`, and abstract float literals alike. The values in the table were observed
+through Fisher's test runner on an Apple M1 Max; because the literal is wrong
+before any backend sees it, other backends are expected to behave the same.
+
+**What callers can do.** In shaders that `wesl` parses, including your own
+code that imports Fisher, write float constants in decimal. Every power of two
+in the `f32` range has an exact decimal spelling: 2^-20 is
+`9.5367431640625e-7`.
