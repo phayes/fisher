@@ -1,0 +1,148 @@
+// Expected values come from a host Python reference evaluated in f64:
+// - octave seeds: the first word of `pcg3d(seed, octave, 0x7e44a1d5)`, with
+//   `pcg3d` transcribed from Jarzynski and Olano (2020);
+// - octave offsets: the top 24 bits of the first two words of
+//   `pcg3d(seed, octave, 0x000ff5e7)`, times 2^-24;
+// - each octave's 2D gradient noise and gradient from the reference described
+//   in `gradient.test.wesl.j2`, at the doubled (split) or rotated and scaled
+//   (`f32`) position plus the octave's offset, summed with amplitudes `gain^i`
+//   and divided by their total. The gradient of octave `i` is scaled by `2^i`
+//   (split) or multiplied by the transpose of `(lacunarity * rotation)^i`.
+//
+// Literal tolerances: the result averages the octaves' values, each within
+// 4e-6 of the reference, so 5e-6 covers the split values. Octave gradients
+// carry up to 2e-5 times their frequency, so 2e-4 covers the split gradients
+// for up to 8 octaves at gain 0.5 or 6 at gain 0.6. The `f32` positions reach
+// about 50, where rounding moves each octave by a few ULP of 64; that adds up
+// to 3e-5 to values and 4e-4 to gradients, so those tolerances are 5e-5 and
+// 5e-4. Dropping an octave, the `2^i` factor or the transpose is off by more
+// than 0.01.
+
+import fisher::math::float::comparison::{approx_eq_abs_f32, approx_eq_abs_vec2f, approx_eq_abs_vec3f};
+import fisher::noise::fractal::{
+    fbm_gradient_grad_vec2f,
+    fbm_gradient_split_grad_vec2f,
+    fbm_gradient_split_vec2f,
+    fbm_gradient_vec2f,
+    fractal_octave_offset_vec2f,
+    fractal_octave_offset_vec3f,
+    fractal_octave_seed_u32,
+};
+import fisher::noise::split::Split_vec2f;
+
+// A rotation by atan(3/4), about 36.87 degrees: columns (0.8, 0.6) and
+// (-0.6, 0.8). It isn't symmetric, so using its transpose gives other results.
+fn rotation() -> mat2x2f {
+    return mat2x2f(vec2f(0.8, 0.6), vec2f(-0.6, 0.8));
+}
+
+// Octave seeds and offsets.
+
+@expects(vec3u(583209145u, 524973157u, 1058544723u))
+fn test_fractal_octave_seed_u32() -> vec3u {
+    return vec3u(fractal_octave_seed_u32(7u, 0u), fractal_octave_seed_u32(7u, 3u), fractal_octave_seed_u32(0xdeadbeefu, 11u));
+}
+
+// Offsets are multiples of 2^-24, compared within one step of the reference's
+// printed digits.
+@expects(vec2<bool>(true))
+fn test_fractal_octave_offset() -> vec2<bool> {
+    return vec2(
+        approx_eq_abs_vec2f(fractal_octave_offset_vec2f(7u, 0u), vec2f(0.378363609, 0.285508931), 0.0000001),
+        approx_eq_abs_vec3f(fractal_octave_offset_vec3f(7u, 3u), vec3f(0.396532893, 0.961609185, 0.0181578994), 0.0000001),
+    );
+}
+
+// Split fBm.
+
+const split_value_tol = 0.000005;
+const split_grad_tol = 0.0002;
+
+@expects(vec3<bool>(true))
+fn test_fbm_gradient_split_vec2f() -> vec3<bool> {
+    return vec3(
+        approx_eq_abs_f32(fbm_gradient_split_vec2f(Split_vec2f(vec2i(3i, 5i), vec2f(0.3125, 0.6875)), 7u, 4u, 0.5), -0.028337452, split_value_tol),
+        approx_eq_abs_f32(fbm_gradient_split_vec2f(Split_vec2f(vec2i(-4i, -1i), vec2f(0.75, 0.125)), 1234u, 6u, 0.6), -0.0567520438, split_value_tol),
+        // The cell limits for 8 octaves, -2^23 and 2^23 - 1.
+        approx_eq_abs_f32(fbm_gradient_split_vec2f(Split_vec2f(vec2i(8388607i, -8388608i), vec2f(0.5, 0.25)), 99u, 8u, 0.5), 0.0499887736, split_value_tol),
+    );
+}
+
+@expects(vec3<bool>(true))
+fn test_fbm_gradient_split_grad_vec2f() -> vec3<bool> {
+    return vec3(
+        approx_eq_abs_vec3f(fbm_gradient_split_grad_vec2f(Split_vec2f(vec2i(3i, 5i), vec2f(0.3125, 0.6875)), 7u, 4u, 0.5), vec3f(-0.028337452, 0.433811944, 0.793423979), split_grad_tol),
+        approx_eq_abs_vec3f(fbm_gradient_split_grad_vec2f(Split_vec2f(vec2i(-4i, -1i), vec2f(0.75, 0.125)), 1234u, 6u, 0.6), vec3f(-0.0567520438, -1.93637876, -1.40312076), split_grad_tol),
+        approx_eq_abs_vec3f(fbm_gradient_split_grad_vec2f(Split_vec2f(vec2i(8388607i, -8388608i), vec2f(0.5, 0.25)), 99u, 8u, 0.5), vec3f(0.0499887736, -1.60356023, 1.3150587), split_grad_tol),
+    );
+}
+
+// Zero octaves give zero, and more than 24 count as 24.
+@expects(vec4<bool>(true))
+fn test_fbm_gradient_octave_count_limits() -> vec4<bool> {
+    let p = Split_vec2f(vec2i(3i, 5i), vec2f(0.3125, 0.6875));
+    return vec4(
+        fbm_gradient_split_vec2f(p, 7u, 0u, 0.5) == 0.0,
+        all(fbm_gradient_split_grad_vec2f(p, 7u, 0u, 0.5) == vec3f(0.0)),
+        fbm_gradient_vec2f(vec2f(1.5, 2.5), 7u, 0u, 2.0, 0.5, rotation()) == 0.0,
+        fbm_gradient_split_vec2f(Split_vec2f(vec2i(0i), vec2f(0.25)), 3u, 1000u, 0.9) == fbm_gradient_split_vec2f(Split_vec2f(vec2i(0i), vec2f(0.25)), 3u, 24u, 0.9),
+    );
+}
+
+// `f32` fBm, with lacunarity 2.03 or 1.87 and the rotation above.
+
+const f32_value_tol = 0.00005;
+const f32_grad_tol = 0.0005;
+
+@expects(vec2<bool>(true))
+fn test_fbm_gradient_vec2f() -> vec2<bool> {
+    return vec2(
+        approx_eq_abs_f32(fbm_gradient_vec2f(vec2f(3.3125, 5.6875), 7u, 4u, 2.03, 0.5, rotation()), -0.101583923, f32_value_tol),
+        approx_eq_abs_f32(fbm_gradient_vec2f(vec2f(-3.25, -0.875), 1234u, 5u, 1.87, 0.55, rotation()), -0.176756357, f32_value_tol),
+    );
+}
+
+// With the transposed rotation the first point gives (-0.0834, 0.614, -0.871).
+@expects(vec2<bool>(true))
+fn test_fbm_gradient_grad_vec2f() -> vec2<bool> {
+    return vec2(
+        approx_eq_abs_vec3f(fbm_gradient_grad_vec2f(vec2f(3.3125, 5.6875), 7u, 4u, 2.03, 0.5, rotation()), vec3f(-0.101583923, 0.204753043, -0.0340438946), f32_grad_tol),
+        approx_eq_abs_vec3f(fbm_gradient_grad_vec2f(vec2f(-3.25, -0.875), 1234u, 5u, 1.87, 0.55, rotation()), vec3f(-0.176756357, -0.289430427, 0.328065824), f32_grad_tol),
+    );
+}
+
+// Gradients against central differences of the value with `h = 2^-8`, for 4
+// octaves. Sampling the reference found third derivatives below 2600 at gain
+// 0.5, so truncation is below `2600 h^2 / 6`, 6.7e-3, and rounding adds at most
+// `2 * 1e-5 / (2h)`, 2.6e-3. With the `f32` version's highest frequency,
+// 2.03^3, about 8.4 rather than 8, the bound grows by about 16%. Tolerance
+// 2e-2.
+
+const h = 0.00390625;
+const fd_tol = 0.02;
+
+fn split_central_grad(p: Split_vec2f, seed: u32) -> vec2f {
+    let dx = fbm_gradient_split_vec2f(Split_vec2f(p.cell, p.fraction + vec2f(h, 0.0)), seed, 4u, 0.5)
+        - fbm_gradient_split_vec2f(Split_vec2f(p.cell, p.fraction - vec2f(h, 0.0)), seed, 4u, 0.5);
+    let dy = fbm_gradient_split_vec2f(Split_vec2f(p.cell, p.fraction + vec2f(0.0, h)), seed, 4u, 0.5)
+        - fbm_gradient_split_vec2f(Split_vec2f(p.cell, p.fraction - vec2f(0.0, h)), seed, 4u, 0.5);
+    return vec2f(dx, dy) / (2.0 * h);
+}
+
+fn f32_central_grad(p: vec2f, seed: u32) -> vec2f {
+    let dx = fbm_gradient_vec2f(p + vec2f(h, 0.0), seed, 4u, 2.03, 0.5, rotation()) - fbm_gradient_vec2f(p - vec2f(h, 0.0), seed, 4u, 2.03, 0.5, rotation());
+    let dy = fbm_gradient_vec2f(p + vec2f(0.0, h), seed, 4u, 2.03, 0.5, rotation()) - fbm_gradient_vec2f(p - vec2f(0.0, h), seed, 4u, 2.03, 0.5, rotation());
+    return vec2f(dx, dy) / (2.0 * h);
+}
+
+@expects(vec4<bool>(true))
+fn test_fbm_gradient_grad_matches_differences() -> vec4<bool> {
+    let a = Split_vec2f(vec2i(3i, 5i), vec2f(0.3125, 0.6875));
+    let b = Split_vec2f(vec2i(-4i, -1i), vec2f(0.75, 0.125));
+    return vec4(
+        approx_eq_abs_vec2f(fbm_gradient_split_grad_vec2f(a, 7u, 4u, 0.5).yz, split_central_grad(a, 7u), fd_tol),
+        approx_eq_abs_vec2f(fbm_gradient_split_grad_vec2f(b, 1234u, 4u, 0.5).yz, split_central_grad(b, 1234u), fd_tol),
+        approx_eq_abs_vec2f(fbm_gradient_grad_vec2f(vec2f(3.3125, 5.6875), 7u, 4u, 2.03, 0.5, rotation()).yz, f32_central_grad(vec2f(3.3125, 5.6875), 7u), fd_tol),
+        approx_eq_abs_vec2f(fbm_gradient_grad_vec2f(vec2f(-3.25, -0.875), 1234u, 4u, 2.03, 0.5, rotation()).yz, f32_central_grad(vec2f(-3.25, -0.875), 1234u), fd_tol),
+    );
+}
