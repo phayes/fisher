@@ -820,6 +820,8 @@ choose their size. Values stay below about `0.71` in magnitude in 2D, and
 - `gradient_noise_split` takes a split coordinate from
   `fisher::noise::split`, and keeps full detail at any distance from the
   origin.
+- The `_periodic` versions repeat every whole number of cells you choose
+  along each axis, for textures that tile seamlessly.
 - The `_grad` versions also return the gradient, and the `_hessian`
   versions return the second derivatives, for slopes, normals and
   curvature without extra samples.
@@ -965,6 +967,203 @@ function's arithmetic, changing the last bits of the result. See
 @must_use
 public fn gradient_noise_hessian_vec2f(position: vec2f, seed: u32) -> vec3f
 ```
+
+</div>
+
+</div>
+
+### gradient_noise_periodic
+
+Module: `fisher::noise::gradient`
+
+The same as `gradient_noise_periodic_split` at `split_from(position)`.
+Requires every `period` component to be at least `1`.
+
+Requires finite `position` with every component above the `i32` minimum and
+below the `i32` maximum. Detail fades far from the origin, as `f32` spacing
+grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
+split version there.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic, changing the last bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="gradient_noise_periodic" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::noise::gradient::gradient_noise_periodic_vec2f">
+
+#### `gradient_noise_periodic_vec2f`
+
+```wgsl
+@must_use
+public fn gradient_noise_periodic_vec2f(position: vec2f, period: vec2i, seed: u32) -> f32
+```
+
+Returns 2D gradient noise at `position` for `seed`, repeating
+every `period` units along each axis.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::noise::gradient::gradient_noise_periodic_vec3f">
+
+#### `gradient_noise_periodic_vec3f`
+
+```wgsl
+@must_use
+public fn gradient_noise_periodic_vec3f(position: vec3f, period: vec3i, seed: u32) -> f32
+```
+
+Returns 3D gradient noise at `position` for `seed`, repeating
+every `period` units along each axis.
+
+</div>
+
+</div>
+
+### gradient_noise_periodic_grad
+
+Module: `fisher::noise::gradient`
+
+The same as `gradient_noise_periodic_split_grad` at `split_from(position)`.
+Requires every `period` component to be at least `1`.
+
+Requires finite `position` with every component above the `i32` minimum and
+below the `i32` maximum. Detail fades far from the origin, as `f32` spacing
+grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
+split version there.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic, changing the last bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="gradient_noise_periodic_grad" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::noise::gradient::gradient_noise_periodic_grad_vec2f">
+
+#### `gradient_noise_periodic_grad_vec2f`
+
+```wgsl
+@must_use
+public fn gradient_noise_periodic_grad_vec2f(position: vec2f, period: vec2i, seed: u32) -> vec3f
+```
+
+Returns 2D gradient noise at `position` for `seed`, repeating
+every `period` units along each axis, with its gradient: `(value, d/dx, d/dy)`.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::noise::gradient::gradient_noise_periodic_grad_vec3f">
+
+#### `gradient_noise_periodic_grad_vec3f`
+
+```wgsl
+@must_use
+public fn gradient_noise_periodic_grad_vec3f(position: vec3f, period: vec3i, seed: u32) -> vec4f
+```
+
+Returns 3D gradient noise at `position` for `seed`, repeating
+every `period` units along each axis, with its gradient: `(value, d/dx, d/dy, d/dz)`.
+
+</div>
+
+</div>
+
+### gradient_noise_periodic_split
+
+Module: `fisher::noise::gradient`
+
+The noise repeats every `period` cells along each axis: it takes the same
+value at `p` and at `p` moved by any whole number of periods, so it tiles
+seamlessly. Within one period it's the same kind of noise as
+`gradient_noise_split`, and equal to it where the whole cell, far corner
+included, lies from `0` to `period - 1`.
+
+Requires every `period` component to be at least `1`. Every `i32` cell is
+accepted.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic, changing the last bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="gradient_noise_periodic_split" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::noise::gradient::gradient_noise_periodic_split_vec2f">
+
+#### `gradient_noise_periodic_split_vec2f`
+
+```wgsl
+@must_use
+public fn gradient_noise_periodic_split_vec2f(p: Split_vec2f, period: vec2i, seed: u32) -> f32
+```
+
+Returns 2D gradient noise at split coordinate `p` for `seed`,
+repeating every `period` cells.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::noise::gradient::gradient_noise_periodic_split_vec3f">
+
+#### `gradient_noise_periodic_split_vec3f`
+
+```wgsl
+@must_use
+public fn gradient_noise_periodic_split_vec3f(p: Split_vec3f, period: vec3i, seed: u32) -> f32
+```
+
+Returns 3D gradient noise at split coordinate `p` for `seed`,
+repeating every `period` cells.
+
+</div>
+
+</div>
+
+### gradient_noise_periodic_split_grad
+
+Module: `fisher::noise::gradient`
+
+The value is the same as `gradient_noise_periodic_split` gives, up to
+rounding. The gradient is the rate of change per cell, along each axis.
+
+The noise repeats every `period` cells along each axis: it takes the same
+value at `p` and at `p` moved by any whole number of periods, so it tiles
+seamlessly. Within one period it's the same kind of noise as
+`gradient_noise_split`, and equal to it where the whole cell, far corner
+included, lies from `0` to `period - 1`.
+
+Requires every `period` component to be at least `1`. Every `i32` cell is
+accepted.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic, changing the last bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="gradient_noise_periodic_split_grad" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::noise::gradient::gradient_noise_periodic_split_grad_vec2f">
+
+#### `gradient_noise_periodic_split_grad_vec2f`
+
+```wgsl
+@must_use
+public fn gradient_noise_periodic_split_grad_vec2f(p: Split_vec2f, period: vec2i, seed: u32) -> vec3f
+```
+
+Returns 2D gradient noise at split coordinate `p` for `seed`,
+repeating every `period` cells, with its gradient: `(value, d/dx, d/dy)`.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::noise::gradient::gradient_noise_periodic_split_grad_vec3f">
+
+#### `gradient_noise_periodic_split_grad_vec3f`
+
+```wgsl
+@must_use
+public fn gradient_noise_periodic_split_grad_vec3f(p: Split_vec3f, period: vec3i, seed: u32) -> vec4f
+```
+
+Returns 3D gradient noise at split coordinate `p` for `seed`,
+repeating every `period` cells, with its gradient: `(value, d/dx, d/dy, d/dz)`.
 
 </div>
 

@@ -1,0 +1,103 @@
+// Periodic gradient noise. Expected values come from the Python reference
+// described in `gradient.test.wesl.j2`, with each corner's cell taken modulo
+// the period (Euclidean, so always from 0 to `period - 1`) before hashing. The
+// tolerances are those of `gradient.test.wesl.j2`: 4e-6 for values and 2e-5
+// for gradients.
+
+import fisher::math::float::comparison::{approx_eq_abs_f32, approx_eq_abs_vec3f, approx_eq_abs_vec4f};
+import fisher::noise::gradient::{
+    gradient_noise_periodic_grad_vec2f,
+    gradient_noise_periodic_grad_vec3f,
+    gradient_noise_periodic_split_grad_vec2f,
+    gradient_noise_periodic_split_grad_vec3f,
+    gradient_noise_periodic_split_vec2f,
+    gradient_noise_periodic_split_vec3f,
+    gradient_noise_periodic_vec2f,
+    gradient_noise_periodic_vec3f,
+};
+import fisher::noise::split::{Split_vec2f, Split_vec3f};
+
+const value_tol = 0.000004;
+const grad_tol = 0.00002;
+
+// Literal values: a negative cell, a cell whose far corners wrap to 0 in both
+// axes, and in 3D a cell far from the origin with a period of 1 on one axis.
+
+@expects(vec2<bool>(true))
+fn test_gradient_noise_periodic_split_grad_vec2f() -> vec2<bool> {
+    return vec2(
+        approx_eq_abs_vec3f(gradient_noise_periodic_split_grad_vec2f(Split_vec2f(vec2i(-4i, -1i), vec2f(0.75, 0.125)), vec2i(5i, 3i), 1234u), vec3f(0.0579649835, 0.502473097, 0.519073572), grad_tol),
+        approx_eq_abs_vec3f(gradient_noise_periodic_split_grad_vec2f(Split_vec2f(vec2i(4i, 2i), vec2f(0.3125, 0.6875)), vec2i(5i, 3i), 7u), vec3f(0.134880861, -1.25425278, 0.0755364714), grad_tol),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_gradient_noise_periodic_split_grad_vec3f() -> vec2<bool> {
+    return vec2(
+        approx_eq_abs_vec4f(gradient_noise_periodic_split_grad_vec3f(Split_vec3f(vec3i(2i, -3i, 5i), vec3f(0.25, 0.625, 0.875)), vec3i(3i, 4i, 6i), 9u), vec4f(-0.217610944, 0.26281794, -0.0925497911, 0.198853396), grad_tol),
+        approx_eq_abs_vec4f(gradient_noise_periodic_split_grad_vec3f(Split_vec3f(vec3i(-7i, 0i, 2000000000i), vec3f(0.5, 0.125, 0.375)), vec3i(7i, 1i, 9i), 42u), vec4f(-0.309879617, -0.222415259, 0.328574197, -0.102483413), grad_tol),
+    );
+}
+
+// Inside the first period the noise is plain gradient noise: cell (3, 5) with
+// period (16, 9) gives the plain noise's literal from `gradient.test.wesl.j2`.
+@expects(true)
+fn test_gradient_noise_periodic_split_inside_first_period_vec2f() -> bool {
+    return approx_eq_abs_f32(gradient_noise_periodic_split_vec2f(Split_vec2f(vec2i(3i, 5i), vec2f(0.3125, 0.6875)), vec2i(16i, 9i), 7u), 0.383971576, value_tol);
+}
+
+// Tiling: moving by whole periods, to negative cells and to the `i32` extremes,
+// gives the same value and gradient. Each pair evaluates the same arithmetic on
+// the same fraction, so the results agree to rounding.
+
+@expects(vec3<bool>(true))
+fn test_gradient_noise_periodic_split_tiles_vec2f() -> vec3<bool> {
+    let period = vec2i(5i, 3i);
+    let f = vec2f(0.3125, 0.6875);
+    let here = gradient_noise_periodic_split_grad_vec2f(Split_vec2f(vec2i(4i, 2i), f), period, 7u);
+    return vec3(
+        approx_eq_abs_vec3f(gradient_noise_periodic_split_grad_vec2f(Split_vec2f(vec2i(-1i, -1i), f), period, 7u), here, grad_tol),
+        approx_eq_abs_vec3f(gradient_noise_periodic_split_grad_vec2f(Split_vec2f(vec2i(-996i, 302i), f), period, 7u), here, grad_tol),
+        // -2^31 is 2 modulo 5 and 1 modulo 3, so (-2^31 + 2, -2^31 + 1) is cell (4, 2).
+        approx_eq_abs_vec3f(gradient_noise_periodic_split_grad_vec2f(Split_vec2f(vec2i(-2147483646i, -2147483647i), f), period, 7u), here, grad_tol),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_gradient_noise_periodic_split_tiles_vec3f() -> vec2<bool> {
+    let period = vec3i(3i, 4i, 6i);
+    let f = vec3f(0.25, 0.625, 0.875);
+    let here = gradient_noise_periodic_split_grad_vec3f(Split_vec3f(vec3i(2i, 1i, 5i), f), period, 9u);
+    return vec2(
+        approx_eq_abs_vec4f(gradient_noise_periodic_split_grad_vec3f(Split_vec3f(vec3i(-1i, -3i, -7i), f), period, 9u), here, grad_tol),
+        // 2^31 - 1 is 1 modulo 3 and modulo 6, and 2^31 - 2 is 2 modulo 4. At the
+        // `i32` maximum the far corner wraps without forming `cell + 1`.
+        approx_eq_abs_vec4f(gradient_noise_periodic_split_grad_vec3f(Split_vec3f(vec3i(2147483647i, 2147483646i, 2147483647i), f), period, 9u), gradient_noise_periodic_split_grad_vec3f(Split_vec3f(vec3i(1i, 2i, 1i), f), period, 9u), grad_tol),
+    );
+}
+
+// Continuity across the seam: fraction 0 of cell `period` (cell 0 after
+// wrapping) against fraction `1 - 2^-24` of cell `period - 1`, whose far corner
+// wraps to 0. As in the gradient noise tests, the tolerances are 1e-5 and 5e-5.
+@expects(vec2<bool>(true))
+fn test_gradient_noise_periodic_split_continuous_across_seam() -> vec2<bool> {
+    let a = gradient_noise_periodic_split_grad_vec2f(Split_vec2f(vec2i(5i, 1i), vec2f(0.0, 0.375)), vec2i(5i, 3i), 7u);
+    let b = gradient_noise_periodic_split_grad_vec2f(Split_vec2f(vec2i(4i, 1i), vec2f(0.99999994, 0.375)), vec2i(5i, 3i), 7u);
+    let c = gradient_noise_periodic_split_grad_vec3f(Split_vec3f(vec3i(0i, 2i, 6i), vec3f(0.25, 0.625, 0.0)), vec3i(3i, 4i, 6i), 9u);
+    let d = gradient_noise_periodic_split_grad_vec3f(Split_vec3f(vec3i(0i, 2i, 5i), vec3f(0.25, 0.625, 0.99999994)), vec3i(3i, 4i, 6i), 9u);
+    return vec2(approx_eq_abs_vec3f(a, b, 0.00005), approx_eq_abs_vec4f(c, d, 0.00005));
+}
+
+// The `f32` versions: `position` and `position + period` give the same noise.
+// The positions are short dyadic values, so adding the period is exact.
+@expects(vec4<bool>(true))
+fn test_gradient_noise_periodic_position_tiles() -> vec4<bool> {
+    let p2 = vec2f(-3.25, 1.875);
+    let p3 = vec3f(2.25, -2.375, 5.875);
+    return vec4(
+        approx_eq_abs_f32(gradient_noise_periodic_vec2f(p2, vec2i(5i, 3i), 7u), gradient_noise_periodic_vec2f(p2 + vec2f(10.0, -3.0), vec2i(5i, 3i), 7u), value_tol),
+        approx_eq_abs_vec3f(gradient_noise_periodic_grad_vec2f(p2, vec2i(5i, 3i), 7u), gradient_noise_periodic_grad_vec2f(p2 + vec2f(-5.0, 6.0), vec2i(5i, 3i), 7u), grad_tol),
+        approx_eq_abs_f32(gradient_noise_periodic_vec3f(p3, vec3i(3i, 4i, 6i), 9u), gradient_noise_periodic_vec3f(p3 + vec3f(-3.0, 8.0, -12.0), vec3i(3i, 4i, 6i), 9u), value_tol),
+        approx_eq_abs_vec4f(gradient_noise_periodic_grad_vec3f(p3, vec3i(3i, 4i, 6i), 9u), gradient_noise_periodic_grad_vec3f(p3 + vec3f(6.0, -4.0, 6.0), vec3i(3i, 4i, 6i), 9u), grad_tol),
+    );
+}

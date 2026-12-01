@@ -13,6 +13,8 @@
 //! - `gradient_noise_split` takes a split coordinate from
 //!   `fisher::noise::split`, and keeps full detail at any distance from the
 //!   origin.
+//! - The `_periodic` versions repeat every whole number of cells you choose
+//!   along each axis, for textures that tile seamlessly.
 //! - The `_grad` versions also return the gradient, and the `_hessian`
 //!   versions return the second derivatives, for slopes, normals and
 //!   curvature without extra samples.
@@ -60,6 +62,7 @@ import fisher::math::interpolation::{
     fade_quintic_vec2f,
     fade_quintic_vec3f
 };
+import fisher::math::integer::division::{rem_euclid_vec2i, rem_euclid_vec3i};
 import fisher::noise::split::{Split_vec2f, Split_vec3f, split_from_vec2f, split_from_vec3f};
 
 // Lattice gradients, shared by `fisher::noise::gradient` and
@@ -121,6 +124,21 @@ fn corner_gradients_vec2f(cell: vec2i, seed: u32) -> mat4x2f {
         );
 }
 
+// The same, for noise that repeats every `period` cells: each corner's cell is
+// taken modulo `period`, which must be at least 1 in every component.
+fn corner_gradients_periodic_vec2f(cell: vec2i, period: vec2i, seed: u32) -> mat4x2f {
+    // The near corner, wrapped, and the far corner one cell on, wrapped back to 0
+    // at the period, so `cell + 1` is never formed.
+    let near = rem_euclid_vec2i(cell, period);
+    let far = select(near + 1, vec2i(0), near + 1 == period);
+    return mat4x2f(
+            lattice_gradient_vec2f(near, seed),
+            lattice_gradient_vec2f(vec2i(far.x, near.y), seed),
+            lattice_gradient_vec2f(vec2i(near.x, far.y), seed),
+            lattice_gradient_vec2f(far, seed),
+        );
+}
+
 // Each corner's ramp `g . (f - corner)` at fraction `f`, in the corner order of
 // `corner_gradients_vec2f`.
 fn corner_ramps_vec2f(g: mat4x2f, f: vec2f) -> vec4f {
@@ -130,6 +148,30 @@ fn corner_ramps_vec2f(g: mat4x2f, f: vec2f) -> vec4f {
             dot(g[2], f - vec2f(0.0, 1.0)),
             dot(g[3], f - vec2f(1.0, 1.0)),
         );
+}
+
+// 2D gradient noise at fraction `f` of a cell whose corners have gradients `g`.
+fn blend_vec2f(g: mat4x2f, f: vec2f) -> f32 {
+    let r = corner_ramps_vec2f(g, f);
+    let u = fade_quintic_vec2f(f);
+    return r.x + u.x * (r.y - r.x) + u.y * (r.z - r.x) + u.x * u.y * (r.x - r.y - r.z + r.w);
+}
+
+// The same, with its gradient: `(value, d/dx, d/dy)`.
+fn blend_grad_vec2f(g: mat4x2f, f: vec2f) -> vec3f {
+    let r = corner_ramps_vec2f(g, f);
+    let u = fade_quintic_vec2f(f);
+    let du = fade_quintic_derivative_vec2f(f);
+
+    // The value is `a + u.x b + u.y c + u.x u.y k` in the corner ramps.
+    let k = r.x - r.y - r.z + r.w;
+    let value = r.x + u.x * (r.y - r.x) + u.y * (r.z - r.x) + u.x * u.y * k;
+
+    // Each ramp's own slope, blended, plus the slope of the blend weights.
+    let blended = g[0] + u.x * (g[1] - g[0]) + u.y * (g[2] - g[0])
+        + u.x * u.y * (g[0] - g[1] - g[2] + g[3]);
+    let weights = du * (vec2f(u.y, u.x) * k + vec2f(r.y - r.x, r.z - r.x));
+    return vec3f(value, blended + weights);
 }
 
 /// Returns 2D gradient noise at split coordinate `p` for `seed`.
@@ -148,9 +190,7 @@ fn corner_ramps_vec2f(g: mat4x2f, f: vec2f) -> vec4f {
 /// @family gradient_noise_split
 /// @variant type=vec2f
 @must_use public fn gradient_noise_split_vec2f(p: Split_vec2f, seed: u32) -> f32 {
-    let r = corner_ramps_vec2f(corner_gradients_vec2f(p.cell, seed), p.fraction);
-    let u = fade_quintic_vec2f(p.fraction);
-    return r.x + u.x * (r.y - r.x) + u.y * (r.z - r.x) + u.x * u.y * (r.x - r.y - r.z + r.w);
+    return blend_vec2f(corner_gradients_vec2f(p.cell, seed), p.fraction);
 }
 
 /// Returns 2D gradient noise at split coordinate `p` for `seed`, with its
@@ -169,20 +209,7 @@ fn corner_ramps_vec2f(g: mat4x2f, f: vec2f) -> vec4f {
 /// @family gradient_noise_split_grad
 /// @variant type=vec2f
 @must_use public fn gradient_noise_split_grad_vec2f(p: Split_vec2f, seed: u32) -> vec3f {
-    let g = corner_gradients_vec2f(p.cell, seed);
-    let r = corner_ramps_vec2f(g, p.fraction);
-    let u = fade_quintic_vec2f(p.fraction);
-    let du = fade_quintic_derivative_vec2f(p.fraction);
-
-    // The value is `a + u.x b + u.y c + u.x u.y k` in the corner ramps.
-    let k = r.x - r.y - r.z + r.w;
-    let value = r.x + u.x * (r.y - r.x) + u.y * (r.z - r.x) + u.x * u.y * k;
-
-    // Each ramp's own slope, blended, plus the slope of the blend weights.
-    let blended = g[0] + u.x * (g[1] - g[0]) + u.y * (g[2] - g[0])
-        + u.x * u.y * (g[0] - g[1] - g[2] + g[3]);
-    let weights = du * (vec2f(u.y, u.x) * k + vec2f(r.y - r.x, r.z - r.x));
-    return vec3f(value, blended + weights);
+    return blend_grad_vec2f(corner_gradients_vec2f(p.cell, seed), p.fraction);
 }
 
 /// Returns the second derivatives of 2D gradient noise at split coordinate `p`
@@ -293,17 +320,63 @@ struct Cell3 {
     gj3: vec3f,
 }
 
-fn cell3(p: Split_vec3f, seed: u32) -> Cell3 {
-    // Corners a to h: (0,0,0), (1,0,0), (0,1,0), (1,1,0), then the same at z + 1.
-    let f = p.fraction;
-    let ga = lattice_gradient_vec3f(p.cell, seed);
-    let gb = lattice_gradient_vec3f(p.cell + vec3i(1, 0, 0), seed);
-    let gc = lattice_gradient_vec3f(p.cell + vec3i(0, 1, 0), seed);
-    let gd = lattice_gradient_vec3f(p.cell + vec3i(1, 1, 0), seed);
-    let ge = lattice_gradient_vec3f(p.cell + vec3i(0, 0, 1), seed);
-    let gf = lattice_gradient_vec3f(p.cell + vec3i(1, 0, 1), seed);
-    let gg = lattice_gradient_vec3f(p.cell + vec3i(0, 1, 1), seed);
-    let gh = lattice_gradient_vec3f(p.cell + vec3i(1, 1, 1), seed);
+// The gradients at the eight corners of a 3D cell, as columns: corners a to d,
+// (0,0,0), (1,0,0), (0,1,0) and (1,1,0) from the cell, then e to h, the same at
+// z + 1.
+struct Corners3 {
+    lower: mat4x3f,
+    upper: mat4x3f,
+}
+
+fn corner_gradients_vec3f(cell: vec3i, seed: u32) -> Corners3 {
+    return Corners3(
+            mat4x3f(
+                lattice_gradient_vec3f(cell, seed),
+                lattice_gradient_vec3f(cell + vec3i(1, 0, 0), seed),
+                lattice_gradient_vec3f(cell + vec3i(0, 1, 0), seed),
+                lattice_gradient_vec3f(cell + vec3i(1, 1, 0), seed),
+            ),
+            mat4x3f(
+                lattice_gradient_vec3f(cell + vec3i(0, 0, 1), seed),
+                lattice_gradient_vec3f(cell + vec3i(1, 0, 1), seed),
+                lattice_gradient_vec3f(cell + vec3i(0, 1, 1), seed),
+                lattice_gradient_vec3f(cell + vec3i(1, 1, 1), seed),
+            ),
+        );
+}
+
+// The same, for noise that repeats every `period` cells: each corner's cell is
+// taken modulo `period`, which must be at least 1 in every component.
+fn corner_gradients_periodic_vec3f(cell: vec3i, period: vec3i, seed: u32) -> Corners3 {
+    // The near corner, wrapped, and the far corner one cell on, wrapped back to 0
+    // at the period, so `cell + 1` is never formed.
+    let n = rem_euclid_vec3i(cell, period);
+    let f = select(n + 1, vec3i(0), n + 1 == period);
+    return Corners3(
+            mat4x3f(
+                lattice_gradient_vec3f(n, seed),
+                lattice_gradient_vec3f(vec3i(f.x, n.y, n.z), seed),
+                lattice_gradient_vec3f(vec3i(n.x, f.y, n.z), seed),
+                lattice_gradient_vec3f(vec3i(f.x, f.y, n.z), seed),
+            ),
+            mat4x3f(
+                lattice_gradient_vec3f(vec3i(n.x, n.y, f.z), seed),
+                lattice_gradient_vec3f(vec3i(f.x, n.y, f.z), seed),
+                lattice_gradient_vec3f(vec3i(n.x, f.y, f.z), seed),
+                lattice_gradient_vec3f(f, seed),
+            ),
+        );
+}
+
+fn cell3(corners: Corners3, f: vec3f) -> Cell3 {
+    let ga = corners.lower[0];
+    let gb = corners.lower[1];
+    let gc = corners.lower[2];
+    let gd = corners.lower[3];
+    let ge = corners.upper[0];
+    let gf = corners.upper[1];
+    let gg = corners.upper[2];
+    let gh = corners.upper[3];
     let va = dot(ga, f);
     let vb = dot(gb, f - vec3f(1.0, 0.0, 0.0));
     let vc = dot(gc, f - vec3f(0.0, 1.0, 0.0));
@@ -331,6 +404,36 @@ fn cell3(p: Split_vec3f, seed: u32) -> Cell3 {
         );
 }
 
+// 3D gradient noise at fraction `f` of a cell whose corners have gradients
+// `corners`.
+fn blend_vec3f(corners: Corners3, f: vec3f) -> f32 {
+    let c = cell3(corners, f);
+    let u = fade_quintic_vec3f(f);
+    return c.k.x + c.k.y * u.x + c.k.z * u.y + c.k.w * u.z + c.j.x * u.x * u.y + c.j.y * u.y * u.z
+        + c.j.z * u.z * u.x + c.j.w * u.x * u.y * u.z;
+}
+
+// The same, with its gradient: `(value, d/dx, d/dy, d/dz)`.
+fn blend_grad_vec3f(corners: Corners3, f: vec3f) -> vec4f {
+    let c = cell3(corners, f);
+    let u = fade_quintic_vec3f(f);
+    let du = fade_quintic_derivative_vec3f(f);
+    let value =
+        c.k.x + c.k.y * u.x + c.k.z * u.y + c.k.w * u.z + c.j.x * u.x * u.y + c.j.y * u.y * u.z
+        + c.j.z * u.z * u.x + c.j.w * u.x * u.y * u.z;
+
+    // Each ramp's own slope, blended, plus the slope of the blend weights.
+    let blended =
+        c.gk0 + c.gk1 * u.x + c.gk2 * u.y + c.gk3 * u.z + c.gj0 * u.x * u.y + c.gj1 * u.y * u.z
+        + c.gj2 * u.z * u.x + c.gj3 * u.x * u.y * u.z;
+    let weights = du * vec3f(
+            c.k.y + c.j.x * u.y + c.j.z * u.z + c.j.w * u.y * u.z,
+            c.k.z + c.j.y * u.z + c.j.x * u.x + c.j.w * u.z * u.x,
+            c.k.w + c.j.z * u.x + c.j.y * u.y + c.j.w * u.x * u.y,
+        );
+    return vec4f(value, blended + weights);
+}
+
 /// Returns 3D gradient noise at split coordinate `p` for `seed`.
 ///
 /// The result is `0` at every lattice point and at most `sqrt(3) / 2`, about
@@ -347,10 +450,7 @@ fn cell3(p: Split_vec3f, seed: u32) -> Cell3 {
 /// @family gradient_noise_split
 /// @variant type=vec3f
 @must_use public fn gradient_noise_split_vec3f(p: Split_vec3f, seed: u32) -> f32 {
-    let c = cell3(p, seed);
-    let u = fade_quintic_vec3f(p.fraction);
-    return c.k.x + c.k.y * u.x + c.k.z * u.y + c.k.w * u.z + c.j.x * u.x * u.y + c.j.y * u.y * u.z
-        + c.j.z * u.z * u.x + c.j.w * u.x * u.y * u.z;
+    return blend_vec3f(corner_gradients_vec3f(p.cell, seed), p.fraction);
 }
 
 /// Returns 3D gradient noise at split coordinate `p` for `seed`, with its
@@ -369,23 +469,7 @@ fn cell3(p: Split_vec3f, seed: u32) -> Cell3 {
 /// @family gradient_noise_split_grad
 /// @variant type=vec3f
 @must_use public fn gradient_noise_split_grad_vec3f(p: Split_vec3f, seed: u32) -> vec4f {
-    let c = cell3(p, seed);
-    let u = fade_quintic_vec3f(p.fraction);
-    let du = fade_quintic_derivative_vec3f(p.fraction);
-    let value =
-        c.k.x + c.k.y * u.x + c.k.z * u.y + c.k.w * u.z + c.j.x * u.x * u.y + c.j.y * u.y * u.z
-        + c.j.z * u.z * u.x + c.j.w * u.x * u.y * u.z;
-
-    // Each ramp's own slope, blended, plus the slope of the blend weights.
-    let blended =
-        c.gk0 + c.gk1 * u.x + c.gk2 * u.y + c.gk3 * u.z + c.gj0 * u.x * u.y + c.gj1 * u.y * u.z
-        + c.gj2 * u.z * u.x + c.gj3 * u.x * u.y * u.z;
-    let weights = du * vec3f(
-            c.k.y + c.j.x * u.y + c.j.z * u.z + c.j.w * u.y * u.z,
-            c.k.z + c.j.y * u.z + c.j.x * u.x + c.j.w * u.z * u.x,
-            c.k.w + c.j.z * u.x + c.j.y * u.y + c.j.w * u.x * u.y,
-        );
-    return vec4f(value, blended + weights);
+    return blend_grad_vec3f(corner_gradients_vec3f(p.cell, seed), p.fraction);
 }
 
 /// Returns 3D gradient noise at `position` for `seed`.
@@ -425,4 +509,198 @@ fn cell3(p: Split_vec3f, seed: u32) -> Cell3 {
 /// @variant type=vec3f
 @must_use public fn gradient_noise_grad_vec3f(position: vec3f, seed: u32) -> vec4f {
     return gradient_noise_split_grad_vec3f(split_from_vec3f(position), seed);
+}
+
+/// Returns 2D gradient noise at split coordinate `p` for `seed`,
+/// repeating every `period` cells.
+///
+/// The noise repeats every `period` cells along each axis: it takes the same
+/// value at `p` and at `p` moved by any whole number of periods, so it tiles
+/// seamlessly. Within one period it's the same kind of noise as
+/// `gradient_noise_split`, and equal to it where the whole cell, far corner
+/// included, lies from `0` to `period - 1`.
+///
+/// Requires every `period` component to be at least `1`. Every `i32` cell is
+/// accepted.
+///
+/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
+/// function's arithmetic, changing the last bits of the result. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+/// @family gradient_noise_periodic_split
+/// @variant type=vec2f
+@must_use
+public fn gradient_noise_periodic_split_vec2f(p: Split_vec2f, period: vec2i, seed: u32) -> f32 {
+    return blend_vec2f(corner_gradients_periodic_vec2f(p.cell, period, seed), p.fraction);
+}
+
+/// Returns 2D gradient noise at split coordinate `p` for `seed`,
+/// repeating every `period` cells, with its gradient: `(value, d/dx, d/dy)`.
+///
+/// The value is the same as `gradient_noise_periodic_split` gives, up to
+/// rounding. The gradient is the rate of change per cell, along each axis.
+///
+/// The noise repeats every `period` cells along each axis: it takes the same
+/// value at `p` and at `p` moved by any whole number of periods, so it tiles
+/// seamlessly. Within one period it's the same kind of noise as
+/// `gradient_noise_split`, and equal to it where the whole cell, far corner
+/// included, lies from `0` to `period - 1`.
+///
+/// Requires every `period` component to be at least `1`. Every `i32` cell is
+/// accepted.
+///
+/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
+/// function's arithmetic, changing the last bits of the result. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+/// @family gradient_noise_periodic_split_grad
+/// @variant type=vec2f
+@must_use
+public fn gradient_noise_periodic_split_grad_vec2f(
+    p: Split_vec2f,
+    period: vec2i,
+    seed: u32,
+) -> vec3f {
+    return blend_grad_vec2f(corner_gradients_periodic_vec2f(p.cell, period, seed), p.fraction);
+}
+
+/// Returns 2D gradient noise at `position` for `seed`, repeating
+/// every `period` units along each axis.
+///
+/// The same as `gradient_noise_periodic_split` at `split_from(position)`.
+/// Requires every `period` component to be at least `1`.
+///
+/// Requires finite `position` with every component above the `i32` minimum and
+/// below the `i32` maximum. Detail fades far from the origin, as `f32` spacing
+/// grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
+/// split version there.
+///
+/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
+/// function's arithmetic, changing the last bits of the result. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+/// @family gradient_noise_periodic
+/// @variant type=vec2f
+@must_use
+public fn gradient_noise_periodic_vec2f(position: vec2f, period: vec2i, seed: u32) -> f32 {
+    return gradient_noise_periodic_split_vec2f(split_from_vec2f(position), period, seed);
+}
+
+/// Returns 2D gradient noise at `position` for `seed`, repeating
+/// every `period` units along each axis, with its gradient: `(value, d/dx, d/dy)`.
+///
+/// The same as `gradient_noise_periodic_split_grad` at `split_from(position)`.
+/// Requires every `period` component to be at least `1`.
+///
+/// Requires finite `position` with every component above the `i32` minimum and
+/// below the `i32` maximum. Detail fades far from the origin, as `f32` spacing
+/// grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
+/// split version there.
+///
+/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
+/// function's arithmetic, changing the last bits of the result. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+/// @family gradient_noise_periodic_grad
+/// @variant type=vec2f
+@must_use
+public fn gradient_noise_periodic_grad_vec2f(position: vec2f, period: vec2i, seed: u32) -> vec3f {
+    return gradient_noise_periodic_split_grad_vec2f(split_from_vec2f(position), period, seed);
+}
+
+/// Returns 3D gradient noise at split coordinate `p` for `seed`,
+/// repeating every `period` cells.
+///
+/// The noise repeats every `period` cells along each axis: it takes the same
+/// value at `p` and at `p` moved by any whole number of periods, so it tiles
+/// seamlessly. Within one period it's the same kind of noise as
+/// `gradient_noise_split`, and equal to it where the whole cell, far corner
+/// included, lies from `0` to `period - 1`.
+///
+/// Requires every `period` component to be at least `1`. Every `i32` cell is
+/// accepted.
+///
+/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
+/// function's arithmetic, changing the last bits of the result. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+/// @family gradient_noise_periodic_split
+/// @variant type=vec3f
+@must_use
+public fn gradient_noise_periodic_split_vec3f(p: Split_vec3f, period: vec3i, seed: u32) -> f32 {
+    return blend_vec3f(corner_gradients_periodic_vec3f(p.cell, period, seed), p.fraction);
+}
+
+/// Returns 3D gradient noise at split coordinate `p` for `seed`,
+/// repeating every `period` cells, with its gradient: `(value, d/dx, d/dy, d/dz)`.
+///
+/// The value is the same as `gradient_noise_periodic_split` gives, up to
+/// rounding. The gradient is the rate of change per cell, along each axis.
+///
+/// The noise repeats every `period` cells along each axis: it takes the same
+/// value at `p` and at `p` moved by any whole number of periods, so it tiles
+/// seamlessly. Within one period it's the same kind of noise as
+/// `gradient_noise_split`, and equal to it where the whole cell, far corner
+/// included, lies from `0` to `period - 1`.
+///
+/// Requires every `period` component to be at least `1`. Every `i32` cell is
+/// accepted.
+///
+/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
+/// function's arithmetic, changing the last bits of the result. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+/// @family gradient_noise_periodic_split_grad
+/// @variant type=vec3f
+@must_use
+public fn gradient_noise_periodic_split_grad_vec3f(
+    p: Split_vec3f,
+    period: vec3i,
+    seed: u32,
+) -> vec4f {
+    return blend_grad_vec3f(corner_gradients_periodic_vec3f(p.cell, period, seed), p.fraction);
+}
+
+/// Returns 3D gradient noise at `position` for `seed`, repeating
+/// every `period` units along each axis.
+///
+/// The same as `gradient_noise_periodic_split` at `split_from(position)`.
+/// Requires every `period` component to be at least `1`.
+///
+/// Requires finite `position` with every component above the `i32` minimum and
+/// below the `i32` maximum. Detail fades far from the origin, as `f32` spacing
+/// grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
+/// split version there.
+///
+/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
+/// function's arithmetic, changing the last bits of the result. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+/// @family gradient_noise_periodic
+/// @variant type=vec3f
+@must_use
+public fn gradient_noise_periodic_vec3f(position: vec3f, period: vec3i, seed: u32) -> f32 {
+    return gradient_noise_periodic_split_vec3f(split_from_vec3f(position), period, seed);
+}
+
+/// Returns 3D gradient noise at `position` for `seed`, repeating
+/// every `period` units along each axis, with its gradient: `(value, d/dx, d/dy, d/dz)`.
+///
+/// The same as `gradient_noise_periodic_split_grad` at `split_from(position)`.
+/// Requires every `period` component to be at least `1`.
+///
+/// Requires finite `position` with every component above the `i32` minimum and
+/// below the `i32` maximum. Detail fades far from the origin, as `f32` spacing
+/// grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
+/// split version there.
+///
+/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
+/// function's arithmetic, changing the last bits of the result. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+/// @family gradient_noise_periodic_grad
+/// @variant type=vec3f
+@must_use
+public fn gradient_noise_periodic_grad_vec3f(position: vec3f, period: vec3i, seed: u32) -> vec4f {
+    return gradient_noise_periodic_split_grad_vec3f(split_from_vec3f(position), period, seed);
 }
