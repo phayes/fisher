@@ -19,7 +19,7 @@ counter or coordinate. Inputs from `0` through `255` all map to `0.0`.
 Module: `fisher::hash::float`
 
 Returns a floating-point value from hash bits, at least `0.0` and strictly
-below `1.0`. For vectors, converts each component separately.
+below `1.0`.
 
 Uses the top 24 bits and ignores the low 8 bits. The result is exactly
 `(bits >> 8) * 2^-24`, with a step of 2^-24 (about 5.96e-8) between
@@ -27,8 +27,6 @@ possible values. Every result is an exact whole multiple of that step,
 with no rounding. The largest result is `0.99999994` (`1 - 2^-24`).
 Uniformly distributed input bits give equal chances for each of the 2^24
 possible results.
-
-Accepts every bit pattern.
 
 <div class="fisher-variants" data-family="hash_to_unit" data-axes="type">
 
@@ -52,6 +50,8 @@ public fn hash_to_unit_f32(bits: u32) -> f32
 public fn hash_to_unit_vec2f(bits: vec2u) -> vec2f
 ```
 
+Works on each component separately.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::hash::float::hash_to_unit_vec3f">
@@ -63,6 +63,8 @@ public fn hash_to_unit_vec2f(bits: vec2u) -> vec2f
 public fn hash_to_unit_vec3f(bits: vec3u) -> vec3f
 ```
 
+Works on each component separately.
+
 </div>
 
 <div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::hash::float::hash_to_unit_vec4f">
@@ -73,6 +75,8 @@ public fn hash_to_unit_vec3f(bits: vec3u) -> vec3f
 @must_use
 public fn hash_to_unit_vec4f(bits: vec4u) -> vec4f
 ```
+
+Works on each component separately.
 
 </div>
 
@@ -106,8 +110,6 @@ on the order of the words. For a fixed seed, distinct values give distinct
 results, and for a fixed value, distinct seeds do too. The result equals
 `pcg_u32(seed + pcg_u32(value))`.
 
-Accepts every `u32` `seed` and `value`. Arithmetic wraps modulo 2^32.
-
 <div class="fisher-variants" data-family="hash_combine" data-axes="type">
 
 <div class="fisher-variant" data-type="u32" data-qualified-name="fisher::hash::integer::hash_combine_u32">
@@ -134,8 +136,6 @@ to even odds.
 Distinct values always give distinct results. `lowbias32` maps `0` to `0`, so
 add or combine a nonzero constant first if a zero input must not give zero.
 
-Accepts every `u32`. Arithmetic wraps modulo 2^32.
-
 <div class="fisher-variants" data-family="lowbias32" data-axes="type">
 
 <div class="fisher-variant" data-type="u32" data-qualified-name="fisher::hash::integer::lowbias32_u32">
@@ -158,8 +158,6 @@ Module: `fisher::hash::integer`
 Returns the PCG hash of `value`. A good default hash for one `u32`.
 
 Distinct values always give distinct results.
-
-Accepts every `u32`. Arithmetic wraps modulo 2^32.
 
 <div class="fisher-variants" data-family="pcg" data-axes="type">
 
@@ -186,8 +184,6 @@ coordinates or `(x, y, seed)` triples directly.
 
 Distinct values always give distinct results.
 
-Accepts every `vec3u`. Arithmetic wraps modulo 2^32.
-
 <div class="fisher-variants" data-family="pcg3d" data-axes="type">
 
 <div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::hash::integer::pcg3d_vec3u">
@@ -212,8 +208,6 @@ Every output word depends on all four input words, so use it to hash 4D
 coordinates or `(x, y, z, seed)` tuples directly.
 
 Distinct values always give distinct results.
-
-Accepts every `vec4u`. Arithmetic wraps modulo 2^32.
 
 <div class="fisher-variants" data-family="pcg4d" data-axes="type">
 
@@ -254,8 +248,6 @@ Use it to hash one integer or to finish mixing an existing hash value.
 Distinct inputs always give distinct results. Zero maps to zero; add or
 combine a nonzero constant first if a zero input must give a nonzero result.
 
-Accepts every `u32`. Arithmetic wraps modulo 2^32.
-
 <div class="fisher-variants" data-family="fmix32" data-axes="type">
 
 <div class="fisher-variant" data-type="u32" data-qualified-name="fisher::hash::vector::fmix32_u32">
@@ -295,8 +287,6 @@ Returns one `u32` hash combining both components of `value`.
 This is the same as `hash_combine_u32(value.x, value.y)` from
 `fisher::hash::integer`.
 
-Accepts every `vec2u`. Arithmetic wraps modulo 2^32.
-
 </div>
 
 <div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::hash::vector::hash_vec3u">
@@ -309,8 +299,6 @@ public fn hash_vec3u(value: vec3u) -> u32
 ```
 
 Returns one `u32` hash combining all three components of `value`.
-
-Accepts every `vec3u`. Arithmetic wraps modulo 2^32.
 
 </div>
 
@@ -325,8 +313,6 @@ public fn hash_vec4u(value: vec4u) -> u32
 
 Returns one `u32` hash combining all four components of `value`.
 
-Accepts every `vec4u`. Arithmetic wraps modulo 2^32.
-
 </div>
 
 </div>
@@ -340,8 +326,6 @@ Both output components depend on both input components. Use it for 2D
 coordinates or an `(index, seed)` pair when two output values are needed.
 
 Distinct input vectors always give distinct output vectors.
-
-Accepts every `vec2u`. Arithmetic wraps modulo 2^32.
 
 <div class="fisher-variants" data-family="pcg2d" data-axes="type">
 

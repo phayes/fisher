@@ -68,6 +68,10 @@ fn round_scaled_{{ t.name }}(magnitude: {{ t.wgsl }}, scale: {{ u.wgsl }}) -> {{
 {% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
 
 /// Returns the nearest unsigned normalized code for `value` in [0, 1].
+{%- if t.lanes > 1 %}
+///
+/// Encodes each component using the matching component of `bits`.
+{%- endif %}
 ///
 /// - Each component of `bits` must be in `1..=16`; other counts give unspecified
 ///   results.
@@ -80,7 +84,7 @@ fn round_scaled_{{ t.name }}(magnitude: {{ t.wgsl }}, scale: {{ u.wgsl }}) -> {{
 /// `0`; values above `1.0` give `2^bits - 1`.
 ///
 /// This follows Direct3D's tie rule. Vulkan allows either neighbour for ties but
-/// fixes clamping and the endpoint codes. Vectors use matching components of `bits`.
+/// fixes clamping and the endpoint codes.
 ///
 {{ variant("quantize_unorm", type=t) }}
 @must_use
@@ -94,6 +98,10 @@ public fn quantize_unorm_{{ t.name }}(value: {{ t.wgsl }}, bits: {{ u.wgsl }}) -
 {% set i = types(kind="integer", signed=true, lanes=t.lanes)[0] %}
 
 /// Returns the nearest signed normalized code for `value` in [-1, 1].
+{%- if t.lanes > 1 %}
+///
+/// Encodes each component using the matching component of `bits`.
+{%- endif %}
 ///
 /// - Each component of `bits` must be in `2..=16`; other counts give unspecified
 ///   results.
@@ -110,7 +118,6 @@ public fn quantize_unorm_{{ t.name }}(value: {{ t.wgsl }}, bits: {{ u.wgsl }}) -
 ///
 /// Values below `-1.0` give `-(2^(bits - 1) - 1)`; values above `1.0` give
 /// `2^(bits - 1) - 1`. Never returns `-2^(bits - 1)`. Zeros and subnormals give `0`.
-/// Vectors use matching components of `bits`.
 ///
 {{ variant("quantize_snorm", type=t) }}
 @must_use
@@ -136,9 +143,13 @@ public fn quantize_snorm_{{ t.name }}(value: {{ t.wgsl }}, bits: {{ u.wgsl }}) -
 {% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
 
 /// Returns the floating-point value `code / (2^bits - 1)`, clamped to [0, 1].
+{%- if t.lanes > 1 %}
+///
+/// Converts each component using the matching component of `bits`.
+{%- endif %}
 ///
 /// Each component of `bits` must be in `1..=16`; other counts give unspecified
-/// results. Vectors use matching components of `bits`.
+/// results.
 ///
 /// Code `0` returns exactly `0.0`; `2^bits - 1` and larger codes return exactly
 /// `1.0`.
@@ -164,9 +175,13 @@ public fn dequantize_unorm_{{ t.name }}(code: {{ u.wgsl }}, bits: {{ u.wgsl }}) 
 {% set i = types(kind="integer", signed=true, lanes=t.lanes)[0] %}
 
 /// Returns the floating-point value `code / (2^(bits - 1) - 1)`, clamped to [-1, 1].
+{%- if t.lanes > 1 %}
+///
+/// Converts each component using the matching component of `bits`.
+{%- endif %}
 ///
 /// Each component of `bits` must be in `2..=16`; other counts give unspecified
-/// results. Vectors use matching components of `bits`.
+/// results.
 ///
 /// Code `0` returns exactly `0.0`. The largest code, `2^(bits - 1) - 1`, and larger
 /// codes return exactly `1.0`; its negation and smaller codes return exactly

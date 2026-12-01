@@ -98,8 +98,6 @@ fn pcg32_step(state: vec2u, increment: vec2u) -> vec2u {
 
 /// Returns a generator for `seed` on stream `stream`.
 ///
-/// Accepts every `seed` and `stream`.
-///
 /// - `seed` picks the starting point and `stream` picks one of 2^63 independent
 ///   sequences. Both are 64-bit values passed as `vec2u(low_word, high_word)`; for a
 ///   32-bit value, pass `vec2u(value, 0u)`.
@@ -119,8 +117,6 @@ fn pcg32_step(state: vec2u, increment: vec2u) -> vec2u {
 
 /// Returns a generator for `seed` on the default stream, matching the reference C++
 /// `pcg32(seed)`.
-///
-/// Accepts every `seed`.
 ///
 /// `seed` is a 64-bit value passed as `vec2u(low_word, high_word)`; for a 32-bit
 /// value, pass `vec2u(value, 0u)`. Equivalent to
@@ -227,7 +223,7 @@ fn pcg32_step(state: vec2u, increment: vec2u) -> vec2u {
 /// many times, without computing the skipped values.
 ///
 /// `rng` must point to a generator created by `pcg32_from_seed` or
-/// `pcg32_from_seed_stream`. Accepts every `steps`; `0` leaves `rng` unchanged.
+/// `pcg32_from_seed_stream`. A `steps` of `0` leaves `rng` unchanged.
 ///
 /// The cost grows with the number of bits in `steps`, at most 32 loop iterations,
 /// not with `steps` itself. To give each

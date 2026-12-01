@@ -35,7 +35,11 @@ const log1p_large: f32 = 16777216.0;
 {% for t in types(kind="float") %}
 
 /// Returns `sqrt(x * x + y * y)`, the length of a right triangle's hypotenuse
-/// for side lengths `|x|` and `|y|`. Vectors are processed component by component.
+/// for side lengths `|x|` and `|y|`.
+{%- if t.lanes > 1 %}
+///
+/// Works on each component separately.
+{%- endif %}
 ///
 /// Scaling the inputs avoids overflow and loss of accuracy from squaring very
 /// large or very small values directly. Input signs do not affect the result.
@@ -89,7 +93,11 @@ public fn hypot_{{ t.name }}(x: {{ t.wgsl }}, y: {{ t.wgsl }}) -> {{ t.wgsl }} {
 {% endfor %}
 {% for t in types(kind="float") %}
 
-/// Returns the natural logarithm (base `e`) of `1 + x`, component by component.
+/// Returns the natural logarithm (base `e`) of `1 + x`.
+{%- if t.lanes > 1 %}
+///
+/// Works on each component separately.
+{%- endif %}
 ///
 /// Preserves accuracy near zero, where adding `x` to `1` can round away most or
 /// all of `x`, making a direct call to `log(1.0 + x)` inaccurate.
@@ -141,7 +149,10 @@ public fn log1p_{{ t.name }}(x: {{ t.wgsl }}) -> {{ t.wgsl }} {
 {% for t in types(kind="float") %}
 
 /// Returns `exp(x) - 1`, where `exp(x)` means `e` raised to the power `x`.
-/// Vectors are processed component by component.
+{%- if t.lanes > 1 %}
+///
+/// Works on each component separately.
+{%- endif %}
 ///
 /// Preserves accuracy near zero, where `exp(x)` is close to `1` and subtracting
 /// `1` can leave a result dominated by rounding error.

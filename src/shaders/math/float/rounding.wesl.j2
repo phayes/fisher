@@ -81,9 +81,13 @@ const min_normal = 1.1754943508222875e-38;
 {%- endmacro %}
 {% for t in types(kind="float") %}
 
-/// Returns the nearest integer to `value`, component by component. Exact
-/// halfway values round away from zero: `2.5` becomes `3`, and `-2.5` becomes
-/// `-3`. WGSL's `round` instead chooses the even integer at a tie.
+/// Returns the nearest integer to `value`. Exact halfway values round away from
+/// zero: `2.5` becomes `3`, and `-2.5` becomes `-3`. WGSL's `round` instead
+/// chooses the even integer at a tie.
+{%- if t.lanes > 1 %}
+///
+/// Works on each component separately.
+{%- endif %}
 ///
 /// Requires finite input. NaN and infinity are outside the supported input
 /// domain.
@@ -148,7 +152,11 @@ public fn round_half_away_{{ t.name }}(value: {{ t.wgsl }}) -> {{ t.wgsl }} {
 // that point. The contract allows `4 * E` to leave a margin.
 {% for t in types(kind="float") %}
 
-/// Rounds `value` down to a multiple of `step`, component by component.
+/// Rounds `value` down to a multiple of `step`.
+{%- if t.lanes > 1 %}
+///
+/// Rounds each component using the matching component of `step`.
+{%- endif %}
 ///
 {{ multiple_domain("2^-126") }}
 ///
@@ -171,7 +179,11 @@ public fn floor_to_multiple_{{ t.name }}(value: {{ t.wgsl }}, step: {{ t.wgsl }}
 {% endfor %}
 {% for t in types(kind="float") %}
 
-/// Rounds `value` up to a multiple of `step`, component by component.
+/// Rounds `value` up to a multiple of `step`.
+{%- if t.lanes > 1 %}
+///
+/// Rounds each component using the matching component of `step`.
+{%- endif %}
 ///
 {{ multiple_domain("2^-126") }}
 ///
@@ -194,7 +206,11 @@ public fn ceil_to_multiple_{{ t.name }}(value: {{ t.wgsl }}, step: {{ t.wgsl }})
 {% endfor %}
 {% for t in types(kind="float") %}
 
-/// Rounds `value` to the nearest multiple of `step`, component by component.
+/// Rounds `value` to the nearest multiple of `step`.
+{%- if t.lanes > 1 %}
+///
+/// Rounds each component using the matching component of `step`.
+{%- endif %}
 ///
 {{ multiple_domain("2^-102") }}
 ///

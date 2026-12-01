@@ -21,7 +21,6 @@ import fisher::hash::float::{
 const below_pi: f32 = 3.1415925025939941;
 
 /// Returns a value chosen by `bits`, spread evenly from `low` to `high`.
-/// Vectors use each component's own bits and endpoints.
 ///
 /// Requires, per component:
 ///
@@ -52,7 +51,8 @@ const below_pi: f32 = 3.1415925025939941;
 }
 
 /// Returns a value chosen by `bits`, spread evenly from `low` to `high`.
-/// Vectors use each component's own bits and endpoints.
+///
+/// Samples each component using the matching components of `bits`, `low`, and `high`.
 ///
 /// Requires, per component:
 ///
@@ -83,7 +83,8 @@ const below_pi: f32 = 3.1415925025939941;
 }
 
 /// Returns a value chosen by `bits`, spread evenly from `low` to `high`.
-/// Vectors use each component's own bits and endpoints.
+///
+/// Samples each component using the matching components of `bits`, `low`, and `high`.
 ///
 /// Requires, per component:
 ///
@@ -114,7 +115,8 @@ const below_pi: f32 = 3.1415925025939941;
 }
 
 /// Returns a value chosen by `bits`, spread evenly from `low` to `high`.
-/// Vectors use each component's own bits and endpoints.
+///
+/// Samples each component using the matching components of `bits`, `low`, and `high`.
 ///
 /// Requires, per component:
 ///
@@ -146,8 +148,6 @@ const below_pi: f32 = 3.1415925025939941;
 
 /// Returns two independent standard normal values (mean `0.0`, standard deviation
 /// `1.0`) chosen by the two words of `bits`.
-///
-/// Accepts every bit pattern.
 ///
 /// - The result is always finite.
 /// - Each component is within 0.003 of the exact Box–Muller value for the same bits,

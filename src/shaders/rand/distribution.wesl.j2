@@ -25,7 +25,10 @@ const below_pi: f32 = 3.1415925025939941;
 {% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
 
 /// Returns a value chosen by `bits`, spread evenly from `low` to `high`.
-/// Vectors use each component's own bits and endpoints.
+{%- if t.lanes > 1 %}
+///
+/// Samples each component using the matching components of `bits`, `low`, and `high`.
+{%- endif %}
 ///
 /// Requires, per component:
 ///
@@ -58,8 +61,6 @@ public fn uniform_range_{{ t.name }}(bits: {{ u.wgsl }}, low: {{ t.wgsl }}, high
 
 /// Returns two independent standard normal values (mean `0.0`, standard deviation
 /// `1.0`) chosen by the two words of `bits`.
-///
-/// Accepts every bit pattern.
 ///
 /// - The result is always finite.
 /// - Each component is within 0.003 of the exact Box–Muller value for the same bits,

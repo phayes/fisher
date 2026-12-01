@@ -23,9 +23,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 
 /// Returns the greatest common divisor of `a` and `b`: the largest positive
 /// integer that divides both without a remainder, with zero handled as below.
-/// Vectors work on each component separately.
-///
-/// Accepts every input value.
 ///
 /// If either input is `0`, returns the absolute value of the other input
 /// (its value without a minus sign). Returns `0` when both inputs are `0`.
@@ -45,9 +42,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 
 /// Returns the greatest common divisor of `a` and `b`: the largest positive
 /// integer that divides both without a remainder, with zero handled as below.
-/// Vectors work on each component separately.
-///
-/// Accepts every input value.
 ///
 /// If either input is `0`, returns the absolute value of the other input
 /// (its value without a minus sign). Returns `0` when both inputs are `0`.
@@ -88,9 +82,8 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 
 /// Returns the greatest common divisor of `a` and `b`: the largest positive
 /// integer that divides both without a remainder, with zero handled as below.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// If either input is `0`, returns the absolute value of the other input
 /// (its value without a minus sign). Returns `0` when both inputs are `0`.
@@ -110,9 +103,8 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 
 /// Returns the greatest common divisor of `a` and `b`: the largest positive
 /// integer that divides both without a remainder, with zero handled as below.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// If either input is `0`, returns the absolute value of the other input
 /// (its value without a minus sign). Returns `0` when both inputs are `0`.
@@ -135,9 +127,8 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 
 /// Returns the greatest common divisor of `a` and `b`: the largest positive
 /// integer that divides both without a remainder, with zero handled as below.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// If either input is `0`, returns the absolute value of the other input
 /// (its value without a minus sign). Returns `0` when both inputs are `0`.
@@ -157,9 +148,8 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 
 /// Returns the greatest common divisor of `a` and `b`: the largest positive
 /// integer that divides both without a remainder, with zero handled as below.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// If either input is `0`, returns the absolute value of the other input
 /// (its value without a minus sign). Returns `0` when both inputs are `0`.
@@ -182,9 +172,8 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 
 /// Returns the greatest common divisor of `a` and `b`: the largest positive
 /// integer that divides both without a remainder, with zero handled as below.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// If either input is `0`, returns the absolute value of the other input
 /// (its value without a minus sign). Returns `0` when both inputs are `0`.
@@ -204,9 +193,8 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 
 /// Returns the greatest common divisor of `a` and `b`: the largest positive
 /// integer that divides both without a remainder, with zero handled as below.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// If either input is `0`, returns the absolute value of the other input
 /// (its value without a minus sign). Returns `0` when both inputs are `0`.
@@ -229,9 +217,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 
 /// Returns the least common multiple of `a` and `b`: the smallest positive
 /// integer divisible by both, with zero and overflow handled as below.
-/// Vectors work on each component separately.
-///
-/// Accepts every input value.
 ///
 /// If either input is `0`, returns `0`.
 ///
@@ -254,9 +239,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 
 /// Returns the least common multiple of `a` and `b`: the smallest positive
 /// integer divisible by both, with zero and overflow handled as below.
-/// Vectors work on each component separately.
-///
-/// Accepts every input value.
 ///
 /// If either input is `0`, returns `0`.
 ///
@@ -292,9 +274,8 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 
 /// Returns the least common multiple of `a` and `b`: the smallest positive
 /// integer divisible by both, with zero and overflow handled as below.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// If either input is `0`, returns `0`.
 ///
@@ -317,9 +298,8 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 
 /// Returns the least common multiple of `a` and `b`: the smallest positive
 /// integer divisible by both, with zero and overflow handled as below.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// If either input is `0`, returns `0`.
 ///
@@ -355,9 +335,8 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 
 /// Returns the least common multiple of `a` and `b`: the smallest positive
 /// integer divisible by both, with zero and overflow handled as below.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// If either input is `0`, returns `0`.
 ///
@@ -380,9 +359,8 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 
 /// Returns the least common multiple of `a` and `b`: the smallest positive
 /// integer divisible by both, with zero and overflow handled as below.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// If either input is `0`, returns `0`.
 ///
@@ -418,9 +396,8 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 
 /// Returns the least common multiple of `a` and `b`: the smallest positive
 /// integer divisible by both, with zero and overflow handled as below.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// If either input is `0`, returns `0`.
 ///
@@ -443,9 +420,8 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 
 /// Returns the least common multiple of `a` and `b`: the smallest positive
 /// integer divisible by both, with zero and overflow handled as below.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// If either input is `0`, returns `0`.
 ///
@@ -480,8 +456,7 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 }
 
 /// Returns the square root of `n` rounded down to an integer: the largest
-/// integer whose square is at most `n`. This result is exact for every input
-/// that meets the requirements below. Vectors work on each component separately.
+/// integer whose square is at most `n`. The result is exact.
 ///
 /// Requires `n` to be zero or positive in every component.
 ///
@@ -494,10 +469,7 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 }
 
 /// Returns the square root of `n` rounded down to an integer: the largest
-/// integer whose square is at most `n`. This result is exact for every input
-/// that meets the requirements below. Vectors work on each component separately.
-///
-/// Accepts every input value.
+/// integer whose square is at most `n`. The result is exact.
 ///
 /// Runs a loop of exactly 16 steps.
 ///
@@ -521,8 +493,9 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 }
 
 /// Returns the square root of `n` rounded down to an integer: the largest
-/// integer whose square is at most `n`. This result is exact for every input
-/// that meets the requirements below. Vectors work on each component separately.
+/// integer whose square is at most `n`. The result is exact.
+///
+/// Works on each component separately.
 ///
 /// Requires `n` to be zero or positive in every component.
 ///
@@ -535,10 +508,9 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 }
 
 /// Returns the square root of `n` rounded down to an integer: the largest
-/// integer whose square is at most `n`. This result is exact for every input
-/// that meets the requirements below. Vectors work on each component separately.
+/// integer whose square is at most `n`. The result is exact.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// Runs a loop of exactly 16 steps.
 ///
@@ -562,8 +534,9 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 }
 
 /// Returns the square root of `n` rounded down to an integer: the largest
-/// integer whose square is at most `n`. This result is exact for every input
-/// that meets the requirements below. Vectors work on each component separately.
+/// integer whose square is at most `n`. The result is exact.
+///
+/// Works on each component separately.
 ///
 /// Requires `n` to be zero or positive in every component.
 ///
@@ -576,10 +549,9 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 }
 
 /// Returns the square root of `n` rounded down to an integer: the largest
-/// integer whose square is at most `n`. This result is exact for every input
-/// that meets the requirements below. Vectors work on each component separately.
+/// integer whose square is at most `n`. The result is exact.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// Runs a loop of exactly 16 steps.
 ///
@@ -603,8 +575,9 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 }
 
 /// Returns the square root of `n` rounded down to an integer: the largest
-/// integer whose square is at most `n`. This result is exact for every input
-/// that meets the requirements below. Vectors work on each component separately.
+/// integer whose square is at most `n`. The result is exact.
+///
+/// Works on each component separately.
 ///
 /// Requires `n` to be zero or positive in every component.
 ///
@@ -617,10 +590,9 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 }
 
 /// Returns the square root of `n` rounded down to an integer: the largest
-/// integer whose square is at most `n`. This result is exact for every input
-/// that meets the requirements below. Vectors work on each component separately.
+/// integer whose square is at most `n`. The result is exact.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// Runs a loop of exactly 16 steps.
 ///
@@ -644,10 +616,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 }
 
 /// Returns `base` raised to the unsigned whole-number power `exponent`.
-/// Vectors work on each component separately: each base component uses the
-/// matching exponent component.
-///
-/// Accepts every input value.
 ///
 /// Returns `1` when `exponent` is `0`, including when `base` is also `0`.
 ///
@@ -667,10 +635,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 }
 
 /// Returns `base` raised to the unsigned whole-number power `exponent`.
-/// Vectors work on each component separately: each base component uses the
-/// matching exponent component.
-///
-/// Accepts every input value.
 ///
 /// Returns `1` when `exponent` is `0`, including when `base` is also `0`.
 ///
@@ -700,10 +664,8 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 }
 
 /// Returns `base` raised to the unsigned whole-number power `exponent`.
-/// Vectors work on each component separately: each base component uses the
-/// matching exponent component.
 ///
-/// Accepts every input value.
+/// Raises each component of `base` to the matching component of `exponent`.
 ///
 /// Returns `1` when `exponent` is `0`, including when `base` is also `0`.
 ///
@@ -723,10 +685,8 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 }
 
 /// Returns `base` raised to the unsigned whole-number power `exponent`.
-/// Vectors work on each component separately: each base component uses the
-/// matching exponent component.
 ///
-/// Accepts every input value.
+/// Raises each component of `base` to the matching component of `exponent`.
 ///
 /// Returns `1` when `exponent` is `0`, including when `base` is also `0`.
 ///
@@ -742,10 +702,8 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 }
 
 /// Returns `base` raised to the unsigned whole-number power `exponent`.
-/// Vectors work on each component separately: each base component uses the
-/// matching exponent component.
 ///
-/// Accepts every input value.
+/// Raises each component of `base` to the matching component of `exponent`.
 ///
 /// Returns `1` when `exponent` is `0`, including when `base` is also `0`.
 ///
@@ -765,10 +723,8 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 }
 
 /// Returns `base` raised to the unsigned whole-number power `exponent`.
-/// Vectors work on each component separately: each base component uses the
-/// matching exponent component.
 ///
-/// Accepts every input value.
+/// Raises each component of `base` to the matching component of `exponent`.
 ///
 /// Returns `1` when `exponent` is `0`, including when `base` is also `0`.
 ///
@@ -788,10 +744,8 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 }
 
 /// Returns `base` raised to the unsigned whole-number power `exponent`.
-/// Vectors work on each component separately: each base component uses the
-/// matching exponent component.
 ///
-/// Accepts every input value.
+/// Raises each component of `base` to the matching component of `exponent`.
 ///
 /// Returns `1` when `exponent` is `0`, including when `base` is also `0`.
 ///
@@ -811,10 +765,8 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 }
 
 /// Returns `base` raised to the unsigned whole-number power `exponent`.
-/// Vectors work on each component separately: each base component uses the
-/// matching exponent component.
 ///
-/// Accepts every input value.
+/// Raises each component of `base` to the matching component of `exponent`.
 ///
 /// Returns `1` when `exponent` is `0`, including when `base` is also `0`.
 ///
@@ -836,9 +788,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 
 /// For positive `n`, returns its base-10 logarithm rounded down: one less than
 /// its number of decimal digits. For example, `999` returns `2` and `1000` returns `3`.
-/// Vectors work on each component separately.
-///
-/// Accepts every input value.
 ///
 /// Returns `0` for zero and negative inputs, whose real logarithms are undefined.
 ///
@@ -857,9 +806,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 
 /// For positive `n`, returns its base-10 logarithm rounded down: one less than
 /// its number of decimal digits. For example, `999` returns `2` and `1000` returns `3`.
-/// Vectors work on each component separately.
-///
-/// Accepts every input value.
 ///
 /// Returns `0` for zero, whose logarithm is undefined.
 ///
@@ -878,9 +824,8 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 
 /// For positive `n`, returns its base-10 logarithm rounded down: one less than
 /// its number of decimal digits. For example, `999` returns `2` and `1000` returns `3`.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// Returns `0` for zero and negative inputs, whose real logarithms are undefined.
 ///
@@ -904,9 +849,8 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 
 /// For positive `n`, returns its base-10 logarithm rounded down: one less than
 /// its number of decimal digits. For example, `999` returns `2` and `1000` returns `3`.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// Returns `0` for zero, whose logarithm is undefined.
 ///
@@ -930,9 +874,8 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 
 /// For positive `n`, returns its base-10 logarithm rounded down: one less than
 /// its number of decimal digits. For example, `999` returns `2` and `1000` returns `3`.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// Returns `0` for zero and negative inputs, whose real logarithms are undefined.
 ///
@@ -956,9 +899,8 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 
 /// For positive `n`, returns its base-10 logarithm rounded down: one less than
 /// its number of decimal digits. For example, `999` returns `2` and `1000` returns `3`.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// Returns `0` for zero, whose logarithm is undefined.
 ///
@@ -982,9 +924,8 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 
 /// For positive `n`, returns its base-10 logarithm rounded down: one less than
 /// its number of decimal digits. For example, `999` returns `2` and `1000` returns `3`.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// Returns `0` for zero and negative inputs, whose real logarithms are undefined.
 ///
@@ -1008,9 +949,8 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 
 /// For positive `n`, returns its base-10 logarithm rounded down: one less than
 /// its number of decimal digits. For example, `999` returns `2` and `1000` returns `3`.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// Returns `0` for zero, whose logarithm is undefined.
 ///

@@ -13,7 +13,6 @@
 const min_divisor = 1.1754943508222875e-38;
 
 /// Returns `1 / value`, using `fallback` wherever `value` is too small.
-/// For vectors, each result uses the corresponding input components.
 ///
 /// `fallback` is the finite value to return instead of dividing; it is not
 /// divided or rescaled.
@@ -21,9 +20,7 @@ const min_divisor = 1.1754943508222875e-38;
 /// A `value` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 /// `f32`) uses the fallback. This includes zero of either sign and all
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
-/// `f32`. A magnitude of exactly 2^-126 is divided by. For vectors, this check
-/// applies to each component independently, so a result can contain both
-/// computed values and fallback values.
+/// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
 /// All inputs must be finite; NaN and infinity are outside the supported
 /// domain. Subnormal results may be returned as zero. The sign of any zero
@@ -50,7 +47,8 @@ const min_divisor = 1.1754943508222875e-38;
 }
 
 /// Returns `1 / value`, using `fallback` wherever `value` is too small.
-/// For vectors, each result uses the corresponding input components.
+///
+/// Works on each component separately, using the matching component of `fallback`.
 ///
 /// `fallback` is the finite value to return instead of dividing; it is not
 /// divided or rescaled.
@@ -58,9 +56,7 @@ const min_divisor = 1.1754943508222875e-38;
 /// A `value` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 /// `f32`) uses the fallback. This includes zero of either sign and all
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
-/// `f32`. A magnitude of exactly 2^-126 is divided by. For vectors, this check
-/// applies to each component independently, so a result can contain both
-/// computed values and fallback values.
+/// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
 /// All inputs must be finite; NaN and infinity are outside the supported
 /// domain. Subnormal results may be returned as zero. The sign of any zero
@@ -87,7 +83,8 @@ const min_divisor = 1.1754943508222875e-38;
 }
 
 /// Returns `1 / value`, using `fallback` wherever `value` is too small.
-/// For vectors, each result uses the corresponding input components.
+///
+/// Works on each component separately, using the matching component of `fallback`.
 ///
 /// `fallback` is the finite value to return instead of dividing; it is not
 /// divided or rescaled.
@@ -95,9 +92,7 @@ const min_divisor = 1.1754943508222875e-38;
 /// A `value` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 /// `f32`) uses the fallback. This includes zero of either sign and all
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
-/// `f32`. A magnitude of exactly 2^-126 is divided by. For vectors, this check
-/// applies to each component independently, so a result can contain both
-/// computed values and fallback values.
+/// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
 /// All inputs must be finite; NaN and infinity are outside the supported
 /// domain. Subnormal results may be returned as zero. The sign of any zero
@@ -124,7 +119,8 @@ const min_divisor = 1.1754943508222875e-38;
 }
 
 /// Returns `1 / value`, using `fallback` wherever `value` is too small.
-/// For vectors, each result uses the corresponding input components.
+///
+/// Works on each component separately, using the matching component of `fallback`.
 ///
 /// `fallback` is the finite value to return instead of dividing; it is not
 /// divided or rescaled.
@@ -132,9 +128,7 @@ const min_divisor = 1.1754943508222875e-38;
 /// A `value` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 /// `f32`) uses the fallback. This includes zero of either sign and all
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
-/// `f32`. A magnitude of exactly 2^-126 is divided by. For vectors, this check
-/// applies to each component independently, so a result can contain both
-/// computed values and fallback values.
+/// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
 /// All inputs must be finite; NaN and infinity are outside the supported
 /// domain. Subnormal results may be returned as zero. The sign of any zero
@@ -161,14 +155,11 @@ const min_divisor = 1.1754943508222875e-38;
 }
 
 /// Returns `1 / value`, using zero wherever `value` is too small.
-/// For vectors, each component is handled independently.
 ///
 /// A `value` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 /// `f32`) uses the fallback. This includes zero of either sign and all
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
-/// `f32`. A magnitude of exactly 2^-126 is divided by. For vectors, this check
-/// applies to each component independently, so a result can contain both
-/// computed values and fallback values.
+/// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
 /// All inputs must be finite; NaN and infinity are outside the supported
 /// domain. Subnormal results may be returned as zero. The sign of any zero
@@ -195,14 +186,13 @@ const min_divisor = 1.1754943508222875e-38;
 }
 
 /// Returns `1 / value`, using zero wherever `value` is too small.
-/// For vectors, each component is handled independently.
+///
+/// Works on each component separately.
 ///
 /// A `value` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 /// `f32`) uses the fallback. This includes zero of either sign and all
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
-/// `f32`. A magnitude of exactly 2^-126 is divided by. For vectors, this check
-/// applies to each component independently, so a result can contain both
-/// computed values and fallback values.
+/// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
 /// All inputs must be finite; NaN and infinity are outside the supported
 /// domain. Subnormal results may be returned as zero. The sign of any zero
@@ -229,14 +219,13 @@ const min_divisor = 1.1754943508222875e-38;
 }
 
 /// Returns `1 / value`, using zero wherever `value` is too small.
-/// For vectors, each component is handled independently.
+///
+/// Works on each component separately.
 ///
 /// A `value` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 /// `f32`) uses the fallback. This includes zero of either sign and all
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
-/// `f32`. A magnitude of exactly 2^-126 is divided by. For vectors, this check
-/// applies to each component independently, so a result can contain both
-/// computed values and fallback values.
+/// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
 /// All inputs must be finite; NaN and infinity are outside the supported
 /// domain. Subnormal results may be returned as zero. The sign of any zero
@@ -263,14 +252,13 @@ const min_divisor = 1.1754943508222875e-38;
 }
 
 /// Returns `1 / value`, using zero wherever `value` is too small.
-/// For vectors, each component is handled independently.
+///
+/// Works on each component separately.
 ///
 /// A `value` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 /// `f32`) uses the fallback. This includes zero of either sign and all
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
-/// `f32`. A magnitude of exactly 2^-126 is divided by. For vectors, this check
-/// applies to each component independently, so a result can contain both
-/// computed values and fallback values.
+/// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
 /// All inputs must be finite; NaN and infinity are outside the supported
 /// domain. Subnormal results may be returned as zero. The sign of any zero
@@ -297,8 +285,7 @@ const min_divisor = 1.1754943508222875e-38;
 }
 
 /// Returns `numerator / denominator`, using `fallback` wherever the
-/// denominator is too small. For vectors, each result uses the corresponding
-/// input components.
+/// denominator is too small.
 ///
 /// `fallback` is the finite value to return instead of dividing; it is not
 /// divided or rescaled.
@@ -306,9 +293,7 @@ const min_divisor = 1.1754943508222875e-38;
 /// A `denominator` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 /// `f32`) uses the fallback. This includes zero of either sign and all
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
-/// `f32`. A magnitude of exactly 2^-126 is divided by. For vectors, this check
-/// applies to each component independently, so a result can contain both
-/// computed values and fallback values.
+/// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
 /// All inputs must be finite; NaN and infinity are outside the supported
 /// domain. Subnormal results may be returned as zero. The sign of any zero
@@ -348,8 +333,10 @@ const min_divisor = 1.1754943508222875e-38;
 }
 
 /// Returns `numerator / denominator`, using `fallback` wherever the
-/// denominator is too small. For vectors, each result uses the corresponding
-/// input components.
+/// denominator is too small.
+///
+/// Divides each component using the matching component of `denominator`
+/// or returns the matching component of `fallback`.
 ///
 /// `fallback` is the finite value to return instead of dividing; it is not
 /// divided or rescaled.
@@ -357,9 +344,7 @@ const min_divisor = 1.1754943508222875e-38;
 /// A `denominator` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 /// `f32`) uses the fallback. This includes zero of either sign and all
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
-/// `f32`. A magnitude of exactly 2^-126 is divided by. For vectors, this check
-/// applies to each component independently, so a result can contain both
-/// computed values and fallback values.
+/// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
 /// All inputs must be finite; NaN and infinity are outside the supported
 /// domain. Subnormal results may be returned as zero. The sign of any zero
@@ -399,8 +384,10 @@ const min_divisor = 1.1754943508222875e-38;
 }
 
 /// Returns `numerator / denominator`, using `fallback` wherever the
-/// denominator is too small. For vectors, each result uses the corresponding
-/// input components.
+/// denominator is too small.
+///
+/// Divides each component using the matching component of `denominator`
+/// or returns the matching component of `fallback`.
 ///
 /// `fallback` is the finite value to return instead of dividing; it is not
 /// divided or rescaled.
@@ -408,9 +395,7 @@ const min_divisor = 1.1754943508222875e-38;
 /// A `denominator` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 /// `f32`) uses the fallback. This includes zero of either sign and all
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
-/// `f32`. A magnitude of exactly 2^-126 is divided by. For vectors, this check
-/// applies to each component independently, so a result can contain both
-/// computed values and fallback values.
+/// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
 /// All inputs must be finite; NaN and infinity are outside the supported
 /// domain. Subnormal results may be returned as zero. The sign of any zero
@@ -450,8 +435,10 @@ const min_divisor = 1.1754943508222875e-38;
 }
 
 /// Returns `numerator / denominator`, using `fallback` wherever the
-/// denominator is too small. For vectors, each result uses the corresponding
-/// input components.
+/// denominator is too small.
+///
+/// Divides each component using the matching component of `denominator`
+/// or returns the matching component of `fallback`.
 ///
 /// `fallback` is the finite value to return instead of dividing; it is not
 /// divided or rescaled.
@@ -459,9 +446,7 @@ const min_divisor = 1.1754943508222875e-38;
 /// A `denominator` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 /// `f32`) uses the fallback. This includes zero of either sign and all
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
-/// `f32`. A magnitude of exactly 2^-126 is divided by. For vectors, this check
-/// applies to each component independently, so a result can contain both
-/// computed values and fallback values.
+/// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
 /// All inputs must be finite; NaN and infinity are outside the supported
 /// domain. Subnormal results may be returned as zero. The sign of any zero
@@ -501,14 +486,12 @@ const min_divisor = 1.1754943508222875e-38;
 }
 
 /// Returns `numerator / denominator`, using zero wherever the denominator
-/// is too small. For vectors, each component is handled independently.
+/// is too small.
 ///
 /// A `denominator` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 /// `f32`) uses the fallback. This includes zero of either sign and all
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
-/// `f32`. A magnitude of exactly 2^-126 is divided by. For vectors, this check
-/// applies to each component independently, so a result can contain both
-/// computed values and fallback values.
+/// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
 /// All inputs must be finite; NaN and infinity are outside the supported
 /// domain. Subnormal results may be returned as zero. The sign of any zero
@@ -544,14 +527,14 @@ const min_divisor = 1.1754943508222875e-38;
 }
 
 /// Returns `numerator / denominator`, using zero wherever the denominator
-/// is too small. For vectors, each component is handled independently.
+/// is too small.
+///
+/// Divides each component using the matching component of `denominator`.
 ///
 /// A `denominator` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 /// `f32`) uses the fallback. This includes zero of either sign and all
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
-/// `f32`. A magnitude of exactly 2^-126 is divided by. For vectors, this check
-/// applies to each component independently, so a result can contain both
-/// computed values and fallback values.
+/// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
 /// All inputs must be finite; NaN and infinity are outside the supported
 /// domain. Subnormal results may be returned as zero. The sign of any zero
@@ -587,14 +570,14 @@ const min_divisor = 1.1754943508222875e-38;
 }
 
 /// Returns `numerator / denominator`, using zero wherever the denominator
-/// is too small. For vectors, each component is handled independently.
+/// is too small.
+///
+/// Divides each component using the matching component of `denominator`.
 ///
 /// A `denominator` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 /// `f32`) uses the fallback. This includes zero of either sign and all
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
-/// `f32`. A magnitude of exactly 2^-126 is divided by. For vectors, this check
-/// applies to each component independently, so a result can contain both
-/// computed values and fallback values.
+/// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
 /// All inputs must be finite; NaN and infinity are outside the supported
 /// domain. Subnormal results may be returned as zero. The sign of any zero
@@ -630,14 +613,14 @@ const min_divisor = 1.1754943508222875e-38;
 }
 
 /// Returns `numerator / denominator`, using zero wherever the denominator
-/// is too small. For vectors, each component is handled independently.
+/// is too small.
+///
+/// Divides each component using the matching component of `denominator`.
 ///
 /// A `denominator` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 /// `f32`) uses the fallback. This includes zero of either sign and all
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
-/// `f32`. A magnitude of exactly 2^-126 is divided by. For vectors, this check
-/// applies to each component independently, so a result can contain both
-/// computed values and fallback values.
+/// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
 /// All inputs must be finite; NaN and infinity are outside the supported
 /// domain. Subnormal results may be returned as zero. The sign of any zero

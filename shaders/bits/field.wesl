@@ -26,7 +26,6 @@ import fisher::bits::mask::low_mask_vec4u;
 /// eight bits; the order of bits within each byte stays the same. For example,
 /// `0x12345678` returns `0x78563412`. Use this to swap between little-endian and
 /// big-endian byte order when reading or writing data.
-/// Vectors reverse the byte order of each component separately.
 ///
 /// @family swap_bytes
 /// @variant type=u32
@@ -41,7 +40,8 @@ import fisher::bits::mask::low_mask_vec4u;
 /// eight bits; the order of bits within each byte stays the same. For example,
 /// `0x12345678` returns `0x78563412`. Use this to swap between little-endian and
 /// big-endian byte order when reading or writing data.
-/// Vectors reverse the byte order of each component separately.
+///
+/// Works on each component separately.
 ///
 /// @family swap_bytes
 /// @variant type=vec2u
@@ -56,7 +56,8 @@ import fisher::bits::mask::low_mask_vec4u;
 /// eight bits; the order of bits within each byte stays the same. For example,
 /// `0x12345678` returns `0x78563412`. Use this to swap between little-endian and
 /// big-endian byte order when reading or writing data.
-/// Vectors reverse the byte order of each component separately.
+///
+/// Works on each component separately.
 ///
 /// @family swap_bytes
 /// @variant type=vec3u
@@ -71,7 +72,8 @@ import fisher::bits::mask::low_mask_vec4u;
 /// eight bits; the order of bits within each byte stays the same. For example,
 /// `0x12345678` returns `0x78563412`. Use this to swap between little-endian and
 /// big-endian byte order when reading or writing data.
-/// Vectors reverse the byte order of each component separately.
+///
+/// Works on each component separately.
 ///
 /// @family swap_bytes
 /// @variant type=vec4u
@@ -87,7 +89,6 @@ import fisher::bits::mask::low_mask_vec4u;
 /// unchanged. For example, `value = 0xA6` (binary `1010_0110`) with `count = 3`
 /// returns `0xA3` (binary `1010_0011`): the lowest three bits change from `110`
 /// to `011`.
-/// Vectors reverse each component using the matching component of `count`.
 ///
 /// For a fast Fourier transform that uses bit-reversed ordering of `2^count`
 /// elements, pass an element's index as `value` to get its reordered index.
@@ -114,7 +115,8 @@ import fisher::bits::mask::low_mask_vec4u;
 /// unchanged. For example, `value = 0xA6` (binary `1010_0110`) with `count = 3`
 /// returns `0xA3` (binary `1010_0011`): the lowest three bits change from `110`
 /// to `011`.
-/// Vectors reverse each component using the matching component of `count`.
+///
+/// Reverses each component using the matching component of `count`.
 ///
 /// For a fast Fourier transform that uses bit-reversed ordering of `2^count`
 /// elements, pass an element's index as `value` to get its reordered index.
@@ -141,7 +143,8 @@ import fisher::bits::mask::low_mask_vec4u;
 /// unchanged. For example, `value = 0xA6` (binary `1010_0110`) with `count = 3`
 /// returns `0xA3` (binary `1010_0011`): the lowest three bits change from `110`
 /// to `011`.
-/// Vectors reverse each component using the matching component of `count`.
+///
+/// Reverses each component using the matching component of `count`.
 ///
 /// For a fast Fourier transform that uses bit-reversed ordering of `2^count`
 /// elements, pass an element's index as `value` to get its reordered index.
@@ -168,7 +171,8 @@ import fisher::bits::mask::low_mask_vec4u;
 /// unchanged. For example, `value = 0xA6` (binary `1010_0110`) with `count = 3`
 /// returns `0xA3` (binary `1010_0011`): the lowest three bits change from `110`
 /// to `011`.
-/// Vectors reverse each component using the matching component of `count`.
+///
+/// Reverses each component using the matching component of `count`.
 ///
 /// For a fast Fourier transform that uses bit-reversed ordering of `2^count`
 /// elements, pass an element's index as `value` to get its reordered index.
@@ -193,7 +197,6 @@ import fisher::bits::mask::low_mask_vec4u;
 /// Returns `1` if `value` contains an odd number of `1` bits, or `0` if it contains
 /// an even number. This odd-or-even result is called parity. For example, `0x7`
 /// (binary `111`) returns `1`, while `0x3` (binary `11`) and `0` both return `0`.
-/// Vectors return a separate parity result for each component.
 ///
 /// @family parity
 /// @variant type=u32
@@ -204,7 +207,8 @@ import fisher::bits::mask::low_mask_vec4u;
 /// Returns `1` if `value` contains an odd number of `1` bits, or `0` if it contains
 /// an even number. This odd-or-even result is called parity. For example, `0x7`
 /// (binary `111`) returns `1`, while `0x3` (binary `11`) and `0` both return `0`.
-/// Vectors return a separate parity result for each component.
+///
+/// Works on each component separately.
 ///
 /// @family parity
 /// @variant type=vec2u
@@ -215,7 +219,8 @@ import fisher::bits::mask::low_mask_vec4u;
 /// Returns `1` if `value` contains an odd number of `1` bits, or `0` if it contains
 /// an even number. This odd-or-even result is called parity. For example, `0x7`
 /// (binary `111`) returns `1`, while `0x3` (binary `11`) and `0` both return `0`.
-/// Vectors return a separate parity result for each component.
+///
+/// Works on each component separately.
 ///
 /// @family parity
 /// @variant type=vec3u
@@ -226,7 +231,8 @@ import fisher::bits::mask::low_mask_vec4u;
 /// Returns `1` if `value` contains an odd number of `1` bits, or `0` if it contains
 /// an even number. This odd-or-even result is called parity. For example, `0x7`
 /// (binary `111`) returns `1`, while `0x3` (binary `11`) and `0` both return `0`.
-/// Vectors return a separate parity result for each component.
+///
+/// Works on each component separately.
 ///
 /// @family parity
 /// @variant type=vec4u
@@ -237,7 +243,6 @@ import fisher::bits::mask::low_mask_vec4u;
 /// Returns `value` with only its rightmost `1` bit kept; all other bits become
 /// `0`. For example, `0x58` (binary `0101_1000`) returns `0x08` (binary `0000_1000`).
 /// Returns `0` when `value` is `0`.
-/// Vectors keep the lowest set bit of each component separately.
 ///
 /// @family isolate_lowest_set
 /// @variant type=u32
@@ -250,7 +255,8 @@ import fisher::bits::mask::low_mask_vec4u;
 /// Returns `value` with only its rightmost `1` bit kept; all other bits become
 /// `0`. For example, `0x58` (binary `0101_1000`) returns `0x08` (binary `0000_1000`).
 /// Returns `0` when `value` is `0`.
-/// Vectors keep the lowest set bit of each component separately.
+///
+/// Works on each component separately.
 ///
 /// @family isolate_lowest_set
 /// @variant type=vec2u
@@ -263,7 +269,8 @@ import fisher::bits::mask::low_mask_vec4u;
 /// Returns `value` with only its rightmost `1` bit kept; all other bits become
 /// `0`. For example, `0x58` (binary `0101_1000`) returns `0x08` (binary `0000_1000`).
 /// Returns `0` when `value` is `0`.
-/// Vectors keep the lowest set bit of each component separately.
+///
+/// Works on each component separately.
 ///
 /// @family isolate_lowest_set
 /// @variant type=vec3u
@@ -276,7 +283,8 @@ import fisher::bits::mask::low_mask_vec4u;
 /// Returns `value` with only its rightmost `1` bit kept; all other bits become
 /// `0`. For example, `0x58` (binary `0101_1000`) returns `0x08` (binary `0000_1000`).
 /// Returns `0` when `value` is `0`.
-/// Vectors keep the lowest set bit of each component separately.
+///
+/// Works on each component separately.
 ///
 /// @family isolate_lowest_set
 /// @variant type=vec4u
@@ -289,7 +297,6 @@ import fisher::bits::mask::low_mask_vec4u;
 /// Returns `value` with its rightmost `1` bit changed to `0`, leaving all other
 /// bits unchanged. For example, `0x58` (binary `0101_1000`) returns `0x50`
 /// (binary `0101_0000`). Returns `0` when `value` is `0` or has only one `1` bit.
-/// Vectors clear the lowest set bit of each component separately.
 ///
 /// @family clear_lowest_set
 /// @variant type=u32
@@ -302,7 +309,8 @@ import fisher::bits::mask::low_mask_vec4u;
 /// Returns `value` with its rightmost `1` bit changed to `0`, leaving all other
 /// bits unchanged. For example, `0x58` (binary `0101_1000`) returns `0x50`
 /// (binary `0101_0000`). Returns `0` when `value` is `0` or has only one `1` bit.
-/// Vectors clear the lowest set bit of each component separately.
+///
+/// Works on each component separately.
 ///
 /// @family clear_lowest_set
 /// @variant type=vec2u
@@ -315,7 +323,8 @@ import fisher::bits::mask::low_mask_vec4u;
 /// Returns `value` with its rightmost `1` bit changed to `0`, leaving all other
 /// bits unchanged. For example, `0x58` (binary `0101_1000`) returns `0x50`
 /// (binary `0101_0000`). Returns `0` when `value` is `0` or has only one `1` bit.
-/// Vectors clear the lowest set bit of each component separately.
+///
+/// Works on each component separately.
 ///
 /// @family clear_lowest_set
 /// @variant type=vec3u
@@ -328,7 +337,8 @@ import fisher::bits::mask::low_mask_vec4u;
 /// Returns `value` with its rightmost `1` bit changed to `0`, leaving all other
 /// bits unchanged. For example, `0x58` (binary `0101_1000`) returns `0x50`
 /// (binary `0101_0000`). Returns `0` when `value` is `0` or has only one `1` bit.
-/// Vectors clear the lowest set bit of each component separately.
+///
+/// Works on each component separately.
 ///
 /// @family clear_lowest_set
 /// @variant type=vec4u

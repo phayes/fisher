@@ -257,7 +257,7 @@ Module: `fisher::encoding::quantize`
 Returns the floating-point value `code / (2^(bits - 1) - 1)`, clamped to [-1, 1].
 
 Each component of `bits` must be in `2..=16`; other counts give unspecified
-results. Vectors use matching components of `bits`.
+results.
 
 Code `0` returns exactly `0.0`. The largest code, `2^(bits - 1) - 1`, and larger
 codes return exactly `1.0`; its negation and smaller codes return exactly
@@ -298,6 +298,8 @@ public fn dequantize_snorm_f32(code: i32, bits: u32) -> f32
 public fn dequantize_snorm_vec2f(code: vec2i, bits: vec2u) -> vec2f
 ```
 
+Converts each component using the matching component of `bits`.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::encoding::quantize::dequantize_snorm_vec3f">
@@ -308,6 +310,8 @@ public fn dequantize_snorm_vec2f(code: vec2i, bits: vec2u) -> vec2f
 @must_use
 public fn dequantize_snorm_vec3f(code: vec3i, bits: vec3u) -> vec3f
 ```
+
+Converts each component using the matching component of `bits`.
 
 </div>
 
@@ -320,6 +324,8 @@ public fn dequantize_snorm_vec3f(code: vec3i, bits: vec3u) -> vec3f
 public fn dequantize_snorm_vec4f(code: vec4i, bits: vec4u) -> vec4f
 ```
 
+Converts each component using the matching component of `bits`.
+
 </div>
 
 </div>
@@ -331,7 +337,7 @@ Module: `fisher::encoding::quantize`
 Returns the floating-point value `code / (2^bits - 1)`, clamped to [0, 1].
 
 Each component of `bits` must be in `1..=16`; other counts give unspecified
-results. Vectors use matching components of `bits`.
+results.
 
 Code `0` returns exactly `0.0`; `2^bits - 1` and larger codes return exactly
 `1.0`.
@@ -369,6 +375,8 @@ public fn dequantize_unorm_f32(code: u32, bits: u32) -> f32
 public fn dequantize_unorm_vec2f(code: vec2u, bits: vec2u) -> vec2f
 ```
 
+Converts each component using the matching component of `bits`.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::encoding::quantize::dequantize_unorm_vec3f">
@@ -380,6 +388,8 @@ public fn dequantize_unorm_vec2f(code: vec2u, bits: vec2u) -> vec2f
 public fn dequantize_unorm_vec3f(code: vec3u, bits: vec3u) -> vec3f
 ```
 
+Converts each component using the matching component of `bits`.
+
 </div>
 
 <div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::encoding::quantize::dequantize_unorm_vec4f">
@@ -390,6 +400,8 @@ public fn dequantize_unorm_vec3f(code: vec3u, bits: vec3u) -> vec3f
 @must_use
 public fn dequantize_unorm_vec4f(code: vec4u, bits: vec4u) -> vec4f
 ```
+
+Converts each component using the matching component of `bits`.
 
 </div>
 
@@ -551,7 +563,6 @@ clamping and the codes for `-1.0`, `0.0` and `1.0`.
 
 Values below `-1.0` give `-(2^(bits - 1) - 1)`; values above `1.0` give
 `2^(bits - 1) - 1`. Never returns `-2^(bits - 1)`. Zeros and subnormals give `0`.
-Vectors use matching components of `bits`.
 
 <div class="fisher-variants" data-family="quantize_snorm" data-axes="type">
 
@@ -575,6 +586,8 @@ public fn quantize_snorm_f32(value: f32, bits: u32) -> i32
 public fn quantize_snorm_vec2f(value: vec2f, bits: vec2u) -> vec2i
 ```
 
+Encodes each component using the matching component of `bits`.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::encoding::quantize::quantize_snorm_vec3f">
@@ -586,6 +599,8 @@ public fn quantize_snorm_vec2f(value: vec2f, bits: vec2u) -> vec2i
 public fn quantize_snorm_vec3f(value: vec3f, bits: vec3u) -> vec3i
 ```
 
+Encodes each component using the matching component of `bits`.
+
 </div>
 
 <div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::encoding::quantize::quantize_snorm_vec4f">
@@ -596,6 +611,8 @@ public fn quantize_snorm_vec3f(value: vec3f, bits: vec3u) -> vec3i
 @must_use
 public fn quantize_snorm_vec4f(value: vec4f, bits: vec4u) -> vec4i
 ```
+
+Encodes each component using the matching component of `bits`.
 
 </div>
 
@@ -618,7 +635,7 @@ gives `128` and `1.0` gives `255`. Values below `0.0`, zeros and subnormals give
 `0`; values above `1.0` give `2^bits - 1`.
 
 This follows Direct3D's tie rule. Vulkan allows either neighbour for ties but
-fixes clamping and the endpoint codes. Vectors use matching components of `bits`.
+fixes clamping and the endpoint codes.
 
 <div class="fisher-variants" data-family="quantize_unorm" data-axes="type">
 
@@ -642,6 +659,8 @@ public fn quantize_unorm_f32(value: f32, bits: u32) -> u32
 public fn quantize_unorm_vec2f(value: vec2f, bits: vec2u) -> vec2u
 ```
 
+Encodes each component using the matching component of `bits`.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::encoding::quantize::quantize_unorm_vec3f">
@@ -653,6 +672,8 @@ public fn quantize_unorm_vec2f(value: vec2f, bits: vec2u) -> vec2u
 public fn quantize_unorm_vec3f(value: vec3f, bits: vec3u) -> vec3u
 ```
 
+Encodes each component using the matching component of `bits`.
+
 </div>
 
 <div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::encoding::quantize::quantize_unorm_vec4f">
@@ -663,6 +684,8 @@ public fn quantize_unorm_vec3f(value: vec3f, bits: vec3u) -> vec3u
 @must_use
 public fn quantize_unorm_vec4f(value: vec4f, bits: vec4u) -> vec4u
 ```
+
+Encodes each component using the matching component of `bits`.
 
 </div>
 

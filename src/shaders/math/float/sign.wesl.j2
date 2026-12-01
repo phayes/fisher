@@ -7,8 +7,11 @@
 {% for t in types(kind="float") %}
 {% set bits = named_types["vec" ~ t.lanes ~ "u"] if t.lanes > 1 else named_types.u32 %}
 
-/// Returns `magnitude` with its sign bit replaced by the sign bit of `sign_from`,
-/// component by component.
+/// Returns `magnitude` with its sign bit replaced by the sign bit of `sign_from`.
+{%- if t.lanes > 1 %}
+///
+/// Copies the sign to each component using the matching component of `sign_from`.
+{%- endif %}
 ///
 /// The result is `|magnitude|` when `sign_from` is positive or positive zero, and
 /// `-|magnitude|` when `sign_from` is negative or negative zero. A zero magnitude

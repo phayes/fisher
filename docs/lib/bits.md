@@ -26,7 +26,6 @@ Module: `fisher::bits::field`
 Returns `value` with its rightmost `1` bit changed to `0`, leaving all other
 bits unchanged. For example, `0x58` (binary `0101_1000`) returns `0x50`
 (binary `0101_0000`). Returns `0` when `value` is `0` or has only one `1` bit.
-Vectors clear the lowest set bit of each component separately.
 
 <div class="fisher-variants" data-family="clear_lowest_set" data-axes="type">
 
@@ -50,6 +49,8 @@ public fn clear_lowest_set_u32(value: u32) -> u32
 public fn clear_lowest_set_vec2u(value: vec2u) -> vec2u
 ```
 
+Works on each component separately.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::bits::field::clear_lowest_set_vec3u">
@@ -60,6 +61,8 @@ public fn clear_lowest_set_vec2u(value: vec2u) -> vec2u
 @must_use
 public fn clear_lowest_set_vec3u(value: vec3u) -> vec3u
 ```
+
+Works on each component separately.
 
 </div>
 
@@ -72,6 +75,8 @@ public fn clear_lowest_set_vec3u(value: vec3u) -> vec3u
 public fn clear_lowest_set_vec4u(value: vec4u) -> vec4u
 ```
 
+Works on each component separately.
+
 </div>
 
 </div>
@@ -83,7 +88,6 @@ Module: `fisher::bits::field`
 Returns `value` with only its rightmost `1` bit kept; all other bits become
 `0`. For example, `0x58` (binary `0101_1000`) returns `0x08` (binary `0000_1000`).
 Returns `0` when `value` is `0`.
-Vectors keep the lowest set bit of each component separately.
 
 <div class="fisher-variants" data-family="isolate_lowest_set" data-axes="type">
 
@@ -107,6 +111,8 @@ public fn isolate_lowest_set_u32(value: u32) -> u32
 public fn isolate_lowest_set_vec2u(value: vec2u) -> vec2u
 ```
 
+Works on each component separately.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::bits::field::isolate_lowest_set_vec3u">
@@ -117,6 +123,8 @@ public fn isolate_lowest_set_vec2u(value: vec2u) -> vec2u
 @must_use
 public fn isolate_lowest_set_vec3u(value: vec3u) -> vec3u
 ```
+
+Works on each component separately.
 
 </div>
 
@@ -129,6 +137,8 @@ public fn isolate_lowest_set_vec3u(value: vec3u) -> vec3u
 public fn isolate_lowest_set_vec4u(value: vec4u) -> vec4u
 ```
 
+Works on each component separately.
+
 </div>
 
 </div>
@@ -140,7 +150,6 @@ Module: `fisher::bits::field`
 Returns `1` if `value` contains an odd number of `1` bits, or `0` if it contains
 an even number. This odd-or-even result is called parity. For example, `0x7`
 (binary `111`) returns `1`, while `0x3` (binary `11`) and `0` both return `0`.
-Vectors return a separate parity result for each component.
 
 <div class="fisher-variants" data-family="parity" data-axes="type">
 
@@ -164,6 +173,8 @@ public fn parity_u32(value: u32) -> u32
 public fn parity_vec2u(value: vec2u) -> vec2u
 ```
 
+Works on each component separately.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::bits::field::parity_vec3u">
@@ -175,6 +186,8 @@ public fn parity_vec2u(value: vec2u) -> vec2u
 public fn parity_vec3u(value: vec3u) -> vec3u
 ```
 
+Works on each component separately.
+
 </div>
 
 <div class="fisher-variant" data-type="vec4u" data-qualified-name="fisher::bits::field::parity_vec4u">
@@ -185,6 +198,8 @@ public fn parity_vec3u(value: vec3u) -> vec3u
 @must_use
 public fn parity_vec4u(value: vec4u) -> vec4u
 ```
+
+Works on each component separately.
 
 </div>
 
@@ -199,7 +214,6 @@ start at `0` for the rightmost bit. Bits at position `count` and above are
 unchanged. For example, `value = 0xA6` (binary `1010_0110`) with `count = 3`
 returns `0xA3` (binary `1010_0011`): the lowest three bits change from `110`
 to `011`.
-Vectors reverse each component using the matching component of `count`.
 
 For a fast Fourier transform that uses bit-reversed ordering of `2^count`
 elements, pass an element's index as `value` to get its reordered index.
@@ -230,6 +244,8 @@ public fn reverse_low_bits_u32(value: u32, count: u32) -> u32
 public fn reverse_low_bits_vec2u(value: vec2u, count: vec2u) -> vec2u
 ```
 
+Reverses each component using the matching component of `count`.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::bits::field::reverse_low_bits_vec3u">
@@ -241,6 +257,8 @@ public fn reverse_low_bits_vec2u(value: vec2u, count: vec2u) -> vec2u
 public fn reverse_low_bits_vec3u(value: vec3u, count: vec3u) -> vec3u
 ```
 
+Reverses each component using the matching component of `count`.
+
 </div>
 
 <div class="fisher-variant" data-type="vec4u" data-qualified-name="fisher::bits::field::reverse_low_bits_vec4u">
@@ -251,6 +269,8 @@ public fn reverse_low_bits_vec3u(value: vec3u, count: vec3u) -> vec3u
 @must_use
 public fn reverse_low_bits_vec4u(value: vec4u, count: vec4u) -> vec4u
 ```
+
+Reverses each component using the matching component of `count`.
 
 </div>
 
@@ -264,7 +284,6 @@ Returns `value` with its four bytes in reverse order. Each byte is a group of
 eight bits; the order of bits within each byte stays the same. For example,
 `0x12345678` returns `0x78563412`. Use this to swap between little-endian and
 big-endian byte order when reading or writing data.
-Vectors reverse the byte order of each component separately.
 
 <div class="fisher-variants" data-family="swap_bytes" data-axes="type">
 
@@ -288,6 +307,8 @@ public fn swap_bytes_u32(value: u32) -> u32
 public fn swap_bytes_vec2u(value: vec2u) -> vec2u
 ```
 
+Works on each component separately.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::bits::field::swap_bytes_vec3u">
@@ -299,6 +320,8 @@ public fn swap_bytes_vec2u(value: vec2u) -> vec2u
 public fn swap_bytes_vec3u(value: vec3u) -> vec3u
 ```
 
+Works on each component separately.
+
 </div>
 
 <div class="fisher-variant" data-type="vec4u" data-qualified-name="fisher::bits::field::swap_bytes_vec4u">
@@ -309,6 +332,8 @@ public fn swap_bytes_vec3u(value: vec3u) -> vec3u
 @must_use
 public fn swap_bytes_vec4u(value: vec4u) -> vec4u
 ```
+
+Works on each component separately.
 
 </div>
 
@@ -1023,7 +1048,6 @@ function's contract spells out what that means for its result.
 Module: `fisher::bits::float::ordered`
 
 Decodes a key from `encode_ordered` back into its float value.
-Vectors decode each component separately.
 
 For a normal value, `decode_ordered(encode_ordered(value))` returns the exact bits of
 `value`. Keys of negative normal values lie below `0x80000000` and keys of positive normal
@@ -1059,6 +1083,8 @@ public fn decode_ordered_f32(key: u32) -> f32
 public fn decode_ordered_vec2f(key: vec2u) -> vec2f
 ```
 
+Works on each component separately.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::bits::float::ordered::decode_ordered_vec3f">
@@ -1069,6 +1095,8 @@ public fn decode_ordered_vec2f(key: vec2u) -> vec2f
 @must_use
 public fn decode_ordered_vec3f(key: vec3u) -> vec3f
 ```
+
+Works on each component separately.
 
 </div>
 
@@ -1081,6 +1109,8 @@ public fn decode_ordered_vec3f(key: vec3u) -> vec3f
 public fn decode_ordered_vec4f(key: vec4u) -> vec4f
 ```
 
+Works on each component separately.
+
 </div>
 
 </div>
@@ -1090,7 +1120,6 @@ public fn decode_ordered_vec4f(key: vec4u) -> vec4f
 Module: `fisher::bits::float::ordered`
 
 Encodes `value` as an unsigned key whose integer order follows numeric order.
-Vectors encode each component separately.
 
 When two inputs keep their bits, `a < b` implies that the key for `a` is less than the key
 for `b`, and equal keys mean identical bits. Negative zero and positive zero get two
@@ -1134,6 +1163,8 @@ public fn encode_ordered_f32(value: f32) -> u32
 public fn encode_ordered_vec2f(value: vec2f) -> vec2u
 ```
 
+Works on each component separately.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::bits::float::ordered::encode_ordered_vec3f">
@@ -1145,6 +1176,8 @@ public fn encode_ordered_vec2f(value: vec2f) -> vec2u
 public fn encode_ordered_vec3f(value: vec3f) -> vec3u
 ```
 
+Works on each component separately.
+
 </div>
 
 <div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::bits::float::ordered::encode_ordered_vec4f">
@@ -1155,6 +1188,8 @@ public fn encode_ordered_vec3f(value: vec3f) -> vec3u
 @must_use
 public fn encode_ordered_vec4f(value: vec4f) -> vec4u
 ```
+
+Works on each component separately.
 
 </div>
 
@@ -1411,7 +1446,6 @@ Module: `fisher::bits::mask`
 Rounds `value` down to the nearest multiple of `alignment`. For example, `value`
 `13` with `alignment` `5` returns `10`. Values that are already multiples are
 returned unchanged.
-Vectors round each component to the matching component of `alignment`.
 
 Requires every component of `alignment` to be nonzero. Uses an integer
 remainder; `align_down_pow2` is cheaper when the alignment is a power of two.
@@ -1445,6 +1479,8 @@ public fn align_down_u32(value: u32, alignment: u32) -> u32
 public fn align_down_vec2u(value: vec2u, alignment: vec2u) -> vec2u
 ```
 
+Rounds each component to the matching component of `alignment`.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::bits::mask::align_down_vec3u">
@@ -1455,6 +1491,8 @@ public fn align_down_vec2u(value: vec2u, alignment: vec2u) -> vec2u
 @must_use
 public fn align_down_vec3u(value: vec3u, alignment: vec3u) -> vec3u
 ```
+
+Rounds each component to the matching component of `alignment`.
 
 </div>
 
@@ -1467,6 +1505,8 @@ public fn align_down_vec3u(value: vec3u, alignment: vec3u) -> vec3u
 public fn align_down_vec4u(value: vec4u, alignment: vec4u) -> vec4u
 ```
 
+Rounds each component to the matching component of `alignment`.
+
 </div>
 
 </div>
@@ -1478,7 +1518,6 @@ Module: `fisher::bits::mask`
 Rounds `value` down to the nearest multiple of `alignment`, which must be a
 power of two. For example, `value` `13` with `alignment` `4` returns `12`.
 Values that are already multiples are returned unchanged.
-Vectors round each component to the matching component of `alignment`.
 
 Requires every component of `alignment` to be a power of two (`1`, `2`, `4`, up to
 `2147483648`). Other alignments, including `0`, give meaningless results; this
@@ -1506,6 +1545,8 @@ public fn align_down_pow2_u32(value: u32, alignment: u32) -> u32
 public fn align_down_pow2_vec2u(value: vec2u, alignment: vec2u) -> vec2u
 ```
 
+Rounds each component to the matching component of `alignment`.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::bits::mask::align_down_pow2_vec3u">
@@ -1516,6 +1557,8 @@ public fn align_down_pow2_vec2u(value: vec2u, alignment: vec2u) -> vec2u
 @must_use
 public fn align_down_pow2_vec3u(value: vec3u, alignment: vec3u) -> vec3u
 ```
+
+Rounds each component to the matching component of `alignment`.
 
 </div>
 
@@ -1528,6 +1571,8 @@ public fn align_down_pow2_vec3u(value: vec3u, alignment: vec3u) -> vec3u
 public fn align_down_pow2_vec4u(value: vec4u, alignment: vec4u) -> vec4u
 ```
 
+Rounds each component to the matching component of `alignment`.
+
 </div>
 
 </div>
@@ -1539,7 +1584,6 @@ Module: `fisher::bits::mask`
 Rounds `value` up to the nearest multiple of `alignment`. For example, `value` `13`
 with `alignment` `5` returns `15`. Values that are already multiples are returned
 unchanged.
-Vectors round each component to the matching component of `alignment`.
 
 Requires every component of `alignment` to be nonzero. Uses an integer
 remainder; `align_up_pow2` is cheaper when the alignment is a power of two.
@@ -1578,6 +1622,8 @@ public fn align_up_u32(value: u32, alignment: u32) -> u32
 public fn align_up_vec2u(value: vec2u, alignment: vec2u) -> vec2u
 ```
 
+Rounds each component to the matching component of `alignment`.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::bits::mask::align_up_vec3u">
@@ -1588,6 +1634,8 @@ public fn align_up_vec2u(value: vec2u, alignment: vec2u) -> vec2u
 @must_use
 public fn align_up_vec3u(value: vec3u, alignment: vec3u) -> vec3u
 ```
+
+Rounds each component to the matching component of `alignment`.
 
 </div>
 
@@ -1600,6 +1648,8 @@ public fn align_up_vec3u(value: vec3u, alignment: vec3u) -> vec3u
 public fn align_up_vec4u(value: vec4u, alignment: vec4u) -> vec4u
 ```
 
+Rounds each component to the matching component of `alignment`.
+
 </div>
 
 </div>
@@ -1611,7 +1661,6 @@ Module: `fisher::bits::mask`
 Rounds `value` up to the nearest multiple of `alignment`, which must be a
 power of two. For example, `value` `13` with `alignment` `4` returns `16`.
 Values that are already multiples are returned unchanged.
-Vectors round each component to the matching component of `alignment`.
 
 Requires every component of `alignment` to be a power of two (`1`, `2`, `4`, up to
 `2147483648`). Other alignments, including `0`, give meaningless results; this
@@ -1643,6 +1692,8 @@ public fn align_up_pow2_u32(value: u32, alignment: u32) -> u32
 public fn align_up_pow2_vec2u(value: vec2u, alignment: vec2u) -> vec2u
 ```
 
+Rounds each component to the matching component of `alignment`.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::bits::mask::align_up_pow2_vec3u">
@@ -1653,6 +1704,8 @@ public fn align_up_pow2_vec2u(value: vec2u, alignment: vec2u) -> vec2u
 @must_use
 public fn align_up_pow2_vec3u(value: vec3u, alignment: vec3u) -> vec3u
 ```
+
+Rounds each component to the matching component of `alignment`.
 
 </div>
 
@@ -1665,6 +1718,8 @@ public fn align_up_pow2_vec3u(value: vec3u, alignment: vec3u) -> vec3u
 public fn align_up_pow2_vec4u(value: vec4u, alignment: vec4u) -> vec4u
 ```
 
+Rounds each component to the matching component of `alignment`.
+
 </div>
 
 </div>
@@ -1675,7 +1730,6 @@ Module: `fisher::bits::mask`
 
 Returns a mask with the lowest `n` bits set and all other bits clear.
 For example, `n = 4` returns `0xF`; `n = 0` returns `0`; `n = 32` returns `0xFFFFFFFF`.
-Vectors build a separate mask for each component.
 
 Values of `n` above 32 also return `0xFFFFFFFF`.
 
@@ -1701,6 +1755,8 @@ public fn low_mask_u32(n: u32) -> u32
 public fn low_mask_vec2u(n: vec2u) -> vec2u
 ```
 
+Works on each component separately.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::bits::mask::low_mask_vec3u">
@@ -1711,6 +1767,8 @@ public fn low_mask_vec2u(n: vec2u) -> vec2u
 @must_use
 public fn low_mask_vec3u(n: vec3u) -> vec3u
 ```
+
+Works on each component separately.
 
 </div>
 
@@ -1723,6 +1781,8 @@ public fn low_mask_vec3u(n: vec3u) -> vec3u
 public fn low_mask_vec4u(n: vec4u) -> vec4u
 ```
 
+Works on each component separately.
+
 </div>
 
 </div>
@@ -1734,7 +1794,6 @@ Module: `fisher::bits::mask`
 Rotates the bits of `value` left (toward the most significant bit) by `amount`.
 Bits shifted out at the top reappear at the bottom. For example, rotating
 `0x80000001` left by `1` returns `0x00000003`.
-Vectors rotate each component by the matching component of `amount`.
 
 Rotation repeats every 32 bits, so an amount of `32` or more rotates by
 `amount % 32`; amounts `0` and `32` return `value` unchanged.
@@ -1761,6 +1820,8 @@ public fn rotate_left_u32(value: u32, amount: u32) -> u32
 public fn rotate_left_vec2u(value: vec2u, amount: vec2u) -> vec2u
 ```
 
+Rotates each component using the matching component of `amount`.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::bits::mask::rotate_left_vec3u">
@@ -1771,6 +1832,8 @@ public fn rotate_left_vec2u(value: vec2u, amount: vec2u) -> vec2u
 @must_use
 public fn rotate_left_vec3u(value: vec3u, amount: vec3u) -> vec3u
 ```
+
+Rotates each component using the matching component of `amount`.
 
 </div>
 
@@ -1783,6 +1846,8 @@ public fn rotate_left_vec3u(value: vec3u, amount: vec3u) -> vec3u
 public fn rotate_left_vec4u(value: vec4u, amount: vec4u) -> vec4u
 ```
 
+Rotates each component using the matching component of `amount`.
+
 </div>
 
 </div>
@@ -1794,7 +1859,6 @@ Module: `fisher::bits::mask`
 Rotates the bits of `value` right (toward the least significant bit) by `amount`.
 Bits shifted out at the bottom reappear at the top. For example, rotating
 `0x80000001` right by `1` returns `0xC0000000`.
-Vectors rotate each component by the matching component of `amount`.
 
 Rotation repeats every 32 bits, so an amount of `32` or more rotates by
 `amount % 32`; amounts `0` and `32` return `value` unchanged.
@@ -1821,6 +1885,8 @@ public fn rotate_right_u32(value: u32, amount: u32) -> u32
 public fn rotate_right_vec2u(value: vec2u, amount: vec2u) -> vec2u
 ```
 
+Rotates each component using the matching component of `amount`.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::bits::mask::rotate_right_vec3u">
@@ -1832,6 +1898,8 @@ public fn rotate_right_vec2u(value: vec2u, amount: vec2u) -> vec2u
 public fn rotate_right_vec3u(value: vec3u, amount: vec3u) -> vec3u
 ```
 
+Rotates each component using the matching component of `amount`.
+
 </div>
 
 <div class="fisher-variant" data-type="vec4u" data-qualified-name="fisher::bits::mask::rotate_right_vec4u">
@@ -1842,6 +1910,8 @@ public fn rotate_right_vec3u(value: vec3u, amount: vec3u) -> vec3u
 @must_use
 public fn rotate_right_vec4u(value: vec4u, amount: vec4u) -> vec4u
 ```
+
+Rotates each component using the matching component of `amount`.
 
 </div>
 
@@ -1875,7 +1945,7 @@ logarithms require a positive value.
 Module: `fisher::bits::power_of_two`
 
 Returns `ceil(log2(value))`: the exponent of the smallest power of two that is
-greater than or equal to `value`. Vectors work on each component separately.
+greater than or equal to `value`.
 
 <div class="fisher-variants" data-family="ceil_log2" data-axes="type">
 
@@ -1917,6 +1987,8 @@ The result for zero is unspecified.
 public fn ceil_log2_vec2i(value: vec2i) -> vec2i
 ```
 
+Works on each component separately.
+
 Requires every component of `value` to be positive. Results range from `0` to `31`.
 The result for zero or a negative value is unspecified.
 
@@ -1930,6 +2002,8 @@ The result for zero or a negative value is unspecified.
 @must_use
 public fn ceil_log2_vec2u(value: vec2u) -> vec2u
 ```
+
+Works on each component separately.
 
 Requires every component of `value` to be nonzero. Results range from `0` to `32`;
 values above 2^31 = `2147483648` return `32`.
@@ -1946,6 +2020,8 @@ The result for zero is unspecified.
 public fn ceil_log2_vec3i(value: vec3i) -> vec3i
 ```
 
+Works on each component separately.
+
 Requires every component of `value` to be positive. Results range from `0` to `31`.
 The result for zero or a negative value is unspecified.
 
@@ -1959,6 +2035,8 @@ The result for zero or a negative value is unspecified.
 @must_use
 public fn ceil_log2_vec3u(value: vec3u) -> vec3u
 ```
+
+Works on each component separately.
 
 Requires every component of `value` to be nonzero. Results range from `0` to `32`;
 values above 2^31 = `2147483648` return `32`.
@@ -1975,6 +2053,8 @@ The result for zero is unspecified.
 public fn ceil_log2_vec4i(value: vec4i) -> vec4i
 ```
 
+Works on each component separately.
+
 Requires every component of `value` to be positive. Results range from `0` to `31`.
 The result for zero or a negative value is unspecified.
 
@@ -1989,6 +2069,8 @@ The result for zero or a negative value is unspecified.
 public fn ceil_log2_vec4u(value: vec4u) -> vec4u
 ```
 
+Works on each component separately.
+
 Requires every component of `value` to be nonzero. Results range from `0` to `32`;
 values above 2^31 = `2147483648` return `32`.
 The result for zero is unspecified.
@@ -2002,7 +2084,7 @@ The result for zero is unspecified.
 Module: `fisher::bits::power_of_two`
 
 Returns `floor(log2(value))`: the position of the highest set bit, counting
-from `0` for the lowest bit. Vectors work on each component separately.
+from `0` for the lowest bit.
 
 <div class="fisher-variants" data-family="floor_log2" data-axes="type">
 
@@ -2043,6 +2125,8 @@ The result for zero is unspecified.
 public fn floor_log2_vec2i(value: vec2i) -> vec2i
 ```
 
+Works on each component separately.
+
 Requires every component of `value` to be positive. Results range from `0` to `30`.
 The result for zero or a negative value is unspecified.
 
@@ -2056,6 +2140,8 @@ The result for zero or a negative value is unspecified.
 @must_use
 public fn floor_log2_vec2u(value: vec2u) -> vec2u
 ```
+
+Works on each component separately.
 
 Requires every component of `value` to be nonzero. Results range from `0` to `31`.
 The result for zero is unspecified.
@@ -2071,6 +2157,8 @@ The result for zero is unspecified.
 public fn floor_log2_vec3i(value: vec3i) -> vec3i
 ```
 
+Works on each component separately.
+
 Requires every component of `value` to be positive. Results range from `0` to `30`.
 The result for zero or a negative value is unspecified.
 
@@ -2084,6 +2172,8 @@ The result for zero or a negative value is unspecified.
 @must_use
 public fn floor_log2_vec3u(value: vec3u) -> vec3u
 ```
+
+Works on each component separately.
 
 Requires every component of `value` to be nonzero. Results range from `0` to `31`.
 The result for zero is unspecified.
@@ -2099,6 +2189,8 @@ The result for zero is unspecified.
 public fn floor_log2_vec4i(value: vec4i) -> vec4i
 ```
 
+Works on each component separately.
+
 Requires every component of `value` to be positive. Results range from `0` to `30`.
 The result for zero or a negative value is unspecified.
 
@@ -2113,6 +2205,8 @@ The result for zero or a negative value is unspecified.
 public fn floor_log2_vec4u(value: vec4u) -> vec4u
 ```
 
+Works on each component separately.
+
 Requires every component of `value` to be nonzero. Results range from `0` to `31`.
 The result for zero is unspecified.
 
@@ -2126,10 +2220,6 @@ Module: `fisher::bits::power_of_two`
 
 Returns `true` when `value` is a power of two (`1`, `2`, `4`, and so on): a positive
 value with exactly one bit set. Zero is not a power of two.
-Returns `bool` for a scalar; vectors check each component separately and
-return a vector of `bool`.
-
-Accepts every value.
 
 <div class="fisher-variants" data-family="is_power_of_two" data-axes="type">
 
@@ -2166,6 +2256,8 @@ public fn is_power_of_two_u32(value: u32) -> bool
 public fn is_power_of_two_vec2i(value: vec2i) -> vec2<bool>
 ```
 
+Works on each component separately, returning a vector of `bool`.
+
 Zero and negative values, including `-2147483648`, return `false`.
 
 </div>
@@ -2179,6 +2271,8 @@ Zero and negative values, including `-2147483648`, return `false`.
 public fn is_power_of_two_vec2u(value: vec2u) -> vec2<bool>
 ```
 
+Works on each component separately, returning a vector of `bool`.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3i" data-qualified-name="fisher::bits::power_of_two::is_power_of_two_vec3i">
@@ -2189,6 +2283,8 @@ public fn is_power_of_two_vec2u(value: vec2u) -> vec2<bool>
 @must_use
 public fn is_power_of_two_vec3i(value: vec3i) -> vec3<bool>
 ```
+
+Works on each component separately, returning a vector of `bool`.
 
 Zero and negative values, including `-2147483648`, return `false`.
 
@@ -2203,6 +2299,8 @@ Zero and negative values, including `-2147483648`, return `false`.
 public fn is_power_of_two_vec3u(value: vec3u) -> vec3<bool>
 ```
 
+Works on each component separately, returning a vector of `bool`.
+
 </div>
 
 <div class="fisher-variant" data-type="vec4i" data-qualified-name="fisher::bits::power_of_two::is_power_of_two_vec4i">
@@ -2213,6 +2311,8 @@ public fn is_power_of_two_vec3u(value: vec3u) -> vec3<bool>
 @must_use
 public fn is_power_of_two_vec4i(value: vec4i) -> vec4<bool>
 ```
+
+Works on each component separately, returning a vector of `bool`.
 
 Zero and negative values, including `-2147483648`, return `false`.
 
@@ -2227,6 +2327,8 @@ Zero and negative values, including `-2147483648`, return `false`.
 public fn is_power_of_two_vec4u(value: vec4u) -> vec4<bool>
 ```
 
+Works on each component separately, returning a vector of `bool`.
+
 </div>
 
 </div>
@@ -2236,10 +2338,9 @@ public fn is_power_of_two_vec4u(value: vec4u) -> vec4<bool>
 Module: `fisher::bits::power_of_two`
 
 Returns the smallest power of two that is greater than or equal to `value`.
-Vectors round each component separately.
 
-Accepts every value. Returns `0` when the result doesn't fit in the type, so
-check for `0` if inputs can be that large.
+Returns `0` when the result doesn't fit in the type, so check for `0` if
+inputs can be that large.
 
 <div class="fisher-variants" data-family="next_power_of_two" data-axes="type">
 
@@ -2280,6 +2381,8 @@ doesn't fit in `u32`.
 public fn next_power_of_two_vec2i(value: vec2i) -> vec2i
 ```
 
+Works on each component separately.
+
 Values of `1` or less, including zero and negative values, return `1`.
 Values above 2^30 = `1073741824` return `0`, because 2^31 doesn't fit in `i32`.
 
@@ -2293,6 +2396,8 @@ Values above 2^30 = `1073741824` return `0`, because 2^31 doesn't fit in `i32`.
 @must_use
 public fn next_power_of_two_vec2u(value: vec2u) -> vec2u
 ```
+
+Works on each component separately.
 
 Zero returns `1`. Values above 2^31 = `2147483648` return `0`, because 2^32
 doesn't fit in `u32`.
@@ -2308,6 +2413,8 @@ doesn't fit in `u32`.
 public fn next_power_of_two_vec3i(value: vec3i) -> vec3i
 ```
 
+Works on each component separately.
+
 Values of `1` or less, including zero and negative values, return `1`.
 Values above 2^30 = `1073741824` return `0`, because 2^31 doesn't fit in `i32`.
 
@@ -2321,6 +2428,8 @@ Values above 2^30 = `1073741824` return `0`, because 2^31 doesn't fit in `i32`.
 @must_use
 public fn next_power_of_two_vec3u(value: vec3u) -> vec3u
 ```
+
+Works on each component separately.
 
 Zero returns `1`. Values above 2^31 = `2147483648` return `0`, because 2^32
 doesn't fit in `u32`.
@@ -2336,6 +2445,8 @@ doesn't fit in `u32`.
 public fn next_power_of_two_vec4i(value: vec4i) -> vec4i
 ```
 
+Works on each component separately.
+
 Values of `1` or less, including zero and negative values, return `1`.
 Values above 2^30 = `1073741824` return `0`, because 2^31 doesn't fit in `i32`.
 
@@ -2349,6 +2460,8 @@ Values above 2^30 = `1073741824` return `0`, because 2^31 doesn't fit in `i32`.
 @must_use
 public fn next_power_of_two_vec4u(value: vec4u) -> vec4u
 ```
+
+Works on each component separately.
 
 Zero returns `1`. Values above 2^31 = `2147483648` return `0`, because 2^32
 doesn't fit in `u32`.

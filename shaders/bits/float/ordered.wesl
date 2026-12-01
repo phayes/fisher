@@ -14,7 +14,6 @@
 //! function's contract spells out what that means for its result.
 
 /// Encodes `value` as an unsigned key whose integer order follows numeric order.
-/// Vectors encode each component separately.
 ///
 /// When two inputs keep their bits, `a < b` implies that the key for `a` is less than the key
 /// for `b`, and equal keys mean identical bits. Negative zero and positive zero get two
@@ -48,7 +47,8 @@
 }
 
 /// Encodes `value` as an unsigned key whose integer order follows numeric order.
-/// Vectors encode each component separately.
+///
+/// Works on each component separately.
 ///
 /// When two inputs keep their bits, `a < b` implies that the key for `a` is less than the key
 /// for `b`, and equal keys mean identical bits. Negative zero and positive zero get two
@@ -82,7 +82,8 @@
 }
 
 /// Encodes `value` as an unsigned key whose integer order follows numeric order.
-/// Vectors encode each component separately.
+///
+/// Works on each component separately.
 ///
 /// When two inputs keep their bits, `a < b` implies that the key for `a` is less than the key
 /// for `b`, and equal keys mean identical bits. Negative zero and positive zero get two
@@ -116,7 +117,8 @@
 }
 
 /// Encodes `value` as an unsigned key whose integer order follows numeric order.
-/// Vectors encode each component separately.
+///
+/// Works on each component separately.
 ///
 /// When two inputs keep their bits, `a < b` implies that the key for `a` is less than the key
 /// for `b`, and equal keys mean identical bits. Negative zero and positive zero get two
@@ -150,7 +152,6 @@
 }
 
 /// Decodes a key from `encode_ordered` back into its float value.
-/// Vectors decode each component separately.
 ///
 /// For a normal value, `decode_ordered(encode_ordered(value))` returns the exact bits of
 /// `value`. Keys of negative normal values lie below `0x80000000` and keys of positive normal
@@ -174,7 +175,8 @@
 }
 
 /// Decodes a key from `encode_ordered` back into its float value.
-/// Vectors decode each component separately.
+///
+/// Works on each component separately.
 ///
 /// For a normal value, `decode_ordered(encode_ordered(value))` returns the exact bits of
 /// `value`. Keys of negative normal values lie below `0x80000000` and keys of positive normal
@@ -198,7 +200,8 @@
 }
 
 /// Decodes a key from `encode_ordered` back into its float value.
-/// Vectors decode each component separately.
+///
+/// Works on each component separately.
 ///
 /// For a normal value, `decode_ordered(encode_ordered(value))` returns the exact bits of
 /// `value`. Keys of negative normal values lie below `0x80000000` and keys of positive normal
@@ -222,7 +225,8 @@
 }
 
 /// Decodes a key from `encode_ordered` back into its float value.
-/// Vectors decode each component separately.
+///
+/// Works on each component separately.
 ///
 /// For a normal value, `decode_ordered(encode_ordered(value))` returns the exact bits of
 /// `value`. Keys of negative normal values lie below `0x80000000` and keys of positive normal

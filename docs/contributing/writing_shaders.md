@@ -34,7 +34,7 @@ function suffixes and `wgsl` for WESL types:
 
 {% for t in types(kind="float") %}
 
-/// Returns the component-wise square of `value`.
+/// Returns the square of `value`.
 ///
 /// Requires finite inputs whose squares remain in the finite `f32` range.
 {{ variant("square", type=t) }}
@@ -134,7 +134,8 @@ function or struct's doc comment, as in the square example above.
 
 Use blank `///` lines between paragraphs. Identical paragraphs across variants
 appear once in the family overview. Keep shared wording identical and put
-requirements that vary by type in separate paragraphs.
+requirements that vary by type in separate paragraphs. See
+[type-specific paragraphs](style_guide.md#write-type-specific-paragraphs).
 
 Functions that use shared scratch also need a `scratch(...)` tag. See
 [declare scratch banks](collectives.md#declare-scratch-banks).

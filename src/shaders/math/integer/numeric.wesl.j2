@@ -21,9 +21,10 @@ import fisher::math::integer::arith::unsigned_abs_{{ t.name }};
 {% set axes = ["x", "y", "z", "w"][:t.lanes] %}
 /// Returns the greatest common divisor of `a` and `b`: the largest positive
 /// integer that divides both without a remainder, with zero handled as below.
-/// Vectors work on each component separately.
+{%- if t.lanes > 1 %}
 ///
-/// Accepts every input value.
+/// Works on each component separately.
+{%- endif %}
 ///
 /// If either input is `0`, returns the absolute value of the other input
 /// (its value without a minus sign). Returns `0` when both inputs are `0`.
@@ -85,9 +86,10 @@ public fn gcd_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}) -> {{ u.wgsl }} {
 {% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
 /// Returns the least common multiple of `a` and `b`: the smallest positive
 /// integer divisible by both, with zero and overflow handled as below.
-/// Vectors work on each component separately.
+{%- if t.lanes > 1 %}
 ///
-/// Accepts every input value.
+/// Works on each component separately.
+{%- endif %}
 ///
 /// If either input is `0`, returns `0`.
 ///
@@ -137,13 +139,14 @@ public fn lcm_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}) -> {{ u.wgsl }} {
 {% for t in types(kind="integer") %}
 {% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
 /// Returns the square root of `n` rounded down to an integer: the largest
-/// integer whose square is at most `n`. This result is exact for every input
-/// that meets the requirements below. Vectors work on each component separately.
+/// integer whose square is at most `n`. The result is exact.
+{%- if t.lanes > 1 %}
 ///
+/// Works on each component separately.
+{%- endif %}
 {%- if t.signed %}
+///
 /// Requires `n` to be zero or positive in every component.
-{%- else %}
-/// Accepts every input value.
 {%- endif %}
 ///
 /// Runs a loop of exactly 16 steps.
@@ -176,10 +179,10 @@ public fn isqrt_{{ t.name }}(n: {{ t.wgsl }}) -> {{ t.wgsl }} {
 {% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
 {% set axes = ["x", "y", "z", "w"][:t.lanes] %}
 /// Returns `base` raised to the unsigned whole-number power `exponent`.
-/// Vectors work on each component separately: each base component uses the
-/// matching exponent component.
+{%- if t.lanes > 1 %}
 ///
-/// Accepts every input value.
+/// Raises each component of `base` to the matching component of `exponent`.
+{%- endif %}
 ///
 /// Returns `1` when `exponent` is `0`, including when `base` is also `0`.
 ///
@@ -232,9 +235,10 @@ public fn ipow_{{ t.name }}(base: {{ t.wgsl }}, exponent: {{ u.wgsl }}) -> {{ t.
 {% set thresholds = [10, 100, 1000, 10000, 100000, 1000000, 10000000, 100000000, 1000000000] %}
 /// For positive `n`, returns its base-10 logarithm rounded down: one less than
 /// its number of decimal digits. For example, `999` returns `2` and `1000` returns `3`.
-/// Vectors work on each component separately.
+{%- if t.lanes > 1 %}
 ///
-/// Accepts every input value.
+/// Works on each component separately.
+{%- endif %}
 ///
 {%- if t.signed %}
 /// Returns `0` for zero and negative inputs, whose real logarithms are undefined.

@@ -8,8 +8,8 @@
 //! and both accept reversed ranges, where the first endpoint is the larger.
 //! Vector variants work component by component with vector endpoints.
 
-/// Returns `(value - a) / (b - a)` component by component: `0` at `a`, `1` at `b`, and a
-/// proportional value elsewhere, including outside the range from `a` to `b`.
+/// Returns `(value - a) / (b - a)`: `0` at `a`, `1` at `b`, and a proportional
+/// value elsewhere, including outside the range from `a` to `b`.
 ///
 /// Requires finite `a`, `b`, and `value`, a finite `value - a`, and `|b - a|` from 2^-126
 /// to 2^126 inclusive in every component; in particular `a` must differ from `b`.
@@ -32,8 +32,10 @@
     return (value - a) / (b - a);
 }
 
-/// Returns `(value - a) / (b - a)` component by component: `0` at `a`, `1` at `b`, and a
-/// proportional value elsewhere, including outside the range from `a` to `b`.
+/// Returns `(value - a) / (b - a)`: `0` at `a`, `1` at `b`, and a proportional
+/// value elsewhere, including outside the range from `a` to `b`.
+///
+/// Works on each component separately.
 ///
 /// Requires finite `a`, `b`, and `value`, a finite `value - a`, and `|b - a|` from 2^-126
 /// to 2^126 inclusive in every component; in particular `a` must differ from `b`.
@@ -56,8 +58,10 @@
     return (value - a) / (b - a);
 }
 
-/// Returns `(value - a) / (b - a)` component by component: `0` at `a`, `1` at `b`, and a
-/// proportional value elsewhere, including outside the range from `a` to `b`.
+/// Returns `(value - a) / (b - a)`: `0` at `a`, `1` at `b`, and a proportional
+/// value elsewhere, including outside the range from `a` to `b`.
+///
+/// Works on each component separately.
 ///
 /// Requires finite `a`, `b`, and `value`, a finite `value - a`, and `|b - a|` from 2^-126
 /// to 2^126 inclusive in every component; in particular `a` must differ from `b`.
@@ -80,8 +84,10 @@
     return (value - a) / (b - a);
 }
 
-/// Returns `(value - a) / (b - a)` component by component: `0` at `a`, `1` at `b`, and a
-/// proportional value elsewhere, including outside the range from `a` to `b`.
+/// Returns `(value - a) / (b - a)`: `0` at `a`, `1` at `b`, and a proportional
+/// value elsewhere, including outside the range from `a` to `b`.
+///
+/// Works on each component separately.
 ///
 /// Requires finite `a`, `b`, and `value`, a finite `value - a`, and `|b - a|` from 2^-126
 /// to 2^126 inclusive in every component; in particular `a` must differ from `b`.
@@ -105,7 +111,7 @@
 }
 
 /// Maps `value` from the range `in_a` to `in_b` onto the range `out_a` to `out_b`,
-/// component by component, so `in_a` maps to `out_a` and `in_b` maps to `out_b`.
+/// so `in_a` maps to `out_a` and `in_b` maps to `out_b`.
 ///
 /// Computes `t = inverse_lerp(in_a, in_b, value)`, then returns
 /// `mix(out_a, out_b, t)`, mathematically `out_a * (1 - t) + out_b * t`.
@@ -137,7 +143,9 @@
 }
 
 /// Maps `value` from the range `in_a` to `in_b` onto the range `out_a` to `out_b`,
-/// component by component, so `in_a` maps to `out_a` and `in_b` maps to `out_b`.
+/// so `in_a` maps to `out_a` and `in_b` maps to `out_b`.
+///
+/// Works on each component separately.
 ///
 /// Computes `t = inverse_lerp(in_a, in_b, value)`, then returns
 /// `mix(out_a, out_b, t)`, mathematically `out_a * (1 - t) + out_b * t`.
@@ -170,7 +178,9 @@ public fn remap_vec2f(value: vec2f, in_a: vec2f, in_b: vec2f, out_a: vec2f, out_
 }
 
 /// Maps `value` from the range `in_a` to `in_b` onto the range `out_a` to `out_b`,
-/// component by component, so `in_a` maps to `out_a` and `in_b` maps to `out_b`.
+/// so `in_a` maps to `out_a` and `in_b` maps to `out_b`.
+///
+/// Works on each component separately.
 ///
 /// Computes `t = inverse_lerp(in_a, in_b, value)`, then returns
 /// `mix(out_a, out_b, t)`, mathematically `out_a * (1 - t) + out_b * t`.
@@ -203,7 +213,9 @@ public fn remap_vec3f(value: vec3f, in_a: vec3f, in_b: vec3f, out_a: vec3f, out_
 }
 
 /// Maps `value` from the range `in_a` to `in_b` onto the range `out_a` to `out_b`,
-/// component by component, so `in_a` maps to `out_a` and `in_b` maps to `out_b`.
+/// so `in_a` maps to `out_a` and `in_b` maps to `out_b`.
+///
+/// Works on each component separately.
 ///
 /// Computes `t = inverse_lerp(in_a, in_b, value)`, then returns
 /// `mix(out_a, out_b, t)`, mathematically `out_a * (1 - t) + out_b * t`.

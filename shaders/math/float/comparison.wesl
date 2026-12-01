@@ -10,7 +10,7 @@
 //! larger magnitude, useful for large values. Swapping `a` and `b` never changes
 //! the result.
 
-/// Compares `a` and `b` component by component, accepting a component when
+/// Compares `a` and `b` using the tolerance rule
 /// `|a - b| <= max(abs_tol, rel_tol * max(|a|, |b|))`.
 ///
 /// Returns `true` when `a` and `b` match.
@@ -34,7 +34,7 @@
     return abs(a - b) <= max(abs_tol, rel_tol * max(abs(a), abs(b)));
 }
 
-/// Compares `a` and `b` component by component, accepting a component when
+/// Compares `a` and `b` using the tolerance rule
 /// `|a - b| <= max(abs_tol, rel_tol * max(|a|, |b|))`.
 ///
 /// Returns a mask that is `true` in each component where `a` and `b` match.
@@ -59,7 +59,7 @@ public fn approx_eq_each_vec2f(a: vec2f, b: vec2f, abs_tol: f32, rel_tol: f32) -
     return abs(a - b) <= max(vec2f(abs_tol), rel_tol * max(abs(a), abs(b)));
 }
 
-/// Compares `a` and `b` component by component, accepting a component when
+/// Compares `a` and `b` using the tolerance rule
 /// `|a - b| <= max(abs_tol, rel_tol * max(|a|, |b|))`.
 ///
 /// Returns a mask that is `true` in each component where `a` and `b` match.
@@ -84,7 +84,7 @@ public fn approx_eq_each_vec3f(a: vec3f, b: vec3f, abs_tol: f32, rel_tol: f32) -
     return abs(a - b) <= max(vec3f(abs_tol), rel_tol * max(abs(a), abs(b)));
 }
 
-/// Compares `a` and `b` component by component, accepting a component when
+/// Compares `a` and `b` using the tolerance rule
 /// `|a - b| <= max(abs_tol, rel_tol * max(|a|, |b|))`.
 ///
 /// Returns a mask that is `true` in each component where `a` and `b` match.

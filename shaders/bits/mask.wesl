@@ -13,7 +13,6 @@
 
 /// Returns a mask with the lowest `n` bits set and all other bits clear.
 /// For example, `n = 4` returns `0xF`; `n = 0` returns `0`; `n = 32` returns `0xFFFFFFFF`.
-/// Vectors build a separate mask for each component.
 ///
 /// Values of `n` above 32 also return `0xFFFFFFFF`.
 ///
@@ -28,7 +27,8 @@
 
 /// Returns a mask with the lowest `n` bits set and all other bits clear.
 /// For example, `n = 4` returns `0xF`; `n = 0` returns `0`; `n = 32` returns `0xFFFFFFFF`.
-/// Vectors build a separate mask for each component.
+///
+/// Works on each component separately.
 ///
 /// Values of `n` above 32 also return `0xFFFFFFFF`.
 ///
@@ -43,7 +43,8 @@
 
 /// Returns a mask with the lowest `n` bits set and all other bits clear.
 /// For example, `n = 4` returns `0xF`; `n = 0` returns `0`; `n = 32` returns `0xFFFFFFFF`.
-/// Vectors build a separate mask for each component.
+///
+/// Works on each component separately.
 ///
 /// Values of `n` above 32 also return `0xFFFFFFFF`.
 ///
@@ -58,7 +59,8 @@
 
 /// Returns a mask with the lowest `n` bits set and all other bits clear.
 /// For example, `n = 4` returns `0xF`; `n = 0` returns `0`; `n = 32` returns `0xFFFFFFFF`.
-/// Vectors build a separate mask for each component.
+///
+/// Works on each component separately.
 ///
 /// Values of `n` above 32 also return `0xFFFFFFFF`.
 ///
@@ -74,7 +76,6 @@
 /// Rotates the bits of `value` left (toward the most significant bit) by `amount`.
 /// Bits shifted out at the top reappear at the bottom. For example, rotating
 /// `0x80000001` left by `1` returns `0x00000003`.
-/// Vectors rotate each component by the matching component of `amount`.
 ///
 /// Rotation repeats every 32 bits, so an amount of `32` or more rotates by
 /// `amount % 32`; amounts `0` and `32` return `value` unchanged.
@@ -92,7 +93,8 @@
 /// Rotates the bits of `value` left (toward the most significant bit) by `amount`.
 /// Bits shifted out at the top reappear at the bottom. For example, rotating
 /// `0x80000001` left by `1` returns `0x00000003`.
-/// Vectors rotate each component by the matching component of `amount`.
+///
+/// Rotates each component using the matching component of `amount`.
 ///
 /// Rotation repeats every 32 bits, so an amount of `32` or more rotates by
 /// `amount % 32`; amounts `0` and `32` return `value` unchanged.
@@ -110,7 +112,8 @@
 /// Rotates the bits of `value` left (toward the most significant bit) by `amount`.
 /// Bits shifted out at the top reappear at the bottom. For example, rotating
 /// `0x80000001` left by `1` returns `0x00000003`.
-/// Vectors rotate each component by the matching component of `amount`.
+///
+/// Rotates each component using the matching component of `amount`.
 ///
 /// Rotation repeats every 32 bits, so an amount of `32` or more rotates by
 /// `amount % 32`; amounts `0` and `32` return `value` unchanged.
@@ -128,7 +131,8 @@
 /// Rotates the bits of `value` left (toward the most significant bit) by `amount`.
 /// Bits shifted out at the top reappear at the bottom. For example, rotating
 /// `0x80000001` left by `1` returns `0x00000003`.
-/// Vectors rotate each component by the matching component of `amount`.
+///
+/// Rotates each component using the matching component of `amount`.
 ///
 /// Rotation repeats every 32 bits, so an amount of `32` or more rotates by
 /// `amount % 32`; amounts `0` and `32` return `value` unchanged.
@@ -146,7 +150,6 @@
 /// Rotates the bits of `value` right (toward the least significant bit) by `amount`.
 /// Bits shifted out at the bottom reappear at the top. For example, rotating
 /// `0x80000001` right by `1` returns `0xC0000000`.
-/// Vectors rotate each component by the matching component of `amount`.
 ///
 /// Rotation repeats every 32 bits, so an amount of `32` or more rotates by
 /// `amount % 32`; amounts `0` and `32` return `value` unchanged.
@@ -164,7 +167,8 @@
 /// Rotates the bits of `value` right (toward the least significant bit) by `amount`.
 /// Bits shifted out at the bottom reappear at the top. For example, rotating
 /// `0x80000001` right by `1` returns `0xC0000000`.
-/// Vectors rotate each component by the matching component of `amount`.
+///
+/// Rotates each component using the matching component of `amount`.
 ///
 /// Rotation repeats every 32 bits, so an amount of `32` or more rotates by
 /// `amount % 32`; amounts `0` and `32` return `value` unchanged.
@@ -182,7 +186,8 @@
 /// Rotates the bits of `value` right (toward the least significant bit) by `amount`.
 /// Bits shifted out at the bottom reappear at the top. For example, rotating
 /// `0x80000001` right by `1` returns `0xC0000000`.
-/// Vectors rotate each component by the matching component of `amount`.
+///
+/// Rotates each component using the matching component of `amount`.
 ///
 /// Rotation repeats every 32 bits, so an amount of `32` or more rotates by
 /// `amount % 32`; amounts `0` and `32` return `value` unchanged.
@@ -200,7 +205,8 @@
 /// Rotates the bits of `value` right (toward the least significant bit) by `amount`.
 /// Bits shifted out at the bottom reappear at the top. For example, rotating
 /// `0x80000001` right by `1` returns `0xC0000000`.
-/// Vectors rotate each component by the matching component of `amount`.
+///
+/// Rotates each component using the matching component of `amount`.
 ///
 /// Rotation repeats every 32 bits, so an amount of `32` or more rotates by
 /// `amount % 32`; amounts `0` and `32` return `value` unchanged.
@@ -218,7 +224,6 @@
 /// Rounds `value` down to the nearest multiple of `alignment`, which must be a
 /// power of two. For example, `value` `13` with `alignment` `4` returns `12`.
 /// Values that are already multiples are returned unchanged.
-/// Vectors round each component to the matching component of `alignment`.
 ///
 /// Requires every component of `alignment` to be a power of two (`1`, `2`, `4`, up to
 /// `2147483648`). Other alignments, including `0`, give meaningless results; this
@@ -233,7 +238,8 @@
 /// Rounds `value` down to the nearest multiple of `alignment`, which must be a
 /// power of two. For example, `value` `13` with `alignment` `4` returns `12`.
 /// Values that are already multiples are returned unchanged.
-/// Vectors round each component to the matching component of `alignment`.
+///
+/// Rounds each component to the matching component of `alignment`.
 ///
 /// Requires every component of `alignment` to be a power of two (`1`, `2`, `4`, up to
 /// `2147483648`). Other alignments, including `0`, give meaningless results; this
@@ -248,7 +254,8 @@
 /// Rounds `value` down to the nearest multiple of `alignment`, which must be a
 /// power of two. For example, `value` `13` with `alignment` `4` returns `12`.
 /// Values that are already multiples are returned unchanged.
-/// Vectors round each component to the matching component of `alignment`.
+///
+/// Rounds each component to the matching component of `alignment`.
 ///
 /// Requires every component of `alignment` to be a power of two (`1`, `2`, `4`, up to
 /// `2147483648`). Other alignments, including `0`, give meaningless results; this
@@ -263,7 +270,8 @@
 /// Rounds `value` down to the nearest multiple of `alignment`, which must be a
 /// power of two. For example, `value` `13` with `alignment` `4` returns `12`.
 /// Values that are already multiples are returned unchanged.
-/// Vectors round each component to the matching component of `alignment`.
+///
+/// Rounds each component to the matching component of `alignment`.
 ///
 /// Requires every component of `alignment` to be a power of two (`1`, `2`, `4`, up to
 /// `2147483648`). Other alignments, including `0`, give meaningless results; this
@@ -278,7 +286,6 @@
 /// Rounds `value` up to the nearest multiple of `alignment`, which must be a
 /// power of two. For example, `value` `13` with `alignment` `4` returns `16`.
 /// Values that are already multiples are returned unchanged.
-/// Vectors round each component to the matching component of `alignment`.
 ///
 /// Requires every component of `alignment` to be a power of two (`1`, `2`, `4`, up to
 /// `2147483648`). Other alignments, including `0`, give meaningless results; this
@@ -300,7 +307,8 @@
 /// Rounds `value` up to the nearest multiple of `alignment`, which must be a
 /// power of two. For example, `value` `13` with `alignment` `4` returns `16`.
 /// Values that are already multiples are returned unchanged.
-/// Vectors round each component to the matching component of `alignment`.
+///
+/// Rounds each component to the matching component of `alignment`.
 ///
 /// Requires every component of `alignment` to be a power of two (`1`, `2`, `4`, up to
 /// `2147483648`). Other alignments, including `0`, give meaningless results; this
@@ -322,7 +330,8 @@
 /// Rounds `value` up to the nearest multiple of `alignment`, which must be a
 /// power of two. For example, `value` `13` with `alignment` `4` returns `16`.
 /// Values that are already multiples are returned unchanged.
-/// Vectors round each component to the matching component of `alignment`.
+///
+/// Rounds each component to the matching component of `alignment`.
 ///
 /// Requires every component of `alignment` to be a power of two (`1`, `2`, `4`, up to
 /// `2147483648`). Other alignments, including `0`, give meaningless results; this
@@ -344,7 +353,8 @@
 /// Rounds `value` up to the nearest multiple of `alignment`, which must be a
 /// power of two. For example, `value` `13` with `alignment` `4` returns `16`.
 /// Values that are already multiples are returned unchanged.
-/// Vectors round each component to the matching component of `alignment`.
+///
+/// Rounds each component to the matching component of `alignment`.
 ///
 /// Requires every component of `alignment` to be a power of two (`1`, `2`, `4`, up to
 /// `2147483648`). Other alignments, including `0`, give meaningless results; this
@@ -366,7 +376,6 @@
 /// Rounds `value` down to the nearest multiple of `alignment`. For example, `value`
 /// `13` with `alignment` `5` returns `10`. Values that are already multiples are
 /// returned unchanged.
-/// Vectors round each component to the matching component of `alignment`.
 ///
 /// Requires every component of `alignment` to be nonzero. Uses an integer
 /// remainder; `align_down_pow2` is cheaper when the alignment is a power of two.
@@ -387,7 +396,8 @@
 /// Rounds `value` down to the nearest multiple of `alignment`. For example, `value`
 /// `13` with `alignment` `5` returns `10`. Values that are already multiples are
 /// returned unchanged.
-/// Vectors round each component to the matching component of `alignment`.
+///
+/// Rounds each component to the matching component of `alignment`.
 ///
 /// Requires every component of `alignment` to be nonzero. Uses an integer
 /// remainder; `align_down_pow2` is cheaper when the alignment is a power of two.
@@ -408,7 +418,8 @@
 /// Rounds `value` down to the nearest multiple of `alignment`. For example, `value`
 /// `13` with `alignment` `5` returns `10`. Values that are already multiples are
 /// returned unchanged.
-/// Vectors round each component to the matching component of `alignment`.
+///
+/// Rounds each component to the matching component of `alignment`.
 ///
 /// Requires every component of `alignment` to be nonzero. Uses an integer
 /// remainder; `align_down_pow2` is cheaper when the alignment is a power of two.
@@ -429,7 +440,8 @@
 /// Rounds `value` down to the nearest multiple of `alignment`. For example, `value`
 /// `13` with `alignment` `5` returns `10`. Values that are already multiples are
 /// returned unchanged.
-/// Vectors round each component to the matching component of `alignment`.
+///
+/// Rounds each component to the matching component of `alignment`.
 ///
 /// Requires every component of `alignment` to be nonzero. Uses an integer
 /// remainder; `align_down_pow2` is cheaper when the alignment is a power of two.
@@ -450,7 +462,6 @@
 /// Rounds `value` up to the nearest multiple of `alignment`. For example, `value` `13`
 /// with `alignment` `5` returns `15`. Values that are already multiples are returned
 /// unchanged.
-/// Vectors round each component to the matching component of `alignment`.
 ///
 /// Requires every component of `alignment` to be nonzero. Uses an integer
 /// remainder; `align_up_pow2` is cheaper when the alignment is a power of two.
@@ -480,7 +491,8 @@
 /// Rounds `value` up to the nearest multiple of `alignment`. For example, `value` `13`
 /// with `alignment` `5` returns `15`. Values that are already multiples are returned
 /// unchanged.
-/// Vectors round each component to the matching component of `alignment`.
+///
+/// Rounds each component to the matching component of `alignment`.
 ///
 /// Requires every component of `alignment` to be nonzero. Uses an integer
 /// remainder; `align_up_pow2` is cheaper when the alignment is a power of two.
@@ -510,7 +522,8 @@
 /// Rounds `value` up to the nearest multiple of `alignment`. For example, `value` `13`
 /// with `alignment` `5` returns `15`. Values that are already multiples are returned
 /// unchanged.
-/// Vectors round each component to the matching component of `alignment`.
+///
+/// Rounds each component to the matching component of `alignment`.
 ///
 /// Requires every component of `alignment` to be nonzero. Uses an integer
 /// remainder; `align_up_pow2` is cheaper when the alignment is a power of two.
@@ -540,7 +553,8 @@
 /// Rounds `value` up to the nearest multiple of `alignment`. For example, `value` `13`
 /// with `alignment` `5` returns `15`. Values that are already multiples are returned
 /// unchanged.
-/// Vectors round each component to the matching component of `alignment`.
+///
+/// Rounds each component to the matching component of `alignment`.
 ///
 /// Requires every component of `alignment` to be nonzero. Uses an integer
 /// remainder; `align_up_pow2` is cheaper when the alignment is a power of two.

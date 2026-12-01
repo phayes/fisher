@@ -15,7 +15,10 @@
 {% for t in types(kind="float") %}
 {% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
 /// Encodes `value` as an unsigned key whose integer order follows numeric order.
-/// Vectors encode each component separately.
+{%- if t.lanes > 1 %}
+///
+/// Works on each component separately.
+{%- endif %}
 ///
 /// When two inputs keep their bits, `a < b` implies that the key for `a` is less than the key
 /// for `b`, and equal keys mean identical bits. Negative zero and positive zero get two
@@ -52,7 +55,10 @@ public fn encode_ordered_{{ t.name }}(value: {{ t.wgsl }}) -> {{ u.wgsl }} {
 {% for t in types(kind="float") %}
 {% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
 /// Decodes a key from `encode_ordered` back into its float value.
-/// Vectors decode each component separately.
+{%- if t.lanes > 1 %}
+///
+/// Works on each component separately.
+{%- endif %}
 ///
 /// For a normal value, `decode_ordered(encode_ordered(value))` returns the exact bits of
 /// `value`. Keys of negative normal values lie below `0x80000000` and keys of positive normal

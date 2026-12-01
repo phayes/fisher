@@ -10,7 +10,6 @@
 
 /// Ceiling division: `value / divisor`, rounded up toward positive infinity,
 /// without the overflow of the usual `(value + divisor - 1) / divisor` trick.
-/// Vectors divide each component separately.
 ///
 /// Preconditions: every component of `divisor` must be nonzero.
 ///
@@ -30,7 +29,6 @@
 
 /// Ceiling division: `value / divisor`, rounded up toward positive infinity,
 /// without the overflow of the usual `(value + divisor - 1) / divisor` trick.
-/// Vectors divide each component separately.
 ///
 /// Preconditions: every component of `divisor` must be nonzero.
 ///
@@ -49,7 +47,8 @@
 
 /// Ceiling division: `value / divisor`, rounded up toward positive infinity,
 /// without the overflow of the usual `(value + divisor - 1) / divisor` trick.
-/// Vectors divide each component separately.
+///
+/// Divides each component using the matching component of `divisor`.
 ///
 /// Preconditions: every component of `divisor` must be nonzero.
 ///
@@ -69,7 +68,8 @@
 
 /// Ceiling division: `value / divisor`, rounded up toward positive infinity,
 /// without the overflow of the usual `(value + divisor - 1) / divisor` trick.
-/// Vectors divide each component separately.
+///
+/// Divides each component using the matching component of `divisor`.
 ///
 /// Preconditions: every component of `divisor` must be nonzero.
 ///
@@ -88,7 +88,8 @@
 
 /// Ceiling division: `value / divisor`, rounded up toward positive infinity,
 /// without the overflow of the usual `(value + divisor - 1) / divisor` trick.
-/// Vectors divide each component separately.
+///
+/// Divides each component using the matching component of `divisor`.
 ///
 /// Preconditions: every component of `divisor` must be nonzero.
 ///
@@ -108,7 +109,8 @@
 
 /// Ceiling division: `value / divisor`, rounded up toward positive infinity,
 /// without the overflow of the usual `(value + divisor - 1) / divisor` trick.
-/// Vectors divide each component separately.
+///
+/// Divides each component using the matching component of `divisor`.
 ///
 /// Preconditions: every component of `divisor` must be nonzero.
 ///
@@ -127,7 +129,8 @@
 
 /// Ceiling division: `value / divisor`, rounded up toward positive infinity,
 /// without the overflow of the usual `(value + divisor - 1) / divisor` trick.
-/// Vectors divide each component separately.
+///
+/// Divides each component using the matching component of `divisor`.
 ///
 /// Preconditions: every component of `divisor` must be nonzero.
 ///
@@ -147,7 +150,8 @@
 
 /// Ceiling division: `value / divisor`, rounded up toward positive infinity,
 /// without the overflow of the usual `(value + divisor - 1) / divisor` trick.
-/// Vectors divide each component separately.
+///
+/// Divides each component using the matching component of `divisor`.
 ///
 /// Preconditions: every component of `divisor` must be nonzero.
 ///
@@ -165,7 +169,6 @@
 }
 
 /// Returns `value / divisor` rounded down toward negative infinity.
-/// Vectors divide each component separately.
 ///
 /// Requires every component of `divisor` to be nonzero.
 ///
@@ -183,7 +186,6 @@
 }
 
 /// Returns `value / divisor` rounded down toward negative infinity.
-/// Vectors divide each component separately.
 ///
 /// Requires every component of `divisor` to be nonzero.
 ///
@@ -201,7 +203,8 @@
 }
 
 /// Returns `value / divisor` rounded down toward negative infinity.
-/// Vectors divide each component separately.
+///
+/// Divides each component using the matching component of `divisor`.
 ///
 /// Requires every component of `divisor` to be nonzero.
 ///
@@ -219,7 +222,8 @@
 }
 
 /// Returns `value / divisor` rounded down toward negative infinity.
-/// Vectors divide each component separately.
+///
+/// Divides each component using the matching component of `divisor`.
 ///
 /// Requires every component of `divisor` to be nonzero.
 ///
@@ -237,7 +241,8 @@
 }
 
 /// Returns `value / divisor` rounded down toward negative infinity.
-/// Vectors divide each component separately.
+///
+/// Divides each component using the matching component of `divisor`.
 ///
 /// Requires every component of `divisor` to be nonzero.
 ///
@@ -255,7 +260,8 @@
 }
 
 /// Returns `value / divisor` rounded down toward negative infinity.
-/// Vectors divide each component separately.
+///
+/// Divides each component using the matching component of `divisor`.
 ///
 /// Requires every component of `divisor` to be nonzero.
 ///
@@ -273,7 +279,8 @@
 }
 
 /// Returns `value / divisor` rounded down toward negative infinity.
-/// Vectors divide each component separately.
+///
+/// Divides each component using the matching component of `divisor`.
 ///
 /// Requires every component of `divisor` to be nonzero.
 ///
@@ -291,7 +298,8 @@
 }
 
 /// Returns `value / divisor` rounded down toward negative infinity.
-/// Vectors divide each component separately.
+///
+/// Divides each component using the matching component of `divisor`.
 ///
 /// Requires every component of `divisor` to be nonzero.
 ///
@@ -310,7 +318,6 @@
 
 /// Euclidean quotient: `value / divisor`, rounded so that the matching
 /// `rem_euclid` is never negative. For a positive divisor this rounds down.
-/// Vectors divide each component separately.
 ///
 /// Preconditions: every component of `divisor` must be nonzero.
 ///
@@ -329,7 +336,7 @@
 
 /// Euclidean remainder: the part of `value` left after `div_euclid`, always in
 /// `0 <= result <` the mathematical magnitude of `divisor`, including a minimum
-/// signed divisor. Vectors work on each component separately.
+/// signed divisor.
 ///
 /// Preconditions: every component of `divisor` must be nonzero.
 ///
@@ -345,7 +352,8 @@
 
 /// Euclidean quotient: `value / divisor`, rounded so that the matching
 /// `rem_euclid` is never negative. For a positive divisor this rounds down.
-/// Vectors divide each component separately.
+///
+/// Divides each component using the matching component of `divisor`.
 ///
 /// Preconditions: every component of `divisor` must be nonzero.
 ///
@@ -364,7 +372,9 @@
 
 /// Euclidean remainder: the part of `value` left after `div_euclid`, always in
 /// `0 <= result <` the mathematical magnitude of `divisor`, including a minimum
-/// signed divisor. Vectors work on each component separately.
+/// signed divisor.
+///
+/// Computes each remainder using the matching component of `divisor`.
 ///
 /// Preconditions: every component of `divisor` must be nonzero.
 ///
@@ -380,7 +390,8 @@
 
 /// Euclidean quotient: `value / divisor`, rounded so that the matching
 /// `rem_euclid` is never negative. For a positive divisor this rounds down.
-/// Vectors divide each component separately.
+///
+/// Divides each component using the matching component of `divisor`.
 ///
 /// Preconditions: every component of `divisor` must be nonzero.
 ///
@@ -399,7 +410,9 @@
 
 /// Euclidean remainder: the part of `value` left after `div_euclid`, always in
 /// `0 <= result <` the mathematical magnitude of `divisor`, including a minimum
-/// signed divisor. Vectors work on each component separately.
+/// signed divisor.
+///
+/// Computes each remainder using the matching component of `divisor`.
 ///
 /// Preconditions: every component of `divisor` must be nonzero.
 ///
@@ -415,7 +428,8 @@
 
 /// Euclidean quotient: `value / divisor`, rounded so that the matching
 /// `rem_euclid` is never negative. For a positive divisor this rounds down.
-/// Vectors divide each component separately.
+///
+/// Divides each component using the matching component of `divisor`.
 ///
 /// Preconditions: every component of `divisor` must be nonzero.
 ///
@@ -434,7 +448,9 @@
 
 /// Euclidean remainder: the part of `value` left after `div_euclid`, always in
 /// `0 <= result <` the mathematical magnitude of `divisor`, including a minimum
-/// signed divisor. Vectors work on each component separately.
+/// signed divisor.
+///
+/// Computes each remainder using the matching component of `divisor`.
 ///
 /// Preconditions: every component of `divisor` must be nonzero.
 ///

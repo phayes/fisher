@@ -22,8 +22,12 @@
 {%- endmacro %}
 {% for t in types(kind="float") %}
 
-/// Returns `(value - a) / (b - a)` component by component: `0` at `a`, `1` at `b`, and a
-/// proportional value elsewhere, including outside the range from `a` to `b`.
+/// Returns `(value - a) / (b - a)`: `0` at `a`, `1` at `b`, and a proportional
+/// value elsewhere, including outside the range from `a` to `b`.
+{%- if t.lanes > 1 %}
+///
+/// Works on each component separately.
+{%- endif %}
 ///
 {{ inverse_lerp_domain() }}
 ///
@@ -42,7 +46,11 @@ public fn inverse_lerp_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}, value: {{ 
 {% for t in types(kind="float") %}
 
 /// Maps `value` from the range `in_a` to `in_b` onto the range `out_a` to `out_b`,
-/// component by component, so `in_a` maps to `out_a` and `in_b` maps to `out_b`.
+/// so `in_a` maps to `out_a` and `in_b` maps to `out_b`.
+{%- if t.lanes > 1 %}
+///
+/// Works on each component separately.
+{%- endif %}
 ///
 /// Computes `t = inverse_lerp(in_a, in_b, value)`, then returns
 /// `mix(out_a, out_b, t)`, mathematically `out_a * (1 - t) + out_b * t`.

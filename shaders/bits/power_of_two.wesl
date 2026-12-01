@@ -22,10 +22,6 @@
 
 /// Returns `true` when `value` is a power of two (`1`, `2`, `4`, and so on): a positive
 /// value with exactly one bit set. Zero is not a power of two.
-/// Returns `bool` for a scalar; vectors check each component separately and
-/// return a vector of `bool`.
-///
-/// Accepts every value.
 ///
 /// Zero and negative values, including `-2147483648`, return `false`.
 ///
@@ -39,10 +35,6 @@
 
 /// Returns `true` when `value` is a power of two (`1`, `2`, `4`, and so on): a positive
 /// value with exactly one bit set. Zero is not a power of two.
-/// Returns `bool` for a scalar; vectors check each component separately and
-/// return a vector of `bool`.
-///
-/// Accepts every value.
 ///
 /// @family is_power_of_two
 /// @variant type=u32
@@ -52,10 +44,8 @@
 
 /// Returns `true` when `value` is a power of two (`1`, `2`, `4`, and so on): a positive
 /// value with exactly one bit set. Zero is not a power of two.
-/// Returns `bool` for a scalar; vectors check each component separately and
-/// return a vector of `bool`.
 ///
-/// Accepts every value.
+/// Works on each component separately, returning a vector of `bool`.
 ///
 /// Zero and negative values, including `-2147483648`, return `false`.
 ///
@@ -69,10 +59,8 @@
 
 /// Returns `true` when `value` is a power of two (`1`, `2`, `4`, and so on): a positive
 /// value with exactly one bit set. Zero is not a power of two.
-/// Returns `bool` for a scalar; vectors check each component separately and
-/// return a vector of `bool`.
 ///
-/// Accepts every value.
+/// Works on each component separately, returning a vector of `bool`.
 ///
 /// @family is_power_of_two
 /// @variant type=vec2u
@@ -82,10 +70,8 @@
 
 /// Returns `true` when `value` is a power of two (`1`, `2`, `4`, and so on): a positive
 /// value with exactly one bit set. Zero is not a power of two.
-/// Returns `bool` for a scalar; vectors check each component separately and
-/// return a vector of `bool`.
 ///
-/// Accepts every value.
+/// Works on each component separately, returning a vector of `bool`.
 ///
 /// Zero and negative values, including `-2147483648`, return `false`.
 ///
@@ -99,10 +85,8 @@
 
 /// Returns `true` when `value` is a power of two (`1`, `2`, `4`, and so on): a positive
 /// value with exactly one bit set. Zero is not a power of two.
-/// Returns `bool` for a scalar; vectors check each component separately and
-/// return a vector of `bool`.
 ///
-/// Accepts every value.
+/// Works on each component separately, returning a vector of `bool`.
 ///
 /// @family is_power_of_two
 /// @variant type=vec3u
@@ -112,10 +96,8 @@
 
 /// Returns `true` when `value` is a power of two (`1`, `2`, `4`, and so on): a positive
 /// value with exactly one bit set. Zero is not a power of two.
-/// Returns `bool` for a scalar; vectors check each component separately and
-/// return a vector of `bool`.
 ///
-/// Accepts every value.
+/// Works on each component separately, returning a vector of `bool`.
 ///
 /// Zero and negative values, including `-2147483648`, return `false`.
 ///
@@ -129,10 +111,8 @@
 
 /// Returns `true` when `value` is a power of two (`1`, `2`, `4`, and so on): a positive
 /// value with exactly one bit set. Zero is not a power of two.
-/// Returns `bool` for a scalar; vectors check each component separately and
-/// return a vector of `bool`.
 ///
-/// Accepts every value.
+/// Works on each component separately, returning a vector of `bool`.
 ///
 /// @family is_power_of_two
 /// @variant type=vec4u
@@ -141,10 +121,9 @@
 }
 
 /// Returns the smallest power of two that is greater than or equal to `value`.
-/// Vectors round each component separately.
 ///
-/// Accepts every value. Returns `0` when the result doesn't fit in the type, so
-/// check for `0` if inputs can be that large.
+/// Returns `0` when the result doesn't fit in the type, so check for `0` if
+/// inputs can be that large.
 ///
 /// Values of `1` or less, including zero and negative values, return `1`.
 /// Values above 2^30 = `1073741824` return `0`, because 2^31 doesn't fit in `i32`.
@@ -166,10 +145,9 @@
 }
 
 /// Returns the smallest power of two that is greater than or equal to `value`.
-/// Vectors round each component separately.
 ///
-/// Accepts every value. Returns `0` when the result doesn't fit in the type, so
-/// check for `0` if inputs can be that large.
+/// Returns `0` when the result doesn't fit in the type, so check for `0` if
+/// inputs can be that large.
 ///
 /// Zero returns `1`. Values above 2^31 = `2147483648` return `0`, because 2^32
 /// doesn't fit in `u32`.
@@ -191,10 +169,11 @@
 }
 
 /// Returns the smallest power of two that is greater than or equal to `value`.
-/// Vectors round each component separately.
 ///
-/// Accepts every value. Returns `0` when the result doesn't fit in the type, so
-/// check for `0` if inputs can be that large.
+/// Works on each component separately.
+///
+/// Returns `0` when the result doesn't fit in the type, so check for `0` if
+/// inputs can be that large.
 ///
 /// Values of `1` or less, including zero and negative values, return `1`.
 /// Values above 2^30 = `1073741824` return `0`, because 2^31 doesn't fit in `i32`.
@@ -216,10 +195,11 @@
 }
 
 /// Returns the smallest power of two that is greater than or equal to `value`.
-/// Vectors round each component separately.
 ///
-/// Accepts every value. Returns `0` when the result doesn't fit in the type, so
-/// check for `0` if inputs can be that large.
+/// Works on each component separately.
+///
+/// Returns `0` when the result doesn't fit in the type, so check for `0` if
+/// inputs can be that large.
 ///
 /// Zero returns `1`. Values above 2^31 = `2147483648` return `0`, because 2^32
 /// doesn't fit in `u32`.
@@ -241,10 +221,11 @@
 }
 
 /// Returns the smallest power of two that is greater than or equal to `value`.
-/// Vectors round each component separately.
 ///
-/// Accepts every value. Returns `0` when the result doesn't fit in the type, so
-/// check for `0` if inputs can be that large.
+/// Works on each component separately.
+///
+/// Returns `0` when the result doesn't fit in the type, so check for `0` if
+/// inputs can be that large.
 ///
 /// Values of `1` or less, including zero and negative values, return `1`.
 /// Values above 2^30 = `1073741824` return `0`, because 2^31 doesn't fit in `i32`.
@@ -266,10 +247,11 @@
 }
 
 /// Returns the smallest power of two that is greater than or equal to `value`.
-/// Vectors round each component separately.
 ///
-/// Accepts every value. Returns `0` when the result doesn't fit in the type, so
-/// check for `0` if inputs can be that large.
+/// Works on each component separately.
+///
+/// Returns `0` when the result doesn't fit in the type, so check for `0` if
+/// inputs can be that large.
 ///
 /// Zero returns `1`. Values above 2^31 = `2147483648` return `0`, because 2^32
 /// doesn't fit in `u32`.
@@ -291,10 +273,11 @@
 }
 
 /// Returns the smallest power of two that is greater than or equal to `value`.
-/// Vectors round each component separately.
 ///
-/// Accepts every value. Returns `0` when the result doesn't fit in the type, so
-/// check for `0` if inputs can be that large.
+/// Works on each component separately.
+///
+/// Returns `0` when the result doesn't fit in the type, so check for `0` if
+/// inputs can be that large.
 ///
 /// Values of `1` or less, including zero and negative values, return `1`.
 /// Values above 2^30 = `1073741824` return `0`, because 2^31 doesn't fit in `i32`.
@@ -316,10 +299,11 @@
 }
 
 /// Returns the smallest power of two that is greater than or equal to `value`.
-/// Vectors round each component separately.
 ///
-/// Accepts every value. Returns `0` when the result doesn't fit in the type, so
-/// check for `0` if inputs can be that large.
+/// Works on each component separately.
+///
+/// Returns `0` when the result doesn't fit in the type, so check for `0` if
+/// inputs can be that large.
 ///
 /// Zero returns `1`. Values above 2^31 = `2147483648` return `0`, because 2^32
 /// doesn't fit in `u32`.
@@ -341,7 +325,7 @@
 }
 
 /// Returns `floor(log2(value))`: the position of the highest set bit, counting
-/// from `0` for the lowest bit. Vectors work on each component separately.
+/// from `0` for the lowest bit.
 ///
 /// Requires every component of `value` to be positive. Results range from `0` to `30`.
 /// The result for zero or a negative value is unspecified.
@@ -353,7 +337,7 @@
 }
 
 /// Returns `floor(log2(value))`: the position of the highest set bit, counting
-/// from `0` for the lowest bit. Vectors work on each component separately.
+/// from `0` for the lowest bit.
 ///
 /// Requires every component of `value` to be nonzero. Results range from `0` to `31`.
 /// The result for zero is unspecified.
@@ -365,7 +349,9 @@
 }
 
 /// Returns `floor(log2(value))`: the position of the highest set bit, counting
-/// from `0` for the lowest bit. Vectors work on each component separately.
+/// from `0` for the lowest bit.
+///
+/// Works on each component separately.
 ///
 /// Requires every component of `value` to be positive. Results range from `0` to `30`.
 /// The result for zero or a negative value is unspecified.
@@ -377,7 +363,9 @@
 }
 
 /// Returns `floor(log2(value))`: the position of the highest set bit, counting
-/// from `0` for the lowest bit. Vectors work on each component separately.
+/// from `0` for the lowest bit.
+///
+/// Works on each component separately.
 ///
 /// Requires every component of `value` to be nonzero. Results range from `0` to `31`.
 /// The result for zero is unspecified.
@@ -389,7 +377,9 @@
 }
 
 /// Returns `floor(log2(value))`: the position of the highest set bit, counting
-/// from `0` for the lowest bit. Vectors work on each component separately.
+/// from `0` for the lowest bit.
+///
+/// Works on each component separately.
 ///
 /// Requires every component of `value` to be positive. Results range from `0` to `30`.
 /// The result for zero or a negative value is unspecified.
@@ -401,7 +391,9 @@
 }
 
 /// Returns `floor(log2(value))`: the position of the highest set bit, counting
-/// from `0` for the lowest bit. Vectors work on each component separately.
+/// from `0` for the lowest bit.
+///
+/// Works on each component separately.
 ///
 /// Requires every component of `value` to be nonzero. Results range from `0` to `31`.
 /// The result for zero is unspecified.
@@ -413,7 +405,9 @@
 }
 
 /// Returns `floor(log2(value))`: the position of the highest set bit, counting
-/// from `0` for the lowest bit. Vectors work on each component separately.
+/// from `0` for the lowest bit.
+///
+/// Works on each component separately.
 ///
 /// Requires every component of `value` to be positive. Results range from `0` to `30`.
 /// The result for zero or a negative value is unspecified.
@@ -425,7 +419,9 @@
 }
 
 /// Returns `floor(log2(value))`: the position of the highest set bit, counting
-/// from `0` for the lowest bit. Vectors work on each component separately.
+/// from `0` for the lowest bit.
+///
+/// Works on each component separately.
 ///
 /// Requires every component of `value` to be nonzero. Results range from `0` to `31`.
 /// The result for zero is unspecified.
@@ -437,7 +433,7 @@
 }
 
 /// Returns `ceil(log2(value))`: the exponent of the smallest power of two that is
-/// greater than or equal to `value`. Vectors work on each component separately.
+/// greater than or equal to `value`.
 ///
 /// Requires every component of `value` to be positive. Results range from `0` to `31`.
 /// The result for zero or a negative value is unspecified.
@@ -452,7 +448,7 @@
 }
 
 /// Returns `ceil(log2(value))`: the exponent of the smallest power of two that is
-/// greater than or equal to `value`. Vectors work on each component separately.
+/// greater than or equal to `value`.
 ///
 /// Requires every component of `value` to be nonzero. Results range from `0` to `32`;
 /// values above 2^31 = `2147483648` return `32`.
@@ -468,7 +464,9 @@
 }
 
 /// Returns `ceil(log2(value))`: the exponent of the smallest power of two that is
-/// greater than or equal to `value`. Vectors work on each component separately.
+/// greater than or equal to `value`.
+///
+/// Works on each component separately.
 ///
 /// Requires every component of `value` to be positive. Results range from `0` to `31`.
 /// The result for zero or a negative value is unspecified.
@@ -483,7 +481,9 @@
 }
 
 /// Returns `ceil(log2(value))`: the exponent of the smallest power of two that is
-/// greater than or equal to `value`. Vectors work on each component separately.
+/// greater than or equal to `value`.
+///
+/// Works on each component separately.
 ///
 /// Requires every component of `value` to be nonzero. Results range from `0` to `32`;
 /// values above 2^31 = `2147483648` return `32`.
@@ -499,7 +499,9 @@
 }
 
 /// Returns `ceil(log2(value))`: the exponent of the smallest power of two that is
-/// greater than or equal to `value`. Vectors work on each component separately.
+/// greater than or equal to `value`.
+///
+/// Works on each component separately.
 ///
 /// Requires every component of `value` to be positive. Results range from `0` to `31`.
 /// The result for zero or a negative value is unspecified.
@@ -514,7 +516,9 @@
 }
 
 /// Returns `ceil(log2(value))`: the exponent of the smallest power of two that is
-/// greater than or equal to `value`. Vectors work on each component separately.
+/// greater than or equal to `value`.
+///
+/// Works on each component separately.
 ///
 /// Requires every component of `value` to be nonzero. Results range from `0` to `32`;
 /// values above 2^31 = `2147483648` return `32`.
@@ -530,7 +534,9 @@
 }
 
 /// Returns `ceil(log2(value))`: the exponent of the smallest power of two that is
-/// greater than or equal to `value`. Vectors work on each component separately.
+/// greater than or equal to `value`.
+///
+/// Works on each component separately.
 ///
 /// Requires every component of `value` to be positive. Results range from `0` to `31`.
 /// The result for zero or a negative value is unspecified.
@@ -545,7 +551,9 @@
 }
 
 /// Returns `ceil(log2(value))`: the exponent of the smallest power of two that is
-/// greater than or equal to `value`. Vectors work on each component separately.
+/// greater than or equal to `value`.
+///
+/// Works on each component separately.
 ///
 /// Requires every component of `value` to be nonzero. Results range from `0` to `32`;
 /// values above 2^31 = `2147483648` return `32`.

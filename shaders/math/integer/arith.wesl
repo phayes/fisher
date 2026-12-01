@@ -31,9 +31,7 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 
 /// Returns the average of `a` and `b`, rounded down toward negative infinity,
 /// without overflowing for any inputs. Signed and unsigned types round the same
-/// way, so a midpoint of `-1` and `0` is `-1`. Vectors work on each component separately.
-///
-/// Accepts every input value.
+/// way, so a midpoint of `-1` and `0` is `-1`.
 ///
 /// @family midpoint
 /// @variant type=i32
@@ -47,9 +45,7 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 
 /// Returns the average of `a` and `b`, rounded down toward negative infinity,
 /// without overflowing for any inputs. Signed and unsigned types round the same
-/// way, so a midpoint of `-1` and `0` is `-1`. Vectors work on each component separately.
-///
-/// Accepts every input value.
+/// way, so a midpoint of `-1` and `0` is `-1`.
 ///
 /// @family midpoint
 /// @variant type=u32
@@ -63,9 +59,9 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 
 /// Returns the average of `a` and `b`, rounded down toward negative infinity,
 /// without overflowing for any inputs. Signed and unsigned types round the same
-/// way, so a midpoint of `-1` and `0` is `-1`. Vectors work on each component separately.
+/// way, so a midpoint of `-1` and `0` is `-1`.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// @family midpoint
 /// @variant type=vec2i
@@ -79,9 +75,9 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 
 /// Returns the average of `a` and `b`, rounded down toward negative infinity,
 /// without overflowing for any inputs. Signed and unsigned types round the same
-/// way, so a midpoint of `-1` and `0` is `-1`. Vectors work on each component separately.
+/// way, so a midpoint of `-1` and `0` is `-1`.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// @family midpoint
 /// @variant type=vec2u
@@ -95,9 +91,9 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 
 /// Returns the average of `a` and `b`, rounded down toward negative infinity,
 /// without overflowing for any inputs. Signed and unsigned types round the same
-/// way, so a midpoint of `-1` and `0` is `-1`. Vectors work on each component separately.
+/// way, so a midpoint of `-1` and `0` is `-1`.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// @family midpoint
 /// @variant type=vec3i
@@ -111,9 +107,9 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 
 /// Returns the average of `a` and `b`, rounded down toward negative infinity,
 /// without overflowing for any inputs. Signed and unsigned types round the same
-/// way, so a midpoint of `-1` and `0` is `-1`. Vectors work on each component separately.
+/// way, so a midpoint of `-1` and `0` is `-1`.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// @family midpoint
 /// @variant type=vec3u
@@ -127,9 +123,9 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 
 /// Returns the average of `a` and `b`, rounded down toward negative infinity,
 /// without overflowing for any inputs. Signed and unsigned types round the same
-/// way, so a midpoint of `-1` and `0` is `-1`. Vectors work on each component separately.
+/// way, so a midpoint of `-1` and `0` is `-1`.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// @family midpoint
 /// @variant type=vec4i
@@ -143,9 +139,9 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 
 /// Returns the average of `a` and `b`, rounded down toward negative infinity,
 /// without overflowing for any inputs. Signed and unsigned types round the same
-/// way, so a midpoint of `-1` and `0` is `-1`. Vectors work on each component separately.
+/// way, so a midpoint of `-1` and `0` is `-1`.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// @family midpoint
 /// @variant type=vec4u
@@ -158,9 +154,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 }
 
 /// Returns the distance between `a` and `b`, `|a - b|`, without overflow.
-/// Vectors work on each component separately.
-///
-/// Accepts every input value.
 ///
 /// Returns `u32`, because the distance can exceed `2147483647`: the distance from
 /// `-2147483648` to `2147483647` is `4294967295`.
@@ -174,9 +167,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 }
 
 /// Returns the distance between `a` and `b`, `|a - b|`, without overflow.
-/// Vectors work on each component separately.
-///
-/// Accepts every input value.
 ///
 /// @family abs_diff
 /// @variant type=u32
@@ -185,9 +175,8 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 }
 
 /// Returns the distance between `a` and `b`, `|a - b|`, without overflow.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// Returns `vec2u`, because the distance can exceed `2147483647`: the distance from
 /// `-2147483648` to `2147483647` is `4294967295`.
@@ -201,9 +190,8 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 }
 
 /// Returns the distance between `a` and `b`, `|a - b|`, without overflow.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// @family abs_diff
 /// @variant type=vec2u
@@ -212,9 +200,8 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 }
 
 /// Returns the distance between `a` and `b`, `|a - b|`, without overflow.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// Returns `vec3u`, because the distance can exceed `2147483647`: the distance from
 /// `-2147483648` to `2147483647` is `4294967295`.
@@ -228,9 +215,8 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 }
 
 /// Returns the distance between `a` and `b`, `|a - b|`, without overflow.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// @family abs_diff
 /// @variant type=vec3u
@@ -239,9 +225,8 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 }
 
 /// Returns the distance between `a` and `b`, `|a - b|`, without overflow.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// Returns `vec4u`, because the distance can exceed `2147483647`: the distance from
 /// `-2147483648` to `2147483647` is `4294967295`.
@@ -255,9 +240,8 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 }
 
 /// Returns the distance between `a` and `b`, `|a - b|`, without overflow.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// @family abs_diff
 /// @variant type=vec4u
@@ -267,9 +251,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 
 /// Returns the magnitude of `value`, `|value|`, as the unsigned type of the same shape.
 /// Unlike `abs`, it is correct for the most negative value.
-/// Vectors work on each component separately.
-///
-/// Accepts every input value.
 ///
 /// Returns `u32`. The magnitude of `-2147483648` is `2147483648`, which
 /// doesn't fit in `i32`.
@@ -285,9 +266,8 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 
 /// Returns the magnitude of `value`, `|value|`, as the unsigned type of the same shape.
 /// Unlike `abs`, it is correct for the most negative value.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// Returns `vec2u`. The magnitude of `-2147483648` is `2147483648`, which
 /// doesn't fit in `i32`.
@@ -303,9 +283,8 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 
 /// Returns the magnitude of `value`, `|value|`, as the unsigned type of the same shape.
 /// Unlike `abs`, it is correct for the most negative value.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// Returns `vec3u`. The magnitude of `-2147483648` is `2147483648`, which
 /// doesn't fit in `i32`.
@@ -321,9 +300,8 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 
 /// Returns the magnitude of `value`, `|value|`, as the unsigned type of the same shape.
 /// Unlike `abs`, it is correct for the most negative value.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// Returns `vec4u`. The magnitude of `-2147483648` is `2147483648`, which
 /// doesn't fit in `i32`.
@@ -338,9 +316,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 }
 
 /// Returns `a + b`, clamped to the type's range instead of wrapping around.
-/// Vectors work on each component separately.
-///
-/// Accepts every input value.
 ///
 /// Sums above `2147483647` return `2147483647`, and sums
 /// below `-2147483648` return `-2147483648`.
@@ -359,9 +334,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 }
 
 /// Returns `a + b`, clamped to the type's range instead of wrapping around.
-/// Vectors work on each component separately.
-///
-/// Accepts every input value.
 ///
 /// Sums above `4294967295` return `4294967295`.
 ///
@@ -373,9 +345,8 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 }
 
 /// Returns `a + b`, clamped to the type's range instead of wrapping around.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// Sums above `2147483647` return `2147483647`, and sums
 /// below `-2147483648` return `-2147483648`.
@@ -394,9 +365,8 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 }
 
 /// Returns `a + b`, clamped to the type's range instead of wrapping around.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// Sums above `4294967295` return `4294967295`.
 ///
@@ -408,9 +378,8 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 }
 
 /// Returns `a + b`, clamped to the type's range instead of wrapping around.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// Sums above `2147483647` return `2147483647`, and sums
 /// below `-2147483648` return `-2147483648`.
@@ -429,9 +398,8 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 }
 
 /// Returns `a + b`, clamped to the type's range instead of wrapping around.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// Sums above `4294967295` return `4294967295`.
 ///
@@ -443,9 +411,8 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 }
 
 /// Returns `a + b`, clamped to the type's range instead of wrapping around.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// Sums above `2147483647` return `2147483647`, and sums
 /// below `-2147483648` return `-2147483648`.
@@ -464,9 +431,8 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 }
 
 /// Returns `a + b`, clamped to the type's range instead of wrapping around.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// Sums above `4294967295` return `4294967295`.
 ///
@@ -478,9 +444,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 }
 
 /// Returns `a - b`, clamped to the type's range instead of wrapping around.
-/// Vectors work on each component separately.
-///
-/// Accepts every input value.
 ///
 /// Differences above `2147483647` return `2147483647`, and differences
 /// below `-2147483648` return `-2147483648`.
@@ -500,9 +463,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 }
 
 /// Returns `a - b`, clamped to the type's range instead of wrapping around.
-/// Vectors work on each component separately.
-///
-/// Accepts every input value.
 ///
 /// Differences below `0` return `0`.
 ///
@@ -514,9 +474,8 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 }
 
 /// Returns `a - b`, clamped to the type's range instead of wrapping around.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// Differences above `2147483647` return `2147483647`, and differences
 /// below `-2147483648` return `-2147483648`.
@@ -536,9 +495,8 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 }
 
 /// Returns `a - b`, clamped to the type's range instead of wrapping around.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// Differences below `0` return `0`.
 ///
@@ -550,9 +508,8 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 }
 
 /// Returns `a - b`, clamped to the type's range instead of wrapping around.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// Differences above `2147483647` return `2147483647`, and differences
 /// below `-2147483648` return `-2147483648`.
@@ -572,9 +529,8 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 }
 
 /// Returns `a - b`, clamped to the type's range instead of wrapping around.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// Differences below `0` return `0`.
 ///
@@ -586,9 +542,8 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 }
 
 /// Returns `a - b`, clamped to the type's range instead of wrapping around.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// Differences above `2147483647` return `2147483647`, and differences
 /// below `-2147483648` return `-2147483648`.
@@ -608,9 +563,8 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 }
 
 /// Returns `a - b`, clamped to the type's range instead of wrapping around.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// Differences below `0` return `0`.
 ///
@@ -622,9 +576,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 }
 
 /// Returns `a * b`, clamped to the type's range instead of wrapping around.
-/// Vectors work on each component separately.
-///
-/// Accepts every input value.
 ///
 /// Products above `2147483647` return `2147483647`, and products
 /// below `-2147483648` return `-2147483648`.
@@ -644,9 +595,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 }
 
 /// Returns `a * b`, clamped to the type's range instead of wrapping around.
-/// Vectors work on each component separately.
-///
-/// Accepts every input value.
 ///
 /// Products above `4294967295` return `4294967295`.
 ///
@@ -658,9 +606,8 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 }
 
 /// Returns `a * b`, clamped to the type's range instead of wrapping around.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// Products above `2147483647` return `2147483647`, and products
 /// below `-2147483648` return `-2147483648`.
@@ -680,9 +627,8 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 }
 
 /// Returns `a * b`, clamped to the type's range instead of wrapping around.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// Products above `4294967295` return `4294967295`.
 ///
@@ -694,9 +640,8 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 }
 
 /// Returns `a * b`, clamped to the type's range instead of wrapping around.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// Products above `2147483647` return `2147483647`, and products
 /// below `-2147483648` return `-2147483648`.
@@ -716,9 +661,8 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 }
 
 /// Returns `a * b`, clamped to the type's range instead of wrapping around.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// Products above `4294967295` return `4294967295`.
 ///
@@ -730,9 +674,8 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 }
 
 /// Returns `a * b`, clamped to the type's range instead of wrapping around.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// Products above `2147483647` return `2147483647`, and products
 /// below `-2147483648` return `-2147483648`.
@@ -752,9 +695,8 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 }
 
 /// Returns `a * b`, clamped to the type's range instead of wrapping around.
-/// Vectors work on each component separately.
 ///
-/// Accepts every input value.
+/// Works on each component separately.
 ///
 /// Products above `4294967295` return `4294967295`.
 ///

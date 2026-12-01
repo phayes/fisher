@@ -21,8 +21,6 @@ Module: `fisher::rand::distribution`
 Returns two independent standard normal values (mean `0.0`, standard deviation
 `1.0`) chosen by the two words of `bits`.
 
-Accepts every bit pattern.
-
 - The result is always finite.
 - Each component is within 0.003 of the exact Box–Muller value for the same bits,
   when operations are evaluated in source order.
@@ -59,7 +57,6 @@ public fn normal_pair_vec2f(bits: vec2u) -> vec2f
 Module: `fisher::rand::distribution`
 
 Returns a value chosen by `bits`, spread evenly from `low` to `high`.
-Vectors use each component's own bits and endpoints.
 
 Requires, per component:
 
@@ -102,6 +99,8 @@ public fn uniform_range_f32(bits: u32, low: f32, high: f32) -> f32
 public fn uniform_range_vec2f(bits: vec2u, low: vec2f, high: vec2f) -> vec2f
 ```
 
+Samples each component using the matching components of `bits`, `low`, and `high`.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::rand::distribution::uniform_range_vec3f">
@@ -113,6 +112,8 @@ public fn uniform_range_vec2f(bits: vec2u, low: vec2f, high: vec2f) -> vec2f
 public fn uniform_range_vec3f(bits: vec3u, low: vec3f, high: vec3f) -> vec3f
 ```
 
+Samples each component using the matching components of `bits`, `low`, and `high`.
+
 </div>
 
 <div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::rand::distribution::uniform_range_vec4f">
@@ -123,6 +124,8 @@ public fn uniform_range_vec3f(bits: vec3u, low: vec3f, high: vec3f) -> vec3f
 @must_use
 public fn uniform_range_vec4f(bits: vec4u, low: vec4f, high: vec4f) -> vec4f
 ```
+
+Samples each component using the matching components of `bits`, `low`, and `high`.
 
 </div>
 
@@ -214,7 +217,7 @@ Moves `rng` forward by `steps` steps, as if `pcg32_next_u32` had been called tha
 many times, without computing the skipped values.
 
 `rng` must point to a generator created by `pcg32_from_seed` or
-`pcg32_from_seed_stream`. Accepts every `steps`; `0` leaves `rng` unchanged.
+`pcg32_from_seed_stream`. A `steps` of `0` leaves `rng` unchanged.
 
 The cost grows with the number of bits in `steps`, at most 32 loop iterations,
 not with `steps` itself. To give each
@@ -243,8 +246,6 @@ Module: `fisher::rand::pcg`
 Returns a generator for `seed` on the default stream, matching the reference C++
 `pcg32(seed)`.
 
-Accepts every `seed`.
-
 `seed` is a 64-bit value passed as `vec2u(low_word, high_word)`; for a 32-bit
 value, pass `vec2u(value, 0u)`. Equivalent to
 `pcg32_from_seed_stream(seed, vec2u(0x7bb3c0a7u, 0x0a02bdbfu))`. Generators with
@@ -271,8 +272,6 @@ public fn pcg32_from_seed(seed: vec2u) -> Pcg32
 Module: `fisher::rand::pcg`
 
 Returns a generator for `seed` on stream `stream`.
-
-Accepts every `seed` and `stream`.
 
 - `seed` picks the starting point and `stream` picks one of 2^63 independent
   sequences. Both are 64-bit values passed as `vec2u(low_word, high_word)`; for a
@@ -464,8 +463,6 @@ To use one sequence for several independent purposes, give each a different
 
 Module: `fisher::rand::sequence`
 
-Accepts every `index`.
-
 Component `x` is `van_der_corput_f32(index)` and the others are the matching
 `radical_inverse_base*` results, with the same ranges, accuracy and periods.
 Component `x` repeats soonest, every 2^24 indices.
@@ -528,9 +525,6 @@ Module: `fisher::rand::sequence`
 
 Returns the fractional part of `offset + index * step`: sample `index` of the
 Kronecker sequence that starts at `offset` and moves by `step` per index.
-Vectors compute each component separately.
-
-Accepts every `index`, `step` and `offset`.
 
 - `step` and `offset` are fractions in 32-bit fixed point: `v` stands for
   `v / 2^32`.
@@ -563,6 +557,8 @@ public fn kronecker_f32(index: u32, step: u32, offset: u32) -> f32
 public fn kronecker_vec2f(index: u32, step: vec2u, offset: vec2u) -> vec2f
 ```
 
+Works on each component separately.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::rand::sequence::kronecker_vec3f">
@@ -573,6 +569,8 @@ public fn kronecker_vec2f(index: u32, step: vec2u, offset: vec2u) -> vec2f
 @must_use
 public fn kronecker_vec3f(index: u32, step: vec3u, offset: vec3u) -> vec3f
 ```
+
+Works on each component separately.
 
 </div>
 
@@ -585,6 +583,8 @@ public fn kronecker_vec3f(index: u32, step: vec3u, offset: vec3u) -> vec3f
 public fn kronecker_vec4f(index: u32, step: vec4u, offset: vec4u) -> vec4f
 ```
 
+Works on each component separately.
+
 </div>
 
 </div>
@@ -595,8 +595,6 @@ Module: `fisher::rand::sequence`
 
 Returns sample `index` of the R1 sequence: `kronecker_f32(index, 0x9e3779b9u, 0u)`,
 whose step is the golden ratio's fractional part, about 0.618034.
-
-Accepts every `index`.
 
 <div class="fisher-variants" data-family="r1" data-axes="type">
 
@@ -619,8 +617,6 @@ Module: `fisher::rand::sequence`
 
 Returns sample `index` of Martin Roberts' R2 sequence:
 `kronecker_vec2f(index, vec2u(0xc13fa9a9u, 0x91e10da6u), vec2u(0u))`.
-
-Accepts every `index`.
 
 R2 covers the unit square evenly for any number of samples, so you don't need to
 choose a sample count in advance. Its steps are about 0.754878 and 0.569840.
@@ -647,8 +643,6 @@ Module: `fisher::rand::sequence`
 Returns sample `index` of the base 3 van der Corput sequence: the base
 3 digits of `index` mirrored after the point. For example, `index = 1`
 gives 1/3, and `index = 3` gives 1/9.
-
-Accepts every `index`.
 
 - Only the lowest 20 base 3 digits of `index` are used, so the
   sequence repeats every 3^20 = 3486784401 indices.
@@ -685,8 +679,6 @@ Returns sample `index` of the base 5 van der Corput sequence: the base
 5 digits of `index` mirrored after the point. For example, `index = 1`
 gives 1/5, and `index = 5` gives 1/25.
 
-Accepts every `index`.
-
 - Only the lowest 13 base 5 digits of `index` are used, so the
   sequence repeats every 5^13 = 1220703125 indices.
 - The result is in [0, 1), within 7 ULP (float spacings) of the exact mirrored
@@ -722,8 +714,6 @@ Returns sample `index` of the base 7 van der Corput sequence: the base
 7 digits of `index` mirrored after the point. For example, `index = 1`
 gives 1/7, and `index = 7` gives 1/49.
 
-Accepts every `index`.
-
 - Only the lowest 11 base 7 digits of `index` are used, so the
   sequence repeats every 7^11 = 1977326743 indices.
 - The result is in [0, 1), within 7 ULP (float spacings) of the exact mirrored
@@ -758,8 +748,6 @@ Module: `fisher::rand::sequence`
 Returns sample `index` of the base 2 van der Corput sequence: the binary digits of
 `index` mirrored after the binary point. For example, `6` (binary `110`) gives
 binary `0.011`, which is `0.375`.
-
-Accepts every `index`.
 
 - The result is an exact multiple of 2^-24 in [0, 1).
 - Only the low 24 bits of `index` are used, so the sequence repeats every 2^24

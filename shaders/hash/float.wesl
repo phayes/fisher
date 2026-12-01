@@ -10,7 +10,7 @@
 //! counter or coordinate. Inputs from `0` through `255` all map to `0.0`.
 
 /// Returns a floating-point value from hash bits, at least `0.0` and strictly
-/// below `1.0`. For vectors, converts each component separately.
+/// below `1.0`.
 ///
 /// Uses the top 24 bits and ignores the low 8 bits. The result is exactly
 /// `(bits >> 8) * 2^-24`, with a step of 2^-24 (about 5.96e-8) between
@@ -18,8 +18,6 @@
 /// with no rounding. The largest result is `0.99999994` (`1 - 2^-24`).
 /// Uniformly distributed input bits give equal chances for each of the 2^24
 /// possible results.
-///
-/// Accepts every bit pattern.
 ///
 /// @family hash_to_unit
 /// @variant type=f32
@@ -30,7 +28,9 @@
 }
 
 /// Returns a floating-point value from hash bits, at least `0.0` and strictly
-/// below `1.0`. For vectors, converts each component separately.
+/// below `1.0`.
+///
+/// Works on each component separately.
 ///
 /// Uses the top 24 bits and ignores the low 8 bits. The result is exactly
 /// `(bits >> 8) * 2^-24`, with a step of 2^-24 (about 5.96e-8) between
@@ -38,8 +38,6 @@
 /// with no rounding. The largest result is `0.99999994` (`1 - 2^-24`).
 /// Uniformly distributed input bits give equal chances for each of the 2^24
 /// possible results.
-///
-/// Accepts every bit pattern.
 ///
 /// @family hash_to_unit
 /// @variant type=vec2f
@@ -50,7 +48,9 @@
 }
 
 /// Returns a floating-point value from hash bits, at least `0.0` and strictly
-/// below `1.0`. For vectors, converts each component separately.
+/// below `1.0`.
+///
+/// Works on each component separately.
 ///
 /// Uses the top 24 bits and ignores the low 8 bits. The result is exactly
 /// `(bits >> 8) * 2^-24`, with a step of 2^-24 (about 5.96e-8) between
@@ -58,8 +58,6 @@
 /// with no rounding. The largest result is `0.99999994` (`1 - 2^-24`).
 /// Uniformly distributed input bits give equal chances for each of the 2^24
 /// possible results.
-///
-/// Accepts every bit pattern.
 ///
 /// @family hash_to_unit
 /// @variant type=vec3f
@@ -70,7 +68,9 @@
 }
 
 /// Returns a floating-point value from hash bits, at least `0.0` and strictly
-/// below `1.0`. For vectors, converts each component separately.
+/// below `1.0`.
+///
+/// Works on each component separately.
 ///
 /// Uses the top 24 bits and ignores the low 8 bits. The result is exactly
 /// `(bits >> 8) * 2^-24`, with a step of 2^-24 (about 5.96e-8) between
@@ -78,8 +78,6 @@
 /// with no rounding. The largest result is `0.99999994` (`1 - 2^-24`).
 /// Uniformly distributed input bits give equal chances for each of the 2^24
 /// possible results.
-///
-/// Accepts every bit pattern.
 ///
 /// @family hash_to_unit
 /// @variant type=vec4f

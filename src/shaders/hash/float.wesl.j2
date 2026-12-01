@@ -11,7 +11,11 @@
 {% for t in types(kind="float") %}
 {% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
 /// Returns a floating-point value from hash bits, at least `0.0` and strictly
-/// below `1.0`. For vectors, converts each component separately.
+/// below `1.0`.
+{%- if t.lanes > 1 %}
+///
+/// Works on each component separately.
+{%- endif %}
 ///
 /// Uses the top 24 bits and ignores the low 8 bits. The result is exactly
 /// `(bits >> 8) * 2^-24`, with a step of 2^-24 (about 5.96e-8) between
@@ -19,8 +23,6 @@
 /// with no rounding. The largest result is `0.99999994` (`1 - 2^-24`).
 /// Uniformly distributed input bits give equal chances for each of the 2^24
 /// possible results.
-///
-/// Accepts every bit pattern.
 ///
 {{ variant("hash_to_unit", type=t) }}
 @must_use

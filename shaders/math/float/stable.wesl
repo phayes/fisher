@@ -35,7 +35,7 @@ const stable_tiny: f32 = 0.000000476837158203125;
 const log1p_large: f32 = 16777216.0;
 
 /// Returns `sqrt(x * x + y * y)`, the length of a right triangle's hypotenuse
-/// for side lengths `|x|` and `|y|`. Vectors are processed component by component.
+/// for side lengths `|x|` and `|y|`.
 ///
 /// Scaling the inputs avoids overflow and loss of accuracy from squaring very
 /// large or very small values directly. Input signs do not affect the result.
@@ -96,7 +96,9 @@ const log1p_large: f32 = 16777216.0;
 }
 
 /// Returns `sqrt(x * x + y * y)`, the length of a right triangle's hypotenuse
-/// for side lengths `|x|` and `|y|`. Vectors are processed component by component.
+/// for side lengths `|x|` and `|y|`.
+///
+/// Works on each component separately.
 ///
 /// Scaling the inputs avoids overflow and loss of accuracy from squaring very
 /// large or very small values directly. Input signs do not affect the result.
@@ -161,7 +163,9 @@ const log1p_large: f32 = 16777216.0;
 }
 
 /// Returns `sqrt(x * x + y * y)`, the length of a right triangle's hypotenuse
-/// for side lengths `|x|` and `|y|`. Vectors are processed component by component.
+/// for side lengths `|x|` and `|y|`.
+///
+/// Works on each component separately.
 ///
 /// Scaling the inputs avoids overflow and loss of accuracy from squaring very
 /// large or very small values directly. Input signs do not affect the result.
@@ -226,7 +230,9 @@ const log1p_large: f32 = 16777216.0;
 }
 
 /// Returns `sqrt(x * x + y * y)`, the length of a right triangle's hypotenuse
-/// for side lengths `|x|` and `|y|`. Vectors are processed component by component.
+/// for side lengths `|x|` and `|y|`.
+///
+/// Works on each component separately.
 ///
 /// Scaling the inputs avoids overflow and loss of accuracy from squaring very
 /// large or very small values directly. Input signs do not affect the result.
@@ -290,7 +296,7 @@ const log1p_large: f32 = 16777216.0;
     return select(at_least_largest, vec4f(0.0), largest == vec4f(0.0));
 }
 
-/// Returns the natural logarithm (base `e`) of `1 + x`, component by component.
+/// Returns the natural logarithm (base `e`) of `1 + x`.
 ///
 /// Preserves accuracy near zero, where adding `x` to `1` can round away most or
 /// all of `x`, making a direct call to `log(1.0 + x)` inaccurate.
@@ -348,7 +354,9 @@ const log1p_large: f32 = 16777216.0;
     return select(general, x, abs(x) <= f32(stable_tiny));
 }
 
-/// Returns the natural logarithm (base `e`) of `1 + x`, component by component.
+/// Returns the natural logarithm (base `e`) of `1 + x`.
+///
+/// Works on each component separately.
 ///
 /// Preserves accuracy near zero, where adding `x` to `1` can round away most or
 /// all of `x`, making a direct call to `log(1.0 + x)` inaccurate.
@@ -406,7 +414,9 @@ const log1p_large: f32 = 16777216.0;
     return select(general, x, abs(x) <= vec2f(stable_tiny));
 }
 
-/// Returns the natural logarithm (base `e`) of `1 + x`, component by component.
+/// Returns the natural logarithm (base `e`) of `1 + x`.
+///
+/// Works on each component separately.
 ///
 /// Preserves accuracy near zero, where adding `x` to `1` can round away most or
 /// all of `x`, making a direct call to `log(1.0 + x)` inaccurate.
@@ -464,7 +474,9 @@ const log1p_large: f32 = 16777216.0;
     return select(general, x, abs(x) <= vec3f(stable_tiny));
 }
 
-/// Returns the natural logarithm (base `e`) of `1 + x`, component by component.
+/// Returns the natural logarithm (base `e`) of `1 + x`.
+///
+/// Works on each component separately.
 ///
 /// Preserves accuracy near zero, where adding `x` to `1` can round away most or
 /// all of `x`, making a direct call to `log(1.0 + x)` inaccurate.
@@ -523,7 +535,6 @@ const log1p_large: f32 = 16777216.0;
 }
 
 /// Returns `exp(x) - 1`, where `exp(x)` means `e` raised to the power `x`.
-/// Vectors are processed component by component.
 ///
 /// Preserves accuracy near zero, where `exp(x)` is close to `1` and subtracting
 /// `1` can leave a result dominated by rounding error.
@@ -581,7 +592,8 @@ const log1p_large: f32 = 16777216.0;
 }
 
 /// Returns `exp(x) - 1`, where `exp(x)` means `e` raised to the power `x`.
-/// Vectors are processed component by component.
+///
+/// Works on each component separately.
 ///
 /// Preserves accuracy near zero, where `exp(x)` is close to `1` and subtracting
 /// `1` can leave a result dominated by rounding error.
@@ -639,7 +651,8 @@ const log1p_large: f32 = 16777216.0;
 }
 
 /// Returns `exp(x) - 1`, where `exp(x)` means `e` raised to the power `x`.
-/// Vectors are processed component by component.
+///
+/// Works on each component separately.
 ///
 /// Preserves accuracy near zero, where `exp(x)` is close to `1` and subtracting
 /// `1` can leave a result dominated by rounding error.
@@ -697,7 +710,8 @@ const log1p_large: f32 = 16777216.0;
 }
 
 /// Returns `exp(x) - 1`, where `exp(x)` means `e` raised to the power `x`.
-/// Vectors are processed component by component.
+///
+/// Works on each component separately.
 ///
 /// Preserves accuracy near zero, where `exp(x)` is close to `1` and subtracting
 /// `1` can leave a result dominated by rounding error.

@@ -28,7 +28,7 @@
 {% set abs_bound = "abs_tol" if t.lanes == 1 else t.wgsl ~ "(abs_tol)" %}
 {% set result = "Returns `true` when `a` and `b` match." if t.lanes == 1 else "Returns a mask that is `true` in each component where `a` and `b` match." %}
 
-/// Compares `a` and `b` component by component, accepting a component when
+/// Compares `a` and `b` using the tolerance rule
 /// `|a - b| <= max(abs_tol, rel_tol * max(|a|, |b|))`.
 ///
 /// {{ result }}

@@ -462,9 +462,6 @@ public fn approx_eq_abs_mat4x4f(a: mat4x4f, b: mat4x4f, tol: f32) -> bool
 
 Module: `fisher::math::float::comparison`
 
-Compares `a` and `b` component by component, accepting a component when
-`|a - b| <= max(abs_tol, rel_tol * max(|a|, |b|))`.
-
 Requires finite `a` and `b` and finite `a - b` in every component.
 Also requires a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive.
 NaNs and infinities are outside the supported input domain.
@@ -489,6 +486,9 @@ the comparison's arithmetic. See
 public fn approx_eq_each_f32(a: f32, b: f32, abs_tol: f32, rel_tol: f32) -> bool
 ```
 
+Compares `a` and `b` using the tolerance rule
+`|a - b| <= max(abs_tol, rel_tol * max(|a|, |b|))`.
+
 Returns `true` when `a` and `b` match.
 
 </div>
@@ -501,6 +501,9 @@ Returns `true` when `a` and `b` match.
 @must_use
 public fn approx_eq_each_vec2f(a: vec2f, b: vec2f, abs_tol: f32, rel_tol: f32) -> vec2<bool>
 ```
+
+Compares `a` and `b` using the tolerance rule
+`|a - b| <= max(abs_tol, rel_tol * max(|a|, |b|))`.
 
 Returns a mask that is `true` in each component where `a` and `b` match.
 
@@ -515,6 +518,9 @@ Returns a mask that is `true` in each component where `a` and `b` match.
 public fn approx_eq_each_vec3f(a: vec3f, b: vec3f, abs_tol: f32, rel_tol: f32) -> vec3<bool>
 ```
 
+Compares `a` and `b` using the tolerance rule
+`|a - b| <= max(abs_tol, rel_tol * max(|a|, |b|))`.
+
 Returns a mask that is `true` in each component where `a` and `b` match.
 
 </div>
@@ -528,6 +534,9 @@ Returns a mask that is `true` in each component where `a` and `b` match.
 public fn approx_eq_each_vec4f(a: vec4f, b: vec4f, abs_tol: f32, rel_tol: f32) -> vec4<bool>
 ```
 
+Compares `a` and `b` using the tolerance rule
+`|a - b| <= max(abs_tol, rel_tol * max(|a|, |b|))`.
+
 Returns a mask that is `true` in each component where `a` and `b` match.
 
 </div>
@@ -540,6 +549,9 @@ Returns a mask that is `true` in each component where `a` and `b` match.
 @must_use
 public fn approx_eq_each_mat2x2f(a: mat2x2f, b: mat2x2f, abs_tol: f32, rel_tol: f32) -> mat2x2f
 ```
+
+Compares `a` and `b` component by component, accepting a component when
+`|a - b| <= max(abs_tol, rel_tol * max(|a|, |b|))`.
 
 Returns a numeric mask, since WGSL has no boolean matrices: `1.0` in each
 element where `a` and `b` match and `0.0` elsewhere.
@@ -555,6 +567,9 @@ element where `a` and `b` match and `0.0` elsewhere.
 public fn approx_eq_each_mat2x3f(a: mat2x3f, b: mat2x3f, abs_tol: f32, rel_tol: f32) -> mat2x3f
 ```
 
+Compares `a` and `b` component by component, accepting a component when
+`|a - b| <= max(abs_tol, rel_tol * max(|a|, |b|))`.
+
 Returns a numeric mask, since WGSL has no boolean matrices: `1.0` in each
 element where `a` and `b` match and `0.0` elsewhere.
 
@@ -568,6 +583,9 @@ element where `a` and `b` match and `0.0` elsewhere.
 @must_use
 public fn approx_eq_each_mat2x4f(a: mat2x4f, b: mat2x4f, abs_tol: f32, rel_tol: f32) -> mat2x4f
 ```
+
+Compares `a` and `b` component by component, accepting a component when
+`|a - b| <= max(abs_tol, rel_tol * max(|a|, |b|))`.
 
 Returns a numeric mask, since WGSL has no boolean matrices: `1.0` in each
 element where `a` and `b` match and `0.0` elsewhere.
@@ -583,6 +601,9 @@ element where `a` and `b` match and `0.0` elsewhere.
 public fn approx_eq_each_mat3x2f(a: mat3x2f, b: mat3x2f, abs_tol: f32, rel_tol: f32) -> mat3x2f
 ```
 
+Compares `a` and `b` component by component, accepting a component when
+`|a - b| <= max(abs_tol, rel_tol * max(|a|, |b|))`.
+
 Returns a numeric mask, since WGSL has no boolean matrices: `1.0` in each
 element where `a` and `b` match and `0.0` elsewhere.
 
@@ -596,6 +617,9 @@ element where `a` and `b` match and `0.0` elsewhere.
 @must_use
 public fn approx_eq_each_mat3x3f(a: mat3x3f, b: mat3x3f, abs_tol: f32, rel_tol: f32) -> mat3x3f
 ```
+
+Compares `a` and `b` component by component, accepting a component when
+`|a - b| <= max(abs_tol, rel_tol * max(|a|, |b|))`.
 
 Returns a numeric mask, since WGSL has no boolean matrices: `1.0` in each
 element where `a` and `b` match and `0.0` elsewhere.
@@ -611,6 +635,9 @@ element where `a` and `b` match and `0.0` elsewhere.
 public fn approx_eq_each_mat3x4f(a: mat3x4f, b: mat3x4f, abs_tol: f32, rel_tol: f32) -> mat3x4f
 ```
 
+Compares `a` and `b` component by component, accepting a component when
+`|a - b| <= max(abs_tol, rel_tol * max(|a|, |b|))`.
+
 Returns a numeric mask, since WGSL has no boolean matrices: `1.0` in each
 element where `a` and `b` match and `0.0` elsewhere.
 
@@ -624,6 +651,9 @@ element where `a` and `b` match and `0.0` elsewhere.
 @must_use
 public fn approx_eq_each_mat4x2f(a: mat4x2f, b: mat4x2f, abs_tol: f32, rel_tol: f32) -> mat4x2f
 ```
+
+Compares `a` and `b` component by component, accepting a component when
+`|a - b| <= max(abs_tol, rel_tol * max(|a|, |b|))`.
 
 Returns a numeric mask, since WGSL has no boolean matrices: `1.0` in each
 element where `a` and `b` match and `0.0` elsewhere.
@@ -639,6 +669,9 @@ element where `a` and `b` match and `0.0` elsewhere.
 public fn approx_eq_each_mat4x3f(a: mat4x3f, b: mat4x3f, abs_tol: f32, rel_tol: f32) -> mat4x3f
 ```
 
+Compares `a` and `b` component by component, accepting a component when
+`|a - b| <= max(abs_tol, rel_tol * max(|a|, |b|))`.
+
 Returns a numeric mask, since WGSL has no boolean matrices: `1.0` in each
 element where `a` and `b` match and `0.0` elsewhere.
 
@@ -652,6 +685,9 @@ element where `a` and `b` match and `0.0` elsewhere.
 @must_use
 public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: f32) -> mat4x4f
 ```
+
+Compares `a` and `b` component by component, accepting a component when
+`|a - b| <= max(abs_tol, rel_tol * max(|a|, |b|))`.
 
 Returns a numeric mask, since WGSL has no boolean matrices: `1.0` in each
 element where `a` and `b` match and `0.0` elsewhere.
@@ -847,8 +883,7 @@ component independently.
 Module: `fisher::math::float::reciprocal`
 
 Returns `numerator / denominator`, using `fallback` wherever the
-denominator is too small. For vectors, each result uses the corresponding
-input components.
+denominator is too small.
 
 `fallback` is the finite value to return instead of dividing; it is not
 divided or rescaled.
@@ -856,9 +891,7 @@ divided or rescaled.
 A `denominator` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 `f32`) uses the fallback. This includes zero of either sign and all
 subnormals: nonzero values smaller in magnitude than the smallest normal
-`f32`. A magnitude of exactly 2^-126 is divided by. For vectors, this check
-applies to each component independently, so a result can contain both
-computed values and fallback values.
+`f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 
 All inputs must be finite; NaN and infinity are outside the supported
 domain. Subnormal results may be returned as zero. The sign of any zero
@@ -909,6 +942,9 @@ public fn div_or_f32(numerator: f32, denominator: f32, fallback: f32) -> f32
 public fn div_or_vec2f(numerator: vec2f, denominator: vec2f, fallback: vec2f) -> vec2f
 ```
 
+Divides each component using the matching component of `denominator`
+or returns the matching component of `fallback`.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::float::reciprocal::div_or_vec3f">
@@ -919,6 +955,9 @@ public fn div_or_vec2f(numerator: vec2f, denominator: vec2f, fallback: vec2f) ->
 @must_use
 public fn div_or_vec3f(numerator: vec3f, denominator: vec3f, fallback: vec3f) -> vec3f
 ```
+
+Divides each component using the matching component of `denominator`
+or returns the matching component of `fallback`.
 
 </div>
 
@@ -931,6 +970,9 @@ public fn div_or_vec3f(numerator: vec3f, denominator: vec3f, fallback: vec3f) ->
 public fn div_or_vec4f(numerator: vec4f, denominator: vec4f, fallback: vec4f) -> vec4f
 ```
 
+Divides each component using the matching component of `denominator`
+or returns the matching component of `fallback`.
+
 </div>
 
 </div>
@@ -940,14 +982,12 @@ public fn div_or_vec4f(numerator: vec4f, denominator: vec4f, fallback: vec4f) ->
 Module: `fisher::math::float::reciprocal`
 
 Returns `numerator / denominator`, using zero wherever the denominator
-is too small. For vectors, each component is handled independently.
+is too small.
 
 A `denominator` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 `f32`) uses the fallback. This includes zero of either sign and all
 subnormals: nonzero values smaller in magnitude than the smallest normal
-`f32`. A magnitude of exactly 2^-126 is divided by. For vectors, this check
-applies to each component independently, so a result can contain both
-computed values and fallback values.
+`f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 
 All inputs must be finite; NaN and infinity are outside the supported
 domain. Subnormal results may be returned as zero. The sign of any zero
@@ -998,6 +1038,8 @@ public fn div_or_zero_f32(numerator: f32, denominator: f32) -> f32
 public fn div_or_zero_vec2f(numerator: vec2f, denominator: vec2f) -> vec2f
 ```
 
+Divides each component using the matching component of `denominator`.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::float::reciprocal::div_or_zero_vec3f">
@@ -1008,6 +1050,8 @@ public fn div_or_zero_vec2f(numerator: vec2f, denominator: vec2f) -> vec2f
 @must_use
 public fn div_or_zero_vec3f(numerator: vec3f, denominator: vec3f) -> vec3f
 ```
+
+Divides each component using the matching component of `denominator`.
 
 </div>
 
@@ -1020,6 +1064,8 @@ public fn div_or_zero_vec3f(numerator: vec3f, denominator: vec3f) -> vec3f
 public fn div_or_zero_vec4f(numerator: vec4f, denominator: vec4f) -> vec4f
 ```
 
+Divides each component using the matching component of `denominator`.
+
 </div>
 
 </div>
@@ -1029,7 +1075,6 @@ public fn div_or_zero_vec4f(numerator: vec4f, denominator: vec4f) -> vec4f
 Module: `fisher::math::float::reciprocal`
 
 Returns `1 / value`, using `fallback` wherever `value` is too small.
-For vectors, each result uses the corresponding input components.
 
 `fallback` is the finite value to return instead of dividing; it is not
 divided or rescaled.
@@ -1037,9 +1082,7 @@ divided or rescaled.
 A `value` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 `f32`) uses the fallback. This includes zero of either sign and all
 subnormals: nonzero values smaller in magnitude than the smallest normal
-`f32`. A magnitude of exactly 2^-126 is divided by. For vectors, this check
-applies to each component independently, so a result can contain both
-computed values and fallback values.
+`f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 
 All inputs must be finite; NaN and infinity are outside the supported
 domain. Subnormal results may be returned as zero. The sign of any zero
@@ -1081,6 +1124,8 @@ public fn recip_or_f32(value: f32, fallback: f32) -> f32
 public fn recip_or_vec2f(value: vec2f, fallback: vec2f) -> vec2f
 ```
 
+Works on each component separately, using the matching component of `fallback`.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::float::reciprocal::recip_or_vec3f">
@@ -1091,6 +1136,8 @@ public fn recip_or_vec2f(value: vec2f, fallback: vec2f) -> vec2f
 @must_use
 public fn recip_or_vec3f(value: vec3f, fallback: vec3f) -> vec3f
 ```
+
+Works on each component separately, using the matching component of `fallback`.
 
 </div>
 
@@ -1103,6 +1150,8 @@ public fn recip_or_vec3f(value: vec3f, fallback: vec3f) -> vec3f
 public fn recip_or_vec4f(value: vec4f, fallback: vec4f) -> vec4f
 ```
 
+Works on each component separately, using the matching component of `fallback`.
+
 </div>
 
 </div>
@@ -1112,14 +1161,11 @@ public fn recip_or_vec4f(value: vec4f, fallback: vec4f) -> vec4f
 Module: `fisher::math::float::reciprocal`
 
 Returns `1 / value`, using zero wherever `value` is too small.
-For vectors, each component is handled independently.
 
 A `value` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 `f32`) uses the fallback. This includes zero of either sign and all
 subnormals: nonzero values smaller in magnitude than the smallest normal
-`f32`. A magnitude of exactly 2^-126 is divided by. For vectors, this check
-applies to each component independently, so a result can contain both
-computed values and fallback values.
+`f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 
 All inputs must be finite; NaN and infinity are outside the supported
 domain. Subnormal results may be returned as zero. The sign of any zero
@@ -1161,6 +1207,8 @@ public fn recip_or_zero_f32(value: f32) -> f32
 public fn recip_or_zero_vec2f(value: vec2f) -> vec2f
 ```
 
+Works on each component separately.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::float::reciprocal::recip_or_zero_vec3f">
@@ -1172,6 +1220,8 @@ public fn recip_or_zero_vec2f(value: vec2f) -> vec2f
 public fn recip_or_zero_vec3f(value: vec3f) -> vec3f
 ```
 
+Works on each component separately.
+
 </div>
 
 <div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::math::float::reciprocal::recip_or_zero_vec4f">
@@ -1182,6 +1232,8 @@ public fn recip_or_zero_vec3f(value: vec3f) -> vec3f
 @must_use
 public fn recip_or_zero_vec4f(value: vec4f) -> vec4f
 ```
+
+Works on each component separately.
 
 </div>
 
@@ -1211,7 +1263,7 @@ these bounds and its supported inputs.
 
 Module: `fisher::math::float::rounding`
 
-Rounds `value` up to a multiple of `step`, component by component.
+Rounds `value` up to a multiple of `step`.
 
 Requires a finite `value` and a positive `step` from 2^-126 to 2^126
 inclusive, in each component. The distance from zero, `|value|`, must be at
@@ -1261,6 +1313,8 @@ public fn ceil_to_multiple_f32(value: f32, step: f32) -> f32
 public fn ceil_to_multiple_vec2f(value: vec2f, step: vec2f) -> vec2f
 ```
 
+Rounds each component using the matching component of `step`.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::float::rounding::ceil_to_multiple_vec3f">
@@ -1271,6 +1325,8 @@ public fn ceil_to_multiple_vec2f(value: vec2f, step: vec2f) -> vec2f
 @must_use
 public fn ceil_to_multiple_vec3f(value: vec3f, step: vec3f) -> vec3f
 ```
+
+Rounds each component using the matching component of `step`.
 
 </div>
 
@@ -1283,6 +1339,8 @@ public fn ceil_to_multiple_vec3f(value: vec3f, step: vec3f) -> vec3f
 public fn ceil_to_multiple_vec4f(value: vec4f, step: vec4f) -> vec4f
 ```
 
+Rounds each component using the matching component of `step`.
+
 </div>
 
 </div>
@@ -1291,7 +1349,7 @@ public fn ceil_to_multiple_vec4f(value: vec4f, step: vec4f) -> vec4f
 
 Module: `fisher::math::float::rounding`
 
-Rounds `value` down to a multiple of `step`, component by component.
+Rounds `value` down to a multiple of `step`.
 
 Requires a finite `value` and a positive `step` from 2^-126 to 2^126
 inclusive, in each component. The distance from zero, `|value|`, must be at
@@ -1341,6 +1399,8 @@ public fn floor_to_multiple_f32(value: f32, step: f32) -> f32
 public fn floor_to_multiple_vec2f(value: vec2f, step: vec2f) -> vec2f
 ```
 
+Rounds each component using the matching component of `step`.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::float::rounding::floor_to_multiple_vec3f">
@@ -1351,6 +1411,8 @@ public fn floor_to_multiple_vec2f(value: vec2f, step: vec2f) -> vec2f
 @must_use
 public fn floor_to_multiple_vec3f(value: vec3f, step: vec3f) -> vec3f
 ```
+
+Rounds each component using the matching component of `step`.
 
 </div>
 
@@ -1363,6 +1425,8 @@ public fn floor_to_multiple_vec3f(value: vec3f, step: vec3f) -> vec3f
 public fn floor_to_multiple_vec4f(value: vec4f, step: vec4f) -> vec4f
 ```
 
+Rounds each component using the matching component of `step`.
+
 </div>
 
 </div>
@@ -1371,9 +1435,9 @@ public fn floor_to_multiple_vec4f(value: vec4f, step: vec4f) -> vec4f
 
 Module: `fisher::math::float::rounding`
 
-Returns the nearest integer to `value`, component by component. Exact
-halfway values round away from zero: `2.5` becomes `3`, and `-2.5` becomes
-`-3`. WGSL's `round` instead chooses the even integer at a tie.
+Returns the nearest integer to `value`. Exact halfway values round away from
+zero: `2.5` becomes `3`, and `-2.5` becomes `-3`. WGSL's `round` instead
+chooses the even integer at a tie.
 
 Requires finite input. NaN and infinity are outside the supported input
 domain.
@@ -1404,6 +1468,8 @@ public fn round_half_away_f32(value: f32) -> f32
 public fn round_half_away_vec2f(value: vec2f) -> vec2f
 ```
 
+Works on each component separately.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::float::rounding::round_half_away_vec3f">
@@ -1414,6 +1480,8 @@ public fn round_half_away_vec2f(value: vec2f) -> vec2f
 @must_use
 public fn round_half_away_vec3f(value: vec3f) -> vec3f
 ```
+
+Works on each component separately.
 
 </div>
 
@@ -1426,6 +1494,8 @@ public fn round_half_away_vec3f(value: vec3f) -> vec3f
 public fn round_half_away_vec4f(value: vec4f) -> vec4f
 ```
 
+Works on each component separately.
+
 </div>
 
 </div>
@@ -1434,7 +1504,7 @@ public fn round_half_away_vec4f(value: vec4f) -> vec4f
 
 Module: `fisher::math::float::rounding`
 
-Rounds `value` to the nearest multiple of `step`, component by component.
+Rounds `value` to the nearest multiple of `step`.
 
 Requires a finite `value` and a positive `step` from 2^-102 to 2^126
 inclusive, in each component. The distance from zero, `|value|`, must be at
@@ -1486,6 +1556,8 @@ public fn round_to_multiple_f32(value: f32, step: f32) -> f32
 public fn round_to_multiple_vec2f(value: vec2f, step: vec2f) -> vec2f
 ```
 
+Rounds each component using the matching component of `step`.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::float::rounding::round_to_multiple_vec3f">
@@ -1497,6 +1569,8 @@ public fn round_to_multiple_vec2f(value: vec2f, step: vec2f) -> vec2f
 public fn round_to_multiple_vec3f(value: vec3f, step: vec3f) -> vec3f
 ```
 
+Rounds each component using the matching component of `step`.
+
 </div>
 
 <div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::math::float::rounding::round_to_multiple_vec4f">
@@ -1507,6 +1581,8 @@ public fn round_to_multiple_vec3f(value: vec3f, step: vec3f) -> vec3f
 @must_use
 public fn round_to_multiple_vec4f(value: vec4f, step: vec4f) -> vec4f
 ```
+
+Rounds each component using the matching component of `step`.
 
 </div>
 
@@ -1525,8 +1601,7 @@ zero.
 
 Module: `fisher::math::float::sign`
 
-Returns `magnitude` with its sign bit replaced by the sign bit of `sign_from`,
-component by component.
+Returns `magnitude` with its sign bit replaced by the sign bit of `sign_from`.
 
 The result is `|magnitude|` when `sign_from` is positive or positive zero, and
 `-|magnitude|` when `sign_from` is negative or negative zero. A zero magnitude
@@ -1560,6 +1635,8 @@ public fn copysign_f32(magnitude: f32, sign_from: f32) -> f32
 public fn copysign_vec2f(magnitude: vec2f, sign_from: vec2f) -> vec2f
 ```
 
+Copies the sign to each component using the matching component of `sign_from`.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::float::sign::copysign_vec3f">
@@ -1571,6 +1648,8 @@ public fn copysign_vec2f(magnitude: vec2f, sign_from: vec2f) -> vec2f
 public fn copysign_vec3f(magnitude: vec3f, sign_from: vec3f) -> vec3f
 ```
 
+Copies the sign to each component using the matching component of `sign_from`.
+
 </div>
 
 <div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::math::float::sign::copysign_vec4f">
@@ -1581,6 +1660,8 @@ public fn copysign_vec3f(magnitude: vec3f, sign_from: vec3f) -> vec3f
 @must_use
 public fn copysign_vec4f(magnitude: vec4f, sign_from: vec4f) -> vec4f
 ```
+
+Copies the sign to each component using the matching component of `sign_from`.
 
 </div>
 
@@ -1608,7 +1689,6 @@ optimizations may not meet these bounds. Metal through wgpu is a known case; see
 Module: `fisher::math::float::stable`
 
 Returns `exp(x) - 1`, where `exp(x)` means `e` raised to the power `x`.
-Vectors are processed component by component.
 
 Preserves accuracy near zero, where `exp(x)` is close to `1` and subtracting
 `1` can leave a result dominated by rounding error.
@@ -1653,6 +1733,8 @@ public fn expm1_f32(x: f32) -> f32
 public fn expm1_vec2f(x: vec2f) -> vec2f
 ```
 
+Works on each component separately.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::float::stable::expm1_vec3f">
@@ -1663,6 +1745,8 @@ public fn expm1_vec2f(x: vec2f) -> vec2f
 @must_use
 public fn expm1_vec3f(x: vec3f) -> vec3f
 ```
+
+Works on each component separately.
 
 </div>
 
@@ -1675,6 +1759,8 @@ public fn expm1_vec3f(x: vec3f) -> vec3f
 public fn expm1_vec4f(x: vec4f) -> vec4f
 ```
 
+Works on each component separately.
+
 </div>
 
 </div>
@@ -1684,7 +1770,7 @@ public fn expm1_vec4f(x: vec4f) -> vec4f
 Module: `fisher::math::float::stable`
 
 Returns `sqrt(x * x + y * y)`, the length of a right triangle's hypotenuse
-for side lengths `|x|` and `|y|`. Vectors are processed component by component.
+for side lengths `|x|` and `|y|`.
 
 Scaling the inputs avoids overflow and loss of accuracy from squaring very
 large or very small values directly. Input signs do not affect the result.
@@ -1732,6 +1818,8 @@ public fn hypot_f32(x: f32, y: f32) -> f32
 public fn hypot_vec2f(x: vec2f, y: vec2f) -> vec2f
 ```
 
+Works on each component separately.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::float::stable::hypot_vec3f">
@@ -1742,6 +1830,8 @@ public fn hypot_vec2f(x: vec2f, y: vec2f) -> vec2f
 @must_use
 public fn hypot_vec3f(x: vec3f, y: vec3f) -> vec3f
 ```
+
+Works on each component separately.
 
 </div>
 
@@ -1754,6 +1844,8 @@ public fn hypot_vec3f(x: vec3f, y: vec3f) -> vec3f
 public fn hypot_vec4f(x: vec4f, y: vec4f) -> vec4f
 ```
 
+Works on each component separately.
+
 </div>
 
 </div>
@@ -1762,7 +1854,7 @@ public fn hypot_vec4f(x: vec4f, y: vec4f) -> vec4f
 
 Module: `fisher::math::float::stable`
 
-Returns the natural logarithm (base `e`) of `1 + x`, component by component.
+Returns the natural logarithm (base `e`) of `1 + x`.
 
 Preserves accuracy near zero, where adding `x` to `1` can round away most or
 all of `x`, making a direct call to `log(1.0 + x)` inaccurate.
@@ -1803,6 +1895,8 @@ public fn log1p_f32(x: f32) -> f32
 public fn log1p_vec2f(x: vec2f) -> vec2f
 ```
 
+Works on each component separately.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::float::stable::log1p_vec3f">
@@ -1814,6 +1908,8 @@ public fn log1p_vec2f(x: vec2f) -> vec2f
 public fn log1p_vec3f(x: vec3f) -> vec3f
 ```
 
+Works on each component separately.
+
 </div>
 
 <div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::math::float::stable::log1p_vec4f">
@@ -1824,6 +1920,8 @@ public fn log1p_vec3f(x: vec3f) -> vec3f
 @must_use
 public fn log1p_vec4f(x: vec4f) -> vec4f
 ```
+
+Works on each component separately.
 
 </div>
 
@@ -1850,9 +1948,6 @@ returns `vec3u`.
 Module: `fisher::math::integer::arith`
 
 Returns the distance between `a` and `b`, `|a - b|`, without overflow.
-Vectors work on each component separately.
-
-Accepts every input value.
 
 <div class="fisher-variants" data-family="abs_diff" data-axes="type">
 
@@ -1890,6 +1985,8 @@ public fn abs_diff_u32(a: u32, b: u32) -> u32
 public fn abs_diff_vec2i(a: vec2i, b: vec2i) -> vec2u
 ```
 
+Works on each component separately.
+
 Returns `vec2u`, because the distance can exceed `2147483647`: the distance from
 `-2147483648` to `2147483647` is `4294967295`.
 
@@ -1904,6 +2001,8 @@ Returns `vec2u`, because the distance can exceed `2147483647`: the distance from
 public fn abs_diff_vec2u(a: vec2u, b: vec2u) -> vec2u
 ```
 
+Works on each component separately.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3i" data-qualified-name="fisher::math::integer::arith::abs_diff_vec3i">
@@ -1914,6 +2013,8 @@ public fn abs_diff_vec2u(a: vec2u, b: vec2u) -> vec2u
 @must_use
 public fn abs_diff_vec3i(a: vec3i, b: vec3i) -> vec3u
 ```
+
+Works on each component separately.
 
 Returns `vec3u`, because the distance can exceed `2147483647`: the distance from
 `-2147483648` to `2147483647` is `4294967295`.
@@ -1929,6 +2030,8 @@ Returns `vec3u`, because the distance can exceed `2147483647`: the distance from
 public fn abs_diff_vec3u(a: vec3u, b: vec3u) -> vec3u
 ```
 
+Works on each component separately.
+
 </div>
 
 <div class="fisher-variant" data-type="vec4i" data-qualified-name="fisher::math::integer::arith::abs_diff_vec4i">
@@ -1939,6 +2042,8 @@ public fn abs_diff_vec3u(a: vec3u, b: vec3u) -> vec3u
 @must_use
 public fn abs_diff_vec4i(a: vec4i, b: vec4i) -> vec4u
 ```
+
+Works on each component separately.
 
 Returns `vec4u`, because the distance can exceed `2147483647`: the distance from
 `-2147483648` to `2147483647` is `4294967295`.
@@ -1954,6 +2059,8 @@ Returns `vec4u`, because the distance can exceed `2147483647`: the distance from
 public fn abs_diff_vec4u(a: vec4u, b: vec4u) -> vec4u
 ```
 
+Works on each component separately.
+
 </div>
 
 </div>
@@ -1964,9 +2071,7 @@ Module: `fisher::math::integer::arith`
 
 Returns the average of `a` and `b`, rounded down toward negative infinity,
 without overflowing for any inputs. Signed and unsigned types round the same
-way, so a midpoint of `-1` and `0` is `-1`. Vectors work on each component separately.
-
-Accepts every input value.
+way, so a midpoint of `-1` and `0` is `-1`.
 
 <div class="fisher-variants" data-family="midpoint" data-axes="type">
 
@@ -2001,6 +2106,8 @@ public fn midpoint_u32(a: u32, b: u32) -> u32
 public fn midpoint_vec2i(a: vec2i, b: vec2i) -> vec2i
 ```
 
+Works on each component separately.
+
 </div>
 
 <div class="fisher-variant" data-type="vec2u" data-qualified-name="fisher::math::integer::arith::midpoint_vec2u">
@@ -2011,6 +2118,8 @@ public fn midpoint_vec2i(a: vec2i, b: vec2i) -> vec2i
 @must_use
 public fn midpoint_vec2u(a: vec2u, b: vec2u) -> vec2u
 ```
+
+Works on each component separately.
 
 </div>
 
@@ -2023,6 +2132,8 @@ public fn midpoint_vec2u(a: vec2u, b: vec2u) -> vec2u
 public fn midpoint_vec3i(a: vec3i, b: vec3i) -> vec3i
 ```
 
+Works on each component separately.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::math::integer::arith::midpoint_vec3u">
@@ -2033,6 +2144,8 @@ public fn midpoint_vec3i(a: vec3i, b: vec3i) -> vec3i
 @must_use
 public fn midpoint_vec3u(a: vec3u, b: vec3u) -> vec3u
 ```
+
+Works on each component separately.
 
 </div>
 
@@ -2045,6 +2158,8 @@ public fn midpoint_vec3u(a: vec3u, b: vec3u) -> vec3u
 public fn midpoint_vec4i(a: vec4i, b: vec4i) -> vec4i
 ```
 
+Works on each component separately.
+
 </div>
 
 <div class="fisher-variant" data-type="vec4u" data-qualified-name="fisher::math::integer::arith::midpoint_vec4u">
@@ -2056,6 +2171,8 @@ public fn midpoint_vec4i(a: vec4i, b: vec4i) -> vec4i
 public fn midpoint_vec4u(a: vec4u, b: vec4u) -> vec4u
 ```
 
+Works on each component separately.
+
 </div>
 
 </div>
@@ -2065,9 +2182,6 @@ public fn midpoint_vec4u(a: vec4u, b: vec4u) -> vec4u
 Module: `fisher::math::integer::arith`
 
 Returns `a + b`, clamped to the type's range instead of wrapping around.
-Vectors work on each component separately.
-
-Accepts every input value.
 
 <div class="fisher-variants" data-family="saturating_add" data-axes="type">
 
@@ -2107,6 +2221,8 @@ Sums above `4294967295` return `4294967295`.
 public fn saturating_add_vec2i(a: vec2i, b: vec2i) -> vec2i
 ```
 
+Works on each component separately.
+
 Sums above `2147483647` return `2147483647`, and sums
 below `-2147483648` return `-2147483648`.
 
@@ -2121,6 +2237,8 @@ below `-2147483648` return `-2147483648`.
 public fn saturating_add_vec2u(a: vec2u, b: vec2u) -> vec2u
 ```
 
+Works on each component separately.
+
 Sums above `4294967295` return `4294967295`.
 
 </div>
@@ -2133,6 +2251,8 @@ Sums above `4294967295` return `4294967295`.
 @must_use
 public fn saturating_add_vec3i(a: vec3i, b: vec3i) -> vec3i
 ```
+
+Works on each component separately.
 
 Sums above `2147483647` return `2147483647`, and sums
 below `-2147483648` return `-2147483648`.
@@ -2148,6 +2268,8 @@ below `-2147483648` return `-2147483648`.
 public fn saturating_add_vec3u(a: vec3u, b: vec3u) -> vec3u
 ```
 
+Works on each component separately.
+
 Sums above `4294967295` return `4294967295`.
 
 </div>
@@ -2160,6 +2282,8 @@ Sums above `4294967295` return `4294967295`.
 @must_use
 public fn saturating_add_vec4i(a: vec4i, b: vec4i) -> vec4i
 ```
+
+Works on each component separately.
 
 Sums above `2147483647` return `2147483647`, and sums
 below `-2147483648` return `-2147483648`.
@@ -2175,6 +2299,8 @@ below `-2147483648` return `-2147483648`.
 public fn saturating_add_vec4u(a: vec4u, b: vec4u) -> vec4u
 ```
 
+Works on each component separately.
+
 Sums above `4294967295` return `4294967295`.
 
 </div>
@@ -2186,9 +2312,6 @@ Sums above `4294967295` return `4294967295`.
 Module: `fisher::math::integer::arith`
 
 Returns `a * b`, clamped to the type's range instead of wrapping around.
-Vectors work on each component separately.
-
-Accepts every input value.
 
 <div class="fisher-variants" data-family="saturating_mul" data-axes="type">
 
@@ -2228,6 +2351,8 @@ Products above `4294967295` return `4294967295`.
 public fn saturating_mul_vec2i(a: vec2i, b: vec2i) -> vec2i
 ```
 
+Works on each component separately.
+
 Products above `2147483647` return `2147483647`, and products
 below `-2147483648` return `-2147483648`.
 
@@ -2242,6 +2367,8 @@ below `-2147483648` return `-2147483648`.
 public fn saturating_mul_vec2u(a: vec2u, b: vec2u) -> vec2u
 ```
 
+Works on each component separately.
+
 Products above `4294967295` return `4294967295`.
 
 </div>
@@ -2254,6 +2381,8 @@ Products above `4294967295` return `4294967295`.
 @must_use
 public fn saturating_mul_vec3i(a: vec3i, b: vec3i) -> vec3i
 ```
+
+Works on each component separately.
 
 Products above `2147483647` return `2147483647`, and products
 below `-2147483648` return `-2147483648`.
@@ -2269,6 +2398,8 @@ below `-2147483648` return `-2147483648`.
 public fn saturating_mul_vec3u(a: vec3u, b: vec3u) -> vec3u
 ```
 
+Works on each component separately.
+
 Products above `4294967295` return `4294967295`.
 
 </div>
@@ -2281,6 +2412,8 @@ Products above `4294967295` return `4294967295`.
 @must_use
 public fn saturating_mul_vec4i(a: vec4i, b: vec4i) -> vec4i
 ```
+
+Works on each component separately.
 
 Products above `2147483647` return `2147483647`, and products
 below `-2147483648` return `-2147483648`.
@@ -2296,6 +2429,8 @@ below `-2147483648` return `-2147483648`.
 public fn saturating_mul_vec4u(a: vec4u, b: vec4u) -> vec4u
 ```
 
+Works on each component separately.
+
 Products above `4294967295` return `4294967295`.
 
 </div>
@@ -2307,9 +2442,6 @@ Products above `4294967295` return `4294967295`.
 Module: `fisher::math::integer::arith`
 
 Returns `a - b`, clamped to the type's range instead of wrapping around.
-Vectors work on each component separately.
-
-Accepts every input value.
 
 <div class="fisher-variants" data-family="saturating_sub" data-axes="type">
 
@@ -2349,6 +2481,8 @@ Differences below `0` return `0`.
 public fn saturating_sub_vec2i(a: vec2i, b: vec2i) -> vec2i
 ```
 
+Works on each component separately.
+
 Differences above `2147483647` return `2147483647`, and differences
 below `-2147483648` return `-2147483648`.
 
@@ -2363,6 +2497,8 @@ below `-2147483648` return `-2147483648`.
 public fn saturating_sub_vec2u(a: vec2u, b: vec2u) -> vec2u
 ```
 
+Works on each component separately.
+
 Differences below `0` return `0`.
 
 </div>
@@ -2375,6 +2511,8 @@ Differences below `0` return `0`.
 @must_use
 public fn saturating_sub_vec3i(a: vec3i, b: vec3i) -> vec3i
 ```
+
+Works on each component separately.
 
 Differences above `2147483647` return `2147483647`, and differences
 below `-2147483648` return `-2147483648`.
@@ -2390,6 +2528,8 @@ below `-2147483648` return `-2147483648`.
 public fn saturating_sub_vec3u(a: vec3u, b: vec3u) -> vec3u
 ```
 
+Works on each component separately.
+
 Differences below `0` return `0`.
 
 </div>
@@ -2402,6 +2542,8 @@ Differences below `0` return `0`.
 @must_use
 public fn saturating_sub_vec4i(a: vec4i, b: vec4i) -> vec4i
 ```
+
+Works on each component separately.
 
 Differences above `2147483647` return `2147483647`, and differences
 below `-2147483648` return `-2147483648`.
@@ -2417,6 +2559,8 @@ below `-2147483648` return `-2147483648`.
 public fn saturating_sub_vec4u(a: vec4u, b: vec4u) -> vec4u
 ```
 
+Works on each component separately.
+
 Differences below `0` return `0`.
 
 </div>
@@ -2429,9 +2573,6 @@ Module: `fisher::math::integer::arith`
 
 Returns the magnitude of `value`, `|value|`, as the unsigned type of the same shape.
 Unlike `abs`, it is correct for the most negative value.
-Vectors work on each component separately.
-
-Accepts every input value.
 
 <div class="fisher-variants" data-family="unsigned_abs" data-axes="type">
 
@@ -2458,6 +2599,8 @@ doesn't fit in `i32`.
 public fn unsigned_abs_vec2i(value: vec2i) -> vec2u
 ```
 
+Works on each component separately.
+
 Returns `vec2u`. The magnitude of `-2147483648` is `2147483648`, which
 doesn't fit in `i32`.
 
@@ -2472,6 +2615,8 @@ doesn't fit in `i32`.
 public fn unsigned_abs_vec3i(value: vec3i) -> vec3u
 ```
 
+Works on each component separately.
+
 Returns `vec3u`. The magnitude of `-2147483648` is `2147483648`, which
 doesn't fit in `i32`.
 
@@ -2485,6 +2630,8 @@ doesn't fit in `i32`.
 @must_use
 public fn unsigned_abs_vec4i(value: vec4i) -> vec4u
 ```
+
+Works on each component separately.
 
 Returns `vec4u`. The magnitude of `-2147483648` is `2147483648`, which
 doesn't fit in `i32`.
@@ -2510,7 +2657,6 @@ Module: `fisher::math::integer::division`
 
 Ceiling division: `value / divisor`, rounded up toward positive infinity,
 without the overflow of the usual `(value + divisor - 1) / divisor` trick.
-Vectors divide each component separately.
 
 Preconditions: every component of `divisor` must be nonzero.
 
@@ -2557,6 +2703,8 @@ is known only when the shader runs. See
 public fn div_ceil_vec2i(value: vec2i, divisor: vec2i) -> vec2i
 ```
 
+Divides each component using the matching component of `divisor`.
+
 The one quotient that doesn't fit in `i32`, `-2147483648 / -1`, returns
 `-2147483648`, following WGSL's rule for that division.
 
@@ -2570,6 +2718,8 @@ The one quotient that doesn't fit in `i32`, `-2147483648 / -1`, returns
 @must_use
 public fn div_ceil_vec2u(value: vec2u, divisor: vec2u) -> vec2u
 ```
+
+Divides each component using the matching component of `divisor`.
 
 Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
 compiler can produce incorrect results for `u32` division and remainder
@@ -2589,6 +2739,8 @@ is known only when the shader runs. See
 public fn div_ceil_vec3i(value: vec3i, divisor: vec3i) -> vec3i
 ```
 
+Divides each component using the matching component of `divisor`.
+
 The one quotient that doesn't fit in `i32`, `-2147483648 / -1`, returns
 `-2147483648`, following WGSL's rule for that division.
 
@@ -2602,6 +2754,8 @@ The one quotient that doesn't fit in `i32`, `-2147483648 / -1`, returns
 @must_use
 public fn div_ceil_vec3u(value: vec3u, divisor: vec3u) -> vec3u
 ```
+
+Divides each component using the matching component of `divisor`.
 
 Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
 compiler can produce incorrect results for `u32` division and remainder
@@ -2621,6 +2775,8 @@ is known only when the shader runs. See
 public fn div_ceil_vec4i(value: vec4i, divisor: vec4i) -> vec4i
 ```
 
+Divides each component using the matching component of `divisor`.
+
 The one quotient that doesn't fit in `i32`, `-2147483648 / -1`, returns
 `-2147483648`, following WGSL's rule for that division.
 
@@ -2634,6 +2790,8 @@ The one quotient that doesn't fit in `i32`, `-2147483648 / -1`, returns
 @must_use
 public fn div_ceil_vec4u(value: vec4u, divisor: vec4u) -> vec4u
 ```
+
+Divides each component using the matching component of `divisor`.
 
 Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
 compiler can produce incorrect results for `u32` division and remainder
@@ -2652,7 +2810,6 @@ Module: `fisher::math::integer::division`
 
 Euclidean quotient: `value / divisor`, rounded so that the matching
 `rem_euclid` is never negative. For a positive divisor this rounds down.
-Vectors divide each component separately.
 
 Preconditions: every component of `divisor` must be nonzero.
 
@@ -2681,6 +2838,8 @@ public fn div_euclid_i32(value: i32, divisor: i32) -> i32
 public fn div_euclid_vec2i(value: vec2i, divisor: vec2i) -> vec2i
 ```
 
+Divides each component using the matching component of `divisor`.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3i" data-qualified-name="fisher::math::integer::division::div_euclid_vec3i">
@@ -2691,6 +2850,8 @@ public fn div_euclid_vec2i(value: vec2i, divisor: vec2i) -> vec2i
 @must_use
 public fn div_euclid_vec3i(value: vec3i, divisor: vec3i) -> vec3i
 ```
+
+Divides each component using the matching component of `divisor`.
 
 </div>
 
@@ -2703,6 +2864,8 @@ public fn div_euclid_vec3i(value: vec3i, divisor: vec3i) -> vec3i
 public fn div_euclid_vec4i(value: vec4i, divisor: vec4i) -> vec4i
 ```
 
+Divides each component using the matching component of `divisor`.
+
 </div>
 
 </div>
@@ -2712,7 +2875,6 @@ public fn div_euclid_vec4i(value: vec4i, divisor: vec4i) -> vec4i
 Module: `fisher::math::integer::division`
 
 Returns `value / divisor` rounded down toward negative infinity.
-Vectors divide each component separately.
 
 Requires every component of `divisor` to be nonzero.
 
@@ -2759,6 +2921,8 @@ is known only when the shader runs. See
 public fn div_floor_vec2i(value: vec2i, divisor: vec2i) -> vec2i
 ```
 
+Divides each component using the matching component of `divisor`.
+
 The unrepresentable quotient `-2147483648 / -1` returns `-2147483648`, following
 WGSL's signed division rule. All other quotients are representable.
 
@@ -2772,6 +2936,8 @@ WGSL's signed division rule. All other quotients are representable.
 @must_use
 public fn div_floor_vec2u(value: vec2u, divisor: vec2u) -> vec2u
 ```
+
+Divides each component using the matching component of `divisor`.
 
 Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
 compiler can produce incorrect results for `u32` division and remainder
@@ -2791,6 +2957,8 @@ is known only when the shader runs. See
 public fn div_floor_vec3i(value: vec3i, divisor: vec3i) -> vec3i
 ```
 
+Divides each component using the matching component of `divisor`.
+
 The unrepresentable quotient `-2147483648 / -1` returns `-2147483648`, following
 WGSL's signed division rule. All other quotients are representable.
 
@@ -2804,6 +2972,8 @@ WGSL's signed division rule. All other quotients are representable.
 @must_use
 public fn div_floor_vec3u(value: vec3u, divisor: vec3u) -> vec3u
 ```
+
+Divides each component using the matching component of `divisor`.
 
 Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
 compiler can produce incorrect results for `u32` division and remainder
@@ -2823,6 +2993,8 @@ is known only when the shader runs. See
 public fn div_floor_vec4i(value: vec4i, divisor: vec4i) -> vec4i
 ```
 
+Divides each component using the matching component of `divisor`.
+
 The unrepresentable quotient `-2147483648 / -1` returns `-2147483648`, following
 WGSL's signed division rule. All other quotients are representable.
 
@@ -2836,6 +3008,8 @@ WGSL's signed division rule. All other quotients are representable.
 @must_use
 public fn div_floor_vec4u(value: vec4u, divisor: vec4u) -> vec4u
 ```
+
+Divides each component using the matching component of `divisor`.
 
 Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
 compiler can produce incorrect results for `u32` division and remainder
@@ -2854,7 +3028,7 @@ Module: `fisher::math::integer::division`
 
 Euclidean remainder: the part of `value` left after `div_euclid`, always in
 `0 <= result <` the mathematical magnitude of `divisor`, including a minimum
-signed divisor. Vectors work on each component separately.
+signed divisor.
 
 Preconditions: every component of `divisor` must be nonzero.
 
@@ -2880,6 +3054,8 @@ public fn rem_euclid_i32(value: i32, divisor: i32) -> i32
 public fn rem_euclid_vec2i(value: vec2i, divisor: vec2i) -> vec2i
 ```
 
+Computes each remainder using the matching component of `divisor`.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3i" data-qualified-name="fisher::math::integer::division::rem_euclid_vec3i">
@@ -2891,6 +3067,8 @@ public fn rem_euclid_vec2i(value: vec2i, divisor: vec2i) -> vec2i
 public fn rem_euclid_vec3i(value: vec3i, divisor: vec3i) -> vec3i
 ```
 
+Computes each remainder using the matching component of `divisor`.
+
 </div>
 
 <div class="fisher-variant" data-type="vec4i" data-qualified-name="fisher::math::integer::division::rem_euclid_vec4i">
@@ -2901,6 +3079,8 @@ public fn rem_euclid_vec3i(value: vec3i, divisor: vec3i) -> vec3i
 @must_use
 public fn rem_euclid_vec4i(value: vec4i, divisor: vec4i) -> vec4i
 ```
+
+Computes each remainder using the matching component of `divisor`.
 
 </div>
 
@@ -2928,9 +3108,6 @@ Module: `fisher::math::integer::numeric`
 
 Returns the greatest common divisor of `a` and `b`: the largest positive
 integer that divides both without a remainder, with zero handled as below.
-Vectors work on each component separately.
-
-Accepts every input value.
 
 If either input is `0`, returns the absolute value of the other input
 (its value without a minus sign). Returns `0` when both inputs are `0`.
@@ -2983,6 +3160,8 @@ See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-s
 public fn gcd_vec2i(a: vec2i, b: vec2i) -> vec2u
 ```
 
+Works on each component separately.
+
 Ignores the signs of both inputs and returns a nonnegative result.
 
 Returns the unsigned type `vec2u` so results above `2147483647` fit:
@@ -2998,6 +3177,8 @@ the greatest common divisor of `-2147483648` and `0` is `2147483648`.
 @must_use
 public fn gcd_vec2u(a: vec2u, b: vec2u) -> vec2u
 ```
+
+Works on each component separately.
 
 Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
 compiler can produce incorrect results for `u32` remainder: the amount left
@@ -3018,6 +3199,8 @@ See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-s
 public fn gcd_vec3i(a: vec3i, b: vec3i) -> vec3u
 ```
 
+Works on each component separately.
+
 Ignores the signs of both inputs and returns a nonnegative result.
 
 Returns the unsigned type `vec3u` so results above `2147483647` fit:
@@ -3033,6 +3216,8 @@ the greatest common divisor of `-2147483648` and `0` is `2147483648`.
 @must_use
 public fn gcd_vec3u(a: vec3u, b: vec3u) -> vec3u
 ```
+
+Works on each component separately.
 
 Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
 compiler can produce incorrect results for `u32` remainder: the amount left
@@ -3053,6 +3238,8 @@ See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-s
 public fn gcd_vec4i(a: vec4i, b: vec4i) -> vec4u
 ```
 
+Works on each component separately.
+
 Ignores the signs of both inputs and returns a nonnegative result.
 
 Returns the unsigned type `vec4u` so results above `2147483647` fit:
@@ -3068,6 +3255,8 @@ the greatest common divisor of `-2147483648` and `0` is `2147483648`.
 @must_use
 public fn gcd_vec4u(a: vec4u, b: vec4u) -> vec4u
 ```
+
+Works on each component separately.
 
 Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
 compiler can produce incorrect results for `u32` remainder: the amount left
@@ -3087,9 +3276,6 @@ Module: `fisher::math::integer::numeric`
 
 For positive `n`, returns its base-10 logarithm rounded down: one less than
 its number of decimal digits. For example, `999` returns `2` and `1000` returns `3`.
-Vectors work on each component separately.
-
-Accepts every input value.
 
 Uses no loop.
 
@@ -3130,6 +3316,8 @@ Returns `0` for zero, whose logarithm is undefined.
 public fn ilog10_vec2i(n: vec2i) -> vec2i
 ```
 
+Works on each component separately.
+
 Returns `0` for zero and negative inputs, whose real logarithms are undefined.
 
 </div>
@@ -3142,6 +3330,8 @@ Returns `0` for zero and negative inputs, whose real logarithms are undefined.
 @must_use
 public fn ilog10_vec2u(n: vec2u) -> vec2u
 ```
+
+Works on each component separately.
 
 Returns `0` for zero, whose logarithm is undefined.
 
@@ -3156,6 +3346,8 @@ Returns `0` for zero, whose logarithm is undefined.
 public fn ilog10_vec3i(n: vec3i) -> vec3i
 ```
 
+Works on each component separately.
+
 Returns `0` for zero and negative inputs, whose real logarithms are undefined.
 
 </div>
@@ -3168,6 +3360,8 @@ Returns `0` for zero and negative inputs, whose real logarithms are undefined.
 @must_use
 public fn ilog10_vec3u(n: vec3u) -> vec3u
 ```
+
+Works on each component separately.
 
 Returns `0` for zero, whose logarithm is undefined.
 
@@ -3182,6 +3376,8 @@ Returns `0` for zero, whose logarithm is undefined.
 public fn ilog10_vec4i(n: vec4i) -> vec4i
 ```
 
+Works on each component separately.
+
 Returns `0` for zero and negative inputs, whose real logarithms are undefined.
 
 </div>
@@ -3195,6 +3391,8 @@ Returns `0` for zero and negative inputs, whose real logarithms are undefined.
 public fn ilog10_vec4u(n: vec4u) -> vec4u
 ```
 
+Works on each component separately.
+
 Returns `0` for zero, whose logarithm is undefined.
 
 </div>
@@ -3206,10 +3404,6 @@ Returns `0` for zero, whose logarithm is undefined.
 Module: `fisher::math::integer::numeric`
 
 Returns `base` raised to the unsigned whole-number power `exponent`.
-Vectors work on each component separately: each base component uses the
-matching exponent component.
-
-Accepts every input value.
 
 Returns `1` when `exponent` is `0`, including when `base` is also `0`.
 
@@ -3256,6 +3450,8 @@ If the power exceeds `4294967295`, returns its remainder after division by
 public fn ipow_vec2i(base: vec2i, exponent: vec2u) -> vec2i
 ```
 
+Raises each component of `base` to the matching component of `exponent`.
+
 If the power does not fit in `i32`, it wraps modulo 2^32,
 interpreted as a signed two's-complement value in `-2147483648..=2147483647`.
 This value differs from the true power by a multiple of 2^32. For example,
@@ -3272,6 +3468,8 @@ This value differs from the true power by a multiple of 2^32. For example,
 public fn ipow_vec2u(base: vec2u, exponent: vec2u) -> vec2u
 ```
 
+Raises each component of `base` to the matching component of `exponent`.
+
 If the power exceeds `4294967295`, returns its remainder after division by
 2^32 (wrapping modulo 2^32). For example, `2` to the power `32` returns `0`.
 
@@ -3285,6 +3483,8 @@ If the power exceeds `4294967295`, returns its remainder after division by
 @must_use
 public fn ipow_vec3i(base: vec3i, exponent: vec3u) -> vec3i
 ```
+
+Raises each component of `base` to the matching component of `exponent`.
 
 If the power does not fit in `i32`, it wraps modulo 2^32,
 interpreted as a signed two's-complement value in `-2147483648..=2147483647`.
@@ -3302,6 +3502,8 @@ This value differs from the true power by a multiple of 2^32. For example,
 public fn ipow_vec3u(base: vec3u, exponent: vec3u) -> vec3u
 ```
 
+Raises each component of `base` to the matching component of `exponent`.
+
 If the power exceeds `4294967295`, returns its remainder after division by
 2^32 (wrapping modulo 2^32). For example, `2` to the power `32` returns `0`.
 
@@ -3315,6 +3517,8 @@ If the power exceeds `4294967295`, returns its remainder after division by
 @must_use
 public fn ipow_vec4i(base: vec4i, exponent: vec4u) -> vec4i
 ```
+
+Raises each component of `base` to the matching component of `exponent`.
 
 If the power does not fit in `i32`, it wraps modulo 2^32,
 interpreted as a signed two's-complement value in `-2147483648..=2147483647`.
@@ -3332,6 +3536,8 @@ This value differs from the true power by a multiple of 2^32. For example,
 public fn ipow_vec4u(base: vec4u, exponent: vec4u) -> vec4u
 ```
 
+Raises each component of `base` to the matching component of `exponent`.
+
 If the power exceeds `4294967295`, returns its remainder after division by
 2^32 (wrapping modulo 2^32). For example, `2` to the power `32` returns `0`.
 
@@ -3344,8 +3550,7 @@ If the power exceeds `4294967295`, returns its remainder after division by
 Module: `fisher::math::integer::numeric`
 
 Returns the square root of `n` rounded down to an integer: the largest
-integer whose square is at most `n`. This result is exact for every input
-that meets the requirements below. Vectors work on each component separately.
+integer whose square is at most `n`. The result is exact.
 
 Runs a loop of exactly 16 steps.
 
@@ -3373,8 +3578,6 @@ Requires `n` to be zero or positive in every component.
 public fn isqrt_u32(n: u32) -> u32
 ```
 
-Accepts every input value.
-
 </div>
 
 <div class="fisher-variant" data-type="vec2i" data-qualified-name="fisher::math::integer::numeric::isqrt_vec2i">
@@ -3385,6 +3588,8 @@ Accepts every input value.
 @must_use
 public fn isqrt_vec2i(n: vec2i) -> vec2i
 ```
+
+Works on each component separately.
 
 Requires `n` to be zero or positive in every component.
 
@@ -3399,7 +3604,7 @@ Requires `n` to be zero or positive in every component.
 public fn isqrt_vec2u(n: vec2u) -> vec2u
 ```
 
-Accepts every input value.
+Works on each component separately.
 
 </div>
 
@@ -3411,6 +3616,8 @@ Accepts every input value.
 @must_use
 public fn isqrt_vec3i(n: vec3i) -> vec3i
 ```
+
+Works on each component separately.
 
 Requires `n` to be zero or positive in every component.
 
@@ -3425,7 +3632,7 @@ Requires `n` to be zero or positive in every component.
 public fn isqrt_vec3u(n: vec3u) -> vec3u
 ```
 
-Accepts every input value.
+Works on each component separately.
 
 </div>
 
@@ -3437,6 +3644,8 @@ Accepts every input value.
 @must_use
 public fn isqrt_vec4i(n: vec4i) -> vec4i
 ```
+
+Works on each component separately.
 
 Requires `n` to be zero or positive in every component.
 
@@ -3451,7 +3660,7 @@ Requires `n` to be zero or positive in every component.
 public fn isqrt_vec4u(n: vec4u) -> vec4u
 ```
 
-Accepts every input value.
+Works on each component separately.
 
 </div>
 
@@ -3463,9 +3672,6 @@ Module: `fisher::math::integer::numeric`
 
 Returns the least common multiple of `a` and `b`: the smallest positive
 integer divisible by both, with zero and overflow handled as below.
-Vectors work on each component separately.
-
-Accepts every input value.
 
 If either input is `0`, returns `0`.
 
@@ -3521,6 +3727,8 @@ See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-s
 public fn lcm_vec2i(a: vec2i, b: vec2i) -> vec2u
 ```
 
+Works on each component separately.
+
 Ignores the signs of both inputs and returns a nonnegative result.
 
 Returns the unsigned type `vec2u` so results above `2147483647` fit:
@@ -3536,6 +3744,8 @@ the least common multiple of `-2147483648` and `1` is `2147483648`.
 @must_use
 public fn lcm_vec2u(a: vec2u, b: vec2u) -> vec2u
 ```
+
+Works on each component separately.
 
 Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
 compiler can produce incorrect results when dividing unsigned 32-bit
@@ -3556,6 +3766,8 @@ See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-s
 public fn lcm_vec3i(a: vec3i, b: vec3i) -> vec3u
 ```
 
+Works on each component separately.
+
 Ignores the signs of both inputs and returns a nonnegative result.
 
 Returns the unsigned type `vec3u` so results above `2147483647` fit:
@@ -3571,6 +3783,8 @@ the least common multiple of `-2147483648` and `1` is `2147483648`.
 @must_use
 public fn lcm_vec3u(a: vec3u, b: vec3u) -> vec3u
 ```
+
+Works on each component separately.
 
 Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
 compiler can produce incorrect results when dividing unsigned 32-bit
@@ -3591,6 +3805,8 @@ See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-s
 public fn lcm_vec4i(a: vec4i, b: vec4i) -> vec4u
 ```
 
+Works on each component separately.
+
 Ignores the signs of both inputs and returns a nonnegative result.
 
 Returns the unsigned type `vec4u` so results above `2147483647` fit:
@@ -3606,6 +3822,8 @@ the least common multiple of `-2147483648` and `1` is `2147483648`.
 @must_use
 public fn lcm_vec4u(a: vec4u, b: vec4u) -> vec4u
 ```
+
+Works on each component separately.
 
 Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
 compiler can produce incorrect results when dividing unsigned 32-bit
@@ -3647,8 +3865,8 @@ total and `carry_out` is the number of times it wrapped past 2^32.
 To add multi-word numbers, call this once per word, least significant first, passing
 each call's `carry_out` as the next call's `carry_in`, and `0` for the first word.
 
-Exact for every input: `carry_out` is `0` or `1` when `carry_in` is `0` or `1`, and at most `2`
-for larger `carry_in` values.
+`carry_out` is `0` or `1` when `carry_in` is `0` or `1`, and at most `2` for larger
+`carry_in` values.
 
 <div class="fisher-variants" data-family="add_carry" data-axes="type">
 
@@ -3670,9 +3888,6 @@ public fn add_carry_u32(a: u32, b: u32, carry_in: u32) -> vec2u
 Module: `fisher::math::integer::wide`
 
 Returns the high 32 bits of the full 64-bit product `a * b`, the part that `a * b` discards.
-Vectors multiply each component separately.
-
-Defined for every input; the full product always fits in 64 bits.
 
 <div class="fisher-variants" data-family="mul_hi" data-axes="type">
 
@@ -3710,6 +3925,8 @@ public fn mul_hi_u32(a: u32, b: u32) -> u32
 public fn mul_hi_vec2i(a: vec2i, b: vec2i) -> vec2i
 ```
 
+Works on each component separately.
+
 Inputs are two's-complement signed values, so the high word carries the product's sign:
 for example, `-1 * 1` returns `-1` and `-2147483648 * -1` returns `0`.
 
@@ -3724,6 +3941,8 @@ for example, `-1 * 1` returns `-1` and `-2147483648 * -1` returns `0`.
 public fn mul_hi_vec2u(a: vec2u, b: vec2u) -> vec2u
 ```
 
+Works on each component separately.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3i" data-qualified-name="fisher::math::integer::wide::mul_hi_vec3i">
@@ -3734,6 +3953,8 @@ public fn mul_hi_vec2u(a: vec2u, b: vec2u) -> vec2u
 @must_use
 public fn mul_hi_vec3i(a: vec3i, b: vec3i) -> vec3i
 ```
+
+Works on each component separately.
 
 Inputs are two's-complement signed values, so the high word carries the product's sign:
 for example, `-1 * 1` returns `-1` and `-2147483648 * -1` returns `0`.
@@ -3749,6 +3970,8 @@ for example, `-1 * 1` returns `-1` and `-2147483648 * -1` returns `0`.
 public fn mul_hi_vec3u(a: vec3u, b: vec3u) -> vec3u
 ```
 
+Works on each component separately.
+
 </div>
 
 <div class="fisher-variant" data-type="vec4i" data-qualified-name="fisher::math::integer::wide::mul_hi_vec4i">
@@ -3759,6 +3982,8 @@ public fn mul_hi_vec3u(a: vec3u, b: vec3u) -> vec3u
 @must_use
 public fn mul_hi_vec4i(a: vec4i, b: vec4i) -> vec4i
 ```
+
+Works on each component separately.
 
 Inputs are two's-complement signed values, so the high word carries the product's sign:
 for example, `-1 * 1` returns `-1` and `-2147483648 * -1` returns `0`.
@@ -3774,6 +3999,8 @@ for example, `-1 * 1` returns `-1` and `-2147483648 * -1` returns `0`.
 public fn mul_hi_vec4u(a: vec4u, b: vec4u) -> vec4u
 ```
 
+Works on each component separately.
+
 </div>
 
 </div>
@@ -3781,8 +4008,6 @@ public fn mul_hi_vec4u(a: vec4u, b: vec4u) -> vec4u
 ### mul_wide
 
 Module: `fisher::math::integer::wide`
-
-Defined for every input; the full product always fits in 64 bits.
 
 <div class="fisher-variants" data-family="mul_wide" data-axes="type">
 
@@ -3831,8 +4056,8 @@ keep it nonnegative. That is, `a - b - borrow_in = difference - borrow_out * 2^3
 To subtract multi-word numbers, call this once per word, least significant first,
 passing each call's `borrow_out` as the next call's `borrow_in`, and `0` for the first word.
 
-Exact for every input: `borrow_out` is `0` or `1` when `borrow_in` is `0` or `1`, and at most `2`
-for larger `borrow_in` values.
+`borrow_out` is `0` or `1` when `borrow_in` is `0` or `1`, and at most `2` for larger
+`borrow_in` values.
 
 <div class="fisher-variants" data-family="sub_borrow" data-axes="type">
 
@@ -3864,8 +4089,8 @@ Vector variants work component by component with vector endpoints.
 
 Module: `fisher::math::interpolation`
 
-Returns `(value - a) / (b - a)` component by component: `0` at `a`, `1` at `b`, and a
-proportional value elsewhere, including outside the range from `a` to `b`.
+Returns `(value - a) / (b - a)`: `0` at `a`, `1` at `b`, and a proportional
+value elsewhere, including outside the range from `a` to `b`.
 
 Requires finite `a`, `b`, and `value`, a finite `value - a`, and `|b - a|` from 2^-126
 to 2^126 inclusive in every component; in particular `a` must differ from `b`.
@@ -3904,6 +4129,8 @@ public fn inverse_lerp_f32(a: f32, b: f32, value: f32) -> f32
 public fn inverse_lerp_vec2f(a: vec2f, b: vec2f, value: vec2f) -> vec2f
 ```
 
+Works on each component separately.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::interpolation::inverse_lerp_vec3f">
@@ -3914,6 +4141,8 @@ public fn inverse_lerp_vec2f(a: vec2f, b: vec2f, value: vec2f) -> vec2f
 @must_use
 public fn inverse_lerp_vec3f(a: vec3f, b: vec3f, value: vec3f) -> vec3f
 ```
+
+Works on each component separately.
 
 </div>
 
@@ -3926,6 +4155,8 @@ public fn inverse_lerp_vec3f(a: vec3f, b: vec3f, value: vec3f) -> vec3f
 public fn inverse_lerp_vec4f(a: vec4f, b: vec4f, value: vec4f) -> vec4f
 ```
 
+Works on each component separately.
+
 </div>
 
 </div>
@@ -3935,7 +4166,7 @@ public fn inverse_lerp_vec4f(a: vec4f, b: vec4f, value: vec4f) -> vec4f
 Module: `fisher::math::interpolation`
 
 Maps `value` from the range `in_a` to `in_b` onto the range `out_a` to `out_b`,
-component by component, so `in_a` maps to `out_a` and `in_b` maps to `out_b`.
+so `in_a` maps to `out_a` and `in_b` maps to `out_b`.
 
 Computes `t = inverse_lerp(in_a, in_b, value)`, then returns
 `mix(out_a, out_b, t)`, mathematically `out_a * (1 - t) + out_b * t`.
@@ -3982,6 +4213,8 @@ public fn remap_f32(value: f32, in_a: f32, in_b: f32, out_a: f32, out_b: f32) ->
 public fn remap_vec2f(value: vec2f, in_a: vec2f, in_b: vec2f, out_a: vec2f, out_b: vec2f) -> vec2f
 ```
 
+Works on each component separately.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::math::interpolation::remap_vec3f">
@@ -3993,6 +4226,8 @@ public fn remap_vec2f(value: vec2f, in_a: vec2f, in_b: vec2f, out_a: vec2f, out_
 public fn remap_vec3f(value: vec3f, in_a: vec3f, in_b: vec3f, out_a: vec3f, out_b: vec3f) -> vec3f
 ```
 
+Works on each component separately.
+
 </div>
 
 <div class="fisher-variant" data-type="vec4f" data-qualified-name="fisher::math::interpolation::remap_vec4f">
@@ -4003,6 +4238,8 @@ public fn remap_vec3f(value: vec3f, in_a: vec3f, in_b: vec3f, out_a: vec3f, out_
 @must_use
 public fn remap_vec4f(value: vec4f, in_a: vec4f, in_b: vec4f, out_a: vec4f, out_b: vec4f) -> vec4f
 ```
+
+Works on each component separately.
 
 </div>
 

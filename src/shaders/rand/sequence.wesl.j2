@@ -33,8 +33,6 @@ import fisher::hash::float::{
 /// `index` mirrored after the binary point. For example, `6` (binary `110`) gives
 /// binary `0.011`, which is `0.375`.
 ///
-/// Accepts every `index`.
-///
 /// - The result is an exact multiple of 2^-24 in [0, 1).
 /// - Only the low 24 bits of `index` are used, so the sequence repeats every 2^24
 ///   indices. Indices below 2^24 give exact, distinct values.
@@ -56,8 +54,6 @@ public fn van_der_corput_f32(index: u32) -> f32 {
 /// Returns sample `index` of the base {{ p.base }} van der Corput sequence: the base
 /// {{ p.base }} digits of `index` mirrored after the point. For example, `index = 1`
 /// gives 1/{{ p.base }}, and `index = {{ p.base }}` gives 1/{{ p.base * p.base }}.
-///
-/// Accepts every `index`.
 ///
 /// - Only the lowest {{ p.digits }} base {{ p.base }} digits of `index` are used, so the
 ///   sequence repeats every {{ p.base }}^{{ p.digits }} = {{ p.period }} indices.
@@ -88,8 +84,6 @@ public fn radical_inverse_base{{ p.base }}_f32(index: u32) -> f32 {
 /// Returns sample `index` of the {{ t.lanes }}-dimensional Halton sequence, using bases
 /// {{ [2, 3, 5, 7][:t.lanes] | join(", ") }} for the components in order.
 ///
-/// Accepts every `index`.
-///
 /// Component `x` is `van_der_corput_f32(index)` and the others are the matching
 /// `radical_inverse_base*` results, with the same ranges, accuracy and periods.
 /// Component `x` repeats soonest, every 2^24 indices.
@@ -111,9 +105,10 @@ public fn halton_{{ t.name }}(index: u32) -> {{ t.wgsl }} {
 
 /// Returns the fractional part of `offset + index * step`: sample `index` of the
 /// Kronecker sequence that starts at `offset` and moves by `step` per index.
-/// Vectors compute each component separately.
+{%- if t.lanes > 1 %}
 ///
-/// Accepts every `index`, `step` and `offset`.
+/// Works on each component separately.
+{%- endif %}
 ///
 /// - `step` and `offset` are fractions in 32-bit fixed point: `v` stands for
 ///   `v / 2^32`.
@@ -134,8 +129,6 @@ public fn kronecker_{{ t.name }}(index: u32, step: {{ u.wgsl }}, offset: {{ u.wg
 /// Returns sample `index` of the R1 sequence: `kronecker_f32(index, 0x9e3779b9u, 0u)`,
 /// whose step is the golden ratio's fractional part, about 0.618034.
 ///
-/// Accepts every `index`.
-///
 {{ variant("r1", type=named_types.f32) }}
 @must_use
 public fn r1_f32(index: u32) -> f32 {
@@ -144,8 +137,6 @@ public fn r1_f32(index: u32) -> f32 {
 
 /// Returns sample `index` of Martin Roberts' R2 sequence:
 /// `kronecker_vec2f(index, vec2u(0xc13fa9a9u, 0x91e10da6u), vec2u(0u))`.
-///
-/// Accepts every `index`.
 ///
 /// R2 covers the unit square evenly for any number of samples, so you don't need to
 /// choose a sample count in advance. Its steps are about 0.754878 and 0.569840.

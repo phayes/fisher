@@ -22,9 +22,9 @@
 // as zero.
 const min_normal = 1.1754943508222875e-38;
 
-/// Returns the nearest integer to `value`, component by component. Exact
-/// halfway values round away from zero: `2.5` becomes `3`, and `-2.5` becomes
-/// `-3`. WGSL's `round` instead chooses the even integer at a tie.
+/// Returns the nearest integer to `value`. Exact halfway values round away from
+/// zero: `2.5` becomes `3`, and `-2.5` becomes `-3`. WGSL's `round` instead
+/// chooses the even integer at a tie.
 ///
 /// Requires finite input. NaN and infinity are outside the supported input
 /// domain.
@@ -42,9 +42,11 @@ const min_normal = 1.1754943508222875e-38;
     return whole + trunc(2.0 * (value - whole));
 }
 
-/// Returns the nearest integer to `value`, component by component. Exact
-/// halfway values round away from zero: `2.5` becomes `3`, and `-2.5` becomes
-/// `-3`. WGSL's `round` instead chooses the even integer at a tie.
+/// Returns the nearest integer to `value`. Exact halfway values round away from
+/// zero: `2.5` becomes `3`, and `-2.5` becomes `-3`. WGSL's `round` instead
+/// chooses the even integer at a tie.
+///
+/// Works on each component separately.
 ///
 /// Requires finite input. NaN and infinity are outside the supported input
 /// domain.
@@ -62,9 +64,11 @@ const min_normal = 1.1754943508222875e-38;
     return whole + trunc(2.0 * (value - whole));
 }
 
-/// Returns the nearest integer to `value`, component by component. Exact
-/// halfway values round away from zero: `2.5` becomes `3`, and `-2.5` becomes
-/// `-3`. WGSL's `round` instead chooses the even integer at a tie.
+/// Returns the nearest integer to `value`. Exact halfway values round away from
+/// zero: `2.5` becomes `3`, and `-2.5` becomes `-3`. WGSL's `round` instead
+/// chooses the even integer at a tie.
+///
+/// Works on each component separately.
 ///
 /// Requires finite input. NaN and infinity are outside the supported input
 /// domain.
@@ -82,9 +86,11 @@ const min_normal = 1.1754943508222875e-38;
     return whole + trunc(2.0 * (value - whole));
 }
 
-/// Returns the nearest integer to `value`, component by component. Exact
-/// halfway values round away from zero: `2.5` becomes `3`, and `-2.5` becomes
-/// `-3`. WGSL's `round` instead chooses the even integer at a tie.
+/// Returns the nearest integer to `value`. Exact halfway values round away from
+/// zero: `2.5` becomes `3`, and `-2.5` becomes `-3`. WGSL's `round` instead
+/// chooses the even integer at a tie.
+///
+/// Works on each component separately.
 ///
 /// Requires finite input. NaN and infinity are outside the supported input
 /// domain.
@@ -147,7 +153,7 @@ const min_normal = 1.1754943508222875e-38;
 // from the halfway point, so the choice can change only within `2 * E` of
 // that point. The contract allows `4 * E` to leave a margin.
 
-/// Rounds `value` down to a multiple of `step`, component by component.
+/// Rounds `value` down to a multiple of `step`.
 ///
 /// Requires a finite `value` and a positive `step` from 2^-126 to 2^126
 /// inclusive, in each component. The distance from zero, `|value|`, must be at
@@ -208,7 +214,9 @@ const min_normal = 1.1754943508222875e-38;
     return lower;
 }
 
-/// Rounds `value` down to a multiple of `step`, component by component.
+/// Rounds `value` down to a multiple of `step`.
+///
+/// Rounds each component using the matching component of `step`.
 ///
 /// Requires a finite `value` and a positive `step` from 2^-126 to 2^126
 /// inclusive, in each component. The distance from zero, `|value|`, must be at
@@ -269,7 +277,9 @@ const min_normal = 1.1754943508222875e-38;
     return lower;
 }
 
-/// Rounds `value` down to a multiple of `step`, component by component.
+/// Rounds `value` down to a multiple of `step`.
+///
+/// Rounds each component using the matching component of `step`.
 ///
 /// Requires a finite `value` and a positive `step` from 2^-126 to 2^126
 /// inclusive, in each component. The distance from zero, `|value|`, must be at
@@ -330,7 +340,9 @@ const min_normal = 1.1754943508222875e-38;
     return lower;
 }
 
-/// Rounds `value` down to a multiple of `step`, component by component.
+/// Rounds `value` down to a multiple of `step`.
+///
+/// Rounds each component using the matching component of `step`.
 ///
 /// Requires a finite `value` and a positive `step` from 2^-126 to 2^126
 /// inclusive, in each component. The distance from zero, `|value|`, must be at
@@ -391,7 +403,7 @@ const min_normal = 1.1754943508222875e-38;
     return lower;
 }
 
-/// Rounds `value` up to a multiple of `step`, component by component.
+/// Rounds `value` up to a multiple of `step`.
 ///
 /// Requires a finite `value` and a positive `step` from 2^-126 to 2^126
 /// inclusive, in each component. The distance from zero, `|value|`, must be at
@@ -456,7 +468,9 @@ const min_normal = 1.1754943508222875e-38;
     return select(upper, lower, lower == input);
 }
 
-/// Rounds `value` up to a multiple of `step`, component by component.
+/// Rounds `value` up to a multiple of `step`.
+///
+/// Rounds each component using the matching component of `step`.
 ///
 /// Requires a finite `value` and a positive `step` from 2^-126 to 2^126
 /// inclusive, in each component. The distance from zero, `|value|`, must be at
@@ -521,7 +535,9 @@ const min_normal = 1.1754943508222875e-38;
     return select(upper, lower, lower == input);
 }
 
-/// Rounds `value` up to a multiple of `step`, component by component.
+/// Rounds `value` up to a multiple of `step`.
+///
+/// Rounds each component using the matching component of `step`.
 ///
 /// Requires a finite `value` and a positive `step` from 2^-126 to 2^126
 /// inclusive, in each component. The distance from zero, `|value|`, must be at
@@ -586,7 +602,9 @@ const min_normal = 1.1754943508222875e-38;
     return select(upper, lower, lower == input);
 }
 
-/// Rounds `value` up to a multiple of `step`, component by component.
+/// Rounds `value` up to a multiple of `step`.
+///
+/// Rounds each component using the matching component of `step`.
 ///
 /// Requires a finite `value` and a positive `step` from 2^-126 to 2^126
 /// inclusive, in each component. The distance from zero, `|value|`, must be at
@@ -651,7 +669,7 @@ const min_normal = 1.1754943508222875e-38;
     return select(upper, lower, lower == input);
 }
 
-/// Rounds `value` to the nearest multiple of `step`, component by component.
+/// Rounds `value` to the nearest multiple of `step`.
 ///
 /// Requires a finite `value` and a positive `step` from 2^-102 to 2^126
 /// inclusive, in each component. The distance from zero, `|value|`, must be at
@@ -723,7 +741,9 @@ const min_normal = 1.1754943508222875e-38;
     return select(select(away_from_zero, upper, to_upper < to_lower), lower, to_lower < to_upper);
 }
 
-/// Rounds `value` to the nearest multiple of `step`, component by component.
+/// Rounds `value` to the nearest multiple of `step`.
+///
+/// Rounds each component using the matching component of `step`.
 ///
 /// Requires a finite `value` and a positive `step` from 2^-102 to 2^126
 /// inclusive, in each component. The distance from zero, `|value|`, must be at
@@ -795,7 +815,9 @@ const min_normal = 1.1754943508222875e-38;
     return select(select(away_from_zero, upper, to_upper < to_lower), lower, to_lower < to_upper);
 }
 
-/// Rounds `value` to the nearest multiple of `step`, component by component.
+/// Rounds `value` to the nearest multiple of `step`.
+///
+/// Rounds each component using the matching component of `step`.
 ///
 /// Requires a finite `value` and a positive `step` from 2^-102 to 2^126
 /// inclusive, in each component. The distance from zero, `|value|`, must be at
@@ -867,7 +889,9 @@ const min_normal = 1.1754943508222875e-38;
     return select(select(away_from_zero, upper, to_upper < to_lower), lower, to_lower < to_upper);
 }
 
-/// Rounds `value` to the nearest multiple of `step`, component by component.
+/// Rounds `value` to the nearest multiple of `step`.
+///
+/// Rounds each component using the matching component of `step`.
 ///
 /// Requires a finite `value` and a positive `step` from 2^-102 to 2^126
 /// inclusive, in each component. The distance from zero, `|value|`, must be at

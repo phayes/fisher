@@ -43,8 +43,6 @@
 ///
 /// Distinct values always give distinct results.
 ///
-/// Accepts every `u32`. Arithmetic wraps modulo 2^32.
-///
 /// @family pcg
 /// @variant type=u32
 @must_use public fn pcg_u32(value: u32) -> u32 {
@@ -62,8 +60,6 @@
 ///
 /// Distinct values always give distinct results. `lowbias32` maps `0` to `0`, so
 /// add or combine a nonzero constant first if a zero input must not give zero.
-///
-/// Accepts every `u32`. Arithmetic wraps modulo 2^32.
 ///
 /// @family lowbias32
 /// @variant type=u32
@@ -85,8 +81,6 @@
 /// results, and for a fixed value, distinct seeds do too. The result equals
 /// `pcg_u32(seed + pcg_u32(value))`.
 ///
-/// Accepts every `u32` `seed` and `value`. Arithmetic wraps modulo 2^32.
-///
 /// @family hash_combine
 /// @variant type=u32
 @must_use public fn hash_combine_u32(seed: u32, value: u32) -> u32 {
@@ -98,8 +92,6 @@
 /// coordinates or `(x, y, seed)` triples directly.
 ///
 /// Distinct values always give distinct results.
-///
-/// Accepts every `vec3u`. Arithmetic wraps modulo 2^32.
 ///
 /// @family pcg3d
 /// @variant type=vec3u
@@ -121,8 +113,6 @@
 /// coordinates or `(x, y, z, seed)` tuples directly.
 ///
 /// Distinct values always give distinct results.
-///
-/// Accepts every `vec4u`. Arithmetic wraps modulo 2^32.
 ///
 /// @family pcg4d
 /// @variant type=vec4u

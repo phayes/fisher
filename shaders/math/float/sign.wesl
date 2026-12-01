@@ -6,8 +6,7 @@
 //! such as `sign_from < 0.0`, it distinguishes negative zero from positive
 //! zero.
 
-/// Returns `magnitude` with its sign bit replaced by the sign bit of `sign_from`,
-/// component by component.
+/// Returns `magnitude` with its sign bit replaced by the sign bit of `sign_from`.
 ///
 /// The result is `|magnitude|` when `sign_from` is positive or positive zero, and
 /// `-|magnitude|` when `sign_from` is negative or negative zero. A zero magnitude
@@ -27,8 +26,9 @@
     return bitcast<f32>(magnitude_bits | sign_bits);
 }
 
-/// Returns `magnitude` with its sign bit replaced by the sign bit of `sign_from`,
-/// component by component.
+/// Returns `magnitude` with its sign bit replaced by the sign bit of `sign_from`.
+///
+/// Copies the sign to each component using the matching component of `sign_from`.
 ///
 /// The result is `|magnitude|` when `sign_from` is positive or positive zero, and
 /// `-|magnitude|` when `sign_from` is negative or negative zero. A zero magnitude
@@ -48,8 +48,9 @@
     return bitcast<vec2f>(magnitude_bits | sign_bits);
 }
 
-/// Returns `magnitude` with its sign bit replaced by the sign bit of `sign_from`,
-/// component by component.
+/// Returns `magnitude` with its sign bit replaced by the sign bit of `sign_from`.
+///
+/// Copies the sign to each component using the matching component of `sign_from`.
 ///
 /// The result is `|magnitude|` when `sign_from` is positive or positive zero, and
 /// `-|magnitude|` when `sign_from` is negative or negative zero. A zero magnitude
@@ -69,8 +70,9 @@
     return bitcast<vec3f>(magnitude_bits | sign_bits);
 }
 
-/// Returns `magnitude` with its sign bit replaced by the sign bit of `sign_from`,
-/// component by component.
+/// Returns `magnitude` with its sign bit replaced by the sign bit of `sign_from`.
+///
+/// Copies the sign to each component using the matching component of `sign_from`.
 ///
 /// The result is `|magnitude|` when `sign_from` is positive or positive zero, and
 /// `-|magnitude|` when `sign_from` is negative or negative zero. A zero magnitude

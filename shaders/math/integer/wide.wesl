@@ -16,9 +16,6 @@
 //! the carry or borrow count to pass to the next word, not a high word.
 
 /// Returns the high 32 bits of the full 64-bit product `a * b`, the part that `a * b` discards.
-/// Vectors multiply each component separately.
-///
-/// Defined for every input; the full product always fits in 64 bits.
 ///
 /// Inputs are two's-complement signed values, so the high word carries the product's sign:
 /// for example, `-1 * 1` returns `-1` and `-2147483648 * -1` returns `0`.
@@ -39,9 +36,6 @@
 }
 
 /// Returns the high 32 bits of the full 64-bit product `a * b`, the part that `a * b` discards.
-/// Vectors multiply each component separately.
-///
-/// Defined for every input; the full product always fits in 64 bits.
 ///
 /// @family mul_hi
 /// @variant type=u32
@@ -66,9 +60,8 @@
 }
 
 /// Returns the high 32 bits of the full 64-bit product `a * b`, the part that `a * b` discards.
-/// Vectors multiply each component separately.
 ///
-/// Defined for every input; the full product always fits in 64 bits.
+/// Works on each component separately.
 ///
 /// Inputs are two's-complement signed values, so the high word carries the product's sign:
 /// for example, `-1 * 1` returns `-1` and `-2147483648 * -1` returns `0`.
@@ -89,9 +82,8 @@
 }
 
 /// Returns the high 32 bits of the full 64-bit product `a * b`, the part that `a * b` discards.
-/// Vectors multiply each component separately.
 ///
-/// Defined for every input; the full product always fits in 64 bits.
+/// Works on each component separately.
 ///
 /// @family mul_hi
 /// @variant type=vec2u
@@ -116,9 +108,8 @@
 }
 
 /// Returns the high 32 bits of the full 64-bit product `a * b`, the part that `a * b` discards.
-/// Vectors multiply each component separately.
 ///
-/// Defined for every input; the full product always fits in 64 bits.
+/// Works on each component separately.
 ///
 /// Inputs are two's-complement signed values, so the high word carries the product's sign:
 /// for example, `-1 * 1` returns `-1` and `-2147483648 * -1` returns `0`.
@@ -139,9 +130,8 @@
 }
 
 /// Returns the high 32 bits of the full 64-bit product `a * b`, the part that `a * b` discards.
-/// Vectors multiply each component separately.
 ///
-/// Defined for every input; the full product always fits in 64 bits.
+/// Works on each component separately.
 ///
 /// @family mul_hi
 /// @variant type=vec3u
@@ -166,9 +156,8 @@
 }
 
 /// Returns the high 32 bits of the full 64-bit product `a * b`, the part that `a * b` discards.
-/// Vectors multiply each component separately.
 ///
-/// Defined for every input; the full product always fits in 64 bits.
+/// Works on each component separately.
 ///
 /// Inputs are two's-complement signed values, so the high word carries the product's sign:
 /// for example, `-1 * 1` returns `-1` and `-2147483648 * -1` returns `0`.
@@ -189,9 +178,8 @@
 }
 
 /// Returns the high 32 bits of the full 64-bit product `a * b`, the part that `a * b` discards.
-/// Vectors multiply each component separately.
 ///
-/// Defined for every input; the full product always fits in 64 bits.
+/// Works on each component separately.
 ///
 /// @family mul_hi
 /// @variant type=vec4u
@@ -218,8 +206,6 @@
 /// Returns the full 64-bit product `a * b` as `vec2u(lo, hi)`, where `lo` is the low 32 bits
 /// (the same as `a * b`) and `hi` is the high 32 bits.
 ///
-/// Defined for every input; the full product always fits in 64 bits.
-///
 /// @family mul_wide
 /// @variant type=u32
 @must_use public fn mul_wide_u32(a: u32, b: u32) -> vec2u {
@@ -228,8 +214,6 @@
 
 /// Returns the full 64-bit two's-complement product `a * b` as `vec2u(lo, hi)`, where `lo` is
 /// the low 32 bits and `hi` is the high 32 bits.
-///
-/// Defined for every input; the full product always fits in 64 bits.
 ///
 /// Both words are returned as raw bits in a `vec2u`. Use `bitcast<i32>(result.y)` to read the
 /// signed high word, which is negative exactly when the product is negative. For example,
@@ -249,8 +233,8 @@
 /// To add multi-word numbers, call this once per word, least significant first, passing
 /// each call's `carry_out` as the next call's `carry_in`, and `0` for the first word.
 ///
-/// Exact for every input: `carry_out` is `0` or `1` when `carry_in` is `0` or `1`, and at most `2`
-/// for larger `carry_in` values.
+/// `carry_out` is `0` or `1` when `carry_in` is `0` or `1`, and at most `2` for larger
+/// `carry_in` values.
 ///
 /// @family add_carry
 /// @variant type=u32
@@ -269,8 +253,8 @@
 /// To subtract multi-word numbers, call this once per word, least significant first,
 /// passing each call's `borrow_out` as the next call's `borrow_in`, and `0` for the first word.
 ///
-/// Exact for every input: `borrow_out` is `0` or `1` when `borrow_in` is `0` or `1`, and at most `2`
-/// for larger `borrow_in` values.
+/// `borrow_out` is `0` or `1` when `borrow_in` is `0` or `1`, and at most `2` for larger
+/// `borrow_in` values.
 ///
 /// @family sub_borrow
 /// @variant type=u32

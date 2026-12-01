@@ -22,10 +22,10 @@
 {% for t in types(kind="integer") %}
 /// Returns `true` when `value` is a power of two (`1`, `2`, `4`, and so on): a positive
 /// value with exactly one bit set. Zero is not a power of two.
-/// Returns `bool` for a scalar; vectors check each component separately and
-/// return a vector of `bool`.
+{%- if t.lanes > 1 %}
 ///
-/// Accepts every value.
+/// Works on each component separately, returning a vector of `bool`.
+{%- endif %}
 {%- if t.signed %}
 ///
 /// Zero and negative values, including `{{ t.min }}`, return `false`.
@@ -48,10 +48,13 @@ public fn is_power_of_two_{{ t.name }}(value: {{ t.wgsl }}) -> {{ t.mask }} {
 {% set shift_t = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
 {% set largest_power = 2 ** (t.bits - 2) if t.signed else 2 ** (t.bits - 1) %}
 /// Returns the smallest power of two that is greater than or equal to `value`.
-/// Vectors round each component separately.
+{%- if t.lanes > 1 %}
 ///
-/// Accepts every value. Returns `0` when the result doesn't fit in the type, so
-/// check for `0` if inputs can be that large.
+/// Works on each component separately.
+{%- endif %}
+///
+/// Returns `0` when the result doesn't fit in the type, so check for `0` if
+/// inputs can be that large.
 ///
 {%- if t.signed %}
 /// Values of `1` or less, including zero and negative values, return `1`.
@@ -82,7 +85,11 @@ public fn next_power_of_two_{{ t.name }}(value: {{ t.wgsl }}) -> {{ t.wgsl }} {
 
 {% for t in types(kind="integer") %}
 /// Returns `floor(log2(value))`: the position of the highest set bit, counting
-/// from `0` for the lowest bit. Vectors work on each component separately.
+/// from `0` for the lowest bit.
+{%- if t.lanes > 1 %}
+///
+/// Works on each component separately.
+{%- endif %}
 ///
 {%- if t.signed %}
 /// Requires every component of `value` to be positive. Results range from `0` to `30`.
@@ -101,7 +108,11 @@ public fn floor_log2_{{ t.name }}(value: {{ t.wgsl }}) -> {{ t.wgsl }} {
 
 {% for t in types(kind="integer") %}
 /// Returns `ceil(log2(value))`: the exponent of the smallest power of two that is
-/// greater than or equal to `value`. Vectors work on each component separately.
+/// greater than or equal to `value`.
+{%- if t.lanes > 1 %}
+///
+/// Works on each component separately.
+{%- endif %}
 ///
 {%- if t.signed %}
 /// Requires every component of `value` to be positive. Results range from `0` to `31`.

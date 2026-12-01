@@ -132,7 +132,7 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// `0`; values above `1.0` give `2^bits - 1`.
 ///
 /// This follows Direct3D's tie rule. Vulkan allows either neighbour for ties but
-/// fixes clamping and the endpoint codes. Vectors use matching components of `bits`.
+/// fixes clamping and the endpoint codes.
 ///
 /// @family quantize_unorm
 /// @variant type=f32
@@ -143,6 +143,8 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 
 /// Returns the nearest unsigned normalized code for `value` in [0, 1].
 ///
+/// Encodes each component using the matching component of `bits`.
+///
 /// - Each component of `bits` must be in `1..=16`; other counts give unspecified
 ///   results.
 /// - Each component of `value` must be finite; NaN and infinity are outside the
@@ -154,7 +156,7 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// `0`; values above `1.0` give `2^bits - 1`.
 ///
 /// This follows Direct3D's tie rule. Vulkan allows either neighbour for ties but
-/// fixes clamping and the endpoint codes. Vectors use matching components of `bits`.
+/// fixes clamping and the endpoint codes.
 ///
 /// @family quantize_unorm
 /// @variant type=vec2f
@@ -165,6 +167,8 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 
 /// Returns the nearest unsigned normalized code for `value` in [0, 1].
 ///
+/// Encodes each component using the matching component of `bits`.
+///
 /// - Each component of `bits` must be in `1..=16`; other counts give unspecified
 ///   results.
 /// - Each component of `value` must be finite; NaN and infinity are outside the
@@ -176,7 +180,7 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// `0`; values above `1.0` give `2^bits - 1`.
 ///
 /// This follows Direct3D's tie rule. Vulkan allows either neighbour for ties but
-/// fixes clamping and the endpoint codes. Vectors use matching components of `bits`.
+/// fixes clamping and the endpoint codes.
 ///
 /// @family quantize_unorm
 /// @variant type=vec3f
@@ -187,6 +191,8 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 
 /// Returns the nearest unsigned normalized code for `value` in [0, 1].
 ///
+/// Encodes each component using the matching component of `bits`.
+///
 /// - Each component of `bits` must be in `1..=16`; other counts give unspecified
 ///   results.
 /// - Each component of `value` must be finite; NaN and infinity are outside the
@@ -198,7 +204,7 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// `0`; values above `1.0` give `2^bits - 1`.
 ///
 /// This follows Direct3D's tie rule. Vulkan allows either neighbour for ties but
-/// fixes clamping and the endpoint codes. Vectors use matching components of `bits`.
+/// fixes clamping and the endpoint codes.
 ///
 /// @family quantize_unorm
 /// @variant type=vec4f
@@ -224,7 +230,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 ///
 /// Values below `-1.0` give `-(2^(bits - 1) - 1)`; values above `1.0` give
 /// `2^(bits - 1) - 1`. Never returns `-2^(bits - 1)`. Zeros and subnormals give `0`.
-/// Vectors use matching components of `bits`.
 ///
 /// @family quantize_snorm
 /// @variant type=f32
@@ -238,6 +243,8 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 
 /// Returns the nearest signed normalized code for `value` in [-1, 1].
 ///
+/// Encodes each component using the matching component of `bits`.
+///
 /// - Each component of `bits` must be in `2..=16`; other counts give unspecified
 ///   results.
 /// - Each component of `value` must be finite; NaN and infinity are outside the
@@ -253,7 +260,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 ///
 /// Values below `-1.0` give `-(2^(bits - 1) - 1)`; values above `1.0` give
 /// `2^(bits - 1) - 1`. Never returns `-2^(bits - 1)`. Zeros and subnormals give `0`.
-/// Vectors use matching components of `bits`.
 ///
 /// @family quantize_snorm
 /// @variant type=vec2f
@@ -267,6 +273,8 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 
 /// Returns the nearest signed normalized code for `value` in [-1, 1].
 ///
+/// Encodes each component using the matching component of `bits`.
+///
 /// - Each component of `bits` must be in `2..=16`; other counts give unspecified
 ///   results.
 /// - Each component of `value` must be finite; NaN and infinity are outside the
@@ -282,7 +290,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 ///
 /// Values below `-1.0` give `-(2^(bits - 1) - 1)`; values above `1.0` give
 /// `2^(bits - 1) - 1`. Never returns `-2^(bits - 1)`. Zeros and subnormals give `0`.
-/// Vectors use matching components of `bits`.
 ///
 /// @family quantize_snorm
 /// @variant type=vec3f
@@ -296,6 +303,8 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 
 /// Returns the nearest signed normalized code for `value` in [-1, 1].
 ///
+/// Encodes each component using the matching component of `bits`.
+///
 /// - Each component of `bits` must be in `2..=16`; other counts give unspecified
 ///   results.
 /// - Each component of `value` must be finite; NaN and infinity are outside the
@@ -311,7 +320,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 ///
 /// Values below `-1.0` give `-(2^(bits - 1) - 1)`; values above `1.0` give
 /// `2^(bits - 1) - 1`. Never returns `-2^(bits - 1)`. Zeros and subnormals give `0`.
-/// Vectors use matching components of `bits`.
 ///
 /// @family quantize_snorm
 /// @variant type=vec4f
@@ -326,7 +334,7 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// Returns the floating-point value `code / (2^bits - 1)`, clamped to [0, 1].
 ///
 /// Each component of `bits` must be in `1..=16`; other counts give unspecified
-/// results. Vectors use matching components of `bits`.
+/// results.
 ///
 /// Code `0` returns exactly `0.0`; `2^bits - 1` and larger codes return exactly
 /// `1.0`.
@@ -353,8 +361,10 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 
 /// Returns the floating-point value `code / (2^bits - 1)`, clamped to [0, 1].
 ///
+/// Converts each component using the matching component of `bits`.
+///
 /// Each component of `bits` must be in `1..=16`; other counts give unspecified
-/// results. Vectors use matching components of `bits`.
+/// results.
 ///
 /// Code `0` returns exactly `0.0`; `2^bits - 1` and larger codes return exactly
 /// `1.0`.
@@ -381,8 +391,10 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 
 /// Returns the floating-point value `code / (2^bits - 1)`, clamped to [0, 1].
 ///
+/// Converts each component using the matching component of `bits`.
+///
 /// Each component of `bits` must be in `1..=16`; other counts give unspecified
-/// results. Vectors use matching components of `bits`.
+/// results.
 ///
 /// Code `0` returns exactly `0.0`; `2^bits - 1` and larger codes return exactly
 /// `1.0`.
@@ -409,8 +421,10 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 
 /// Returns the floating-point value `code / (2^bits - 1)`, clamped to [0, 1].
 ///
+/// Converts each component using the matching component of `bits`.
+///
 /// Each component of `bits` must be in `1..=16`; other counts give unspecified
-/// results. Vectors use matching components of `bits`.
+/// results.
 ///
 /// Code `0` returns exactly `0.0`; `2^bits - 1` and larger codes return exactly
 /// `1.0`.
@@ -438,7 +452,7 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// Returns the floating-point value `code / (2^(bits - 1) - 1)`, clamped to [-1, 1].
 ///
 /// Each component of `bits` must be in `2..=16`; other counts give unspecified
-/// results. Vectors use matching components of `bits`.
+/// results.
 ///
 /// Code `0` returns exactly `0.0`. The largest code, `2^(bits - 1) - 1`, and larger
 /// codes return exactly `1.0`; its negation and smaller codes return exactly
@@ -470,8 +484,10 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 
 /// Returns the floating-point value `code / (2^(bits - 1) - 1)`, clamped to [-1, 1].
 ///
+/// Converts each component using the matching component of `bits`.
+///
 /// Each component of `bits` must be in `2..=16`; other counts give unspecified
-/// results. Vectors use matching components of `bits`.
+/// results.
 ///
 /// Code `0` returns exactly `0.0`. The largest code, `2^(bits - 1) - 1`, and larger
 /// codes return exactly `1.0`; its negation and smaller codes return exactly
@@ -503,8 +519,10 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 
 /// Returns the floating-point value `code / (2^(bits - 1) - 1)`, clamped to [-1, 1].
 ///
+/// Converts each component using the matching component of `bits`.
+///
 /// Each component of `bits` must be in `2..=16`; other counts give unspecified
-/// results. Vectors use matching components of `bits`.
+/// results.
 ///
 /// Code `0` returns exactly `0.0`. The largest code, `2^(bits - 1) - 1`, and larger
 /// codes return exactly `1.0`; its negation and smaller codes return exactly
@@ -536,8 +554,10 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 
 /// Returns the floating-point value `code / (2^(bits - 1) - 1)`, clamped to [-1, 1].
 ///
+/// Converts each component using the matching component of `bits`.
+///
 /// Each component of `bits` must be in `2..=16`; other counts give unspecified
-/// results. Vectors use matching components of `bits`.
+/// results.
 ///
 /// Code `0` returns exactly `0.0`. The largest code, `2^(bits - 1) - 1`, and larger
 /// codes return exactly `1.0`; its negation and smaller codes return exactly

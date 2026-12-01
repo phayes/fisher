@@ -20,6 +20,22 @@ Explain parameters in prose, this can be edided when it's very obvious. Give
 every parameter whose meaning is not obvious from its name a sentence saying
 what it is, its units or range, and how it relates to the other parameters.
 
+### Write type-specific paragraphs
+
+Wrap a paragraph that applies to only some types in `{% if %}`, so it appears
+only under those variants:
+
+```jinja2
+/// Returns `value` rounded down to a multiple of `alignment`.
+{%- if t.lanes > 1 %}
+///
+/// Rounds each component to the matching component of `alignment`.
+{%- endif %}
+///
+```
+
+Don't append a type-specific sentence to a shared paragraph.
+
 ## Module level documentation
 
 Every module should have top-level documentation using `//!`. 

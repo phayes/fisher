@@ -57,8 +57,6 @@ import fisher::hash::integer::hash_combine_u32;
 ///
 /// Distinct input vectors always give distinct output vectors.
 ///
-/// Accepts every `vec2u`. Arithmetic wraps modulo 2^32.
-///
 /// @family pcg2d
 /// @variant type=vec2u
 @must_use public fn pcg2d_vec2u(value: vec2u) -> vec2u {
@@ -82,8 +80,6 @@ import fisher::hash::integer::hash_combine_u32;
 /// This is the same as `hash_combine_u32(value.x, value.y)` from
 /// `fisher::hash::integer`.
 ///
-/// Accepts every `vec2u`. Arithmetic wraps modulo 2^32.
-///
 /// @family hash
 /// @variant type=vec2u
 @must_use public fn hash_vec2u(value: vec2u) -> u32 {
@@ -95,8 +91,6 @@ import fisher::hash::integer::hash_combine_u32;
 /// Component order matters. Changing just one component always changes the
 /// result. Different vectors can still produce the same hash, so the result
 /// is not a unique identifier for a vector.
-///
-/// Accepts every `vec3u`. Arithmetic wraps modulo 2^32.
 ///
 /// @family hash
 /// @variant type=vec3u
@@ -110,8 +104,6 @@ import fisher::hash::integer::hash_combine_u32;
 /// result. Different vectors can still produce the same hash, so the result
 /// is not a unique identifier for a vector.
 ///
-/// Accepts every `vec4u`. Arithmetic wraps modulo 2^32.
-///
 /// @family hash
 /// @variant type=vec4u
 @must_use public fn hash_vec4u(value: vec4u) -> u32 {
@@ -123,8 +115,6 @@ import fisher::hash::integer::hash_combine_u32;
 ///
 /// Distinct inputs always give distinct results. Zero maps to zero; add or
 /// combine a nonzero constant first if a zero input must give a nonzero result.
-///
-/// Accepts every `u32`. Arithmetic wraps modulo 2^32.
 ///
 /// @family fmix32
 /// @variant type=u32
