@@ -6,7 +6,8 @@ then read the linked guides relevant to your task:
 
 - [Architecture](docs/contributing/architecture.md) for CLI and tooling changes.
 - [Templates](docs/contributing/templates.md), [contracts](docs/contributing/contracts.md),
-  and [testing](docs/contributing/testing.md) for shader changes.
+  the [style guide](docs/contributing/style_guide.md), and
+  [testing](docs/contributing/testing.md) for shader changes.
 - [Compute configuration](docs/compute_config.md) for workgroup or subgroup changes.
 
 Edit shader sources in `src/shaders/`, never generated `shaders/` files directly.
