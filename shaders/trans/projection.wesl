@@ -62,7 +62,7 @@ fn perspective_from_parts(scales: vec2f, a: f32, b: f32) -> mat4x4f {
 ///
 /// Standard depth loses precision quickly with distance. Prefer
 /// `perspective_matrix_reversed` or `perspective_matrix_infinite_reversed` when
-/// the depth buffer is `f32`.
+/// the depth buffer is `f32`, and always for large `far / near` ratios.
 ///
 /// Requires `fov_y` from 2^-8 to π - 2^-8 radians, about 0.22° to 179.78°, so
 /// that `sin` and `cos` of half of it stay above their WGSL error bound and
@@ -78,6 +78,13 @@ fn perspective_from_parts(scales: vec2f, a: f32, b: f32) -> mat4x4f {
 /// 2^-11 / sin(fov_y / 2) + 2^-11 / cos(fov_y / 2): about 0.14% for a 90°
 /// field of view, and up to about 25% at the ends of the allowed range. Most
 /// GPUs are far more accurate. For exact scales, build the matrix on the host.
+///
+/// Also requires `far / near` no larger than 2^16, about 65536. The depth
+/// scale is about `-(1 + near / far)`, so a larger ratio leaves too little of
+/// `near / far` after rounding: `linear_depth` near the far plane loses
+/// accuracy as the ratio grows, and at about 2^24 it divides by zero. Within
+/// the limit, `linear_depth` at the far plane has a relative error of up to
+/// about `far / near` times 2^-23, about 0.8% at the limit.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The compiler may fuse or reorder the arithmetic or replace

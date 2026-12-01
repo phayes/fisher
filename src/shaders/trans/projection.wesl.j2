@@ -95,9 +95,16 @@ fn perspective_from_parts(scales: vec2f, a: f32, b: f32) -> mat4x4f {
 ///
 /// Standard depth loses precision quickly with distance. Prefer
 /// `perspective_matrix_reversed` or `perspective_matrix_infinite_reversed` when
-/// the depth buffer is `f32`.
+/// the depth buffer is `f32`, and always for large `far / near` ratios.
 ///
 {{ perspective_domain() }}
+///
+/// Also requires `far / near` no larger than 2^16, about 65536. The depth
+/// scale is about `-(1 + near / far)`, so a larger ratio leaves too little of
+/// `near / far` after rounding: `linear_depth` near the far plane loses
+/// accuracy as the ratio grows, and at about 2^24 it divides by zero. Within
+/// the limit, `linear_depth` at the far plane has a relative error of up to
+/// about `far / near` times 2^-23, about 0.8% at the limit.
 ///
 {{ fast_math_note() }}
 @must_use
