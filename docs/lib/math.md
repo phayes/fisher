@@ -5557,8 +5557,8 @@ when they are parallel. Swapping the arguments negates the result.
 Requires components below about 1.3e19 in magnitude, so that each product
 is finite. NaNs and infinities are outside the supported input domain.
 
-When both products are exactly representable, as for small integer
-components, the result is exact. Otherwise the error is a few ULP of the
+When both products and their difference are exactly representable, as for
+small integer components, the result is exact. Otherwise the error is a few ULP of the
 larger product, so nearly parallel vectors can give a result of the wrong
 sign or a nonzero result.
 
@@ -5874,7 +5874,11 @@ Requires finite components whose squared lengths are finite: lengths below
 about 1.8e19. NaNs and infinities are outside the supported input domain.
 
 Each component of the projection is within a few ULP of the length of `v`.
-When `onto` is shorter than about 2^-51, squares of its components may be
+This holds when `dot(v, onto)` and the scale factor
+`dot(v, onto) / dot(onto, onto)` are each zero or at least 2^-126 in
+magnitude. Below that they may be flushed to zero, and the projection may
+then be the zero vector: for example, a `v` far shorter than `onto`. When
+`onto` is shorter than about 2^-51, squares of its components may also be
 flushed to zero, adding error.
 
 For a unit-length `onto`, `onto * dot(v, onto)` gives the same result with
@@ -5940,7 +5944,11 @@ Requires finite components whose squared lengths are finite: lengths below
 about 1.8e19. NaNs and infinities are outside the supported input domain.
 
 Each component of the projection is within a few ULP of the length of `v`.
-When `onto` is shorter than about 2^-51, squares of its components may be
+This holds when `dot(v, onto)` and the scale factor
+`dot(v, onto) / dot(onto, onto)` are each zero or at least 2^-126 in
+magnitude. Below that they may be flushed to zero, and the projection may
+then be the zero vector: for example, a `v` far shorter than `onto`. When
+`onto` is shorter than about 2^-51, squares of its components may also be
 flushed to zero, adding error. The rejection has the same absolute error, so its
 relative error is large when `v` is nearly parallel to `onto`.
 

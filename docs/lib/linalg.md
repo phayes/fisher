@@ -87,8 +87,8 @@ last bits of inexact results. See
 Module: `fisher::linalg::matrix`
 
 Returns the cofactor matrix of `m`: the matrix whose entry at row `i`,
-column `j` is \\((-1)^{i+j}\\) times the determinant of `m` with row `i` and
-column `j` removed.
+column `j` is the determinant of `m` with row `i` and column `j` removed,
+negated when `i + j` is odd.
 
 For an invertible `m` this equals `determinant(m) * transpose(inverse(m))`,
 but it is defined for every `m`, including singular ones. Its transpose is
@@ -191,16 +191,18 @@ Module: `fisher::linalg::matrix`
 
 Returns the inverse of `m`, so that `m * inverse(m)` is the identity.
 
-Requires an invertible `m` whose determinant is at least 2^-126, about
-1.2e-38, in magnitude. The result for a singular matrix is not specified. To
+Requires an invertible `m` whose determinant is from 2^-126 to 2^126, about
+1.2e-38 to 8.5e37, in magnitude, so that its reciprocal is a normal `f32`.
+The result for a singular matrix is not specified. To
 detect one, check `determinant(m)` first, relative to the scale of the
 entries.
 
 The error grows with the condition number of `m`; no bound is promised.
 Well-conditioned matrices, such as rotations and moderate scales, give
 results within a few ULP of their largest entry. When every cofactor
-product and sum is exactly representable and the determinant is a power of
-two, the result is exact.
+product and sum is exactly representable, the determinant is a power of
+two, and every nonzero entry of the result is at least 2^-126 in magnitude,
+the result is exact. Smaller entries may be flushed to zero.
 
 For a rotation, `transpose` gives the inverse exactly and more cheaply.
 
@@ -262,8 +264,12 @@ Module: `fisher::linalg::matrix`
 Column `j` of the result is `a * b[j]`. Multiplying the result by a vector
 `v` gives `a * dot(b, v)`.
 
+Requires every product `a[i] * b[j]` to be finite. NaNs and infinities are
+outside the supported input domain.
+
 Each entry is a single correctly rounded product, so the result is exact
-whenever the products are representable.
+whenever the products are representable. A nonzero product below 2^-126 in
+magnitude is subnormal and may be flushed to zero.
 
 <div class="fisher-variants" data-family="outer_product" data-axes="type">
 
