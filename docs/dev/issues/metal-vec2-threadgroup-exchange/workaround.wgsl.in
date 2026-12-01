@@ -1,0 +1,25 @@
+// The workaround's shape: the same exchange as `exchange.wgsl`, one word at a time
+// through one `u32` array, as `compute::workgroup::sort` does. Replace `@N@` with
+// the workgroup size.
+const N: u32 = @N@u;
+
+var<workgroup> words: array<u32, N>;
+
+@group(0) @binding(0) var<storage, read_write> out: array<vec2<u32>, N>;
+
+// Sends `word` to slot `destination` and returns the word sent to slot `position`.
+fn exchange(word: u32, destination: u32, position: u32) -> u32 {
+    words[destination] = word;
+    workgroupBarrier();
+    let received = words[position];
+    workgroupBarrier();
+    return received;
+}
+
+@compute @workgroup_size(N)
+fn main(@builtin(local_invocation_index) position: u32) {
+    let destination = select(position - 1u, N - 1u, position == 0u);
+    let first = exchange(100u + position, destination, position);
+    let second = exchange(position, destination, position);
+    out[position] = vec2u(first, second);
+}

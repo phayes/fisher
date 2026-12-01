@@ -1405,6 +1405,9 @@ The caller must:
 - call from every lane, in workgroup-uniform control flow and in the same order;
 - pass the entry point's `WorkgroupContext` unchanged as `ctx`.
 
+Inactive lanes still call it. Pass `4294967295u` from them and skip their
+writes; when they follow every active lane, they rank last.
+
 Every lane gets a different position from `0` to `WORKGROUP_SIZE - 1`.
 Results are not workgroup-uniform.
 

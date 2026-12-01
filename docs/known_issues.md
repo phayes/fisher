@@ -204,6 +204,7 @@ through one-word workgroup arrays.
 | Function | Module | Status |
 | --- | --- | --- |
 | `bucket_rank_16`, `bucket_rank_256`, `bucket_rank_lanes` | `compute::workgroup::sort` | Worked around. With a two-word exchange, `bucket_rank_lanes` gave a wrong rank at 31 invocations. |
+| `sort_rank_u32` | `compute::workgroup::sort` | Worked around, with the same exchange as `bucket_rank`. |
 
 The [investigation](dev/issues/metal-vec2-threadgroup-exchange/README.md) has the
 reproductions and the probe results.

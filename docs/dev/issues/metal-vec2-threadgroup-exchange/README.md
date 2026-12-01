@@ -16,8 +16,9 @@ this is a defect in Apple's compiler, not in Naga or wgpu.
 - **Last reproduced:** 2026-12-01, Apple M1 Max, macOS 26.7.3 (25G342).
 - **Fix version:** none known.
 - **Reported:** not yet, to Apple or upstream.
-- **Effect on Fisher:** `bucket_rank_*` in `compute::workgroup::sort` exchange
-  each lane's key and original lane between passes. They exchange them one word at
+- **Effect on Fisher:** `bucket_rank_*` and `sort_rank_u32` in
+  `compute::workgroup::sort` exchange each lane's key and original lane between
+  passes. They exchange them one word at
   a time through a one-word bank instead of one two-word bank, which is not affected (see
   [Workaround](#workaround)). No public function is affected.
 
@@ -79,6 +80,12 @@ MAX_THREADS=1 ./run hand.metal 31 0
 ./run hand.metal 31 0
 ```
 
+[`workaround.wgsl.in`](workaround.wgsl.in) is the workaround's shape with the size
+left as `@N@`. Replace it, convert the WGSL to Metal with
+[`naga_to_msl.rs`](naga_to_msl.rs), which uses Naga 30.0.2 with wgpu's options
+(index clamping, zero-initialised workgroup memory), and run the result the same
+way. The same converter produced `exchange_naga.metal` from `exchange.wgsl`.
+
 With a third argument, `run` compiles [`hand.metal`](hand.metal) with the macros
 `N` and `VARIANT`, and with `MAX_THREADS` set it adds the attribute. Delete the
 built `run` binary afterwards; it is not part of the repository.
@@ -95,15 +102,18 @@ Measured on macOS 26.7.3 with `run.swift`, 20 runs each.
 
 | Source | Workgroup sizes | Result |
 | --- | --- | --- |
-| `exchange_naga.metal` regenerated per size | 18 to 31 | wrong at lane 16, every run |
-| same | 1, 2, 3, 7, 8, 15, 16, 17, 32, 33, 34, 40, 47, 48, 62, 63, 64, 127, 255 | correct |
+| `exchange_naga.metal` regenerated per size | each of 18 to 31 | wrong at lane 16 in 18 to 20 of 20 runs |
+| same | each of 1 to 17 and 32 to 40; 47, 48, 62 to 65, 127, 255 | correct |
 | same, without zero-initialised workgroup memory | 30, 31 | wrong |
 | `exchange_naga_no_max_threads.metal` (attribute removed) | 18, 31 | correct |
-| `hand.metal` without the attribute, every variant | 18, 31, 32 | correct |
-| `hand.metal` with the attribute, variants 0, 1, 2, 4 | 17 to 31 | wrong; at 17 in about half the runs |
-| `hand.metal` with the attribute, variant 3 (`uint4` array) | 17 to 31 | correct |
-| `hand.metal` with the attribute, variant 5 (each lane writes its own slot) | 17 to 31 | correct |
-| `hand.metal` with the attribute, variant 6 (two `uint` arrays) | 17 to 31 | correct |
+| `hand.metal` without the attribute, variants 0 to 4 | 18, 31, 32 | correct |
+| `hand.metal` with the attribute, variant 0 | each of 17 to 31 | wrong; at 17 in about half the runs |
+| same | each of 1 to 16 and 32 to 40; 63 to 65 | correct |
+| `hand.metal` with the attribute, variants 1, 2, 4 | 17, 18, 24, 31 | wrong |
+| `hand.metal` with the attribute, variant 3 (`uint4` array) | 17, 18, 24, 31 | correct |
+| `hand.metal` with the attribute, variant 5 (each lane writes its own slot) | 17, 18, 24, 31 | correct |
+| `hand.metal` with the attribute, variant 6 (two `uint` arrays) | 17, 18, 24, 31 | correct |
+| `workaround.wgsl.in` through Naga (the shape Fisher uses) | each of 1 to 40; 63 to 65 | correct |
 
 `hand.metal` variants: 0 is Naga's shape; 1 declares the array inside the kernel;
 2 stores `.x` and `.y` separately; 3 uses a `uint4` array; 4 drops the index
@@ -129,8 +139,8 @@ slot. Fisher's baseline sizes include only one size in the affected range, 31.
 ## Workaround
 
 Exchange two-word values one word at a time through one-word workgroup arrays.
-Fisher's `bucket_rank_*` exchange the key, then the original lane, through
-`scratch_1a`, at the cost of two more barriers per pass. To retire the
+Fisher's `bucket_rank_*` and `sort_rank_u32` exchange the key, then the original
+lane, through `scratch_1a`, at the cost of two more barriers per pass. To retire the
 workaround, run both reproductions above on a new macOS release; if they pass,
 `compute::workgroup::sort` can go back to one `scratch_2a` exchange, and the
 entry in [known issues](../../../known_issues.md) can go.
