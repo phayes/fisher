@@ -47,6 +47,8 @@
 //!   least as long as `counts`.
 //! - For a single total rather than a running value per lane, use the reductions
 //!   in `fisher::math::reduction::workgroup`.
+//! - For `u32` offsets and their total from one call, use `allocate_ranges_ordered`
+//!   in `fisher::compute::workgroup::allocate`.
 
 import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
 import fisher::scratch::scratch_1a;

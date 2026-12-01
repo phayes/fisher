@@ -1,0 +1,165 @@
+//! Workgroup histograms: count how many lanes fall into each of a fixed number of bins.
+//!
+//! - `histogram_16`, `histogram_256`, `histogram_lanes`: 16, 256 or
+//!   `WORKGROUP_SIZE` bins. Every lane contributes one bin and asks about one bin;
+//!   each receives a `BinRange`.
+//! - Each bin count has its own workgroup storage; an entry point pays only for
+//!   the counts it calls.
+//! - `BinRange`: the asked-about bin's `count` and `start`, the number of lanes in
+//!   lower bins.
+//!
+//! This entry point counts the low four bits of each key and stores all 16 counts,
+//! as one block of a radix sort does:
+//!
+//! ```wesl
+//! public import fisher::compute_config::WORKGROUP_SIZE;
+//! import fisher::compute_config::WorkgroupContext;
+//! import fisher::compute::workgroup::histogram::histogram_16;
+//!
+//! @group(0) @binding(0) var<storage, read> keys: array<u32>;
+//! @group(0) @binding(1) var<storage, read_write> counts: array<u32, 16>;
+//!
+//! @compute @workgroup_size(WORKGROUP_SIZE)
+//! fn main(ctx: WorkgroupContext) {
+//!     // Lanes past the end of `keys` pass bin `16`, which is not counted.
+//!     var digit = 16u;
+//!     if ctx.index < arrayLength(&keys) {
+//!         digit = keys[ctx.index] & 15u;
+//!     }
+//!     // Each lane asks about one bin per call. Workgroups smaller than 16 lanes
+//!     // call again for the remaining bins; every lane runs the same rounds.
+//!     for (var first = 0u; first < 16u; first += WORKGROUP_SIZE) {
+//!         let bin = first + ctx.index;
+//!         let range = histogram_16(digit, bin, ctx);
+//!         if bin < 16u {
+//!             counts[bin] = range.count;
+//!         }
+//!     }
+//! }
+//! ```
+//!
+//! - Dispatch one workgroup. Only the first `WORKGROUP_SIZE` keys are counted.
+//! - Every lane must call each function, in the same order, passing its entry
+//!   point's `ctx`. Lanes with nothing to count pass a bin past the last one.
+//! - To place each lane among the others grouped by bin, ask about the lane's own
+//!   bin: `histogram_16(digit, digit, ctx).start` is where that bin begins.
+
+import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
+
+/// The result of a histogram query for one bin.
+public struct BinRange {
+    /// The number of lanes that passed a smaller bin. Grouping the counted lanes by
+    /// bin in ascending order, the asked-about bin begins here.
+    start: u32,
+    /// The number of lanes that passed the asked-about bin.
+    count: u32,
+}
+
+{#
+  Each size has a function-name suffix, a WESL expression for its bin count (`n`),
+  and the bin count and last bin as shown in its documentation (`shown`, `last`).
+#}
+{% for size in [
+    {"suffix": "16", "n": "16u", "shown": "16", "last": "15"},
+    {"suffix": "256", "n": "256u", "shown": "256", "last": "255"},
+    {"suffix": "lanes", "n": "WORKGROUP_SIZE", "shown": "WORKGROUP_SIZE", "last": "WORKGROUP_SIZE - 1"},
+] %}
+{% set bins = "histogram_" ~ size.suffix ~ "_bins" %}
+
+// Per-bin counts for `histogram_{{ size.suffix }}`, then running totals through each bin.
+// The helpers below are the steps of one count. Separate them with workgroup
+// barriers: clear, add, finish, then read; end with a barrier after the last read.
+var<workgroup> {{ bins }}: array<atomic<u32>, {{ size.n }}>;
+
+// Zeroes every bin, striding when there are more bins than lanes.
+fn histogram_{{ size.suffix }}_clear(lane: u32) {
+    for (var b = lane; b < {{ size.n }}; b += WORKGROUP_SIZE) {
+        atomicStore(&{{ bins }}[b], 0u);
+    }
+}
+
+// Adds one to `bin`; bins past the last one are ignored. Any lane may call it
+// any number of times between clearing and finishing.
+fn histogram_{{ size.suffix }}_add(bin: u32) {
+    if bin < {{ size.n }} {
+        atomicAdd(&{{ bins }}[bin], 1u);
+    }
+}
+
+// Lane `0` replaces each count with the running total through its bin.
+fn histogram_{{ size.suffix }}_finish(lane: u32) {
+    if lane == 0u {
+        var running = 0u;
+        for (var b = 0u; b < {{ size.n }}; b++) {
+            running += atomicLoad(&{{ bins }}[b]);
+            atomicStore(&{{ bins }}[b], running);
+        }
+    }
+}
+
+// Returns bin `query`'s range from the running totals. Queries past the last bin
+// get an empty range at the overall total.
+fn histogram_{{ size.suffix }}_read(query: u32) -> BinRange {
+    let through = atomicLoad(&{{ bins }}[min(query, {{ size.n }} - 1u)]);
+    var before = through;
+    if query < {{ size.n }} {
+        before = 0u;
+        if query > 0u {
+            before = atomicLoad(&{{ bins }}[query - 1u]);
+        }
+    }
+    return BinRange(before, through - before);
+}
+
+/// Counts how many lanes pass each `bin` from `0` to `{{ size.last }}`, and
+/// returns the range of bin `query`.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+/// - pass a `bin` of `{{ size.shown }}` or more from inactive lanes. Such lanes are not counted.
+///
+/// Each lane may pass a different `query`:
+///
+/// - Below `{{ size.shown }}`: `count` is the number of lanes that passed `query` as `bin`,
+///   and `start` is the number that passed a smaller bin.
+/// - `{{ size.shown }}` or more: `count` is `0` and `start` is the number of counted lanes.
+///
+/// Counts never exceed `WORKGROUP_SIZE`. Each call counts afresh; earlier calls
+/// don't contribute.
+///
+{% if size.suffix == "lanes" -%}
+/// There is one bin per lane, so passing `ctx.index` as `query` gives every bin to
+/// the lane with the same index.
+{% else -%}
+/// To read every bin when `WORKGROUP_SIZE` is below `{{ size.shown }}`, call again
+/// with other queries, as the module example does.
+{% endif -%}
+///
+/// Results may differ between lanes and are not workgroup-uniform.
+///
+{% if size.suffix == "lanes" -%}
+/// Uses one workgroup variable of `4 * WORKGROUP_SIZE` bytes per entry point. It
+/// counts toward the device's workgroup storage limit rounded up to a multiple of
+/// 16 bytes.
+{% else -%}
+/// Uses one {{ 4 * size.shown | int }}-byte workgroup variable per entry point.
+{% endif -%}
+public fn histogram_{{ size.suffix }}(bin: u32, query: u32, ctx: WorkgroupContext) -> BinRange {
+    require_workgroup_config();
+    let lane = ctx.index;
+    histogram_{{ size.suffix }}_clear(lane);
+    workgroupBarrier();
+    histogram_{{ size.suffix }}_add(bin);
+    workgroupBarrier();
+    histogram_{{ size.suffix }}_finish(lane);
+    workgroupBarrier();
+    let range = histogram_{{ size.suffix }}_read(query);
+    // Every lane finishes reading before a later call clears the bins.
+    workgroupBarrier();
+    return range;
+}
+{% endfor %}
