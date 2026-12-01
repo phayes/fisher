@@ -12,9 +12,10 @@ the wrong value, before any backend sees it.
   value is wrong after parsing, other backends are expected to show the same
   values; only Metal was run.
 - **Fix version:** none known.
-- **Reported:** not yet. The draft upstream issue,
-  [`wesl-f32-literal-upstream.md`](../wesl-f32-literal-upstream.md), lists two
-  hexadecimal cases seen through the linker and now notes this cause.
+- **Reported:** not yet. The draft upstream issue is
+  [`wesl-hex-float-upstream.md`](../wesl-hex-float-upstream.md). The earlier
+  draft [`wesl-f32-literal-upstream.md`](../wesl-f32-literal-upstream.md) lists
+  two hexadecimal cases seen through the linker and notes this cause.
 - **Effect on Fisher:** none. Fisher's library uses no hexadecimal float
   literals. `spatial::grid` writes its paddings 2^-20 and 2^-19 in decimal.
 - **Known issue entry:** [Hexadecimal float literals in WESL](../../../known_issues.md#hexadecimal-float-literals-in-wesl).
