@@ -28,7 +28,9 @@ Returns the triangle's area, which is never negative and does not depend on
 the corner order. A zero-area triangle gives zero.
 
 Requires edge vectors `b - a` and `c - a` whose components are below about
-1.3e19 in magnitude. Twice the area must be below about 1.8e19.
+1.3e19 in magnitude. The computed area vector's length must also stay
+below about 1.8e19. Large, nearly cancelling edge products can push it there
+even when the triangle's true area is small or zero.
 
 The result is within a few ULP of half the computed area vector's length when
 twice the area is at least 2^-51, about 4.4e-16. Smaller areas lose accuracy
@@ -151,7 +153,9 @@ about 4.4e-16. This covers zero-area triangles. A nonzero result has length
 within a few ULP of 1.
 
 Requires edge vectors `b - a` and `c - a` whose components are below about
-1.3e19 in magnitude. Twice the area must be below about 1.8e19.
+1.3e19 in magnitude. The computed area vector's length must also stay
+below about 1.8e19. Large, nearly cancelling edge products can push it there
+even when the triangle's true area is small or zero.
 
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
 function's arithmetic. This changes the last bits of the result and, for

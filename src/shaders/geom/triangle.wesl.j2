@@ -71,7 +71,9 @@ public fn triangle_area_vector_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}, c:
 /// about 4.4e-16. This covers zero-area triangles. A nonzero result has length
 /// within a few ULP of 1.
 ///
-{{ edge_domain() }} Twice the area must be below about 1.8e19.
+{{ edge_domain() }} The computed area vector's length must also stay
+/// below about 1.8e19. Large, nearly cancelling edge products can push it there
+/// even when the triangle's true area is small or zero.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic. This changes the last bits of the result and, for
@@ -87,7 +89,9 @@ public fn triangle_normal_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}, c: {{ t
 /// Returns the triangle's area, which is never negative and does not depend on
 /// the corner order. A zero-area triangle gives zero.
 ///
-{{ edge_domain() }} Twice the area must be below about 1.8e19.
+{{ edge_domain() }} The computed area vector's length must also stay
+/// below about 1.8e19. Large, nearly cancelling edge products can push it there
+/// even when the triangle's true area is small or zero.
 ///
 /// The result is within a few ULP of half the computed area vector's length when
 /// twice the area is at least 2^-51, about 4.4e-16. Smaller areas lose accuracy

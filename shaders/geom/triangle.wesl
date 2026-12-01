@@ -108,7 +108,9 @@ import fisher::math::vector::normalize_or_zero_vec3f;
 /// within a few ULP of 1.
 ///
 /// Requires edge vectors `b - a` and `c - a` whose components are below about
-/// 1.3e19 in magnitude. Twice the area must be below about 1.8e19.
+/// 1.3e19 in magnitude. The computed area vector's length must also stay
+/// below about 1.8e19. Large, nearly cancelling edge products can push it there
+/// even when the triangle's true area is small or zero.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic. This changes the last bits of the result and, for
@@ -125,7 +127,9 @@ import fisher::math::vector::normalize_or_zero_vec3f;
 /// the corner order. A zero-area triangle gives zero.
 ///
 /// Requires edge vectors `b - a` and `c - a` whose components are below about
-/// 1.3e19 in magnitude. Twice the area must be below about 1.8e19.
+/// 1.3e19 in magnitude. The computed area vector's length must also stay
+/// below about 1.8e19. Large, nearly cancelling edge products can push it there
+/// even when the triangle's true area is small or zero.
 ///
 /// The result is within a few ULP of half the computed area vector's length when
 /// twice the area is at least 2^-51, about 4.4e-16. Smaller areas lose accuracy
