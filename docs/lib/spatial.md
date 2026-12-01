@@ -201,8 +201,8 @@ public fn grid_cell_3d(point: vec3f, low: vec3f, high: vec3f, cells_per_axis: u3
 Module: `fisher::spatial::grid`
 
 - The range can have one extra cell on a side where a query edge lies
-  within rounding error of a cell boundary, or two at the far end of a
-  grid with close to 2^20 cells per axis.
+  within rounding error of a cell boundary, or up to three when that edge
+  is beyond cell 2^19 (524288).
 - Parts of the query box outside the grid clamp to its edge cells, so a
   query box entirely outside the grid gives the nearest edge cells.
 - A flat axis gives cell `0` only.
@@ -735,7 +735,7 @@ Module: `fisher::spatial::lbvh`
 Starts the search for internal node `node` of a tree over `count` keys.
 
 Requires `count` from `2` to `2^31`, `node` below `count - 1`, and codes
-sorted in increasing order.
+sorted in non-decreasing order; duplicate codes are allowed.
 
 <div class="fisher-variants" data-family="lbvh_search_begin" data-axes="">
 

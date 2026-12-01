@@ -25,16 +25,23 @@
 // `morton_cell` (scale the offset from `low` by the extent, then by the cell
 // count) with explicit handling for flat axes and the last cell.
 //
-// Error bounds. Scaling `(clamp(point, low, high) - low) / extent * n` rounds
-// two subtractions, a division within 2.5 ULP, and a multiply, in any order
-// WGSL may choose: under 2^-21 relative error of the result. That is half a
-// cell at 2^20 cells. `floor(point / cell_size)` has one division: under
-// 2^-21 relative error too. The cell ranges pad each query edge by
-// 2^-20 * (|position| + 1) cells, which covers the edge's own error and the
-// error of any point binned beside it.
+// Error bounds, in units of 2^-24 relative error of a position `p`.
+// Scaling `(clamp(point, low, high) - low) / extent * n` rounds two
+// subtractions (1 each), a division within 2.5 ULP (5), and a multiply (1),
+// in any order WGSL may choose: 8, or 2^-21. That is half a cell at 2^20
+// cells. `floor(point / cell_size)` has one division: 5.
+//
+// A cell range must cover the query edge's error and the error of any point
+// binned beside it (whose position is at most `p + 1`), plus the rounding of
+// the padding itself (1):
+// - bounded: 8 + 8 + 1 = 17, plus 8 for the `+ 1`; padding 2^-19 * (p + 1) is 32.
+// - unbounded: 5 + 5 + 1 = 11, plus 5; padding 2^-20 * (|p| + 1) is 16.
 
-// 2^-20, the cell ranges' rounding allowance per cell of position.
-const range_allowance = 9.5367431640625e-7;
+// 2^-19, the bounded cell range's padding per cell of position.
+const bounded_range_allowance = 1.9073486328125e-6;
+
+// 2^-20, the unbounded cell range's padding per cell of position.
+const unbounded_range_allowance = 9.5367431640625e-7;
 
 // Returns `point`, clamped to the box, as a position in cell units from `low`.
 // Flat axes give zero without dividing by zero. Requires the `grid_cell` domain.
@@ -111,8 +118,8 @@ public struct CellRange_vec2u {
 /// same `low`, `high`, and `cells_per_axis` returns a cell in the range:
 ///
 /// - The range can have one extra cell on a side where a query edge lies
-///   within rounding error of a cell boundary, or two at the far end of a
-///   grid with close to 2^20 cells per axis.
+///   within rounding error of a cell boundary, or up to three when that edge
+///   is beyond cell 2^19 (524288).
 /// - Parts of the query box outside the grid clamp to its edge cells, so a
 ///   query box entirely outside the grid gives the nearest edge cells.
 /// - A flat axis gives cell `0` only.
@@ -142,8 +149,8 @@ public fn grid_cell_range_2d(
     // Widen each scaled edge by its rounding allowance before flooring.
     let edge_low = scaled_position_2d(query_low, low, high, cells_per_axis);
     let edge_high = scaled_position_2d(query_high, low, high, cells_per_axis);
-    let first_position = max(edge_low - (edge_low + 1.0) * range_allowance, vec2f(0.0));
-    let last_position = edge_high + (edge_high + 1.0) * range_allowance;
+    let first_position = max(edge_low - (edge_low + 1.0) * bounded_range_allowance, vec2f(0.0));
+    let last_position = edge_high + (edge_high + 1.0) * bounded_range_allowance;
 
     // Clamp to the grid, give `high` the last cell, then send flat axes to cell 0.
     let last_cell = vec2u(cells_per_axis - 1u);
@@ -231,8 +238,8 @@ public struct CellRange_vec3u {
 /// same `low`, `high`, and `cells_per_axis` returns a cell in the range:
 ///
 /// - The range can have one extra cell on a side where a query edge lies
-///   within rounding error of a cell boundary, or two at the far end of a
-///   grid with close to 2^20 cells per axis.
+///   within rounding error of a cell boundary, or up to three when that edge
+///   is beyond cell 2^19 (524288).
 /// - Parts of the query box outside the grid clamp to its edge cells, so a
 ///   query box entirely outside the grid gives the nearest edge cells.
 /// - A flat axis gives cell `0` only.
@@ -262,8 +269,8 @@ public fn grid_cell_range_3d(
     // Widen each scaled edge by its rounding allowance before flooring.
     let edge_low = scaled_position_3d(query_low, low, high, cells_per_axis);
     let edge_high = scaled_position_3d(query_high, low, high, cells_per_axis);
-    let first_position = max(edge_low - (edge_low + 1.0) * range_allowance, vec3f(0.0));
-    let last_position = edge_high + (edge_high + 1.0) * range_allowance;
+    let first_position = max(edge_low - (edge_low + 1.0) * bounded_range_allowance, vec3f(0.0));
+    let last_position = edge_high + (edge_high + 1.0) * bounded_range_allowance;
 
     // Clamp to the grid, give `high` the last cell, then send flat axes to cell 0.
     let last_cell = vec3u(cells_per_axis - 1u);
@@ -349,8 +356,8 @@ public fn unbounded_grid_cell_range_2d(
     // Widen each scaled edge by its rounding allowance before flooring.
     let edge_low = query_low / cell_size;
     let edge_high = query_high / cell_size;
-    let first = floor(edge_low - (abs(edge_low) + 1.0) * range_allowance);
-    let last = floor(edge_high + (abs(edge_high) + 1.0) * range_allowance);
+    let first = floor(edge_low - (abs(edge_low) + 1.0) * unbounded_range_allowance);
+    let last = floor(edge_high + (abs(edge_high) + 1.0) * unbounded_range_allowance);
     return CellRange_vec2i(vec2i(first), vec2i(last));
 }
 
@@ -427,7 +434,7 @@ public fn unbounded_grid_cell_range_3d(
     // Widen each scaled edge by its rounding allowance before flooring.
     let edge_low = query_low / cell_size;
     let edge_high = query_high / cell_size;
-    let first = floor(edge_low - (abs(edge_low) + 1.0) * range_allowance);
-    let last = floor(edge_high + (abs(edge_high) + 1.0) * range_allowance);
+    let first = floor(edge_low - (abs(edge_low) + 1.0) * unbounded_range_allowance);
+    let last = floor(edge_high + (abs(edge_high) + 1.0) * unbounded_range_allowance);
     return CellRange_vec3i(vec3i(first), vec3i(last));
 }

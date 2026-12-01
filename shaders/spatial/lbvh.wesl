@@ -226,7 +226,7 @@ fn settle(search: LbvhSearch) -> LbvhSearch {
 /// Starts the search for internal node `node` of a tree over `count` keys.
 ///
 /// Requires `count` from `2` to `2^31`, `node` below `count - 1`, and codes
-/// sorted in increasing order.
+/// sorted in non-decreasing order; duplicate codes are allowed.
 ///
 @must_use public fn lbvh_search_begin(node: u32, count: u32) -> LbvhSearch {
     return settle(LbvhSearch(node, count, phase_next, 1u, 0i, 0i, 0u, 0u, 0u));

@@ -11,7 +11,8 @@ import fisher::math::float::comparison::approx_eq_vec2f;
 // small integers, so it is exact under any evaluation order. Ray intervals
 // come from a division, which WGSL only promises to 2.5 ULP, so they are
 // compared with a tolerance of 1e-6, a few ULP at these magnitudes; misses
-// return the fixed pair (1, 0) and are compared exactly.
+// return the fixed pair (1, 0), which that tolerance can't mistake for any
+// hit interval in these tests.
 
 // 3D box from (1, 2, 3) to (5, 6, 7).
 fn box_3d() -> Aabb_vec3f {
