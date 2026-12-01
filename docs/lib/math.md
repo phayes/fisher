@@ -130,8 +130,6 @@ Returns `true` when every component of `a` and `b` satisfies
 `rel_tol` alone accepts only exact equality at zero and very little near it;
 give `abs_tol` a small positive value when values can be close to zero.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
-
 Requires finite `a` and `b` and finite `a - b` in every component.
 Also requires a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive.
 NaNs and infinities are outside the supported input domain.
@@ -300,8 +298,6 @@ Returns `true` when every component of `a` and `b` satisfies `|a - b| <= tol`.
 
 Equivalent to `approx_eq` with `abs_tol = tol` and `rel_tol = 0`.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
-
 Requires finite `a` and `b` and finite `a - b` in every component.
 Also requires a finite nonnegative `tol`.
 NaNs and infinities are outside the supported input domain.
@@ -468,8 +464,6 @@ Module: `fisher::math::float::comparison`
 
 Compares `a` and `b` component by component, accepting a component when
 `|a - b| <= max(abs_tol, rel_tol * max(|a|, |b|))`.
-
-Invocation-local; available in all shader stages. Uses no shared resources.
 
 Requires finite `a` and `b` and finite `a - b` in every component.
 Also requires a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive.
@@ -677,8 +671,6 @@ Equivalent to `approx_eq` with `abs_tol = 0` and `rel_tol = tol`. At zero this
 accepts only exact equality, and the bound may flush to zero for values near
 zero; use `approx_eq` with a positive `abs_tol` when values can be close to zero.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
-
 Requires finite `a` and `b` and finite `a - b` in every component.
 Also requires a `tol` from `0` to `1` inclusive.
 NaNs and infinities are outside the supported input domain.
@@ -861,8 +853,6 @@ input components.
 `fallback` is the finite value to return instead of dividing; it is not
 divided or rescaled.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
-
 A `denominator` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 `f32`) uses the fallback. This includes zero of either sign and all
 subnormals: nonzero values smaller in magnitude than the smallest normal
@@ -951,8 +941,6 @@ Module: `fisher::math::float::reciprocal`
 
 Returns `numerator / denominator`, using zero wherever the denominator
 is too small. For vectors, each component is handled independently.
-
-Invocation-local; available in all shader stages. Uses no shared resources.
 
 A `denominator` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 `f32`) uses the fallback. This includes zero of either sign and all
@@ -1046,8 +1034,6 @@ For vectors, each result uses the corresponding input components.
 `fallback` is the finite value to return instead of dividing; it is not
 divided or rescaled.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
-
 A `value` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 `f32`) uses the fallback. This includes zero of either sign and all
 subnormals: nonzero values smaller in magnitude than the smallest normal
@@ -1127,8 +1113,6 @@ Module: `fisher::math::float::reciprocal`
 
 Returns `1 / value`, using zero wherever `value` is too small.
 For vectors, each component is handled independently.
-
-Invocation-local; available in all shader stages. Uses no shared resources.
 
 A `value` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 `f32`) uses the fallback. This includes zero of either sign and all
@@ -1229,8 +1213,6 @@ Module: `fisher::math::float::rounding`
 
 Rounds `value` up to a multiple of `step`, component by component.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
-
 Requires a finite `value` and a positive `step` from 2^-126 to 2^126
 inclusive, in each component. The distance from zero, `|value|`, must be at
 most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
@@ -1310,8 +1292,6 @@ public fn ceil_to_multiple_vec4f(value: vec4f, step: vec4f) -> vec4f
 Module: `fisher::math::float::rounding`
 
 Rounds `value` down to a multiple of `step`, component by component.
-
-Invocation-local; available in all shader stages. Uses no shared resources.
 
 Requires a finite `value` and a positive `step` from 2^-126 to 2^126
 inclusive, in each component. The distance from zero, `|value|`, must be at
@@ -1395,8 +1375,6 @@ Returns the nearest integer to `value`, component by component. Exact
 halfway values round away from zero: `2.5` becomes `3`, and `-2.5` becomes
 `-3`. WGSL's `round` instead chooses the even integer at a tie.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
-
 Requires finite input. NaN and infinity are outside the supported input
 domain.
 
@@ -1457,8 +1435,6 @@ public fn round_half_away_vec4f(value: vec4f) -> vec4f
 Module: `fisher::math::float::rounding`
 
 Rounds `value` to the nearest multiple of `step`, component by component.
-
-Invocation-local; available in all shader stages. Uses no shared resources.
 
 Requires a finite `value` and a positive `step` from 2^-102 to 2^126
 inclusive, in each component. The distance from zero, `|value|`, must be at
@@ -1557,8 +1533,6 @@ The result is `|magnitude|` when `sign_from` is positive or positive zero, and
 gives a zero of `sign_from`'s sign. For normal and zero magnitudes, all other
 bits of `magnitude` are kept exactly.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
-
 Requires finite `magnitude` and `sign_from`; NaNs and infinities are outside the
 supported input domain. Subnormal inputs are accepted, but WGSL may flush
 subnormals to zero: a subnormal input may already be zero when passed, and
@@ -1639,8 +1613,6 @@ Vectors are processed component by component.
 Preserves accuracy near zero, where `exp(x)` is close to `1` and subtracting
 `1` can leave a result dominated by rounding error.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
-
 Requires finite `x` with `x <= 88` to keep `exp(x)` within the finite `f32`
 range. NaNs and infinities are not supported.
 
@@ -1716,8 +1688,6 @@ for side lengths `|x|` and `|y|`. Vectors are processed component by component.
 
 Scaling the inputs avoids overflow and loss of accuracy from squaring very
 large or very small values directly. Input signs do not affect the result.
-
-Invocation-local; available in all shader stages. Uses no shared resources.
 
 Requires finite inputs whose true result is at most 3.4e38, slightly below
 the largest `f32` value. NaNs and infinities are not supported.
@@ -1796,8 +1766,6 @@ Returns the natural logarithm (base `e`) of `1 + x`, component by component.
 
 Preserves accuracy near zero, where adding `x` to `1` can round away most or
 all of `x`, making a direct call to `log(1.0 + x)` inaccurate.
-
-Invocation-local; available in all shader stages. Uses no shared resources.
 
 Requires finite `x` with `x > -1`. NaNs and infinities are not supported.
 
@@ -1884,7 +1852,6 @@ Module: `fisher::math::integer::arith`
 Returns the distance between `a` and `b`, `|a - b|`, without overflow.
 Vectors work on each component separately.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 Accepts every input value.
 
 <div class="fisher-variants" data-family="abs_diff" data-axes="type">
@@ -1999,7 +1966,6 @@ Returns the average of `a` and `b`, rounded down toward negative infinity,
 without overflowing for any inputs. Signed and unsigned types round the same
 way, so a midpoint of `-1` and `0` is `-1`. Vectors work on each component separately.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 Accepts every input value.
 
 <div class="fisher-variants" data-family="midpoint" data-axes="type">
@@ -2101,7 +2067,6 @@ Module: `fisher::math::integer::arith`
 Returns `a + b`, clamped to the type's range instead of wrapping around.
 Vectors work on each component separately.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 Accepts every input value.
 
 <div class="fisher-variants" data-family="saturating_add" data-axes="type">
@@ -2223,7 +2188,6 @@ Module: `fisher::math::integer::arith`
 Returns `a * b`, clamped to the type's range instead of wrapping around.
 Vectors work on each component separately.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 Accepts every input value.
 
 <div class="fisher-variants" data-family="saturating_mul" data-axes="type">
@@ -2345,7 +2309,6 @@ Module: `fisher::math::integer::arith`
 Returns `a - b`, clamped to the type's range instead of wrapping around.
 Vectors work on each component separately.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 Accepts every input value.
 
 <div class="fisher-variants" data-family="saturating_sub" data-axes="type">
@@ -2468,7 +2431,6 @@ Returns the magnitude of `value`, `|value|`, as the unsigned type of the same sh
 Unlike `abs`, it is correct for the most negative value.
 Vectors work on each component separately.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 Accepts every input value.
 
 <div class="fisher-variants" data-family="unsigned_abs" data-axes="type">
@@ -2550,7 +2512,6 @@ Ceiling division: `value / divisor`, rounded up toward positive infinity,
 without the overflow of the usual `(value + divisor - 1) / divisor` trick.
 Vectors divide each component separately.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 Preconditions: every component of `divisor` must be nonzero.
 
 <div class="fisher-variants" data-family="div_ceil" data-axes="type">
@@ -2693,7 +2654,6 @@ Euclidean quotient: `value / divisor`, rounded so that the matching
 `rem_euclid` is never negative. For a positive divisor this rounds down.
 Vectors divide each component separately.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 Preconditions: every component of `divisor` must be nonzero.
 
 The one quotient that doesn't fit in `i32`, `-2147483648 / -1`, returns
@@ -2754,7 +2714,6 @@ Module: `fisher::math::integer::division`
 Returns `value / divisor` rounded down toward negative infinity.
 Vectors divide each component separately.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 Requires every component of `divisor` to be nonzero.
 
 <div class="fisher-variants" data-family="div_floor" data-axes="type">
@@ -2897,7 +2856,6 @@ Euclidean remainder: the part of `value` left after `div_euclid`, always in
 `0 <= result <` the mathematical magnitude of `divisor`, including a minimum
 signed divisor. Vectors work on each component separately.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 Preconditions: every component of `divisor` must be nonzero.
 
 <div class="fisher-variants" data-family="rem_euclid" data-axes="type">
@@ -2972,7 +2930,6 @@ Returns the greatest common divisor of `a` and `b`: the largest positive
 integer that divides both without a remainder, with zero handled as below.
 Vectors work on each component separately.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 Accepts every input value.
 
 If either input is `0`, returns the absolute value of the other input
@@ -3132,7 +3089,6 @@ For positive `n`, returns its base-10 logarithm rounded down: one less than
 its number of decimal digits. For example, `999` returns `2` and `1000` returns `3`.
 Vectors work on each component separately.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 Accepts every input value.
 
 Uses no loop.
@@ -3253,7 +3209,6 @@ Returns `base` raised to the unsigned whole-number power `exponent`.
 Vectors work on each component separately: each base component uses the
 matching exponent component.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 Accepts every input value.
 
 Returns `1` when `exponent` is `0`, including when `base` is also `0`.
@@ -3392,8 +3347,6 @@ Returns the square root of `n` rounded down to an integer: the largest
 integer whose square is at most `n`. This result is exact for every input
 that meets the requirements below. Vectors work on each component separately.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
-
 Runs a loop of exactly 16 steps.
 
 <div class="fisher-variants" data-family="isqrt" data-axes="type">
@@ -3512,7 +3465,6 @@ Returns the least common multiple of `a` and `b`: the smallest positive
 integer divisible by both, with zero and overflow handled as below.
 Vectors work on each component separately.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 Accepts every input value.
 
 If either input is `0`, returns `0`.
@@ -3695,7 +3647,6 @@ total and `carry_out` is the number of times it wrapped past 2^32.
 To add multi-word numbers, call this once per word, least significant first, passing
 each call's `carry_out` as the next call's `carry_in`, and `0` for the first word.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 Exact for every input: `carry_out` is `0` or `1` when `carry_in` is `0` or `1`, and at most `2`
 for larger `carry_in` values.
 
@@ -3721,7 +3672,6 @@ Module: `fisher::math::integer::wide`
 Returns the high 32 bits of the full 64-bit product `a * b`, the part that `a * b` discards.
 Vectors multiply each component separately.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 Defined for every input; the full product always fits in 64 bits.
 
 <div class="fisher-variants" data-family="mul_hi" data-axes="type">
@@ -3832,7 +3782,6 @@ public fn mul_hi_vec4u(a: vec4u, b: vec4u) -> vec4u
 
 Module: `fisher::math::integer::wide`
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 Defined for every input; the full product always fits in 64 bits.
 
 <div class="fisher-variants" data-family="mul_wide" data-axes="type">
@@ -3882,7 +3831,6 @@ keep it nonnegative. That is, `a - b - borrow_in = difference - borrow_out * 2^3
 To subtract multi-word numbers, call this once per word, least significant first,
 passing each call's `borrow_out` as the next call's `borrow_in`, and `0` for the first word.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
 Exact for every input: `borrow_out` is `0` or `1` when `borrow_in` is `0` or `1`, and at most `2`
 for larger `borrow_in` values.
 
@@ -3918,8 +3866,6 @@ Module: `fisher::math::interpolation`
 
 Returns `(value - a) / (b - a)` component by component: `0` at `a`, `1` at `b`, and a
 proportional value elsewhere, including outside the range from `a` to `b`.
-
-Invocation-local; available in all shader stages. Uses no shared resources.
 
 Requires finite `a`, `b`, and `value`, a finite `value - a`, and `|b - a|` from 2^-126
 to 2^126 inclusive in every component; in particular `a` must differ from `b`.
@@ -3993,8 +3939,6 @@ component by component, so `in_a` maps to `out_a` and `in_b` maps to `out_b`.
 
 Computes `t = inverse_lerp(in_a, in_b, value)`, then returns
 `mix(out_a, out_b, t)`, mathematically `out_a * (1 - t) + out_b * t`.
-
-Invocation-local; available in all shader stages. Uses no shared resources.
 
 Requires the `inverse_lerp` domain for `in_a`, `in_b`, and `value`: finite inputs, a
 finite `value - in_a`, `|in_b - in_a|` from 2^-126 to 2^126 inclusive, and a
@@ -4445,8 +4389,6 @@ Returns the squared Euclidean distance between `a` and `b` as an `f32`.
 The requirements below apply to the difference `b - a`, which must itself be
 finite in every component, as well as to `a` and `b`.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
-
 Requires finite components whose squared length is finite: below about
 3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
 supported input domain.
@@ -4502,8 +4444,6 @@ public fn distance_squared_vec4f(a: vec4f, b: vec4f) -> f32
 Module: `fisher::math::vector`
 
 Returns the squared Euclidean length of `value`, `dot(value, value)`, as an `f32`.
-
-Invocation-local; available in all shader stages. Uses no shared resources.
 
 Requires finite components whose squared length is finite: below about
 3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
@@ -4563,8 +4503,6 @@ Returns `value` scaled to unit length, or `fallback` unchanged when `value` is t
 short to normalize reliably.
 
 `fallback` is returned as given; it need not have unit length.
-
-Invocation-local; available in all shader stages. Uses no shared resources.
 
 Requires finite components whose squared length is finite: below about
 3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
@@ -4635,8 +4573,6 @@ short to normalize reliably.
 
 The zero result is positive zero in every component, even for a negative
 zero input.
-
-Invocation-local; available in all shader stages. Uses no shared resources.
 
 Requires finite components whose squared length is finite: below about
 3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the

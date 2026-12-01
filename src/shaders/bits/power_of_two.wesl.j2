@@ -25,7 +25,6 @@
 /// Returns `bool` for a scalar; vectors check each component separately and
 /// return a vector of `bool`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every value.
 {%- if t.signed %}
 ///
@@ -51,7 +50,6 @@ public fn is_power_of_two_{{ t.name }}(value: {{ t.wgsl }}) -> {{ t.mask }} {
 /// Returns the smallest power of two that is greater than or equal to `value`.
 /// Vectors round each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every value. Returns `0` when the result doesn't fit in the type, so
 /// check for `0` if inputs can be that large.
 ///
@@ -86,8 +84,6 @@ public fn next_power_of_two_{{ t.name }}(value: {{ t.wgsl }}) -> {{ t.wgsl }} {
 /// Returns `floor(log2(value))`: the position of the highest set bit, counting
 /// from `0` for the lowest bit. Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 {%- if t.signed %}
 /// Requires every component of `value` to be positive. Results range from `0` to `30`.
 /// The result for zero or a negative value is unspecified.
@@ -106,8 +102,6 @@ public fn floor_log2_{{ t.name }}(value: {{ t.wgsl }}) -> {{ t.wgsl }} {
 {% for t in types(kind="integer") %}
 /// Returns `ceil(log2(value))`: the exponent of the smallest power of two that is
 /// greater than or equal to `value`. Vectors work on each component separately.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 {%- if t.signed %}
 /// Requires every component of `value` to be positive. Results range from `0` to `31`.

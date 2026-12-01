@@ -12,8 +12,6 @@
 const min_divisor = 1.1754943508222875e-38;
 
 {% macro divisor_contract(divisor) -%}
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// A `{{ divisor }}` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 /// `f32`) uses the fallback. This includes zero of either sign and all
 /// subnormals: nonzero values smaller in magnitude than the smallest normal

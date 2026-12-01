@@ -61,8 +61,6 @@ Length is within a few ULP of `1.0` (ULP is floating-point spacing). Components
 exactly zero before normalization stay exactly zero, including `x` and `y` at
 both poles.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
-
 Known issue: wgpu enables fast math on Metal. Reordered arithmetic can change
 the last bits; exact zeros are unaffected. See
 [known issues](../known_issues.md#fast-math-on-metal).
@@ -104,8 +102,6 @@ Observed on an Apple M1 Max through Metal: decoding with `octahedral_decode`
 recovered the direction within 2^-20 radians (about 9.5e-7). This is not a
 guarantee for every input or device. Tests covered axes, poles, octant
 boundaries and a grid of 8,320 directions over the sphere.
-
-Invocation-local; available in all shader stages. Uses no shared resources.
 
 Known issue: wgpu enables fast math on Metal; reordered arithmetic or division
 replaced by reciprocal multiplication can change the last bits. The observed
@@ -155,8 +151,6 @@ about 0.0118 at `bits = 8` and 4.6e-5 at `bits = 16`. This is not a guarantee fo
 every input or device. Tests covered axes, poles, octant boundaries and a grid
 of 8,320 directions over the sphere.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
-
 Known issue: wgpu enables fast math on Metal; reordered arithmetic or division
 replaced by reciprocal multiplication can change the chosen code when two
 candidates nearly tie. The observed bound above was measured with fast math
@@ -190,8 +184,6 @@ The first coordinate occupies bits `0` to `bits - 1`, the second sits directly
 above it, and higher bits are ignored. Fields use two's complement snorm codes,
 converted to [-1, 1] by `dequantize_snorm`, then decoded by `octahedral_decode`.
 Code `-2^(bits - 1)` reads as `-1.0`, though `octahedral_pack` never writes it.
-
-Invocation-local; available in all shader stages. Uses no shared resources.
 
 Known issue: wgpu enables fast math on Metal. Reordered arithmetic can change
 the last bits of the result. See
@@ -279,8 +271,6 @@ With the same `bits`, `quantize_snorm` recovers every code from
 `-(2^(bits - 1) - 1)` to `2^(bits - 1) - 1`. The extra code `-2^(bits - 1)`
 comes back as `-(2^(bits - 1) - 1)`.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
-
 Known issue: wgpu enables fast math on Metal. The compiler may replace division
 with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not
 guaranteed. Exact zero and clamped endpoint results are unaffected. See
@@ -351,8 +341,6 @@ exact quotient under WGSL's `f32` division rules (ULP is floating-point spacing)
 
 With the same `bits`, `quantize_unorm` recovers every code from `0` to
 `2^bits - 1`.
-
-Invocation-local; available in all shader stages. Uses no shared resources.
 
 Known issue: wgpu enables fast math on Metal. The compiler may replace division
 with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not
@@ -426,8 +414,6 @@ The first component uses the lowest `bits.x` bits, starting at bit `0`; each
 next field sits directly above the previous one. Packing zeros bits above the
 last field; unpacking ignores them.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
-
 <div class="fisher-variants" data-family="pack_snorm" data-axes="type">
 
 <div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::encoding::quantize::pack_snorm_vec2f">
@@ -494,8 +480,6 @@ including its clamping and exact rounding rules.
 The first component uses the lowest `bits.x` bits, starting at bit `0`; each
 next field sits directly above the previous one. Packing zeros bits above the
 last field; unpacking ignores them.
-
-Invocation-local; available in all shader stages. Uses no shared resources.
 
 <div class="fisher-variants" data-family="pack_unorm" data-axes="type">
 
@@ -569,8 +553,6 @@ Values below `-1.0` give `-(2^(bits - 1) - 1)`; values above `1.0` give
 `2^(bits - 1) - 1`. Never returns `-2^(bits - 1)`. Zeros and subnormals give `0`.
 Vectors use matching components of `bits`.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
-
 <div class="fisher-variants" data-family="quantize_snorm" data-axes="type">
 
 <div class="fisher-variant" data-type="f32" data-qualified-name="fisher::encoding::quantize::quantize_snorm_f32">
@@ -638,8 +620,6 @@ gives `128` and `1.0` gives `255`. Values below `0.0`, zeros and subnormals give
 This follows Direct3D's tie rule. Vulkan allows either neighbour for ties but
 fixes clamping and the endpoint codes. Vectors use matching components of `bits`.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
-
 <div class="fisher-variants" data-family="quantize_unorm" data-axes="type">
 
 <div class="fisher-variant" data-type="f32" data-qualified-name="fisher::encoding::quantize::quantize_unorm_f32">
@@ -706,8 +686,6 @@ Fields use two's complement; `-2^(bits - 1)` returns `-1.0`, although
 The first component uses the lowest `bits.x` bits, starting at bit `0`; each
 next field sits directly above the previous one. Packing zeros bits above the
 last field; unpacking ignores them.
-
-Invocation-local; available in all shader stages. Uses no shared resources.
 
 Known issue: wgpu enables fast math on Metal. The compiler may replace division
 with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not
@@ -779,8 +757,6 @@ including its exact zero and endpoint results and 2.5 ULP bound for other codes.
 The first component uses the lowest `bits.x` bits, starting at bit `0`; each
 next field sits directly above the previous one. Packing zeros bits above the
 last field; unpacking ignores them.
-
-Invocation-local; available in all shader stages. Uses no shared resources.
 
 Known issue: wgpu enables fast math on Metal. The compiler may replace division
 with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not

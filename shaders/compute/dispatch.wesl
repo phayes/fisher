@@ -90,8 +90,6 @@ import fisher::math::integer::division::div_ceil_u32;
 /// Returns workgroup counts `vec3u(x, y, z)` that give each of `item_count`
 /// items its own invocation.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// - `workgroup_size`: invocations per workgroup, normally `WORKGROUP_SIZE`.
 ///   Must be positive.
 /// - `max_per_dimension`: the device's limit on workgroups per dimension, such
@@ -134,8 +132,6 @@ public fn dispatch_size_1d(item_count: u32, workgroup_size: u32, max_per_dimensi
 /// next `workgroup_size` items, with workgroups ordered `x` fastest, then `y`,
 /// then `z`. Within a workgroup, indices follow `local_index`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// - `workgroup_id`, `num_workgroups`: the builtins of the same names; requires
 ///   `workgroup_id < num_workgroups` on every axis.
 /// - `local_index`: the `local_invocation_index` builtin, or `ctx.index` from
@@ -168,12 +164,10 @@ public fn linear_invocation_index(
 /// Returns the total number of invocations in the dispatch, for use as the
 /// `stride` of `grid_stride_next`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// - `num_workgroups`: the builtin of the same name.
 /// - `workgroup_size`: invocations per workgroup, normally `WORKGROUP_SIZE`.
 ///
-/// Accepts any input. Returns `0` if any count is zero. A total above
+/// Returns `0` if any count is zero. A total above
 /// `4294967295` returns `4294967295`; a grid-stride loop starting at
 /// `linear_invocation_index` with that stride still visits every item exactly once.
 @must_use public fn dispatch_invocation_count(num_workgroups: vec3u, workgroup_size: u32) -> u32 {
@@ -187,13 +181,11 @@ public fn linear_invocation_index(
 /// Returns the next index of a grid-stride loop over `count` items:
 /// `index + stride` if that is below `count`, otherwise `count`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Use as the update of a loop that runs while `index < count`, with a positive
 /// `stride` from `dispatch_invocation_count`. It never wraps past `4294967295`
 /// back to a small index, so a positive stride always ends the loop.
 ///
-/// Accepts any input:
+/// Edge cases:
 ///
 /// - An `index` at or beyond `count` returns `count`.
 /// - A `stride` of `0` leaves `index` unchanged while `index < count`, so the

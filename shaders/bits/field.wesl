@@ -28,9 +28,6 @@ import fisher::bits::mask::low_mask_vec4u;
 /// big-endian byte order when reading or writing data.
 /// Vectors reverse the byte order of each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts any `value`.
-///
 /// @family swap_bytes
 /// @variant type=u32
 @must_use public fn swap_bytes_u32(value: u32) -> u32 {
@@ -45,9 +42,6 @@ import fisher::bits::mask::low_mask_vec4u;
 /// `0x12345678` returns `0x78563412`. Use this to swap between little-endian and
 /// big-endian byte order when reading or writing data.
 /// Vectors reverse the byte order of each component separately.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts any `value`.
 ///
 /// @family swap_bytes
 /// @variant type=vec2u
@@ -64,9 +58,6 @@ import fisher::bits::mask::low_mask_vec4u;
 /// big-endian byte order when reading or writing data.
 /// Vectors reverse the byte order of each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts any `value`.
-///
 /// @family swap_bytes
 /// @variant type=vec3u
 @must_use public fn swap_bytes_vec3u(value: vec3u) -> vec3u {
@@ -81,9 +72,6 @@ import fisher::bits::mask::low_mask_vec4u;
 /// `0x12345678` returns `0x78563412`. Use this to swap between little-endian and
 /// big-endian byte order when reading or writing data.
 /// Vectors reverse the byte order of each component separately.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts any `value`.
 ///
 /// @family swap_bytes
 /// @variant type=vec4u
@@ -105,9 +93,8 @@ import fisher::bits::mask::low_mask_vec4u;
 /// elements, pass an element's index as `value` to get its reordered index.
 /// An index below `2^count` maps to another index below `2^count`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts any `value` and `count`. A count of `0` or `1` returns `value`
-/// unchanged. A count of `32` or more reverses all 32 bits.
+/// A count of `0` or `1` returns `value` unchanged. A count of `32` or more
+/// reverses all 32 bits.
 ///
 /// @family reverse_low_bits
 /// @variant type=u32
@@ -133,9 +120,8 @@ import fisher::bits::mask::low_mask_vec4u;
 /// elements, pass an element's index as `value` to get its reordered index.
 /// An index below `2^count` maps to another index below `2^count`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts any `value` and `count`. A count of `0` or `1` returns `value`
-/// unchanged. A count of `32` or more reverses all 32 bits.
+/// A count of `0` or `1` returns `value` unchanged. A count of `32` or more
+/// reverses all 32 bits.
 ///
 /// @family reverse_low_bits
 /// @variant type=vec2u
@@ -161,9 +147,8 @@ import fisher::bits::mask::low_mask_vec4u;
 /// elements, pass an element's index as `value` to get its reordered index.
 /// An index below `2^count` maps to another index below `2^count`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts any `value` and `count`. A count of `0` or `1` returns `value`
-/// unchanged. A count of `32` or more reverses all 32 bits.
+/// A count of `0` or `1` returns `value` unchanged. A count of `32` or more
+/// reverses all 32 bits.
 ///
 /// @family reverse_low_bits
 /// @variant type=vec3u
@@ -189,9 +174,8 @@ import fisher::bits::mask::low_mask_vec4u;
 /// elements, pass an element's index as `value` to get its reordered index.
 /// An index below `2^count` maps to another index below `2^count`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts any `value` and `count`. A count of `0` or `1` returns `value`
-/// unchanged. A count of `32` or more reverses all 32 bits.
+/// A count of `0` or `1` returns `value` unchanged. A count of `32` or more
+/// reverses all 32 bits.
 ///
 /// @family reverse_low_bits
 /// @variant type=vec4u
@@ -211,9 +195,6 @@ import fisher::bits::mask::low_mask_vec4u;
 /// (binary `111`) returns `1`, while `0x3` (binary `11`) and `0` both return `0`.
 /// Vectors return a separate parity result for each component.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts any `value`.
-///
 /// @family parity
 /// @variant type=u32
 @must_use public fn parity_u32(value: u32) -> u32 {
@@ -224,9 +205,6 @@ import fisher::bits::mask::low_mask_vec4u;
 /// an even number. This odd-or-even result is called parity. For example, `0x7`
 /// (binary `111`) returns `1`, while `0x3` (binary `11`) and `0` both return `0`.
 /// Vectors return a separate parity result for each component.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts any `value`.
 ///
 /// @family parity
 /// @variant type=vec2u
@@ -239,9 +217,6 @@ import fisher::bits::mask::low_mask_vec4u;
 /// (binary `111`) returns `1`, while `0x3` (binary `11`) and `0` both return `0`.
 /// Vectors return a separate parity result for each component.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts any `value`.
-///
 /// @family parity
 /// @variant type=vec3u
 @must_use public fn parity_vec3u(value: vec3u) -> vec3u {
@@ -253,9 +228,6 @@ import fisher::bits::mask::low_mask_vec4u;
 /// (binary `111`) returns `1`, while `0x3` (binary `11`) and `0` both return `0`.
 /// Vectors return a separate parity result for each component.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts any `value`.
-///
 /// @family parity
 /// @variant type=vec4u
 @must_use public fn parity_vec4u(value: vec4u) -> vec4u {
@@ -266,9 +238,6 @@ import fisher::bits::mask::low_mask_vec4u;
 /// `0`. For example, `0x58` (binary `0101_1000`) returns `0x08` (binary `0000_1000`).
 /// Returns `0` when `value` is `0`.
 /// Vectors keep the lowest set bit of each component separately.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts any `value`.
 ///
 /// @family isolate_lowest_set
 /// @variant type=u32
@@ -283,9 +252,6 @@ import fisher::bits::mask::low_mask_vec4u;
 /// Returns `0` when `value` is `0`.
 /// Vectors keep the lowest set bit of each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts any `value`.
-///
 /// @family isolate_lowest_set
 /// @variant type=vec2u
 @must_use public fn isolate_lowest_set_vec2u(value: vec2u) -> vec2u {
@@ -298,9 +264,6 @@ import fisher::bits::mask::low_mask_vec4u;
 /// `0`. For example, `0x58` (binary `0101_1000`) returns `0x08` (binary `0000_1000`).
 /// Returns `0` when `value` is `0`.
 /// Vectors keep the lowest set bit of each component separately.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts any `value`.
 ///
 /// @family isolate_lowest_set
 /// @variant type=vec3u
@@ -315,9 +278,6 @@ import fisher::bits::mask::low_mask_vec4u;
 /// Returns `0` when `value` is `0`.
 /// Vectors keep the lowest set bit of each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts any `value`.
-///
 /// @family isolate_lowest_set
 /// @variant type=vec4u
 @must_use public fn isolate_lowest_set_vec4u(value: vec4u) -> vec4u {
@@ -330,9 +290,6 @@ import fisher::bits::mask::low_mask_vec4u;
 /// bits unchanged. For example, `0x58` (binary `0101_1000`) returns `0x50`
 /// (binary `0101_0000`). Returns `0` when `value` is `0` or has only one `1` bit.
 /// Vectors clear the lowest set bit of each component separately.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts any `value`.
 ///
 /// @family clear_lowest_set
 /// @variant type=u32
@@ -347,9 +304,6 @@ import fisher::bits::mask::low_mask_vec4u;
 /// (binary `0101_0000`). Returns `0` when `value` is `0` or has only one `1` bit.
 /// Vectors clear the lowest set bit of each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts any `value`.
-///
 /// @family clear_lowest_set
 /// @variant type=vec2u
 @must_use public fn clear_lowest_set_vec2u(value: vec2u) -> vec2u {
@@ -363,9 +317,6 @@ import fisher::bits::mask::low_mask_vec4u;
 /// (binary `0101_0000`). Returns `0` when `value` is `0` or has only one `1` bit.
 /// Vectors clear the lowest set bit of each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts any `value`.
-///
 /// @family clear_lowest_set
 /// @variant type=vec3u
 @must_use public fn clear_lowest_set_vec3u(value: vec3u) -> vec3u {
@@ -378,9 +329,6 @@ import fisher::bits::mask::low_mask_vec4u;
 /// bits unchanged. For example, `0x58` (binary `0101_1000`) returns `0x50`
 /// (binary `0101_0000`). Returns `0` when `value` is `0` or has only one `1` bit.
 /// Vectors clear the lowest set bit of each component separately.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts any `value`.
 ///
 /// @family clear_lowest_set
 /// @variant type=vec4u

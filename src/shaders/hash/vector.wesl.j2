@@ -56,7 +56,6 @@ import fisher::hash::integer::hash_combine_u32;
 ///
 /// Distinct input vectors always give distinct output vectors.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every `vec2u`. Arithmetic wraps modulo 2^32.
 ///
 {{ variant("pcg2d", type=named_types.vec2u) }}
@@ -82,7 +81,6 @@ public fn pcg2d_vec2u(value: vec2u) -> vec2u {
 /// This is the same as `hash_combine_u32(value.x, value.y)` from
 /// `fisher::hash::integer`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every `vec2u`. Arithmetic wraps modulo 2^32.
 ///
 {{ variant("hash", type=named_types.vec2u) }}
@@ -97,7 +95,6 @@ public fn hash_vec2u(value: vec2u) -> u32 {
 /// result. Different vectors can still produce the same hash, so the result
 /// is not a unique identifier for a vector.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every `vec3u`. Arithmetic wraps modulo 2^32.
 ///
 {{ variant("hash", type=named_types.vec3u) }}
@@ -112,7 +109,6 @@ public fn hash_vec3u(value: vec3u) -> u32 {
 /// result. Different vectors can still produce the same hash, so the result
 /// is not a unique identifier for a vector.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every `vec4u`. Arithmetic wraps modulo 2^32.
 ///
 {{ variant("hash", type=named_types.vec4u) }}
@@ -127,7 +123,6 @@ public fn hash_vec4u(value: vec4u) -> u32 {
 /// Distinct inputs always give distinct results. Zero maps to zero; add or
 /// combine a nonzero constant first if a zero input must give a nonzero result.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every `u32`. Arithmetic wraps modulo 2^32.
 ///
 {{ variant("fmix32", type=named_types.u32) }}

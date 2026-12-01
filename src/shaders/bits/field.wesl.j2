@@ -25,9 +25,6 @@ import fisher::bits::mask::low_mask_{{ t.name }};
 /// big-endian byte order when reading or writing data.
 /// Vectors reverse the byte order of each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts any `value`.
-///
 {{ variant("swap_bytes", type=t) }}
 @must_use
 public fn swap_bytes_{{ t.name }}(value: {{ t.wgsl }}) -> {{ t.wgsl }} {
@@ -51,9 +48,8 @@ public fn swap_bytes_{{ t.name }}(value: {{ t.wgsl }}) -> {{ t.wgsl }} {
 /// elements, pass an element's index as `value` to get its reordered index.
 /// An index below `2^count` maps to another index below `2^count`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts any `value` and `count`. A count of `0` or `1` returns `value`
-/// unchanged. A count of `32` or more reverses all 32 bits.
+/// A count of `0` or `1` returns `value` unchanged. A count of `32` or more
+/// reverses all 32 bits.
 ///
 {{ variant("reverse_low_bits", type=t) }}
 @must_use
@@ -76,9 +72,6 @@ public fn reverse_low_bits_{{ t.name }}(value: {{ t.wgsl }}, count: {{ t.wgsl }}
 /// (binary `111`) returns `1`, while `0x3` (binary `11`) and `0` both return `0`.
 /// Vectors return a separate parity result for each component.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts any `value`.
-///
 {{ variant("parity", type=t) }}
 @must_use
 public fn parity_{{ t.name }}(value: {{ t.wgsl }}) -> {{ t.wgsl }} {
@@ -92,9 +85,6 @@ public fn parity_{{ t.name }}(value: {{ t.wgsl }}) -> {{ t.wgsl }} {
 /// `0`. For example, `0x58` (binary `0101_1000`) returns `0x08` (binary `0000_1000`).
 /// Returns `0` when `value` is `0`.
 /// Vectors keep the lowest set bit of each component separately.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts any `value`.
 ///
 {{ variant("isolate_lowest_set", type=t) }}
 @must_use
@@ -111,9 +101,6 @@ public fn isolate_lowest_set_{{ t.name }}(value: {{ t.wgsl }}) -> {{ t.wgsl }} {
 /// bits unchanged. For example, `0x58` (binary `0101_1000`) returns `0x50`
 /// (binary `0101_0000`). Returns `0` when `value` is `0` or has only one `1` bit.
 /// Vectors clear the lowest set bit of each component separately.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts any `value`.
 ///
 {{ variant("clear_lowest_set", type=t) }}
 @must_use

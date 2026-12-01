@@ -15,8 +15,7 @@
 /// For example, `n = 4` returns `0xF`; `n = 0` returns `0`; `n = 32` returns `0xFFFFFFFF`.
 /// Vectors build a separate mask for each component.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts any `n`; values of `n` above 32 also return `0xFFFFFFFF`.
+/// Values of `n` above 32 also return `0xFFFFFFFF`.
 ///
 /// @family low_mask
 /// @variant type=u32
@@ -31,8 +30,7 @@
 /// For example, `n = 4` returns `0xF`; `n = 0` returns `0`; `n = 32` returns `0xFFFFFFFF`.
 /// Vectors build a separate mask for each component.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts any `n`; values of `n` above 32 also return `0xFFFFFFFF`.
+/// Values of `n` above 32 also return `0xFFFFFFFF`.
 ///
 /// @family low_mask
 /// @variant type=vec2u
@@ -47,8 +45,7 @@
 /// For example, `n = 4` returns `0xF`; `n = 0` returns `0`; `n = 32` returns `0xFFFFFFFF`.
 /// Vectors build a separate mask for each component.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts any `n`; values of `n` above 32 also return `0xFFFFFFFF`.
+/// Values of `n` above 32 also return `0xFFFFFFFF`.
 ///
 /// @family low_mask
 /// @variant type=vec3u
@@ -63,8 +60,7 @@
 /// For example, `n = 4` returns `0xF`; `n = 0` returns `0`; `n = 32` returns `0xFFFFFFFF`.
 /// Vectors build a separate mask for each component.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts any `n`; values of `n` above 32 also return `0xFFFFFFFF`.
+/// Values of `n` above 32 also return `0xFFFFFFFF`.
 ///
 /// @family low_mask
 /// @variant type=vec4u
@@ -80,9 +76,8 @@
 /// `0x80000001` left by `1` returns `0x00000003`.
 /// Vectors rotate each component by the matching component of `amount`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts any `amount`. Rotation repeats every 32 bits, so an amount of `32` or
-/// more rotates by `amount % 32`; amounts `0` and `32` return `value` unchanged.
+/// Rotation repeats every 32 bits, so an amount of `32` or more rotates by
+/// `amount % 32`; amounts `0` and `32` return `value` unchanged.
 ///
 /// @family rotate_left
 /// @variant type=u32
@@ -99,9 +94,8 @@
 /// `0x80000001` left by `1` returns `0x00000003`.
 /// Vectors rotate each component by the matching component of `amount`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts any `amount`. Rotation repeats every 32 bits, so an amount of `32` or
-/// more rotates by `amount % 32`; amounts `0` and `32` return `value` unchanged.
+/// Rotation repeats every 32 bits, so an amount of `32` or more rotates by
+/// `amount % 32`; amounts `0` and `32` return `value` unchanged.
 ///
 /// @family rotate_left
 /// @variant type=vec2u
@@ -118,9 +112,8 @@
 /// `0x80000001` left by `1` returns `0x00000003`.
 /// Vectors rotate each component by the matching component of `amount`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts any `amount`. Rotation repeats every 32 bits, so an amount of `32` or
-/// more rotates by `amount % 32`; amounts `0` and `32` return `value` unchanged.
+/// Rotation repeats every 32 bits, so an amount of `32` or more rotates by
+/// `amount % 32`; amounts `0` and `32` return `value` unchanged.
 ///
 /// @family rotate_left
 /// @variant type=vec3u
@@ -137,9 +130,8 @@
 /// `0x80000001` left by `1` returns `0x00000003`.
 /// Vectors rotate each component by the matching component of `amount`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts any `amount`. Rotation repeats every 32 bits, so an amount of `32` or
-/// more rotates by `amount % 32`; amounts `0` and `32` return `value` unchanged.
+/// Rotation repeats every 32 bits, so an amount of `32` or more rotates by
+/// `amount % 32`; amounts `0` and `32` return `value` unchanged.
 ///
 /// @family rotate_left
 /// @variant type=vec4u
@@ -156,9 +148,8 @@
 /// `0x80000001` right by `1` returns `0xC0000000`.
 /// Vectors rotate each component by the matching component of `amount`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts any `amount`. Rotation repeats every 32 bits, so an amount of `32` or
-/// more rotates by `amount % 32`; amounts `0` and `32` return `value` unchanged.
+/// Rotation repeats every 32 bits, so an amount of `32` or more rotates by
+/// `amount % 32`; amounts `0` and `32` return `value` unchanged.
 ///
 /// @family rotate_right
 /// @variant type=u32
@@ -175,9 +166,8 @@
 /// `0x80000001` right by `1` returns `0xC0000000`.
 /// Vectors rotate each component by the matching component of `amount`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts any `amount`. Rotation repeats every 32 bits, so an amount of `32` or
-/// more rotates by `amount % 32`; amounts `0` and `32` return `value` unchanged.
+/// Rotation repeats every 32 bits, so an amount of `32` or more rotates by
+/// `amount % 32`; amounts `0` and `32` return `value` unchanged.
 ///
 /// @family rotate_right
 /// @variant type=vec2u
@@ -194,9 +184,8 @@
 /// `0x80000001` right by `1` returns `0xC0000000`.
 /// Vectors rotate each component by the matching component of `amount`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts any `amount`. Rotation repeats every 32 bits, so an amount of `32` or
-/// more rotates by `amount % 32`; amounts `0` and `32` return `value` unchanged.
+/// Rotation repeats every 32 bits, so an amount of `32` or more rotates by
+/// `amount % 32`; amounts `0` and `32` return `value` unchanged.
 ///
 /// @family rotate_right
 /// @variant type=vec3u
@@ -213,9 +202,8 @@
 /// `0x80000001` right by `1` returns `0xC0000000`.
 /// Vectors rotate each component by the matching component of `amount`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-/// Accepts any `amount`. Rotation repeats every 32 bits, so an amount of `32` or
-/// more rotates by `amount % 32`; amounts `0` and `32` return `value` unchanged.
+/// Rotation repeats every 32 bits, so an amount of `32` or more rotates by
+/// `amount % 32`; amounts `0` and `32` return `value` unchanged.
 ///
 /// @family rotate_right
 /// @variant type=vec4u
@@ -232,7 +220,6 @@
 /// Values that are already multiples are returned unchanged.
 /// Vectors round each component to the matching component of `alignment`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Requires every component of `alignment` to be a power of two (`1`, `2`, `4`, up to
 /// `2147483648`). Other alignments, including `0`, give meaningless results; this
 /// is not checked. Use `align_down` for alignments that are not powers of two.
@@ -248,7 +235,6 @@
 /// Values that are already multiples are returned unchanged.
 /// Vectors round each component to the matching component of `alignment`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Requires every component of `alignment` to be a power of two (`1`, `2`, `4`, up to
 /// `2147483648`). Other alignments, including `0`, give meaningless results; this
 /// is not checked. Use `align_down` for alignments that are not powers of two.
@@ -264,7 +250,6 @@
 /// Values that are already multiples are returned unchanged.
 /// Vectors round each component to the matching component of `alignment`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Requires every component of `alignment` to be a power of two (`1`, `2`, `4`, up to
 /// `2147483648`). Other alignments, including `0`, give meaningless results; this
 /// is not checked. Use `align_down` for alignments that are not powers of two.
@@ -280,7 +265,6 @@
 /// Values that are already multiples are returned unchanged.
 /// Vectors round each component to the matching component of `alignment`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Requires every component of `alignment` to be a power of two (`1`, `2`, `4`, up to
 /// `2147483648`). Other alignments, including `0`, give meaningless results; this
 /// is not checked. Use `align_down` for alignments that are not powers of two.
@@ -296,7 +280,6 @@
 /// Values that are already multiples are returned unchanged.
 /// Vectors round each component to the matching component of `alignment`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Requires every component of `alignment` to be a power of two (`1`, `2`, `4`, up to
 /// `2147483648`). Other alignments, including `0`, give meaningless results; this
 /// is not checked. Use `align_up` for alignments that are not powers of two.
@@ -319,7 +302,6 @@
 /// Values that are already multiples are returned unchanged.
 /// Vectors round each component to the matching component of `alignment`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Requires every component of `alignment` to be a power of two (`1`, `2`, `4`, up to
 /// `2147483648`). Other alignments, including `0`, give meaningless results; this
 /// is not checked. Use `align_up` for alignments that are not powers of two.
@@ -342,7 +324,6 @@
 /// Values that are already multiples are returned unchanged.
 /// Vectors round each component to the matching component of `alignment`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Requires every component of `alignment` to be a power of two (`1`, `2`, `4`, up to
 /// `2147483648`). Other alignments, including `0`, give meaningless results; this
 /// is not checked. Use `align_up` for alignments that are not powers of two.
@@ -365,7 +346,6 @@
 /// Values that are already multiples are returned unchanged.
 /// Vectors round each component to the matching component of `alignment`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Requires every component of `alignment` to be a power of two (`1`, `2`, `4`, up to
 /// `2147483648`). Other alignments, including `0`, give meaningless results; this
 /// is not checked. Use `align_up` for alignments that are not powers of two.
@@ -388,7 +368,6 @@
 /// returned unchanged.
 /// Vectors round each component to the matching component of `alignment`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Requires every component of `alignment` to be nonzero. Uses an integer
 /// remainder; `align_down_pow2` is cheaper when the alignment is a power of two.
 ///
@@ -410,7 +389,6 @@
 /// returned unchanged.
 /// Vectors round each component to the matching component of `alignment`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Requires every component of `alignment` to be nonzero. Uses an integer
 /// remainder; `align_down_pow2` is cheaper when the alignment is a power of two.
 ///
@@ -432,7 +410,6 @@
 /// returned unchanged.
 /// Vectors round each component to the matching component of `alignment`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Requires every component of `alignment` to be nonzero. Uses an integer
 /// remainder; `align_down_pow2` is cheaper when the alignment is a power of two.
 ///
@@ -454,7 +431,6 @@
 /// returned unchanged.
 /// Vectors round each component to the matching component of `alignment`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Requires every component of `alignment` to be nonzero. Uses an integer
 /// remainder; `align_down_pow2` is cheaper when the alignment is a power of two.
 ///
@@ -476,7 +452,6 @@
 /// unchanged.
 /// Vectors round each component to the matching component of `alignment`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Requires every component of `alignment` to be nonzero. Uses an integer
 /// remainder; `align_up_pow2` is cheaper when the alignment is a power of two.
 ///
@@ -507,7 +482,6 @@
 /// unchanged.
 /// Vectors round each component to the matching component of `alignment`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Requires every component of `alignment` to be nonzero. Uses an integer
 /// remainder; `align_up_pow2` is cheaper when the alignment is a power of two.
 ///
@@ -538,7 +512,6 @@
 /// unchanged.
 /// Vectors round each component to the matching component of `alignment`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Requires every component of `alignment` to be nonzero. Uses an integer
 /// remainder; `align_up_pow2` is cheaper when the alignment is a power of two.
 ///
@@ -569,7 +542,6 @@
 /// unchanged.
 /// Vectors round each component to the matching component of `alignment`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Requires every component of `alignment` to be nonzero. Uses an integer
 /// remainder; `align_up_pow2` is cheaper when the alignment is a power of two.
 ///

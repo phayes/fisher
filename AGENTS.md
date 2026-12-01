@@ -1,14 +1,14 @@
 # Agent instructions
 
 Before working in this repository, read [the contributor guide](docs/contributing/index.md)
-and follow its workflow. Start with its [principles](docs/contributing/principles.md),
-then read the linked guides relevant to your task:
+and follow its workflow. Read the linked guides relevant to your task:
 
 - [Architecture](docs/contributing/architecture.md) for CLI and tooling changes.
-- [Templates](docs/contributing/templates.md), [contracts](docs/contributing/contracts.md),
+- [Writing shaders](docs/contributing/writing_shaders.md), [contracts](docs/contributing/contracts.md),
   the [style guide](docs/contributing/style_guide.md), and
   [testing](docs/contributing/testing.md) for shader changes.
-- [Compute configuration](docs/compute_config.md) for workgroup or subgroup changes.
+- [Collectives](docs/contributing/collectives.md) and
+  [compute configuration](docs/compute_config.md) for workgroup or subgroup changes.
 
 Edit shader sources in `src/shaders/`, never generated `shaders/` files directly.
 Regenerate and include the corresponding output when templates change. Run the

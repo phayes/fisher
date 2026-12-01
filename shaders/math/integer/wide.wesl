@@ -18,7 +18,6 @@
 /// Returns the high 32 bits of the full 64-bit product `a * b`, the part that `a * b` discards.
 /// Vectors multiply each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Defined for every input; the full product always fits in 64 bits.
 ///
 /// Inputs are two's-complement signed values, so the high word carries the product's sign:
@@ -42,7 +41,6 @@
 /// Returns the high 32 bits of the full 64-bit product `a * b`, the part that `a * b` discards.
 /// Vectors multiply each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Defined for every input; the full product always fits in 64 bits.
 ///
 /// @family mul_hi
@@ -70,7 +68,6 @@
 /// Returns the high 32 bits of the full 64-bit product `a * b`, the part that `a * b` discards.
 /// Vectors multiply each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Defined for every input; the full product always fits in 64 bits.
 ///
 /// Inputs are two's-complement signed values, so the high word carries the product's sign:
@@ -94,7 +91,6 @@
 /// Returns the high 32 bits of the full 64-bit product `a * b`, the part that `a * b` discards.
 /// Vectors multiply each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Defined for every input; the full product always fits in 64 bits.
 ///
 /// @family mul_hi
@@ -122,7 +118,6 @@
 /// Returns the high 32 bits of the full 64-bit product `a * b`, the part that `a * b` discards.
 /// Vectors multiply each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Defined for every input; the full product always fits in 64 bits.
 ///
 /// Inputs are two's-complement signed values, so the high word carries the product's sign:
@@ -146,7 +141,6 @@
 /// Returns the high 32 bits of the full 64-bit product `a * b`, the part that `a * b` discards.
 /// Vectors multiply each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Defined for every input; the full product always fits in 64 bits.
 ///
 /// @family mul_hi
@@ -174,7 +168,6 @@
 /// Returns the high 32 bits of the full 64-bit product `a * b`, the part that `a * b` discards.
 /// Vectors multiply each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Defined for every input; the full product always fits in 64 bits.
 ///
 /// Inputs are two's-complement signed values, so the high word carries the product's sign:
@@ -198,7 +191,6 @@
 /// Returns the high 32 bits of the full 64-bit product `a * b`, the part that `a * b` discards.
 /// Vectors multiply each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Defined for every input; the full product always fits in 64 bits.
 ///
 /// @family mul_hi
@@ -226,7 +218,6 @@
 /// Returns the full 64-bit product `a * b` as `vec2u(lo, hi)`, where `lo` is the low 32 bits
 /// (the same as `a * b`) and `hi` is the high 32 bits.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Defined for every input; the full product always fits in 64 bits.
 ///
 /// @family mul_wide
@@ -238,7 +229,6 @@
 /// Returns the full 64-bit two's-complement product `a * b` as `vec2u(lo, hi)`, where `lo` is
 /// the low 32 bits and `hi` is the high 32 bits.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Defined for every input; the full product always fits in 64 bits.
 ///
 /// Both words are returned as raw bits in a `vec2u`. Use `bitcast<i32>(result.y)` to read the
@@ -259,7 +249,6 @@
 /// To add multi-word numbers, call this once per word, least significant first, passing
 /// each call's `carry_out` as the next call's `carry_in`, and `0` for the first word.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Exact for every input: `carry_out` is `0` or `1` when `carry_in` is `0` or `1`, and at most `2`
 /// for larger `carry_in` values.
 ///
@@ -280,7 +269,6 @@
 /// To subtract multi-word numbers, call this once per word, least significant first,
 /// passing each call's `borrow_out` as the next call's `borrow_in`, and `0` for the first word.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Exact for every input: `borrow_out` is `0` or `1` when `borrow_in` is `0` or `1`, and at most `2`
 /// for larger `borrow_in` values.
 ///

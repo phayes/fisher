@@ -33,7 +33,6 @@
 /// use the `u32` variant. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
 ///
 /// @family is_nan_bits
@@ -58,7 +57,6 @@
 /// use the `vec2u` variant. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
 ///
 /// @family is_nan_bits
@@ -83,7 +81,6 @@
 /// use the `vec3u` variant. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
 ///
 /// @family is_nan_bits
@@ -108,7 +105,6 @@
 /// use the `vec4u` variant. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
 ///
 /// @family is_nan_bits
@@ -125,7 +121,6 @@
 /// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
 /// bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
 ///
 /// @family is_nan_bits
@@ -146,7 +141,6 @@
 /// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
 /// bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
 ///
 /// @family is_nan_bits
@@ -167,7 +161,6 @@
 /// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
 /// bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
 ///
 /// @family is_nan_bits
@@ -188,7 +181,6 @@
 /// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
 /// bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
 ///
 /// @family is_nan_bits
@@ -217,7 +209,6 @@
 /// use the `u32` variant. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
 ///
 /// @family is_inf_bits
@@ -242,7 +233,6 @@
 /// use the `vec2u` variant. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
 ///
 /// @family is_inf_bits
@@ -267,7 +257,6 @@
 /// use the `vec3u` variant. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
 ///
 /// @family is_inf_bits
@@ -292,7 +281,6 @@
 /// use the `vec4u` variant. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
 ///
 /// @family is_inf_bits
@@ -309,7 +297,6 @@
 /// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
 /// bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
 ///
 /// @family is_inf_bits
@@ -330,7 +317,6 @@
 /// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
 /// bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
 ///
 /// @family is_inf_bits
@@ -351,7 +337,6 @@
 /// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
 /// bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
 ///
 /// @family is_inf_bits
@@ -372,7 +357,6 @@
 /// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
 /// bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
 ///
 /// @family is_inf_bits
@@ -401,7 +385,6 @@
 /// use the `u32` variant. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
 ///
 /// @family is_finite_bits
@@ -426,7 +409,6 @@
 /// use the `vec2u` variant. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
 ///
 /// @family is_finite_bits
@@ -451,7 +433,6 @@
 /// use the `vec3u` variant. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
 ///
 /// @family is_finite_bits
@@ -476,7 +457,6 @@
 /// use the `vec4u` variant. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
 ///
 /// @family is_finite_bits
@@ -493,7 +473,6 @@
 /// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
 /// bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
 ///
 /// @family is_finite_bits
@@ -514,7 +493,6 @@
 /// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
 /// bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
 ///
 /// @family is_finite_bits
@@ -535,7 +513,6 @@
 /// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
 /// bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
 ///
 /// @family is_finite_bits
@@ -556,7 +533,6 @@
 /// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
 /// bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
 ///
 /// @family is_finite_bits
@@ -579,7 +555,6 @@
 /// not guarantee that arithmetic produces NaNs or infinities, or that
 /// subnormals survive arithmetic without being flushed to zero.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
 ///
 /// @family is_subnormal_bits
@@ -598,7 +573,6 @@
 /// not guarantee that arithmetic produces NaNs or infinities, or that
 /// subnormals survive arithmetic without being flushed to zero.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
 ///
 /// @family is_subnormal_bits
@@ -617,7 +591,6 @@
 /// not guarantee that arithmetic produces NaNs or infinities, or that
 /// subnormals survive arithmetic without being flushed to zero.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
 ///
 /// @family is_subnormal_bits
@@ -636,7 +609,6 @@
 /// not guarantee that arithmetic produces NaNs or infinities, or that
 /// subnormals survive arithmetic without being flushed to zero.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
 ///
 /// @family is_subnormal_bits
@@ -653,7 +625,6 @@
 /// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
 /// bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
 ///
 /// @family is_subnormal_bits
@@ -676,7 +647,6 @@
 /// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
 /// bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
 ///
 /// @family is_subnormal_bits
@@ -699,7 +669,6 @@
 /// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
 /// bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
 ///
 /// @family is_subnormal_bits
@@ -722,7 +691,6 @@
 /// Interprets `bits` as IEEE-754 binary32 encodings: sign in bit `31`, exponent in
 /// bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Uses only integer operations.
 ///
 /// @family is_subnormal_bits

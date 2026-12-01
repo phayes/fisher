@@ -23,8 +23,6 @@
 /// the size of each axis. The `x` stride is `1`; each later stride is the product
 /// of the preceding components of `dims`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Every returned stride must fit in `u32` to give the correct array distance.
 /// A stride that is too large wraps modulo 2^32.
 ///
@@ -42,8 +40,6 @@
 /// is the distance in array elements for one step along an axis. `dims` gives
 /// the size of each axis. The `x` stride is `1`; each later stride is the product
 /// of the preceding components of `dims`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Every returned stride must fit in `u32` to give the correct array distance.
 /// A stride that is too large wraps modulo 2^32.
@@ -63,8 +59,6 @@
 /// the size of each axis. The `x` stride is `1`; each later stride is the product
 /// of the preceding components of `dims`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Every returned stride must fit in `u32` to give the correct array distance.
 /// A stride that is too large wraps modulo 2^32.
 ///
@@ -83,8 +77,6 @@
 /// connected to the opposite edge. On each axis, `-1` wraps to `dims - 1`, and
 /// a coordinate equal to `dims` wraps to zero. Coordinates farther away wrap
 /// as many times as needed.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Every component of `dims` must be positive. Supports every `i32` value in
 /// `coord` and every positive `u32` value in `dims`, including sizes above the
@@ -110,8 +102,6 @@
 /// a coordinate equal to `dims` wraps to zero. Coordinates farther away wrap
 /// as many times as needed.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Every component of `dims` must be positive. Supports every `i32` value in
 /// `coord` and every positive `u32` value in `dims`, including sizes above the
 /// `i32` range. Each returned component is in the range from zero to `dims - 1`.
@@ -135,8 +125,6 @@
 /// Negative components become zero, components at or beyond `dims` become
 /// `dims - 1`, and components already inside the grid stay unchanged.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Every component of `dims` must be positive. Supports every `i32` value in
 /// `coord` and every positive `u32` value in `dims`, including sizes above the
 /// `i32` range.
@@ -151,8 +139,6 @@
 /// Returns `coord` with each component limited to the grid of size `dims`.
 /// Negative components become zero, components at or beyond `dims` become
 /// `dims - 1`, and components already inside the grid stay unchanged.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Every component of `dims` must be positive. Supports every `i32` value in
 /// `coord` and every positive `u32` value in `dims`, including sizes above the

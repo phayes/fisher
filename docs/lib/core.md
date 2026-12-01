@@ -96,7 +96,6 @@ Fields:
 Module: `fisher::compute_config`
 
 Require dimensional configuration: `WORKGROUP_SIZE_X` must be positive.
-Invocation-local; available in all shader stages. Uses no shared resources.
 Call in any function that needs `X`/`Y`/`Z` metadata, including internal helpers.
 A reachable call rejects scalar-only configuration at pipeline creation.
 
@@ -119,7 +118,6 @@ public fn require_dimensional_config()
 Module: `fisher::compute_config`
 
 Require a positive power-of-two `WORKGROUP_SIZE`, in either configuration mode.
-Invocation-local; available in all shader stages. Uses no shared resources.
 A reachable call rejects an incompatible total at pipeline creation.
 
 <div class="fisher-variants" data-family="require_power_of_two_workgroup" data-axes="">
@@ -141,7 +139,6 @@ public fn require_power_of_two_workgroup()
 Module: `fisher::compute_config`
 
 Require a positive `WORKGROUP_SIZE`, in either configuration mode.
-Invocation-local; available in all shader stages. Uses no shared resources.
 A reachable call rejects missing or zero configuration at pipeline creation,
 even when the entry point does not use `WORKGROUP_SIZE` in its attributes.
 

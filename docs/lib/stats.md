@@ -351,8 +351,6 @@ Module: `fisher::stats::online`
 
 Returns an empty accumulator, with every field zero.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
-
 <div class="fisher-variants" data-family="online_covariance_init" data-axes="type">
 
 <div class="fisher-variant" data-type="f32" data-qualified-name="fisher::stats::online::online_covariance_init_f32">
@@ -406,8 +404,6 @@ public fn online_covariance_init_vec4f() -> OnlineCovariance_vec4f
 Module: `fisher::stats::online`
 
 Returns one accumulator holding the pairs of both `a` and `b`.
-
-Invocation-local; available in all shader stages. Uses no shared resources.
 
 Requires:
 
@@ -489,8 +485,6 @@ Positive means `x` and `y` tend to rise together; negative means they move oppos
 
 Returns exactly zero for fewer than two pairs.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
-
 Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
 or combine them with the caller's own arithmetic, which can change the last bits of results.
 The exact results described above are unaffected. See
@@ -555,8 +549,6 @@ Vector components are separate statistics that share one `count`.
 Module: `fisher::stats::online`
 
 Returns `cov` with the pair `x`, `y` added.
-
-Invocation-local; available in all shader stages. Uses no shared resources.
 
 Requires:
 
@@ -637,8 +629,6 @@ covariance from independent pairs drawn from it.
 
 Returns exactly zero for fewer than two pairs, where the estimate is undefined.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
-
 Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
 or combine them with the caller's own arithmetic, which can change the last bits of results.
 The exact results described above are unaffected. See
@@ -704,8 +694,6 @@ Module: `fisher::stats::online`
 
 Returns an empty accumulator, with every field zero.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
-
 <div class="fisher-variants" data-family="online_stats_init" data-axes="type">
 
 <div class="fisher-variant" data-type="f32" data-qualified-name="fisher::stats::online::online_stats_init_f32">
@@ -759,8 +747,6 @@ public fn online_stats_init_vec4f() -> OnlineStats_vec4f
 Module: `fisher::stats::online`
 
 Returns one accumulator holding the samples of both `a` and `b`.
-
-Invocation-local; available in all shader stages. Uses no shared resources.
 
 Requires:
 
@@ -841,8 +827,6 @@ Returns the population variance, `m2 / count`.
 
 Returns exactly zero for fewer than two samples.
 
-Invocation-local; available in all shader stages. Uses no shared resources.
-
 Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
 or combine them with the caller's own arithmetic, which can change the last bits of results.
 The exact results described above are unaffected. See
@@ -907,8 +891,6 @@ Vector components are separate statistics that share one `count`.
 Module: `fisher::stats::online`
 
 Returns `stats` with `value` added.
-
-Invocation-local; available in all shader stages. Uses no shared resources.
 
 Requires:
 
@@ -988,8 +970,6 @@ Returns the sample variance, `m2 / (count - 1)`: an estimate of the population v
 from independent samples drawn from it.
 
 Returns exactly zero for fewer than two samples, where the estimate is undefined.
-
-Invocation-local; available in all shader stages. Uses no shared resources.
 
 Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
 or combine them with the caller's own arithmetic, which can change the last bits of results.

@@ -82,8 +82,6 @@ fn round_scaled_{{ t.name }}(magnitude: {{ t.wgsl }}, scale: {{ u.wgsl }}) -> {{
 /// This follows Direct3D's tie rule. Vulkan allows either neighbour for ties but
 /// fixes clamping and the endpoint codes. Vectors use matching components of `bits`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 {{ variant("quantize_unorm", type=t) }}
 @must_use
 public fn quantize_unorm_{{ t.name }}(value: {{ t.wgsl }}, bits: {{ u.wgsl }}) -> {{ u.wgsl }} {
@@ -113,8 +111,6 @@ public fn quantize_unorm_{{ t.name }}(value: {{ t.wgsl }}, bits: {{ u.wgsl }}) -
 /// Values below `-1.0` give `-(2^(bits - 1) - 1)`; values above `1.0` give
 /// `2^(bits - 1) - 1`. Never returns `-2^(bits - 1)`. Zeros and subnormals give `0`.
 /// Vectors use matching components of `bits`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 {{ variant("quantize_snorm", type=t) }}
 @must_use
@@ -152,8 +148,6 @@ public fn quantize_snorm_{{ t.name }}(value: {{ t.wgsl }}, bits: {{ u.wgsl }}) -
 /// With the same `bits`, `quantize_unorm` recovers every code from `0` to
 /// `2^bits - 1`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 {{ dequantize_fast_math() }}
 ///
 {{ variant("dequantize_unorm", type=t) }}
@@ -184,8 +178,6 @@ public fn dequantize_unorm_{{ t.name }}(code: {{ u.wgsl }}, bits: {{ u.wgsl }}) 
 /// With the same `bits`, `quantize_snorm` recovers every code from
 /// `-(2^(bits - 1) - 1)` to `2^(bits - 1) - 1`. The extra code `-2^(bits - 1)`
 /// comes back as `-(2^(bits - 1) - 1)`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 {{ dequantize_fast_math() }}
 ///
@@ -236,8 +228,6 @@ public fn dequantize_snorm_{{ t.name }}(code: {{ i.wgsl }}, bits: {{ u.wgsl }}) 
 ///
 {{ layout(t) }}
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 {{ variant("pack_unorm", type=t) }}
 @must_use
 public fn pack_unorm_{{ t.name }}(value: {{ t.wgsl }}, bits: {{ u.wgsl }}) -> u32 {
@@ -263,8 +253,6 @@ public fn pack_unorm_{{ t.name }}(value: {{ t.wgsl }}, bits: {{ u.wgsl }}) -> u3
 ///
 {{ layout(t) }}
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 {{ variant("pack_snorm", type=t) }}
 @must_use
 public fn pack_snorm_{{ t.name }}(value: {{ t.wgsl }}, bits: {{ u.wgsl }}) -> u32 {
@@ -287,8 +275,6 @@ public fn pack_snorm_{{ t.name }}(value: {{ t.wgsl }}, bits: {{ u.wgsl }}) -> u3
 /// including its exact zero and endpoint results and 2.5 ULP bound for other codes.
 ///
 {{ layout(t) }}
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 {{ dequantize_fast_math() }}
 ///
@@ -320,8 +306,6 @@ public fn unpack_unorm_{{ t.name }}(packed: u32, bits: {{ u.wgsl }}) -> {{ t.wgs
 /// `pack_snorm` never writes that code.
 ///
 {{ layout(t) }}
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 {{ dequantize_fast_math() }}
 ///

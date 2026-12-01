@@ -25,7 +25,6 @@
 /// Returns `bool` for a scalar; vectors check each component separately and
 /// return a vector of `bool`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every value.
 ///
 /// Zero and negative values, including `-2147483648`, return `false`.
@@ -43,7 +42,6 @@
 /// Returns `bool` for a scalar; vectors check each component separately and
 /// return a vector of `bool`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every value.
 ///
 /// @family is_power_of_two
@@ -57,7 +55,6 @@
 /// Returns `bool` for a scalar; vectors check each component separately and
 /// return a vector of `bool`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every value.
 ///
 /// Zero and negative values, including `-2147483648`, return `false`.
@@ -75,7 +72,6 @@
 /// Returns `bool` for a scalar; vectors check each component separately and
 /// return a vector of `bool`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every value.
 ///
 /// @family is_power_of_two
@@ -89,7 +85,6 @@
 /// Returns `bool` for a scalar; vectors check each component separately and
 /// return a vector of `bool`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every value.
 ///
 /// Zero and negative values, including `-2147483648`, return `false`.
@@ -107,7 +102,6 @@
 /// Returns `bool` for a scalar; vectors check each component separately and
 /// return a vector of `bool`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every value.
 ///
 /// @family is_power_of_two
@@ -121,7 +115,6 @@
 /// Returns `bool` for a scalar; vectors check each component separately and
 /// return a vector of `bool`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every value.
 ///
 /// Zero and negative values, including `-2147483648`, return `false`.
@@ -139,7 +132,6 @@
 /// Returns `bool` for a scalar; vectors check each component separately and
 /// return a vector of `bool`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every value.
 ///
 /// @family is_power_of_two
@@ -151,7 +143,6 @@
 /// Returns the smallest power of two that is greater than or equal to `value`.
 /// Vectors round each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every value. Returns `0` when the result doesn't fit in the type, so
 /// check for `0` if inputs can be that large.
 ///
@@ -177,7 +168,6 @@
 /// Returns the smallest power of two that is greater than or equal to `value`.
 /// Vectors round each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every value. Returns `0` when the result doesn't fit in the type, so
 /// check for `0` if inputs can be that large.
 ///
@@ -203,7 +193,6 @@
 /// Returns the smallest power of two that is greater than or equal to `value`.
 /// Vectors round each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every value. Returns `0` when the result doesn't fit in the type, so
 /// check for `0` if inputs can be that large.
 ///
@@ -229,7 +218,6 @@
 /// Returns the smallest power of two that is greater than or equal to `value`.
 /// Vectors round each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every value. Returns `0` when the result doesn't fit in the type, so
 /// check for `0` if inputs can be that large.
 ///
@@ -255,7 +243,6 @@
 /// Returns the smallest power of two that is greater than or equal to `value`.
 /// Vectors round each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every value. Returns `0` when the result doesn't fit in the type, so
 /// check for `0` if inputs can be that large.
 ///
@@ -281,7 +268,6 @@
 /// Returns the smallest power of two that is greater than or equal to `value`.
 /// Vectors round each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every value. Returns `0` when the result doesn't fit in the type, so
 /// check for `0` if inputs can be that large.
 ///
@@ -307,7 +293,6 @@
 /// Returns the smallest power of two that is greater than or equal to `value`.
 /// Vectors round each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every value. Returns `0` when the result doesn't fit in the type, so
 /// check for `0` if inputs can be that large.
 ///
@@ -333,7 +318,6 @@
 /// Returns the smallest power of two that is greater than or equal to `value`.
 /// Vectors round each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every value. Returns `0` when the result doesn't fit in the type, so
 /// check for `0` if inputs can be that large.
 ///
@@ -359,8 +343,6 @@
 /// Returns `floor(log2(value))`: the position of the highest set bit, counting
 /// from `0` for the lowest bit. Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires every component of `value` to be positive. Results range from `0` to `30`.
 /// The result for zero or a negative value is unspecified.
 ///
@@ -372,8 +354,6 @@
 
 /// Returns `floor(log2(value))`: the position of the highest set bit, counting
 /// from `0` for the lowest bit. Vectors work on each component separately.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires every component of `value` to be nonzero. Results range from `0` to `31`.
 /// The result for zero is unspecified.
@@ -387,8 +367,6 @@
 /// Returns `floor(log2(value))`: the position of the highest set bit, counting
 /// from `0` for the lowest bit. Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires every component of `value` to be positive. Results range from `0` to `30`.
 /// The result for zero or a negative value is unspecified.
 ///
@@ -400,8 +378,6 @@
 
 /// Returns `floor(log2(value))`: the position of the highest set bit, counting
 /// from `0` for the lowest bit. Vectors work on each component separately.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires every component of `value` to be nonzero. Results range from `0` to `31`.
 /// The result for zero is unspecified.
@@ -415,8 +391,6 @@
 /// Returns `floor(log2(value))`: the position of the highest set bit, counting
 /// from `0` for the lowest bit. Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires every component of `value` to be positive. Results range from `0` to `30`.
 /// The result for zero or a negative value is unspecified.
 ///
@@ -428,8 +402,6 @@
 
 /// Returns `floor(log2(value))`: the position of the highest set bit, counting
 /// from `0` for the lowest bit. Vectors work on each component separately.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires every component of `value` to be nonzero. Results range from `0` to `31`.
 /// The result for zero is unspecified.
@@ -443,8 +415,6 @@
 /// Returns `floor(log2(value))`: the position of the highest set bit, counting
 /// from `0` for the lowest bit. Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires every component of `value` to be positive. Results range from `0` to `30`.
 /// The result for zero or a negative value is unspecified.
 ///
@@ -457,8 +427,6 @@
 /// Returns `floor(log2(value))`: the position of the highest set bit, counting
 /// from `0` for the lowest bit. Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires every component of `value` to be nonzero. Results range from `0` to `31`.
 /// The result for zero is unspecified.
 ///
@@ -470,8 +438,6 @@
 
 /// Returns `ceil(log2(value))`: the exponent of the smallest power of two that is
 /// greater than or equal to `value`. Vectors work on each component separately.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires every component of `value` to be positive. Results range from `0` to `31`.
 /// The result for zero or a negative value is unspecified.
@@ -487,8 +453,6 @@
 
 /// Returns `ceil(log2(value))`: the exponent of the smallest power of two that is
 /// greater than or equal to `value`. Vectors work on each component separately.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires every component of `value` to be nonzero. Results range from `0` to `32`;
 /// values above 2^31 = `2147483648` return `32`.
@@ -506,8 +470,6 @@
 /// Returns `ceil(log2(value))`: the exponent of the smallest power of two that is
 /// greater than or equal to `value`. Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires every component of `value` to be positive. Results range from `0` to `31`.
 /// The result for zero or a negative value is unspecified.
 ///
@@ -522,8 +484,6 @@
 
 /// Returns `ceil(log2(value))`: the exponent of the smallest power of two that is
 /// greater than or equal to `value`. Vectors work on each component separately.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires every component of `value` to be nonzero. Results range from `0` to `32`;
 /// values above 2^31 = `2147483648` return `32`.
@@ -541,8 +501,6 @@
 /// Returns `ceil(log2(value))`: the exponent of the smallest power of two that is
 /// greater than or equal to `value`. Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires every component of `value` to be positive. Results range from `0` to `31`.
 /// The result for zero or a negative value is unspecified.
 ///
@@ -557,8 +515,6 @@
 
 /// Returns `ceil(log2(value))`: the exponent of the smallest power of two that is
 /// greater than or equal to `value`. Vectors work on each component separately.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires every component of `value` to be nonzero. Results range from `0` to `32`;
 /// values above 2^31 = `2147483648` return `32`.
@@ -576,8 +532,6 @@
 /// Returns `ceil(log2(value))`: the exponent of the smallest power of two that is
 /// greater than or equal to `value`. Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires every component of `value` to be positive. Results range from `0` to `31`.
 /// The result for zero or a negative value is unspecified.
 ///
@@ -592,8 +546,6 @@
 
 /// Returns `ceil(log2(value))`: the exponent of the smallest power of two that is
 /// greater than or equal to `value`. Vectors work on each component separately.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires every component of `value` to be nonzero. Results range from `0` to `32`;
 /// values above 2^31 = `2147483648` return `32`.

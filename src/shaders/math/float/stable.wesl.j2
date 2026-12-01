@@ -31,9 +31,6 @@ const stable_tiny: f32 = 0.000000476837158203125;
 // the value by less than `1 / x`, below 2^-28 of the result, and avoids
 // overflowing `1 + x` at the largest `f32`.
 const log1p_large: f32 = 16777216.0;
-{% macro scope() -%}
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-{%- endmacro %}
 {% from "known_issues.j2" import fast_math_error_bound_note %}
 {% for t in types(kind="float") %}
 
@@ -42,8 +39,6 @@ const log1p_large: f32 = 16777216.0;
 ///
 /// Scaling the inputs avoids overflow and loss of accuracy from squaring very
 /// large or very small values directly. Input signs do not affect the result.
-///
-{{ scope() }}
 ///
 /// Requires finite inputs whose true result is at most 3.4e38, slightly below
 /// the largest `f32` value. NaNs and infinities are not supported.
@@ -99,8 +94,6 @@ public fn hypot_{{ t.name }}(x: {{ t.wgsl }}, y: {{ t.wgsl }}) -> {{ t.wgsl }} {
 /// Preserves accuracy near zero, where adding `x` to `1` can round away most or
 /// all of `x`, making a direct call to `log(1.0 + x)` inaccurate.
 ///
-{{ scope() }}
-///
 /// Requires finite `x` with `x > -1`. NaNs and infinities are not supported.
 ///
 /// For normal `x`, the relative error is at most 2^-20, about 8 ULP (steps
@@ -152,8 +145,6 @@ public fn log1p_{{ t.name }}(x: {{ t.wgsl }}) -> {{ t.wgsl }} {
 ///
 /// Preserves accuracy near zero, where `exp(x)` is close to `1` and subtracting
 /// `1` can leave a result dominated by rounding error.
-///
-{{ scope() }}
 ///
 /// Requires finite `x` with `x <= 88` to keep `exp(x)` within the finite `f32`
 /// range. NaNs and infinities are not supported.

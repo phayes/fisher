@@ -71,8 +71,6 @@ fn fold(point: vec2f) -> vec2f {
 /// guarantee for every input or device. Tests covered axes, poles, octant
 /// boundaries and a grid of 8,320 directions over the sphere.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Known issue: wgpu enables fast math on Metal; reordered arithmetic or division
 /// replaced by reciprocal multiplication can change the last bits. The observed
 /// bound above was measured with fast math enabled. Exact zeros and the [-1, 1]
@@ -100,8 +98,6 @@ fn fold(point: vec2f) -> vec2f {
 /// Length is within a few ULP of `1.0` (ULP is floating-point spacing). Components
 /// exactly zero before normalization stay exactly zero, including `x` and `y` at
 /// both poles.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Known issue: wgpu enables fast math on Metal. Reordered arithmetic can change
 /// the last bits; exact zeros are unaffected. See
@@ -139,8 +135,6 @@ fn fold(point: vec2f) -> vec2f {
 /// about 0.0118 at `bits = 8` and 4.6e-5 at `bits = 16`. This is not a guarantee for
 /// every input or device. Tests covered axes, poles, octant boundaries and a grid
 /// of 8,320 directions over the sphere.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Known issue: wgpu enables fast math on Metal; reordered arithmetic or division
 /// replaced by reciprocal multiplication can change the chosen code when two
@@ -184,8 +178,6 @@ fn fold(point: vec2f) -> vec2f {
 /// above it, and higher bits are ignored. Fields use two's complement snorm codes,
 /// converted to [-1, 1] by `dequantize_snorm`, then decoded by `octahedral_decode`.
 /// Code `-2^(bits - 1)` reads as `-1.0`, though `octahedral_pack` never writes it.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Known issue: wgpu enables fast math on Metal. Reordered arithmetic can change
 /// the last bits of the result. See

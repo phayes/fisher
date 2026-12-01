@@ -25,7 +25,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// integer that divides both without a remainder, with zero handled as below.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// If either input is `0`, returns the absolute value of the other input
@@ -48,7 +47,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// integer that divides both without a remainder, with zero handled as below.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// If either input is `0`, returns the absolute value of the other input
@@ -92,7 +90,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// integer that divides both without a remainder, with zero handled as below.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// If either input is `0`, returns the absolute value of the other input
@@ -115,7 +112,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// integer that divides both without a remainder, with zero handled as below.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// If either input is `0`, returns the absolute value of the other input
@@ -141,7 +137,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// integer that divides both without a remainder, with zero handled as below.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// If either input is `0`, returns the absolute value of the other input
@@ -164,7 +159,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// integer that divides both without a remainder, with zero handled as below.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// If either input is `0`, returns the absolute value of the other input
@@ -190,7 +184,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// integer that divides both without a remainder, with zero handled as below.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// If either input is `0`, returns the absolute value of the other input
@@ -213,7 +206,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// integer that divides both without a remainder, with zero handled as below.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// If either input is `0`, returns the absolute value of the other input
@@ -239,7 +231,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// integer divisible by both, with zero and overflow handled as below.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// If either input is `0`, returns `0`.
@@ -265,7 +256,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// integer divisible by both, with zero and overflow handled as below.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// If either input is `0`, returns `0`.
@@ -304,7 +294,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// integer divisible by both, with zero and overflow handled as below.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// If either input is `0`, returns `0`.
@@ -330,7 +319,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// integer divisible by both, with zero and overflow handled as below.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// If either input is `0`, returns `0`.
@@ -369,7 +357,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// integer divisible by both, with zero and overflow handled as below.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// If either input is `0`, returns `0`.
@@ -395,7 +382,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// integer divisible by both, with zero and overflow handled as below.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// If either input is `0`, returns `0`.
@@ -434,7 +420,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// integer divisible by both, with zero and overflow handled as below.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// If either input is `0`, returns `0`.
@@ -460,7 +445,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// integer divisible by both, with zero and overflow handled as below.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// If either input is `0`, returns `0`.
@@ -499,8 +483,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// integer whose square is at most `n`. This result is exact for every input
 /// that meets the requirements below. Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires `n` to be zero or positive in every component.
 ///
 /// Runs a loop of exactly 16 steps.
@@ -514,8 +496,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// Returns the square root of `n` rounded down to an integer: the largest
 /// integer whose square is at most `n`. This result is exact for every input
 /// that meets the requirements below. Vectors work on each component separately.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Accepts every input value.
 ///
@@ -544,8 +524,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// integer whose square is at most `n`. This result is exact for every input
 /// that meets the requirements below. Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires `n` to be zero or positive in every component.
 ///
 /// Runs a loop of exactly 16 steps.
@@ -559,8 +537,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// Returns the square root of `n` rounded down to an integer: the largest
 /// integer whose square is at most `n`. This result is exact for every input
 /// that meets the requirements below. Vectors work on each component separately.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Accepts every input value.
 ///
@@ -589,8 +565,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// integer whose square is at most `n`. This result is exact for every input
 /// that meets the requirements below. Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires `n` to be zero or positive in every component.
 ///
 /// Runs a loop of exactly 16 steps.
@@ -604,8 +578,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// Returns the square root of `n` rounded down to an integer: the largest
 /// integer whose square is at most `n`. This result is exact for every input
 /// that meets the requirements below. Vectors work on each component separately.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Accepts every input value.
 ///
@@ -634,8 +606,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// integer whose square is at most `n`. This result is exact for every input
 /// that meets the requirements below. Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires `n` to be zero or positive in every component.
 ///
 /// Runs a loop of exactly 16 steps.
@@ -649,8 +619,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// Returns the square root of `n` rounded down to an integer: the largest
 /// integer whose square is at most `n`. This result is exact for every input
 /// that meets the requirements below. Vectors work on each component separately.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Accepts every input value.
 ///
@@ -679,7 +647,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// Vectors work on each component separately: each base component uses the
 /// matching exponent component.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Returns `1` when `exponent` is `0`, including when `base` is also `0`.
@@ -703,7 +670,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// Vectors work on each component separately: each base component uses the
 /// matching exponent component.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Returns `1` when `exponent` is `0`, including when `base` is also `0`.
@@ -737,7 +703,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// Vectors work on each component separately: each base component uses the
 /// matching exponent component.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Returns `1` when `exponent` is `0`, including when `base` is also `0`.
@@ -761,7 +726,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// Vectors work on each component separately: each base component uses the
 /// matching exponent component.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Returns `1` when `exponent` is `0`, including when `base` is also `0`.
@@ -781,7 +745,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// Vectors work on each component separately: each base component uses the
 /// matching exponent component.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Returns `1` when `exponent` is `0`, including when `base` is also `0`.
@@ -805,7 +768,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// Vectors work on each component separately: each base component uses the
 /// matching exponent component.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Returns `1` when `exponent` is `0`, including when `base` is also `0`.
@@ -829,7 +791,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// Vectors work on each component separately: each base component uses the
 /// matching exponent component.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Returns `1` when `exponent` is `0`, including when `base` is also `0`.
@@ -853,7 +814,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// Vectors work on each component separately: each base component uses the
 /// matching exponent component.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Returns `1` when `exponent` is `0`, including when `base` is also `0`.
@@ -878,7 +838,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// its number of decimal digits. For example, `999` returns `2` and `1000` returns `3`.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Returns `0` for zero and negative inputs, whose real logarithms are undefined.
@@ -900,7 +859,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// its number of decimal digits. For example, `999` returns `2` and `1000` returns `3`.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Returns `0` for zero, whose logarithm is undefined.
@@ -922,7 +880,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// its number of decimal digits. For example, `999` returns `2` and `1000` returns `3`.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Returns `0` for zero and negative inputs, whose real logarithms are undefined.
@@ -949,7 +906,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// its number of decimal digits. For example, `999` returns `2` and `1000` returns `3`.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Returns `0` for zero, whose logarithm is undefined.
@@ -976,7 +932,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// its number of decimal digits. For example, `999` returns `2` and `1000` returns `3`.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Returns `0` for zero and negative inputs, whose real logarithms are undefined.
@@ -1003,7 +958,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// its number of decimal digits. For example, `999` returns `2` and `1000` returns `3`.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Returns `0` for zero, whose logarithm is undefined.
@@ -1030,7 +984,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// its number of decimal digits. For example, `999` returns `2` and `1000` returns `3`.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Returns `0` for zero and negative inputs, whose real logarithms are undefined.
@@ -1057,7 +1010,6 @@ import fisher::math::integer::arith::unsigned_abs_vec4i;
 /// its number of decimal digits. For example, `999` returns `2` and `1000` returns `3`.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Returns `0` for zero, whose logarithm is undefined.

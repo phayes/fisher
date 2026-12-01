@@ -14,8 +14,6 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 
 /// Returns the squared Euclidean length of `value`, `dot(value, value)`, as an `f32`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires finite components whose squared length is finite: below about
 /// 3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
 /// supported input domain.
@@ -37,8 +35,6 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 
 /// Returns the squared Euclidean length of `value`, `dot(value, value)`, as an `f32`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires finite components whose squared length is finite: below about
 /// 3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
 /// supported input domain.
@@ -59,8 +55,6 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 }
 
 /// Returns the squared Euclidean length of `value`, `dot(value, value)`, as an `f32`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires finite components whose squared length is finite: below about
 /// 3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
@@ -85,8 +79,6 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 ///
 /// The requirements below apply to the difference `b - a`, which must itself be
 /// finite in every component, as well as to `a` and `b`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires finite components whose squared length is finite: below about
 /// 3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
@@ -113,8 +105,6 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// The requirements below apply to the difference `b - a`, which must itself be
 /// finite in every component, as well as to `a` and `b`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires finite components whose squared length is finite: below about
 /// 3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
 /// supported input domain.
@@ -139,8 +129,6 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 ///
 /// The requirements below apply to the difference `b - a`, which must itself be
 /// finite in every component, as well as to `a` and `b`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires finite components whose squared length is finite: below about
 /// 3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
@@ -167,8 +155,6 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 ///
 /// The zero result is positive zero in every component, even for a negative
 /// zero input.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires finite components whose squared length is finite: below about
 /// 3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
@@ -205,8 +191,6 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// The zero result is positive zero in every component, even for a negative
 /// zero input.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires finite components whose squared length is finite: below about
 /// 3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
 /// supported input domain.
@@ -242,8 +226,6 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// The zero result is positive zero in every component, even for a negative
 /// zero input.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires finite components whose squared length is finite: below about
 /// 3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
 /// supported input domain.
@@ -277,8 +259,6 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// short to normalize reliably.
 ///
 /// `fallback` is returned as given; it need not have unit length.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires finite components whose squared length is finite: below about
 /// 3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
@@ -318,8 +298,6 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 ///
 /// `fallback` is returned as given; it need not have unit length.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires finite components whose squared length is finite: below about
 /// 3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the
 /// supported input domain.
@@ -357,8 +335,6 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// short to normalize reliably.
 ///
 /// `fallback` is returned as given; it need not have unit length.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires finite components whose squared length is finite: below about
 /// 3.4e38, so a length below about 1.8e19. NaNs and infinities are outside the

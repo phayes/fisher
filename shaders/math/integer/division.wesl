@@ -12,7 +12,6 @@
 /// without the overflow of the usual `(value + divisor - 1) / divisor` trick.
 /// Vectors divide each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Preconditions: every component of `divisor` must be nonzero.
 ///
 /// The one quotient that doesn't fit in `i32`, `-2147483648 / -1`, returns
@@ -33,7 +32,6 @@
 /// without the overflow of the usual `(value + divisor - 1) / divisor` trick.
 /// Vectors divide each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Preconditions: every component of `divisor` must be nonzero.
 ///
 /// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
@@ -53,7 +51,6 @@
 /// without the overflow of the usual `(value + divisor - 1) / divisor` trick.
 /// Vectors divide each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Preconditions: every component of `divisor` must be nonzero.
 ///
 /// The one quotient that doesn't fit in `i32`, `-2147483648 / -1`, returns
@@ -74,7 +71,6 @@
 /// without the overflow of the usual `(value + divisor - 1) / divisor` trick.
 /// Vectors divide each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Preconditions: every component of `divisor` must be nonzero.
 ///
 /// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
@@ -94,7 +90,6 @@
 /// without the overflow of the usual `(value + divisor - 1) / divisor` trick.
 /// Vectors divide each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Preconditions: every component of `divisor` must be nonzero.
 ///
 /// The one quotient that doesn't fit in `i32`, `-2147483648 / -1`, returns
@@ -115,7 +110,6 @@
 /// without the overflow of the usual `(value + divisor - 1) / divisor` trick.
 /// Vectors divide each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Preconditions: every component of `divisor` must be nonzero.
 ///
 /// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
@@ -135,7 +129,6 @@
 /// without the overflow of the usual `(value + divisor - 1) / divisor` trick.
 /// Vectors divide each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Preconditions: every component of `divisor` must be nonzero.
 ///
 /// The one quotient that doesn't fit in `i32`, `-2147483648 / -1`, returns
@@ -156,7 +149,6 @@
 /// without the overflow of the usual `(value + divisor - 1) / divisor` trick.
 /// Vectors divide each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Preconditions: every component of `divisor` must be nonzero.
 ///
 /// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
@@ -175,7 +167,6 @@
 /// Returns `value / divisor` rounded down toward negative infinity.
 /// Vectors divide each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Requires every component of `divisor` to be nonzero.
 ///
 /// The unrepresentable quotient `-2147483648 / -1` returns `-2147483648`, following
@@ -194,7 +185,6 @@
 /// Returns `value / divisor` rounded down toward negative infinity.
 /// Vectors divide each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Requires every component of `divisor` to be nonzero.
 ///
 /// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
@@ -213,7 +203,6 @@
 /// Returns `value / divisor` rounded down toward negative infinity.
 /// Vectors divide each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Requires every component of `divisor` to be nonzero.
 ///
 /// The unrepresentable quotient `-2147483648 / -1` returns `-2147483648`, following
@@ -232,7 +221,6 @@
 /// Returns `value / divisor` rounded down toward negative infinity.
 /// Vectors divide each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Requires every component of `divisor` to be nonzero.
 ///
 /// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
@@ -251,7 +239,6 @@
 /// Returns `value / divisor` rounded down toward negative infinity.
 /// Vectors divide each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Requires every component of `divisor` to be nonzero.
 ///
 /// The unrepresentable quotient `-2147483648 / -1` returns `-2147483648`, following
@@ -270,7 +257,6 @@
 /// Returns `value / divisor` rounded down toward negative infinity.
 /// Vectors divide each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Requires every component of `divisor` to be nonzero.
 ///
 /// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
@@ -289,7 +275,6 @@
 /// Returns `value / divisor` rounded down toward negative infinity.
 /// Vectors divide each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Requires every component of `divisor` to be nonzero.
 ///
 /// The unrepresentable quotient `-2147483648 / -1` returns `-2147483648`, following
@@ -308,7 +293,6 @@
 /// Returns `value / divisor` rounded down toward negative infinity.
 /// Vectors divide each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Requires every component of `divisor` to be nonzero.
 ///
 /// Known issue: on Metal on Apple Silicon before macOS 26.6, Apple's shader
@@ -328,7 +312,6 @@
 /// `rem_euclid` is never negative. For a positive divisor this rounds down.
 /// Vectors divide each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Preconditions: every component of `divisor` must be nonzero.
 ///
 /// The one quotient that doesn't fit in `i32`, `-2147483648 / -1`, returns
@@ -348,7 +331,6 @@
 /// `0 <= result <` the mathematical magnitude of `divisor`, including a minimum
 /// signed divisor. Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Preconditions: every component of `divisor` must be nonzero.
 ///
 /// @family rem_euclid
@@ -365,7 +347,6 @@
 /// `rem_euclid` is never negative. For a positive divisor this rounds down.
 /// Vectors divide each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Preconditions: every component of `divisor` must be nonzero.
 ///
 /// The one quotient that doesn't fit in `i32`, `-2147483648 / -1`, returns
@@ -385,7 +366,6 @@
 /// `0 <= result <` the mathematical magnitude of `divisor`, including a minimum
 /// signed divisor. Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Preconditions: every component of `divisor` must be nonzero.
 ///
 /// @family rem_euclid
@@ -402,7 +382,6 @@
 /// `rem_euclid` is never negative. For a positive divisor this rounds down.
 /// Vectors divide each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Preconditions: every component of `divisor` must be nonzero.
 ///
 /// The one quotient that doesn't fit in `i32`, `-2147483648 / -1`, returns
@@ -422,7 +401,6 @@
 /// `0 <= result <` the mathematical magnitude of `divisor`, including a minimum
 /// signed divisor. Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Preconditions: every component of `divisor` must be nonzero.
 ///
 /// @family rem_euclid
@@ -439,7 +417,6 @@
 /// `rem_euclid` is never negative. For a positive divisor this rounds down.
 /// Vectors divide each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Preconditions: every component of `divisor` must be nonzero.
 ///
 /// The one quotient that doesn't fit in `i32`, `-2147483648 / -1`, returns
@@ -459,7 +436,6 @@
 /// `0 <= result <` the mathematical magnitude of `divisor`, including a minimum
 /// signed divisor. Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Preconditions: every component of `divisor` must be nonzero.
 ///
 /// @family rem_euclid

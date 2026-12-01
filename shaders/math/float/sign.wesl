@@ -14,8 +14,6 @@
 /// gives a zero of `sign_from`'s sign. For normal and zero magnitudes, all other
 /// bits of `magnitude` are kept exactly.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires finite `magnitude` and `sign_from`; NaNs and infinities are outside the
 /// supported input domain. Subnormal inputs are accepted, but WGSL may flush
 /// subnormals to zero: a subnormal input may already be zero when passed, and
@@ -36,8 +34,6 @@
 /// `-|magnitude|` when `sign_from` is negative or negative zero. A zero magnitude
 /// gives a zero of `sign_from`'s sign. For normal and zero magnitudes, all other
 /// bits of `magnitude` are kept exactly.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires finite `magnitude` and `sign_from`; NaNs and infinities are outside the
 /// supported input domain. Subnormal inputs are accepted, but WGSL may flush
@@ -60,8 +56,6 @@
 /// gives a zero of `sign_from`'s sign. For normal and zero magnitudes, all other
 /// bits of `magnitude` are kept exactly.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires finite `magnitude` and `sign_from`; NaNs and infinities are outside the
 /// supported input domain. Subnormal inputs are accepted, but WGSL may flush
 /// subnormals to zero: a subnormal input may already be zero when passed, and
@@ -82,8 +76,6 @@
 /// `-|magnitude|` when `sign_from` is negative or negative zero. A zero magnitude
 /// gives a zero of `sign_from`'s sign. For normal and zero magnitudes, all other
 /// bits of `magnitude` are kept exactly.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires finite `magnitude` and `sign_from`; NaNs and infinities are outside the
 /// supported input domain. Subnormal inputs are accepted, but WGSL may flush

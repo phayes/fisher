@@ -33,7 +33,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// without overflowing for any inputs. Signed and unsigned types round the same
 /// way, so a midpoint of `-1` and `0` is `-1`. Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// @family midpoint
@@ -50,7 +49,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// without overflowing for any inputs. Signed and unsigned types round the same
 /// way, so a midpoint of `-1` and `0` is `-1`. Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// @family midpoint
@@ -67,7 +65,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// without overflowing for any inputs. Signed and unsigned types round the same
 /// way, so a midpoint of `-1` and `0` is `-1`. Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// @family midpoint
@@ -84,7 +81,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// without overflowing for any inputs. Signed and unsigned types round the same
 /// way, so a midpoint of `-1` and `0` is `-1`. Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// @family midpoint
@@ -101,7 +97,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// without overflowing for any inputs. Signed and unsigned types round the same
 /// way, so a midpoint of `-1` and `0` is `-1`. Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// @family midpoint
@@ -118,7 +113,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// without overflowing for any inputs. Signed and unsigned types round the same
 /// way, so a midpoint of `-1` and `0` is `-1`. Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// @family midpoint
@@ -135,7 +129,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// without overflowing for any inputs. Signed and unsigned types round the same
 /// way, so a midpoint of `-1` and `0` is `-1`. Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// @family midpoint
@@ -152,7 +145,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// without overflowing for any inputs. Signed and unsigned types round the same
 /// way, so a midpoint of `-1` and `0` is `-1`. Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// @family midpoint
@@ -168,7 +160,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// Returns the distance between `a` and `b`, `|a - b|`, without overflow.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Returns `u32`, because the distance can exceed `2147483647`: the distance from
@@ -185,7 +176,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// Returns the distance between `a` and `b`, `|a - b|`, without overflow.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// @family abs_diff
@@ -197,7 +187,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// Returns the distance between `a` and `b`, `|a - b|`, without overflow.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Returns `vec2u`, because the distance can exceed `2147483647`: the distance from
@@ -214,7 +203,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// Returns the distance between `a` and `b`, `|a - b|`, without overflow.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// @family abs_diff
@@ -226,7 +214,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// Returns the distance between `a` and `b`, `|a - b|`, without overflow.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Returns `vec3u`, because the distance can exceed `2147483647`: the distance from
@@ -243,7 +230,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// Returns the distance between `a` and `b`, `|a - b|`, without overflow.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// @family abs_diff
@@ -255,7 +241,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// Returns the distance between `a` and `b`, `|a - b|`, without overflow.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Returns `vec4u`, because the distance can exceed `2147483647`: the distance from
@@ -272,7 +257,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// Returns the distance between `a` and `b`, `|a - b|`, without overflow.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// @family abs_diff
@@ -285,7 +269,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// Unlike `abs`, it is correct for the most negative value.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Returns `u32`. The magnitude of `-2147483648` is `2147483648`, which
@@ -304,7 +287,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// Unlike `abs`, it is correct for the most negative value.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Returns `vec2u`. The magnitude of `-2147483648` is `2147483648`, which
@@ -323,7 +305,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// Unlike `abs`, it is correct for the most negative value.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Returns `vec3u`. The magnitude of `-2147483648` is `2147483648`, which
@@ -342,7 +323,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// Unlike `abs`, it is correct for the most negative value.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Returns `vec4u`. The magnitude of `-2147483648` is `2147483648`, which
@@ -360,7 +340,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// Returns `a + b`, clamped to the type's range instead of wrapping around.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Sums above `2147483647` return `2147483647`, and sums
@@ -382,7 +361,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// Returns `a + b`, clamped to the type's range instead of wrapping around.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Sums above `4294967295` return `4294967295`.
@@ -397,7 +375,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// Returns `a + b`, clamped to the type's range instead of wrapping around.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Sums above `2147483647` return `2147483647`, and sums
@@ -419,7 +396,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// Returns `a + b`, clamped to the type's range instead of wrapping around.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Sums above `4294967295` return `4294967295`.
@@ -434,7 +410,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// Returns `a + b`, clamped to the type's range instead of wrapping around.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Sums above `2147483647` return `2147483647`, and sums
@@ -456,7 +431,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// Returns `a + b`, clamped to the type's range instead of wrapping around.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Sums above `4294967295` return `4294967295`.
@@ -471,7 +445,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// Returns `a + b`, clamped to the type's range instead of wrapping around.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Sums above `2147483647` return `2147483647`, and sums
@@ -493,7 +466,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// Returns `a + b`, clamped to the type's range instead of wrapping around.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Sums above `4294967295` return `4294967295`.
@@ -508,7 +480,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// Returns `a - b`, clamped to the type's range instead of wrapping around.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Differences above `2147483647` return `2147483647`, and differences
@@ -531,7 +502,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// Returns `a - b`, clamped to the type's range instead of wrapping around.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Differences below `0` return `0`.
@@ -546,7 +516,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// Returns `a - b`, clamped to the type's range instead of wrapping around.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Differences above `2147483647` return `2147483647`, and differences
@@ -569,7 +538,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// Returns `a - b`, clamped to the type's range instead of wrapping around.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Differences below `0` return `0`.
@@ -584,7 +552,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// Returns `a - b`, clamped to the type's range instead of wrapping around.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Differences above `2147483647` return `2147483647`, and differences
@@ -607,7 +574,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// Returns `a - b`, clamped to the type's range instead of wrapping around.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Differences below `0` return `0`.
@@ -622,7 +588,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// Returns `a - b`, clamped to the type's range instead of wrapping around.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Differences above `2147483647` return `2147483647`, and differences
@@ -645,7 +610,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// Returns `a - b`, clamped to the type's range instead of wrapping around.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Differences below `0` return `0`.
@@ -660,7 +624,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// Returns `a * b`, clamped to the type's range instead of wrapping around.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Products above `2147483647` return `2147483647`, and products
@@ -683,7 +646,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// Returns `a * b`, clamped to the type's range instead of wrapping around.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Products above `4294967295` return `4294967295`.
@@ -698,7 +660,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// Returns `a * b`, clamped to the type's range instead of wrapping around.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Products above `2147483647` return `2147483647`, and products
@@ -721,7 +682,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// Returns `a * b`, clamped to the type's range instead of wrapping around.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Products above `4294967295` return `4294967295`.
@@ -736,7 +696,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// Returns `a * b`, clamped to the type's range instead of wrapping around.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Products above `2147483647` return `2147483647`, and products
@@ -759,7 +718,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// Returns `a * b`, clamped to the type's range instead of wrapping around.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Products above `4294967295` return `4294967295`.
@@ -774,7 +732,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// Returns `a * b`, clamped to the type's range instead of wrapping around.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Products above `2147483647` return `2147483647`, and products
@@ -797,7 +754,6 @@ import fisher::math::integer::wide::mul_hi_vec4u;
 /// Returns `a * b`, clamped to the type's range instead of wrapping around.
 /// Vectors work on each component separately.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 /// Accepts every input value.
 ///
 /// Products above `4294967295` return `4294967295`.

@@ -11,8 +11,6 @@
 /// Returns `(value - a) / (b - a)` component by component: `0` at `a`, `1` at `b`, and a
 /// proportional value elsewhere, including outside the range from `a` to `b`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires finite `a`, `b`, and `value`, a finite `value - a`, and `|b - a|` from 2^-126
 /// to 2^126 inclusive in every component; in particular `a` must differ from `b`.
 /// The quotient `(value - a) / (b - a)` must also be finite. NaNs and infinities
@@ -36,8 +34,6 @@
 
 /// Returns `(value - a) / (b - a)` component by component: `0` at `a`, `1` at `b`, and a
 /// proportional value elsewhere, including outside the range from `a` to `b`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires finite `a`, `b`, and `value`, a finite `value - a`, and `|b - a|` from 2^-126
 /// to 2^126 inclusive in every component; in particular `a` must differ from `b`.
@@ -63,8 +59,6 @@
 /// Returns `(value - a) / (b - a)` component by component: `0` at `a`, `1` at `b`, and a
 /// proportional value elsewhere, including outside the range from `a` to `b`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires finite `a`, `b`, and `value`, a finite `value - a`, and `|b - a|` from 2^-126
 /// to 2^126 inclusive in every component; in particular `a` must differ from `b`.
 /// The quotient `(value - a) / (b - a)` must also be finite. NaNs and infinities
@@ -88,8 +82,6 @@
 
 /// Returns `(value - a) / (b - a)` component by component: `0` at `a`, `1` at `b`, and a
 /// proportional value elsewhere, including outside the range from `a` to `b`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires finite `a`, `b`, and `value`, a finite `value - a`, and `|b - a|` from 2^-126
 /// to 2^126 inclusive in every component; in particular `a` must differ from `b`.
@@ -117,8 +109,6 @@
 ///
 /// Computes `t = inverse_lerp(in_a, in_b, value)`, then returns
 /// `mix(out_a, out_b, t)`, mathematically `out_a * (1 - t) + out_b * t`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires the `inverse_lerp` domain for `in_a`, `in_b`, and `value`: finite inputs, a
 /// finite `value - in_a`, `|in_b - in_a|` from 2^-126 to 2^126 inclusive, and a
@@ -151,8 +141,6 @@
 ///
 /// Computes `t = inverse_lerp(in_a, in_b, value)`, then returns
 /// `mix(out_a, out_b, t)`, mathematically `out_a * (1 - t) + out_b * t`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires the `inverse_lerp` domain for `in_a`, `in_b`, and `value`: finite inputs, a
 /// finite `value - in_a`, `|in_b - in_a|` from 2^-126 to 2^126 inclusive, and a
@@ -187,8 +175,6 @@ public fn remap_vec2f(value: vec2f, in_a: vec2f, in_b: vec2f, out_a: vec2f, out_
 /// Computes `t = inverse_lerp(in_a, in_b, value)`, then returns
 /// `mix(out_a, out_b, t)`, mathematically `out_a * (1 - t) + out_b * t`.
 ///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
-///
 /// Requires the `inverse_lerp` domain for `in_a`, `in_b`, and `value`: finite inputs, a
 /// finite `value - in_a`, `|in_b - in_a|` from 2^-126 to 2^126 inclusive, and a
 /// finite `t`. Also requires finite `out_a` and `out_b`. WGSL implementations may
@@ -221,8 +207,6 @@ public fn remap_vec3f(value: vec3f, in_a: vec3f, in_b: vec3f, out_a: vec3f, out_
 ///
 /// Computes `t = inverse_lerp(in_a, in_b, value)`, then returns
 /// `mix(out_a, out_b, t)`, mathematically `out_a * (1 - t) + out_b * t`.
-///
-/// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
 /// Requires the `inverse_lerp` domain for `in_a`, `in_b`, and `value`: finite inputs, a
 /// finite `value - in_a`, `|in_b - in_a|` from 2^-126 to 2^126 inclusive, and a
