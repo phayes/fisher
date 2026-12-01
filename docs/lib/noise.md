@@ -265,6 +265,8 @@ frequencies and shrinking amplitudes, for detail at many scales.
   octave's magnitude, for billowing clouds and fire.
 - `eroded_gradient_split` damps each octave where the octaves below it are
   steep, for terrain with smooth slopes and detailed valleys and crests.
+- `warp_gradient_split` samples fBm at a position moved by more fBm, for
+  swirling, folded patterns.
 - The `_grad` versions also return the gradient.
 - `fractal_octave_seed` and `fractal_octave_offset` give each octave its
   own seed and a shift of up to one cell, so octaves don't line up. Use
@@ -798,6 +800,105 @@ function's arithmetic, changing the last bits of the result. See
 ```wgsl
 @must_use
 public fn turbulence_gradient_split_grad_vec2f(p: Split_vec2f, seed: u32, octaves: u32, gain: f32) -> vec3f
+```
+
+</div>
+
+</div>
+
+### warp_gradient_split
+
+Module: `fisher::noise::fractal`
+
+Returns domain-warped fractal 2D gradient noise at split coordinate `p` for
+`seed`: fBm sampled at a position moved by more fBm, for swirling, folded
+patterns such as marble, smoke or eroded rock.
+
+The position is first moved by `strength` times two fBm samples: one at `p`
+shifted by `offset_x`, for the x displacement, and one at `p` shifted by
+`offset_y`, for the y displacement. The result is `fbm_gradient_split` at
+the moved position. All three samples use `seed`, `octaves` and `gain`; pick
+offsets several cells apart, such as `(5.2, 1.3)` and `(-17.7, 9.2)`, so the
+samples are unrelated. `strength` is in cells: each displacement is at most
+`0.7071 * |strength|`. The result is at most `sqrt(2) / 2`, about `0.7071`,
+in magnitude, up to rounding.
+
+`octaves` sets how many octaves to sum: `0` gives `0`, and values above 24
+count as 24. `gain` is the amplitude of each octave relative to the one
+before, from `0` to `1`.
+
+Requires, where `n` is the number of octaves summed:
+- finite `offset_x`, `offset_y` and `strength`, with `|strength|` at most
+  2^20;
+- every `p.cell` component, moved by up to `|offset_x| + 1`, by up to
+  `|offset_y| + 1`, and by up to `|strength| + 1`, still from `-2^(31 - n)`
+  to `2^(31 - n) - 1`, so every sample is within `fbm_gradient_split`'s
+  domain.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic, changing the last bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="warp_gradient_split" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::noise::fractal::warp_gradient_split_vec2f">
+
+#### `warp_gradient_split_vec2f`
+
+```wgsl
+@must_use
+public fn warp_gradient_split_vec2f(p: Split_vec2f, seed: u32, octaves: u32, gain: f32, strength: f32, offset_x: vec2f, offset_y: vec2f) -> f32
+```
+
+</div>
+
+</div>
+
+### warp_gradient_split_grad
+
+Module: `fisher::noise::fractal`
+
+Returns domain-warped fractal 2D gradient noise at split coordinate `p` for
+`seed`, with its gradient: `(value, d/dx, d/dy)`.
+
+The value is the same as `warp_gradient_split` gives, up to rounding. The
+gradient is the full analytic derivative per cell of `p`, by the chain
+rule: it includes how the displacement changes with `p`.
+
+The position is first moved by `strength` times two fBm samples: one at `p`
+shifted by `offset_x`, for the x displacement, and one at `p` shifted by
+`offset_y`, for the y displacement. The result is `fbm_gradient_split` at
+the moved position. All three samples use `seed`, `octaves` and `gain`; pick
+offsets several cells apart, such as `(5.2, 1.3)` and `(-17.7, 9.2)`, so the
+samples are unrelated. `strength` is in cells: each displacement is at most
+`0.7071 * |strength|`. The result is at most `sqrt(2) / 2`, about `0.7071`,
+in magnitude, up to rounding.
+
+`octaves` sets how many octaves to sum: `0` gives `0`, and values above 24
+count as 24. `gain` is the amplitude of each octave relative to the one
+before, from `0` to `1`.
+
+Requires, where `n` is the number of octaves summed:
+- finite `offset_x`, `offset_y` and `strength`, with `|strength|` at most
+  2^20;
+- every `p.cell` component, moved by up to `|offset_x| + 1`, by up to
+  `|offset_y| + 1`, and by up to `|strength| + 1`, still from `-2^(31 - n)`
+  to `2^(31 - n) - 1`, so every sample is within `fbm_gradient_split`'s
+  domain.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic, changing the last bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="warp_gradient_split_grad" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::noise::fractal::warp_gradient_split_grad_vec2f">
+
+#### `warp_gradient_split_grad_vec2f`
+
+```wgsl
+@must_use
+public fn warp_gradient_split_grad_vec2f(p: Split_vec2f, seed: u32, octaves: u32, gain: f32, strength: f32, offset_x: vec2f, offset_y: vec2f) -> vec3f
 ```
 
 </div>
