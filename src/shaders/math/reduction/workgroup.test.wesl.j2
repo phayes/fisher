@@ -68,18 +68,74 @@ fn test_reduce_sum_mixed_types_reuse_shared_scratch(ctx: WorkgroupContext) -> bo
         & (signed_sum == -i32(lane_total));
 }
 
+// Convert bits to `f32` at runtime. WGSL may turn a subnormal (a very small
+// value near zero) into zero during this conversion.
+fn from_bits(bits: u32) -> f32 {
+    return bitcast<f32>(bits);
+}
+
 @expects(true)
 fn test_reduce_sum_single_lane_preserves_f32_bits(ctx: WorkgroupContext) -> bool {
-    // With one lane the input is returned without arithmetic or scratch:
-    // negative zero and subnormals must survive exactly.
-    // Larger sizes add values, where subnormals may be flushed by contract.
-    let patterns = array(0x80000000u, 0x00000001u, 0x807fffffu, 0x3fc00000u);
+    // For one lane, the sum must preserve a normal input's exact bits.
+    // For subnormals, accept the original bits or either sign of zero;
+    // for zero, accept either sign, as WGSL permits. This test calls the
+    // reduction at larger workgroup sizes but checks its result only at size one.
+    let patterns = array(0x3fc00000u, 0xc0300000u, 0x80000000u, 0x00000001u, 0x807fffffu);
+    let normal = array(true, true, false, false, false);
     var exact = true;
-    for (var i = 0u; i < 4u; i++) {
-        let result = reduce_sum_f32(bitcast<f32>(patterns[i]), ctx);
-        exact &= (WORKGROUP_SIZE != 1u) | (bitcast<u32>(result) == patterns[i]);
+    for (var i = 0u; i < 5u; i++) {
+        let bits = bitcast<u32>(reduce_sum_f32(from_bits(patterns[i]), ctx));
+        let flushed = (bits == 0x00000000u) | (bits == 0x80000000u);
+        let permitted = (bits == patterns[i]) | (!normal[i] & flushed);
+        exact &= (WORKGROUP_SIZE != 1u) | permitted;
     }
     return exact;
+}
+
+@expects(vec2<bool>(true))
+fn test_reduce_result_controls_loop_of_collectives(ctx: WorkgroupContext) -> vec2<bool> {
+    // Each lane counts down from `min(ctx.index, 4) + 1`. The workgroup maximum
+    // keeps all lanes in the loop until every countdown finishes, giving
+    // `min(WORKGROUP_SIZE, 5)` rounds. The sum counts unfinished lanes each
+    // round: `WORKGROUP_SIZE` in the first round, then one fewer per round.
+    var remaining = min(ctx.index, 4u) + 1u;
+    var rounds = 0u;
+    var counted = 0u;
+    loop {
+        if reduce_max_u32(remaining, ctx) == 0u {
+            break;
+        }
+        counted += reduce_sum_u32(select(0u, 1u, remaining > 0u), ctx);
+        remaining -= min(remaining, 1u);
+        rounds += 1u;
+    }
+    let expected_rounds = min(WORKGROUP_SIZE, 5u);
+    return vec2(
+        rounds == expected_rounds,
+        counted == expected_rounds * WORKGROUP_SIZE - expected_rounds * (expected_rounds - 1u) / 2u,
+    );
+}
+
+@expects(vec3<bool>(true))
+fn test_reduce_result_controls_branch_around_collective(ctx: WorkgroupContext) -> vec3<bool> {
+    // Lane indices have minimum `0` and maximum `WORKGROUP_SIZE - 1`.
+    // Every lane must take the first branch and skip the second, so only
+    // the first branch runs its reduction.
+    var taken = 0u;
+    if reduce_min_u32(ctx.index, ctx) == 0u {
+        taken = reduce_sum_u32(2u, ctx);
+    }
+    var skipped = 7u;
+    if reduce_max_u32(ctx.index, ctx) == WORKGROUP_SIZE {
+        skipped = reduce_sum_u32(2u, ctx);
+    }
+    // Check that a later reduction can safely reuse scratch after these branches.
+    let after = reduce_sum_u32(ctx.index, ctx);
+    return vec3(
+        taken == 2u * WORKGROUP_SIZE,
+        skipped == 7u,
+        after == WORKGROUP_SIZE * (WORKGROUP_SIZE - 1u) / 2u,
+    );
 }
 
 {% for t in types(lanes=1) %}

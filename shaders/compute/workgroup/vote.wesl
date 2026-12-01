@@ -42,8 +42,7 @@
 import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
 import fisher::math::reduction::workgroup::{reduce_max_u32, reduce_min_u32, reduce_sum_u32};
 
-// The value being sent to every lane, as up to four 32-bit words. Used by every
-// function in this module.
+// All `broadcast` variants share this slot, which holds up to four 32-bit words.
 var<workgroup> broadcast_slot: vec4<u32>;
 
 /// Every lane receives the `value` passed by lane `source_lane`.
@@ -573,14 +572,15 @@ public fn broadcast_vec4u(value: vec4u, source_lane: u32, ctx: WorkgroupContext)
 /// No fixed subgroup size, divisibility requirement or subgroup-size override is
 /// needed.
 ///
-/// Uses 16 bytes of private workgroup storage per entry point and overwrites the
-/// `fisher::scratch` bank listed below; other banks are preserved. Back-to-back
-/// calls are safe. Device limits must cover this storage, the bank and your own.
+/// Overwrites the `fisher::scratch` bank listed below and preserves other banks.
+/// With `subgroups`, also uses 4 bytes of private workgroup storage per entry
+/// point, separate from the `fisher::scratch` banks. Back-to-back calls are safe.
+/// Device limits must cover the bank, these extra bytes, and your own workgroup storage.
 ///
 /// @scratch 1a
 public fn any_true(predicate: bool, ctx: WorkgroupContext) -> bool {
-    // Every lane holds the maximum; publish it so the result is uniform.
-    return broadcast_u32(reduce_max_u32(select(0u, 1u, predicate), ctx), 0u, ctx) == 1u;
+    // Encode votes as `0` or `1`; the maximum detects any `true` vote.
+    return reduce_max_u32(select(0u, 1u, predicate), ctx) == 1u;
 }
 
 /// Every lane receives `true` if every lane passes `true` as `predicate`.
@@ -602,14 +602,15 @@ public fn any_true(predicate: bool, ctx: WorkgroupContext) -> bool {
 /// No fixed subgroup size, divisibility requirement or subgroup-size override is
 /// needed.
 ///
-/// Uses 16 bytes of private workgroup storage per entry point and overwrites the
-/// `fisher::scratch` bank listed below; other banks are preserved. Back-to-back
-/// calls are safe. Device limits must cover this storage, the bank and your own.
+/// Overwrites the `fisher::scratch` bank listed below and preserves other banks.
+/// With `subgroups`, also uses 4 bytes of private workgroup storage per entry
+/// point, separate from the `fisher::scratch` banks. Back-to-back calls are safe.
+/// Device limits must cover the bank, these extra bytes, and your own workgroup storage.
 ///
 /// @scratch 1a
 public fn all_true(predicate: bool, ctx: WorkgroupContext) -> bool {
-    // Every lane holds the minimum; publish it so the result is uniform.
-    return broadcast_u32(reduce_min_u32(select(0u, 1u, predicate), ctx), 0u, ctx) == 1u;
+    // Encode votes as `0` or `1`; the minimum detects whether all votes are `true`.
+    return reduce_min_u32(select(0u, 1u, predicate), ctx) == 1u;
 }
 
 /// Every lane receives the number of lanes that pass `true` as `predicate`, at most
@@ -632,12 +633,13 @@ public fn all_true(predicate: bool, ctx: WorkgroupContext) -> bool {
 /// No fixed subgroup size, divisibility requirement or subgroup-size override is
 /// needed.
 ///
-/// Uses 16 bytes of private workgroup storage per entry point and overwrites the
-/// `fisher::scratch` bank listed below; other banks are preserved. Back-to-back
-/// calls are safe. Device limits must cover this storage, the bank and your own.
+/// Overwrites the `fisher::scratch` bank listed below and preserves other banks.
+/// With `subgroups`, also uses 4 bytes of private workgroup storage per entry
+/// point, separate from the `fisher::scratch` banks. Back-to-back calls are safe.
+/// Device limits must cover the bank, these extra bytes, and your own workgroup storage.
 ///
 /// @scratch 1a
 public fn count_true(predicate: bool, ctx: WorkgroupContext) -> u32 {
-    // Every lane holds the sum; publish it so the result is uniform.
-    return broadcast_u32(reduce_sum_u32(select(0u, 1u, predicate), ctx), 0u, ctx);
+    // Count `true` votes by adding `1` for each, and `0` for each `false` vote.
+    return reduce_sum_u32(select(0u, 1u, predicate), ctx);
 }
