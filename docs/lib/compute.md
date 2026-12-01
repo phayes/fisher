@@ -407,6 +407,171 @@ public fn allocate_ranges_ordered(count: u32, ctx: WorkgroupContext) -> RangeAll
 
 </div>
 
+## Module `compute/workgroup/histogram`
+
+Workgroup histograms: count how many lanes fall into each of a fixed number of bins.
+
+- `histogram_16`, `histogram_256`: every lane contributes one bin and asks about
+  one bin; each receives a `BinRange`.
+- `BinRange`: the asked-about bin's `count` and `start`, the number of lanes in
+  lower bins.
+
+This entry point counts the low four bits of each key and stores all 16 counts,
+as one block of a radix sort does:
+
+```wesl
+public import fisher::compute_config::WORKGROUP_SIZE;
+import fisher::compute_config::WorkgroupContext;
+import fisher::compute::workgroup::histogram::histogram_16;
+
+@group(0) @binding(0) var<storage, read> keys: array<u32>;
+@group(0) @binding(1) var<storage, read_write> counts: array<u32, 16>;
+
+@compute @workgroup_size(WORKGROUP_SIZE)
+fn main(ctx: WorkgroupContext) {
+    // Lanes past the end of `keys` pass bin `16`, which is not counted.
+    var digit = 16u;
+    if ctx.index < arrayLength(&keys) {
+        digit = keys[ctx.index] & 15u;
+    }
+    // Each lane asks about one bin per call. Workgroups smaller than 16 lanes
+    // call again for the remaining bins; every lane runs the same rounds.
+    for (var first = 0u; first < 16u; first += WORKGROUP_SIZE) {
+        let bin = first + ctx.index;
+        let range = histogram_16(digit, bin, ctx);
+        if bin < 16u {
+            counts[bin] = range.count;
+        }
+    }
+}
+```
+
+- Dispatch one workgroup. Only the first `WORKGROUP_SIZE` keys are counted.
+- Every lane must call each function, in the same order, passing its entry
+  point's `ctx`. Lanes with nothing to count pass a bin past the last one.
+- To place each lane among the others grouped by bin, ask about the lane's own
+  bin: `histogram_16(digit, digit, ctx).start` is where that bin begins.
+
+### BinRange
+
+Module: `fisher::compute::workgroup::histogram`
+
+The result of a histogram query for one bin.
+
+<div class="fisher-variants" data-family="BinRange" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::compute::workgroup::histogram::BinRange">
+
+#### `BinRange`
+
+```wgsl
+public struct BinRange {
+    start: u32,
+    count: u32,
+}
+```
+
+Fields:
+
+- `start: u32`
+
+  The number of lanes that passed a smaller bin. Grouping the counted lanes by
+  bin in ascending order, the asked-about bin begins here.
+
+- `count: u32`
+
+  The number of lanes that passed the asked-about bin.
+
+</div>
+
+</div>
+
+### histogram_16
+
+Module: `fisher::compute::workgroup::histogram`
+
+Counts how many lanes pass each `bin` from `0` to `15`, and returns
+the range of bin `query`.
+Workgroup collective; compute stage only.
+
+The caller must:
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- pass a `bin` of `16` or more from inactive lanes. Such lanes are not counted.
+
+Each lane may pass a different `query`:
+
+- Below `16`: `count` is the number of lanes that passed `query` as `bin`,
+  and `start` is the number that passed a smaller bin.
+- `16` or more: `count` is `0` and `start` is the number of counted lanes.
+
+Counts never exceed `WORKGROUP_SIZE`. Each call counts afresh; earlier calls
+don't contribute. To read every bin when `WORKGROUP_SIZE` is below `16`,
+call again with other queries, as the module example does.
+
+Results may differ between lanes and are not workgroup-uniform.
+
+Uses one 64-byte workgroup variable per entry point.
+
+<div class="fisher-variants" data-family="histogram_16" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::compute::workgroup::histogram::histogram_16">
+
+#### `histogram_16`
+
+```wgsl
+public fn histogram_16(bin: u32, query: u32, ctx: WorkgroupContext) -> BinRange
+```
+
+</div>
+
+</div>
+
+### histogram_256
+
+Module: `fisher::compute::workgroup::histogram`
+
+Counts how many lanes pass each `bin` from `0` to `255`, and returns
+the range of bin `query`.
+Workgroup collective; compute stage only.
+
+The caller must:
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- pass a `bin` of `256` or more from inactive lanes. Such lanes are not counted.
+
+Each lane may pass a different `query`:
+
+- Below `256`: `count` is the number of lanes that passed `query` as `bin`,
+  and `start` is the number that passed a smaller bin.
+- `256` or more: `count` is `0` and `start` is the number of counted lanes.
+
+Counts never exceed `WORKGROUP_SIZE`. Each call counts afresh; earlier calls
+don't contribute. To read every bin when `WORKGROUP_SIZE` is below `256`,
+call again with other queries, as the module example does.
+
+Results may differ between lanes and are not workgroup-uniform.
+
+Uses one 1024-byte workgroup variable per entry point.
+
+<div class="fisher-variants" data-family="histogram_256" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::compute::workgroup::histogram::histogram_256">
+
+#### `histogram_256`
+
+```wgsl
+public fn histogram_256(bin: u32, query: u32, ctx: WorkgroupContext) -> BinRange
+```
+
+</div>
+
+</div>
+
 ## Module `compute/workgroup/scan`
 
 Running sums, minimums and maximums across a workgroup, in `ctx.index` order.
