@@ -371,14 +371,19 @@ Returns the unit quaternion of the shortest rotation that takes the unit
 vector `from_dir` to the unit vector `to_dir`.
 
 The rotation axis is perpendicular to both vectors and the angle is the
-angle between them. When `to_dir` is `-from_dir` every half turn about a
-perpendicular axis is shortest; the axis used is the second column of
-`orthonormal_basis(from_dir)` from `fisher::trans::frame`. This happens when
-the computed length of `from_dir + to_dir` is below 2^-51, about 4.4e-16.
+angle between them, up to rounding, including for nearly opposite vectors.
+
+When the vectors are opposite, every half turn about a perpendicular axis is
+shortest. The axis used is the second column of `orthonormal_basis(from_dir)`
+from `fisher::trans::frame`. This happens when `dot(from_dir, to_dir)` is
+negative and the computed length of `cross(from_dir, from_dir + to_dir)` is
+below 2^-51, about 4.4e-16: that is, when the vectors are within about 2^-51
+radians of opposite.
 
 Requires unit-length `from_dir` and `to_dir`, accurate to a few ULP. The
-result is unit length to within a few ULP. Rotating `from_dir` by it gives
-`to_dir` to within a few ULP, including for nearly opposite vectors.
+result is unit length to within a few ULP. Rotating `from_dir` by it lands
+on `to_dir` to within a few ULP plus the difference in their lengths, at
+every angle between them.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled. The compiler may fuse or reorder the arithmetic, changing the last
@@ -530,8 +535,7 @@ Returns `v` rotated by the unit quaternion `q`.
 Equals `quat_to_mat3(q) * v` up to rounding, and is cheaper for a single
 vector. For many vectors, convert to a matrix once.
 
-Requires a unit-length `q`, accurate to a few ULP; a non-unit `q` also
-scales the result by its squared length. Requires components of `v` no
+Requires a unit-length `q`, accurate to a few ULP, and components of `v` no
 larger than about 1e18 in magnitude. The error in each component is a few
 ULP of the length of `v`.
 
@@ -602,18 +606,18 @@ Module: `fisher::trans::quaternion`
 
 Returns the axis and angle of the rotation `q`, with the angle from 0 to π.
 
-`q` and `-q` give the same result. `q` need not be unit length: the angle
-depends only on the ratio of its parts.
+`q` and `-q` give the same result, except for a half turn (`q.w` = 0): then
+either sign of the axis may be returned, and `q` and `-q` return opposite
+signs.
+
+Requires a unit-length `q`, accurate to a few ULP.
 
 The axis is +x when the computed length of `q.xyz` is below 2^-51, about
-4.4e-16, as for the identity. For a unit `q` the angle is then below about
-9e-16 radians.
+4.4e-16, as for the identity. The angle is then below about 9e-16 radians.
 
 The angle is twice an angle from `angle_between` in `fisher::math::vector`,
 and has twice its error: at most about 5e-4 radians by WGSL's `atan` bound,
 and far smaller on most GPUs.
-
-Requires a nonzero `q` with components no larger than 2^62 in magnitude.
 
 <div class="fisher-variants" data-family="quat_to_axis_angle" data-axes="">
 

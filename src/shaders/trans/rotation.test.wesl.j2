@@ -73,6 +73,14 @@ fn test_rotation_matrix_from_to() -> mat3x3f {
     return approx_eq_each_mat3x3f(m, expected, tol, 0.0);
 }
 
+@expects(true)
+fn test_rotation_matrix_from_to_nearly_opposite() -> bool {
+    // A goal 2^-13 radians from -x, toward +y: the matrix must take +x onto it.
+    let goal = vec3f(-1.0, 0.0001220703125, 0.0);
+    let m = rotation_matrix_from_to(vec3f(1.0, 0.0, 0.0), goal);
+    return approx_eq_abs_vec3f(m * vec3f(1.0, 0.0, 0.0), goal, tol);
+}
+
 @expects(mat3x3f(vec3f(1.0), vec3f(1.0), vec3f(1.0)))
 fn test_rotation_matrix_from_to_opposite() -> mat3x3f {
     // +z to -z is a half turn about the second column of orthonormal_basis(+z),

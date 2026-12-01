@@ -128,30 +128,37 @@ const angle_tol = 0.0005;
 
 @expects(vec4<bool>(true))
 fn test_quat_to_axis_angle_quarter() -> vec4<bool> {
-    // Both signs of the quaternion give the same axis and angle; a non-unit
-    // quaternion gives the same result too.
+    // Both signs of the quaternion give the same axis and angle; turning the
+    // other way flips the axis. The third turn has half-angle pi/3, whose
+    // distance to pi/2 is pi/6: 2 * 4096 ULP of pi/6 is 2^-12.
     let plus = quat_to_axis_angle(quarter_z);
     let minus = quat_to_axis_angle(-quarter_z);
-    let scaled = quat_to_axis_angle(vec4f(0.0, 0.0, 2.0, 2.0));
+    let third = quat_to_axis_angle(third_turn);
     let z = vec3f(0.0, 0.0, 1.0);
     let quarter = 1.5707963267948966;
     return vec4(
         approx_eq_abs_vec3f(plus.axis, z, tol) && approx_eq_abs_f32(plus.angle, quarter, angle_tol),
         approx_eq_abs_vec3f(minus.axis, z, tol) && approx_eq_abs_f32(minus.angle, quarter, angle_tol),
-        approx_eq_abs_vec3f(scaled.axis, z, tol) && approx_eq_abs_f32(scaled.angle, quarter, angle_tol),
+        approx_eq_abs_vec3f(third.axis, vec3f(0.5773502691896258), tol) && approx_eq_abs_f32(third.angle, 2.0943951023931953, angle_tol),
         approx_eq_abs_vec3f(quat_to_axis_angle(vec4f(0.0, 0.0, -h, h)).axis, -z, tol),
     );
 }
 
-@expects(vec2<bool>(true))
-fn test_quat_to_axis_angle_identity_and_half_turn() -> vec2<bool> {
+@expects(vec3<bool>(true))
+fn test_quat_to_axis_angle_identity_and_half_turn() -> vec3<bool> {
     // The identity has axis +x and angle 0. A half turn has a half-angle of
-    // pi/2, where the angle error is a few times 2^-24.
+    // pi/2, where the angle error is a few times 2^-24, and either sign of the
+    // axis is allowed for both `q` and `-q`.
     let identity = quat_to_axis_angle(quat_identity);
     let half = quat_to_axis_angle(vec4f(0.0, 1.0, 0.0, 0.0));
-    return vec2(
+    let half_negated = quat_to_axis_angle(vec4f(0.0, -1.0, 0.0, 0.0));
+    let y = vec3f(0.0, 1.0, 0.0);
+    return vec3(
         all(identity.axis == vec3f(1.0, 0.0, 0.0)) && identity.angle == 0.0,
-        approx_eq_abs_vec3f(half.axis, vec3f(0.0, 1.0, 0.0), tol) && approx_eq_abs_f32(half.angle, 3.141592653589793, tol),
+        (approx_eq_abs_vec3f(half.axis, y, tol) || approx_eq_abs_vec3f(half.axis, -y, tol))
+            && approx_eq_abs_f32(half.angle, 3.141592653589793, tol),
+        (approx_eq_abs_vec3f(half_negated.axis, y, tol) || approx_eq_abs_vec3f(half_negated.axis, -y, tol))
+            && approx_eq_abs_f32(half_negated.angle, 3.141592653589793, tol),
     );
 }
 
@@ -240,18 +247,37 @@ fn test_quat_from_to() -> vec3<bool> {
     );
 }
 
-@expects(vec4f(0.0, 1.0, 0.0, 0.0))
-fn test_quat_from_to_opposite() -> vec4f {
-    // A half turn about the second column of orthonormal_basis(+x), which is +y.
-    return quat_from_to(vec3f(1.0, 0.0, 0.0), vec3f(-1.0, 0.0, 0.0));
+@expects(vec2<bool>(true))
+fn test_quat_from_to_obtuse_and_opposite() -> vec2<bool> {
+    // A 120° turn about +z; and opposite vectors, which give a half turn about
+    // the second column of orthonormal_basis(+x), +y.
+    return vec2(
+        approx_eq_abs_vec4f(quat_from_to(vec3f(1.0, 0.0, 0.0), vec3f(-0.5, 0.8660254037844386, 0.0)), vec4f(0.0, 0.0, 0.8660254037844386, 0.5), tol),
+        approx_eq_abs_vec4f(quat_from_to(vec3f(1.0, 0.0, 0.0), vec3f(-1.0, 0.0, 0.0)), vec4f(0.0, 1.0, 0.0, 0.0), tol),
+    );
 }
 
-@expects(true)
-fn test_quat_from_to_nearly_opposite() -> bool {
-    // `goal` is about 2^-8 radians from `-start`: (-sqrt(1 - 2^-16), 2^-8, 0),
-    // unit length to within an ULP. The rotation still reaches it, where the
-    // half-turn fallback would miss by 2^-8.
-    let start = vec3f(1.0, 0.0, 0.0);
-    let goal = vec3f(-0.9999923705763647, 0.00390625, 0.0);
+// Returns true when rotating `start` by `quat_from_to(start, goal)` lands on
+// `goal` to within `tol`: a few ULP, plus the inputs' length mismatch, which is
+// at most about 2^-24 below.
+fn lands_on(start: vec3f, goal: vec3f) -> bool {
     return approx_eq_abs_vec3f(quat_rotate(quat_from_to(start, goal), start), goal, tol);
+}
+
+@expects(vec4<bool>(true))
+fn test_quat_from_to_nearly_opposite() -> vec4<bool> {
+    // Goals about 2^-24, 2^-13 and 2^-6 radians from -x, each turned toward +y.
+    // A halfway-vector construction loses the first two to rounding: it turns
+    // +x a quarter turn to +y, or drops the y component.
+    let start = vec3f(1.0, 0.0, 0.0);
+    // A general direction whose cross product with `goal` is below its own
+    // rounding error; the axis must stay perpendicular to `start`.
+    let general_start = vec3f(-0.8567159175872803, 0.39585408568382263, -0.3306620717048645);
+    let general_goal = vec3f(0.8567159175872803, -0.39585405588150024, 0.3306621015071869);
+    return vec4(
+        lands_on(start, vec3f(-0.9999999403953552, 5.960464477539063e-8, 0.0)),
+        lands_on(start, vec3f(-1.0, 0.0001220703125, 0.0)),
+        lands_on(start, vec3f(-0.9998779321710066, 0.015624364224883372, 0.0)),
+        lands_on(general_start, general_goal),
+    );
 }
