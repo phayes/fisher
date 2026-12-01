@@ -188,6 +188,10 @@ fn test_{{ histogram }}_mixed_with_collectives(ctx: WorkgroupContext) -> vec4<bo
         bins_ok &= range.count == 2u * (rounds + select(0u, 1u, query < rest));
         bins_ok &= range.start == 2u * (query * rounds + min(query, rest));
     }
+    // A reduction between reads leaves the totals in place.
+    let lanes_again = reduce_sum_u32(1u, ctx);
+    let past = {{ histogram }}_read({{ size.n }});
+    bins_ok &= (lanes_again == WORKGROUP_SIZE) & (past.count == 0u) & (past.start == 2u * WORKGROUP_SIZE);
     workgroupBarrier();
     let one_shot = {{ histogram }}({{ size.last }}, 0u, ctx);
     let one_bin = {{ size.last }} == 0u;

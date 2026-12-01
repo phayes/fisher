@@ -48,7 +48,7 @@
 //! - To place each lane among the others grouped by bin, ask about the lane's own
 //!   bin: `histogram_16(digit, digit, ctx).start` is where that bin begins.
 //!
-//! To count a varying number of values per lane, accumulate in four steps. This
+//! To count a varying number of values per lane, accumulate in steps. This
 //! entry point counts both endpoints of every edge, for vertices below 256, and
 //! stores each vertex's edge count and where its row of neighbours starts:
 //!
@@ -104,8 +104,8 @@
 //! - Other collectives, including counts of another size, may run between the steps.
 //! - Each size has one set of bins per entry point. From `_begin` until the
 //!   barrier after the last read, don't begin another count of the same size:
-//!   neither another accumulation, nor its one-shot function, nor the
-//!   `fisher::compute::workgroup::sort` function of the same size.
+//!   neither another accumulation, nor its one-shot function, nor a function
+//!   that uses it, such as `bucket_rank_16` in `fisher::compute::workgroup::sort`.
 
 import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
 
@@ -236,7 +236,7 @@ public fn histogram_16_read(query: u32) -> BinRange {
 /// and the steps after it.
 ///
 /// To read every bin when `WORKGROUP_SIZE` is below `16`, call again
-/// with other queries, as the module example does.
+/// with other queries, as the first module example does.
 ///
 /// Results may differ between lanes and are not workgroup-uniform.
 ///
@@ -371,7 +371,7 @@ public fn histogram_256_read(query: u32) -> BinRange {
 /// and the steps after it.
 ///
 /// To read every bin when `WORKGROUP_SIZE` is below `256`, call again
-/// with other queries, as the module example does.
+/// with other queries, as the first module example does.
 ///
 /// Results may differ between lanes and are not workgroup-uniform.
 ///
