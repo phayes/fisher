@@ -5,6 +5,7 @@
 - [Compute configuration](compute_config.md)
 - [Library reference](lib/README.md)
   - [Bits](lib/bits.md)
+  - [Collections](lib/collections.md)
   - [Compute](lib/compute.md)
   - [Core](lib/core.md)
   - [Encoding](lib/encoding.md)
