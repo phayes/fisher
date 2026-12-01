@@ -6,6 +6,8 @@
 //!   among lanes with the same key; each returns a `BucketRank`.
 //! - `BucketRank`: a lane's bucket `start` and its `rank` within the bucket.
 //! - `sort_rank_u32`: the lane's position when every lane's `u32` key is sorted.
+//! - `sort_rank_bits_u32`: the same, comparing only a key's low bits, for keys known
+//!   to be small.
 //!
 //! Ranks are stable: lanes with equal keys keep their `ctx.index` order.
 //!
@@ -279,4 +281,42 @@ public fn bucket_rank_lanes(key: u32, ctx: WorkgroupContext) -> BucketRank {
 public fn sort_rank_u32(key: u32, ctx: WorkgroupContext) -> u32 {
     require_workgroup_config();
     return split_sort_destination(key, 32u, ctx);
+}
+
+/// Returns this lane's position when every lane's `key` is sorted in ascending
+/// order of its low `bits` bits, keeping lanes with equal low bits in `ctx.index`
+/// order. Use it in place of `sort_rank_u32` when keys are known to fit in fewer
+/// bits; its cost grows with `bits`.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+/// - pass the same `bits` on every lane, as a workgroup-uniform value such as a
+///   constant, an override or a `workgroupUniformLoad` result. Shader creation
+///   fails for a value WGSL can't prove uniform.
+///
+/// Bits of `key` at position `bits` and above are ignored: keys that differ only
+/// there count as equal and keep `ctx.index` order. A `bits` of `0` returns
+/// `ctx.index`; a `bits` above `32` sorts on all 32.
+///
+/// Inactive lanes still call it. Pass a key with every low bit set from them and
+/// skip their writes; when they follow every active lane, they rank last.
+///
+/// Every lane gets a different position from `0` to `WORKGROUP_SIZE - 1`.
+/// Results are not workgroup-uniform.
+///
+/// Cost: `bits` rounds, one per key bit, of about
+/// `2 * ceil(log2(WORKGROUP_SIZE)) + 6` workgroup barriers each: about 18 per bit
+/// for 64 lanes.
+///
+/// Also uses the 16-byte workgroup variable of `broadcast`.
+///
+/// @scratch 1a
+public fn sort_rank_bits_u32(key: u32, bits: u32, ctx: WorkgroupContext) -> u32 {
+    require_workgroup_config();
+    // Shift amounts wrap at 32 in WGSL, so stop at the key's width.
+    return split_sort_destination(key, min(bits, 32u), ctx);
 }

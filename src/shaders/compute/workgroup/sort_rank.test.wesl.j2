@@ -3,7 +3,7 @@ import fisher::scratch::{scratch_1b, scratch_2b};
 import fisher::compute::workgroup::allocate::allocate_ranges_ordered;
 import fisher::compute::workgroup::histogram::histogram_16;
 import fisher::compute::workgroup::scan::exclusive_scan_sum_u32;
-import fisher::compute::workgroup::sort::{bucket_rank_16, sort_rank_u32};
+import fisher::compute::workgroup::sort::{bucket_rank_16, sort_rank_bits_u32, sort_rank_u32};
 import fisher::math::reduction::workgroup::reduce_sum_u32;
 
 // A scrambled key for `lane` with few distinct values, set in both the high and
@@ -138,4 +138,50 @@ fn test_sort_rank_back_to_back(ctx: WorkgroupContext) -> vec4<bool> {
         (scanned == 2u * lane) & (lanes == WORKGROUP_SIZE),
         again == lane,
     );
+}
+
+@expects(true)
+fn test_sort_rank_bits_ignores_high_bits(ctx: WorkgroupContext) -> bool {
+    // The low 8 bits hold `lane % 4`; the bits above count down with the lane, so a
+    // full sort would reverse the lanes. Sorting on 8 bits groups lanes by `lane % 4`
+    // in lane order: key `k` follows every lane with a smaller remainder.
+    let lane = ctx.index;
+    let low = lane % 4u;
+    let key = low | ((WORKGROUP_SIZE - lane) << 8u);
+    var start = 0u;
+    for (var smaller = 0u; smaller < low; smaller++) {
+        start += (WORKGROUP_SIZE + 3u - smaller) / 4u;
+    }
+    return sort_rank_bits_u32(key, 8u, ctx) == start + lane / 4u;
+}
+
+@expects(true)
+fn test_sort_rank_bits_one(ctx: WorkgroupContext) -> bool {
+    // Bit 0 is the lane's parity; the bits above count down. Sorting on bit 0 alone
+    // puts even lanes first, each half in lane order.
+    let lane = ctx.index;
+    let key = (lane & 1u) | ((WORKGROUP_SIZE - lane) << 1u);
+    let evens = (WORKGROUP_SIZE + 1u) / 2u;
+    return sort_rank_bits_u32(key, 1u, ctx) == select(lane / 2u, evens + lane / 2u, lane % 2u == 1u);
+}
+
+@expects(vec4<bool>(true))
+fn test_sort_rank_bits_full_width(ctx: WorkgroupContext) -> vec4<bool> {
+    // With 32 bits, and with more than 32, every bit counts: complemented keys
+    // reverse the lanes, and scrambled keys match the counting reference. The same
+    // scrambled keys checked through `sort_rank_u32` must match too.
+    let lane = ctx.index;
+    let key = scrambled_key(lane);
+    let expected = reference_rank(lane);
+    return vec4(
+        sort_rank_bits_u32(~lane, 32u, ctx) == WORKGROUP_SIZE - 1u - lane,
+        sort_rank_bits_u32(key, 32u, ctx) == expected,
+        sort_rank_u32(key, ctx) == expected,
+        sort_rank_bits_u32(~lane, 40u, ctx) == WORKGROUP_SIZE - 1u - lane,
+    );
+}
+
+@expects(true)
+fn test_sort_rank_bits_zero_keeps_lane_order(ctx: WorkgroupContext) -> bool {
+    return sort_rank_bits_u32(~ctx.index, 0u, ctx) == ctx.index;
 }
