@@ -4,8 +4,6 @@
 
 # Fisher
 
-# Fisher
-
 **A general-purpose GPU compute shader library built with [WESL](https://wesl-lang.dev/).**
 
 Fisher is a toolkit providing reusable algorithms, data structures, and computational primitives for general-purpose GPU computing.
