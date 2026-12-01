@@ -7,6 +7,7 @@
   - [Bits](lib/bits.md)
   - [Compute](lib/compute.md)
   - [Core](lib/core.md)
+  - [Encoding](lib/encoding.md)
   - [Hash](lib/hash.md)
   - [Math](lib/math.md)
   - [Memory](lib/memory.md)
