@@ -495,10 +495,11 @@ fn main(ctx: WorkgroupContext) {
         degrees[v] = range.count;
         row_starts[v] = range.start;
     }
-    // Release the bins before any later 256-bin count in this entry point.
-    workgroupBarrier();
 }
 ```
+
+- Dispatch one workgroup. Every workgroup counts all the edges, so a larger
+  dispatch only repeats the same writes.
 
 An accumulation of one size runs these steps in order:
 
@@ -507,18 +508,17 @@ An accumulation of one size runs these steps in order:
    including none.
 3. `_finish(ctx)` turns the counts into running totals.
 4. `_read(query)` returns bin `query`'s `BinRange`. Any lane may call it any
-   number of times.
-5. The caller runs `workgroupBarrier()` after the last read, before the bins
-   of that size are cleared again.
+   number of times, until the next count of the same size begins.
 
-- `_begin` and `_finish` are workgroup collectives. They include the barriers
-  between the steps, so adds and reads need none of their own.
+- `_begin` and `_finish` are workgroup collectives. They include every barrier
+  the steps need, so adds and reads need none of their own, and one count may
+  follow another directly.
 - `_add` and `_read` are invocation-local and may run in non-uniform control flow.
 - Other collectives, including counts of another size, may run between the steps.
-- Each size has one set of bins per entry point. From `_begin` until the
-  barrier after the last read, don't begin another count of the same size:
-  neither another accumulation, nor its one-shot function, nor a function
-  that uses it, such as `bucket_rank_16` in `fisher::compute::workgroup::sort`.
+- Each size has one set of bins per entry point, so counts of the same size
+  can't overlap. Finish every read of one count before beginning the next:
+  another accumulation, the one-shot function, or a function that uses it,
+  such as `bucket_rank_16` in `fisher::compute::workgroup::sort`.
 
 ### BinRange
 
@@ -568,7 +568,7 @@ The caller must:
 - call from every lane, in workgroup-uniform control flow and in the same order;
 - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
 - pass a `bin` of `16` or more from inactive lanes. Such lanes are not counted;
-- not call it while a `histogram_16_begin` count is in progress.
+- call it only after every read of the previous `histogram_16_begin` count.
 
 Each lane may pass a different `query`:
 
@@ -640,10 +640,10 @@ The caller must:
 - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
 - call from every lane, in workgroup-uniform control flow, passing the entry
   point's `WorkgroupContext` unchanged as `ctx`;
-- not call it while another `histogram_16` count is in progress: run
-  `workgroupBarrier()` after that count's last read.
+- call it only after every read of the previous `histogram_16` count.
 
-When it returns, any lane may call `histogram_16_add`.
+When it returns, any lane may call `histogram_16_add`, and earlier counts
+of this size can no longer be read.
 
 Uses the 64-byte workgroup variable of `histogram_16`.
 
@@ -699,8 +699,7 @@ Returns the range of bin `query` in the count ended by `histogram_16_finish`.
 Invocation-local; compute stage only.
 
 Any lane may call it any number of times, in any control flow, until the next
-`histogram_16` count begins. Other collectives may run between reads. Run
-`workgroupBarrier()` after the last read, before that next count.
+`histogram_16` count begins. Other collectives may run between reads.
 
 - Below `16`: `count` is the number of adds to bin `query`, and
   `start` is the number of adds to smaller bins.
@@ -739,7 +738,7 @@ The caller must:
 - call from every lane, in workgroup-uniform control flow and in the same order;
 - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
 - pass a `bin` of `256` or more from inactive lanes. Such lanes are not counted;
-- not call it while a `histogram_256_begin` count is in progress.
+- call it only after every read of the previous `histogram_256_begin` count.
 
 Each lane may pass a different `query`:
 
@@ -811,10 +810,10 @@ The caller must:
 - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
 - call from every lane, in workgroup-uniform control flow, passing the entry
   point's `WorkgroupContext` unchanged as `ctx`;
-- not call it while another `histogram_256` count is in progress: run
-  `workgroupBarrier()` after that count's last read.
+- call it only after every read of the previous `histogram_256` count.
 
-When it returns, any lane may call `histogram_256_add`.
+When it returns, any lane may call `histogram_256_add`, and earlier counts
+of this size can no longer be read.
 
 Uses the 1024-byte workgroup variable of `histogram_256`.
 
@@ -870,8 +869,7 @@ Returns the range of bin `query` in the count ended by `histogram_256_finish`.
 Invocation-local; compute stage only.
 
 Any lane may call it any number of times, in any control flow, until the next
-`histogram_256` count begins. Other collectives may run between reads. Run
-`workgroupBarrier()` after the last read, before that next count.
+`histogram_256` count begins. Other collectives may run between reads.
 
 - Below `256`: `count` is the number of adds to bin `query`, and
   `start` is the number of adds to smaller bins.
@@ -910,7 +908,7 @@ The caller must:
 - call from every lane, in workgroup-uniform control flow and in the same order;
 - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
 - pass a `bin` of `WORKGROUP_SIZE` or more from inactive lanes. Such lanes are not counted;
-- not call it while a `histogram_lanes_begin` count is in progress.
+- call it only after every read of the previous `histogram_lanes_begin` count.
 
 Each lane may pass a different `query`:
 
@@ -983,10 +981,10 @@ The caller must:
 - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
 - call from every lane, in workgroup-uniform control flow, passing the entry
   point's `WorkgroupContext` unchanged as `ctx`;
-- not call it while another `histogram_lanes` count is in progress: run
-  `workgroupBarrier()` after that count's last read.
+- call it only after every read of the previous `histogram_lanes` count.
 
-When it returns, any lane may call `histogram_lanes_add`.
+When it returns, any lane may call `histogram_lanes_add`, and earlier counts
+of this size can no longer be read.
 
 Uses the `4 * WORKGROUP_SIZE`-byte workgroup variable of `histogram_lanes`.
 
@@ -1042,8 +1040,7 @@ Returns the range of bin `query` in the count ended by `histogram_lanes_finish`.
 Invocation-local; compute stage only.
 
 Any lane may call it any number of times, in any control flow, until the next
-`histogram_lanes` count begins. Other collectives may run between reads. Run
-`workgroupBarrier()` after the last read, before that next count.
+`histogram_lanes` count begins. Other collectives may run between reads.
 
 - Below `WORKGROUP_SIZE`: `count` is the number of adds to bin `query`, and
   `start` is the number of adds to smaller bins.

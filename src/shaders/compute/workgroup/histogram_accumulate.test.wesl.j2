@@ -79,7 +79,6 @@ fn test_{{ histogram }}_varying_adds(ctx: WorkgroupContext) -> vec2<bool> {
         first_ok &= (range.start == expected.x) & (range.count == expected.y);
         again_ok &= (again.start == expected.x) & (again.count == expected.y);
     }
-    workgroupBarrier();
     return vec2(first_ok, again_ok);
 }
 
@@ -103,7 +102,6 @@ fn test_{{ histogram }}_totals_above_lanes(ctx: WorkgroupContext) -> vec2<bool> 
         bins_ok &= range.start == 5u * (query * rounds + min(query, rest));
     }
     let past = {{ histogram }}_read({{ size.n }});
-    workgroupBarrier();
     return vec2(bins_ok, (past.count == 0u) & (past.start == 5u * WORKGROUP_SIZE));
 }
 
@@ -117,7 +115,6 @@ fn test_{{ histogram }}_begin_clears_earlier_count(ctx: WorkgroupContext) -> vec
     {{ histogram }}_add(0u);
     {{ histogram }}_finish(ctx);
     let filled = {{ histogram }}_read({{ size.last }});
-    workgroupBarrier();
     {{ histogram }}_begin(ctx);
     {{ histogram }}_finish(ctx);
     var empty = true;
@@ -126,7 +123,6 @@ fn test_{{ histogram }}_begin_clears_earlier_count(ctx: WorkgroupContext) -> vec
         empty &= (range.count == 0u) & (range.start == 0u);
     }
     let past = {{ histogram }}_read({{ size.n }});
-    workgroupBarrier();
     // With one bin, the last bin is bin `0`.
     let one_bin = {{ size.last }} == 0u;
     return vec4(
@@ -148,7 +144,6 @@ fn test_{{ histogram }}_counts_in_sequence(ctx: WorkgroupContext) -> vec4<bool> 
     }
     {{ histogram }}_finish(ctx);
     let first = {{ histogram }}_read({{ size.last }});
-    workgroupBarrier();
     {{ histogram }}_begin(ctx);
     if lane % 2u == 0u {
         {{ histogram }}_add(0u);
@@ -156,9 +151,10 @@ fn test_{{ histogram }}_counts_in_sequence(ctx: WorkgroupContext) -> vec4<bool> 
     {{ histogram }}_finish(ctx);
     let bottom = {{ histogram }}_read(0u);
     let top = {{ histogram }}_read({{ size.last }});
-    workgroupBarrier();
     // There are `(WORKGROUP_SIZE + 1) / 2` even lanes. With one bin, the last bin
-    // is bin `0`.
+    // is bin `0`. The even-lane count is written out in each `select` rather than
+    // bound to a `let`, which Naga rejects here; see
+    // docs/dev/issues/naga-select-override-let/README.md.
     let one_bin = {{ size.last }} == 0u;
     return vec4(
         (first.count == 3u * WORKGROUP_SIZE) & (first.start == 0u),
@@ -171,7 +167,7 @@ fn test_{{ histogram }}_counts_in_sequence(ctx: WorkgroupContext) -> vec4<bool> 
 @expects(vec4<bool>(true))
 fn test_{{ histogram }}_mixed_with_collectives(ctx: WorkgroupContext) -> vec4<bool> {
     // Lane `j` adds bin `j % n` before and after a reduction and a one-shot count of
-    // another size. After the release barrier, the same size's one-shot count must
+    // another size. Straight after the last read, the same size's one-shot count must
     // start empty.
     let lane = ctx.index;
     let rounds = WORKGROUP_SIZE / {{ size.n }};
@@ -192,7 +188,6 @@ fn test_{{ histogram }}_mixed_with_collectives(ctx: WorkgroupContext) -> vec4<bo
     let lanes_again = reduce_sum_u32(1u, ctx);
     let past = {{ histogram }}_read({{ size.n }});
     bins_ok &= (lanes_again == WORKGROUP_SIZE) & (past.count == 0u) & (past.start == 2u * WORKGROUP_SIZE);
-    workgroupBarrier();
     let one_shot = {{ histogram }}({{ size.last }}, 0u, ctx);
     let one_bin = {{ size.last }} == 0u;
     return vec4(
@@ -215,8 +210,8 @@ fn test_{{ histogram }}_steps_preserve_scratch(ctx: WorkgroupContext) -> vec4<bo
     {{ histogram }}_finish(ctx);
     let after_add = scratch_1a[neighbour] == 7u * neighbour + 3u;
     let range = {{ histogram }}_read(0u);
-    workgroupBarrier();
     let after_read = scratch_1a[neighbour] == 7u * neighbour + 3u;
+    // Release `scratch_1a` for any later collective.
     workgroupBarrier();
     return vec4(range.count == WORKGROUP_SIZE, range.start == 0u, after_add, after_read);
 }

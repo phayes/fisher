@@ -82,10 +82,11 @@
 //!         degrees[v] = range.count;
 //!         row_starts[v] = range.start;
 //!     }
-//!     // Release the bins before any later 256-bin count in this entry point.
-//!     workgroupBarrier();
 //! }
 //! ```
+//!
+//! - Dispatch one workgroup. Every workgroup counts all the edges, so a larger
+//!   dispatch only repeats the same writes.
 //!
 //! An accumulation of one size runs these steps in order:
 //!
@@ -94,18 +95,17 @@
 //!    including none.
 //! 3. `_finish(ctx)` turns the counts into running totals.
 //! 4. `_read(query)` returns bin `query`'s `BinRange`. Any lane may call it any
-//!    number of times.
-//! 5. The caller runs `workgroupBarrier()` after the last read, before the bins
-//!    of that size are cleared again.
+//!    number of times, until the next count of the same size begins.
 //!
-//! - `_begin` and `_finish` are workgroup collectives. They include the barriers
-//!   between the steps, so adds and reads need none of their own.
+//! - `_begin` and `_finish` are workgroup collectives. They include every barrier
+//!   the steps need, so adds and reads need none of their own, and one count may
+//!   follow another directly.
 //! - `_add` and `_read` are invocation-local and may run in non-uniform control flow.
 //! - Other collectives, including counts of another size, may run between the steps.
-//! - Each size has one set of bins per entry point. From `_begin` until the
-//!   barrier after the last read, don't begin another count of the same size:
-//!   neither another accumulation, nor its one-shot function, nor a function
-//!   that uses it, such as `bucket_rank_16` in `fisher::compute::workgroup::sort`.
+//! - Each size has one set of bins per entry point, so counts of the same size
+//!   can't overlap. Finish every read of one count before beginning the next:
+//!   another accumulation, the one-shot function, or a function that uses it,
+//!   such as `bucket_rank_16` in `fisher::compute::workgroup::sort`.
 
 import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
 
@@ -130,14 +130,18 @@ var<workgroup> histogram_16_bins: array<atomic<u32>, 16u>;
 /// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
 /// - call from every lane, in workgroup-uniform control flow, passing the entry
 ///   point's `WorkgroupContext` unchanged as `ctx`;
-/// - not call it while another `histogram_16` count is in progress: run
-///   `workgroupBarrier()` after that count's last read.
+/// - call it only after every read of the previous `histogram_16` count.
 ///
-/// When it returns, any lane may call `histogram_16_add`.
+/// When it returns, any lane may call `histogram_16_add`, and earlier counts
+/// of this size can no longer be read.
 ///
 /// Uses the 64-byte workgroup variable of `histogram_16`.
 public fn histogram_16_begin(ctx: WorkgroupContext) {
     require_workgroup_config();
+    // Every lane has finished reading the previous count before any bin is
+    // cleared. This leading barrier is the release for the previous count, so
+    // `_read` and the one-shot function end without one.
+    workgroupBarrier();
     for(var b = ctx.index; b < 16u; b += WORKGROUP_SIZE) {
         atomicStore(&histogram_16_bins[b], 0u);
     }
@@ -189,8 +193,7 @@ public fn histogram_16_finish(ctx: WorkgroupContext) {
 /// Invocation-local; compute stage only.
 ///
 /// Any lane may call it any number of times, in any control flow, until the next
-/// `histogram_16` count begins. Other collectives may run between reads. Run
-/// `workgroupBarrier()` after the last read, before that next count.
+/// `histogram_16` count begins. Other collectives may run between reads.
 ///
 /// - Below `16`: `count` is the number of adds to bin `query`, and
 ///   `start` is the number of adds to smaller bins.
@@ -223,7 +226,7 @@ public fn histogram_16_read(query: u32) -> BinRange {
 /// - call from every lane, in workgroup-uniform control flow and in the same order;
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
 /// - pass a `bin` of `16` or more from inactive lanes. Such lanes are not counted;
-/// - not call it while a `histogram_16_begin` count is in progress.
+/// - call it only after every read of the previous `histogram_16_begin` count.
 ///
 /// Each lane may pass a different `query`:
 ///
@@ -247,10 +250,9 @@ public fn histogram_16(bin: u32, query: u32, ctx: WorkgroupContext) -> BinRange 
     histogram_16_begin(ctx);
     histogram_16_add(bin);
     histogram_16_finish(ctx);
-    let range = histogram_16_read(query);
-    // Every lane finishes reading before a later count clears the bins.
-    workgroupBarrier();
-    return range;
+    // No release barrier after the read: the bins are private to this module, and
+    // every later use of them starts with `_begin`'s leading barrier.
+    return histogram_16_read(query);
 }
 
 // Per-bin counts for the `histogram_256` functions, then running totals through
@@ -265,14 +267,18 @@ var<workgroup> histogram_256_bins: array<atomic<u32>, 256u>;
 /// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
 /// - call from every lane, in workgroup-uniform control flow, passing the entry
 ///   point's `WorkgroupContext` unchanged as `ctx`;
-/// - not call it while another `histogram_256` count is in progress: run
-///   `workgroupBarrier()` after that count's last read.
+/// - call it only after every read of the previous `histogram_256` count.
 ///
-/// When it returns, any lane may call `histogram_256_add`.
+/// When it returns, any lane may call `histogram_256_add`, and earlier counts
+/// of this size can no longer be read.
 ///
 /// Uses the 1024-byte workgroup variable of `histogram_256`.
 public fn histogram_256_begin(ctx: WorkgroupContext) {
     require_workgroup_config();
+    // Every lane has finished reading the previous count before any bin is
+    // cleared. This leading barrier is the release for the previous count, so
+    // `_read` and the one-shot function end without one.
+    workgroupBarrier();
     for(var b = ctx.index; b < 256u; b += WORKGROUP_SIZE) {
         atomicStore(&histogram_256_bins[b], 0u);
     }
@@ -324,8 +330,7 @@ public fn histogram_256_finish(ctx: WorkgroupContext) {
 /// Invocation-local; compute stage only.
 ///
 /// Any lane may call it any number of times, in any control flow, until the next
-/// `histogram_256` count begins. Other collectives may run between reads. Run
-/// `workgroupBarrier()` after the last read, before that next count.
+/// `histogram_256` count begins. Other collectives may run between reads.
 ///
 /// - Below `256`: `count` is the number of adds to bin `query`, and
 ///   `start` is the number of adds to smaller bins.
@@ -358,7 +363,7 @@ public fn histogram_256_read(query: u32) -> BinRange {
 /// - call from every lane, in workgroup-uniform control flow and in the same order;
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
 /// - pass a `bin` of `256` or more from inactive lanes. Such lanes are not counted;
-/// - not call it while a `histogram_256_begin` count is in progress.
+/// - call it only after every read of the previous `histogram_256_begin` count.
 ///
 /// Each lane may pass a different `query`:
 ///
@@ -382,10 +387,9 @@ public fn histogram_256(bin: u32, query: u32, ctx: WorkgroupContext) -> BinRange
     histogram_256_begin(ctx);
     histogram_256_add(bin);
     histogram_256_finish(ctx);
-    let range = histogram_256_read(query);
-    // Every lane finishes reading before a later count clears the bins.
-    workgroupBarrier();
-    return range;
+    // No release barrier after the read: the bins are private to this module, and
+    // every later use of them starts with `_begin`'s leading barrier.
+    return histogram_256_read(query);
 }
 
 // Per-bin counts for the `histogram_lanes` functions, then running totals through
@@ -400,14 +404,18 @@ var<workgroup> histogram_lanes_bins: array<atomic<u32>, WORKGROUP_SIZE>;
 /// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
 /// - call from every lane, in workgroup-uniform control flow, passing the entry
 ///   point's `WorkgroupContext` unchanged as `ctx`;
-/// - not call it while another `histogram_lanes` count is in progress: run
-///   `workgroupBarrier()` after that count's last read.
+/// - call it only after every read of the previous `histogram_lanes` count.
 ///
-/// When it returns, any lane may call `histogram_lanes_add`.
+/// When it returns, any lane may call `histogram_lanes_add`, and earlier counts
+/// of this size can no longer be read.
 ///
 /// Uses the `4 * WORKGROUP_SIZE`-byte workgroup variable of `histogram_lanes`.
 public fn histogram_lanes_begin(ctx: WorkgroupContext) {
     require_workgroup_config();
+    // Every lane has finished reading the previous count before any bin is
+    // cleared. This leading barrier is the release for the previous count, so
+    // `_read` and the one-shot function end without one.
+    workgroupBarrier();
     for(var b = ctx.index; b < WORKGROUP_SIZE; b += WORKGROUP_SIZE) {
         atomicStore(&histogram_lanes_bins[b], 0u);
     }
@@ -459,8 +467,7 @@ public fn histogram_lanes_finish(ctx: WorkgroupContext) {
 /// Invocation-local; compute stage only.
 ///
 /// Any lane may call it any number of times, in any control flow, until the next
-/// `histogram_lanes` count begins. Other collectives may run between reads. Run
-/// `workgroupBarrier()` after the last read, before that next count.
+/// `histogram_lanes` count begins. Other collectives may run between reads.
 ///
 /// - Below `WORKGROUP_SIZE`: `count` is the number of adds to bin `query`, and
 ///   `start` is the number of adds to smaller bins.
@@ -493,7 +500,7 @@ public fn histogram_lanes_read(query: u32) -> BinRange {
 /// - call from every lane, in workgroup-uniform control flow and in the same order;
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
 /// - pass a `bin` of `WORKGROUP_SIZE` or more from inactive lanes. Such lanes are not counted;
-/// - not call it while a `histogram_lanes_begin` count is in progress.
+/// - call it only after every read of the previous `histogram_lanes_begin` count.
 ///
 /// Each lane may pass a different `query`:
 ///
@@ -518,8 +525,7 @@ public fn histogram_lanes(bin: u32, query: u32, ctx: WorkgroupContext) -> BinRan
     histogram_lanes_begin(ctx);
     histogram_lanes_add(bin);
     histogram_lanes_finish(ctx);
-    let range = histogram_lanes_read(query);
-    // Every lane finishes reading before a later count clears the bins.
-    workgroupBarrier();
-    return range;
+    // No release barrier after the read: the bins are private to this module, and
+    // every later use of them starts with `_begin`'s leading barrier.
+    return histogram_lanes_read(query);
 }

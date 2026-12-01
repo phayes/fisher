@@ -81,10 +81,11 @@
 //!         degrees[v] = range.count;
 //!         row_starts[v] = range.start;
 //!     }
-//!     // Release the bins before any later 256-bin count in this entry point.
-//!     workgroupBarrier();
 //! }
 //! ```
+//!
+//! - Dispatch one workgroup. Every workgroup counts all the edges, so a larger
+//!   dispatch only repeats the same writes.
 //!
 //! An accumulation of one size runs these steps in order:
 //!
@@ -93,18 +94,17 @@
 //!    including none.
 //! 3. `_finish(ctx)` turns the counts into running totals.
 //! 4. `_read(query)` returns bin `query`'s `BinRange`. Any lane may call it any
-//!    number of times.
-//! 5. The caller runs `workgroupBarrier()` after the last read, before the bins
-//!    of that size are cleared again.
+//!    number of times, until the next count of the same size begins.
 //!
-//! - `_begin` and `_finish` are workgroup collectives. They include the barriers
-//!   between the steps, so adds and reads need none of their own.
+//! - `_begin` and `_finish` are workgroup collectives. They include every barrier
+//!   the steps need, so adds and reads need none of their own, and one count may
+//!   follow another directly.
 //! - `_add` and `_read` are invocation-local and may run in non-uniform control flow.
 //! - Other collectives, including counts of another size, may run between the steps.
-//! - Each size has one set of bins per entry point. From `_begin` until the
-//!   barrier after the last read, don't begin another count of the same size:
-//!   neither another accumulation, nor its one-shot function, nor a function
-//!   that uses it, such as `bucket_rank_16` in `fisher::compute::workgroup::sort`.
+//! - Each size has one set of bins per entry point, so counts of the same size
+//!   can't overlap. Finish every read of one count before beginning the next:
+//!   another accumulation, the one-shot function, or a function that uses it,
+//!   such as `bucket_rank_16` in `fisher::compute::workgroup::sort`.
 
 import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
 
@@ -141,10 +141,10 @@ var<workgroup> {{ bins }}: array<atomic<u32>, {{ size.n }}>;
 /// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
 /// - call from every lane, in workgroup-uniform control flow, passing the entry
 ///   point's `WorkgroupContext` unchanged as `ctx`;
-/// - not call it while another `{{ histogram }}` count is in progress: run
-///   `workgroupBarrier()` after that count's last read.
+/// - call it only after every read of the previous `{{ histogram }}` count.
 ///
-/// When it returns, any lane may call `{{ histogram }}_add`.
+/// When it returns, any lane may call `{{ histogram }}_add`, and earlier counts
+/// of this size can no longer be read.
 ///
 {% if size.suffix == "lanes" -%}
 /// Uses the `4 * WORKGROUP_SIZE`-byte workgroup variable of `histogram_lanes`.
@@ -153,6 +153,10 @@ var<workgroup> {{ bins }}: array<atomic<u32>, {{ size.n }}>;
 {% endif -%}
 public fn {{ histogram }}_begin(ctx: WorkgroupContext) {
     require_workgroup_config();
+    // Every lane has finished reading the previous count before any bin is
+    // cleared. This leading barrier is the release for the previous count, so
+    // `_read` and the one-shot function end without one.
+    workgroupBarrier();
     for (var b = ctx.index; b < {{ size.n }}; b += WORKGROUP_SIZE) {
         atomicStore(&{{ bins }}[b], 0u);
     }
@@ -204,8 +208,7 @@ public fn {{ histogram }}_finish(ctx: WorkgroupContext) {
 /// Invocation-local; compute stage only.
 ///
 /// Any lane may call it any number of times, in any control flow, until the next
-/// `{{ histogram }}` count begins. Other collectives may run between reads. Run
-/// `workgroupBarrier()` after the last read, before that next count.
+/// `{{ histogram }}` count begins. Other collectives may run between reads.
 ///
 /// - Below `{{ size.shown }}`: `count` is the number of adds to bin `query`, and
 ///   `start` is the number of adds to smaller bins.
@@ -238,7 +241,7 @@ public fn {{ histogram }}_read(query: u32) -> BinRange {
 /// - call from every lane, in workgroup-uniform control flow and in the same order;
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
 /// - pass a `bin` of `{{ size.shown }}` or more from inactive lanes. Such lanes are not counted;
-/// - not call it while a `{{ histogram }}_begin` count is in progress.
+/// - call it only after every read of the previous `{{ histogram }}_begin` count.
 ///
 /// Each lane may pass a different `query`:
 ///
@@ -273,9 +276,8 @@ public fn {{ histogram }}(bin: u32, query: u32, ctx: WorkgroupContext) -> BinRan
     {{ histogram }}_begin(ctx);
     {{ histogram }}_add(bin);
     {{ histogram }}_finish(ctx);
-    let range = {{ histogram }}_read(query);
-    // Every lane finishes reading before a later count clears the bins.
-    workgroupBarrier();
-    return range;
+    // No release barrier after the read: the bins are private to this module, and
+    // every later use of them starts with `_begin`'s leading barrier.
+    return {{ histogram }}_read(query);
 }
 {% endfor %}

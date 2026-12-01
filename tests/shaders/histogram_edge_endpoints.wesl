@@ -11,6 +11,8 @@ import fisher::compute::workgroup::histogram::{
 @group(0) @binding(1) var<storage, read_write> degrees: array<u32, 256>;
 @group(0) @binding(2) var<storage, read_write> row_starts: array<u32, 256>;
 
+// Dispatch one workgroup. Every workgroup counts all the edges, so a larger
+// dispatch only repeats the same writes.
 @compute @workgroup_size(WORKGROUP_SIZE)
 fn main(ctx: WorkgroupContext) {
     histogram_256_begin(ctx);
@@ -27,6 +29,4 @@ fn main(ctx: WorkgroupContext) {
         degrees[v] = range.count;
         row_starts[v] = range.start;
     }
-    // Release the bins before any later 256-bin count in this entry point.
-    workgroupBarrier();
 }
