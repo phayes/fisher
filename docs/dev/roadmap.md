@@ -10,20 +10,17 @@ kikinim
 
 The next work to start. Details are in the linked sections below.
 
-- [ ] **Value-level helpers for caller-owned storage** (MOPMesh adoption C).
-  First write the pattern into the [contract guide](../contributing/contracts.md)
-  with a module example of a caller's loop around the helpers. Then:
-  - collections — bitset word index and mask (from MOPMesh `mask_word`,
-    `mask_test`), CSR row (`CsrRow`), and open-addressing hash map probe
-    sequence and slot math (from `patch_map.wesl`).
-  - atomic — the value transforms for a compare-and-exchange loop: float
-    add, and ordered-float min and max (from `centroid_bounds`).
-- [ ] **Workgroup radix sort** (Phase 2, compute).
-- [ ] **geom** (Phase 4): port MOPMesh's `triangle_centroid`,
-  `triangle_area_vector`, `triangle_normal`, `triangle_area` and `edge_length`
-  (`shaders/geometry/`).
-- [ ] **spatial** (Phase 4): `morton_cell` (point to grid cell) and a Morton
-  code built on `bits::interleave`.
+The pure functions MOPMesh needs are in place (see the table under
+[MOPMesh adoption](#mopmesh-adoption)). What still blocks MOPMesh from
+switching over:
+
+- [ ] **Packaging** (MOPMesh adoption A).
+- [ ] **Workgroup configuration migration guide** (MOPMesh adoption B).
+- [ ] **Benchmark the workgroup sort** against MOPMesh's `sort_rows` and
+  `scatter` at 64 and 128 lanes. Nothing is measured yet: at 64 lanes
+  `sort_rank_u32` costs about 576 workgroup barriers and `bucket_rank_16`
+  about 90, where `sort_rows` on one tile uses 2 barriers and 64 loads per
+  lane. `sort_rank_bits_u32` cuts the cost for short keys.
 
 ## TODO
 
@@ -52,6 +49,14 @@ Decisions to revisit. Neither blocks the work above.
   Revert to a decimal literal once the linker is fixed; the
   [draft upstream issue](issues/wesl-f32-literal-upstream.md) is not yet
   posted.
+- [ ] **Hexadecimal float literals in `wesl`.** `wgsl-parse` applies the `p`
+  exponent as a power of 16 instead of 2 (see
+  [known issues](../known_issues.md#hexadecimal-float-literals-in-wesl)). The
+  [draft upstream issue](issues/wesl-hex-float-upstream.md) is not yet posted.
+- [ ] **Apple Metal two-word workgroup exchanges.** The sort exchanges one word
+  at a time to avoid a compiler defect at 17 to 31 lanes (see the
+  [write-up](issues/metal-vec2-threadgroup-exchange/README.md)). Recheck on
+  new macOS releases and remove the workaround once fixed.
 
 ## MOPMesh adoption
 
@@ -85,13 +90,10 @@ C. **Policy for caller-owned storage.** MOPMesh's buffer helpers (the hash map
    Once Naga supports the feature, add functions that take a storage pointer
    and do the loads, stores and atomics themselves (for example a complete
    hash-map insert or float atomic add), built on the value-level helpers.
-   Design the value-level helpers now so they can serve as those functions'
-   building blocks.
 
-   Still to do: write this pattern into the
-   [contract guide](../contributing/contracts.md), with a module example
-   showing a caller's loop around the helpers, before starting `atomic` or
-   `collections`.
+   Done: the pattern is in the
+   [contract guide](../contributing/contracts.md#storage-the-caller-owns), and
+   `collections` follows it.
 
 D. **Convention for device-wide algorithms.** Radix sort and multi-block scan
    and reduce need several kernels plus host scheduling. The
@@ -107,12 +109,23 @@ Once A lands, MOPMesh can replace these helpers with existing Fisher functions
 | --- | --- |
 | `map_hash` | `hash::integer` `lowbias32_u32` (same constants) |
 | `order_bits`, `unorder_bits` | `bits::float::ordered` `encode_ordered_f32`, `decode_ordered` |
-| `exclusive_scan_64` | `compute::workgroup::scan` `exclusive_scan_sum_u32` |
+| `exclusive_scan_64` (prefix and total) | `compute::workgroup::allocate` `allocate_ranges_ordered` |
 | `broadcast` (`flip_pass`, `cavity_migrate`) | `compute::workgroup::vote` `broadcast` |
 | `flat_index`, `flat_group` | `compute::dispatch` `linear_invocation_index` |
-| `normalize_or_zero` | `math::vector` `normalize_or_zero` |
+| `normalize_or_zero` | `math::vector` `normalize_or_zero` (returns zero below a squared length of 2^-102, where MOPMesh only checks for exactly zero) |
 | `morton_spread_10`, `morton_code_30` | `bits::interleave` `spread_bits_3d`, `interleave_3d` |
+| `morton_cell` with `morton_code_30` | `spatial::morton` `morton_code_3d` (no 1e-30 extent floor, so very small boxes give different codes) |
 | `reduce` (operation chosen by override) | `math::reduction::workgroup` |
+| `triangle_centroid`, `triangle_area_vector`, `triangle_normal`, `triangle_area` | `geom::triangle` |
+| `edge_length` | the builtin `distance` |
+| `same_coordinate`, `same_position` | `bits::float::compare` `same_value_bits` |
+| `mask_word`, `mask_test`, `mask_words` | `collections::bitset` |
+| `CsrRow`, `row_from_count`, `row_length` | `collections::csr` |
+| Probe sequence and entry offsets in `patch_map.wesl` | `collections::hash_probe` (the caller keeps its loads and atomics) |
+| `count_digits` (`radix_sort.wesl`) | `compute::workgroup::histogram` `histogram_16` |
+| `scatter` rank (`radix_sort.wesl`) | `compute::workgroup::sort` `bucket_rank_16` (not yet benchmarked; see Next) |
+| `sort_rows` (`build_patch_rows.wesl`) | `compute::workgroup::sort` `sort_rank_u32`, `sort_rank_bits_u32` (not yet benchmarked; see Next) |
+| The opposite-angle rule in `examples/shaders/delaunay.wesl` | `geom::delaunay` `delaunay_flip_needed` (takes tan of the tolerance) |
 
 Handles, `edge_group`, and the patch, flip and cavity topology code are
 mesh-specific and stay in MOPMesh.
@@ -175,28 +188,25 @@ mesh-specific and stay in MOPMesh.
 
     Done in `compute`: dispatch indexing, workgroup reductions (sum, product,
     min, max in `math::reduction::workgroup`), inclusive and exclusive scans,
-    broadcast, vote predicates (`all_true`, `any_true`, `count_true`) and
-    order-free range allocation (`allocate_ranges`).
+    broadcast, vote predicates (`all_true`, `any_true`, `count_true`), range
+    allocation in any order (`allocate_ranges`) and in lane order
+    (`allocate_ranges_ordered`), histograms with 16, 256 or `WORKGROUP_SIZE`
+    bins, bucket rank, and the workgroup sort rank (`sort_rank_u32`,
+    `sort_rank_bits_u32`).
 
     Remaining:
 
-    - atomic — Compare-and-exchange utilities, atomic floating-point operations implemented through integer atomics, and synchronization contracts.
-      Needs MOPMesh adoption C. MOPMesh needs float add through
-      compare-and-exchange (vertex normal scatter), ordered-float atomic
-      min and max (`centroid_bounds` in `build_split.wesl`) and the claim loop
-      inside `map_claim`.
-    - compute — Workgroup radix sort, first. A workgroup collective
-      built on `exclusive_scan_sum_u32`: each invocation passes one key and
-      gets back its stable destination index (for example
-      `sort_rank_u32(ctx, key) -> u32`); the caller loads keys and writes
-      the results to its own buffer. Capacity is `WORKGROUP_SIZE` keys; several
-      keys per invocation can come later. It replaces MOPMesh's `sort_rows`
-      (`build_patch_rows.wesl`), whose cost grows with the square of the row
-      length, for rows that fit (longer rows need a tile-merge fallback). It is
-      also the block-local step of a device-wide sort.
-    - compute — Workgroup histograms and order-preserving compaction.
-      Device-wide radix sort (MOPMesh `radix_sort.wesl`) needs MOPMesh
-      adoption D.
+    - atomic — Compare-and-exchange utilities, atomic floating-point operations
+      implemented through integer atomics, and synchronization contracts.
+      Deferred: MOPMesh doesn't need them. `centroid_bounds` uses plain
+      `atomicMin` and `atomicMax` on `encode_ordered` bits, and vertex normals
+      are gathered without atomics.
+    - compute — Faster workgroup sorting once benchmarked (see Next): several
+      keys per invocation, more than one bit per pass, or a tile-merge
+      fallback for rows longer than the workgroup. The histograms' final
+      running total runs on one lane, serially over every bin.
+    - compute — Device-wide radix sort (MOPMesh `radix_sort.wesl`) needs
+      MOPMesh adoption D.
 
     ## Phase 3 — Math basics
 
@@ -213,19 +223,20 @@ mesh-specific and stay in MOPMesh.
     - diff — Finite differences, gradients, Jacobians, divergence, curl and Laplacians.
 
     ## Phase 4 — Geometry and data structures
-    - geom — Lines, rays, triangles, planes, bounding volumes, barycentric coordinates, distances and intersections.
-      First wave (see Next): port MOPMesh's `triangle_centroid`,
-      `triangle_area_vector`, `triangle_normal`, `triangle_area` and
-      `edge_length` (`shaders/geometry/`).
+    Done: `geom` (triangle centroid, area, normal, corner angle and cotangent;
+    the Delaunay edge test; axis-aligned boxes with a ray test), `math::vector`
+    `angle_between`, `collections` (bitset, CSR rows, hash-table probing) and
+    `spatial` (bounded and unbounded grid cells and cell ranges, Morton codes,
+    cell hashing, neighbourhood offsets, value-level LBVH node search).
+
+    Remaining:
+
+    - geom — Lines, rays, planes, barycentric coordinates, distances and
+      intersections. `vec2f` corner angle and cotangent for 2D meshes.
     - trans — Quaternions, rotations, projections, affine transformations and coordinate systems.
-    - collections — Bitsets, hash maps, hash sets, queues, sparse arrays and CSR structures.
-      Needs MOPMesh adoption C. Sources in MOPMesh: bitset word and mask
-      (`mask_word`, `mask_test`), `CsrRow`, and the open-addressing hash map in
-      `patch_map.wesl`.
-    - spatial — Morton codes, spatial hashing, grids, bounding volume hierarchies and neighborhood queries.
-      The bit interleaving behind Morton codes is done (`bits::interleave`).
-      First wave (see Next): MOPMesh's `morton_cell` (point to grid cell) and a
-      Morton code built on `bits::interleave`.
+    - collections — Hash sets, queues and sparse arrays. Pointer-taking
+      versions once Naga supports them (adoption C).
+    - spatial — Device-wide BVH build (needs adoption D) and traversal.
 
     At this stage, Fisher should provide most of the foundational functionality required by MOPMesh.
 
