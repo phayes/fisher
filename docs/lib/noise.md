@@ -2,6 +2,274 @@
 
 # noise
 
+## Module `noise/gradient`
+
+Gradient (Perlin) noise in 2D and 3D, with analytic derivatives.
+
+Gradient noise gives smoothly varying pseudo-random values: every integer
+lattice point gets a pseudo-random direction from `seed`, the noise is zero
+at lattice points, and it rises or falls between them along those
+directions. Features are about one cell across, so scale the position to
+choose their size. Values stay below about `0.71` in magnitude in 2D, and
+`0.87` in 3D.
+
+- `gradient_noise` takes an `f32` position. It's convenient near the
+  origin, but loses detail as the position grows.
+- `gradient_noise_split` takes a split coordinate from
+  `fisher::noise::split`, and keeps full detail at any distance from the
+  origin.
+- The `_grad` versions also return the gradient, and the `_hessian`
+  versions return the second derivatives, for slopes, normals and
+  curvature without extra samples.
+
+```wesl
+import fisher::noise::gradient::gradient_noise_split_grad_vec2f;
+import fisher::noise::split::split_from_parts_vec2f;
+
+// Terrain height and slope at `local` metres into chunk `chunk`, with
+// features about 64 metres across.
+let p = split_from_parts_vec2f(chunk * 4, local / 64.0);
+let sample = gradient_noise_split_grad_vec2f(p, seed);
+let height = 30.0 * sample.x;
+let slope = 30.0 * sample.yz / 64.0;
+```
+
+The same position and seed give the same result on every device, up to
+`f32` rounding. Different seeds give unrelated noise.
+
+### gradient_noise
+
+Module: `fisher::noise::gradient`
+
+The same as `gradient_noise_split` at `split_from(position)`.
+
+Requires finite `position` with every component above the `i32` minimum and
+below the `i32` maximum. Detail fades far from the origin, as `f32` spacing
+grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
+split version there.
+
+<div class="fisher-variants" data-family="gradient_noise" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::noise::gradient::gradient_noise_vec2f">
+
+#### `gradient_noise_vec2f`
+
+```wgsl
+@must_use
+public fn gradient_noise_vec2f(position: vec2f, seed: u32) -> f32
+```
+
+Returns 2D gradient noise at `position` for `seed`.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::noise::gradient::gradient_noise_vec3f">
+
+#### `gradient_noise_vec3f`
+
+```wgsl
+@must_use
+public fn gradient_noise_vec3f(position: vec3f, seed: u32) -> f32
+```
+
+Returns 3D gradient noise at `position` for `seed`.
+
+</div>
+
+</div>
+
+### gradient_noise_grad
+
+Module: `fisher::noise::gradient`
+
+The same as `gradient_noise_split_grad` at `split_from(position)`.
+
+Requires finite `position` with every component above the `i32` minimum and
+below the `i32` maximum. Detail fades far from the origin, as `f32` spacing
+grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
+split version there.
+
+<div class="fisher-variants" data-family="gradient_noise_grad" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::noise::gradient::gradient_noise_grad_vec2f">
+
+#### `gradient_noise_grad_vec2f`
+
+```wgsl
+@must_use
+public fn gradient_noise_grad_vec2f(position: vec2f, seed: u32) -> vec3f
+```
+
+Returns 2D gradient noise at `position` for `seed`, with its gradient:
+`(value, d/dx, d/dy)`.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::noise::gradient::gradient_noise_grad_vec3f">
+
+#### `gradient_noise_grad_vec3f`
+
+```wgsl
+@must_use
+public fn gradient_noise_grad_vec3f(position: vec3f, seed: u32) -> vec4f
+```
+
+Returns 3D gradient noise at `position` for `seed`, with its gradient:
+`(value, d/dx, d/dy, d/dz)`.
+
+</div>
+
+</div>
+
+### gradient_noise_hessian
+
+Module: `fisher::noise::gradient`
+
+Returns the second derivatives of 2D gradient noise at `position` for
+`seed`: `(d2/dx2, d2/dxdy, d2/dy2)`.
+
+The same as `gradient_noise_split_hessian` at `split_from(position)`.
+
+Requires finite `position` with every component above the `i32` minimum and
+below the `i32` maximum. Detail fades far from the origin, as `f32` spacing
+grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
+split version there.
+
+<div class="fisher-variants" data-family="gradient_noise_hessian" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::noise::gradient::gradient_noise_hessian_vec2f">
+
+#### `gradient_noise_hessian_vec2f`
+
+```wgsl
+@must_use
+public fn gradient_noise_hessian_vec2f(position: vec2f, seed: u32) -> vec3f
+```
+
+</div>
+
+</div>
+
+### gradient_noise_split
+
+Module: `fisher::noise::gradient`
+
+<div class="fisher-variants" data-family="gradient_noise_split" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::noise::gradient::gradient_noise_split_vec2f">
+
+#### `gradient_noise_split_vec2f`
+
+```wgsl
+@must_use
+public fn gradient_noise_split_vec2f(p: Split_vec2f, seed: u32) -> f32
+```
+
+Returns 2D gradient noise at split coordinate `p` for `seed`.
+
+The result is `0` at every lattice point and at most `sqrt(2) / 2`, about
+`0.7071`, in magnitude, up to rounding. It has continuous first and second
+derivatives.
+
+Requires every `p.cell` component below the `i32` maximum, so the cell's
+far corner can be addressed.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::noise::gradient::gradient_noise_split_vec3f">
+
+#### `gradient_noise_split_vec3f`
+
+```wgsl
+@must_use
+public fn gradient_noise_split_vec3f(p: Split_vec3f, seed: u32) -> f32
+```
+
+Returns 3D gradient noise at split coordinate `p` for `seed`.
+
+The result is `0` at every lattice point and at most `sqrt(3) / 2`, about
+`0.8660`, in magnitude, up to rounding. It has continuous first and second
+derivatives.
+
+Requires every `p.cell` component below the `i32` maximum, so the cell's
+far corners can be addressed.
+
+</div>
+
+</div>
+
+### gradient_noise_split_grad
+
+Module: `fisher::noise::gradient`
+
+The value is the same as `gradient_noise_split` gives, up to rounding. The
+gradient is the rate of change per cell, along each axis.
+
+<div class="fisher-variants" data-family="gradient_noise_split_grad" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::noise::gradient::gradient_noise_split_grad_vec2f">
+
+#### `gradient_noise_split_grad_vec2f`
+
+```wgsl
+@must_use
+public fn gradient_noise_split_grad_vec2f(p: Split_vec2f, seed: u32) -> vec3f
+```
+
+Returns 2D gradient noise at split coordinate `p` for `seed`, with its
+gradient: `(value, d/dx, d/dy)`.
+
+Requires every `p.cell` component below the `i32` maximum, so the cell's
+far corner can be addressed.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::noise::gradient::gradient_noise_split_grad_vec3f">
+
+#### `gradient_noise_split_grad_vec3f`
+
+```wgsl
+@must_use
+public fn gradient_noise_split_grad_vec3f(p: Split_vec3f, seed: u32) -> vec4f
+```
+
+Returns 3D gradient noise at split coordinate `p` for `seed`, with its
+gradient: `(value, d/dx, d/dy, d/dz)`.
+
+Requires every `p.cell` component below the `i32` maximum, so the cell's
+far corners can be addressed.
+
+</div>
+
+</div>
+
+### gradient_noise_split_hessian
+
+Module: `fisher::noise::gradient`
+
+Returns the second derivatives of 2D gradient noise at split coordinate `p`
+for `seed`: `(d2/dx2, d2/dxdy, d2/dy2)`, per cell squared.
+
+They are the Hessian of `gradient_noise_split`, for example for curvature.
+
+Requires every `p.cell` component below the `i32` maximum, so the cell's
+far corner can be addressed.
+
+<div class="fisher-variants" data-family="gradient_noise_split_hessian" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::noise::gradient::gradient_noise_split_hessian_vec2f">
+
+#### `gradient_noise_split_hessian_vec2f`
+
+```wgsl
+@must_use
+public fn gradient_noise_split_hessian_vec2f(p: Split_vec2f, seed: u32) -> vec3f
+```
+
+</div>
+
+</div>
+
 ## Module `noise/split`
 
 Split coordinates: positions held as an integer lattice cell plus a
@@ -10,6 +278,7 @@ fraction within that cell.
 An `f32` position loses detail as it grows: at 2^20 its spacing is already
 1/8. A split coordinate keeps the fraction at full precision however far the
 cell is from the origin, so noise sampled from it looks the same everywhere.
+`fisher::noise::gradient` accepts split coordinates directly.
 
 - Build one from a small position with `split_from`, or from a cell you
   already know plus a local offset with `split_from_parts`.

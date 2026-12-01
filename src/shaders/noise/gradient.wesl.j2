@@ -1,0 +1,347 @@
+//! Gradient (Perlin) noise in 2D and 3D, with analytic derivatives.
+//!
+//! Gradient noise gives smoothly varying pseudo-random values: every integer
+//! lattice point gets a pseudo-random direction from `seed`, the noise is zero
+//! at lattice points, and it rises or falls between them along those
+//! directions. Features are about one cell across, so scale the position to
+//! choose their size. Values stay below about `0.71` in magnitude in 2D, and
+//! `0.87` in 3D.
+//!
+//! - `gradient_noise` takes an `f32` position. It's convenient near the
+//!   origin, but loses detail as the position grows.
+//! - `gradient_noise_split` takes a split coordinate from
+//!   `fisher::noise::split`, and keeps full detail at any distance from the
+//!   origin.
+//! - The `_grad` versions also return the gradient, and the `_hessian`
+//!   versions return the second derivatives, for slopes, normals and
+//!   curvature without extra samples.
+//!
+//! ```wesl
+//! import fisher::noise::gradient::gradient_noise_split_grad_vec2f;
+//! import fisher::noise::split::split_from_parts_vec2f;
+//!
+//! // Terrain height and slope at `local` metres into chunk `chunk`, with
+//! // features about 64 metres across.
+//! let p = split_from_parts_vec2f(chunk * 4, local / 64.0);
+//! let sample = gradient_noise_split_grad_vec2f(p, seed);
+//! let height = 30.0 * sample.x;
+//! let slope = 30.0 * sample.yz / 64.0;
+//! ```
+//!
+//! The same position and seed give the same result on every device, up to
+//! `f32` rounding. Different seeds give unrelated noise.
+
+// Provenance: original Fisher code. The 2D blend and its derivatives follow
+// Inigo Quilez's analytic-derivative formulation of gradient noise, as in
+// procgena's terrain noise (`procgena_terrain::noise`, MIT).
+//
+// Lattice gradients:
+// - 2D: one of 16 unit directions at multiples of 22.5 degrees, number
+//   `hash_cell_vec2i(cell, seed).x >> 28`, counting anticlockwise from +x.
+//   This is procgena's table and index, so the noise matches procgena's for
+//   cells with non-negative components.
+// - 3D: one of Perlin's 16 improved-noise gradients (the 12 cube edge
+//   directions, four of them twice), number
+//   `hash_cell_vec3i(cell, seed).x >> 28`, scaled to unit length.
+//
+// Range: the noise is a fade-weighted average of each corner's ramp
+// `g . (f - corner)` with unit `g`. By Jensen's inequality its magnitude is at
+// most the square root of the weighted sum of squared corner distances, which
+// is a sum over axes of `(1 - u) t^2 + u (1 - t)^2 <= 1/4`. So the magnitude is
+// at most `sqrt(N) / 2`.
+
+import fisher::hash::vector::{hash_cell_vec2i, hash_cell_vec3i};
+import fisher::math::interpolation::{
+    fade_quintic_derivative_vec2f,
+    fade_quintic_derivative_vec3f,
+    fade_quintic_second_derivative_vec2f,
+    fade_quintic_vec2f,
+    fade_quintic_vec3f,
+};
+import fisher::noise::split::{Split_vec2f, Split_vec3f, split_from_vec2f, split_from_vec3f};
+
+// `cos(k * 22.5 degrees)` for `k` from 0 to 15.
+fn cos_sixteenth(k: u32) -> f32 {
+    // Fold the angle into the first quadrant, then restore the sign.
+    let half_turn = min(k, 16u - k);
+    let quadrant = min(half_turn, 8u - half_turn);
+    let magnitude = select(vec4f(1.0, 0.9238795, 0.70710677, 0.38268343)[min(quadrant, 3u)], 0.0, quadrant == 4u);
+    return select(magnitude, -magnitude, half_turn > 4u);
+}
+
+// The unit gradient at 2D lattice point `cell`.
+fn lattice_gradient_vec2f(cell: vec2i, seed: u32) -> vec2f {
+    let k = hash_cell_vec2i(cell, seed).x >> 28u;
+    // `sin(a) = cos(a - 90 degrees)`, four sixteenths of a turn back.
+    return vec2f(cos_sixteenth(k), cos_sixteenth((k + 12u) & 15u));
+}
+
+// The unit gradient at 3D lattice point `cell`.
+fn lattice_gradient_vec3f(cell: vec3i, seed: u32) -> vec3f {
+    // Perlin's improved-noise choice: the sum of two signed unit axes.
+    let h = hash_cell_vec3i(cell, seed).x >> 28u;
+    let first = select(vec3f(0.0, 1.0, 0.0), vec3f(1.0, 0.0, 0.0), h < 8u);
+    let second = select(select(vec3f(0.0, 0.0, 1.0), vec3f(1.0, 0.0, 0.0), h == 12u || h == 14u), vec3f(0.0, 1.0, 0.0), h < 4u);
+    let first_sign = select(1.0, -1.0, (h & 1u) != 0u);
+    let second_sign = select(1.0, -1.0, (h & 2u) != 0u);
+    return (first_sign * first + second_sign * second) * 0.70710677;
+}
+
+// The gradients at the corners of 2D cell `cell`, as columns: (0, 0), (1, 0),
+// (0, 1) and (1, 1) from it.
+fn corner_gradients_vec2f(cell: vec2i, seed: u32) -> mat4x2f {
+    return mat4x2f(
+        lattice_gradient_vec2f(cell, seed),
+        lattice_gradient_vec2f(cell + vec2i(1, 0), seed),
+        lattice_gradient_vec2f(cell + vec2i(0, 1), seed),
+        lattice_gradient_vec2f(cell + vec2i(1, 1), seed),
+    );
+}
+
+// Each corner's ramp `g . (f - corner)` at fraction `f`, in the corner order of
+// `corner_gradients_vec2f`.
+fn corner_ramps_vec2f(g: mat4x2f, f: vec2f) -> vec4f {
+    return vec4f(
+        dot(g[0], f),
+        dot(g[1], f - vec2f(1.0, 0.0)),
+        dot(g[2], f - vec2f(0.0, 1.0)),
+        dot(g[3], f - vec2f(1.0, 1.0)),
+    );
+}
+
+{% macro split_precondition(lanes) -%}
+/// Requires every `p.cell` component below the `i32` maximum, so the cell's
+/// far corner{% if lanes == 3 %}s{% endif %} can be addressed.
+{%- endmacro %}
+{% macro position_precondition() -%}
+/// Requires finite `position` with every component above the `i32` minimum and
+/// below the `i32` maximum. Detail fades far from the origin, as `f32` spacing
+/// grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
+/// split version there.
+{%- endmacro %}
+
+/// Returns 2D gradient noise at split coordinate `p` for `seed`.
+///
+/// The result is `0` at every lattice point and at most `sqrt(2) / 2`, about
+/// `0.7071`, in magnitude, up to rounding. It has continuous first and second
+/// derivatives.
+///
+{{ split_precondition(2) }}
+///
+{{ variant("gradient_noise_split", type=named_types.vec2f) }}
+@must_use
+public fn gradient_noise_split_vec2f(p: Split_vec2f, seed: u32) -> f32 {
+    let r = corner_ramps_vec2f(corner_gradients_vec2f(p.cell, seed), p.fraction);
+    let u = fade_quintic_vec2f(p.fraction);
+    return r.x + u.x * (r.y - r.x) + u.y * (r.z - r.x) + u.x * u.y * (r.x - r.y - r.z + r.w);
+}
+
+/// Returns 2D gradient noise at split coordinate `p` for `seed`, with its
+/// gradient: `(value, d/dx, d/dy)`.
+///
+/// The value is the same as `gradient_noise_split` gives, up to rounding. The
+/// gradient is the rate of change per cell, along each axis.
+///
+{{ split_precondition(2) }}
+///
+{{ variant("gradient_noise_split_grad", type=named_types.vec2f) }}
+@must_use
+public fn gradient_noise_split_grad_vec2f(p: Split_vec2f, seed: u32) -> vec3f {
+    let g = corner_gradients_vec2f(p.cell, seed);
+    let r = corner_ramps_vec2f(g, p.fraction);
+    let u = fade_quintic_vec2f(p.fraction);
+    let du = fade_quintic_derivative_vec2f(p.fraction);
+
+    // The value is `a + u.x b + u.y c + u.x u.y k` in the corner ramps.
+    let k = r.x - r.y - r.z + r.w;
+    let value = r.x + u.x * (r.y - r.x) + u.y * (r.z - r.x) + u.x * u.y * k;
+
+    // Each ramp's own slope, blended, plus the slope of the blend weights.
+    let blended = g[0] + u.x * (g[1] - g[0]) + u.y * (g[2] - g[0]) + u.x * u.y * (g[0] - g[1] - g[2] + g[3]);
+    let weights = du * (vec2f(u.y, u.x) * k + vec2f(r.y - r.x, r.z - r.x));
+    return vec3f(value, blended + weights);
+}
+
+/// Returns the second derivatives of 2D gradient noise at split coordinate `p`
+/// for `seed`: `(d2/dx2, d2/dxdy, d2/dy2)`, per cell squared.
+///
+/// They are the Hessian of `gradient_noise_split`, for example for curvature.
+///
+{{ split_precondition(2) }}
+///
+{{ variant("gradient_noise_split_hessian", type=named_types.vec2f) }}
+@must_use
+public fn gradient_noise_split_hessian_vec2f(p: Split_vec2f, seed: u32) -> vec3f {
+    let g = corner_gradients_vec2f(p.cell, seed);
+    let r = corner_ramps_vec2f(g, p.fraction);
+    let u = fade_quintic_vec2f(p.fraction);
+    let du = fade_quintic_derivative_vec2f(p.fraction);
+    let ddu = fade_quintic_second_derivative_vec2f(p.fraction);
+    let k = r.x - r.y - r.z + r.w;
+    let gk = g[0] - g[1] - g[2] + g[3];
+
+    // Differentiate the gradient of `gradient_noise_split_grad` once more.
+    let xx = 2.0 * du.x * (g[1].x - g[0].x + u.y * gk.x) + ddu.x * (r.y - r.x + u.y * k);
+    let yy = 2.0 * du.y * (g[2].y - g[0].y + u.x * gk.y) + ddu.y * (r.z - r.x + u.x * k);
+    let xy = du.y * (g[2].x - g[0].x + u.x * gk.x) + du.x * (g[1].y - g[0].y + u.y * gk.y + du.y * k);
+    return vec3f(xx, xy, yy);
+}
+
+/// Returns 2D gradient noise at `position` for `seed`.
+///
+/// The same as `gradient_noise_split` at `split_from(position)`.
+///
+{{ position_precondition() }}
+///
+{{ variant("gradient_noise", type=named_types.vec2f) }}
+@must_use
+public fn gradient_noise_vec2f(position: vec2f, seed: u32) -> f32 {
+    return gradient_noise_split_vec2f(split_from_vec2f(position), seed);
+}
+
+/// Returns 2D gradient noise at `position` for `seed`, with its gradient:
+/// `(value, d/dx, d/dy)`.
+///
+/// The same as `gradient_noise_split_grad` at `split_from(position)`.
+///
+{{ position_precondition() }}
+///
+{{ variant("gradient_noise_grad", type=named_types.vec2f) }}
+@must_use
+public fn gradient_noise_grad_vec2f(position: vec2f, seed: u32) -> vec3f {
+    return gradient_noise_split_grad_vec2f(split_from_vec2f(position), seed);
+}
+
+/// Returns the second derivatives of 2D gradient noise at `position` for
+/// `seed`: `(d2/dx2, d2/dxdy, d2/dy2)`.
+///
+/// The same as `gradient_noise_split_hessian` at `split_from(position)`.
+///
+{{ position_precondition() }}
+///
+{{ variant("gradient_noise_hessian", type=named_types.vec2f) }}
+@must_use
+public fn gradient_noise_hessian_vec2f(position: vec2f, seed: u32) -> vec3f {
+    return gradient_noise_split_hessian_vec2f(split_from_vec2f(position), seed);
+}
+
+// The eight corner ramps and gradients of 3D cell `p.cell` at its fraction,
+// with the blend coefficients, so that the noise is
+// `k.x + k.y u.x + k.z u.y + k.w u.z + j.x u.x u.y + j.y u.y u.z + j.z u.z u.x
+// + j.w u.x u.y u.z`.
+struct Cell3 {
+    k: vec4f,
+    j: vec4f,
+    // The same blend of the corner gradients, by coefficient.
+    gk0: vec3f,
+    gk1: vec3f,
+    gk2: vec3f,
+    gk3: vec3f,
+    gj0: vec3f,
+    gj1: vec3f,
+    gj2: vec3f,
+    gj3: vec3f,
+}
+
+fn cell3(p: Split_vec3f, seed: u32) -> Cell3 {
+    // Corners a to h: (0,0,0), (1,0,0), (0,1,0), (1,1,0), then the same at z + 1.
+    let f = p.fraction;
+    let ga = lattice_gradient_vec3f(p.cell, seed);
+    let gb = lattice_gradient_vec3f(p.cell + vec3i(1, 0, 0), seed);
+    let gc = lattice_gradient_vec3f(p.cell + vec3i(0, 1, 0), seed);
+    let gd = lattice_gradient_vec3f(p.cell + vec3i(1, 1, 0), seed);
+    let ge = lattice_gradient_vec3f(p.cell + vec3i(0, 0, 1), seed);
+    let gf = lattice_gradient_vec3f(p.cell + vec3i(1, 0, 1), seed);
+    let gg = lattice_gradient_vec3f(p.cell + vec3i(0, 1, 1), seed);
+    let gh = lattice_gradient_vec3f(p.cell + vec3i(1, 1, 1), seed);
+    let va = dot(ga, f);
+    let vb = dot(gb, f - vec3f(1.0, 0.0, 0.0));
+    let vc = dot(gc, f - vec3f(0.0, 1.0, 0.0));
+    let vd = dot(gd, f - vec3f(1.0, 1.0, 0.0));
+    let ve = dot(ge, f - vec3f(0.0, 0.0, 1.0));
+    let vf = dot(gf, f - vec3f(1.0, 0.0, 1.0));
+    let vg = dot(gg, f - vec3f(0.0, 1.0, 1.0));
+    let vh = dot(gh, f - vec3f(1.0, 1.0, 1.0));
+    return Cell3(
+        vec4f(va, vb - va, vc - va, ve - va),
+        vec4f(va - vb - vc + vd, va - vc - ve + vg, va - vb - ve + vf, -va + vb + vc - vd + ve - vf - vg + vh),
+        ga,
+        gb - ga,
+        gc - ga,
+        ge - ga,
+        ga - gb - gc + gd,
+        ga - gc - ge + gg,
+        ga - gb - ge + gf,
+        -ga + gb + gc - gd + ge - gf - gg + gh,
+    );
+}
+
+/// Returns 3D gradient noise at split coordinate `p` for `seed`.
+///
+/// The result is `0` at every lattice point and at most `sqrt(3) / 2`, about
+/// `0.8660`, in magnitude, up to rounding. It has continuous first and second
+/// derivatives.
+///
+{{ split_precondition(3) }}
+///
+{{ variant("gradient_noise_split", type=named_types.vec3f) }}
+@must_use
+public fn gradient_noise_split_vec3f(p: Split_vec3f, seed: u32) -> f32 {
+    let c = cell3(p, seed);
+    let u = fade_quintic_vec3f(p.fraction);
+    return c.k.x + c.k.y * u.x + c.k.z * u.y + c.k.w * u.z
+        + c.j.x * u.x * u.y + c.j.y * u.y * u.z + c.j.z * u.z * u.x + c.j.w * u.x * u.y * u.z;
+}
+
+/// Returns 3D gradient noise at split coordinate `p` for `seed`, with its
+/// gradient: `(value, d/dx, d/dy, d/dz)`.
+///
+/// The value is the same as `gradient_noise_split` gives, up to rounding. The
+/// gradient is the rate of change per cell, along each axis.
+///
+{{ split_precondition(3) }}
+///
+{{ variant("gradient_noise_split_grad", type=named_types.vec3f) }}
+@must_use
+public fn gradient_noise_split_grad_vec3f(p: Split_vec3f, seed: u32) -> vec4f {
+    let c = cell3(p, seed);
+    let u = fade_quintic_vec3f(p.fraction);
+    let du = fade_quintic_derivative_vec3f(p.fraction);
+    let value = c.k.x + c.k.y * u.x + c.k.z * u.y + c.k.w * u.z
+        + c.j.x * u.x * u.y + c.j.y * u.y * u.z + c.j.z * u.z * u.x + c.j.w * u.x * u.y * u.z;
+
+    // Each ramp's own slope, blended, plus the slope of the blend weights.
+    let blended = c.gk0 + c.gk1 * u.x + c.gk2 * u.y + c.gk3 * u.z
+        + c.gj0 * u.x * u.y + c.gj1 * u.y * u.z + c.gj2 * u.z * u.x + c.gj3 * u.x * u.y * u.z;
+    let weights = du * vec3f(
+        c.k.y + c.j.x * u.y + c.j.z * u.z + c.j.w * u.y * u.z,
+        c.k.z + c.j.y * u.z + c.j.x * u.x + c.j.w * u.z * u.x,
+        c.k.w + c.j.z * u.x + c.j.y * u.y + c.j.w * u.x * u.y,
+    );
+    return vec4f(value, blended + weights);
+}
+
+/// Returns 3D gradient noise at `position` for `seed`.
+///
+/// The same as `gradient_noise_split` at `split_from(position)`.
+///
+{{ position_precondition() }}
+///
+{{ variant("gradient_noise", type=named_types.vec3f) }}
+@must_use
+public fn gradient_noise_vec3f(position: vec3f, seed: u32) -> f32 {
+    return gradient_noise_split_vec3f(split_from_vec3f(position), seed);
+}
+
+/// Returns 3D gradient noise at `position` for `seed`, with its gradient:
+/// `(value, d/dx, d/dy, d/dz)`.
+///
+/// The same as `gradient_noise_split_grad` at `split_from(position)`.
+///
+{{ position_precondition() }}
+///
+{{ variant("gradient_noise_grad", type=named_types.vec3f) }}
+@must_use
+public fn gradient_noise_grad_vec3f(position: vec3f, seed: u32) -> vec4f {
+    return gradient_noise_split_grad_vec3f(split_from_vec3f(position), seed);
+}
