@@ -9,7 +9,7 @@ into one of four groups:
   wrong, unsuitable or of unclear provenance;
 - skip.
 
-It supports item 6 of the [roadmap](roadmap.md), which asks for a review of the
+It supports item 4 of the [roadmap](roadmap.md), which asks for a review of the
 wgsl-fns catalogue. Each function is listed under the roadmap domain it belongs
 to, so a domain's wave can take its rows as a starting point.
 

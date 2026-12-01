@@ -1,29 +1,114 @@
 # Fisher Roadmap
 
 Delete sections and revise roadmap as tasks are completed.
+
+## Next
+
+The next work to start. Details are in the linked sections below.
+
+- [ ] **Value-level helpers for caller-owned storage** (MOPMesh adoption C).
+  First write the pattern into the [contract guide](../contributing/contracts.md)
+  with a module example of a caller's loop around the helpers. Then:
+  - collections — bitset word index and mask (from MOPMesh `mask_word`,
+    `mask_test`), CSR row (`CsrRow`), and open-addressing hash map probe
+    sequence and slot math (from `patch_map.wesl`).
+  - atomic — the value transforms for a compare-and-exchange loop: float
+    add, and ordered-float min and max (from `centroid_bounds`).
+- [ ] **Workgroup radix sort** (Phase 2, compute).
+- [ ] **geom** (Phase 4): port MOPMesh's `triangle_centroid`,
+  `triangle_area_vector`, `triangle_normal`, `triangle_area` and `edge_length`
+  (`shaders/geometry/`).
+- [ ] **spatial** (Phase 4): `morton_cell` (point to grid cell) and a Morton
+  code built on `bits::interleave`.
+
+## MOPMesh adoption
+
+MOPMesh (`/opt/mopmesh`) is the first intended consumer. It uses the same WESL
+and wgpu versions as Fisher but does not import Fisher yet. These are the
+preconditions for bringing its utility functions into Fisher and switching
+MOPMesh over, in order:
+
+A. **Packaging.** `fisher package cargo` validates and then reports that
+   packaging is unimplemented. Ship a cargo package (or at least a documented
+   path dependency) and test that a clean consumer project can import
+   `fisher::...`. Blocks everything below.
+
+B. **Workgroup configuration migration.** MOPMesh fixes workgroup sizes in the
+   shader (`@workgroup_size(64)`, `PATCH_LANES`) and indexes with
+   `local_invocation_index`. Fisher collectives need the `WORKGROUP_SIZE`
+   override, `WorkgroupContext` and the scratch banks. Write a migration guide
+   for consumer entry points. Core items 2 (`public import`) and 3 (1D-only
+   subgroup context) also affect this.
+
+C. **Policy for caller-owned storage.** MOPMesh's buffer helpers (the hash map
+   in `patch_map.wesl`, bitset words, atomic claim loops) bind their buffers at
+   fixed group and binding slots.
+
+   Decided, temporarily, until Naga supports the
+   `unrestricted_pointer_parameters` language feature: Fisher provides
+   value-level helpers only (probe sequence, bit word and mask, slot math, the
+   value transform inside a compare-and-exchange loop). The caller declares
+   its own buffer and does the loads, stores and atomics.
+
+   Once Naga supports the feature, add functions that take a storage pointer
+   and do the loads, stores and atomics themselves (for example a complete
+   hash-map insert or float atomic add), built on the value-level helpers.
+   Design the value-level helpers now so they can serve as those functions'
+   building blocks.
+
+   Still to do: write this pattern into the
+   [contract guide](../contributing/contracts.md), with a module example
+   showing a caller's loop around the helpers, before starting `atomic` or
+   `collections`.
+
+D. **Convention for device-wide algorithms.** Radix sort and multi-block scan
+   and reduce need several kernels plus host scheduling. The
+   [architecture guide](../contributing/architecture.md) keeps scheduling out
+   of shader modules but defines no form for it: kernels with documented host
+   steps, or a Rust host helper as well. Decide before porting MOPMesh's
+   `radix_sort`, `scan` or `reduce`.
+
+Once A lands, MOPMesh can replace these helpers with existing Fisher functions
+(check that semantics match for each pair):
+
+| MOPMesh | Fisher |
+| --- | --- |
+| `map_hash` | `hash::integer` `lowbias32_u32` (same constants) |
+| `order_bits`, `unorder_bits` | `bits::float::ordered` `encode_ordered_f32`, `decode_ordered` |
+| `exclusive_scan_64` | `compute::workgroup::scan` `exclusive_scan_sum_u32` |
+| `broadcast` (`flip_pass`, `cavity_migrate`) | `compute::workgroup::vote` `broadcast` |
+| `flat_index`, `flat_group` | `compute::dispatch` `linear_invocation_index` |
+| `normalize_or_zero` | `math::vector` `normalize_or_zero` |
+| `morton_spread_10`, `morton_code_30` | `bits::interleave` `spread_bits_3d`, `interleave_3d` |
+| `reduce` (operation chosen by override) | `math::reduction::workgroup` |
+
+Handles, `edge_group`, and the patch, flip and cavity topology code are
+mesh-specific and stay in MOPMesh.
+
 ## Core
 
-2. Benchmark subgroup reductions against the workgroup baseline across
+1. Benchmark subgroup reductions against the workgroup baseline across
    backends and sizes; measure whether a different second-stage algorithm
    improves performance.
 
-3. Allow `public import` re-exports in generated modules. The pinned wgslfmt
+2. Allow `public import` re-exports in generated modules. The pinned wgslfmt
    parser rejects them, so rendering fails; update the pin once upstream
-   accepts them.
+   accepts them. Until then, `public import` appears only in doc examples and
+   in the entry points that callers write.
 
-   Compute configuration follow-ups:
+3. Compute configuration follow-ups:
 
-  - Extract `fisher::compute_config` into a standalone, dependency-free package
-    that independent compute libraries can share. Preserve one shared instance
-    of its declarations across all consumers.
-  - Extend subgroup-context coverage beyond the pinned Naga toolchain's 1D
-    restriction and validate on hardware Vulkan and DX12; CI covers only the
-    lavapipe software Vulkan driver.
-    Keep optional feature selection in the host; runtime subgroup topology comes
-    from WorkgroupContext rather than size assumptions.
+   - Extract `fisher::compute_config` into a standalone, dependency-free package
+     that independent compute libraries can share. Preserve one shared instance
+     of its declarations across all consumers.
+   - Extend subgroup-context coverage beyond the pinned Naga toolchain's 1D
+     restriction and validate on hardware Vulkan and DX12; CI covers only the
+     lavapipe software Vulkan driver.
+     Keep optional feature selection in the host; runtime subgroup topology comes
+     from WorkgroupContext rather than size assumptions.
 
-
-6. Implement full lib, including porting shaders from bevy and other sources compatible licensed sources.
+4. Implement full lib, including porting shaders from bevy and other compatibly
+   licensed sources.
 
     Port from [koole/wgsl-fns](https://github.com/koole/wgsl-fns): the
     [wgsl-fns porting plan](roadmap_wgsl-fns.md) sorts its catalogue into
@@ -32,33 +117,84 @@ Delete sections and revise roadmap as tasks are completed.
     phase each one belongs to. When a phase below starts, take its rows from
     that page.
 
-    TODO: We need an alysis of the most helpful first set, likely this:
+    Each phase lists what is left. The [library reference](../lib/README.md)
+    lists what has shipped.
 
-    ## Phase 1 - fundemental basics
+    ## Phase 1 — Fundamental basics
 
-    - math — Further interpolation helpers such as `smootherstep` and bilinear interpolation.
+    Done: `math` (consts, float comparison, reciprocal, rounding, sign, stable
+    arithmetic, integer arithmetic, division, numeric and wide integer
+    helpers, `inverse_lerp`, `remap`, vector helpers), `bits` (fields, masks,
+    alignment, powers of two, interleaving, float classification, ordered
+    floats), `hash` (integer, vector and float hashes) and `memory`
+    (multidimensional indexing and strides).
+
+    Remaining:
+
+    - math — Further interpolation helpers such as `smootherstep` and bilinear
+      interpolation; a numerically stable `sigmoid` (from wgsl-fns
+      `logisticCurve`, see the porting plan).
+    - hash — The xxHash32 family (`xxhash32_u32` to `xxhash32_vec4u`), ported
+      from the primary sources listed in the porting plan.
 
     Operations WGSL already provides as builtins (`reverseBits`, `extractBits`, `insertBits`, `countOneBits`, `dot` for stride offsets) are not wrapped.
 
-    ## Phase 2 - GPU basics
+    ## Phase 2 — GPU basics
+
+    Done in `compute`: dispatch indexing, workgroup reductions (sum, product,
+    min, max in `math::reduction::workgroup`), inclusive and exclusive scans,
+    broadcast, vote predicates (`all_true`, `any_true`, `count_true`) and
+    order-free range allocation (`allocate_ranges`).
+
+    Remaining:
 
     - atomic — Compare-and-exchange utilities, atomic floating-point operations implemented through integer atomics, and synchronization contracts.
-    - compute — Dispatch indexing, reductions, inclusive and exclusive scans, broadcast, predicates, workgroup histograms, compaction and workgroup sorting.
+      Needs MOPMesh adoption C. MOPMesh needs float add through
+      compare-and-exchange (vertex normal scatter), ordered-float atomic
+      min and max (`centroid_bounds` in `build_split.wesl`) and the claim loop
+      inside `map_claim`.
+    - compute — Workgroup radix sort, first. A workgroup collective
+      built on `exclusive_scan_sum_u32`: each invocation passes one key and
+      gets back its stable destination index (for example
+      `sort_rank_u32(ctx, key) -> u32`); the caller loads keys and writes
+      the results to its own buffer. Capacity is `WORKGROUP_SIZE` keys; several
+      keys per invocation can come later. It replaces MOPMesh's `sort_rows`
+      (`build_patch_rows.wesl`), whose cost grows with the square of the row
+      length, for rows that fit (longer rows need a tile-merge fallback). It is
+      also the block-local step of a device-wide sort.
+    - compute — Workgroup histograms and order-preserving compaction.
+      Device-wide radix sort (MOPMesh `radix_sort.wesl`) needs MOPMesh
+      adoption D.
 
-    ## Phase 3 - Math basics
+    ## Phase 3 — Math basics
+
+    Done: `encoding` (quantization, normalized integers, octahedral encoding;
+    ordered floats live in `bits::float::ordered`), `rand` (PCG32 generator,
+    uniform and Gaussian distributions, low-discrepancy sequences) and `stats`
+    (online mean, variance and covariance with merging).
+
+    Remaining:
 
     - linalg — Matrix construction, determinants, inversion, decompositions, linear systems and eigenvalues.
-    - encoding — Quantization, normalized integers, ordered floating-point representations, octahedral encoding and compact numeric formats.
-    - rand — Pseudorandom generators, uniform distributions, Gaussian distributions and low-discrepancy sequences.
-    - stats — Mean, variance, covariance, moments and online statistics.
+    - encoding — Compact numeric formats.
+    - stats — Higher moments.
     - diff — Finite differences, gradients, Jacobians, divergence, curl and Laplacians.
 
     ## Phase 4 — Geometry and data structures
     - geom — Lines, rays, triangles, planes, bounding volumes, barycentric coordinates, distances and intersections.
+      First wave (see Next): port MOPMesh's `triangle_centroid`,
+      `triangle_area_vector`, `triangle_normal`, `triangle_area` and
+      `edge_length` (`shaders/geometry/`).
     - trans — Quaternions, rotations, projections, affine transformations and coordinate systems.
     - collections — Bitsets, hash maps, hash sets, queues, sparse arrays and CSR structures.
+      Needs MOPMesh adoption C. Sources in MOPMesh: bitset word and mask
+      (`mask_word`, `mask_test`), `CsrRow`, and the open-addressing hash map in
+      `patch_map.wesl`.
     - spatial — Morton codes, spatial hashing, grids, bounding volume hierarchies and neighborhood queries.
-    
+      The bit interleaving behind Morton codes is done (`bits::interleave`).
+      First wave (see Next): MOPMesh's `morton_cell` (point to grid cell) and a
+      Morton code built on `bits::interleave`.
+
     At this stage, Fisher should provide most of the foundational functionality required by MOPMesh.
 
     ## Phase 5 — Advanced mathematical algorithms
