@@ -177,7 +177,8 @@ analysis accepts it as workgroup-uniform, so it can control a branch or loop
 that calls more collectives.
 
 With `subgroups`, reductions also use 4 bytes of private workgroup storage per
-entry point, separate from `fisher::scratch` banks. WebGPU rounds each workgroup
+entry point, separate from `fisher::scratch` banks. The workgroup scans, and the
+collectives built on them, use another 4 bytes. WebGPU rounds each workgroup
 variable up to a multiple of 16 bytes when it checks the device's
 `maxComputeWorkgroupStorageSize` limit, so count this variable as 16 bytes.
 

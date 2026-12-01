@@ -155,7 +155,9 @@ public fn allocate_ranges(count: u32, ctx: WorkgroupContext) -> RangeAllocation 
 /// collectives.
 ///
 /// Uses one 16-byte workgroup variable per entry point, shared with `broadcast`
-/// in `fisher::compute::workgroup::vote`.
+/// in `fisher::compute::workgroup::vote`. With `subgroups`, also uses the
+/// workgroup scans' 4-byte workgroup variable, which counts as 16 bytes toward
+/// the device's workgroup storage limit.
 ///
 {{ scratch("1a") }}
 public fn allocate_ranges_ordered(count: u32, ctx: WorkgroupContext) -> RangeAllocation {

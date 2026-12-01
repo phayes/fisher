@@ -392,7 +392,9 @@ workgroup-uniform; publish it with `broadcast_u32(result.total, 0u, ctx)` from
 collectives.
 
 Uses one 16-byte workgroup variable per entry point, shared with `broadcast`
-in `fisher::compute::workgroup::vote`.
+in `fisher::compute::workgroup::vote`. With `subgroups`, also uses the
+workgroup scans' 4-byte workgroup variable, which counts as 16 bytes toward
+the device's workgroup storage limit.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
