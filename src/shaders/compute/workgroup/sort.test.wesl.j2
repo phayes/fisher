@@ -1,0 +1,143 @@
+import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
+import fisher::scratch::{scratch_1b, scratch_2b};
+import fisher::compute::workgroup::allocate::allocate_ranges_ordered;
+import fisher::compute::workgroup::histogram::histogram_256;
+import fisher::compute::workgroup::scan::exclusive_scan_sum_u32;
+import fisher::compute::workgroup::sort::{bucket_rank_16, bucket_rank_256, bucket_rank_lanes};
+import fisher::math::reduction::workgroup::reduce_sum_u32;
+
+{#
+  Each size has a function-name suffix, a WESL expression for its bucket count
+  (`n`) and one for its last bucket (`last`).
+#}
+{% for size in [
+    {"suffix": "16", "n": "16u", "last": "15u"},
+    {"suffix": "256", "n": "256u", "last": "255u"},
+    {"suffix": "lanes", "n": "WORKGROUP_SIZE", "last": "(WORKGROUP_SIZE - 1u)"},
+] %}
+{% set bucket_rank = "bucket_rank_" ~ size.suffix %}
+
+@expects(vec2<bool>(true))
+fn test_{{ bucket_rank }}_lane_modulo_buckets(ctx: WorkgroupContext) -> vec2<bool> {
+    // Lane `j` passes key `j % n` for `n` buckets. Bucket `k` holds every full round
+    // of `n` lanes, plus one more if `k` is below the remainder, and lane `j` is the
+    // `j / n`-th lane in its bucket.
+    let lane = ctx.index;
+    let key = lane % {{ size.n }};
+    let rounds = WORKGROUP_SIZE / {{ size.n }};
+    let rest = WORKGROUP_SIZE % {{ size.n }};
+    let placed = {{ bucket_rank }}(key, ctx);
+    return vec2(placed.start == key * rounds + min(key, rest), placed.rank == lane / {{ size.n }});
+}
+
+@expects(vec2<bool>(true))
+fn test_{{ bucket_rank }}_descending_buckets(ctx: WorkgroupContext) -> vec2<bool> {
+    // Lane `j` passes key `last - j % n`, so the lowest lanes take the highest buckets.
+    let lane = ctx.index;
+    let key = {{ size.last }} - lane % {{ size.n }};
+    let rounds = WORKGROUP_SIZE / {{ size.n }};
+    let rest = WORKGROUP_SIZE % {{ size.n }};
+    let placed = {{ bucket_rank }}(key, ctx);
+    // Bucket `k` is filled by the lanes whose remainder is `last - k`.
+    var start = 0u;
+    for (var k = 0u; k < key; k++) {
+        start += rounds + select(0u, 1u, {{ size.last }} - k < rest);
+    }
+    return vec2(placed.start == start, placed.rank == lane / {{ size.n }});
+}
+
+@expects(vec4<bool>(true))
+fn test_{{ bucket_rank }}_equal_keys_keep_lane_order(ctx: WorkgroupContext) -> vec4<bool> {
+    // Every lane passes bucket `0`, then the last bucket.
+    let lane = ctx.index;
+    let low = {{ bucket_rank }}(0u, ctx);
+    let high = {{ bucket_rank }}({{ size.last }}, ctx);
+    return vec4(low.start == 0u, low.rank == lane, high.start == 0u, high.rank == lane);
+}
+
+@expects(vec2<bool>(true))
+fn test_{{ bucket_rank }}_parity(ctx: WorkgroupContext) -> vec2<bool> {
+    // Even lanes pass key `0` and odd lanes key `1`: evens come first, each group
+    // in lane order. With one bucket, key `1` is in the overflow bucket instead.
+    let lane = ctx.index;
+    let placed = {{ bucket_rank }}(lane % 2u, ctx);
+    let evens = (WORKGROUP_SIZE + 1u) / 2u;
+    return vec2(placed.start == select(0u, evens, lane % 2u == 1u), placed.rank == lane / 2u);
+}
+
+@expects(vec2<bool>(true))
+fn test_{{ bucket_rank }}_overflow_keys_share_one_bucket(ctx: WorkgroupContext) -> vec2<bool> {
+    // Every third lane from lane `1` passes a key past the last bucket, alternating
+    // between `2n + 3` and the largest `u32`. They form one overflow bucket in lane
+    // order, after the other lanes, which pass key `0`.
+    let lane = ctx.index;
+    let overflow = lane % 3u == 1u;
+    let big = select(2u * {{ size.n }} + 3u, 4294967295u, (lane / 3u) % 2u == 1u);
+    let placed = {{ bucket_rank }}(select(0u, big, overflow), ctx);
+    let overflow_before = (lane + 1u) / 3u;
+    let regular_total = WORKGROUP_SIZE - (WORKGROUP_SIZE + 1u) / 3u;
+    let start = select(0u, regular_total, overflow);
+    let rank = select(lane - overflow_before, overflow_before, overflow);
+    return vec2(placed.start == start, placed.rank == rank);
+}
+
+@expects(vec2<bool>(true))
+fn test_{{ bucket_rank }}_overflow_after_last_bucket(ctx: WorkgroupContext) -> vec2<bool> {
+    // Lane `0` passes key `n`, just past the last bucket; every other lane passes the
+    // last bucket. Lane `0` ranks after all of them.
+    let lane = ctx.index;
+    let first = lane == 0u;
+    let placed = {{ bucket_rank }}(select({{ size.last }}, {{ size.n }}, first), ctx);
+    return vec2(
+        placed.start == select(0u, WORKGROUP_SIZE - 1u, first),
+        placed.rank == select(lane - 1u, 0u, first),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_{{ bucket_rank }}_all_overflow(ctx: WorkgroupContext) -> vec2<bool> {
+    let placed = {{ bucket_rank }}(4294967295u, ctx);
+    return vec2(placed.start == 0u, placed.rank == ctx.index);
+}
+
+@expects(vec4<bool>(true))
+fn test_{{ bucket_rank }}_preserves_parent_scratch(ctx: WorkgroupContext) -> vec4<bool> {
+    // A parent keeps per-lane state in `scratch_1b` and `scratch_2b` across two calls
+    // and reads it back from the neighbouring lane each time.
+    let lane = ctx.index;
+    let neighbour = (lane + 1u) % WORKGROUP_SIZE;
+    scratch_1b[lane] = 7u * lane + 3u;
+    scratch_2b[lane] = vec2u(5u * lane + 1u, 9u * lane + 2u);
+    let first = {{ bucket_rank }}(lane % 2u, ctx);
+    let first_kept = (scratch_1b[neighbour] == 7u * neighbour + 3u)
+        & all(scratch_2b[neighbour] == vec2u(5u * neighbour + 1u, 9u * neighbour + 2u));
+    workgroupBarrier();
+    scratch_1b[lane] = 11u * lane + 5u;
+    scratch_2b[lane] = vec2u(13u * lane + 4u, 3u * lane + 8u);
+    let second = {{ bucket_rank }}(0u, ctx);
+    let second_kept = (scratch_1b[neighbour] == 11u * neighbour + 5u)
+        & all(scratch_2b[neighbour] == vec2u(13u * neighbour + 4u, 3u * neighbour + 8u));
+    workgroupBarrier();
+    return vec4(first.rank == lane / 2u, first_kept, second.rank == lane, second_kept);
+}
+{% endfor %}
+
+@expects(vec4<bool>(true))
+fn test_bucket_rank_back_to_back(ctx: WorkgroupContext) -> vec4<bool> {
+    // Mix the sizes with the histogram, allocation, scan and reduction they share
+    // storage with.
+    let lane = ctx.index;
+    let small = bucket_rank_16(lane % 16u, ctx);
+    let counted = histogram_256(7u, 7u, ctx);
+    let placed = allocate_ranges_ordered(2u, ctx);
+    let large = bucket_rank_256(255u - lane % 256u, ctx);
+    let scanned = exclusive_scan_sum_u32(1u, ctx);
+    let lanes = reduce_sum_u32(1u, ctx);
+    let per_lane = bucket_rank_lanes(0u, ctx);
+    return vec4(
+        small.rank == lane / 16u,
+        (counted.count == WORKGROUP_SIZE) & (placed.offset == 2u * lane),
+        (large.rank == lane / 256u) & (scanned == lane) & (lanes == WORKGROUP_SIZE),
+        (per_lane.start == 0u) & (per_lane.rank == lane),
+    );
+}

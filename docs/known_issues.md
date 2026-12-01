@@ -201,5 +201,9 @@ lane 16 reads `(117, 0)` instead of `(117, 17)`.
 **How Fisher works around it.** Fisher exchanges such values one word at a time,
 through one-word workgroup arrays.
 
+| Function | Module | Status |
+| --- | --- | --- |
+| `bucket_rank_16`, `bucket_rank_256`, `bucket_rank_lanes` | `compute::workgroup::sort` | Worked around. With a two-word exchange, `bucket_rank_lanes` gave a wrong rank at 31 invocations. |
+
 The [investigation](dev/issues/metal-vec2-threadgroup-exchange/README.md) has the
 reproductions and the probe results.

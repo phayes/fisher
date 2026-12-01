@@ -1,0 +1,230 @@
+// Generated from src/shaders/compute/workgroup/sort.wesl.j2. Do not edit.
+//! Workgroup collectives that place each lane's key in stable sorted order.
+//!
+//! - `bucket_rank_16`, `bucket_rank_256`, `bucket_rank_lanes`: for keys below 16,
+//!   256 or `WORKGROUP_SIZE`, where the key's bucket starts and the lane's rank
+//!   among lanes with the same key; each returns a `BucketRank`.
+//! - `BucketRank`: a lane's bucket `start` and its `rank` within the bucket.
+//!
+//! Ranks are stable: lanes with equal keys keep their `ctx.index` order.
+//!
+//! This entry point is the scatter step of one radix-sort pass over 4-bit digits.
+//! Another pass has already stored in `digit_offsets` where each digit's keys
+//! begin in `sorted`:
+//!
+//! ```wesl
+//! public import fisher::compute_config::WORKGROUP_SIZE;
+//! import fisher::compute_config::WorkgroupContext;
+//! import fisher::compute::workgroup::sort::bucket_rank_16;
+//!
+//! @group(0) @binding(0) var<storage, read> keys: array<u32>;
+//! @group(0) @binding(1) var<storage, read> digit_offsets: array<u32, 16>;
+//! @group(0) @binding(2) var<storage, read_write> sorted: array<u32>;
+//!
+//! @compute @workgroup_size(WORKGROUP_SIZE)
+//! fn main(ctx: WorkgroupContext) {
+//!     // Lanes past the end of `keys` pass digit `16`, which ranks after every digit.
+//!     let in_range = ctx.index < arrayLength(&keys);
+//!     var key = 0u;
+//!     var digit = 16u;
+//!     if in_range {
+//!         key = keys[ctx.index];
+//!         digit = key & 15u;
+//!     }
+//!     // Every lane calls `bucket_rank_16`; only lanes with a key write one.
+//!     let placed = bucket_rank_16(digit, ctx);
+//!     if in_range {
+//!         sorted[digit_offsets[digit] + placed.rank] = key;
+//!     }
+//! }
+//! ```
+//!
+//! - Dispatch one workgroup. Only the first `WORKGROUP_SIZE` keys are ranked.
+//! - Every lane must call each function, in the same order, passing its entry
+//!   point's `ctx`.
+//! - `start + rank` is the lane's position when the workgroup's keys are sorted.
+
+import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
+import fisher::compute::workgroup::allocate::allocate_ranges_ordered;
+import fisher::compute::workgroup::histogram::{histogram_16, histogram_256, histogram_lanes};
+import fisher::scratch::scratch_1a;
+
+/// Where a lane's key falls among the workgroup's keys sorted by bucket.
+public struct BucketRank {
+    /// The number of lanes whose key is in a lower bucket: where this lane's bucket
+    /// starts in sorted order.
+    start: u32,
+    /// The number of lanes before this one in `ctx.index` order with a key in the
+    /// same bucket.
+    rank: u32,
+}
+
+// Returns this lane's position after a stable sort of every lane's `value`,
+// comparing only its low `passes` bits. Pass the same `passes` on every lane,
+// from workgroup-uniform values.
+//
+// Each pass splits on one bit, lowest first: lanes whose bit is clear keep their
+// order at the front, the rest follow in order. Lanes hold the key and its origin
+// lane for the position equal to `ctx.index`, moving them between passes; the
+// last pass sends each destination back to the lane it came from. All exchanges
+// go through `scratch_1a`, which `allocate_ranges_ordered` has released, and each
+// ends with a barrier after its last read.
+fn split_sort_destination(value: u32, passes: u32, ctx: WorkgroupContext) -> u32 {
+    let position = ctx.index;
+    var key = value;
+    var origin = position;
+    var destination = position;
+    for(var bit = 0u; bit < passes; bit++) {
+        // Lanes with the bit set go after every lane with it clear.
+        let one = (key >> bit) & 1u;
+        let ones = allocate_ranges_ordered(one, ctx);
+        let zeros_total = WORKGROUP_SIZE - ones.total;
+        destination = select(position - ones.offset, zeros_total + ones.offset, one == 1u);
+
+        // Move the key and its origin to their new position for the next pass.
+        if bit + 1u < passes {
+            key = exchange(key, destination, position);
+            origin = exchange(origin, destination, position);
+        }
+    }
+
+    // Return each destination to the lane that passed its value.
+    scratch_1a[origin] = destination;
+    workgroupBarrier();
+    let result = scratch_1a[position];
+    workgroupBarrier();
+    return result;
+}
+
+// Sends `word` to slot `destination` and returns the word sent to slot
+// `position`. Every lane must call it with distinct destinations covering every
+// position. Uses `scratch_1a` and ends with a barrier after its read.
+//
+// TODO: Exchange key and origin together through `scratch_2a` once Apple fixes
+// the torn two-word exchange in its Metal compiler. To check a macOS release, run
+// the reproductions in docs/dev/issues/metal-vec2-threadgroup-exchange/; they must
+// pass. Then remove the entry from docs/known_issues.md.
+fn exchange(word: u32, destination: u32, position: u32) -> u32 {
+    scratch_1a[destination] = word;
+    workgroupBarrier();
+    let received = scratch_1a[position];
+    workgroupBarrier();
+    return received;
+}
+
+/// Returns where this lane's `key` falls when the workgroup's keys are sorted
+/// into buckets `0` to `15`, keeping lanes with equal keys in
+/// `ctx.index` order.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`.
+///
+/// Keys of `16` or more share one overflow bucket after every other
+/// bucket. Its `start` is the number of lanes with smaller keys, and lanes in it
+/// rank in `ctx.index` order whatever their key. Pass such a key from inactive lanes
+/// and skip their writes, as the module example does.
+///
+/// Results may differ between lanes and are not workgroup-uniform.
+///
+/// Costs 5 passes, one per bit of keys up to `16`. Each pass is
+/// one ordered allocation and an exchange of keys between lanes, about
+/// \\(2\lceil\log_2 W\rceil + 6\\) workgroup barriers for \\(W\\) lanes.
+///
+/// Also uses the 64-byte workgroup variable of `histogram_16` and
+/// the 16-byte variable of `broadcast`.
+///
+/// @scratch 1a
+public fn bucket_rank_16(key: u32, ctx: WorkgroupContext) -> BucketRank {
+    require_workgroup_config();
+    // The bucket starts where the histogram's range for the key starts; keys past
+    // the last bucket get the number of counted lanes.
+    let start = histogram_16(key, key, ctx).start;
+    // Sorting with every overflow key clamped to `16` gives each lane its
+    // position; the rank is how far it lies past the bucket's start.
+    let position = split_sort_destination(min(key, 16u), 5u, ctx);
+    return BucketRank(start, position - start);
+}
+
+/// Returns where this lane's `key` falls when the workgroup's keys are sorted
+/// into buckets `0` to `255`, keeping lanes with equal keys in
+/// `ctx.index` order.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`.
+///
+/// Keys of `256` or more share one overflow bucket after every other
+/// bucket. Its `start` is the number of lanes with smaller keys, and lanes in it
+/// rank in `ctx.index` order whatever their key. Pass such a key from inactive lanes
+/// and skip their writes, as the module example does.
+///
+/// Results may differ between lanes and are not workgroup-uniform.
+///
+/// Costs 9 passes, one per bit of keys up to `256`. Each pass is
+/// one ordered allocation and an exchange of keys between lanes, about
+/// \\(2\lceil\log_2 W\rceil + 6\\) workgroup barriers for \\(W\\) lanes.
+///
+/// Also uses the 1024-byte workgroup variable of `histogram_256` and
+/// the 16-byte variable of `broadcast`.
+///
+/// @scratch 1a
+public fn bucket_rank_256(key: u32, ctx: WorkgroupContext) -> BucketRank {
+    require_workgroup_config();
+    // The bucket starts where the histogram's range for the key starts; keys past
+    // the last bucket get the number of counted lanes.
+    let start = histogram_256(key, key, ctx).start;
+    // Sorting with every overflow key clamped to `256` gives each lane its
+    // position; the rank is how far it lies past the bucket's start.
+    let position = split_sort_destination(min(key, 256u), 9u, ctx);
+    return BucketRank(start, position - start);
+}
+
+/// Returns where this lane's `key` falls when the workgroup's keys are sorted
+/// into buckets `0` to `WORKGROUP_SIZE - 1`, keeping lanes with equal keys in
+/// `ctx.index` order.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`.
+///
+/// Keys of `WORKGROUP_SIZE` or more share one overflow bucket after every other
+/// bucket. Its `start` is the number of lanes with smaller keys, and lanes in it
+/// rank in `ctx.index` order whatever their key. Pass such a key from inactive lanes
+/// and skip their writes, as the module example does.
+///
+/// Results may differ between lanes and are not workgroup-uniform.
+///
+/// Costs one pass per bit of `WORKGROUP_SIZE`: \\(\lfloor\log_2 W\rfloor + 1\\)
+/// passes for \\(W\\) lanes. Each pass is one ordered allocation and an exchange of
+/// keys between lanes, about \\(2\lceil\log_2 W\rceil + 6\\) workgroup barriers.
+///
+/// Also uses the workgroup variable of `histogram_lanes` (`4 * WORKGROUP_SIZE`
+/// bytes) and the 16-byte variable of `broadcast`. With the scratch bank, the total
+/// is `8 * WORKGROUP_SIZE + 16` bytes, rounding each variable up to a multiple of
+/// 16 bytes toward the device's workgroup storage limit.
+///
+/// @scratch 1a
+public fn bucket_rank_lanes(key: u32, ctx: WorkgroupContext) -> BucketRank {
+    require_workgroup_config();
+    // The bucket starts where the histogram's range for the key starts; keys past
+    // the last bucket get the number of counted lanes.
+    let start = histogram_lanes(key, key, ctx).start;
+    // Sorting with every overflow key clamped to `WORKGROUP_SIZE` gives each lane its
+    // position; the rank is how far it lies past the bucket's start.
+    let position = split_sort_destination(
+            min(key, WORKGROUP_SIZE),
+            32u - countLeadingZeros(WORKGROUP_SIZE),
+            ctx,
+        );
+    return BucketRank(start, position - start);
+}
