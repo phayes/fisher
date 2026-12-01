@@ -1,0 +1,235 @@
+import fisher::math::complex::{
+    complex_abs,
+    complex_arg,
+    complex_conj,
+    complex_div,
+    complex_from_angle,
+    complex_from_polar,
+    complex_mul,
+    complex_pair_conj,
+    complex_pair_mul,
+    complex_recip,
+    complex_root_of_unity,
+    complex_to_mat2,
+};
+import fisher::math::consts::pi;
+import fisher::math::float::comparison::{approx_eq_abs_f32, approx_eq_abs_vec2f};
+
+// `complex_arg` is within 4096 ULP of the angle to the nearest axis plus a few
+// multiples of 2^-24. For an angle up to π/4 that is below 2.5e-4.
+const arg_tol = 0.00025;
+
+// WGSL bounds `sin` and `cos` to 2^-11, about 4.9e-4, inside [-π, π].
+const trig_tol = 0.0005;
+
+// 1 / sqrt(2).
+const sqrt_half = 0.7071067811865476;
+
+// sqrt(3) / 2.
+const sqrt3_half = 0.8660254037844386;
+
+@expects(vec2f(3.0, 4.0))
+fn test_conj_negates_imaginary() -> vec2f {
+    return complex_conj(vec2f(3.0, -4.0));
+}
+
+@expects(vec4f(1.0, -2.0, 3.0, -4.0))
+fn test_pair_conj_each_half() -> vec4f {
+    return complex_pair_conj(vec4f(1.0, 2.0, 3.0, 4.0));
+}
+
+@expects(vec4f(-5.0, 10.0, -1.0, 0.0))
+fn test_mul_small_integers() -> vec4f {
+    // (1 + 2i)(3 + 4i) = 3 + 4i + 6i - 8; i * i = -1.
+    return vec4f(complex_mul(vec2f(1.0, 2.0), vec2f(3.0, 4.0)), complex_mul(vec2f(0.0, 1.0), vec2f(0.0, 1.0)));
+}
+
+@expects(vec4f(-3.0, 2.0, -2.0, -3.0))
+fn test_mul_axes() -> vec4f {
+    // Multiplying by i turns a quarter turn; by -1, a half turn.
+    let z = vec2f(2.0, 3.0);
+    return vec4f(complex_mul(z, vec2f(0.0, 1.0)), complex_mul(z, vec2f(-1.0, 0.0)));
+}
+
+@expects(vec4f(-5.0, 10.0, -4.0, 7.0))
+fn test_pair_mul_each_half() -> vec4f {
+    // (1 + 2i)(3 + 4i) = -5 + 10i and (2 + 3i)(1 + 2i) = -4 + 7i.
+    return complex_pair_mul(vec4f(1.0, 2.0, 2.0, 3.0), vec4f(3.0, 4.0, 1.0, 2.0));
+}
+
+@expects(vec2<bool>(true))
+fn test_div_inverts_mul() -> vec2<bool> {
+    // (-5 + 10i) / (3 + 4i) = 1 + 2i, in both orders of component size.
+    // |a| / |b| is about 2.24; 3e-6 is about 10 ULP of it.
+    return vec2(
+        approx_eq_abs_vec2f(complex_div(vec2f(-5.0, 10.0), vec2f(3.0, 4.0)), vec2f(1.0, 2.0), 0.000003),
+        approx_eq_abs_vec2f(complex_div(vec2f(-5.0, 10.0), vec2f(4.0, 3.0)), vec2f(0.4, 2.2), 0.000003),
+    );
+}
+
+@expects(vec4f(3.0, -2.0, -3.0, 2.0))
+fn test_div_by_imaginary_axis() -> vec4f {
+    // (2 + 3i) / i = 3 - 2i and (2 + 3i) / -i = -3 + 2i.
+    let z = vec2f(2.0, 3.0);
+    return vec4f(complex_div(z, vec2f(0.0, 1.0)), complex_div(z, vec2f(0.0, -1.0)));
+}
+
+@expects(vec4f(2.0, 3.0, -2.0, -3.0))
+fn test_div_by_real_axis() -> vec4f {
+    let z = vec2f(2.0, 3.0);
+    return vec4f(complex_div(z, vec2f(1.0, 0.0)), complex_div(z, vec2f(-1.0, 0.0)));
+}
+
+@expects(vec3<bool>(true))
+fn test_div_extreme_magnitudes() -> vec3<bool> {
+    // Dividing by |b|^2 would overflow for 1e30 and 3e20 + 4e20i, and
+    // underflow for 3e-25 + 4e-25i. Each quotient is near 1 or 2.24.
+    let equal = complex_div(vec2f(1e30, 1e30), vec2f(1e30, 1e30));
+    let large = complex_div(vec2f(-5e20, 1e21), vec2f(3e20, 4e20));
+    let tiny = complex_div(vec2f(-5e-25, 1e-24), vec2f(3e-25, 4e-25));
+    return vec3(
+        approx_eq_abs_vec2f(equal, vec2f(1.0, 0.0), 0.000002),
+        approx_eq_abs_vec2f(large, vec2f(1.0, 2.0), 0.000003),
+        approx_eq_abs_vec2f(tiny, vec2f(1.0, 2.0), 0.000003),
+    );
+}
+
+@expects(vec3<bool>(true))
+fn test_recip() -> vec3<bool> {
+    // 1 / (2i) = -0.5i and 1 / (3 + 4i) = (3 - 4i) / 25. For 3e30 + 4e30i,
+    // |z|^2 would overflow. Tolerances are about 10 ULP of 1 / |z|.
+    let large = complex_recip(vec2f(3e30, 4e30));
+    return vec3(
+        approx_eq_abs_vec2f(complex_recip(vec2f(0.0, 2.0)), vec2f(0.0, -0.5), 0.0000006),
+        approx_eq_abs_vec2f(complex_recip(vec2f(3.0, 4.0)), vec2f(0.12, -0.16), 0.0000003),
+        approx_eq_abs_vec2f(large * 1e30, vec2f(0.12, -0.16), 0.0000003),
+    );
+}
+
+@expects(vec3<bool>(true))
+fn test_abs() -> vec3<bool> {
+    // `length` would overflow squaring 3e30. The relative error is at most
+    // 2^-20, under 1e-6.
+    return vec3(
+        approx_eq_abs_f32(complex_abs(vec2f(3.0, 4.0)), 5.0, 0.000005),
+        approx_eq_abs_f32(complex_abs(vec2f(-3.0, -4.0)), 5.0, 0.000005),
+        approx_eq_abs_f32(complex_abs(vec2f(3e30, 4e30)) / 5e30, 1.0, 0.000001),
+    );
+}
+
+@expects(vec4<bool>(true))
+fn test_arg_axes() -> vec4<bool> {
+    // The negative real axis may return π or -π.
+    return vec4(
+        approx_eq_abs_f32(complex_arg(vec2f(2.0, 0.0)), 0.0, arg_tol),
+        approx_eq_abs_f32(complex_arg(vec2f(0.0, 2.0)), 0.5 * pi, arg_tol),
+        approx_eq_abs_f32(abs(complex_arg(vec2f(-2.0, 0.0))), pi, arg_tol),
+        approx_eq_abs_f32(complex_arg(vec2f(0.0, -2.0)), -0.5 * pi, arg_tol),
+    );
+}
+
+@expects(vec4<bool>(true))
+fn test_arg_quadrants() -> vec4<bool> {
+    // atan(4 / 3) and π minus it.
+    return vec4(
+        approx_eq_abs_f32(complex_arg(vec2f(3.0, 4.0)), 0.9272952180016122, arg_tol),
+        approx_eq_abs_f32(complex_arg(vec2f(-3.0, 4.0)), 2.214297435588181, arg_tol),
+        approx_eq_abs_f32(complex_arg(vec2f(-3.0, -4.0)), -2.214297435588181, arg_tol),
+        approx_eq_abs_f32(complex_arg(vec2f(3.0, -4.0)), -0.9272952180016122, arg_tol),
+    );
+}
+
+@expects(vec3<bool>(true))
+fn test_arg_near_axes() -> vec3<bool> {
+    // Close to an axis the bound tightens: 4096 ULP of 1e-3 is below 5e-7, and
+    // rounding near π adds a few 2^-24. 1e-6 covers both.
+    return vec3(
+        approx_eq_abs_f32(complex_arg(vec2f(-1.0, 0.001)), 3.140592653923126, 0.000001),
+        approx_eq_abs_f32(complex_arg(vec2f(-1.0, -0.001)), -3.140592653923126, 0.000001),
+        approx_eq_abs_f32(complex_arg(vec2f(1.0, 0.001)), 0.0009999996666668667, 0.000001),
+    );
+}
+
+@expects(0.0)
+fn test_arg_zero() -> f32 {
+    return complex_arg(vec2f(0.0));
+}
+
+@expects(vec4<bool>(true))
+fn test_from_angle_and_polar() -> vec4<bool> {
+    // The `from_polar` tolerances scale `trig_tol` by |r| = 2.
+    return vec4(
+        approx_eq_abs_vec2f(complex_from_angle(0.5 * pi), vec2f(0.0, 1.0), trig_tol),
+        approx_eq_abs_vec2f(complex_from_angle(pi), vec2f(-1.0, 0.0), trig_tol),
+        approx_eq_abs_vec2f(complex_from_polar(2.0, 0.5 * pi), vec2f(0.0, 2.0), 2.0 * trig_tol),
+        approx_eq_abs_vec2f(complex_from_polar(-2.0, 0.0), vec2f(-2.0, 0.0), 2.0 * trig_tol),
+    );
+}
+
+@expects(mat2x2f(vec2f(2.0, 3.0), vec2f(-3.0, 2.0)))
+fn test_to_mat2_columns() -> mat2x2f {
+    return complex_to_mat2(vec2f(2.0, 3.0));
+}
+
+@expects(mat2x2f(vec2f(0.0, 1.0), vec2f(-1.0, 0.0)))
+fn test_to_mat2_of_i_is_quarter_turn() -> mat2x2f {
+    return complex_to_mat2(vec2f(0.0, 1.0));
+}
+
+@expects(vec2f(-4.0, 7.0))
+fn test_to_mat2_multiplies() -> vec2f {
+    // (2 + 3i)(1 + 2i) = -4 + 7i.
+    return complex_to_mat2(vec2f(2.0, 3.0)) * vec2f(1.0, 2.0);
+}
+
+@expects(vec4f(1.0, 0.0, 0.0, 1.0))
+fn test_root_of_unity_quarters_0_2() -> vec4f {
+    return vec4f(complex_root_of_unity(0u, 8u), complex_root_of_unity(2u, 8u));
+}
+
+@expects(vec4f(-1.0, 0.0, 0.0, -1.0))
+fn test_root_of_unity_quarters_4_6() -> vec4f {
+    return vec4f(complex_root_of_unity(4u, 8u), complex_root_of_unity(6u, 8u));
+}
+
+@expects(vec4<bool>(true))
+fn test_root_of_unity_odd_eighths() -> vec4<bool> {
+    return vec4(
+        approx_eq_abs_vec2f(complex_root_of_unity(1u, 8u), vec2f(sqrt_half, sqrt_half), trig_tol),
+        approx_eq_abs_vec2f(complex_root_of_unity(3u, 8u), vec2f(-sqrt_half, sqrt_half), trig_tol),
+        approx_eq_abs_vec2f(complex_root_of_unity(5u, 8u), vec2f(-sqrt_half, -sqrt_half), trig_tol),
+        approx_eq_abs_vec2f(complex_root_of_unity(7u, 8u), vec2f(sqrt_half, -sqrt_half), trig_tol),
+    );
+}
+
+@expects(vec4<bool>(true))
+fn test_root_of_unity_twelfths() -> vec4<bool> {
+    // 30, 150, 210 and 330 degrees: one angle in each quadrant, from both even
+    // and odd octants.
+    return vec4(
+        approx_eq_abs_vec2f(complex_root_of_unity(1u, 12u), vec2f(sqrt3_half, 0.5), trig_tol),
+        approx_eq_abs_vec2f(complex_root_of_unity(5u, 12u), vec2f(-sqrt3_half, 0.5), trig_tol),
+        approx_eq_abs_vec2f(complex_root_of_unity(7u, 12u), vec2f(-sqrt3_half, -0.5), trig_tol),
+        approx_eq_abs_vec2f(complex_root_of_unity(11u, 12u), vec2f(sqrt3_half, -0.5), trig_tol),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_root_of_unity_large_n() -> vec2<bool> {
+    // n = 2^20: k just below n / 3, and k = n - 1, one step before a full turn.
+    let n = 1048576u;
+    return vec2(
+        approx_eq_abs_vec2f(complex_root_of_unity(349525u, n), vec2f(-0.4999982702251336, 0.8660264024681201), trig_tol),
+        approx_eq_abs_vec2f(complex_root_of_unity(n - 1u, n), vec2f(0.9999999999820472, -0.0000059921124526555345), trig_tol),
+    );
+}
+
+@expects(vec3<bool>(true))
+fn test_root_of_unity_wraps() -> vec3<bool> {
+    // k = 11 and k = 2^32 - 1 are 3 and 7 modulo 8; any k gives 1 for n = 1.
+    return vec3(
+        approx_eq_abs_vec2f(complex_root_of_unity(11u, 8u), vec2f(-sqrt_half, sqrt_half), trig_tol),
+        approx_eq_abs_vec2f(complex_root_of_unity(4294967295u, 8u), vec2f(sqrt_half, -sqrt_half), trig_tol),
+        all(complex_root_of_unity(5u, 1u) == vec2f(1.0, 0.0)),
+    );
+}

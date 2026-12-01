@@ -654,7 +654,8 @@ fn angle_from_parts(sine: f32, cosine: f32) -> f32 {
 /// Returns `v` turned a quarter turn counter-clockwise: `vec2f(-v.y, v.x)`.
 ///
 /// Counter-clockwise means from the +x axis toward the +y axis. The result has
-/// the same length as `v`.
+/// the same length as `v`. Treating `v` as a complex number, as
+/// `fisher::math::complex` does, this is multiplication by i.
 ///
 /// @family perp
 /// @variant type=vec2f
@@ -668,6 +669,9 @@ fn angle_from_parts(sine: f32, cosine: f32) -> f32 {
 /// zero z, and the signed area of the parallelogram they span. It is positive
 /// when `b` points counter-clockwise from `a`, negative when clockwise, and zero
 /// when they are parallel. Swapping the arguments negates the result.
+///
+/// Treating `a` and `b` as complex numbers, as `fisher::math::complex` does,
+/// this is the imaginary part of `complex_mul(complex_conj(a), b)`.
 ///
 /// Requires components below about 1.3e19 in magnitude, so that each product
 /// is finite. NaNs and infinities are outside the supported input domain.

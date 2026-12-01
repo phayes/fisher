@@ -170,7 +170,8 @@ mesh-specific and stay in MOPMesh.
 
     Done: `math` (consts, float comparison, reciprocal, rounding, sign, stable
     arithmetic, integer arithmetic, division, numeric and wide integer
-    helpers, `inverse_lerp`, `remap`, vector helpers), `bits` (fields, masks,
+    helpers, `inverse_lerp`, `remap`, vector helpers, complex numbers with
+    roots of unity), `bits` (fields, masks,
     alignment, powers of two, interleaving, float classification, ordered
     floats), `hash` (integer, vector and float hashes) and `memory`
     (multidimensional indexing and strides).

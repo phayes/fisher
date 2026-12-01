@@ -1,0 +1,125 @@
+import fisher::math::complex::{
+    complex_conj,
+    complex_exp,
+    complex_log,
+    complex_mul,
+    complex_pow,
+    complex_root_of_unity,
+    complex_sqrt,
+};
+import fisher::math::consts::pi;
+import fisher::math::float::comparison::{approx_eq_abs_f32, approx_eq_abs_vec2f};
+
+// `complex_exp` is within about 2^-10, about 9.8e-4, times `exp(z.x)`.
+const exp_tol = 0.001;
+
+// `complex_arg`, the imaginary part of `complex_log`, is within 2.5e-4 of an
+// angle up to π/4 from the nearest axis, and within a few 2^-24 on an axis.
+const arg_tol = 0.00025;
+
+// `complex_sqrt` is within about 2^-19 of the magnitude of the result.
+const sqrt_rel_tol = 0.000002;
+
+// The module example: one term of a forward discrete Fourier transform.
+fn dft_term(x: vec2f, j: u32, k: u32, n: u32) -> vec2f {
+    let twiddle = complex_conj(complex_root_of_unity(j * k, n));
+    return complex_mul(x, twiddle);
+}
+
+@expects(vec2f(2.0, -1.0))
+fn test_module_example_dft_term() -> vec2f {
+    // The twiddle for j * k = 1 of n = 4 is -i, a quarter point that is exact:
+    // (1 + 2i)(-i) = 2 - i.
+    return dft_term(vec2f(1.0, 2.0), 1u, 1u, 4u);
+}
+
+@expects(vec3<bool>(true))
+fn test_exp() -> vec3<bool> {
+    // exp(iπ) = -1, exp(1) = e and exp(ln 2 + iπ/2) = 2i. Tolerances scale
+    // `exp_tol` by exp(z.x).
+    return vec3(
+        approx_eq_abs_vec2f(complex_exp(vec2f(0.0, pi)), vec2f(-1.0, 0.0), exp_tol),
+        approx_eq_abs_vec2f(complex_exp(vec2f(1.0, 0.0)), vec2f(2.718281828459045, 0.0), 2.72 * exp_tol),
+        approx_eq_abs_vec2f(complex_exp(vec2f(0.6931471805599453, 0.5 * pi)), vec2f(0.0, 2.0), 2.0 * exp_tol),
+    );
+}
+
+@expects(vec4<bool>(true))
+fn test_log_on_unit_circle() -> vec4<bool> {
+    // log(-1) = iπ, or -iπ across the branch cut, and log(i) = iπ/2. The real
+    // parts are within 2^-20 of zero.
+    let minus_one = complex_log(vec2f(-1.0, 0.0));
+    let i = complex_log(vec2f(0.0, 1.0));
+    return vec4(
+        approx_eq_abs_f32(minus_one.x, 0.0, 0.000001),
+        approx_eq_abs_f32(abs(minus_one.y), pi, arg_tol),
+        approx_eq_abs_f32(i.x, 0.0, 0.000001),
+        approx_eq_abs_f32(i.y, 0.5 * pi, arg_tol),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_log_keeps_tiny_real_part() -> vec2<bool> {
+    // |1 + 1e-4 i| rounds to 1 in `f32`, so log(|z|) would give 0. The real part
+    // is 0.5 * log1p(1e-8), about 5e-9; 2^-19 relative is under 1e-14. The angle
+    // is 1e-4 from the real axis, where the `atan` bound is under 1e-9.
+    let z = complex_log(vec2f(1.0, 0.0001));
+    return vec2(
+        approx_eq_abs_f32(z.x, 4.9999999750000005e-9, 1e-14),
+        approx_eq_abs_f32(z.y, 0.00009999999966666667, 0.000001),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_log_away_from_unit_circle() -> vec2<bool> {
+    // log(4e10 i) = ln(4e10) + iπ/2 and log(0.1) = ln(0.1). The real parts'
+    // relative error is at most about 2^-19, under 2e-6.
+    let large = complex_log(vec2f(0.0, 4e10));
+    let small = complex_log(vec2f(0.1, 0.0));
+    return vec2(
+        approx_eq_abs_vec2f(large, vec2f(24.412145291060348, 0.5 * pi), 0.00005),
+        approx_eq_abs_vec2f(small, vec2f(-2.3025850929940455, 0.0), 0.000005),
+    );
+}
+
+@expects(vec4<bool>(true))
+fn test_sqrt() -> vec4<bool> {
+    // (2 + i)^2 = 3 + 4i, (1 - 2i)^2 = -3 - 4i, and sqrt(i) = (1 + i) / sqrt(2).
+    // Tolerances scale `sqrt_rel_tol` by |result|.
+    let root_i = vec2f(0.7071067811865476, 0.7071067811865476);
+    return vec4(
+        approx_eq_abs_vec2f(complex_sqrt(vec2f(3.0, 4.0)), vec2f(2.0, 1.0), 2.24 * sqrt_rel_tol),
+        approx_eq_abs_vec2f(complex_sqrt(vec2f(-3.0, -4.0)), vec2f(1.0, -2.0), 2.24 * sqrt_rel_tol),
+        approx_eq_abs_vec2f(complex_sqrt(vec2f(0.0, 1.0)), root_i, sqrt_rel_tol),
+        approx_eq_abs_vec2f(complex_sqrt(vec2f(1e38, 0.0)) / 1e19, vec2f(1.0, 0.0), sqrt_rel_tol),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_sqrt_negative_real_axis() -> vec2<bool> {
+    // sqrt(-4) is 2i or -2i, depending on the sign the zero imaginary part is
+    // given.
+    let root = complex_sqrt(vec2f(-4.0, 0.0));
+    return vec2(approx_eq_abs_f32(root.x, 0.0, 2.0 * sqrt_rel_tol), approx_eq_abs_f32(abs(root.y), 2.0, 2.0 * sqrt_rel_tol));
+}
+
+@expects(vec2f(0.0, 0.0))
+fn test_sqrt_zero() -> vec2f {
+    return complex_sqrt(vec2f(0.0));
+}
+
+@expects(vec2<bool>(true))
+fn test_pow() -> vec2<bool> {
+    // i^2 = -1 and 4^0.5 = 2. Each is within about 2^-10 of |z|^p, plus |p|
+    // times the error of the logarithm, which is a few 2^-24 for these inputs on
+    // an axis.
+    return vec2(
+        approx_eq_abs_vec2f(complex_pow(vec2f(0.0, 1.0), 2.0), vec2f(-1.0, 0.0), exp_tol),
+        approx_eq_abs_vec2f(complex_pow(vec2f(4.0, 0.0), 0.5), vec2f(2.0, 0.0), 2.0 * exp_tol),
+    );
+}
+
+@expects(vec2f(0.0, 0.0))
+fn test_pow_of_zero() -> vec2f {
+    return complex_pow(vec2f(0.0), 2.0);
+}
