@@ -1,0 +1,153 @@
+import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
+import fisher::scratch::scratch_1b;
+import fisher::compute::workgroup::allocate::allocate_ranges;
+import fisher::compute::workgroup::vote::{broadcast_u32, count_true};
+import fisher::math::reduction::workgroup::reduce_sum_u32;
+
+// Returns `n * (n - 1) / 2` modulo 2^32, the sum of `0` up to `n - 1`, without
+// losing the high bit of the product.
+fn triangle(n: u32) -> u32 {
+    if n % 2u == 0u {
+        return (n / 2u) * (n - 1u);
+    }
+    return n * ((n - 1u) / 2u);
+}
+
+// Fills `scratch_1b[offset .. offset + count]` with `lane + 1u` after clearing it,
+// then checks that this lane's cells kept its mark (no other range overlaps) and
+// that cell `lane` is filled whenever it is below `total` (the ranges cover the
+// whole interval). Every lane must call it.
+fn scatter_and_verify(lane: u32, offset: u32, count: u32, total: u32) -> vec2<bool> {
+    scratch_1b[lane] = 0u;
+    workgroupBarrier();
+    for (var i = 0u; i < count; i++) {
+        scratch_1b[offset + i] = lane + 1u;
+    }
+    workgroupBarrier();
+    var own_cells_kept = true;
+    for (var i = 0u; i < count; i++) {
+        own_cells_kept &= scratch_1b[offset + i] == lane + 1u;
+    }
+    let covered = (lane >= total) | (scratch_1b[lane] != 0u);
+    workgroupBarrier();
+    return vec2(own_cells_kept, covered);
+}
+
+@expects(vec2<bool>(true))
+fn test_allocate_total_and_bounds(ctx: WorkgroupContext) -> vec2<bool> {
+    // Counts `0`, `1`, `2`, `3` repeat: each full group of four lanes asks for six slots.
+    let count = ctx.index % 4u;
+    let rest = WORKGROUP_SIZE % 4u;
+    let expected = 6u * (WORKGROUP_SIZE / 4u) + rest * (rest - min(rest, 1u)) / 2u;
+    let range = allocate_ranges(count, ctx);
+    return vec2(range.total == expected, range.offset + count <= range.total);
+}
+
+@expects(vec3<bool>(true))
+fn test_allocate_ranges_tile_without_overlap(ctx: WorkgroupContext) -> vec3<bool> {
+    // Odd lanes ask for two slots, so `total` is at most `WORKGROUP_SIZE` and fits
+    // in one scratch word per lane.
+    let lane = ctx.index;
+    let count = select(0u, 2u, lane % 2u == 1u);
+    let range = allocate_ranges(count, ctx);
+    let checks = scatter_and_verify(lane, range.offset, count, range.total);
+    return vec3(range.total == 2u * (WORKGROUP_SIZE / 2u), checks.x, checks.y);
+}
+
+@expects(vec4<bool>(true))
+fn test_allocate_compaction_example(ctx: WorkgroupContext) -> vec4<bool> {
+    // The module example: keep lanes whose index is not `1` more than a multiple of
+    // three, pack their values into scratch, and check the packed prefix.
+    let lane = ctx.index;
+    let keep = lane % 3u != 1u;
+    let range = allocate_ranges(select(0u, 1u, keep), ctx);
+    let expected_kept = WORKGROUP_SIZE - (WORKGROUP_SIZE + 1u) / 3u;
+    let checks = scatter_and_verify(lane, range.offset, select(0u, 1u, keep), range.total);
+    // Every lane below `total` holds the mark of a kept lane.
+    scratch_1b[lane] = 0u;
+    workgroupBarrier();
+    if keep {
+        scratch_1b[range.offset] = lane + 1u;
+    }
+    workgroupBarrier();
+    let packed = scratch_1b[lane];
+    workgroupBarrier();
+    let packed_is_kept = (lane >= range.total) | ((packed != 0u) & ((packed - 1u) % 3u != 1u));
+    return vec4(range.total == expected_kept, checks.x, checks.y, packed_is_kept);
+}
+
+@expects(vec2<bool>(true))
+fn test_allocate_large_counts_checksum(ctx: WorkgroupContext) -> vec2<bool> {
+    // Ranges too long to scatter. If the ranges tile `0` up to `total`, the sum of
+    // every slot index they hold equals the sum of `0` up to `total - 1`.
+    let lane = ctx.index;
+    let count = 1000u * lane + 7u;
+    let range = allocate_ranges(count, ctx);
+    let slot_sum = count * range.offset + triangle(count);
+    let expected_total = 1000u * triangle(WORKGROUP_SIZE) + 7u * WORKGROUP_SIZE;
+    return vec2(
+        range.total == expected_total,
+        reduce_sum_u32(slot_sum, ctx) == triangle(expected_total),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_allocate_all_zero(ctx: WorkgroupContext) -> vec2<bool> {
+    let range = allocate_ranges(0u, ctx);
+    return vec2(range.total == 0u, range.offset == 0u);
+}
+
+@expects(vec2<bool>(true))
+fn test_allocate_single_lane_first(ctx: WorkgroupContext) -> vec2<bool> {
+    // Only lane `0` asks for slots, so its range must start at zero.
+    let count = select(0u, 5u, ctx.index == 0u);
+    let range = allocate_ranges(count, ctx);
+    return vec2(range.total == 5u, (count == 0u) | (range.offset == 0u));
+}
+
+@expects(vec2<bool>(true))
+fn test_allocate_single_lane_last(ctx: WorkgroupContext) -> vec2<bool> {
+    let count = select(0u, 5u, ctx.index == WORKGROUP_SIZE - 1u);
+    let range = allocate_ranges(count, ctx);
+    return vec2(range.total == 5u, (count == 0u) | (range.offset == 0u));
+}
+
+@expects(vec3<bool>(true))
+fn test_allocate_near_u32_limit(ctx: WorkgroupContext) -> vec3<bool> {
+    // Equal counts whose sum is the largest multiple of `WORKGROUP_SIZE` that fits in `u32`.
+    // Every offset is a sum of other lanes' counts, so it is a multiple of `count`.
+    let count = 4294967295u / WORKGROUP_SIZE;
+    let range = allocate_ranges(count, ctx);
+    return vec3(
+        range.total == count * WORKGROUP_SIZE,
+        range.offset <= range.total - count,
+        range.offset % count == 0u,
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_allocate_inactive_lanes(ctx: WorkgroupContext) -> vec2<bool> {
+    // The last three lanes are inactive and ask for zero slots.
+    let live = WORKGROUP_SIZE - min(3u, WORKGROUP_SIZE);
+    let count = select(0u, 1u, ctx.index < live);
+    let range = allocate_ranges(count, ctx);
+    return vec2(range.total == live, range.offset + count <= range.total);
+}
+
+@expects(vec4<bool>(true))
+fn test_allocate_back_to_back_calls(ctx: WorkgroupContext) -> vec4<bool> {
+    // The second call must start from zero again, even with other collectives
+    // between the calls.
+    let lane = ctx.index;
+    let first = allocate_ranges(1u, ctx);
+    let voted = count_true(first.offset < WORKGROUP_SIZE, ctx);
+    let second = allocate_ranges(2u, ctx);
+    let published = broadcast_u32(second.total, WORKGROUP_SIZE - 1u, ctx);
+    let third = allocate_ranges(select(0u, 3u, lane == 0u), ctx);
+    return vec4(
+        (first.total == WORKGROUP_SIZE) & (voted == WORKGROUP_SIZE),
+        (second.total == 2u * WORKGROUP_SIZE) & (second.offset + 2u <= second.total),
+        published == 2u * WORKGROUP_SIZE,
+        (third.total == 3u) & ((lane != 0u) | (third.offset == 0u)),
+    );
+}
