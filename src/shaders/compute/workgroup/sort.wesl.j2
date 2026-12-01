@@ -9,6 +9,8 @@
 //!   to be small.
 //! - `count_sort_rank_u32`: the same position as `sort_rank_u32`, found by comparing
 //!   every pair of keys instead of sorting bit by bit.
+//! - `count_bucket_rank_u32`: a `BucketRank` for any `u32` key, with each distinct
+//!   key as its own bucket, found the same way.
 //!
 //! Ranks are stable: lanes with equal keys keep their `ctx.index` order.
 //!
@@ -315,4 +317,41 @@ public fn count_sort_rank_u32(key: u32, ctx: WorkgroupContext) -> u32 {
     require_workgroup_config();
     let counted = count_lanes_before(key, ctx);
     return counted.start + counted.rank;
+}
+
+/// Returns where this lane's `key` falls when the workgroup's keys are sorted,
+/// with every distinct key as its own bucket and lanes with equal keys in
+/// `ctx.index` order.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`.
+///
+/// The result's fields:
+///
+/// - `start` is the number of lanes with a smaller key.
+/// - `rank` is the number of lanes before this one in `ctx.index` order with an
+///   equal key.
+/// - `start + rank` is the position `count_sort_rank_u32` returns.
+///
+/// Any `u32` key works. `bucket_rank_16`, `bucket_rank_256` and `bucket_rank_lanes`
+/// return the same result for keys below their bucket count, but pool larger keys
+/// into one overflow bucket ranked in lane order. Here those keys stay apart: keys
+/// `16` and `4294967295u` get different starts.
+///
+/// Inactive lanes still call it. Pass `4294967295u` from them and skip their
+/// writes. They share a bucket with any active lane holding that key; when they
+/// follow every active lane, they rank after it.
+///
+/// Results may differ between lanes and are not workgroup-uniform.
+///
+/// Cost: 2 workgroup barriers, and `WORKGROUP_SIZE` workgroup loads per lane.
+///
+{{ scratch("1a") }}
+public fn count_bucket_rank_u32(key: u32, ctx: WorkgroupContext) -> BucketRank {
+    require_workgroup_config();
+    return count_lanes_before(key, ctx);
 }

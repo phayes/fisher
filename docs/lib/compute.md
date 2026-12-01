@@ -1180,6 +1180,8 @@ Workgroup collectives that place each lane's key in stable sorted order.
   to be small.
 - `count_sort_rank_u32`: the same position as `sort_rank_u32`, found by comparing
   every pair of keys instead of sorting bit by bit.
+- `count_bucket_rank_u32`: a `BucketRank` for any `u32` key, with each distinct
+  key as its own bucket, found the same way.
 
 Ranks are stable: lanes with equal keys keep their `ctx.index` order.
 
@@ -1413,6 +1415,57 @@ is `8 * WORKGROUP_SIZE + 16` bytes, rounding each variable up to a multiple of
 
 ```wgsl
 public fn bucket_rank_lanes(key: u32, ctx: WorkgroupContext) -> BucketRank
+```
+
+</div>
+
+</div>
+
+### count_bucket_rank_u32
+
+Module: `fisher::compute::workgroup::sort`
+
+Returns where this lane's `key` falls when the workgroup's keys are sorted,
+with every distinct key as its own bucket and lanes with equal keys in
+`ctx.index` order.
+Workgroup collective; compute stage only.
+
+The caller must:
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`.
+
+The result's fields:
+
+- `start` is the number of lanes with a smaller key.
+- `rank` is the number of lanes before this one in `ctx.index` order with an
+  equal key.
+- `start + rank` is the position `count_sort_rank_u32` returns.
+
+Any `u32` key works. `bucket_rank_16`, `bucket_rank_256` and `bucket_rank_lanes`
+return the same result for keys below their bucket count, but pool larger keys
+into one overflow bucket ranked in lane order. Here those keys stay apart: keys
+`16` and `4294967295u` get different starts.
+
+Inactive lanes still call it. Pass `4294967295u` from them and skip their
+writes. They share a bucket with any active lane holding that key; when they
+follow every active lane, they rank after it.
+
+Results may differ between lanes and are not workgroup-uniform.
+
+Cost: 2 workgroup barriers, and `WORKGROUP_SIZE` workgroup loads per lane.
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
+
+<div class="fisher-variants" data-family="count_bucket_rank_u32" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::compute::workgroup::sort::count_bucket_rank_u32">
+
+#### `count_bucket_rank_u32`
+
+```wgsl
+public fn count_bucket_rank_u32(key: u32, ctx: WorkgroupContext) -> BucketRank
 ```
 
 </div>

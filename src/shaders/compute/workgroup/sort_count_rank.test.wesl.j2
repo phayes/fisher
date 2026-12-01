@@ -3,7 +3,13 @@ import fisher::scratch::{scratch_1b, scratch_2b};
 import fisher::compute::workgroup::allocate::allocate_ranges_ordered;
 import fisher::compute::workgroup::histogram::histogram_16;
 import fisher::compute::workgroup::scan::exclusive_scan_sum_u32;
-import fisher::compute::workgroup::sort::{bucket_rank_16, count_sort_rank_u32, sort_rank_u32};
+import fisher::compute::workgroup::sort::{
+    bucket_rank_16,
+    bucket_rank_256,
+    count_bucket_rank_u32,
+    count_sort_rank_u32,
+    sort_rank_u32,
+};
 import fisher::math::reduction::workgroup::reduce_sum_u32;
 
 // Each test checks the counting rank against a closed form. Where a test also
@@ -135,5 +141,138 @@ fn test_count_sort_rank_back_to_back(ctx: WorkgroupContext) -> vec4<bool> {
         (counted.count == WORKGROUP_SIZE) & (placed.offset == lane) & (ranked.rank == lane),
         (scanned == 2u * lane) & (lanes == WORKGROUP_SIZE),
         again == lane,
+    );
+}
+
+@expects(vec4<bool>(true))
+fn test_count_bucket_rank_lane_modulo_three(ctx: WorkgroupContext) -> vec4<bool> {
+    // Keys `0`, `1`, `2` repeat. Key `k` starts after the lanes with smaller keys,
+    // and lane `j` is the `j / 3`-th lane with its key. `bucket_rank_16` must give
+    // the same, since every key is below 16.
+    let lane = ctx.index;
+    let key = lane % 3u;
+    var start = 0u;
+    for (var smaller = 0u; smaller < key; smaller++) {
+        start += (WORKGROUP_SIZE + 2u - smaller) / 3u;
+    }
+    let counted = count_bucket_rank_u32(key, ctx);
+    let radix = bucket_rank_16(key, ctx);
+    return vec4(counted.start == start, counted.rank == lane / 3u, radix.start == start, radix.rank == lane / 3u);
+}
+
+@expects(vec4<bool>(true))
+fn test_count_bucket_rank_equal_keys_keep_lane_order(ctx: WorkgroupContext) -> vec4<bool> {
+    let lane = ctx.index;
+    let low = count_bucket_rank_u32(0u, ctx);
+    let high = count_bucket_rank_u32(4294967295u, ctx);
+    return vec4(low.start == 0u, low.rank == lane, high.start == 0u, high.rank == lane);
+}
+
+@expects(vec4<bool>(true))
+fn test_count_bucket_rank_ascending_and_descending(ctx: WorkgroupContext) -> vec4<bool> {
+    // Distinct keys each form a bucket of one lane.
+    let lane = ctx.index;
+    let ascending = count_bucket_rank_u32(lane, ctx);
+    let descending = count_bucket_rank_u32(~lane, ctx);
+    return vec4(
+        ascending.start == lane,
+        ascending.rank == 0u,
+        descending.start == WORKGROUP_SIZE - 1u - lane,
+        descending.rank == 0u,
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_count_bucket_rank_descending_with_ties(ctx: WorkgroupContext) -> vec2<bool> {
+    // Lane `j` passes key `4294967295 - j / 4`: buckets of four lanes, in descending
+    // order. A bucket starts after every later group of lanes.
+    let lane = ctx.index;
+    let group = lane / 4u;
+    let placed = count_bucket_rank_u32(4294967295u - group, ctx);
+    let later = WORKGROUP_SIZE - min(WORKGROUP_SIZE, 4u * (group + 1u));
+    return vec2(placed.start == later, placed.rank == lane % 4u);
+}
+
+@expects(vec4<bool>(true))
+fn test_count_bucket_rank_keeps_large_keys_apart(ctx: WorkgroupContext) -> vec4<bool> {
+    // Even lanes pass `16` and odd lanes `4294967295u`. Each key is its own bucket,
+    // the evens first. `bucket_rank_16` instead pools both keys into one overflow
+    // bucket in lane order.
+    let lane = ctx.index;
+    let odd = lane % 2u == 1u;
+    let key = select(16u, 4294967295u, odd);
+    let evens = (WORKGROUP_SIZE + 1u) / 2u;
+    let counted = count_bucket_rank_u32(key, ctx);
+    let radix = bucket_rank_16(key, ctx);
+    return vec4(
+        counted.start == select(0u, evens, odd),
+        counted.rank == lane / 2u,
+        radix.start == 0u,
+        radix.rank == lane,
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_count_bucket_rank_padding_after_real_keys(ctx: WorkgroupContext) -> vec2<bool> {
+    // The last three lanes are padding with the largest key. Lane `0` has a real key
+    // equal to it; the other real lanes have distinct small keys in reverse order.
+    // The largest key's bucket starts after the other real lanes, with lane `0`
+    // first and the padding after it in lane order.
+    let lane = ctx.index;
+    let live = WORKGROUP_SIZE - min(3u, WORKGROUP_SIZE);
+    var key = 4294967295u;
+    var start = 0u;
+    var rank = lane;
+    if live > 0u {
+        if lane > 0u && lane < live {
+            key = live - lane;
+            start = live - 1u - lane;
+            rank = 0u;
+        } else {
+            start = live - 1u;
+            rank = select(lane - live + 1u, 0u, lane == 0u);
+        }
+    }
+    let placed = count_bucket_rank_u32(key, ctx);
+    return vec2(placed.start == start, placed.rank == rank);
+}
+
+@expects(vec4<bool>(true))
+fn test_count_bucket_rank_preserves_parent_scratch(ctx: WorkgroupContext) -> vec4<bool> {
+    // A parent keeps per-lane state in `scratch_1b` and `scratch_2b` across two calls
+    // and reads it back from the neighbouring lane each time.
+    let lane = ctx.index;
+    let neighbour = (lane + 1u) % WORKGROUP_SIZE;
+    scratch_1b[lane] = 7u * lane + 3u;
+    scratch_2b[lane] = vec2u(5u * lane + 1u, 9u * lane + 2u);
+    let first = count_bucket_rank_u32(lane % 2u, ctx);
+    let first_kept = (scratch_1b[neighbour] == 7u * neighbour + 3u)
+        & all(scratch_2b[neighbour] == vec2u(5u * neighbour + 1u, 9u * neighbour + 2u));
+    workgroupBarrier();
+    scratch_1b[lane] = 11u * lane + 5u;
+    scratch_2b[lane] = vec2u(13u * lane + 4u, 3u * lane + 8u);
+    let second = count_bucket_rank_u32(0u, ctx);
+    let second_kept = (scratch_1b[neighbour] == 11u * neighbour + 5u)
+        & all(scratch_2b[neighbour] == vec2u(13u * neighbour + 4u, 3u * neighbour + 8u));
+    workgroupBarrier();
+    return vec4(first.rank == lane / 2u, first_kept, second.rank == lane, second_kept);
+}
+
+@expects(vec4<bool>(true))
+fn test_count_bucket_rank_back_to_back(ctx: WorkgroupContext) -> vec4<bool> {
+    // Mix with the counting sort rank, the radix bucket rank and the collectives
+    // they share storage with.
+    let lane = ctx.index;
+    let first = count_bucket_rank_u32(lane % 2u, ctx);
+    let reversed = count_sort_rank_u32(~lane, ctx);
+    let radix = bucket_rank_256(7u, ctx);
+    let scanned = exclusive_scan_sum_u32(1u, ctx);
+    let again = count_bucket_rank_u32(~lane, ctx);
+    let evens = (WORKGROUP_SIZE + 1u) / 2u;
+    return vec4(
+        (first.start == select(0u, evens, lane % 2u == 1u)) & (first.rank == lane / 2u),
+        reversed == WORKGROUP_SIZE - 1u - lane,
+        (radix.start == 0u) & (radix.rank == lane) & (scanned == lane),
+        (again.start == WORKGROUP_SIZE - 1u - lane) & (again.rank == 0u),
     );
 }
