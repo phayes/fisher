@@ -21,7 +21,13 @@ pub enum Command {
     /// fixtures without a GPU.
     Check,
     /// Run shader tests from the current templates. Requires a GPU adapter.
-    Test,
+    /// Prints failures, skips, and totals; passing tests are listed only with
+    /// `--verbose`.
+    Test {
+        /// Also list every passing test.
+        #[arg(short, long)]
+        verbose: bool,
+    },
     /// Export every library module, consumer fixture, and shader test as WGSL
     /// with imports resolved, ready for another shader compiler to check.
     /// Includes versions with and without subgroup operations, which let smaller

@@ -95,10 +95,11 @@ pub fn compile_mode(
     )?)
 }
 
-/// Renders and runs the repository's shader tests, printing results and skips.
+/// Renders and runs the repository's shader tests, printing failures, skips,
+/// and totals. Passing tests are listed only when `verbose` is true.
 /// Returns an error for failed assertions, compilation or execution errors, or
 /// an unavailable GPU. Unsupported optional configurations are reported as skipped.
-pub fn run(root: &Path) -> Result<()> {
+pub fn run(root: &Path, verbose: bool) -> Result<()> {
     let library = generate::render(root, Templates::Library)?;
     let plan = compile(root, library.path())?;
     let subgroup_plan = compile_subgroups(root, library.path())?;
@@ -142,11 +143,11 @@ pub fn run(root: &Path) -> Result<()> {
         let report = match report {
             Ok(report) => report,
             Err(error) => {
-                print_report(&error.completed);
+                print_report(&error.completed, verbose);
                 return Err(error.into());
             }
         };
-        print_report(&report);
+        print_report(&report, verbose);
         let executed: BTreeSet<_> = report
             .outcomes
             .iter()
@@ -177,9 +178,15 @@ fn omit_unsupported_optional(
     omitted
 }
 
-fn print_report(report: &TestReport) {
+/// Prints failed outcomes under their module/configuration header, then totals.
+/// With `verbose`, passing outcomes are printed too; otherwise a header appears
+/// only for groups that contain a failure.
+fn print_report(report: &TestReport, verbose: bool) {
     let mut previous = None;
     for result in &report.outcomes {
+        if result.passed() && !verbose {
+            continue;
+        }
         let group = (&result.id.module, &result.id.configuration);
         if previous != Some(group) {
             println!("{} [{}]", result.id.module, result.id.configuration);
