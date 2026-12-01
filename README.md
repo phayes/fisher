@@ -8,7 +8,7 @@
 
 Fisher is a toolkit providing reusable algorithms, data structures, and computational primitives for general-purpose GPU computing.
 
-Fisher aims to make GPU computation more modular, composable, and portable through a comprehensive collection of shader modules that can be imported directly into GPU programs.
+Fisher aims to make GPU programming more modular, composable, and portable through a comprehensive collection of shader modules that can be imported directly into WESL kernels.
 
 ## Getting Started
 
