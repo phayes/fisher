@@ -3755,17 +3755,42 @@ Wide integer arithmetic: results that need more than 32 bits, split into 32-bit 
 
 WGSL keeps only the low 32 bits of a product or sum. These functions also return the
 bits it drops, which is what you need for 64-bit counters, fixed-point products,
-multiply-high random generators such as Philox, and overflow-free test references.
+multiply-high random generators such as Philox, exact geometric predicates, and
+overflow-free test references.
 
-- `mul_wide` returns the full 64-bit product as `vec2u(lo, hi)`.
-- `mul_hi` returns only the high 32 bits of the product. Vectors are supported here;
+**Word-level helpers**
+
+- `mul_hi` returns only the high 32 bits of a 32-bit product. Vectors are supported here;
   combine it with WGSL's own `a * b`, which already gives the low word.
 - `add_carry` and `sub_borrow` add or subtract with a carry or borrow word, so multi-word
-  numbers can be processed one 32-bit word at a time, least significant word first.
+  numbers can be processed one 32-bit word at a time, least significant word first. Their
+  result is `vec2u(word, carry)`, where `y` is the carry or borrow count to pass to the
+  next word, not a high word.
 
-All two-word results are `vec2u` values. For `mul_wide`, `x` is the low word of the product and
-`y` is the high word. For `add_carry` and `sub_borrow`, `x` is the 32-bit result word and `y` is
-the carry or borrow count to pass to the next word, not a high word.
+**64-bit and 128-bit numbers**
+
+A 64-bit number is a `vec2u` and a 128-bit number is a `vec4u`, least significant word
+first: `x` holds bits 0 to 31. Signed numbers use two's complement, so the sign is the top
+bit of the last word.
+
+- `mul_wide` returns the full product of two 32-bit or two 64-bit numbers, in twice as
+  many words.
+- `add`, `sub`, and `neg` wrap modulo 2^64 or 2^128. Wrapping arithmetic gives the same
+  bits for signed and unsigned numbers, so the `_i64` and `_i128` versions also serve
+  unsigned ones.
+- `cmp` and `sign` return `-1`, `0`, or `1`, and depend on signedness.
+- `i64_from_i32` and `i128_from_i64` sign-extend to the next size.
+
+For example, this returns the sign of `a * b - c * d` exactly for every `i32` input. The
+products lie in [-2^62, 2^62], so their difference cannot wrap:
+
+```wesl
+import fisher::math::integer::wide::{mul_wide_i32, sign_i64, sub_i64};
+
+fn sign_of_difference(a: i32, b: i32, c: i32, d: i32) -> i32 {
+    return sign_i64(sub_i64(mul_wide_i32(a, b), mul_wide_i32(c, d)));
+}
+```
 
 ### add_carry
 
@@ -3789,6 +3814,144 @@ each call's `carry_out` as the next call's `carry_in`, and `0` for the first wor
 ```wgsl
 @must_use
 public fn add_carry_u32(a: u32, b: u32, carry_in: u32) -> vec2u
+```
+
+</div>
+
+</div>
+
+### add_i128
+
+Module: `fisher::math::integer::wide`
+
+Returns `a + b` for 128-bit numbers, wrapping modulo 2^128.
+
+Gives the same bits for signed and unsigned operands. A signed sum outside
+[-2^127, 2^127) wraps to the other end of the range.
+
+<div class="fisher-variants" data-family="add_i128" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::math::integer::wide::add_i128">
+
+#### `add_i128`
+
+```wgsl
+@must_use
+public fn add_i128(a: vec4u, b: vec4u) -> vec4u
+```
+
+</div>
+
+</div>
+
+### add_i64
+
+Module: `fisher::math::integer::wide`
+
+Returns `a + b` for 64-bit numbers, wrapping modulo 2^64.
+
+Gives the same bits for signed and unsigned operands. A signed sum outside
+[-2^63, 2^63) wraps to the other end of the range.
+
+<div class="fisher-variants" data-family="add_i64" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::math::integer::wide::add_i64">
+
+#### `add_i64`
+
+```wgsl
+@must_use
+public fn add_i64(a: vec2u, b: vec2u) -> vec2u
+```
+
+</div>
+
+</div>
+
+### cmp_i64
+
+Module: `fisher::math::integer::wide`
+
+Returns `-1`, `0`, or `1` as the signed 64-bit `a` is less than, equal to,
+or greater than `b`.
+
+Use `cmp_u64` for unsigned numbers.
+
+<div class="fisher-variants" data-family="cmp_i64" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::math::integer::wide::cmp_i64">
+
+#### `cmp_i64`
+
+```wgsl
+@must_use
+public fn cmp_i64(a: vec2u, b: vec2u) -> i32
+```
+
+</div>
+
+</div>
+
+### cmp_u64
+
+Module: `fisher::math::integer::wide`
+
+Returns `-1`, `0`, or `1` as the unsigned 64-bit `a` is less than, equal to,
+or greater than `b`.
+
+Use `cmp_i64` for signed numbers.
+
+<div class="fisher-variants" data-family="cmp_u64" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::math::integer::wide::cmp_u64">
+
+#### `cmp_u64`
+
+```wgsl
+@must_use
+public fn cmp_u64(a: vec2u, b: vec2u) -> i32
+```
+
+</div>
+
+</div>
+
+### i128_from_i64
+
+Module: `fisher::math::integer::wide`
+
+Returns the signed 64-bit `value` sign-extended to a signed 128-bit `vec4u`.
+
+<div class="fisher-variants" data-family="i128_from_i64" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::math::integer::wide::i128_from_i64">
+
+#### `i128_from_i64`
+
+```wgsl
+@must_use
+public fn i128_from_i64(value: vec2u) -> vec4u
+```
+
+</div>
+
+</div>
+
+### i64_from_i32
+
+Module: `fisher::math::integer::wide`
+
+Returns the signed 64-bit value of `value`, sign-extended to `vec2u(lo, hi)`.
+
+<div class="fisher-variants" data-family="i64_from_i32" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::math::integer::wide::i64_from_i32">
+
+#### `i64_from_i32`
+
+```wgsl
+@must_use
+public fn i64_from_i32(value: i32) -> vec2u
 ```
 
 </div>
@@ -3957,6 +4120,141 @@ Returns the full 64-bit product `a * b` as `vec2u(lo, hi)`, where `lo` is the lo
 
 </div>
 
+### mul_wide_i64
+
+Module: `fisher::math::integer::wide`
+
+Returns the full 128-bit two's-complement product of the signed 64-bit `a`
+and `b`.
+
+The product is exact for every input: it lies in [-2^126 + 2^63, 2^126].
+
+<div class="fisher-variants" data-family="mul_wide_i64" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::math::integer::wide::mul_wide_i64">
+
+#### `mul_wide_i64`
+
+```wgsl
+@must_use
+public fn mul_wide_i64(a: vec2u, b: vec2u) -> vec4u
+```
+
+</div>
+
+</div>
+
+### mul_wide_u64
+
+Module: `fisher::math::integer::wide`
+
+Returns the full 128-bit product of the unsigned 64-bit `a` and `b`.
+
+<div class="fisher-variants" data-family="mul_wide_u64" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::math::integer::wide::mul_wide_u64">
+
+#### `mul_wide_u64`
+
+```wgsl
+@must_use
+public fn mul_wide_u64(a: vec2u, b: vec2u) -> vec4u
+```
+
+</div>
+
+</div>
+
+### neg_i128
+
+Module: `fisher::math::integer::wide`
+
+Returns `-value` for a signed 128-bit number, wrapping modulo 2^128.
+
+The minimum, -2^127, has no positive counterpart and is returned unchanged.
+
+<div class="fisher-variants" data-family="neg_i128" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::math::integer::wide::neg_i128">
+
+#### `neg_i128`
+
+```wgsl
+@must_use
+public fn neg_i128(value: vec4u) -> vec4u
+```
+
+</div>
+
+</div>
+
+### neg_i64
+
+Module: `fisher::math::integer::wide`
+
+Returns `-value` for a signed 64-bit number, wrapping modulo 2^64.
+
+The minimum, -2^63, has no positive counterpart and is returned unchanged.
+
+<div class="fisher-variants" data-family="neg_i64" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::math::integer::wide::neg_i64">
+
+#### `neg_i64`
+
+```wgsl
+@must_use
+public fn neg_i64(value: vec2u) -> vec2u
+```
+
+</div>
+
+</div>
+
+### sign_i128
+
+Module: `fisher::math::integer::wide`
+
+Returns `-1`, `0`, or `1` as the signed 128-bit `value` is negative, zero,
+or positive.
+
+<div class="fisher-variants" data-family="sign_i128" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::math::integer::wide::sign_i128">
+
+#### `sign_i128`
+
+```wgsl
+@must_use
+public fn sign_i128(value: vec4u) -> i32
+```
+
+</div>
+
+</div>
+
+### sign_i64
+
+Module: `fisher::math::integer::wide`
+
+Returns `-1`, `0`, or `1` as the signed 64-bit `value` is negative, zero,
+or positive.
+
+<div class="fisher-variants" data-family="sign_i64" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::math::integer::wide::sign_i64">
+
+#### `sign_i64`
+
+```wgsl
+@must_use
+public fn sign_i64(value: vec2u) -> i32
+```
+
+</div>
+
+</div>
+
 ### sub_borrow
 
 Module: `fisher::math::integer::wide`
@@ -3980,6 +4278,54 @@ passing each call's `borrow_out` as the next call's `borrow_in`, and `0` for the
 ```wgsl
 @must_use
 public fn sub_borrow_u32(a: u32, b: u32, borrow_in: u32) -> vec2u
+```
+
+</div>
+
+</div>
+
+### sub_i128
+
+Module: `fisher::math::integer::wide`
+
+Returns `a - b` for 128-bit numbers, wrapping modulo 2^128.
+
+Gives the same bits for signed and unsigned operands. A signed difference
+outside [-2^127, 2^127) wraps to the other end of the range.
+
+<div class="fisher-variants" data-family="sub_i128" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::math::integer::wide::sub_i128">
+
+#### `sub_i128`
+
+```wgsl
+@must_use
+public fn sub_i128(a: vec4u, b: vec4u) -> vec4u
+```
+
+</div>
+
+</div>
+
+### sub_i64
+
+Module: `fisher::math::integer::wide`
+
+Returns `a - b` for 64-bit numbers, wrapping modulo 2^64.
+
+Gives the same bits for signed and unsigned operands. A signed difference
+outside [-2^63, 2^63) wraps to the other end of the range.
+
+<div class="fisher-variants" data-family="sub_i64" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::math::integer::wide::sub_i64">
+
+#### `sub_i64`
+
+```wgsl
+@must_use
+public fn sub_i64(a: vec2u, b: vec2u) -> vec2u
 ```
 
 </div>

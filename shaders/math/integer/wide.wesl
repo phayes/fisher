@@ -3,17 +3,42 @@
 //!
 //! WGSL keeps only the low 32 bits of a product or sum. These functions also return the
 //! bits it drops, which is what you need for 64-bit counters, fixed-point products,
-//! multiply-high random generators such as Philox, and overflow-free test references.
+//! multiply-high random generators such as Philox, exact geometric predicates, and
+//! overflow-free test references.
 //!
-//! - `mul_wide` returns the full 64-bit product as `vec2u(lo, hi)`.
-//! - `mul_hi` returns only the high 32 bits of the product. Vectors are supported here;
+//! **Word-level helpers**
+//!
+//! - `mul_hi` returns only the high 32 bits of a 32-bit product. Vectors are supported here;
 //!   combine it with WGSL's own `a * b`, which already gives the low word.
 //! - `add_carry` and `sub_borrow` add or subtract with a carry or borrow word, so multi-word
-//!   numbers can be processed one 32-bit word at a time, least significant word first.
+//!   numbers can be processed one 32-bit word at a time, least significant word first. Their
+//!   result is `vec2u(word, carry)`, where `y` is the carry or borrow count to pass to the
+//!   next word, not a high word.
 //!
-//! All two-word results are `vec2u` values. For `mul_wide`, `x` is the low word of the product and
-//! `y` is the high word. For `add_carry` and `sub_borrow`, `x` is the 32-bit result word and `y` is
-//! the carry or borrow count to pass to the next word, not a high word.
+//! **64-bit and 128-bit numbers**
+//!
+//! A 64-bit number is a `vec2u` and a 128-bit number is a `vec4u`, least significant word
+//! first: `x` holds bits 0 to 31. Signed numbers use two's complement, so the sign is the top
+//! bit of the last word.
+//!
+//! - `mul_wide` returns the full product of two 32-bit or two 64-bit numbers, in twice as
+//!   many words.
+//! - `add`, `sub`, and `neg` wrap modulo 2^64 or 2^128. Wrapping arithmetic gives the same
+//!   bits for signed and unsigned numbers, so the `_i64` and `_i128` versions also serve
+//!   unsigned ones.
+//! - `cmp` and `sign` return `-1`, `0`, or `1`, and depend on signedness.
+//! - `i64_from_i32` and `i128_from_i64` sign-extend to the next size.
+//!
+//! For example, this returns the sign of `a * b - c * d` exactly for every `i32` input. The
+//! products lie in [-2^62, 2^62], so their difference cannot wrap:
+//!
+//! ```wesl
+//! import fisher::math::integer::wide::{mul_wide_i32, sign_i64, sub_i64};
+//!
+//! fn sign_of_difference(a: i32, b: i32, c: i32, d: i32) -> i32 {
+//!     return sign_i64(sub_i64(mul_wide_i32(a, b), mul_wide_i32(c, d)));
+//! }
+//! ```
 
 /// Returns the high 32 bits of the full 64-bit product `a * b`, the part that `a * b` discards.
 ///
@@ -264,4 +289,161 @@
     let difference = partial - borrow_in;
     let borrow_out = select(0u, 1u, b > a) + select(0u, 1u, borrow_in > partial);
     return vec2u(difference, borrow_out);
+}
+
+/// Returns the signed 64-bit value of `value`, sign-extended to `vec2u(lo, hi)`.
+///
+@must_use public fn i64_from_i32(value: i32) -> vec2u {
+    return vec2u(bitcast<u32>(value), select(0u, 0xFFFFFFFFu, value < 0i));
+}
+
+/// Returns the signed 64-bit `value` sign-extended to a signed 128-bit `vec4u`.
+///
+@must_use public fn i128_from_i64(value: vec2u) -> vec4u {
+    let extension = select(0u, 0xFFFFFFFFu, bitcast<i32>(value.y) < 0i);
+    return vec4u(value, extension, extension);
+}
+
+/// Returns `a + b` for 64-bit numbers, wrapping modulo 2^64.
+///
+/// Gives the same bits for signed and unsigned operands. A signed sum outside
+/// [-2^63, 2^63) wraps to the other end of the range.
+///
+@must_use public fn add_i64(a: vec2u, b: vec2u) -> vec2u {
+    let low = add_carry_u32(a.x, b.x, 0u);
+    return vec2u(low.x, a.y + b.y + low.y);
+}
+
+/// Returns `a - b` for 64-bit numbers, wrapping modulo 2^64.
+///
+/// Gives the same bits for signed and unsigned operands. A signed difference
+/// outside [-2^63, 2^63) wraps to the other end of the range.
+///
+@must_use public fn sub_i64(a: vec2u, b: vec2u) -> vec2u {
+    let low = sub_borrow_u32(a.x, b.x, 0u);
+    return vec2u(low.x, a.y - b.y - low.y);
+}
+
+/// Returns `-value` for a signed 64-bit number, wrapping modulo 2^64.
+///
+/// The minimum, -2^63, has no positive counterpart and is returned unchanged.
+///
+@must_use public fn neg_i64(value: vec2u) -> vec2u {
+    return sub_i64(vec2u(0u), value);
+}
+
+/// Returns `-1`, `0`, or `1` as the signed 64-bit `a` is less than, equal to,
+/// or greater than `b`.
+///
+/// Use `cmp_u64` for unsigned numbers.
+///
+@must_use public fn cmp_i64(a: vec2u, b: vec2u) -> i32 {
+    // The high words decide with their signs; equal high words fall back to the
+    // low words, which are unsigned.
+    let a_hi = bitcast<i32>(a.y);
+    let b_hi = bitcast<i32>(b.y);
+    let same_hi = a.y == b.y;
+    let greater = a_hi > b_hi || (same_hi && a.x > b.x);
+    let less = a_hi < b_hi || (same_hi && a.x < b.x);
+    return select(0i, 1i, greater) - select(0i, 1i, less);
+}
+
+/// Returns `-1`, `0`, or `1` as the unsigned 64-bit `a` is less than, equal to,
+/// or greater than `b`.
+///
+/// Use `cmp_i64` for signed numbers.
+///
+@must_use public fn cmp_u64(a: vec2u, b: vec2u) -> i32 {
+    let same_hi = a.y == b.y;
+    let greater = a.y > b.y || (same_hi && a.x > b.x);
+    let less = a.y < b.y || (same_hi && a.x < b.x);
+    return select(0i, 1i, greater) - select(0i, 1i, less);
+}
+
+/// Returns `-1`, `0`, or `1` as the signed 64-bit `value` is negative, zero,
+/// or positive.
+///
+@must_use public fn sign_i64(value: vec2u) -> i32 {
+    let nonzero = select(0i, 1i, (value.x | value.y) != 0u);
+    return select(nonzero, -1i, bitcast<i32>(value.y) < 0i);
+}
+
+/// Returns the full 128-bit product of the unsigned 64-bit `a` and `b`.
+///
+@must_use public fn mul_wide_u64(a: vec2u, b: vec2u) -> vec4u {
+    // Schoolbook multiplication: four 64-bit partial products, one per pair of
+    // words, summed by column with carries.
+    let p00 = mul_wide_u32(a.x, b.x);
+    let p01 = mul_wide_u32(a.x, b.y);
+    let p10 = mul_wide_u32(a.y, b.x);
+    let p11 = mul_wide_u32(a.y, b.y);
+
+    // Word 1 sums three terms and can carry up to 2 into word 2.
+    let w1_first = add_carry_u32(p00.y, p01.x, 0u);
+    let w1 = add_carry_u32(w1_first.x, p10.x, 0u);
+    let carry1 = w1_first.y + w1.y;
+
+    // Word 2 likewise; the product fits in 128 bits, so word 3 takes the last
+    // carry without wrapping.
+    let w2_first = add_carry_u32(p01.y, p10.y, carry1);
+    let w2 = add_carry_u32(w2_first.x, p11.x, 0u);
+    let carry2 = w2_first.y + w2.y;
+    return vec4u(p00.x, w1.x, w2.x, p11.y + carry2);
+}
+
+/// Returns the full 128-bit two's-complement product of the signed 64-bit `a`
+/// and `b`.
+///
+/// The product is exact for every input: it lies in [-2^126 + 2^63, 2^126].
+///
+@must_use public fn mul_wide_i64(a: vec2u, b: vec2u) -> vec4u {
+    // Multiply the bit patterns as unsigned, then correct the high half: a
+    // negative signed value `s` has the unsigned value `s + 2^64`, so the
+    // unsigned product exceeds the signed one by `2^64 * b` for negative `a`, and
+    // by `2^64 * a` for negative `b`.
+    let product = mul_wide_u64(a, b);
+    let fix_a = select(vec2u(0u), b, bitcast<i32>(a.y) < 0i);
+    let fix_b = select(vec2u(0u), a, bitcast<i32>(b.y) < 0i);
+    let high = sub_i64(sub_i64(product.zw, fix_a), fix_b);
+    return vec4u(product.xy, high);
+}
+
+/// Returns `a + b` for 128-bit numbers, wrapping modulo 2^128.
+///
+/// Gives the same bits for signed and unsigned operands. A signed sum outside
+/// [-2^127, 2^127) wraps to the other end of the range.
+///
+@must_use public fn add_i128(a: vec4u, b: vec4u) -> vec4u {
+    let w0 = add_carry_u32(a.x, b.x, 0u);
+    let w1 = add_carry_u32(a.y, b.y, w0.y);
+    let w2 = add_carry_u32(a.z, b.z, w1.y);
+    return vec4u(w0.x, w1.x, w2.x, a.w + b.w + w2.y);
+}
+
+/// Returns `a - b` for 128-bit numbers, wrapping modulo 2^128.
+///
+/// Gives the same bits for signed and unsigned operands. A signed difference
+/// outside [-2^127, 2^127) wraps to the other end of the range.
+///
+@must_use public fn sub_i128(a: vec4u, b: vec4u) -> vec4u {
+    let w0 = sub_borrow_u32(a.x, b.x, 0u);
+    let w1 = sub_borrow_u32(a.y, b.y, w0.y);
+    let w2 = sub_borrow_u32(a.z, b.z, w1.y);
+    return vec4u(w0.x, w1.x, w2.x, a.w - b.w - w2.y);
+}
+
+/// Returns `-value` for a signed 128-bit number, wrapping modulo 2^128.
+///
+/// The minimum, -2^127, has no positive counterpart and is returned unchanged.
+///
+@must_use public fn neg_i128(value: vec4u) -> vec4u {
+    return sub_i128(vec4u(0u), value);
+}
+
+/// Returns `-1`, `0`, or `1` as the signed 128-bit `value` is negative, zero,
+/// or positive.
+///
+@must_use public fn sign_i128(value: vec4u) -> i32 {
+    let nonzero = select(0i, 1i, any(value != vec4u(0u)));
+    return select(nonzero, -1i, bitcast<i32>(value.w) < 0i);
 }

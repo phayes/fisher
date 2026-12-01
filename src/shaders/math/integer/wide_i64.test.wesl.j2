@@ -1,0 +1,175 @@
+// Tests for 64-bit numbers stored as `vec2u(lo, hi)`. Expected words were computed on the host
+// with Python's arbitrary-precision integers, reducing each result modulo 2^64; small cases were
+// also checked by hand.
+import fisher::math::integer::wide::{
+    add_i64,
+    cmp_i64,
+    cmp_u64,
+    i64_from_i32,
+    neg_i64,
+    sign_i64,
+    sub_i64,
+};
+
+// Bit patterns used by several tests.
+const i64_min = vec2u(0u, 0x80000000u);
+const i64_max = vec2u(0xFFFFFFFFu, 0x7FFFFFFFu);
+const minus_one = vec2u(0xFFFFFFFFu);
+const one = vec2u(1u, 0u);
+
+// `i64_from_i32`
+
+@expects(vec4u(0u, 0u, 0x7FFFFFFFu, 0u))
+fn test_i64_from_i32_nonnegative() -> vec4u {
+    return vec4u(i64_from_i32(0i), i64_from_i32(2147483647i));
+}
+
+@expects(vec4u(0xFFFFFFFFu, 0xFFFFFFFFu, 0x80000000u, 0xFFFFFFFFu))
+fn test_i64_from_i32_negative() -> vec4u {
+    return vec4u(i64_from_i32(-1i), i64_from_i32(-2147483647i - 1i));
+}
+
+// `add_i64`
+
+// `0xFFFFFFFF + 1` carries into the high word.
+@expects(vec2u(0u, 1u))
+fn test_add_i64_carries_into_high_word() -> vec2u {
+    return add_i64(vec2u(0xFFFFFFFFu, 0u), one);
+}
+
+// `-1 + 1 = 0`: both words wrap.
+@expects(vec2u(0u, 0u))
+fn test_add_i64_minus_one_plus_one() -> vec2u {
+    return add_i64(minus_one, one);
+}
+
+// `2^63 - 1 + 1` wraps to `-2^63`.
+@expects(vec2u(0u, 0x80000000u))
+fn test_add_i64_wraps_at_max() -> vec2u {
+    return add_i64(i64_max, one);
+}
+
+// `(2^32 + 7) + (3 * 2^32 + 0xFFFFFFF0) = 4 * 2^32 + 0xFFFFFFF7`; no carry.
+@expects(vec2u(0xFFFFFFF7u, 4u))
+fn test_add_i64_no_carry() -> vec2u {
+    return add_i64(vec2u(7u, 1u), vec2u(0xFFFFFFF0u, 3u));
+}
+
+// `sub_i64`
+
+// `2^32 - 1` borrows from the high word.
+@expects(vec2u(0xFFFFFFFFu, 0u))
+fn test_sub_i64_borrows_from_high_word() -> vec2u {
+    return sub_i64(vec2u(0u, 1u), one);
+}
+
+// `0 - 1 = -1`: both words wrap.
+@expects(vec2u(0xFFFFFFFFu, 0xFFFFFFFFu))
+fn test_sub_i64_zero_minus_one() -> vec2u {
+    return sub_i64(vec2u(0u), one);
+}
+
+// `-2^63 - 1` wraps to `2^63 - 1`.
+@expects(vec2u(0xFFFFFFFFu, 0x7FFFFFFFu))
+fn test_sub_i64_wraps_at_min() -> vec2u {
+    return sub_i64(i64_min, one);
+}
+
+// Operand order matters: `(5 * 2^32 + 9) - (2 * 2^32 + 4) = 3 * 2^32 + 5`.
+@expects(vec2u(5u, 3u))
+fn test_sub_i64_no_borrow() -> vec2u {
+    return sub_i64(vec2u(9u, 5u), vec2u(4u, 2u));
+}
+
+// `neg_i64`
+
+@expects(vec4u(0xFFFFFFFFu, 0xFFFFFFFFu, 1u, 0u))
+fn test_neg_i64_one_and_minus_one() -> vec4u {
+    return vec4u(neg_i64(one), neg_i64(minus_one));
+}
+
+// `-2^32`: the zero low word must not borrow from the high word.
+@expects(vec2u(0u, 0xFFFFFFFFu))
+fn test_neg_i64_zero_low_word() -> vec2u {
+    return neg_i64(vec2u(0u, 1u));
+}
+
+// `-(3 * 2^32 + 5) = 2^64 - 3 * 2^32 - 5`.
+@expects(vec2u(0xFFFFFFFBu, 0xFFFFFFFCu))
+fn test_neg_i64_both_words() -> vec2u {
+    return neg_i64(vec2u(5u, 3u));
+}
+
+// The minimum has no positive counterpart and is returned unchanged.
+@expects(vec4u(0u, 0x80000000u, 0u, 0u))
+fn test_neg_i64_min_and_zero() -> vec4u {
+    return vec4u(neg_i64(i64_min), neg_i64(vec2u(0u)));
+}
+
+// `cmp_i64`
+
+// Lanes: `-2^63` vs `1` and `2^63 - 1` vs `-1` have differences that overflow, and
+// `-1` vs `0` has a high word that is large when read as unsigned.
+@expects(vec3i(-1i, 1i, -1i))
+fn test_cmp_i64_signs() -> vec3i {
+    return vec3i(cmp_i64(i64_min, one), cmp_i64(i64_max, minus_one), cmp_i64(minus_one, vec2u(0u)));
+}
+
+// Equal high words compare the low words as unsigned, even when the high word is negative.
+@expects(vec4i(1i, -1i, 1i, -1i))
+fn test_cmp_i64_low_words() -> vec4i {
+    return vec4i(
+        cmp_i64(vec2u(0x80000000u, 7u), vec2u(0x7FFFFFFFu, 7u)),
+        cmp_i64(vec2u(0x7FFFFFFFu, 7u), vec2u(0x80000000u, 7u)),
+        cmp_i64(vec2u(0xFFFFFFFFu, 0xFFFFFFF0u), vec2u(1u, 0xFFFFFFF0u)),
+        cmp_i64(vec2u(1u, 0xFFFFFFF0u), vec2u(0xFFFFFFFFu, 0xFFFFFFF0u)),
+    );
+}
+
+// The high word decides when it differs, whatever the low words.
+@expects(vec4i(0i, 0i, 1i, -1i))
+fn test_cmp_i64_equal_and_high_words() -> vec4i {
+    return vec4i(
+        cmp_i64(vec2u(5u, 9u), vec2u(5u, 9u)),
+        cmp_i64(i64_min, i64_min),
+        cmp_i64(vec2u(0u, 3u), vec2u(0xFFFFFFFFu, 2u)),
+        cmp_i64(vec2u(0xFFFFFFFFu, 0xFFFFFFFEu), vec2u(0u, 0xFFFFFFFFu)),
+    );
+}
+
+// `cmp_u64`
+
+// The same pairs as `test_cmp_i64_signs`, read as unsigned: `2^63` vs `1`,
+// `2^63 - 1` vs `2^64 - 1`, and `2^64 - 1` vs `0`.
+@expects(vec3i(1i, -1i, 1i))
+fn test_cmp_u64_large_values() -> vec3i {
+    return vec3i(cmp_u64(i64_min, one), cmp_u64(i64_max, minus_one), cmp_u64(minus_one, vec2u(0u)));
+}
+
+@expects(vec4i(1i, -1i, 0i, -1i))
+fn test_cmp_u64_low_words() -> vec4i {
+    return vec4i(
+        cmp_u64(vec2u(0x80000000u, 7u), vec2u(0x7FFFFFFFu, 7u)),
+        cmp_u64(vec2u(0x7FFFFFFFu, 7u), vec2u(0x80000000u, 7u)),
+        cmp_u64(vec2u(5u, 9u), vec2u(5u, 9u)),
+        cmp_u64(vec2u(0xFFFFFFFFu, 2u), vec2u(0u, 3u)),
+    );
+}
+
+// `sign_i64`
+
+// Lanes: zero, a low word with its top bit set, a high word alone, and the maximum.
+@expects(vec4i(0i, 1i, 1i, 1i))
+fn test_sign_i64_nonnegative() -> vec4i {
+    return vec4i(
+        sign_i64(vec2u(0u)),
+        sign_i64(vec2u(0x80000000u, 0u)),
+        sign_i64(vec2u(0u, 1u)),
+        sign_i64(i64_max),
+    );
+}
+
+@expects(vec3i(-1i))
+fn test_sign_i64_negative() -> vec3i {
+    return vec3i(sign_i64(minus_one), sign_i64(i64_min), sign_i64(vec2u(0u, 0xFFFFFFFFu)));
+}

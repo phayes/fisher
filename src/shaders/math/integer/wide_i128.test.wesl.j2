@@ -1,0 +1,234 @@
+// Tests for 64x64-bit products and 128-bit numbers stored as `vec4u`, least significant word
+// first. Expected words were computed on the host with Python's arbitrary-precision integers,
+// reducing each result modulo 2^128; small cases were also checked by hand.
+import fisher::math::integer::wide::{
+    add_i128,
+    i128_from_i64,
+    mul_wide_i64,
+    mul_wide_u64,
+    neg_i128,
+    sign_i128,
+    sub_i128,
+};
+
+const i64_min = vec2u(0u, 0x80000000u);
+const i64_max = vec2u(0xFFFFFFFFu, 0x7FFFFFFFu);
+const i128_min = vec4u(0u, 0u, 0u, 0x80000000u);
+const i128_max = vec4u(0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0x7FFFFFFFu);
+const minus_one = vec4u(0xFFFFFFFFu);
+const one = vec4u(1u, 0u, 0u, 0u);
+
+// `i128_from_i64`
+
+// A low word with its top bit set must not affect the extension.
+@expects(vec4u(0x80000000u, 0x7FFFFFFFu, 0u, 0u))
+fn test_i128_from_i64_positive() -> vec4u {
+    return i128_from_i64(vec2u(0x80000000u, 0x7FFFFFFFu));
+}
+
+@expects(vec4u(1u, 0x80000000u, 0xFFFFFFFFu, 0xFFFFFFFFu))
+fn test_i128_from_i64_negative() -> vec4u {
+    return i128_from_i64(vec2u(1u, 0x80000000u));
+}
+
+// `mul_wide_u64`
+
+// `(2^64 - 1)^2 = 2^128 - 2^65 + 1`: both middle columns carry 2.
+@expects(vec4u(1u, 0u, 0xFFFFFFFEu, 0xFFFFFFFFu))
+fn test_mul_wide_u64_max_squared() -> vec4u {
+    return mul_wide_u64(vec2u(0xFFFFFFFFu), vec2u(0xFFFFFFFFu));
+}
+
+// `(2^33 - 1)^2`: word 1 sums three large terms and carries 2.
+@expects(vec4u(1u, 0xFFFFFFFCu, 3u, 0u))
+fn test_mul_wide_u64_word_one_carries_two() -> vec4u {
+    return mul_wide_u64(vec2u(0xFFFFFFFFu, 1u), vec2u(0xFFFFFFFFu, 1u));
+}
+
+// Each test makes one partial product the only nonzero one, so it lands in its own words:
+// `0xDEADBEEF * 0xCAFEBABE = 0xB092AB7B_88CF5B62`.
+@expects(vec4u(0x88CF5B62u, 0xB092AB7Bu, 0u, 0u))
+fn test_mul_wide_u64_low_words_only() -> vec4u {
+    return mul_wide_u64(vec2u(0xDEADBEEFu, 0u), vec2u(0xCAFEBABEu, 0u));
+}
+
+@expects(vec4u(0u, 0x88CF5B62u, 0xB092AB7Bu, 0u))
+fn test_mul_wide_u64_low_times_high() -> vec4u {
+    return mul_wide_u64(vec2u(0xDEADBEEFu, 0u), vec2u(0u, 0xCAFEBABEu));
+}
+
+@expects(vec4u(0u, 0x88CF5B62u, 0xB092AB7Bu, 0u))
+fn test_mul_wide_u64_high_times_low() -> vec4u {
+    return mul_wide_u64(vec2u(0u, 0xDEADBEEFu), vec2u(0xCAFEBABEu, 0u));
+}
+
+@expects(vec4u(0u, 0u, 0x88CF5B62u, 0xB092AB7Bu))
+fn test_mul_wide_u64_high_words_only() -> vec4u {
+    return mul_wide_u64(vec2u(0u, 0xDEADBEEFu), vec2u(0u, 0xCAFEBABEu));
+}
+
+// `0x9ABCDEF0_12345678 * 0x87654321_0FEDCBA9`: all four partial products differ.
+@expects(vec4u(0x9A363D38u, 0xD18203E8u, 0xF8A326F9u, 0x51D6CEA7u))
+fn test_mul_wide_u64_mixed() -> vec4u {
+    return mul_wide_u64(vec2u(0x12345678u, 0x9ABCDEF0u), vec2u(0x0FEDCBA9u, 0x87654321u));
+}
+
+// `mul_wide_i64`
+
+// `(-2^63)^2 = 2^126`.
+@expects(vec4u(0u, 0u, 0u, 0x40000000u))
+fn test_mul_wide_i64_min_squared() -> vec4u {
+    return mul_wide_i64(i64_min, i64_min);
+}
+
+// `-2^63 * -1 = 2^63`, which does not fit in 64 bits.
+@expects(vec4u(0u, 0x80000000u, 0u, 0u))
+fn test_mul_wide_i64_min_times_minus_one() -> vec4u {
+    return mul_wide_i64(i64_min, vec2u(0xFFFFFFFFu));
+}
+
+// `-2^63 * (2^63 - 1) = -2^126 + 2^63`, the most negative product.
+@expects(vec4u(0u, 0x80000000u, 0u, 0xC0000000u))
+fn test_mul_wide_i64_min_times_max() -> vec4u {
+    return mul_wide_i64(i64_min, i64_max);
+}
+
+// `(2^63 - 1)^2 = 2^126 - 2^64 + 1`.
+@expects(vec4u(1u, 0u, 0xFFFFFFFFu, 0x3FFFFFFFu))
+fn test_mul_wide_i64_max_squared() -> vec4u {
+    return mul_wide_i64(i64_max, i64_max);
+}
+
+// `-1 * 1 = -1` and `-1 * -1 = 1`.
+@expects(vec2<bool>(true))
+fn test_mul_wide_i64_minus_one() -> vec2<bool> {
+    let negative = mul_wide_i64(vec2u(0xFFFFFFFFu), vec2u(1u, 0u));
+    let positive = mul_wide_i64(vec2u(0xFFFFFFFFu), vec2u(0xFFFFFFFFu));
+    return vec2(all(negative == minus_one), all(positive == one));
+}
+
+// Sign combinations of `A = 0x12345678_9ABCDEF0` and `B = 0x0FEDCBA9_87654321`.
+// `A * B = 0x0121FA00_AD77D742_2236D88F_E5618CF0`.
+
+@expects(vec4u(0xE5618CF0u, 0x2236D88Fu, 0xAD77D742u, 0x0121FA00u))
+fn test_mul_wide_i64_positive_positive() -> vec4u {
+    return mul_wide_i64(vec2u(0x9ABCDEF0u, 0x12345678u), vec2u(0x87654321u, 0x0FEDCBA9u));
+}
+
+@expects(vec4u(0x1A9E7310u, 0xDDC92770u, 0x528828BDu, 0xFEDE05FFu))
+fn test_mul_wide_i64_positive_negative() -> vec4u {
+    return mul_wide_i64(vec2u(0x9ABCDEF0u, 0x12345678u), vec2u(0x789ABCDFu, 0xF0123456u));
+}
+
+@expects(vec4u(0x1A9E7310u, 0xDDC92770u, 0x528828BDu, 0xFEDE05FFu))
+fn test_mul_wide_i64_negative_positive() -> vec4u {
+    return mul_wide_i64(vec2u(0x65432110u, 0xEDCBA987u), vec2u(0x87654321u, 0x0FEDCBA9u));
+}
+
+@expects(vec4u(0xE5618CF0u, 0x2236D88Fu, 0xAD77D742u, 0x0121FA00u))
+fn test_mul_wide_i64_negative_negative() -> vec4u {
+    return mul_wide_i64(vec2u(0x65432110u, 0xEDCBA987u), vec2u(0x789ABCDFu, 0xF0123456u));
+}
+
+// `add_i128`
+
+// A carry ripples from word 0 into word 3.
+@expects(vec4u(0u, 0u, 0u, 1u))
+fn test_add_i128_carry_ripples() -> vec4u {
+    return add_i128(vec4u(0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0u), one);
+}
+
+@expects(vec4u(0u))
+fn test_add_i128_minus_one_plus_one() -> vec4u {
+    return add_i128(minus_one, one);
+}
+
+@expects(vec4u(0u, 0u, 0u, 0x80000000u))
+fn test_add_i128_wraps_at_max() -> vec4u {
+    return add_i128(i128_max, one);
+}
+
+// `X + Y` with `X = 0x01234567_89ABCDEF_FEDCBA98_76543210` and
+// `Y = 0x7FFFFFFF_00000001_80000000_FFFFFFFF`: words 0 and 1 carry, word 2 doesn't.
+@expects(vec4u(0x7654320Fu, 0x7EDCBA99u, 0x89ABCDF1u, 0x81234566u))
+fn test_add_i128_mixed() -> vec4u {
+    return add_i128(
+        vec4u(0x76543210u, 0xFEDCBA98u, 0x89ABCDEFu, 0x01234567u),
+        vec4u(0xFFFFFFFFu, 0x80000000u, 0x00000001u, 0x7FFFFFFFu),
+    );
+}
+
+// `sub_i128`
+
+// A borrow ripples from word 0 into word 3.
+@expects(vec4u(0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0u))
+fn test_sub_i128_borrow_ripples() -> vec4u {
+    return sub_i128(vec4u(0u, 0u, 0u, 1u), one);
+}
+
+@expects(vec4u(0xFFFFFFFFu))
+fn test_sub_i128_zero_minus_one() -> vec4u {
+    return sub_i128(vec4u(0u), one);
+}
+
+@expects(vec4u(0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0x7FFFFFFFu))
+fn test_sub_i128_wraps_at_min() -> vec4u {
+    return sub_i128(i128_min, one);
+}
+
+// `X - Y` for the values in `test_add_i128_mixed`.
+@expects(vec4u(0x76543211u, 0x7EDCBA97u, 0x89ABCDEEu, 0x81234568u))
+fn test_sub_i128_mixed() -> vec4u {
+    return sub_i128(
+        vec4u(0x76543210u, 0xFEDCBA98u, 0x89ABCDEFu, 0x01234567u),
+        vec4u(0xFFFFFFFFu, 0x80000000u, 0x00000001u, 0x7FFFFFFFu),
+    );
+}
+
+// `neg_i128`
+
+@expects(vec4u(0xFFFFFFFFu))
+fn test_neg_i128_one() -> vec4u {
+    return neg_i128(one);
+}
+
+// `-2^96`: zero low words must not borrow from word 3.
+@expects(vec4u(0u, 0u, 0u, 0xFFFFFFFFu))
+fn test_neg_i128_zero_low_words() -> vec4u {
+    return neg_i128(vec4u(0u, 0u, 0u, 1u));
+}
+
+// `-(7 * 2^64 + 5)`.
+@expects(vec4u(0xFFFFFFFBu, 0xFFFFFFFFu, 0xFFFFFFF8u, 0xFFFFFFFFu))
+fn test_neg_i128_two_words() -> vec4u {
+    return neg_i128(vec4u(5u, 0u, 7u, 0u));
+}
+
+// The minimum has no positive counterpart and is returned unchanged.
+@expects(vec4u(0u, 0u, 0u, 0x80000000u))
+fn test_neg_i128_min() -> vec4u {
+    return neg_i128(i128_min);
+}
+
+// `sign_i128`
+
+// Each lane has exactly one nonzero word, none with the sign bit.
+@expects(vec4i(1i))
+fn test_sign_i128_each_word() -> vec4i {
+    return vec4i(
+        sign_i128(vec4u(1u, 0u, 0u, 0u)),
+        sign_i128(vec4u(0u, 0x80000000u, 0u, 0u)),
+        sign_i128(vec4u(0u, 0u, 1u, 0u)),
+        sign_i128(vec4u(0u, 0u, 0u, 0x7FFFFFFFu)),
+    );
+}
+
+@expects(vec4i(0i, -1i, -1i, -1i))
+fn test_sign_i128_zero_and_negative() -> vec4i {
+    return vec4i(
+        sign_i128(vec4u(0u)),
+        sign_i128(minus_one),
+        sign_i128(i128_min),
+        sign_i128(vec4u(0u, 0u, 0u, 0xFFFFFFFFu)),
+    );
+}
