@@ -977,9 +977,19 @@ A segment from `a` to `b` is the set of points `a + t * (b - a)` for `t` in
 [0, 1]; `t` is the point's parameter. A zero-length segment, with `a` equal
 to `b`, is the single point `a`, with parameter 0.
 
-The `f32` functions treat a segment whose computed squared length is below
-2^-126, the smallest normal `f32`, as zero-length. NaNs and infinities are
-outside their supported input domain.
+The `f32` functions work at the scale of their input: they give the same
+parameters when every input is multiplied by the same power of two. Each
+function finds the largest coordinate difference among its inputs, its
+**scale**, and:
+
+- treats a segment shorter than about 2^-63 times the scale as zero-length,
+  before anything else;
+- may treat coordinate differences below about 2^-126 times the scale as
+  zero.
+
+The `f32` functions require coordinate differences between their inputs
+within the finite `f32` range. NaNs and infinities are outside their
+supported input domain.
 
 `segments_intersect_grid_i32` decides exactly whether two segments on
 integer grid coordinates meet; see `fisher::geom::predicates` for the grid
@@ -1014,12 +1024,12 @@ Fields:
 - `t: f32`
 
   Parameter of the shared point along the first segment, from `p0` to `p1`.
-  See `segment_intersection_vec2f` for its value when `hit` is `false`.
+  Zero when `hit` is `false`.
 
 - `u: f32`
 
   Parameter of the shared point along the second segment, from `q0` to `q1`.
-  See `segment_intersection_vec2f` for its value when `hit` is `false`.
+  Zero when `hit` is `false`.
 
 </div>
 
@@ -1033,16 +1043,13 @@ Returns the parameter, in [0, 1], of the point on the segment from `a` to
 `b` closest to `p`: the projection of `p` onto the segment's line, clamped
 to the segment.
 
-Returns 0 for a zero-length segment.
-
-Requires coordinate differences between the points below about 1.3e19 in
-magnitude, so their squares and products stay finite. Parameters before
-clamping must also stay within the finite `f32` range, which a nearly
-zero-length or nearly parallel segment far from the other input can exceed.
+Returns 0 for a zero-length segment, as the module defines it. The scale is
+the largest component of `p - a` and `b - a`.
 
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
 function's arithmetic and replace divisions with reciprocal multiplies,
-changing the last bits of inexact results. See
+changing the last bits of inexact results. Reordering can also undo the
+scaling, so inputs far from 1 in magnitude can overflow or underflow. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="segment_closest_parameter" data-axes="type">
@@ -1079,18 +1086,18 @@ Returns the parameters `vec2f(s, t)` of the closest points between the
 segment from `p0` to `p1` and the segment from `q0` to `q1`: the points are
 `p0 + s * (p1 - p0)` and `q0 + t * (q1 - q0)`, with `s` and `t` in [0, 1].
 
-When several pairs are equally close, as for parallel segments that
-overlap, returns one of them. A zero-length segment gets parameter 0, and
-the other parameter is that of the closest point to it.
-
-Requires coordinate differences between the points below about 1.3e19 in
-magnitude, so their squares and products stay finite. Parameters before
-clamping must also stay within the finite `f32` range, which a nearly
-zero-length or nearly parallel segment far from the other input can exceed.
+A zero-length segment, as the module defines it, gets parameter 0, and the
+other parameter is that of the closest point to it. When several pairs are
+equally close, as for parallel segments that overlap, returns one of them.
+Segments count as parallel when the product of their lengths and the sine
+of the angle between them is below about 2^-63 times the square of the
+scale. The scale is the largest component of `p1 - p0`, `q1 - q0` and
+`p0 - q0`.
 
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
 function's arithmetic and replace divisions with reciprocal multiplies,
-changing the last bits of inexact results. See
+changing the last bits of inexact results. Reordering can also undo the
+scaling, so inputs far from 1 in magnitude can overflow or underflow. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="segment_closest_parameters" data-axes="type">
@@ -1128,16 +1135,13 @@ Module: `fisher::geom::segment`
 
 Returns the point on the segment from `a` to `b` closest to `p`.
 
-Returns `a` for a zero-length segment.
-
-Requires coordinate differences between the points below about 1.3e19 in
-magnitude, so their squares and products stay finite. Parameters before
-clamping must also stay within the finite `f32` range, which a nearly
-zero-length or nearly parallel segment far from the other input can exceed.
+Returns `a` for a zero-length segment, as the module defines it. The scale
+is the largest component of `p - a` and `b - a`.
 
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
 function's arithmetic and replace divisions with reciprocal multiplies,
-changing the last bits of inexact results. See
+changing the last bits of inexact results. Reordering can also undo the
+scaling, so inputs far from 1 in magnitude can overflow or underflow. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="segment_closest_point" data-axes="type">
@@ -1173,14 +1177,13 @@ Module: `fisher::geom::segment`
 Returns the distance from `p` to the closest point on the segment from `a`
 to `b`.
 
-Requires coordinate differences between the points below about 1.3e19 in
-magnitude, so their squares and products stay finite. Parameters before
-clamping must also stay within the finite `f32` range, which a nearly
-zero-length or nearly parallel segment far from the other input can exceed.
+The scale is the largest component of `p - a` and `b - a`. A result below
+about 2^-126 may be returned as zero.
 
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
 function's arithmetic and replace divisions with reciprocal multiplies,
-changing the last bits of inexact results. See
+changing the last bits of inexact results. Reordering can also undo the
+scaling, so inputs far from 1 in magnitude can overflow or underflow. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="segment_distance" data-axes="type">
@@ -1217,16 +1220,16 @@ Returns the squared distance from `p` to the closest point on the segment
 from `a` to `b`.
 
 Compare it with a squared tolerance to test whether `p` is near the
-segment without a square root.
+segment without a square root. The scale is the largest component of
+`p - a` and `b - a`.
 
-Requires coordinate differences between the points below about 1.3e19 in
-magnitude, so their squares and products stay finite. Parameters before
-clamping must also stay within the finite `f32` range, which a nearly
-zero-length or nearly parallel segment far from the other input can exceed.
+The result must stay within the finite `f32` range. A result below about
+2^-126 may be returned as zero.
 
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
 function's arithmetic and replace divisions with reciprocal multiplies,
-changing the last bits of inexact results. See
+changing the last bits of inexact results. Reordering can also undo the
+scaling, so inputs far from 1 in magnitude can overflow or underflow. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="segment_distance_squared" data-axes="type">
@@ -1266,30 +1269,26 @@ Returns where the segment from `p0` to `p1` meets the segment from `q0` to
   `t` and `u` are the parameters of the shared point, each in [0, 1].
 - **Collinear and overlapping**: the segments share a piece. `hit` is
   `true`, and `t` and `u` give the shared point closest to `p0`.
-- **Missing, on lines that cross**: `hit` is `false`, and `t` and `u` are the
-  parameters of the lines' crossing, at least one outside [0, 1].
-- **Parallel and missing**: `hit` is `false`, and `t` and `u` are 0.
+- **Missing**: `hit` is `false`, and `t` and `u` are 0.
 
-A zero-length segment is a point, which hits when it lies on the other
-segment.
+A zero-length segment, as the module defines it, is the point at its start,
+which hits when it lies on the other segment. The scale is the largest
+component of `p1 - p0`, `q1 - q0` and `q0 - p0`.
 
-Segments count as parallel when the computed cross product of their
-directions is below 2^-126 in magnitude, and parallel segments count as
-collinear only when the computed cross products of the offset between them
-with both directions are exactly zero. Rounding can change the result for
-nearly parallel segments and for crossings within a few ULP of an endpoint.
-Use `segments_intersect_grid_i32` when the decision must be exact.
-
-Requires coordinate differences between the points below about 1.3e19 in
-magnitude, so their squares and products stay finite. Parameters before
-clamping must also stay within the finite `f32` range, which a nearly
-zero-length or nearly parallel segment far from the other input can exceed.
+Segments count as parallel when the product of their lengths and the sine
+of the angle between them is below about 2^-126 times the square of the
+scale. Parallel segments, and a point against a segment, count as collinear
+only when the computed cross products that measure their offset are exactly
+zero. Rounding can change the result for nearly parallel segments and for
+crossings within a few ULP of an endpoint. Use `segments_intersect_grid_i32`
+when the decision must be exact.
 
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
 function's arithmetic and replace divisions with reciprocal multiplies.
-This changes the last bits of inexact parameters and can change `hit` for
-nearly parallel segments and crossings near an endpoint. See
-[known issues](../known_issues.md#fast-math-on-metal).
+This changes the last bits of the parameters and can change `hit` for
+nearly parallel segments and crossings near an endpoint. Reordering can
+also undo the scaling, so inputs far from 1 in magnitude can overflow or
+underflow. See [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="segment_intersection" data-axes="type">
 
