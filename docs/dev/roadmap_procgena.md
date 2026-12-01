@@ -334,6 +334,32 @@ matrix and interleaved gradient noise next to Bayer 4×4.
 - Workers run only the tests they write. The coordinator runs the full suite
   after merging.
 
+## Progress, deviations and cleanup
+
+### Deviations from this plan
+
+- **Noise:**
+  - 3D gradient noise and simplex use the 12 cube-edge gradients chosen by `hash % 12`, not Perlin's 16-entry table.
+  - There is no 3D Hessian.
+  - Gradient noise matches procgena's terrain noise only for cells with non-negative coordinates.
+  - Simplex hashes its corners with `hash_cell` plus a seed. It uses squared kernel radius 0.5, and breaks ties between axes deterministically, which fixes upstream's duplicate corner on those tie sets. It doesn't match webgl-noise or procgena bit for bit.
+- **Names:** the 2D vector helpers are `perp_vec2f` and `cross_vec2f`, not `perp_2d`/`cross_2d`. The matrix module is `fisher::linalg::matrix`.
+- **`incircle_grid_i32`:** keeps the full 2^31 − 1 span, backed by a written proof that `|det| ≤ L^4 < 2^124`.
+- **Segment and circumcircle:**
+  - They use the direct formulas with bounded domains, after a rescaling attempt was dropped.
+  - Rescaling broke cases the direct formulas handle, and WGSL may reorder the arithmetic and undo it anyway.
+- **Float contracts:** workers follow four review rules.
+  - Don't claim exact results or error bounds that assume round-to-nearest.
+  - Derive a two-sided domain from each function's highest-degree intermediate.
+  - A domain implies every callee's domain, including its fallback thresholds.
+  - Handle documented degenerate inputs first.
+
+### Deduplication candidates for the final sweep
+
+- `geom::barycentric` and `geom::segment` carry a private 2D cross product, which duplicates `math::vector::cross_vec2f`.
+- The smallest normal `f32`, 2^-126 (`1.1754943508222875e-38`), is spelled out in several modules. Consider a shared constant.
+- Fast-math "Known issue" paragraphs are written inline in each module, by the user's choice. Leave them inline.
+
 ## Later candidates
 
 These are reusable but lower priority.
