@@ -1,0 +1,207 @@
+// Expected values come from a host Python reference evaluated in f64:
+// - `pcg3d` and `pcg4d` transcribed from Jarzynski and Olano (2020), as in
+//   `hash/hash_cell.test.wesl.j2`;
+// - lattice values: the top 24 bits of the first hash word, read as a signed
+//   integer, times 2^-23;
+// - the noise and its gradient summed corner by corner, with weights from the
+//   quintic fade and its derivative.
+// Lattice values are multiples of 2^-23 and are compared exactly; at a lattice
+// point every other term is multiplied by a zero fade.
+//
+// Literal tolerances: each result is a short sum of `f32` products. Values sum
+// terms below 2 in magnitude and gradients terms below 16, so a few dozen
+// roundings of 2^-24 relative stay below 4e-6 and 2e-5. A wrong corner value or
+// weight is off by more than 0.01.
+
+import fisher::math::float::comparison::{approx_eq_abs_f32, approx_eq_abs_vec2f, approx_eq_abs_vec3f, approx_eq_abs_vec4f};
+import fisher::noise::split::{Split_vec2f, Split_vec3f};
+import fisher::noise::value::{
+    value_noise_grad_vec2f,
+    value_noise_grad_vec3f,
+    value_noise_split_grad_vec2f,
+    value_noise_split_grad_vec3f,
+    value_noise_split_vec2f,
+    value_noise_split_vec3f,
+    value_noise_vec2f,
+    value_noise_vec3f,
+};
+
+const value_tol = 0.000004;
+const grad_tol = 0.00002;
+
+fn point_a() -> Split_vec2f {
+    return Split_vec2f(vec2i(3i, 5i), vec2f(0.3125, 0.6875));
+}
+
+fn point_b() -> Split_vec2f {
+    return Split_vec2f(vec2i(-4i, -1i), vec2f(0.75, 0.125));
+}
+
+fn point_far() -> Split_vec2f {
+    return Split_vec2f(vec2i(2000000000i, -2000000000i), vec2f(0.5, 0.25));
+}
+
+fn point_3a() -> Split_vec3f {
+    return Split_vec3f(vec3i(2i, -3i, 5i), vec3f(0.25, 0.625, 0.875));
+}
+
+fn point_3far() -> Split_vec3f {
+    return Split_vec3f(vec3i(-7i, 0i, 2000000000i), vec3f(0.5, 0.125, 0.375));
+}
+
+// At lattice points the noise is the lattice value and the gradient is zero.
+
+@expects(vec3f(0.60381782054901123046875, -0.34662544727325439453125, 0.0))
+fn test_value_noise_split_lattice_points_vec2f() -> vec3f {
+    let far = value_noise_split_grad_vec2f(Split_vec2f(vec2i(-2000000000i, 7i), vec2f(0.0)), 1u);
+    return vec3f(value_noise_split_vec2f(Split_vec2f(vec2i(3i, 5i), vec2f(0.0)), 7u), far.x, length(far.yz));
+}
+
+@expects(vec3f(-0.97250449657440185546875, -0.34295427799224853515625, 0.0))
+fn test_value_noise_split_lattice_points_vec3f() -> vec3f {
+    let far = value_noise_split_grad_vec3f(Split_vec3f(vec3i(-7i, 0i, 2000000000i), vec3f(0.0)), 42u);
+    return vec3f(value_noise_split_vec3f(Split_vec3f(vec3i(2i, -3i, 5i), vec3f(0.0)), 9u), far.x, length(far.yzw));
+}
+
+// Values and gradients inside cells.
+
+@expects(vec3<bool>(true))
+fn test_value_noise_split_value_vec2f() -> vec3<bool> {
+    return vec3(
+        approx_eq_abs_f32(value_noise_split_vec2f(point_a(), 7u), -0.322130298, value_tol),
+        approx_eq_abs_f32(value_noise_split_vec2f(point_b(), 1234u), -0.172481413, value_tol),
+        approx_eq_abs_f32(value_noise_split_vec2f(point_far(), 0xdeadbeefu), -0.768439261, value_tol),
+    );
+}
+
+@expects(vec3<bool>(true))
+fn test_value_noise_split_grad_vec2f() -> vec3<bool> {
+    return vec3(
+        approx_eq_abs_vec3f(value_noise_split_grad_vec2f(point_a(), 7u), vec3f(-0.322130298, -0.882483903, -1.28383773), grad_tol),
+        approx_eq_abs_vec3f(value_noise_split_grad_vec2f(point_b(), 1234u), vec3f(-0.172481413, 0.543926892, -0.134992966), grad_tol),
+        approx_eq_abs_vec3f(value_noise_split_grad_vec2f(point_far(), 0xdeadbeefu), vec3f(-0.768439261, -0.00138339732, 1.07861151), grad_tol),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_value_noise_split_value_vec3f() -> vec2<bool> {
+    return vec2(
+        approx_eq_abs_f32(value_noise_split_vec3f(point_3a(), 9u), 0.29685864, value_tol),
+        approx_eq_abs_f32(value_noise_split_vec3f(point_3far(), 42u), -0.343794322, value_tol),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_value_noise_split_grad_vec3f() -> vec2<bool> {
+    return vec2(
+        approx_eq_abs_vec4f(value_noise_split_grad_vec3f(point_3a(), 9u), vec4f(0.29685864, 0.250607739, 2.3134558, 0.101040263), grad_tol),
+        approx_eq_abs_vec4f(value_noise_split_grad_vec3f(point_3far(), 42u), vec4f(-0.343794322, -0.0757287614, 0.0874177621, 0.737524), grad_tol),
+    );
+}
+
+// The `f32` position versions at the same points: -3.25 and -0.875 lie in cell
+// (-4, -1), and 2.25, -2.375 and 5.875 in cell (2, -3, 5), with exact fractions.
+
+@expects(vec2<bool>(true))
+fn test_value_noise_position_vec2f() -> vec2<bool> {
+    return vec2(
+        approx_eq_abs_f32(value_noise_vec2f(vec2f(-3.25, -0.875), 1234u), -0.172481413, value_tol),
+        approx_eq_abs_vec3f(value_noise_grad_vec2f(vec2f(-3.25, -0.875), 1234u), vec3f(-0.172481413, 0.543926892, -0.134992966), grad_tol),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_value_noise_position_vec3f() -> vec2<bool> {
+    return vec2(
+        approx_eq_abs_f32(value_noise_vec3f(vec3f(2.25, -2.375, 5.875), 9u), 0.29685864, value_tol),
+        approx_eq_abs_vec4f(value_noise_grad_vec3f(vec3f(2.25, -2.375, 5.875), 9u), vec4f(0.29685864, 0.250607739, 2.3134558, 0.101040263), grad_tol),
+    );
+}
+
+// Analytic gradients against central differences of the shader's own values,
+// stepping the fraction by `h = 2^-7` within one cell so each step is exact.
+// The truncation error is at most `|f'''| h^2 / 6`, and sampling the reference
+// found `|f'''|` below 96, so below 9.8e-4. Rounding adds at most
+// `2 * value_tol / (2h)`, 5.1e-4. Tolerance 3e-3.
+
+const fd_h = 0.0078125;
+const fd_tol = 0.003;
+
+fn shifted_vec2f(p: Split_vec2f, step: vec2f) -> Split_vec2f {
+    return Split_vec2f(p.cell, p.fraction + step);
+}
+
+fn shifted_vec3f(p: Split_vec3f, step: vec3f) -> Split_vec3f {
+    return Split_vec3f(p.cell, p.fraction + step);
+}
+
+fn central_grad_vec2f(p: Split_vec2f, seed: u32) -> vec2f {
+    let h = fd_h;
+    let dx = value_noise_split_vec2f(shifted_vec2f(p, vec2f(h, 0.0)), seed) - value_noise_split_vec2f(shifted_vec2f(p, vec2f(-h, 0.0)), seed);
+    let dy = value_noise_split_vec2f(shifted_vec2f(p, vec2f(0.0, h)), seed) - value_noise_split_vec2f(shifted_vec2f(p, vec2f(0.0, -h)), seed);
+    return vec2f(dx, dy) / (2.0 * h);
+}
+
+fn central_grad_vec3f(p: Split_vec3f, seed: u32) -> vec3f {
+    let h = fd_h;
+    let dx = value_noise_split_vec3f(shifted_vec3f(p, vec3f(h, 0.0, 0.0)), seed) - value_noise_split_vec3f(shifted_vec3f(p, vec3f(-h, 0.0, 0.0)), seed);
+    let dy = value_noise_split_vec3f(shifted_vec3f(p, vec3f(0.0, h, 0.0)), seed) - value_noise_split_vec3f(shifted_vec3f(p, vec3f(0.0, -h, 0.0)), seed);
+    let dz = value_noise_split_vec3f(shifted_vec3f(p, vec3f(0.0, 0.0, h)), seed) - value_noise_split_vec3f(shifted_vec3f(p, vec3f(0.0, 0.0, -h)), seed);
+    return vec3f(dx, dy, dz) / (2.0 * h);
+}
+
+@expects(vec2<bool>(true))
+fn test_value_noise_split_grad_matches_differences_vec2f() -> vec2<bool> {
+    return vec2(
+        approx_eq_abs_vec2f(value_noise_split_grad_vec2f(point_a(), 7u).yz, central_grad_vec2f(point_a(), 7u), fd_tol),
+        approx_eq_abs_vec2f(value_noise_split_grad_vec2f(point_b(), 1234u).yz, central_grad_vec2f(point_b(), 1234u), fd_tol),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_value_noise_split_grad_matches_differences_vec3f() -> vec2<bool> {
+    return vec2(
+        approx_eq_abs_vec3f(value_noise_split_grad_vec3f(point_3a(), 9u).yzw, central_grad_vec3f(point_3a(), 9u), fd_tol),
+        approx_eq_abs_vec3f(value_noise_split_grad_vec3f(point_3far(), 42u).yzw, central_grad_vec3f(point_3far(), 42u), fd_tol),
+    );
+}
+
+// Cross-edge continuity: the same cell boundary seen from fraction 0 of cell 0
+// and fraction `1 - 2^-24` of cell -1, 2^-24 apart. The value moves by at most
+// `|gradient| * 2^-24`, below 1e-6, and the gradient by at most
+// `|second derivative| * 2^-24`, below 3e-6. With the rounding of both sides,
+// the tolerances are 1e-5 and 5e-5. Swapping two corners changes the result on
+// one side by more than 0.01.
+
+const just_below_one = 0.99999994;
+const edge_value_tol = 0.00001;
+const edge_grad_tol = 0.00005;
+
+fn edges_match_vec2f(inside: Split_vec2f, outside: Split_vec2f, seed: u32) -> bool {
+    let a = value_noise_split_grad_vec2f(inside, seed);
+    let b = value_noise_split_grad_vec2f(outside, seed);
+    return approx_eq_abs_f32(a.x, b.x, edge_value_tol) && approx_eq_abs_vec2f(a.yz, b.yz, edge_grad_tol);
+}
+
+fn edges_match_vec3f(inside: Split_vec3f, outside: Split_vec3f, seed: u32) -> bool {
+    let a = value_noise_split_grad_vec3f(inside, seed);
+    let b = value_noise_split_grad_vec3f(outside, seed);
+    return approx_eq_abs_f32(a.x, b.x, edge_value_tol) && approx_eq_abs_vec3f(a.yzw, b.yzw, edge_grad_tol);
+}
+
+@expects(vec2<bool>(true))
+fn test_value_noise_split_continuous_across_edges_vec2f() -> vec2<bool> {
+    return vec2(
+        edges_match_vec2f(Split_vec2f(vec2i(0i, 3i), vec2f(0.0, 0.375)), Split_vec2f(vec2i(-1i, 3i), vec2f(just_below_one, 0.375)), 7u),
+        edges_match_vec2f(Split_vec2f(vec2i(2i, 0i), vec2f(0.625, 0.0)), Split_vec2f(vec2i(2i, -1i), vec2f(0.625, just_below_one)), 7u),
+    );
+}
+
+@expects(vec3<bool>(true))
+fn test_value_noise_split_continuous_across_faces_vec3f() -> vec3<bool> {
+    return vec3(
+        edges_match_vec3f(Split_vec3f(vec3i(0i, -2i, 5i), vec3f(0.0, 0.25, 0.5)), Split_vec3f(vec3i(-1i, -2i, 5i), vec3f(just_below_one, 0.25, 0.5)), 9u),
+        edges_match_vec3f(Split_vec3f(vec3i(4i, 0i, 1i), vec3f(0.125, 0.0, 0.75)), Split_vec3f(vec3i(4i, -1i, 1i), vec3f(0.125, just_below_one, 0.75)), 9u),
+        edges_match_vec3f(Split_vec3f(vec3i(3i, 1i, 0i), vec3f(0.375, 0.625, 0.0)), Split_vec3f(vec3i(3i, 1i, -1i), vec3f(0.375, 0.625, just_below_one)), 9u),
+    );
+}

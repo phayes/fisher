@@ -308,7 +308,8 @@ fraction within that cell.
 An `f32` position loses detail as it grows: at 2^20 its spacing is already
 1/8. A split coordinate keeps the fraction at full precision however far the
 cell is from the origin, so noise sampled from it looks the same everywhere.
-`fisher::noise::gradient` accepts split coordinates directly.
+`fisher::noise::gradient` and `fisher::noise::value` accept split
+coordinates directly.
 
 - Build one from a small position with `split_from`, or from a cell you
   already know plus a local offset with `split_from_parts`.
@@ -626,6 +627,226 @@ public fn split_translate_vec2f(split: Split_vec2f, offset: vec2f) -> Split_vec2
 @must_use
 public fn split_translate_vec3f(split: Split_vec3f, offset: vec3f) -> Split_vec3f
 ```
+
+</div>
+
+</div>
+
+## Module `noise/value`
+
+Value noise in 2D and 3D, with analytic gradients.
+
+Value noise gives smoothly varying pseudo-random values: every integer
+lattice point gets a pseudo-random value from `seed`, from `-1` to just
+below `1`, and the noise blends smoothly between them. It's cheaper than
+gradient noise from `fisher::noise::gradient`, but its features line up
+more visibly with the lattice. Features are about one cell across, so scale
+the position to choose their size.
+
+- `value_noise` takes an `f32` position. It's convenient near the origin,
+  but loses detail as the position grows.
+- `value_noise_split` takes a split coordinate from `fisher::noise::split`,
+  and keeps full detail at any distance from the origin.
+- The `_grad` versions also return the gradient.
+
+```wesl
+import fisher::noise::value::value_noise_grad_vec3f;
+
+// Returns a density from 0 to 1 at `position`, varying over about 8 units,
+// and the direction in which it increases fastest.
+fn density(position: vec3f, seed: u32) -> vec4f {
+    let sample = value_noise_grad_vec3f(position / 8.0, seed);
+    return vec4f(0.5 + 0.5 * sample.x, 0.5 * sample.yzw / 8.0);
+}
+```
+
+The same position and seed give the same result on every device, up to
+`f32` rounding. Different seeds give unrelated noise.
+
+### value_noise
+
+Module: `fisher::noise::value`
+
+The same as `value_noise_split` at `split_from(position)`.
+
+Requires finite `position` with every component above the `i32` minimum and
+below the `i32` maximum. Detail fades far from the origin, as `f32` spacing
+grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
+split version there.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic, changing the last bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="value_noise" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::noise::value::value_noise_vec2f">
+
+#### `value_noise_vec2f`
+
+```wgsl
+@must_use
+public fn value_noise_vec2f(position: vec2f, seed: u32) -> f32
+```
+
+Returns 2D value noise at `position` for `seed`.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::noise::value::value_noise_vec3f">
+
+#### `value_noise_vec3f`
+
+```wgsl
+@must_use
+public fn value_noise_vec3f(position: vec3f, seed: u32) -> f32
+```
+
+Returns 3D value noise at `position` for `seed`.
+
+</div>
+
+</div>
+
+### value_noise_grad
+
+Module: `fisher::noise::value`
+
+The same as `value_noise_split_grad` at `split_from(position)`.
+
+Requires finite `position` with every component above the `i32` minimum and
+below the `i32` maximum. Detail fades far from the origin, as `f32` spacing
+grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
+split version there.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic, changing the last bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="value_noise_grad" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::noise::value::value_noise_grad_vec2f">
+
+#### `value_noise_grad_vec2f`
+
+```wgsl
+@must_use
+public fn value_noise_grad_vec2f(position: vec2f, seed: u32) -> vec3f
+```
+
+Returns 2D value noise at `position` for `seed`, with its gradient:
+`(value, d/dx, d/dy)`.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::noise::value::value_noise_grad_vec3f">
+
+#### `value_noise_grad_vec3f`
+
+```wgsl
+@must_use
+public fn value_noise_grad_vec3f(position: vec3f, seed: u32) -> vec4f
+```
+
+Returns 3D value noise at `position` for `seed`, with its gradient:
+`(value, d/dx, d/dy, d/dz)`.
+
+</div>
+
+</div>
+
+### value_noise_split
+
+Module: `fisher::noise::value`
+
+The result is from `-1` to below `1`, up to rounding, and equals the lattice
+value at each lattice point. It has continuous first and second derivatives.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic, changing the last bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="value_noise_split" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::noise::value::value_noise_split_vec2f">
+
+#### `value_noise_split_vec2f`
+
+```wgsl
+@must_use
+public fn value_noise_split_vec2f(p: Split_vec2f, seed: u32) -> f32
+```
+
+Returns 2D value noise at split coordinate `p` for `seed`.
+
+Requires every `p.cell` component below the `i32` maximum, so the cell's
+far corner can be addressed.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::noise::value::value_noise_split_vec3f">
+
+#### `value_noise_split_vec3f`
+
+```wgsl
+@must_use
+public fn value_noise_split_vec3f(p: Split_vec3f, seed: u32) -> f32
+```
+
+Returns 3D value noise at split coordinate `p` for `seed`.
+
+Requires every `p.cell` component below the `i32` maximum, so the cell's
+far corners can be addressed.
+
+</div>
+
+</div>
+
+### value_noise_split_grad
+
+Module: `fisher::noise::value`
+
+The value is the same as `value_noise_split` gives, up to rounding. The
+gradient is the rate of change per cell, along each axis, and is zero at
+lattice points.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic, changing the last bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="value_noise_split_grad" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::noise::value::value_noise_split_grad_vec2f">
+
+#### `value_noise_split_grad_vec2f`
+
+```wgsl
+@must_use
+public fn value_noise_split_grad_vec2f(p: Split_vec2f, seed: u32) -> vec3f
+```
+
+Returns 2D value noise at split coordinate `p` for `seed`, with its
+gradient: `(value, d/dx, d/dy)`.
+
+Requires every `p.cell` component below the `i32` maximum, so the cell's
+far corner can be addressed.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::noise::value::value_noise_split_grad_vec3f">
+
+#### `value_noise_split_grad_vec3f`
+
+```wgsl
+@must_use
+public fn value_noise_split_grad_vec3f(p: Split_vec3f, seed: u32) -> vec4f
+```
+
+Returns 3D value noise at split coordinate `p` for `seed`, with its
+gradient: `(value, d/dx, d/dy, d/dz)`.
+
+Requires every `p.cell` component below the `i32` maximum, so the cell's
+far corners can be addressed.
 
 </div>
 
