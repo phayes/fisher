@@ -47,6 +47,17 @@ fn test_rotation_minimizing_step_tilted_circle() -> vec2<bool> {
     );
 }
 
+@expects(true)
+fn test_rotation_minimizing_step_non_planar() -> bool {
+    // Chord (1, 1, 1) with t0 = +x and t1 = +y. The first reflection gives
+    // rL = (-2, -2, 1) / 3 and tL = (1, -2, -2) / 3; the second reflects across
+    // v2 = t1 - tL = (-1, 5, 2) / 3, with dot(v2, rL) = -2/3 and dot(v2, v2) =
+    // 10/3, giving rL + 0.4 v2 = (-0.8, 0, 0.6). Projecting r0 = +z onto the
+    // plane perpendicular to t1 would leave it at +z.
+    let r1 = rotation_minimizing_step(vec3f(0.0), vec3f(1.0, 0.0, 0.0), vec3f(0.0, 0.0, 1.0), vec3f(1.0), vec3f(0.0, 1.0, 0.0));
+    return approx_eq_abs_vec3f(r1, vec3f(-0.8, 0.0, 0.6), tol);
+}
+
 @expects(vec2<bool>(true))
 fn test_rotation_minimizing_step_fallbacks() -> vec2<bool> {
     // Coincident samples: the part of r0 = +y perpendicular to t1 = (0, 0.6, 0.8)

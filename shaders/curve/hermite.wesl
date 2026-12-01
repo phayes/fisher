@@ -100,6 +100,11 @@ public fn cubic_hermite_derivative_f32(p0: f32, m0: f32, p1: f32, m1: f32, t: f3
 /// Requires point and velocity components no larger than about 1e37 in
 /// magnitude.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
+/// bits of the result. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family cubic_hermite_to_bezier
 /// @variant type=f32
 @must_use
@@ -152,6 +157,11 @@ public fn cubic_hermite_to_bezier_f32(p0: f32, m0: f32, p1: f32, m1: f32) -> Cub
 /// control points `p1`, `p1 + (p2 - p0) / 6`, `p2 - (p3 - p1) / 6`, and `p2`.
 ///
 /// Requires point components no larger than about 1e37 in magnitude.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
+/// bits of the result. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family catmull_rom_to_bezier
 /// @variant type=f32
@@ -231,6 +241,11 @@ public fn cubic_hermite_derivative_vec2f(
 /// Requires point and velocity components no larger than about 1e37 in
 /// magnitude.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
+/// bits of the result. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family cubic_hermite_to_bezier
 /// @variant type=vec2f
 @must_use
@@ -296,6 +311,11 @@ public fn catmull_rom_derivative_vec2f(
 /// control points `p1`, `p1 + (p2 - p0) / 6`, `p2 - (p3 - p1) / 6`, and `p2`.
 ///
 /// Requires point components no larger than about 1e37 in magnitude.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
+/// bits of the result. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family catmull_rom_to_bezier
 /// @variant type=vec2f
@@ -380,6 +400,11 @@ public fn cubic_hermite_derivative_vec3f(
 /// Requires point and velocity components no larger than about 1e37 in
 /// magnitude.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
+/// bits of the result. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family cubic_hermite_to_bezier
 /// @variant type=vec3f
 @must_use
@@ -445,6 +470,11 @@ public fn catmull_rom_derivative_vec3f(
 /// control points `p1`, `p1 + (p2 - p0) / 6`, `p2 - (p3 - p1) / 6`, and `p2`.
 ///
 /// Requires point components no larger than about 1e37 in magnitude.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
+/// bits of the result. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family catmull_rom_to_bezier
 /// @variant type=vec3f
@@ -529,6 +559,11 @@ public fn cubic_hermite_derivative_vec4f(
 /// Requires point and velocity components no larger than about 1e37 in
 /// magnitude.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
+/// bits of the result. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family cubic_hermite_to_bezier
 /// @variant type=vec4f
 @must_use
@@ -594,6 +629,11 @@ public fn catmull_rom_derivative_vec4f(
 /// control points `p1`, `p1 + (p2 - p0) / 6`, `p2 - (p3 - p1) / 6`, and `p2`.
 ///
 /// Requires point components no larger than about 1e37 in magnitude.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
+/// bits of the result. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family catmull_rom_to_bezier
 /// @variant type=vec4f

@@ -29,23 +29,24 @@ fn test_arc_length_polynomial_speed_{{ t.name }}() -> vec3<bool> {
 
 @expects(vec2<bool>(true))
 fn test_quadratic_bezier_arc_length_arch_{{ t.name }}() -> vec2<bool> {
-    // The arch (0, 0), (1, 1), (2, 0) turns 90°: 0.002% of about 2.3 is 4.6e-5.
+    // The arch (0, 0), (1, 1), (2, 0) turns 90°: 0.01% of about 2.3 is 2.3e-4.
+    // Its first half turns less, so the same tolerance covers it.
     let arch = QuadraticBezier_{{ t.name }}({{ v(0, 0) }}, {{ v(1, 1) }}, {{ v(2, 0) }});
     return vec2(
-        approx_eq_abs_f32(quadratic_bezier_arc_length_{{ t.name }}(arch, 0.0, 1.0), 2.295587149392638, 0.00005),
-        approx_eq_abs_f32(quadratic_bezier_arc_length_{{ t.name }}(arch, 0.0, 0.5), 1.147793574696319, 0.00005),
+        approx_eq_abs_f32(quadratic_bezier_arc_length_{{ t.name }}(arch, 0.0, 1.0), 2.295587149392638, 0.00023),
+        approx_eq_abs_f32(quadratic_bezier_arc_length_{{ t.name }}(arch, 0.0, 0.5), 1.147793574696319, 0.00023),
     );
 }
 
 @expects(vec2<bool>(true))
 fn test_cubic_bezier_arc_length_quarter_circle_{{ t.name }}() -> vec2<bool> {
     // The usual cubic approximation of a quarter of the unit circle, whose
-    // control polygon turns 45° twice: 0.002% of about 1.57 is 3.1e-5.
+    // control polygon turns 45° twice: 0.05% of about 1.57 is 7.9e-4.
     let k = 0.5522847498;
     let arc = CubicBezier_{{ t.name }}({{ v(1, 0) }}, {{ t.wgsl }}(1.0, k{% for _ in pad %}, 0.0{% endfor %}), {{ t.wgsl }}(k, 1.0{% for _ in pad %}, 0.0{% endfor %}), {{ v(0, 1) }});
     return vec2(
-        approx_eq_abs_f32(cubic_bezier_arc_length_{{ t.name }}(arc, 0.0, 1.0), 1.5710166980604843, 0.00004),
-        approx_eq_abs_f32(cubic_bezier_arc_length_{{ t.name }}(arc, 0.25, 0.75), 0.7714774296188498, 0.00004),
+        approx_eq_abs_f32(cubic_bezier_arc_length_{{ t.name }}(arc, 0.0, 1.0), 1.5710166980604843, 0.0008),
+        approx_eq_abs_f32(cubic_bezier_arc_length_{{ t.name }}(arc, 0.25, 0.75), 0.7714774296188498, 0.0008),
     );
 }
 {% endfor %}

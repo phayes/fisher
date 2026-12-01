@@ -47,15 +47,16 @@ const weight_3 = 0.18134189168918099148;
 ///
 /// The quadrature error depends on how sharply the control polygon turns:
 /// the largest angle between consecutive legs, such as `p1 - p0` and
-/// `p2 - p1`. Over the whole curve, in random tests, the relative error stayed
-/// below:
+/// `p2 - p1`. Over the whole curve, in a search over control points that
+/// included very short legs, the relative error stayed below:
 ///
-/// - 0.002% for angles up to 90°;
+/// - 0.003% for angles up to 60°;
+/// - 0.01% for angles up to 90°;
 /// - 0.02% for angles up to 120°;
 /// - 3% for sharper turns, where the curve can double back.
 ///
-/// Shorter parameter ranges are more accurate. Rounding adds a few ULP of the
-/// result.
+/// These are measured, not proven, bounds. Shorter parameter ranges are more
+/// accurate. Rounding adds a few ULP of the result.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The compiler may fuse or reorder the arithmetic, changing the last
@@ -92,16 +93,17 @@ public fn quadratic_bezier_arc_length_vec2f(curve: QuadraticBezier_vec2f, t0: f3
 ///
 /// The quadrature error depends on how sharply the control polygon turns:
 /// the largest angle between consecutive legs, such as `p1 - p0` and
-/// `p2 - p1`. Over the whole curve, in random tests, the relative error stayed
-/// below:
+/// `p2 - p1`. Over the whole curve, in a search over control points that
+/// included very short legs, the relative error stayed below:
 ///
-/// - 0.002% for angles up to 60°;
-/// - 0.2% for angles up to 90°;
-/// - 2% for angles up to 120°;
+/// - 0.005% for angles up to 30°;
+/// - 0.05% for angles up to 60°;
+/// - 2% for angles up to 90°;
+/// - 3% for angles up to 120°;
 /// - 5% for sharper turns, where the curve can have a cusp.
 ///
-/// Shorter parameter ranges are more accurate. Rounding adds a few ULP of the
-/// result.
+/// These are measured, not proven, bounds. Shorter parameter ranges are more
+/// accurate. Rounding adds a few ULP of the result.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The compiler may fuse or reorder the arithmetic, changing the last
@@ -138,15 +140,16 @@ public fn cubic_bezier_arc_length_vec2f(curve: CubicBezier_vec2f, t0: f32, t1: f
 ///
 /// The quadrature error depends on how sharply the control polygon turns:
 /// the largest angle between consecutive legs, such as `p1 - p0` and
-/// `p2 - p1`. Over the whole curve, in random tests, the relative error stayed
-/// below:
+/// `p2 - p1`. Over the whole curve, in a search over control points that
+/// included very short legs, the relative error stayed below:
 ///
-/// - 0.002% for angles up to 90°;
+/// - 0.003% for angles up to 60°;
+/// - 0.01% for angles up to 90°;
 /// - 0.02% for angles up to 120°;
 /// - 3% for sharper turns, where the curve can double back.
 ///
-/// Shorter parameter ranges are more accurate. Rounding adds a few ULP of the
-/// result.
+/// These are measured, not proven, bounds. Shorter parameter ranges are more
+/// accurate. Rounding adds a few ULP of the result.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The compiler may fuse or reorder the arithmetic, changing the last
@@ -183,16 +186,17 @@ public fn quadratic_bezier_arc_length_vec3f(curve: QuadraticBezier_vec3f, t0: f3
 ///
 /// The quadrature error depends on how sharply the control polygon turns:
 /// the largest angle between consecutive legs, such as `p1 - p0` and
-/// `p2 - p1`. Over the whole curve, in random tests, the relative error stayed
-/// below:
+/// `p2 - p1`. Over the whole curve, in a search over control points that
+/// included very short legs, the relative error stayed below:
 ///
-/// - 0.002% for angles up to 60°;
-/// - 0.2% for angles up to 90°;
-/// - 2% for angles up to 120°;
+/// - 0.005% for angles up to 30°;
+/// - 0.05% for angles up to 60°;
+/// - 2% for angles up to 90°;
+/// - 3% for angles up to 120°;
 /// - 5% for sharper turns, where the curve can have a cusp.
 ///
-/// Shorter parameter ranges are more accurate. Rounding adds a few ULP of the
-/// result.
+/// These are measured, not proven, bounds. Shorter parameter ranges are more
+/// accurate. Rounding adds a few ULP of the result.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The compiler may fuse or reorder the arithmetic, changing the last
@@ -229,15 +233,16 @@ public fn cubic_bezier_arc_length_vec3f(curve: CubicBezier_vec3f, t0: f32, t1: f
 ///
 /// The quadrature error depends on how sharply the control polygon turns:
 /// the largest angle between consecutive legs, such as `p1 - p0` and
-/// `p2 - p1`. Over the whole curve, in random tests, the relative error stayed
-/// below:
+/// `p2 - p1`. Over the whole curve, in a search over control points that
+/// included very short legs, the relative error stayed below:
 ///
-/// - 0.002% for angles up to 90°;
+/// - 0.003% for angles up to 60°;
+/// - 0.01% for angles up to 90°;
 /// - 0.02% for angles up to 120°;
 /// - 3% for sharper turns, where the curve can double back.
 ///
-/// Shorter parameter ranges are more accurate. Rounding adds a few ULP of the
-/// result.
+/// These are measured, not proven, bounds. Shorter parameter ranges are more
+/// accurate. Rounding adds a few ULP of the result.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The compiler may fuse or reorder the arithmetic, changing the last
@@ -274,16 +279,17 @@ public fn quadratic_bezier_arc_length_vec4f(curve: QuadraticBezier_vec4f, t0: f3
 ///
 /// The quadrature error depends on how sharply the control polygon turns:
 /// the largest angle between consecutive legs, such as `p1 - p0` and
-/// `p2 - p1`. Over the whole curve, in random tests, the relative error stayed
-/// below:
+/// `p2 - p1`. Over the whole curve, in a search over control points that
+/// included very short legs, the relative error stayed below:
 ///
-/// - 0.002% for angles up to 60°;
-/// - 0.2% for angles up to 90°;
-/// - 2% for angles up to 120°;
+/// - 0.005% for angles up to 30°;
+/// - 0.05% for angles up to 60°;
+/// - 2% for angles up to 90°;
+/// - 3% for angles up to 120°;
 /// - 5% for sharper turns, where the curve can have a cusp.
 ///
-/// Shorter parameter ranges are more accurate. Rounding adds a few ULP of the
-/// result.
+/// These are measured, not proven, bounds. Shorter parameter ranges are more
+/// accurate. Rounding adds a few ULP of the result.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The compiler may fuse or reorder the arithmetic, changing the last

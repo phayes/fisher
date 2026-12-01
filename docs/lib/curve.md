@@ -30,16 +30,17 @@ than about 1e18 in magnitude, so that squared speeds stay finite.
 
 The quadrature error depends on how sharply the control polygon turns:
 the largest angle between consecutive legs, such as `p1 - p0` and
-`p2 - p1`. Over the whole curve, in random tests, the relative error stayed
-below:
+`p2 - p1`. Over the whole curve, in a search over control points that
+included very short legs, the relative error stayed below:
 
-- 0.002% for angles up to 60°;
-- 0.2% for angles up to 90°;
-- 2% for angles up to 120°;
+- 0.005% for angles up to 30°;
+- 0.05% for angles up to 60°;
+- 2% for angles up to 90°;
+- 3% for angles up to 120°;
 - 5% for sharper turns, where the curve can have a cusp.
 
-Shorter parameter ranges are more accurate. Rounding adds a few ULP of the
-result.
+These are measured, not proven, bounds. Shorter parameter ranges are more
+accurate. Rounding adds a few ULP of the result.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled. The compiler may fuse or reorder the arithmetic, changing the last
@@ -96,15 +97,16 @@ than about 1e18 in magnitude, so that squared speeds stay finite.
 
 The quadrature error depends on how sharply the control polygon turns:
 the largest angle between consecutive legs, such as `p1 - p0` and
-`p2 - p1`. Over the whole curve, in random tests, the relative error stayed
-below:
+`p2 - p1`. Over the whole curve, in a search over control points that
+included very short legs, the relative error stayed below:
 
-- 0.002% for angles up to 90°;
+- 0.003% for angles up to 60°;
+- 0.01% for angles up to 90°;
 - 0.02% for angles up to 120°;
 - 3% for sharper turns, where the curve can double back.
 
-Shorter parameter ranges are more accurate. Rounding adds a few ULP of the
-result.
+These are measured, not proven, bounds. Shorter parameter ranges are more
+accurate. Rounding adds a few ULP of the result.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled. The compiler may fuse or reorder the arithmetic, changing the last
@@ -838,15 +840,16 @@ where `chord` is the distance from `p0` to `p2` and `polygon` is the length of
 the path through `p0`, `p1`, and `p2`.
 
 The estimate is good when the control polygon turns gently. Its error depends
-on the angle between `p1 - p0` and `p2 - p1`. In random tests the relative
-error stayed below:
+on the angle between `p1 - p0` and `p2 - p1`. In a search over control
+points, including very short legs, the relative error stayed below:
 
-- 0.05% for angles up to 30°;
-- 0.5% for angles up to 60°;
+- 0.2% for angles up to 30°;
+- 1% for angles up to 60°;
 - 2% for angles up to 90°;
-- 5% for angles up to 120°.
+- 4% for angles up to 120°.
 
-Sharper turns, where the curve doubles back, can be off by a third. For an
+These are measured, not proven, bounds. Sharper turns, where the curve
+doubles back, can be off by a third. For an
 accurate length use `quadratic_bezier_arc_length` in `fisher::curve::arc_length`.
 
 Requires control-point components no larger than about 1e18 in magnitude,
@@ -970,6 +973,11 @@ Returns the second derivative of `curve` with respect to `t`, which is the
 same at every `t`: `2 * (p0 - 2 * p1 + p2)`.
 
 Requires control-point components no larger than about 1e37 in magnitude.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled. The compiler may fuse or reorder the arithmetic, changing the last
+bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="quadratic_bezier_second_derivative" data-axes="type">
 
@@ -1207,6 +1215,10 @@ Falls back to the part of `r0` perpendicular to `t1`, normalized:
   only when both tangents are nearly perpendicular to the chord `x1 - x0`,
   which means the curve is sampled too coarsely.
 
+If the fallback's `r0` is itself parallel to `t1`, the result is the first
+column of `orthonormal_basis(t1)` from `fisher::trans::frame`, as for
+`frame_from_tangent`.
+
 The result is made perpendicular to `t1` again at every step, so rounding
 does not accumulate into a frame that is no longer orthonormal.
 
@@ -1409,6 +1421,11 @@ control points `p1`, `p1 + (p2 - p0) / 6`, `p2 - (p3 - p1) / 6`, and `p2`.
 
 Requires point components no larger than about 1e37 in magnitude.
 
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled. The compiler may fuse or reorder the arithmetic, changing the last
+bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
 <div class="fisher-variants" data-family="catmull_rom_to_bezier" data-axes="type">
 
 <div class="fisher-variant" data-type="f32" data-qualified-name="fisher::curve::hermite::catmull_rom_to_bezier_f32">
@@ -1603,6 +1620,11 @@ Hermite segment.
 
 Requires point and velocity components no larger than about 1e37 in
 magnitude.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled. The compiler may fuse or reorder the arithmetic, changing the last
+bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="cubic_hermite_to_bezier" data-axes="type">
 

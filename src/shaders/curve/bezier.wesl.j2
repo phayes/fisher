@@ -141,6 +141,8 @@ public fn cubic_bezier_derivative_{{ t.name }}(curve: CubicBezier_{{ t.name }}, 
 ///
 /// Requires control-point components no larger than about 1e37 in magnitude.
 ///
+{{ fast_math_note() }}
+///
 {{ variant("quadratic_bezier_second_derivative", type=t) }}
 @must_use
 public fn quadratic_bezier_second_derivative_{{ t.name }}(curve: QuadraticBezier_{{ t.name }}) -> {{ t.wgsl }} {
@@ -263,15 +265,16 @@ public fn cubic_bezier_tangent_{{ t.name }}(curve: CubicBezier_{{ t.name }}, t: 
 /// the path through `p0`, `p1`, and `p2`.
 ///
 /// The estimate is good when the control polygon turns gently. Its error depends
-/// on the angle between `p1 - p0` and `p2 - p1`. In random tests the relative
-/// error stayed below:
+/// on the angle between `p1 - p0` and `p2 - p1`. In a search over control
+/// points, including very short legs, the relative error stayed below:
 ///
-/// - 0.05% for angles up to 30°;
-/// - 0.5% for angles up to 60°;
+/// - 0.2% for angles up to 30°;
+/// - 1% for angles up to 60°;
 /// - 2% for angles up to 90°;
-/// - 5% for angles up to 120°.
+/// - 4% for angles up to 120°.
 ///
-/// Sharper turns, where the curve doubles back, can be off by a third. For an
+/// These are measured, not proven, bounds. Sharper turns, where the curve
+/// doubles back, can be off by a third. For an
 /// accurate length use `quadratic_bezier_arc_length` in `fisher::curve::arc_length`.
 ///
 /// Requires control-point components no larger than about 1e18 in magnitude,

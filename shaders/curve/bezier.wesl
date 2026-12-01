@@ -159,6 +159,11 @@ public struct CubicBezier_f32 {
 ///
 /// Requires control-point components no larger than about 1e37 in magnitude.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
+/// bits of the result. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family quadratic_bezier_second_derivative
 /// @variant type=f32
 @must_use public fn quadratic_bezier_second_derivative_f32(curve: QuadraticBezier_f32) -> f32 {
@@ -382,6 +387,11 @@ public fn quadratic_bezier_derivative_vec2f(curve: QuadraticBezier_vec2f, t: f32
 /// same at every `t`: `2 * (p0 - 2 * p1 + p2)`.
 ///
 /// Requires control-point components no larger than about 1e37 in magnitude.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
+/// bits of the result. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family quadratic_bezier_second_derivative
 /// @variant type=vec2f
@@ -612,6 +622,11 @@ public fn quadratic_bezier_derivative_vec3f(curve: QuadraticBezier_vec3f, t: f32
 ///
 /// Requires control-point components no larger than about 1e37 in magnitude.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
+/// bits of the result. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family quadratic_bezier_second_derivative
 /// @variant type=vec3f
 @must_use
@@ -841,6 +856,11 @@ public fn quadratic_bezier_derivative_vec4f(curve: QuadraticBezier_vec4f, t: f32
 ///
 /// Requires control-point components no larger than about 1e37 in magnitude.
 ///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
+/// bits of the result. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
 /// @family quadratic_bezier_second_derivative
 /// @variant type=vec4f
 @must_use
@@ -993,15 +1013,16 @@ public fn cubic_bezier_split_vec4f(
 /// the path through `p0`, `p1`, and `p2`.
 ///
 /// The estimate is good when the control polygon turns gently. Its error depends
-/// on the angle between `p1 - p0` and `p2 - p1`. In random tests the relative
-/// error stayed below:
+/// on the angle between `p1 - p0` and `p2 - p1`. In a search over control
+/// points, including very short legs, the relative error stayed below:
 ///
-/// - 0.05% for angles up to 30°;
-/// - 0.5% for angles up to 60°;
+/// - 0.2% for angles up to 30°;
+/// - 1% for angles up to 60°;
 /// - 2% for angles up to 90°;
-/// - 5% for angles up to 120°.
+/// - 4% for angles up to 120°.
 ///
-/// Sharper turns, where the curve doubles back, can be off by a third. For an
+/// These are measured, not proven, bounds. Sharper turns, where the curve
+/// doubles back, can be off by a third. For an
 /// accurate length use `quadratic_bezier_arc_length` in `fisher::curve::arc_length`.
 ///
 /// Requires control-point components no larger than about 1e18 in magnitude,
@@ -1073,15 +1094,16 @@ public fn cubic_bezier_split_vec4f(
 /// the path through `p0`, `p1`, and `p2`.
 ///
 /// The estimate is good when the control polygon turns gently. Its error depends
-/// on the angle between `p1 - p0` and `p2 - p1`. In random tests the relative
-/// error stayed below:
+/// on the angle between `p1 - p0` and `p2 - p1`. In a search over control
+/// points, including very short legs, the relative error stayed below:
 ///
-/// - 0.05% for angles up to 30°;
-/// - 0.5% for angles up to 60°;
+/// - 0.2% for angles up to 30°;
+/// - 1% for angles up to 60°;
 /// - 2% for angles up to 90°;
-/// - 5% for angles up to 120°.
+/// - 4% for angles up to 120°.
 ///
-/// Sharper turns, where the curve doubles back, can be off by a third. For an
+/// These are measured, not proven, bounds. Sharper turns, where the curve
+/// doubles back, can be off by a third. For an
 /// accurate length use `quadratic_bezier_arc_length` in `fisher::curve::arc_length`.
 ///
 /// Requires control-point components no larger than about 1e18 in magnitude,
@@ -1153,15 +1175,16 @@ public fn cubic_bezier_split_vec4f(
 /// the path through `p0`, `p1`, and `p2`.
 ///
 /// The estimate is good when the control polygon turns gently. Its error depends
-/// on the angle between `p1 - p0` and `p2 - p1`. In random tests the relative
-/// error stayed below:
+/// on the angle between `p1 - p0` and `p2 - p1`. In a search over control
+/// points, including very short legs, the relative error stayed below:
 ///
-/// - 0.05% for angles up to 30°;
-/// - 0.5% for angles up to 60°;
+/// - 0.2% for angles up to 30°;
+/// - 1% for angles up to 60°;
 /// - 2% for angles up to 90°;
-/// - 5% for angles up to 120°.
+/// - 4% for angles up to 120°.
 ///
-/// Sharper turns, where the curve doubles back, can be off by a third. For an
+/// These are measured, not proven, bounds. Sharper turns, where the curve
+/// doubles back, can be off by a third. For an
 /// accurate length use `quadratic_bezier_arc_length` in `fisher::curve::arc_length`.
 ///
 /// Requires control-point components no larger than about 1e18 in magnitude,

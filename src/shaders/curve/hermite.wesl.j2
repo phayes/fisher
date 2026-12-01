@@ -99,6 +99,8 @@ public fn cubic_hermite_derivative_{{ t.name }}(p0: {{ t.wgsl }}, m0: {{ t.wgsl 
 /// Requires point and velocity components no larger than about 1e37 in
 /// magnitude.
 ///
+{{ fast_math_note() }}
+///
 {{ variant("cubic_hermite_to_bezier", type=t) }}
 @must_use
 public fn cubic_hermite_to_bezier_{{ t.name }}(p0: {{ t.wgsl }}, m0: {{ t.wgsl }}, p1: {{ t.wgsl }}, m1: {{ t.wgsl }}) -> CubicBezier_{{ t.name }} {
@@ -144,6 +146,8 @@ public fn catmull_rom_derivative_{{ t.name }}(p0: {{ t.wgsl }}, p1: {{ t.wgsl }}
 /// control points `p1`, `p1 + (p2 - p0) / 6`, `p2 - (p3 - p1) / 6`, and `p2`.
 ///
 /// Requires point components no larger than about 1e37 in magnitude.
+///
+{{ fast_math_note() }}
 ///
 {{ variant("catmull_rom_to_bezier", type=t) }}
 @must_use

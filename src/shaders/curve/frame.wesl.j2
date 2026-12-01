@@ -63,6 +63,10 @@ const min_tangent_gap_squared = 9.5367431640625e-7;
 ///   only when both tangents are nearly perpendicular to the chord `x1 - x0`,
 ///   which means the curve is sampled too coarsely.
 ///
+/// If the fallback's `r0` is itself parallel to `t1`, the result is the first
+/// column of `orthonormal_basis(t1)` from `fisher::trans::frame`, as for
+/// `frame_from_tangent`.
+///
 /// The result is made perpendicular to `t1` again at every step, so rounding
 /// does not accumulate into a frame that is no longer orthonormal.
 ///
