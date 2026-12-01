@@ -23,6 +23,7 @@ fn fixture() -> TempDir {
         "src/shaders/math/float/comparison.test.wesl.j2",
         "src/shaders/math/reduction/workgroup.wesl.j2",
         "src/shaders/math/reduction/workgroup.test.wesl.j2",
+        "src/shaders/testing/f32_bits.j2",
     ] {
         let destination = temp.path().join(name);
         fs::create_dir_all(destination.parent().unwrap()).unwrap();

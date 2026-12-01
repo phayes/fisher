@@ -41,9 +41,8 @@ fn test_broadcast_from_first_middle_and_last_lane_{{ t.name }}(ctx: WorkgroupCon
 }
 {% endfor %}
 
-fn f32_from_bits(bits: u32) -> f32 {
-    return bitcast<f32>(bits);
-}
+{% from "testing/f32_bits.j2" import define_f32_from_bits %}
+{{ define_f32_from_bits() }}
 
 @expects(vec4<bool>(true))
 fn test_broadcast_f32_copies_normal_bits(ctx: WorkgroupContext) -> vec4<bool> {
