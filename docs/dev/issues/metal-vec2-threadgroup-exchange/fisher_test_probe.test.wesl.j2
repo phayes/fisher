@@ -1,0 +1,23 @@
+// Probe for the Metal two-word workgroup exchange defect. It uses no Fisher
+// function. To run it, copy this file into `src/shaders/` and run
+// `cargo run --locked -- test -v fisher_test_probe`; remove the copy afterwards.
+//
+// Each lane writes a two-word value to the slot below its own (lane `0` to the
+// last slot), then reads its own slot. On the affected compiler, workgroups of
+// 17 to 31 invocations read a wrong second word at lane `16`.
+
+import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
+
+var<workgroup> pairs: array<vec2<u32>, WORKGROUP_SIZE>;
+
+@expects(vec2<bool>(true))
+fn test_metal_vec2_exchange_probe(ctx: WorkgroupContext) -> vec2<bool> {
+    let position = ctx.index;
+    let destination = select(position - 1u, WORKGROUP_SIZE - 1u, position == 0u);
+    pairs[destination] = vec2u(100u + position, position);
+    workgroupBarrier();
+    let moved = pairs[position];
+    workgroupBarrier();
+    let origin = select(position + 1u, 0u, position == WORKGROUP_SIZE - 1u);
+    return vec2(moved.x == 100u + origin, moved.y == origin);
+}
