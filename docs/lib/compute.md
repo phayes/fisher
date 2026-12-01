@@ -2128,7 +2128,11 @@ The result's fields:
 - `start` is the number of lanes with a smaller key.
 - `rank` is the number of lanes before this one in `ctx.index` order with an
   equal key.
-- `start + rank` is the position `count_sort_rank_u32` returns.
+- `start + rank` is the position `count_sort_rank_u32` returns with
+  `distinct_keys` as `false`.
+
+It has no distinct-keys option: with distinct keys, `rank` is always `0` and
+`start` is the position `count_sort_rank_u32` returns.
 
 Any `u32` key works. `bucket_rank_16`, `bucket_rank_256` and `bucket_rank_lanes`
 return the same result for keys below their bucket count, but pool larger keys
@@ -2178,11 +2182,17 @@ The caller must:
 - call from every lane, in workgroup-uniform control flow and in the same order;
 - pass the entry point's `WorkgroupContext` unchanged as `ctx`.
 
-Inactive lanes still call it. Pass `4294967295u` from them and skip their
-writes; when they follow every active lane, they rank last.
+Pass `distinct_keys` as `true` only when no two lanes pass the same key; it is
+faster. If two keys are equal, the result is undefined. Pass the same value on
+every lane.
 
 Every lane gets a different position from `0` to `WORKGROUP_SIZE - 1`.
 Results are not workgroup-uniform.
+
+Inactive lanes still call it. Pass `4294967295u` from them and skip their
+writes; when they follow every active lane, they rank last. With
+`distinct_keys` as `true`, give them distinct keys above every active key
+instead, such as `4294967295u - ctx.index`.
 
 Cost: 2 workgroup barriers, and `WORKGROUP_SIZE` workgroup loads per lane.
 
@@ -2195,7 +2205,7 @@ Cost: 2 workgroup barriers, and `WORKGROUP_SIZE` workgroup loads per lane.
 #### `count_sort_rank_u32`
 
 ```wgsl
-public fn count_sort_rank_u32(key: u32, ctx: WorkgroupContext) -> u32
+public fn count_sort_rank_u32(key: u32, distinct_keys: bool, ctx: WorkgroupContext) -> u32
 ```
 
 </div>

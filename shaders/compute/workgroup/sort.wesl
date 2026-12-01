@@ -365,21 +365,31 @@ public fn sort_rank_bits_u32(key: u32, bits: u32, ctx: WorkgroupContext) -> u32 
 
 // Returns, for this lane's `key`, the number of lanes with a smaller key as
 // `start` and the number of lanes before this one with an equal key as `rank`.
+// With `distinct_keys`, skips the equal keys and returns a `rank` of `0`.
 //
-// Each lane stores its key in `scratch_1a`, then reads every slot. The loop has
-// no early exit, so the release barrier stays in uniform control flow.
-fn count_lanes_before(key: u32, ctx: WorkgroupContext) -> BucketRank {
+// Each lane stores its key in `scratch_1a`, then reads every slot. Neither loop
+// has an early exit or a barrier, so `distinct_keys` may differ between lanes and
+// the release barrier stays in uniform control flow. The branch sits outside the
+// loops so the distinct-keys loop does only one comparison per slot.
+fn count_lanes_before(key: u32, distinct_keys: bool, ctx: WorkgroupContext) -> BucketRank {
     let lane = ctx.index;
     scratch_1a[lane] = key;
     workgroupBarrier();
 
-    // Count the smaller keys, and the equal keys in lower lanes.
     var smaller = 0u;
     var equal_before = 0u;
-    for(var other = 0u; other < WORKGROUP_SIZE; other++) {
-        let other_key = scratch_1a[other];
-        smaller += select(0u, 1u, other_key < key);
-        equal_before += select(0u, 1u, other_key == key && other < lane);
+    if distinct_keys {
+        // Count the smaller keys only.
+        for(var other = 0u; other < WORKGROUP_SIZE; other++) {
+            smaller += select(0u, 1u, scratch_1a[other] < key);
+        }
+    } else {
+        // Count the smaller keys, and the equal keys in lower lanes.
+        for(var other = 0u; other < WORKGROUP_SIZE; other++) {
+            let other_key = scratch_1a[other];
+            smaller += select(0u, 1u, other_key < key);
+            equal_before += select(0u, 1u, other_key == key && other < lane);
+        }
     }
     workgroupBarrier();
     return BucketRank(smaller, equal_before);
@@ -398,18 +408,24 @@ fn count_lanes_before(key: u32, ctx: WorkgroupContext) -> BucketRank {
 /// - call from every lane, in workgroup-uniform control flow and in the same order;
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`.
 ///
-/// Inactive lanes still call it. Pass `4294967295u` from them and skip their
-/// writes; when they follow every active lane, they rank last.
+/// Pass `distinct_keys` as `true` only when no two lanes pass the same key; it is
+/// faster. If two keys are equal, the result is undefined. Pass the same value on
+/// every lane.
 ///
 /// Every lane gets a different position from `0` to `WORKGROUP_SIZE - 1`.
 /// Results are not workgroup-uniform.
 ///
+/// Inactive lanes still call it. Pass `4294967295u` from them and skip their
+/// writes; when they follow every active lane, they rank last. With
+/// `distinct_keys` as `true`, give them distinct keys above every active key
+/// instead, such as `4294967295u - ctx.index`.
+///
 /// Cost: 2 workgroup barriers, and `WORKGROUP_SIZE` workgroup loads per lane.
 ///
 /// @scratch 1a
-public fn count_sort_rank_u32(key: u32, ctx: WorkgroupContext) -> u32 {
+public fn count_sort_rank_u32(key: u32, distinct_keys: bool, ctx: WorkgroupContext) -> u32 {
     require_workgroup_config();
-    let counted = count_lanes_before(key, ctx);
+    let counted = count_lanes_before(key, distinct_keys, ctx);
     return counted.start + counted.rank;
 }
 
@@ -429,7 +445,11 @@ public fn count_sort_rank_u32(key: u32, ctx: WorkgroupContext) -> u32 {
 /// - `start` is the number of lanes with a smaller key.
 /// - `rank` is the number of lanes before this one in `ctx.index` order with an
 ///   equal key.
-/// - `start + rank` is the position `count_sort_rank_u32` returns.
+/// - `start + rank` is the position `count_sort_rank_u32` returns with
+///   `distinct_keys` as `false`.
+///
+/// It has no distinct-keys option: with distinct keys, `rank` is always `0` and
+/// `start` is the position `count_sort_rank_u32` returns.
 ///
 /// Any `u32` key works. `bucket_rank_16`, `bucket_rank_256` and `bucket_rank_lanes`
 /// return the same result for keys below their bucket count, but pool larger keys
@@ -449,5 +469,5 @@ public fn count_sort_rank_u32(key: u32, ctx: WorkgroupContext) -> u32 {
 /// @scratch 1a
 public fn count_bucket_rank_u32(key: u32, ctx: WorkgroupContext) -> BucketRank {
     require_workgroup_config();
-    return count_lanes_before(key, ctx);
+    return count_lanes_before(key, false, ctx);
 }
