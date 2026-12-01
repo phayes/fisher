@@ -24,6 +24,7 @@
 //! NaNs and infinities are outside the supported input domain of every function.
 
 // Provenance: original Fisher code. The ray test is the standard slab method.
+{% from "identity.j2" import f32_max %}
 {% for t in types(kind="float") if t.lanes in [2, 3] %}
 {% macro min_component(v) -%}
 {% if t.lanes == 3 %}min(min({{ v }}.x, {{ v }}.y), {{ v }}.z){% else %}min({{ v }}.x, {{ v }}.y){% endif %}
@@ -51,9 +52,7 @@ public struct Aabb_{{ t.name }} {
 {{ variant("aabb_empty", type=t) }}
 @must_use
 public fn aabb_empty_{{ t.name }}() -> Aabb_{{ t.name }} {
-    // Built from its bits: `wesl` reprints the literal `3.4028235e38` in a form
-    // that Tint rejects as out of range.
-    let largest = bitcast<f32>(0x7f7fffffu);
+    let largest = {{ f32_max() }};
     return Aabb_{{ t.name }}({{ t.wgsl }}(largest), {{ t.wgsl }}(-largest));
 }
 
