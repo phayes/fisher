@@ -15,3 +15,4 @@
 - [rand](rand.md)
 - [spatial](spatial.md)
 - [stats](stats.md)
+- [trans](trans.md)
