@@ -75,7 +75,10 @@ Fields:
 - `offset: vec2f`
 
   The nearest feature point minus the position, in cells. Its length is
-  `f1`, and `-offset / f1` is the gradient of `f1` where `f1` isn't `0`.
+  `f1`. Where one feature is strictly nearest (`f1 < f2`) and `f1` isn't
+  `0`, `-offset / f1` is the gradient of `f1`. Elsewhere `f1` has no
+  gradient: on a border where two features are equally near, as at
+  position `(0, 0.5)` with jitter `0`, and at a feature point itself.
 
 - `cell: vec2i`
 
@@ -117,7 +120,10 @@ Fields:
 - `offset: vec3f`
 
   The nearest feature point minus the position, in cells. Its length is
-  `f1`, and `-offset / f1` is the gradient of `f1` where `f1` isn't `0`.
+  `f1`. Where one feature is strictly nearest (`f1 < f2`) and `f1` isn't
+  `0`, `-offset / f1` is the gradient of `f1`. Elsewhere `f1` has no
+  gradient: on a border where two features are equally near, as at
+  position `(0, 0.5, 0.5)` with jitter `0`, and at a feature point itself.
 
 - `cell: vec3i`
 

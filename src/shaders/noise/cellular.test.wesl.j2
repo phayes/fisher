@@ -90,7 +90,10 @@ fn test_cellular_noise_position() -> vec2<bool> {
 // At the documented jitter limits, the 3x3 (3x3x3) search agrees with a 5x5
 // (5x5x5) search written here, over a grid of positions in four cells. The
 // limits used are just below the documented ones: 0.657 and 0.325 in 2D,
-// 0.464 and 0.208 in 3D.
+// 0.464 and 0.208 in 3D. The two searches compute the same feature's distance
+// in separate expressions, which an implementation may round differently, so
+// they are compared within `tol`: a missed feature that is nearer by more than
+// that fails.
 
 // The two smallest distances to feature points within two cells, as
 // `vec2f(f1, f2)`.
@@ -144,8 +147,8 @@ fn test_cellular_noise_search_limits_vec2f() -> vec2<bool> {
         // 8 x 8 fractions in each of four cells.
         let cell = vec2i(i32(k >> 6u) - 2i, i32(k >> 7u) * 3i);
         let p = Split_vec2f(cell, (vec2f(f32(k & 7u), f32((k >> 3u) & 7u)) + 0.5) / 8.0);
-        f1_ok = f1_ok && cellular_noise_split_vec2f(p, 13u, 0.657).f1 == wide_search_vec2f(p, 13u, 0.657).x;
-        f2_ok = f2_ok && cellular_noise_split_vec2f(p, 13u, 0.325).f2 == wide_search_vec2f(p, 13u, 0.325).y;
+        f1_ok = f1_ok && approx_eq_abs_f32(cellular_noise_split_vec2f(p, 13u, 0.657).f1, wide_search_vec2f(p, 13u, 0.657).x, tol);
+        f2_ok = f2_ok && approx_eq_abs_f32(cellular_noise_split_vec2f(p, 13u, 0.325).f2, wide_search_vec2f(p, 13u, 0.325).y, tol);
     }
     return vec2(f1_ok, f2_ok);
 }
@@ -158,8 +161,8 @@ fn test_cellular_noise_search_limits_vec3f() -> vec2<bool> {
         // 4 x 4 x 4 fractions in each of four cells.
         let cell = vec3i(i32(k >> 6u) - 2i, 1i, -i32(k >> 7u));
         let p = Split_vec3f(cell, (vec3f(f32(k & 3u), f32((k >> 2u) & 3u), f32((k >> 4u) & 3u)) + 0.5) / 4.0);
-        f1_ok = f1_ok && cellular_noise_split_vec3f(p, 13u, 0.464).f1 == wide_search_vec3f(p, 13u, 0.464).x;
-        f2_ok = f2_ok && cellular_noise_split_vec3f(p, 13u, 0.208).f2 == wide_search_vec3f(p, 13u, 0.208).y;
+        f1_ok = f1_ok && approx_eq_abs_f32(cellular_noise_split_vec3f(p, 13u, 0.464).f1, wide_search_vec3f(p, 13u, 0.464).x, tol);
+        f2_ok = f2_ok && approx_eq_abs_f32(cellular_noise_split_vec3f(p, 13u, 0.208).f2, wide_search_vec3f(p, 13u, 0.208).y, tol);
     }
     return vec2(f1_ok, f2_ok);
 }
