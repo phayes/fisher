@@ -108,7 +108,7 @@ For information about the library's architecture, shader development conventions
 Fisher is under active development, with the following broad priorities:
 
 1. **Expand foundational functionality.** Complete library development for simple functions. Parallelism will only include workgroup level parallelism. 
-2. **Better Memory Management.** Allow users to bring their own buffers (BYOB).  This this naga issue to be resovled: https://github.com/gfx-rs/wgpu/issues/5158. 
+2. **Better Memory Management.** Allow users to bring their own buffers (BYOB).  Requires naga to support [`unrestricted_pointer_parameters]](https://github.com/gfx-rs/wgpu/issues/5158). 
 3. **Introduce kernel-level parallelism.** Extend Fisher beyond individual workgroups to device-wide algorithms and coordinated execution across compute dispatches.
 
 See the [development roadmap](docs/dev/roadmap.md) for a more detailed breakdown of planned functionality and implementation priorities.
