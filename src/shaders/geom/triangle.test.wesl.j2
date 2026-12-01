@@ -1,0 +1,209 @@
+{% set vectors = types(kind="float") | selectattr("lanes", "gt", 1) | list %}
+{% for v in vectors %}
+import fisher::geom::triangle::triangle_centroid_{{ v.name }};
+import fisher::math::float::comparison::approx_eq_abs_{{ v.name }};
+{% endfor %}
+import fisher::geom::triangle::{triangle_area_vector_vec3f, triangle_normal_vec3f, triangle_area_vec3f};
+import fisher::math::float::comparison::approx_eq_rel_f32;
+
+// Unit normals lie in [-1, 1]. Their error is at most 2 ULP from `inverseSqrt`
+// plus 0.5 ULP from the final multiply, relative to the result, and 0.5 ULP for
+// rounding the expected decimal literal; the area vectors below are exact.
+// 4.2 * 2^-23 covers that with a small margin.
+const unit_tol = 0.0000005;
+
+// Areas are half a `length`, whose `sqrt` WGSL computes as `1.0 / inverseSqrt`:
+// at most 2 ULP plus 2.5 ULP, with the squared length and the halving exact.
+// 8.4 * 2^-23 allows that and the rounding of the expected literal.
+const area_tol = 0.000001;
+
+// Centroid quotients below are at most 9 in magnitude, so each carries at most
+// 2.5 ULP of 2^-20 from the division; the two additions add half a ULP each of
+// results below 16. That totals below 8.2e-6.
+const centroid_tol = 0.00001;
+
+// A right triangle with legs 3 along x and 4 along y, away from the origin so
+// that a cross product of the corners themselves gives a different answer. Its
+// area vector is (0, 0, 12) and its area is 6.
+const right_a = vec3f(1.0, 2.0, 3.0);
+const right_b = vec3f(4.0, 2.0, 3.0);
+const right_c = vec3f(1.0, 6.0, 3.0);
+
+// A tilted triangle with edges (3, 2, 0) and (-12, 18, 13), whose area vector is
+// 13 * (2, -3, 6) = (26, -39, 78), of length 91, so its area is 45.5.
+const tilted_a = vec3f(-1.0, 5.0, 2.0);
+const tilted_b = vec3f(2.0, 7.0, 2.0);
+const tilted_c = vec3f(-13.0, 23.0, 15.0);
+
+// Collinear corners: `c - a` is twice `b - a`.
+const line_a = vec3f(1.0, 1.0, 1.0);
+const line_b = vec3f(2.0, 3.0, 4.0);
+const line_c = vec3f(3.0, 5.0, 7.0);
+
+// The right triangle scaled by 2^30, with corners that are exact `f32` values.
+// The area vector is (0, 0, 12 * 2^60), whose square, about 1.9e38, is near the
+// top of the supported domain.
+const big_a = vec3f(1073741824.0, 2147483648.0, -1073741824.0);
+const big_b = vec3f(4294967296.0, 2147483648.0, -1073741824.0);
+const big_c = vec3f(1073741824.0, 6442450944.0, -1073741824.0);
+
+// `triangle_centroid`.
+{% for v in vectors %}
+{% set n = v.lanes %}
+
+@expects(true)
+fn test_triangle_centroid_mean_{{ v.name }}() -> bool {
+    // The corners sum to (6, 12, 30, 9).
+    let a = {{ literal(v, [3, 6, -9, 12][:n]) }};
+    let b = {{ literal(v, [6, -3, 12, -6][:n]) }};
+    let c = {{ literal(v, [-3, 9, 27, 3][:n]) }};
+    return approx_eq_abs_{{ v.name }}(triangle_centroid_{{ v.name }}(a, b, c), {{ literal(v, [2, 4, 10, 3][:n]) }}, centroid_tol);
+}
+
+@expects(true)
+fn test_triangle_centroid_coincident_{{ v.name }}() -> bool {
+    let p = {{ literal(v, [-7.5, 0.25, 96, -1][:n]) }};
+    return approx_eq_abs_{{ v.name }}(triangle_centroid_{{ v.name }}(p, p, p), p, centroid_tol);
+}
+
+@expects(true)
+fn test_triangle_centroid_no_overflow_{{ v.name }}() -> bool {
+    // Corners at the documented bound of 2^127. Adding them first would overflow
+    // to infinity: 3 * 2^127 exceeds the `f32` maximum. The tolerance is about
+    // 2^110, a few ULP of 2^127.
+    let p = {{ v.wgsl }}({% for i in range(n) %}{{ "-" if i % 2 == 1 }}1.7014118346046923e38{{ ", " if not loop.last }}{% endfor %});
+    let centroid = triangle_centroid_{{ v.name }}(p, p, p);
+    return approx_eq_abs_{{ v.name }}(centroid, p, 1.0e33);
+}
+{% endfor %}
+
+// `triangle_area_vector`.
+
+@expects(vec3f(0.0, 0.0, 12.0))
+fn test_triangle_area_vector_right_vec3f() -> vec3f {
+    return triangle_area_vector_vec3f(right_a, right_b, right_c);
+}
+
+@expects(vec3f(26.0, -39.0, 78.0))
+fn test_triangle_area_vector_tilted_vec3f() -> vec3f {
+    return triangle_area_vector_vec3f(tilted_a, tilted_b, tilted_c);
+}
+
+@expects(vec3f(0.0, 0.0, -12.0))
+fn test_triangle_area_vector_clockwise_vec3f() -> vec3f {
+    // Swapping two corners reverses the orientation.
+    return triangle_area_vector_vec3f(right_a, right_c, right_b);
+}
+
+@expects(vec3f(26.0, -39.0, 78.0))
+fn test_triangle_area_vector_rotated_corners_vec3f() -> vec3f {
+    // Starting from another corner keeps the orientation.
+    return triangle_area_vector_vec3f(tilted_b, tilted_c, tilted_a);
+}
+
+@expects(vec3f(0.0, 0.0, 13835058055282163712.0))
+fn test_triangle_area_vector_large_vec3f() -> vec3f {
+    return triangle_area_vector_vec3f(big_a, big_b, big_c);
+}
+
+@expects(vec3<bool>(true))
+fn test_triangle_area_vector_degenerate_vec3f() -> vec3<bool> {
+    return vec3(
+        all(triangle_area_vector_vec3f(line_a, line_b, line_c) == vec3f(0.0)),
+        all(triangle_area_vector_vec3f(right_a, right_a, right_c) == vec3f(0.0)),
+        all(triangle_area_vector_vec3f(right_b, right_b, right_b) == vec3f(0.0)),
+    );
+}
+
+// `triangle_normal`.
+
+@expects(vec2<bool>(true))
+fn test_triangle_normal_right_vec3f() -> vec2<bool> {
+    return vec2(
+        approx_eq_abs_vec3f(triangle_normal_vec3f(right_a, right_b, right_c), vec3f(0.0, 0.0, 1.0), unit_tol),
+        approx_eq_abs_vec3f(triangle_normal_vec3f(right_a, right_c, right_b), vec3f(0.0, 0.0, -1.0), unit_tol),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_triangle_normal_tilted_vec3f() -> vec2<bool> {
+    // (2, -3, 6) / 7, and its negation for the swapped corners.
+    let unit = vec3f(0.2857142857142857, -0.42857142857142855, 0.8571428571428571);
+    return vec2(
+        approx_eq_abs_vec3f(triangle_normal_vec3f(tilted_a, tilted_b, tilted_c), unit, unit_tol),
+        approx_eq_abs_vec3f(triangle_normal_vec3f(tilted_a, tilted_c, tilted_b), -unit, unit_tol),
+    );
+}
+
+@expects(true)
+fn test_triangle_normal_large_vec3f() -> bool {
+    return approx_eq_abs_vec3f(triangle_normal_vec3f(big_a, big_b, big_c), vec3f(0.0, 0.0, 1.0), unit_tol);
+}
+
+@expects(vec2<bool>(true))
+fn test_triangle_normal_tiny_vec3f() -> vec2<bool> {
+    // Right triangles with power-of-two legs, so the area vector has a single
+    // exact component and its square is exact. Legs of 2^-25 and 2^-26 give a
+    // squared length of exactly 2^-102, the cutoff, which still normalizes. Making
+    // the second leg 2^-26 * (1 - 2^-23) puts the squared length just below it:
+    // normal, not flushed, so the result is zero.
+    let o = vec3f(0.0);
+    let x = vec3f(2.9802322387695312e-8, 0.0, 0.0);
+    let at_cutoff = vec3f(0.0, 1.4901161193847656e-8, 0.0);
+    let below_cutoff = vec3f(0.0, 1.4901159417490817e-8, 0.0);
+    return vec2(
+        approx_eq_abs_vec3f(triangle_normal_vec3f(o, x, at_cutoff), vec3f(0.0, 0.0, 1.0), unit_tol),
+        all(triangle_normal_vec3f(o, x, below_cutoff) == vec3f(0.0)),
+    );
+}
+
+@expects(vec3<bool>(true))
+fn test_triangle_normal_degenerate_vec3f() -> vec3<bool> {
+    return vec3(
+        all(triangle_normal_vec3f(line_a, line_b, line_c) == vec3f(0.0)),
+        all(triangle_normal_vec3f(right_a, right_a, right_c) == vec3f(0.0)),
+        all(triangle_normal_vec3f(right_b, right_b, right_b) == vec3f(0.0)),
+    );
+}
+
+// `triangle_area`.
+
+@expects(vec3<bool>(true))
+fn test_triangle_area_right_vec3f() -> vec3<bool> {
+    // Never negative, whatever the corner order.
+    return vec3(
+        approx_eq_rel_f32(triangle_area_vec3f(right_a, right_b, right_c), 6.0, area_tol),
+        approx_eq_rel_f32(triangle_area_vec3f(right_a, right_c, right_b), 6.0, area_tol),
+        approx_eq_rel_f32(triangle_area_vec3f(right_c, right_b, right_a), 6.0, area_tol),
+    );
+}
+
+@expects(true)
+fn test_triangle_area_tilted_vec3f() -> bool {
+    return approx_eq_rel_f32(triangle_area_vec3f(tilted_a, tilted_b, tilted_c), 45.5, area_tol);
+}
+
+@expects(true)
+fn test_triangle_area_large_vec3f() -> bool {
+    // 6 * 2^60.
+    return approx_eq_rel_f32(triangle_area_vec3f(big_a, big_b, big_c), 6917529027641081856.0, area_tol);
+}
+
+@expects(true)
+fn test_triangle_area_tiny_vec3f() -> bool {
+    // Legs of 2^-25 give an area of 2^-51; twice the area, 2^-50, is above the
+    // 2^-51 accuracy bound. The squared area vector, 2^-100, is a normal value.
+    let o = vec3f(0.0);
+    let x = vec3f(2.9802322387695312e-8, 0.0, 0.0);
+    let y = vec3f(0.0, 2.9802322387695312e-8, 0.0);
+    return approx_eq_rel_f32(triangle_area_vec3f(o, x, y), 4.440892098500626e-16, area_tol);
+}
+
+@expects(vec3f(0.0))
+fn test_triangle_area_degenerate_vec3f() -> vec3f {
+    return vec3f(
+        triangle_area_vec3f(line_a, line_b, line_c),
+        triangle_area_vec3f(right_a, right_a, right_c),
+        triangle_area_vec3f(right_b, right_b, right_b),
+    );
+}

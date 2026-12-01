@@ -7,6 +7,7 @@
 - [compute](compute.md)
 - [core](core.md)
 - [encoding](encoding.md)
+- [geom](geom.md)
 - [hash](hash.md)
 - [math](math.md)
 - [memory](memory.md)
