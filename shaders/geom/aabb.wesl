@@ -46,7 +46,10 @@ public struct Aabb_vec2f {
 /// @family aabb_empty
 /// @variant type=vec2f
 @must_use public fn aabb_empty_vec2f() -> Aabb_vec2f {
-    return Aabb_vec2f(vec2f(3.4028235e38), vec2f(-3.4028235e38));
+    // Built from its bits: `wesl` reprints the literal `3.4028235e38` in a form
+    // that Tint rejects as out of range.
+    let largest = bitcast<f32>(0x7f7fffffu);
+    return Aabb_vec2f(vec2f(largest), vec2f(-largest));
 }
 
 /// Returns the box containing only `point`.
@@ -214,7 +217,10 @@ public struct Aabb_vec3f {
 /// @family aabb_empty
 /// @variant type=vec3f
 @must_use public fn aabb_empty_vec3f() -> Aabb_vec3f {
-    return Aabb_vec3f(vec3f(3.4028235e38), vec3f(-3.4028235e38));
+    // Built from its bits: `wesl` reprints the literal `3.4028235e38` in a form
+    // that Tint rejects as out of range.
+    let largest = bitcast<f32>(0x7f7fffffu);
+    return Aabb_vec3f(vec3f(largest), vec3f(-largest));
 }
 
 /// Returns the box containing only `point`.

@@ -27,7 +27,8 @@ fn box_2d() -> Aabb_vec2f {
 @expects(vec4<bool>(true))
 fn test_aabb_empty_vec3f_is_empty_and_contains_nothing() -> vec4<bool> {
     let empty = aabb_empty_vec3f();
-    let everything = Aabb_vec3f(vec3f(-3.4028235e38), vec3f(3.4028235e38));
+    let largest = bitcast<f32>(0x7f7fffffu);
+    let everything = Aabb_vec3f(vec3f(-largest), vec3f(largest));
     return vec4(
         aabb_is_empty_vec3f(empty),
         !aabb_contains_point_vec3f(empty, vec3f(0.0)),

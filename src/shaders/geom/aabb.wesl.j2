@@ -51,7 +51,10 @@ public struct Aabb_{{ t.name }} {
 {{ variant("aabb_empty", type=t) }}
 @must_use
 public fn aabb_empty_{{ t.name }}() -> Aabb_{{ t.name }} {
-    return Aabb_{{ t.name }}({{ t.wgsl }}(3.4028235e38), {{ t.wgsl }}(-3.4028235e38));
+    // Built from its bits: `wesl` reprints the literal `3.4028235e38` in a form
+    // that Tint rejects as out of range.
+    let largest = bitcast<f32>(0x7f7fffffu);
+    return Aabb_{{ t.name }}({{ t.wgsl }}(largest), {{ t.wgsl }}(-largest));
 }
 
 /// Returns the box containing only `point`.
