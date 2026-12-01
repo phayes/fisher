@@ -542,6 +542,127 @@ public fn gradient_noise_split_hessian_vec2f(p: Split_vec2f, seed: u32) -> vec3f
 
 </div>
 
+## Module `noise/simplex`
+
+Simplex noise in 2D and 3D, with analytic gradients.
+
+Simplex noise gives smoothly varying pseudo-random values, roughly from `-1`
+to `1`, with features about one lattice cell across. It samples a lattice of
+triangles (2D) or tetrahedra (3D) instead of squares or cubes, so it shows
+fewer axis-aligned artefacts than `fisher::noise::gradient`, and each sample
+blends only 3 (2D) or 4 (3D) lattice points.
+
+- `simplex_noise` returns the noise at a position for `seed`.
+- `simplex_noise_grad` also returns the gradient.
+
+Different seeds give unrelated noise, and the noise doesn't repeat.
+
+```wesl
+import fisher::noise::simplex::simplex_noise_vec3f;
+
+// Returns a wind gust strength from about 0 to 1 at `position`, in metres,
+// and time `t`, in seconds: gusts about 20 metres across that change over
+// about 5 seconds.
+fn gust(position: vec2f, t: f32, seed: u32) -> f32 {
+    return 0.5 + 0.5 * simplex_noise_vec3f(vec3f(position / 20.0, t / 5.0), seed);
+}
+```
+
+The same position and seed give the same result on every device, up to
+`f32` rounding.
+
+### simplex_noise
+
+Module: `fisher::noise::simplex`
+
+The result is roughly from `-1` to `1`, `0` at lattice points such as the
+origin, and has continuous first and second derivatives.
+
+Requires finite `position` with every component at most 2^21 in magnitude.
+Detail fades far from the origin, as `f32` spacing grows: at 2^16 the
+position is already rounded to 2^-7 of a cell.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic, changing the last bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="simplex_noise" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::noise::simplex::simplex_noise_vec2f">
+
+#### `simplex_noise_vec2f`
+
+```wgsl
+@must_use
+public fn simplex_noise_vec2f(position: vec2f, seed: u32) -> f32
+```
+
+Returns 2D simplex noise at `position` for `seed`.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::noise::simplex::simplex_noise_vec3f">
+
+#### `simplex_noise_vec3f`
+
+```wgsl
+@must_use
+public fn simplex_noise_vec3f(position: vec3f, seed: u32) -> f32
+```
+
+Returns 3D simplex noise at `position` for `seed`.
+
+</div>
+
+</div>
+
+### simplex_noise_grad
+
+Module: `fisher::noise::simplex`
+
+The value is the same as `simplex_noise` gives, up to rounding. The gradient
+is the rate of change per unit of `position`, along each axis.
+
+Requires finite `position` with every component at most 2^21 in magnitude.
+Detail fades far from the origin, as `f32` spacing grows: at 2^16 the
+position is already rounded to 2^-7 of a cell.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic, changing the last bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="simplex_noise_grad" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::noise::simplex::simplex_noise_grad_vec2f">
+
+#### `simplex_noise_grad_vec2f`
+
+```wgsl
+@must_use
+public fn simplex_noise_grad_vec2f(position: vec2f, seed: u32) -> vec3f
+```
+
+Returns 2D simplex noise at `position` for `seed`, with its
+gradient: `(value, d/dx, d/dy)`.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::noise::simplex::simplex_noise_grad_vec3f">
+
+#### `simplex_noise_grad_vec3f`
+
+```wgsl
+@must_use
+public fn simplex_noise_grad_vec3f(position: vec3f, seed: u32) -> vec4f
+```
+
+Returns 3D simplex noise at `position` for `seed`, with its
+gradient: `(value, d/dx, d/dy, d/dz)`.
+
+</div>
+
+</div>
+
 ## Module `noise/split`
 
 Split coordinates: positions held as an integer lattice cell plus a
