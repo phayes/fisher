@@ -444,7 +444,7 @@ fn scan_min_f32(value: f32, lane: u32, span: u32) -> f32 {
 /// - pass the identity from lanes with nothing to contribute; they still receive
 ///   their own result.
 ///
-/// The identity is `3.4028234663852886e38f`.
+/// The identity is `bitcast<f32>(0x7f7fffffu)`, the largest finite `f32`.
 ///
 /// Requires finite inputs. Subnormal values may become zero, and the sign of a
 /// zero result is unspecified.
@@ -486,12 +486,12 @@ public fn inclusive_scan_min_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 /// - pass the identity from lanes with nothing to contribute; they still receive
 ///   their own result.
 ///
-/// The identity is `3.4028234663852886e38f`.
+/// The identity is `bitcast<f32>(0x7f7fffffu)`, the largest finite `f32`.
 ///
 /// Requires finite inputs. Subnormal values may become zero, and the sign of a
 /// zero result is unspecified.
 ///
-/// Lane `0`, and the only lane of a one-invocation workgroup, receive `3.4028234663852886e38f`.
+/// Lane `0`, and the only lane of a one-invocation workgroup, receive `bitcast<f32>(0x7f7fffffu)`.
 ///
 /// The WESL `subgroups` feature changes neither the algorithm nor the order in
 /// which values are combined. With it enabled, the current toolchain requires a
@@ -508,7 +508,7 @@ public fn exclusive_scan_min_f32(value: f32, ctx: WorkgroupContext) -> f32 {
     let lane = ctx.index;
     // With one lane, return directly; no scratch access or barrier is needed.
     if WORKGROUP_SIZE == 1u {
-        return 3.4028234663852886e38f;
+        return bitcast<f32>(0x7f7fffffu);
     }
 
     // Shift inputs by one lane, with the identity in lane `0`, then scan.
@@ -516,7 +516,7 @@ public fn exclusive_scan_min_f32(value: f32, ctx: WorkgroupContext) -> f32 {
     // Finish scratch reads before the helper reuses the bank, even with no rounds.
     scratch_1a[lane] = bitcast<u32>(value);
     workgroupBarrier();
-    var shifted = 3.4028234663852886e38f;
+    var shifted = bitcast<f32>(0x7f7fffffu);
     if lane > 0u {
         shifted = bitcast<f32>(scratch_1a[lane - 1u]);
     }
@@ -785,7 +785,7 @@ fn scan_max_f32(value: f32, lane: u32, span: u32) -> f32 {
 /// - pass the identity from lanes with nothing to contribute; they still receive
 ///   their own result.
 ///
-/// The identity is `-3.4028234663852886e38f`.
+/// The identity is `-bitcast<f32>(0x7f7fffffu)`, the most negative finite `f32`.
 ///
 /// Requires finite inputs. Subnormal values may become zero, and the sign of a
 /// zero result is unspecified.
@@ -827,12 +827,12 @@ public fn inclusive_scan_max_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 /// - pass the identity from lanes with nothing to contribute; they still receive
 ///   their own result.
 ///
-/// The identity is `-3.4028234663852886e38f`.
+/// The identity is `-bitcast<f32>(0x7f7fffffu)`, the most negative finite `f32`.
 ///
 /// Requires finite inputs. Subnormal values may become zero, and the sign of a
 /// zero result is unspecified.
 ///
-/// Lane `0`, and the only lane of a one-invocation workgroup, receive `-3.4028234663852886e38f`.
+/// Lane `0`, and the only lane of a one-invocation workgroup, receive `-bitcast<f32>(0x7f7fffffu)`.
 ///
 /// The WESL `subgroups` feature changes neither the algorithm nor the order in
 /// which values are combined. With it enabled, the current toolchain requires a
@@ -849,7 +849,7 @@ public fn exclusive_scan_max_f32(value: f32, ctx: WorkgroupContext) -> f32 {
     let lane = ctx.index;
     // With one lane, return directly; no scratch access or barrier is needed.
     if WORKGROUP_SIZE == 1u {
-        return -3.4028234663852886e38f;
+        return -bitcast<f32>(0x7f7fffffu);
     }
 
     // Shift inputs by one lane, with the identity in lane `0`, then scan.
@@ -857,7 +857,7 @@ public fn exclusive_scan_max_f32(value: f32, ctx: WorkgroupContext) -> f32 {
     // Finish scratch reads before the helper reuses the bank, even with no rounds.
     scratch_1a[lane] = bitcast<u32>(value);
     workgroupBarrier();
-    var shifted = -3.4028234663852886e38f;
+    var shifted = -bitcast<f32>(0x7f7fffffu);
     if lane > 0u {
         shifted = bitcast<f32>(scratch_1a[lane - 1u]);
     }

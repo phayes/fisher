@@ -17,23 +17,16 @@ import fisher::scratch::scratch_1a;
 @if(subgroups)
 var<workgroup> subgroup_count: u32;
 
+{% from "identity.j2" import collective_identity_doc %}
 {% for op in ["sum", "product", "min", "max"] %}
 {% for t in types(lanes=1) %}
-{# `identity`: the value that leaves a result unchanged; `combined`: one pairwise step. #}
-{% set f32_max = "3.4028234663852886e38f" %}
-{% if op == "sum" %}
-    {% set identity = t.zero %}
-    {% set combined = "lower + upper" %}
-{% elif op == "product" %}
-    {% set identity = t.one %}
-    {% set combined = "lower * upper" %}
-{% elif op == "min" %}
-    {% set identity = f32_max if t.kind == "float" else literal(t, t.max) %}
-    {% set combined = "min(lower, upper)" %}
-{% else %}
-    {% set identity = "-" ~ f32_max if t.kind == "float" else literal(t, t.min) %}
-    {% set combined = "max(lower, upper)" %}
-{% endif %}
+{# `combined` is the expression that combines `lower` and `upper` in one reduction step using `op`. #}
+{% set combined = {
+    "sum": "lower + upper",
+    "product": "lower * upper",
+    "min": "min(lower, upper)",
+    "max": "max(lower, upper)",
+}[op] %}
 
 /// Returns the {{ {"sum": "sum", "product": "product", "min": "minimum", "max": "maximum"}[op] }} of all lanes' `value` contributions to every lane.
 /// Workgroup collective; compute stage only.
@@ -46,7 +39,7 @@ var<workgroup> subgroup_count: u32;
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
 /// - pass the identity from lanes with no data to contribute; they must still call.
 ///
-/// The identity is `{{ identity }}`.
+{{ collective_identity_doc(op, t) }}
 ///
 {% if t.kind == "float" -%}
 {% if op in ["sum", "product"] -%}

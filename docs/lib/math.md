@@ -4067,7 +4067,7 @@ Device limits must cover the bank, this variable, and your own workgroup storage
 public fn reduce_max_f32(value: f32, ctx: WorkgroupContext) -> f32
 ```
 
-The identity is `-3.4028234663852886e38f`.
+The identity is `-bitcast<f32>(0x7f7fffffu)`, the most negative finite `f32`.
 
 Requires finite inputs; NaNs and infinities are outside the input domain.
 Subnormal values may be flushed to zero. The sign of a zero result is unspecified.
@@ -4149,7 +4149,7 @@ Device limits must cover the bank, this variable, and your own workgroup storage
 public fn reduce_min_f32(value: f32, ctx: WorkgroupContext) -> f32
 ```
 
-The identity is `3.4028234663852886e38f`.
+The identity is `bitcast<f32>(0x7f7fffffu)`, the largest finite `f32`.
 
 Requires finite inputs; NaNs and infinities are outside the input domain.
 Subnormal values may be flushed to zero. The sign of a zero result is unspecified.

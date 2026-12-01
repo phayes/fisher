@@ -462,12 +462,12 @@ Device limits must cover this scratch plus your own workgroup storage.
 public fn exclusive_scan_max_f32(value: f32, ctx: WorkgroupContext) -> f32
 ```
 
-The identity is `-3.4028234663852886e38f`.
+The identity is `-bitcast<f32>(0x7f7fffffu)`, the most negative finite `f32`.
 
 Requires finite inputs. Subnormal values may become zero, and the sign of a
 zero result is unspecified.
 
-Lane `0`, and the only lane of a one-invocation workgroup, receive `-3.4028234663852886e38f`.
+Lane `0`, and the only lane of a one-invocation workgroup, receive `-bitcast<f32>(0x7f7fffffu)`.
 
 </div>
 
@@ -542,12 +542,12 @@ Device limits must cover this scratch plus your own workgroup storage.
 public fn exclusive_scan_min_f32(value: f32, ctx: WorkgroupContext) -> f32
 ```
 
-The identity is `3.4028234663852886e38f`.
+The identity is `bitcast<f32>(0x7f7fffffu)`, the largest finite `f32`.
 
 Requires finite inputs. Subnormal values may become zero, and the sign of a
 zero result is unspecified.
 
-Lane `0`, and the only lane of a one-invocation workgroup, receive `3.4028234663852886e38f`.
+Lane `0`, and the only lane of a one-invocation workgroup, receive `bitcast<f32>(0x7f7fffffu)`.
 
 </div>
 
@@ -712,7 +712,7 @@ Device limits must cover this scratch plus your own workgroup storage.
 public fn inclusive_scan_max_f32(value: f32, ctx: WorkgroupContext) -> f32
 ```
 
-The identity is `-3.4028234663852886e38f`.
+The identity is `-bitcast<f32>(0x7f7fffffu)`, the most negative finite `f32`.
 
 Requires finite inputs. Subnormal values may become zero, and the sign of a
 zero result is unspecified.
@@ -788,7 +788,7 @@ Device limits must cover this scratch plus your own workgroup storage.
 public fn inclusive_scan_min_f32(value: f32, ctx: WorkgroupContext) -> f32
 ```
 
-The identity is `3.4028234663852886e38f`.
+The identity is `bitcast<f32>(0x7f7fffffu)`, the largest finite `f32`.
 
 Requires finite inputs. Subnormal values may become zero, and the sign of a
 zero result is unspecified.

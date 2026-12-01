@@ -621,7 +621,7 @@ public fn reduce_product_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
 /// - pass the identity from lanes with no data to contribute; they must still call.
 ///
-/// The identity is `3.4028234663852886e38f`.
+/// The identity is `bitcast<f32>(0x7f7fffffu)`, the largest finite `f32`.
 ///
 /// Requires finite inputs; NaNs and infinities are outside the input domain.
 /// Subnormal values may be flushed to zero. The sign of a zero result is unspecified.
@@ -913,7 +913,7 @@ public fn reduce_min_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
 /// - pass the identity from lanes with no data to contribute; they must still call.
 ///
-/// The identity is `-3.4028234663852886e38f`.
+/// The identity is `-bitcast<f32>(0x7f7fffffu)`, the most negative finite `f32`.
 ///
 /// Requires finite inputs; NaNs and infinities are outside the input domain.
 /// Subnormal values may be flushed to zero. The sign of a zero result is unspecified.
