@@ -207,6 +207,9 @@ code that imports Fisher, write float constants in decimal. Every power of two
 in the `f32` range has an exact decimal spelling: 2^-20 is
 `9.5367431640625e-7`.
 
+The [investigation](dev/issues/wesl-hex-float-literals/README.md) has the
+probe and the details of the cause.
+
 ## Two-word workgroup exchanges on Apple Silicon
 
 **Platforms:** Metal on Apple Silicon. Observed on an Apple M1 Max running macOS
