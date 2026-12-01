@@ -10,7 +10,7 @@
 
 {# Adds `f32_from_bits(bits: u32) -> f32` to build a test input from its bits. #}
 {% macro define_f32_from_bits() -%}
-// Builds an exact `f32` test input from `bits` at runtime. The parameter keeps
+// Builds an `f32` test input from `bits` at runtime. The parameter keeps
 // `bitcast` a runtime expression: a constant `bitcast` to NaN or infinity may
 // be rejected when the shader is created. WGSL still permits subnormal values
 // to become zero and zero to take either sign.

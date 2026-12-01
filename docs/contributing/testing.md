@@ -29,9 +29,15 @@ without that prefix. Each test file must contain at least one test.
 
 Reuse test helpers by importing Jinja macros from plain `.j2` files in
 `src/shaders/testing/`. These files produce no shader module; each macro adds
-one helper function to the test file that calls it. Use `testing/f32_bits.j2`
-for `f32_from_bits`, which builds an exact `f32` input at runtime, and
-`bits_within` or `bits_within_{type}`, which checks result bits against a range.
+one helper function to the test file that calls it. `testing/f32_bits.j2`
+provides:
+
+- `f32_from_bits`: builds an `f32` from its bits at runtime. Normal values keep
+  their bits. A subnormal may become zero, and a zero may take either sign, so
+  [accept each permitted outcome](contracts.md#subnormals-and-the-sign-of-zero)
+  for those inputs.
+- `bits_within` and `bits_within_{type}`: check result bits against a range.
+
 Import the macros you need, then call each once at module scope:
 
 ```jinja
