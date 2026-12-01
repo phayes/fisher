@@ -160,8 +160,18 @@ The subgroup path writes one partial per subgroup into the prefix indexed by
 `subgroup_id`, then reads only `num_subgroups` partials. Unused capacity is not
 read. The second-stage tree handles any positive count, including counts larger
 than a subgroup. Every scratch read finishes before the final reuse barrier.
-For a single-invocation workgroup, reductions return the input without arithmetic
-or scratch access. Floating-point evaluation order can differ between modes.
+Even a workgroup with one invocation uses scratch storage and barriers.
+Floating-point operations may run in a different order in each mode, so their
+results can differ.
+
+Every invocation receives the same reduction result, and WGSL's uniformity
+analysis accepts it as workgroup-uniform, so it can control a branch or loop
+that calls more collectives.
+
+With `subgroups`, reductions also use 4 bytes of private workgroup storage per
+entry point, separate from `fisher::scratch` banks. WebGPU rounds each workgroup
+variable up to a multiple of 16 bytes when it checks the device's
+`maxComputeWorkgroupStorageSize` limit, so count this variable as 16 bytes.
 
 See the [Rust subgroup example](#setting-up-subgroups-in-rust).
 

@@ -208,10 +208,12 @@ fn context_fields_and_reductions_follow_the_subgroup_feature() {
             let module =
                 specialize_with_features(source, &[("WORKGROUP_SIZE", size as f64)], features)
                     .unwrap();
-            assert_eq!(
-                scratch_banks(&module),
-                [("scratch_1a".to_owned(), size * 4)]
-            );
+            // With `subgroups`, the count needs four extra bytes of workgroup storage.
+            let mut expected = vec![("scratch_1a".to_owned(), size * 4)];
+            if enabled {
+                expected.insert(0, (SUBGROUP_COUNT.to_owned(), 4));
+            }
+            assert_eq!(workgroup_variables(&module), expected);
             assert!(module.overrides.iter().all(|(_, value)| {
                 !value
                     .name
@@ -266,9 +268,15 @@ fn reduction_specializes_from_scalar_or_dimensional_configuration() {
     assert!(specialize(source, &[("WORKGROUP_SIZE", 0.0)]).is_err());
 }
 
-// Names (as declared in `fisher::scratch`) and byte sizes of the workgroup
-// variables that survive linking and specialization.
-fn scratch_banks(module: &naga::Module) -> Vec<(String, u32)> {
+// Full name returned by `workgroup_variables` for the reductions' private
+// workgroup variable, present only with `subgroups`.
+const SUBGROUP_COUNT: &str = "fisher::math::reduction::workgroup::subgroup_count";
+
+// Return names and byte sizes of workgroup variables remaining after linking
+// and specialization, sorted by name. Use short names for `fisher::scratch`
+// banks, such as `scratch_1a`, and full paths for other variables, such as
+// `fisher::math::reduction::workgroup::subgroup_count`.
+fn workgroup_variables(module: &naga::Module) -> Vec<(String, u32)> {
     let scratch_module = "fisher::scratch".parse().unwrap();
     let mut classes: Vec<_> = module
         .global_variables
@@ -278,7 +286,8 @@ fn scratch_banks(module: &naga::Module) -> Vec<(String, u32)> {
             let name = variable.name.as_deref().unwrap();
             let item = match wesl::mangler::EscapeMangler.unmangle(name) {
                 Some((path, item)) if path == scratch_module => item,
-                _ => panic!("unexpected workgroup variable {name}"),
+                Some((path, item)) => format!("{path}::{item}"),
+                None => panic!("unexpected workgroup variable {name}"),
             };
             (item, module.types[variable.ty].inner.size(module.to_ctx()))
         })
@@ -303,7 +312,10 @@ fn entry_points_retain_only_the_scratch_banks_they_use() {
             if lane == 0u { result = a + b + c; }
         }";
     let module = specialize(reductions, &[("WORKGROUP_SIZE", 7.0)]).unwrap();
-    assert_eq!(scratch_banks(&module), [("scratch_1a".to_owned(), 28)]);
+    assert_eq!(
+        workgroup_variables(&module),
+        [("scratch_1a".to_owned(), 28)]
+    );
     // The linker itself drops unused classes, before any backend sees them.
     let linked = link(reductions, &[]).unwrap();
     assert!(
@@ -328,7 +340,7 @@ fn entry_points_retain_only_the_scratch_banks_they_use() {
         }";
     let module = specialize(two_classes, &[("WORKGROUP_SIZE", 7.0)]).unwrap();
     assert_eq!(
-        scratch_banks(&module),
+        workgroup_variables(&module),
         [("scratch_1a".to_owned(), 28), ("scratch_2a".to_owned(), 56)]
     );
 }
@@ -357,10 +369,12 @@ fn nested_collective_retains_both_banks_of_one_class() {
             &[("subgroups", enabled)],
         )
         .unwrap();
-        assert_eq!(
-            scratch_banks(&module),
-            [("scratch_1a".to_owned(), 28), ("scratch_1b".to_owned(), 28)]
-        );
+        // With `subgroups`, the count needs four extra bytes of workgroup storage.
+        let mut expected = vec![("scratch_1a".to_owned(), 28), ("scratch_1b".to_owned(), 28)];
+        if enabled {
+            expected.insert(0, (SUBGROUP_COUNT.to_owned(), 4));
+        }
+        assert_eq!(workgroup_variables(&module), expected);
     }
 }
 
@@ -386,7 +400,7 @@ fn scratch_module_declares_exactly_the_known_banks() {
         ("scratch_4b", 48),
     ]
     .map(|(name, bytes)| (name.to_owned(), bytes));
-    assert_eq!(scratch_banks(&module), expected);
+    assert_eq!(workgroup_variables(&module), expected);
 
     // Linking the module itself keeps every declaration, so an extra allocation
     // cannot hide behind unused-global stripping.

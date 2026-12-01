@@ -323,7 +323,9 @@ their bits, including negative zero and subnormals.
 An entry point pays only for banks it statically uses. All current reductions
 share `scratch_1a`; retaining both `scratch_1a` and `scratch_1b` costs eight bytes
 per invocation. Subgroup reductions use only the prefix of the same bank;
-they do not shrink it or allocate another array. Pass the entry-point
+they do not shrink it or allocate another array, but they add 4 bytes of
+private workgroup storage per entry point, which counts as 16 toward the
+device limit. Pass the entry-point
 `WorkgroupContext` unchanged and compile it and the collective with the same
 `subgroups` flag. Subgroup mode requires a 1D workgroup with the pinned Naga
 toolchain; the baseline supports all dimensional shapes. Neither mode needs a

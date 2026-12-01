@@ -363,7 +363,8 @@ No fixed subgroup size, divisibility requirement or subgroup-size override is
 needed.
 
 Uses 4 bytes of private workgroup storage per entry point and no
-`fisher::scratch` bank. Back-to-back calls are safe. Device limits must cover
+`fisher::scratch` bank. That variable counts as 16 bytes toward the device's
+workgroup storage limit. Back-to-back calls are safe. Device limits must cover
 this storage plus your own.
 
 <div class="fisher-variants" data-family="allocate_ranges" data-axes="">
@@ -981,9 +982,11 @@ device. The current Naga toolchain then requires a one-dimensional workgroup.
 No fixed subgroup size, divisibility requirement or subgroup-size override is
 needed.
 
-Uses 16 bytes of private workgroup storage per entry point and overwrites the
-`fisher::scratch` bank listed below; other banks are preserved. Back-to-back
-calls are safe. Device limits must cover this storage, the bank and your own.
+Overwrites the `fisher::scratch` bank listed below and preserves other banks.
+With `subgroups`, also uses 4 bytes of private workgroup storage per entry
+point, separate from the `fisher::scratch` banks. That variable counts as 16
+bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
+Device limits must cover the bank, this variable, and your own workgroup storage.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
@@ -1024,9 +1027,11 @@ device. The current Naga toolchain then requires a one-dimensional workgroup.
 No fixed subgroup size, divisibility requirement or subgroup-size override is
 needed.
 
-Uses 16 bytes of private workgroup storage per entry point and overwrites the
-`fisher::scratch` bank listed below; other banks are preserved. Back-to-back
-calls are safe. Device limits must cover this storage, the bank and your own.
+Overwrites the `fisher::scratch` bank listed below and preserves other banks.
+With `subgroups`, also uses 4 bytes of private workgroup storage per entry
+point, separate from the `fisher::scratch` banks. That variable counts as 16
+bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
+Device limits must cover the bank, this variable, and your own workgroup storage.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
@@ -1249,9 +1254,11 @@ device. The current Naga toolchain then requires a one-dimensional workgroup.
 No fixed subgroup size, divisibility requirement or subgroup-size override is
 needed.
 
-Uses 16 bytes of private workgroup storage per entry point and overwrites the
-`fisher::scratch` bank listed below; other banks are preserved. Back-to-back
-calls are safe. Device limits must cover this storage, the bank and your own.
+Overwrites the `fisher::scratch` bank listed below and preserves other banks.
+With `subgroups`, also uses 4 bytes of private workgroup storage per entry
+point, separate from the `fisher::scratch` banks. That variable counts as 16
+bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
+Device limits must cover the bank, this variable, and your own workgroup storage.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 

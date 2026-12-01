@@ -71,6 +71,11 @@ storage. State its size formula, alignment, and how long its contents must
 survive. Explain when the caller may clear, reuse, or release it. Distinguish
 module-owned workgroup storage from host-provided temporary buffers.
 
+When a function declares its own workgroup variable, state both its size and
+what it counts toward the device limit. WebGPU rounds each workgroup variable
+up to a multiple of 16 bytes when it checks a pipeline against
+`maxComputeWorkgroupStorageSize`, so a 4-byte variable counts as 16.
+
 For **aliasing**, say whether input, output, and scratch may overlap, including
 partial overlap. If in-place operation is supported, describe its limits and
 how concurrent accesses remain safe. Do not leave overlap behavior implicit.

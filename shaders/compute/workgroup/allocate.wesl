@@ -95,7 +95,8 @@ public struct RangeAllocation {
 /// needed.
 ///
 /// Uses 4 bytes of private workgroup storage per entry point and no
-/// `fisher::scratch` bank. Back-to-back calls are safe. Device limits must cover
+/// `fisher::scratch` bank. That variable counts as 16 bytes toward the device's
+/// workgroup storage limit. Back-to-back calls are safe. Device limits must cover
 /// this storage plus your own.
 public fn allocate_ranges(count: u32, ctx: WorkgroupContext) -> RangeAllocation {
     require_workgroup_config();

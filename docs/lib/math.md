@@ -4066,31 +4066,50 @@ public fn remap_vec4f(value: vec4f, in_a: vec4f, in_b: vec4f, out_a: vec4f, out_
 
 ## Module `math/reduction/workgroup`
 
-Workgroup reductions: `reduce_sum`, `reduce_product`, `reduce_min`, and `reduce_max`.
-Each operation supports `f32`, `i32`, and `u32` and returns its result to every lane.
+Combine one number from each invocation (lane) in a workgroup into one result.
+
+- `reduce_sum`: the sum of every lane's value.
+- `reduce_product`: the product of every lane's value.
+- `reduce_min`: the smallest value.
+- `reduce_max`: the largest value.
+
+Each function supports `f32`, `i32`, and `u32`. Every lane receives the same
+result, and WGSL's uniformity analysis accepts it as workgroup-uniform. Use it
+to control branches or loops that call more collectives, which require all
+lanes to participate together.
 
 ### reduce_max
 
 Module: `fisher::math::reduction::workgroup`
 
-Reduction returning the max to every lane.
+Returns the maximum of all lanes' `value` contributions to every lane.
 Workgroup collective; compute stage only.
 
-Requires a positive `WORKGROUP_SIZE` matching the entry point's total invocations.
-Supports arbitrary sizes, including one and non-powers of two.
-All lanes must call in workgroup-uniform control flow and in the same order,
-passing their entry-point `WorkgroupContext` unchanged as `ctx`.
-With the WESL `subgroups` feature, reduces within each subgroup first, then
-combines `ctx.num_subgroups` partials. Requires subgroup operations and IDs;
-the current Naga toolchain supports this path only for 1D workgroups.
-No fixed subgroup size, divisibility, or subgroup-size override is required.
-Without that feature, uses a workgroup tree for any dimensional shape.
+The caller must:
 
-Device limits must cover the workgroup scratch this function uses plus your
-own workgroup allocations. Internal workgroup barriers synchronize scratch reads
-and writes. Every scratch-using path ends with a barrier for sequential reuse;
-Callers must not rely on `scratch_1a` contents surviving; other banks are preserved.
-Size one returns the input unchanged without arithmetic or scratch access.
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+  size, including one and sizes that are not powers of two);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- pass the identity from lanes with no data to contribute; they must still call.
+
+The result is workgroup-uniform, so it can control a branch or loop that
+calls more collectives.
+
+Without `subgroups`, any workgroup shape is supported. To enable `subgroups`:
+
+- use the same WESL feature setting throughout the shader;
+- enable subgroup support, including subgroup IDs, on the device;
+- use a one-dimensional workgroup with the current Naga toolchain.
+
+No fixed subgroup size or subgroup-size override is needed, and the workgroup
+size need not be a multiple of the subgroup size.
+
+Overwrites the `fisher::scratch` bank listed below and preserves other banks.
+With `subgroups`, also uses 4 bytes of private workgroup storage per entry
+point, separate from the `fisher::scratch` banks. That variable counts as 16
+bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
+Device limits must cover the bank, this variable, and your own workgroup storage.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
@@ -4104,10 +4123,10 @@ Size one returns the input unchanged without arithmetic or scratch access.
 public fn reduce_max_f32(value: f32, ctx: WorkgroupContext) -> f32
 ```
 
+The identity is `-3.4028234663852886e38f`.
+
 Requires finite inputs; NaNs and infinities are outside the input domain.
 Subnormal values may be flushed to zero. The sign of a zero result is unspecified.
-
-Inactive logical lanes must participate with `-3.4028234663852886e38f`.
 
 </div>
 
@@ -4119,9 +4138,9 @@ Inactive logical lanes must participate with `-3.4028234663852886e38f`.
 public fn reduce_max_i32(value: i32, ctx: WorkgroupContext) -> i32
 ```
 
-Compares integers exactly across the full input range.
+The identity is `(-2147483647i - 1i)`.
 
-Inactive logical lanes must participate with `(-2147483647i - 1i)`.
+Compares integers exactly across the full input range.
 
 </div>
 
@@ -4133,9 +4152,9 @@ Inactive logical lanes must participate with `(-2147483647i - 1i)`.
 public fn reduce_max_u32(value: u32, ctx: WorkgroupContext) -> u32
 ```
 
-Compares integers exactly across the full input range.
+The identity is `0u`.
 
-Inactive logical lanes must participate with `0u`.
+Compares integers exactly across the full input range.
 
 </div>
 
@@ -4145,24 +4164,34 @@ Inactive logical lanes must participate with `0u`.
 
 Module: `fisher::math::reduction::workgroup`
 
-Reduction returning the min to every lane.
+Returns the minimum of all lanes' `value` contributions to every lane.
 Workgroup collective; compute stage only.
 
-Requires a positive `WORKGROUP_SIZE` matching the entry point's total invocations.
-Supports arbitrary sizes, including one and non-powers of two.
-All lanes must call in workgroup-uniform control flow and in the same order,
-passing their entry-point `WorkgroupContext` unchanged as `ctx`.
-With the WESL `subgroups` feature, reduces within each subgroup first, then
-combines `ctx.num_subgroups` partials. Requires subgroup operations and IDs;
-the current Naga toolchain supports this path only for 1D workgroups.
-No fixed subgroup size, divisibility, or subgroup-size override is required.
-Without that feature, uses a workgroup tree for any dimensional shape.
+The caller must:
 
-Device limits must cover the workgroup scratch this function uses plus your
-own workgroup allocations. Internal workgroup barriers synchronize scratch reads
-and writes. Every scratch-using path ends with a barrier for sequential reuse;
-Callers must not rely on `scratch_1a` contents surviving; other banks are preserved.
-Size one returns the input unchanged without arithmetic or scratch access.
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+  size, including one and sizes that are not powers of two);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- pass the identity from lanes with no data to contribute; they must still call.
+
+The result is workgroup-uniform, so it can control a branch or loop that
+calls more collectives.
+
+Without `subgroups`, any workgroup shape is supported. To enable `subgroups`:
+
+- use the same WESL feature setting throughout the shader;
+- enable subgroup support, including subgroup IDs, on the device;
+- use a one-dimensional workgroup with the current Naga toolchain.
+
+No fixed subgroup size or subgroup-size override is needed, and the workgroup
+size need not be a multiple of the subgroup size.
+
+Overwrites the `fisher::scratch` bank listed below and preserves other banks.
+With `subgroups`, also uses 4 bytes of private workgroup storage per entry
+point, separate from the `fisher::scratch` banks. That variable counts as 16
+bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
+Device limits must cover the bank, this variable, and your own workgroup storage.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
@@ -4176,10 +4205,10 @@ Size one returns the input unchanged without arithmetic or scratch access.
 public fn reduce_min_f32(value: f32, ctx: WorkgroupContext) -> f32
 ```
 
+The identity is `3.4028234663852886e38f`.
+
 Requires finite inputs; NaNs and infinities are outside the input domain.
 Subnormal values may be flushed to zero. The sign of a zero result is unspecified.
-
-Inactive logical lanes must participate with `3.4028234663852886e38f`.
 
 </div>
 
@@ -4191,9 +4220,9 @@ Inactive logical lanes must participate with `3.4028234663852886e38f`.
 public fn reduce_min_i32(value: i32, ctx: WorkgroupContext) -> i32
 ```
 
-Compares integers exactly across the full input range.
+The identity is `2147483647i`.
 
-Inactive logical lanes must participate with `2147483647i`.
+Compares integers exactly across the full input range.
 
 </div>
 
@@ -4205,9 +4234,9 @@ Inactive logical lanes must participate with `2147483647i`.
 public fn reduce_min_u32(value: u32, ctx: WorkgroupContext) -> u32
 ```
 
-Compares integers exactly across the full input range.
+The identity is `4294967295u`.
 
-Inactive logical lanes must participate with `4294967295u`.
+Compares integers exactly across the full input range.
 
 </div>
 
@@ -4217,24 +4246,31 @@ Inactive logical lanes must participate with `4294967295u`.
 
 Module: `fisher::math::reduction::workgroup`
 
-Reduction returning the product to every lane.
+Returns the product of all lanes' `value` contributions to every lane.
 Workgroup collective; compute stage only.
 
-Requires a positive `WORKGROUP_SIZE` matching the entry point's total invocations.
-Supports arbitrary sizes, including one and non-powers of two.
-All lanes must call in workgroup-uniform control flow and in the same order,
-passing their entry-point `WorkgroupContext` unchanged as `ctx`.
-With the WESL `subgroups` feature, reduces within each subgroup first, then
-combines `ctx.num_subgroups` partials. Requires subgroup operations and IDs;
-the current Naga toolchain supports this path only for 1D workgroups.
-No fixed subgroup size, divisibility, or subgroup-size override is required.
-Without that feature, uses a workgroup tree for any dimensional shape.
+The caller must:
 
-Device limits must cover the workgroup scratch this function uses plus your
-own workgroup allocations. Internal workgroup barriers synchronize scratch reads
-and writes. Every scratch-using path ends with a barrier for sequential reuse;
-Callers must not rely on `scratch_1a` contents surviving; other banks are preserved.
-Size one returns the input unchanged without arithmetic or scratch access.
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+  size, including one and sizes that are not powers of two);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- pass the identity from lanes with no data to contribute; they must still call.
+
+The result is workgroup-uniform, so it can control a branch or loop that
+calls more collectives.
+
+Without `subgroups`, any workgroup shape is supported. To enable `subgroups`:
+
+- use the same WESL feature setting throughout the shader;
+- enable subgroup support, including subgroup IDs, on the device;
+- use a one-dimensional workgroup with the current Naga toolchain.
+
+Overwrites the `fisher::scratch` bank listed below and preserves other banks.
+With `subgroups`, also uses 4 bytes of private workgroup storage per entry
+point, separate from the `fisher::scratch` banks. That variable counts as 16
+bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
+Device limits must cover the bank, this variable, and your own workgroup storage.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
@@ -4248,11 +4284,17 @@ Size one returns the input unchanged without arithmetic or scratch access.
 public fn reduce_product_f32(value: f32, ctx: WorkgroupContext) -> f32
 ```
 
+The identity is `1.0`.
+
 Requires finite inputs and finite intermediate products.
 Floating-point results are order-dependent and may lose precision;
 no fixed error bound is promised. Subnormal values may be flushed to zero.
+The sign of a zero result is unspecified.
 
-Inactive logical lanes must participate with `1.0`.
+No fixed subgroup size or subgroup-size override is needed, and the workgroup
+size need not be a multiple of the subgroup size.
+The feature changes the order in which values are combined, so the result may
+differ between settings.
 
 </div>
 
@@ -4264,9 +4306,12 @@ Inactive logical lanes must participate with `1.0`.
 public fn reduce_product_i32(value: i32, ctx: WorkgroupContext) -> i32
 ```
 
+The identity is `1i`.
+
 Integer products wrap modulo 2^32.
 
-Inactive logical lanes must participate with `1i`.
+No fixed subgroup size or subgroup-size override is needed, and the workgroup
+size need not be a multiple of the subgroup size.
 
 </div>
 
@@ -4278,9 +4323,12 @@ Inactive logical lanes must participate with `1i`.
 public fn reduce_product_u32(value: u32, ctx: WorkgroupContext) -> u32
 ```
 
+The identity is `1u`.
+
 Integer products wrap modulo 2^32.
 
-Inactive logical lanes must participate with `1u`.
+No fixed subgroup size or subgroup-size override is needed, and the workgroup
+size need not be a multiple of the subgroup size.
 
 </div>
 
@@ -4290,24 +4338,31 @@ Inactive logical lanes must participate with `1u`.
 
 Module: `fisher::math::reduction::workgroup`
 
-Reduction returning the sum to every lane.
+Returns the sum of all lanes' `value` contributions to every lane.
 Workgroup collective; compute stage only.
 
-Requires a positive `WORKGROUP_SIZE` matching the entry point's total invocations.
-Supports arbitrary sizes, including one and non-powers of two.
-All lanes must call in workgroup-uniform control flow and in the same order,
-passing their entry-point `WorkgroupContext` unchanged as `ctx`.
-With the WESL `subgroups` feature, reduces within each subgroup first, then
-combines `ctx.num_subgroups` partials. Requires subgroup operations and IDs;
-the current Naga toolchain supports this path only for 1D workgroups.
-No fixed subgroup size, divisibility, or subgroup-size override is required.
-Without that feature, uses a workgroup tree for any dimensional shape.
+The caller must:
 
-Device limits must cover the workgroup scratch this function uses plus your
-own workgroup allocations. Internal workgroup barriers synchronize scratch reads
-and writes. Every scratch-using path ends with a barrier for sequential reuse;
-Callers must not rely on `scratch_1a` contents surviving; other banks are preserved.
-Size one returns the input unchanged without arithmetic or scratch access.
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+  size, including one and sizes that are not powers of two);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- pass the identity from lanes with no data to contribute; they must still call.
+
+The result is workgroup-uniform, so it can control a branch or loop that
+calls more collectives.
+
+Without `subgroups`, any workgroup shape is supported. To enable `subgroups`:
+
+- use the same WESL feature setting throughout the shader;
+- enable subgroup support, including subgroup IDs, on the device;
+- use a one-dimensional workgroup with the current Naga toolchain.
+
+Overwrites the `fisher::scratch` bank listed below and preserves other banks.
+With `subgroups`, also uses 4 bytes of private workgroup storage per entry
+point, separate from the `fisher::scratch` banks. That variable counts as 16
+bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
+Device limits must cover the bank, this variable, and your own workgroup storage.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
@@ -4321,11 +4376,17 @@ Size one returns the input unchanged without arithmetic or scratch access.
 public fn reduce_sum_f32(value: f32, ctx: WorkgroupContext) -> f32
 ```
 
+The identity is `0.0`.
+
 Requires finite inputs and finite intermediate sums.
 Floating-point results are order-dependent and may lose precision;
 no fixed error bound is promised. Subnormal values may be flushed to zero.
+The sign of a zero result is unspecified.
 
-Inactive logical lanes must participate with `0.0`.
+No fixed subgroup size or subgroup-size override is needed, and the workgroup
+size need not be a multiple of the subgroup size.
+The feature changes the order in which values are combined, so the result may
+differ between settings.
 
 </div>
 
@@ -4337,9 +4398,12 @@ Inactive logical lanes must participate with `0.0`.
 public fn reduce_sum_i32(value: i32, ctx: WorkgroupContext) -> i32
 ```
 
+The identity is `0i`.
+
 Integer sums wrap modulo 2^32.
 
-Inactive logical lanes must participate with `0i`.
+No fixed subgroup size or subgroup-size override is needed, and the workgroup
+size need not be a multiple of the subgroup size.
 
 </div>
 
@@ -4351,9 +4415,12 @@ Inactive logical lanes must participate with `0i`.
 public fn reduce_sum_u32(value: u32, ctx: WorkgroupContext) -> u32
 ```
 
+The identity is `0u`.
+
 Integer sums wrap modulo 2^32.
 
-Inactive logical lanes must participate with `0u`.
+No fixed subgroup size or subgroup-size override is needed, and the workgroup
+size need not be a multiple of the subgroup size.
 
 </div>
 
