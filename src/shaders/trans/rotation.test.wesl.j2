@@ -1,0 +1,83 @@
+import fisher::trans::rotation::{
+    rotate_2d,
+    rotation_matrix_2d,
+    rotate_axis_angle,
+    rotation_matrix_axis_angle,
+    rotation_matrix_from_to,
+};
+import fisher::math::float::comparison::{approx_eq_abs_vec2f, approx_eq_abs_vec3f, approx_eq_each_mat2x2f, approx_eq_each_mat3x3f};
+
+const pi = 3.141592653589793;
+
+// `sin` and `cos` are within 2^-11 by WGSL's bound. A 2D component combines
+// two of them; a 3D Rodrigues component up to three, plus the `1 - cos` term.
+// Each tolerance below is that sum for unit inputs, scaled by the input length.
+const tol_2d = 0.001;
+const tol_3d = 0.002;
+
+// Results without trigonometry are within a few ULP of values no larger than 1.
+const tol = 0.000001;
+
+// The unit vector along (1, 1, 1). A third of a turn about it takes x to y,
+// y to z and z to x.
+const diagonal = vec3f(0.5773502691896258, 0.5773502691896258, 0.5773502691896258);
+
+// `rotate_2d` and `rotation_matrix_2d`.
+
+@expects(vec3<bool>(true))
+fn test_rotate_2d() -> vec3<bool> {
+    // A quarter turn matches `perp_vec2f`: (3, -2) becomes (2, 3). The length of
+    // (3, -2) is about 3.6, so its tolerance is scaled by 4.
+    return vec3(
+        approx_eq_abs_vec2f(rotate_2d(vec2f(1.0, 0.0), 0.5 * pi), vec2f(0.0, 1.0), tol_2d),
+        approx_eq_abs_vec2f(rotate_2d(vec2f(3.0, -2.0), 0.5 * pi), vec2f(2.0, 3.0), 4.0 * tol_2d),
+        approx_eq_abs_vec2f(rotate_2d(vec2f(1.0, 0.0), -pi / 6.0), vec2f(0.8660254037844386, -0.5), tol_2d),
+    );
+}
+
+@expects(mat2x2f(vec2f(1.0), vec2f(1.0)))
+fn test_rotation_matrix_2d() -> mat2x2f {
+    // 30° counter-clockwise: columns (cos, sin) and (-sin, cos).
+    let expected = mat2x2f(vec2f(0.8660254037844386, 0.5), vec2f(-0.5, 0.8660254037844386));
+    return approx_eq_each_mat2x2f(rotation_matrix_2d(pi / 6.0), expected, tol_2d, 0.0);
+}
+
+// `rotate_axis_angle` and `rotation_matrix_axis_angle`.
+
+@expects(vec3<bool>(true))
+fn test_rotate_axis_angle() -> vec3<bool> {
+    // A quarter turn about +z, a third turn about the diagonal, and a vector
+    // along the axis, which does not move.
+    return vec3(
+        approx_eq_abs_vec3f(rotate_axis_angle(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 0.0, 1.0), 0.5 * pi), vec3f(0.0, 1.0, 0.0), tol_3d),
+        approx_eq_abs_vec3f(rotate_axis_angle(vec3f(0.0, 3.0, -2.0), diagonal, 2.0 * pi / 3.0), vec3f(-2.0, 0.0, 3.0), 4.0 * tol_3d),
+        approx_eq_abs_vec3f(rotate_axis_angle(2.0 * diagonal, diagonal, 1.0), 2.0 * diagonal, 2.0 * tol_3d),
+    );
+}
+
+@expects(mat3x3f(vec3f(1.0), vec3f(1.0), vec3f(1.0)))
+fn test_rotation_matrix_axis_angle() -> mat3x3f {
+    // Columns are the images of +x, +y and +z; the transpose would turn the
+    // other way.
+    let expected = mat3x3f(vec3f(0.0, 1.0, 0.0), vec3f(0.0, 0.0, 1.0), vec3f(1.0, 0.0, 0.0));
+    return approx_eq_each_mat3x3f(rotation_matrix_axis_angle(diagonal, 2.0 * pi / 3.0), expected, tol_3d, 0.0);
+}
+
+// `rotation_matrix_from_to`.
+
+@expects(mat3x3f(vec3f(1.0), vec3f(1.0), vec3f(1.0)))
+fn test_rotation_matrix_from_to() -> mat3x3f {
+    // +z to +y is a quarter turn about -x: +y goes to -z and +z to +y.
+    let m = rotation_matrix_from_to(vec3f(0.0, 0.0, 1.0), vec3f(0.0, 1.0, 0.0));
+    let expected = mat3x3f(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 0.0, -1.0), vec3f(0.0, 1.0, 0.0));
+    return approx_eq_each_mat3x3f(m, expected, tol, 0.0);
+}
+
+@expects(mat3x3f(vec3f(1.0), vec3f(1.0), vec3f(1.0)))
+fn test_rotation_matrix_from_to_opposite() -> mat3x3f {
+    // +z to -z is a half turn about the second column of orthonormal_basis(+z),
+    // which is +y.
+    let m = rotation_matrix_from_to(vec3f(0.0, 0.0, 1.0), vec3f(0.0, 0.0, -1.0));
+    let expected = mat3x3f(vec3f(-1.0, 0.0, 0.0), vec3f(0.0, 1.0, 0.0), vec3f(0.0, 0.0, -1.0));
+    return approx_eq_each_mat3x3f(m, expected, tol, 0.0);
+}

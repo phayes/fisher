@@ -200,3 +200,637 @@ public fn tangent_frame(normal: vec3f, tangent: vec4f) -> mat3x3f
 
 </div>
 
+## Module `trans/quaternion`
+
+Rotation quaternions stored as `vec4f` in XYZW order: `xyz` is the vector
+part and `w` the scalar part.
+
+A unit quaternion `(sin(a / 2) * axis, cos(a / 2))` rotates by angle `a`
+(radians) about the unit vector `axis`. Rotations are right-handed: a
+positive angle turns counter-clockwise when viewed from the tip of `axis`
+looking toward the origin. For example, a quarter turn about +z takes +x
+to +y. `q` and `-q` describe the same rotation.
+
+`quat_mul(a, b)` is the Hamilton product: rotating by it rotates by `b`
+first, then by `a`, matching matrix order (`quat_to_mat3(quat_mul(a, b))`
+equals `quat_to_mat3(a) * quat_to_mat3(b)`).
+
+Functions that rotate or convert expect unit quaternions, accurate to a few
+ULP. Products and interpolations of unit quaternions drift from unit length
+as rounding accumulates; `quat_normalize` restores it.
+
+NaNs and infinities are outside the supported input domain of every function.
+
+```wesl
+import fisher::trans::quaternion::{quat_from_axis_angle, quat_mul, quat_rotate};
+
+// Yaw about +y, then pitch about the rotated +x, applied to `v`.
+fn turn(v: vec3f, yaw: f32, pitch: f32) -> vec3f {
+    let q = quat_mul(
+        quat_from_axis_angle(vec3f(0.0, 1.0, 0.0), yaw),
+        quat_from_axis_angle(vec3f(1.0, 0.0, 0.0), pitch),
+    );
+    return quat_rotate(q, v);
+}
+```
+
+### Constants
+
+Module: `fisher::trans::quaternion`
+
+#### `quat_identity`
+
+```wgsl
+public const quat_identity = vec4f(0.0, 0.0, 0.0, 1.0);
+```
+
+The identity rotation, `vec4f(0.0, 0.0, 0.0, 1.0)`.
+
+### AxisAngle
+
+Module: `fisher::trans::quaternion`
+
+A rotation given as a unit axis and an angle in radians.
+
+<div class="fisher-variants" data-family="AxisAngle" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::trans::quaternion::AxisAngle">
+
+#### `AxisAngle`
+
+```wgsl
+public struct AxisAngle {
+    axis: vec3f,
+    angle: f32,
+}
+```
+
+Fields:
+
+- `axis: vec3f`
+
+  Unit vector to rotate about.
+
+- `angle: f32`
+
+  Angle in radians, counter-clockwise when viewed from the tip of `axis`.
+
+</div>
+
+</div>
+
+### quat_conjugate
+
+Module: `fisher::trans::quaternion`
+
+Returns the conjugate of `q`, `vec4f(-q.xyz, q.w)`.
+
+For a unit `q` this is the inverse rotation.
+
+<div class="fisher-variants" data-family="quat_conjugate" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::trans::quaternion::quat_conjugate">
+
+#### `quat_conjugate`
+
+```wgsl
+@must_use
+public fn quat_conjugate(q: vec4f) -> vec4f
+```
+
+</div>
+
+</div>
+
+### quat_from_axis_angle
+
+Module: `fisher::trans::quaternion`
+
+Returns the unit quaternion that rotates by `angle` radians about the unit
+vector `axis`.
+
+Requires a unit-length `axis`, accurate to a few ULP, and an `angle` from
+-2π to 2π. Outside that range WGSL gives no accuracy bound for `sin` and
+`cos`. Each component is within about 2^-11 of the exact value by WGSL's
+bound for `sin` and `cos`; most GPUs are far more accurate.
+
+<div class="fisher-variants" data-family="quat_from_axis_angle" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::trans::quaternion::quat_from_axis_angle">
+
+#### `quat_from_axis_angle`
+
+```wgsl
+@must_use
+public fn quat_from_axis_angle(axis: vec3f, angle: f32) -> vec4f
+```
+
+</div>
+
+</div>
+
+### quat_from_mat3
+
+Module: `fisher::trans::quaternion`
+
+Returns the unit quaternion of the rotation matrix `m`, with `w` at least 0.
+
+For a half turn, where `w` is 0, either sign of the vector part may be
+returned.
+
+Requires a rotation matrix: orthonormal columns with determinant +1,
+accurate to a few ULP. The result is normalized, so small drift in `m` does
+not make it non-unit. Its components are within a few ULP of 1 of the exact
+value.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled. The compiler may fuse or reorder the arithmetic, changing the last
+bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="quat_from_mat3" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::trans::quaternion::quat_from_mat3">
+
+#### `quat_from_mat3`
+
+```wgsl
+@must_use
+public fn quat_from_mat3(m: mat3x3f) -> vec4f
+```
+
+</div>
+
+</div>
+
+### quat_from_to
+
+Module: `fisher::trans::quaternion`
+
+Returns the unit quaternion of the shortest rotation that takes the unit
+vector `from_dir` to the unit vector `to_dir`.
+
+The rotation axis is perpendicular to both vectors and the angle is the
+angle between them. When `to_dir` is `-from_dir` every half turn about a
+perpendicular axis is shortest; the axis used is the second column of
+`orthonormal_basis(from_dir)` from `fisher::trans::frame`. This happens when
+the computed length of `from_dir + to_dir` is below 2^-51, about 4.4e-16.
+
+Requires unit-length `from_dir` and `to_dir`, accurate to a few ULP. The
+result is unit length to within a few ULP. Rotating `from_dir` by it gives
+`to_dir` to within a few ULP, including for nearly opposite vectors.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled. The compiler may fuse or reorder the arithmetic, changing the last
+bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="quat_from_to" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::trans::quaternion::quat_from_to">
+
+#### `quat_from_to`
+
+```wgsl
+@must_use
+public fn quat_from_to(from_dir: vec3f, to_dir: vec3f) -> vec4f
+```
+
+</div>
+
+</div>
+
+### quat_inverse
+
+Module: `fisher::trans::quaternion`
+
+Returns the inverse of `q`, its conjugate divided by its squared length, so
+that `quat_mul(q, quat_inverse(q))` is the identity.
+
+For a unit `q`, `quat_conjugate` gives the same rotation more cheaply.
+
+Requires a squared length `dot(q, q)` from 2^-126 to 2^126, about 1.2e-38
+to 8.5e37. The result is within a few ULP of the exact inverse.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled. The compiler may fuse or reorder the sum of squares or replace the
+division with a reciprocal multiply, changing the last bits of the result.
+See [known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="quat_inverse" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::trans::quaternion::quat_inverse">
+
+#### `quat_inverse`
+
+```wgsl
+@must_use
+public fn quat_inverse(q: vec4f) -> vec4f
+```
+
+</div>
+
+</div>
+
+### quat_mul
+
+Module: `fisher::trans::quaternion`
+
+Returns the Hamilton product `a * b`: the rotation by `b` followed by the
+rotation by `a`.
+
+The product is not commutative. For unit `a` and `b` the result is unit
+length to within a few ULP.
+
+Requires components no larger than about 9e18 in magnitude, so that every
+product and sum stays finite.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled. The compiler may fuse or reorder the products and sums, changing the
+last bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="quat_mul" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::trans::quaternion::quat_mul">
+
+#### `quat_mul`
+
+```wgsl
+@must_use
+public fn quat_mul(a: vec4f, b: vec4f) -> vec4f
+```
+
+</div>
+
+</div>
+
+### quat_nlerp
+
+Module: `fisher::trans::quaternion`
+
+Returns the normalized linear interpolation from `a` (at `t` = 0) to `b`
+(at `t` = 1).
+
+Takes the shorter way: when `dot(a, b)` is negative, interpolates toward
+`-b`, which is the same rotation as `b`, so the result at `t` = 1 may be
+`-b`. The rotation angle does not change at a constant rate in `t`, unlike
+`quat_slerp`, but the path is the same and the cost lower.
+
+Requires unit-length `a` and `b`, accurate to a few ULP, and `t` from 0 to 1.
+The result is unit length, as for `quat_normalize`.
+
+<div class="fisher-variants" data-family="quat_nlerp" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::trans::quaternion::quat_nlerp">
+
+#### `quat_nlerp`
+
+```wgsl
+@must_use
+public fn quat_nlerp(a: vec4f, b: vec4f, t: f32) -> vec4f
+```
+
+</div>
+
+</div>
+
+### quat_normalize
+
+Module: `fisher::trans::quaternion`
+
+Returns `q` scaled to unit length, or the identity when `q` is too short to
+normalize reliably.
+
+The identity is returned when the computed squared length of `q` is below
+2^-102, as in `normalize_or` from `fisher::math::vector`, whose requirements
+and accuracy apply.
+
+<div class="fisher-variants" data-family="quat_normalize" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::trans::quaternion::quat_normalize">
+
+#### `quat_normalize`
+
+```wgsl
+@must_use
+public fn quat_normalize(q: vec4f) -> vec4f
+```
+
+</div>
+
+</div>
+
+### quat_rotate
+
+Module: `fisher::trans::quaternion`
+
+Returns `v` rotated by the unit quaternion `q`.
+
+Equals `quat_to_mat3(q) * v` up to rounding, and is cheaper for a single
+vector. For many vectors, convert to a matrix once.
+
+Requires a unit-length `q`, accurate to a few ULP; a non-unit `q` also
+scales the result by its squared length. Requires components of `v` no
+larger than about 1e18 in magnitude. The error in each component is a few
+ULP of the length of `v`.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled. The compiler may fuse or reorder the products and sums, changing the
+last bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="quat_rotate" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::trans::quaternion::quat_rotate">
+
+#### `quat_rotate`
+
+```wgsl
+@must_use
+public fn quat_rotate(q: vec4f, v: vec3f) -> vec3f
+```
+
+</div>
+
+</div>
+
+### quat_slerp
+
+Module: `fisher::trans::quaternion`
+
+Returns the spherical linear interpolation from `a` (at `t` = 0) to `b`
+(at `t` = 1): the rotation a fraction `t` of the way along the shortest
+path, turning at a constant rate.
+
+Takes the shorter way: when `dot(a, b)` is negative, interpolates toward
+`-b`, which is the same rotation as `b`, so the result at `t` = 1 may be
+`-b`. When `a` and `b` are within an angle whose sine is 2^-12 of each other,
+uses `quat_nlerp`, which is then equal to within rounding.
+
+Requires unit-length `a` and `b`, accurate to a few ULP, and `t` from 0 to 1.
+
+The interpolation weights use `sin`, so by WGSL's bound each component's
+error is up to about 2^-10 divided by the sine of the angle between `a` and
+`b` (the quaternion angle, half the rotation angle between them). Most GPUs
+are far more accurate. For angles with small sines, `quat_nlerp` gives a
+more predictable error.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled. The compiler may fuse or reorder the arithmetic, changing the last
+bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="quat_slerp" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::trans::quaternion::quat_slerp">
+
+#### `quat_slerp`
+
+```wgsl
+@must_use
+public fn quat_slerp(a: vec4f, b: vec4f, t: f32) -> vec4f
+```
+
+</div>
+
+</div>
+
+### quat_to_axis_angle
+
+Module: `fisher::trans::quaternion`
+
+Returns the axis and angle of the rotation `q`, with the angle from 0 to π.
+
+`q` and `-q` give the same result. `q` need not be unit length: the angle
+depends only on the ratio of its parts.
+
+The axis is +x when the computed length of `q.xyz` is below 2^-51, about
+4.4e-16, as for the identity. For a unit `q` the angle is then below about
+9e-16 radians.
+
+The angle is twice an angle from `angle_between` in `fisher::math::vector`,
+and has twice its error: at most about 5e-4 radians by WGSL's `atan` bound,
+and far smaller on most GPUs.
+
+Requires a nonzero `q` with components no larger than 2^62 in magnitude.
+
+<div class="fisher-variants" data-family="quat_to_axis_angle" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::trans::quaternion::quat_to_axis_angle">
+
+#### `quat_to_axis_angle`
+
+```wgsl
+@must_use
+public fn quat_to_axis_angle(q: vec4f) -> AxisAngle
+```
+
+</div>
+
+</div>
+
+### quat_to_mat3
+
+Module: `fisher::trans::quaternion`
+
+Returns the rotation matrix of the unit quaternion `q`.
+
+The matrix times a vector rotates it as `quat_rotate` does. Its columns are
+the images of +x, +y, and +z.
+
+Requires a unit-length `q`, accurate to a few ULP. The entries are within a
+few ULP of 1 of the exact rotation.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled. The compiler may fuse or reorder the products and sums, changing the
+last bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="quat_to_mat3" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::trans::quaternion::quat_to_mat3">
+
+#### `quat_to_mat3`
+
+```wgsl
+@must_use
+public fn quat_to_mat3(q: vec4f) -> mat3x3f
+```
+
+</div>
+
+</div>
+
+## Module `trans/rotation`
+
+Rotations of vectors and rotation matrices, in 2D and about an axis in 3D.
+
+Angles are in radians. Rotations are counter-clockwise: in 2D from +x
+toward +y, and in 3D when viewed from the tip of the axis looking toward the
+origin (right-handed). For example, a quarter turn about +z takes +x to +y.
+Each `rotate_*` function rotates a vector; the matching `rotation_matrix_*`
+returns the matrix that does the same, so that `m * v` rotates `v`.
+
+For quaternions, see `fisher::trans::quaternion`.
+
+The `sin` and `cos` that these functions use are accurate to about 2^-11 by
+WGSL's bound for angles from -π to π, and have no bound outside that range.
+Most GPUs are far more accurate.
+
+NaNs and infinities are outside the supported input domain of every function.
+
+### rotate_2d
+
+Module: `fisher::trans::rotation`
+
+Returns `v` rotated counter-clockwise by `angle` radians.
+
+A quarter turn, `angle` = π/2, matches `perp_vec2f` from
+`fisher::math::vector` up to rounding of `sin` and `cos`.
+
+Requires an `angle` from -π to π for the accuracy bound above, and
+components of `v` no larger than about 1e19 in magnitude. Each component of
+the result is within about 2^-10 times the length of `v` of the exact value.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled. The compiler may fuse or reorder the arithmetic, changing the last
+bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="rotate_2d" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::trans::rotation::rotate_2d">
+
+#### `rotate_2d`
+
+```wgsl
+@must_use
+public fn rotate_2d(v: vec2f, angle: f32) -> vec2f
+```
+
+</div>
+
+</div>
+
+### rotate_axis_angle
+
+Module: `fisher::trans::rotation`
+
+Returns `v` rotated by `angle` radians about the unit vector `axis`, by
+Rodrigues' formula.
+
+Requires a unit-length `axis`, accurate to a few ULP, an `angle` from -π
+to π for the accuracy bound above, and components of `v` no larger than
+about 1e18 in magnitude. Each component of the result is within about 2^-9
+times the length of `v` of the exact value. A non-unit `axis` gives a result
+that is not a rotation of `v`.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled. The compiler may fuse or reorder the arithmetic, changing the last
+bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="rotate_axis_angle" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::trans::rotation::rotate_axis_angle">
+
+#### `rotate_axis_angle`
+
+```wgsl
+@must_use
+public fn rotate_axis_angle(v: vec3f, axis: vec3f, angle: f32) -> vec3f
+```
+
+</div>
+
+</div>
+
+### rotation_matrix_2d
+
+Module: `fisher::trans::rotation`
+
+Returns the matrix that rotates 2D vectors counter-clockwise by `angle`
+radians: columns `(cos, sin)` and `(-sin, cos)`.
+
+Requires an `angle` from -π to π for the accuracy bound above. Each entry
+is within about 2^-11 of the exact value.
+
+<div class="fisher-variants" data-family="rotation_matrix_2d" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::trans::rotation::rotation_matrix_2d">
+
+#### `rotation_matrix_2d`
+
+```wgsl
+@must_use
+public fn rotation_matrix_2d(angle: f32) -> mat2x2f
+```
+
+</div>
+
+</div>
+
+### rotation_matrix_axis_angle
+
+Module: `fisher::trans::rotation`
+
+Returns the matrix that rotates by `angle` radians about the unit vector
+`axis`.
+
+Requires a unit-length `axis`, accurate to a few ULP, and an `angle` from
+-π to π for the accuracy bound above. Each entry is within about 2^-9 of the
+exact value.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled. The compiler may fuse or reorder the arithmetic, changing the last
+bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="rotation_matrix_axis_angle" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::trans::rotation::rotation_matrix_axis_angle">
+
+#### `rotation_matrix_axis_angle`
+
+```wgsl
+@must_use
+public fn rotation_matrix_axis_angle(axis: vec3f, angle: f32) -> mat3x3f
+```
+
+</div>
+
+</div>
+
+### rotation_matrix_from_to
+
+Module: `fisher::trans::rotation`
+
+Returns the matrix of the shortest rotation that takes the unit vector
+`from_dir` to the unit vector `to_dir`.
+
+This is the matrix of `quat_from_to` from `fisher::trans::quaternion`, whose
+contract applies, including the half turn used when `to_dir` is `-from_dir`. It uses
+no `sin` or `cos`, so the bound above does not apply: entries are within a
+few ULP of 1 of the exact rotation.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled. The compiler may fuse or reorder the arithmetic, changing the last
+bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="rotation_matrix_from_to" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::trans::rotation::rotation_matrix_from_to">
+
+#### `rotation_matrix_from_to`
+
+```wgsl
+@must_use
+public fn rotation_matrix_from_to(from_dir: vec3f, to_dir: vec3f) -> mat3x3f
+```
+
+</div>
+
+</div>
+

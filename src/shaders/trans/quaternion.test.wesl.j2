@@ -1,0 +1,257 @@
+import fisher::trans::quaternion::{
+    quat_identity,
+    quat_from_axis_angle,
+    quat_to_axis_angle,
+    quat_mul,
+    quat_conjugate,
+    quat_inverse,
+    quat_normalize,
+    quat_rotate,
+    quat_to_mat3,
+    quat_from_mat3,
+    quat_nlerp,
+    quat_slerp,
+    quat_from_to,
+};
+import fisher::math::float::comparison::{approx_eq_abs_f32, approx_eq_abs_vec3f, approx_eq_abs_vec4f, approx_eq_each_mat3x3f};
+
+// Results without `sin`, `cos` or `atan` are within a few ULP of values no
+// larger than 1; 1e-6 allows about 8 ULP.
+const tol = 0.000001;
+
+// `sin` and `cos` are within 2^-11 by WGSL's bound; one more ULP-scale term for
+// the rest of the arithmetic stays below 2^-10.
+const trig_tol = 0.0009765625;
+
+// 1/sqrt(2): quarter turns about +x and +z.
+const h = 0.7071067811865476;
+const quarter_x = vec4f(h, 0.0, 0.0, h);
+const quarter_z = vec4f(0.0, 0.0, h, h);
+
+// The rotation by 120° about (1, 1, 1)/sqrt(3), which takes x to y, y to z
+// and z to x.
+const third_turn = vec4f(0.5, 0.5, 0.5, 0.5);
+
+// Returns true when `a` and `b` are the same rotation: equal up to sign.
+fn same_rotation(a: vec4f, b: vec4f, tolerance: f32) -> bool {
+    return approx_eq_abs_vec4f(a, b, tolerance) || approx_eq_abs_vec4f(a, -b, tolerance);
+}
+
+// `quat_rotate`.
+
+@expects(vec3<bool>(true))
+fn test_quat_rotate_quarter_turns() -> vec3<bool> {
+    return vec3(
+        approx_eq_abs_vec3f(quat_rotate(quarter_z, vec3f(1.0, 0.0, 0.0)), vec3f(0.0, 1.0, 0.0), tol),
+        approx_eq_abs_vec3f(quat_rotate(quarter_x, vec3f(0.0, 1.0, 0.0)), vec3f(0.0, 0.0, 1.0), tol),
+        approx_eq_abs_vec3f(quat_rotate(third_turn, vec3f(0.0, 3.0, -2.0)), vec3f(-2.0, 0.0, 3.0), tol),
+    );
+}
+
+// `quat_to_mat3`.
+
+@expects(mat3x3f(vec3f(1.0), vec3f(1.0), vec3f(1.0)))
+fn test_quat_to_mat3_quarter_z() -> mat3x3f {
+    // Columns are the images of +x, +y and +z.
+    let expected = mat3x3f(vec3f(0.0, 1.0, 0.0), vec3f(-1.0, 0.0, 0.0), vec3f(0.0, 0.0, 1.0));
+    return approx_eq_each_mat3x3f(quat_to_mat3(quarter_z), expected, tol, 0.0);
+}
+
+@expects(mat3x3f(vec3f(1.0), vec3f(1.0), vec3f(1.0)))
+fn test_quat_to_mat3_third_turn() -> mat3x3f {
+    let expected = mat3x3f(vec3f(0.0, 1.0, 0.0), vec3f(0.0, 0.0, 1.0), vec3f(1.0, 0.0, 0.0));
+    return approx_eq_each_mat3x3f(quat_to_mat3(third_turn), expected, tol, 0.0);
+}
+
+// `quat_mul`.
+
+@expects(vec2<bool>(true))
+fn test_quat_mul_order() -> vec2<bool> {
+    // A quarter turn about x, then one about z, is a third turn about
+    // (1, 1, 1). The other order turns about (1, -1, 1).
+    return vec2(
+        approx_eq_abs_vec4f(quat_mul(quarter_z, quarter_x), vec4f(0.5, 0.5, 0.5, 0.5), tol),
+        approx_eq_abs_vec4f(quat_mul(quarter_x, quarter_z), vec4f(0.5, -0.5, 0.5, 0.5), tol),
+    );
+}
+
+@expects(vec4f(7.0, 9.0, -5.0, 5.0))
+fn test_quat_mul_general() -> vec4f {
+    // (1, 2, 3, 4) * (2, 0, -1, 1): vector part 4 * (2, 0, -1) + 1 * (1, 2, 3)
+    // + (2 * -1 - 3 * 0, 3 * 2 - 1 * -1, 1 * 0 - 2 * 2) = (8, 0, -4) + (1, 2, 3)
+    // + (-2, 7, -4); scalar 4 * 1 - (2 + 0 - 3). The product is exact.
+    return quat_mul(vec4f(1.0, 2.0, 3.0, 4.0), vec4f(2.0, 0.0, -1.0, 1.0));
+}
+
+// `quat_conjugate`, `quat_inverse` and `quat_normalize`.
+
+@expects(vec4f(-1.0, 2.0, -3.0, 4.0))
+fn test_quat_conjugate() -> vec4f {
+    return quat_conjugate(vec4f(1.0, -2.0, 3.0, 4.0));
+}
+
+@expects(vec2<bool>(true))
+fn test_quat_inverse() -> vec2<bool> {
+    // Squared lengths 4 and 25.
+    return vec2(
+        approx_eq_abs_vec4f(quat_inverse(vec4f(1.0, 1.0, 1.0, 1.0)), vec4f(-0.25, -0.25, -0.25, 0.25), tol),
+        approx_eq_abs_vec4f(quat_inverse(vec4f(1.0, 2.0, 2.0, 4.0)), vec4f(-0.04, -0.08, -0.08, 0.16), tol),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_quat_normalize() -> vec2<bool> {
+    return vec2(
+        approx_eq_abs_vec4f(quat_normalize(vec4f(0.0, 0.0, 3.0, 4.0)), vec4f(0.0, 0.0, 0.6, 0.8), tol),
+        all(quat_normalize(vec4f(0.0)) == vec4f(0.0, 0.0, 0.0, 1.0)),
+    );
+}
+
+// `quat_from_axis_angle`.
+
+@expects(vec3<bool>(true))
+fn test_quat_from_axis_angle() -> vec3<bool> {
+    let pi = 3.141592653589793;
+    return vec3(
+        approx_eq_abs_vec4f(quat_from_axis_angle(vec3f(0.0, 0.0, 1.0), 0.5 * pi), quarter_z, trig_tol),
+        approx_eq_abs_vec4f(quat_from_axis_angle(vec3f(0.0, 1.0, 0.0), pi), vec4f(0.0, 1.0, 0.0, 0.0), trig_tol),
+        approx_eq_abs_vec4f(quat_from_axis_angle(vec3f(1.0, 0.0, 0.0), -0.5 * pi), vec4f(-h, 0.0, 0.0, h), trig_tol),
+    );
+}
+
+// `quat_to_axis_angle`.
+
+// The half-angle has `angle_between`'s error: 4096 ULP of its distance to the
+// nearest of 0, pi/2 and pi, plus a few times 2^-24. Doubled, that is at most
+// 2 * 4096 * 2^-24 = 2^-11 for a half-angle of pi/4.
+const angle_tol = 0.0005;
+
+@expects(vec4<bool>(true))
+fn test_quat_to_axis_angle_quarter() -> vec4<bool> {
+    // Both signs of the quaternion give the same axis and angle; a non-unit
+    // quaternion gives the same result too.
+    let plus = quat_to_axis_angle(quarter_z);
+    let minus = quat_to_axis_angle(-quarter_z);
+    let scaled = quat_to_axis_angle(vec4f(0.0, 0.0, 2.0, 2.0));
+    let z = vec3f(0.0, 0.0, 1.0);
+    let quarter = 1.5707963267948966;
+    return vec4(
+        approx_eq_abs_vec3f(plus.axis, z, tol) && approx_eq_abs_f32(plus.angle, quarter, angle_tol),
+        approx_eq_abs_vec3f(minus.axis, z, tol) && approx_eq_abs_f32(minus.angle, quarter, angle_tol),
+        approx_eq_abs_vec3f(scaled.axis, z, tol) && approx_eq_abs_f32(scaled.angle, quarter, angle_tol),
+        approx_eq_abs_vec3f(quat_to_axis_angle(vec4f(0.0, 0.0, -h, h)).axis, -z, tol),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_quat_to_axis_angle_identity_and_half_turn() -> vec2<bool> {
+    // The identity has axis +x and angle 0. A half turn has a half-angle of
+    // pi/2, where the angle error is a few times 2^-24.
+    let identity = quat_to_axis_angle(quat_identity);
+    let half = quat_to_axis_angle(vec4f(0.0, 1.0, 0.0, 0.0));
+    return vec2(
+        all(identity.axis == vec3f(1.0, 0.0, 0.0)) && identity.angle == 0.0,
+        approx_eq_abs_vec3f(half.axis, vec3f(0.0, 1.0, 0.0), tol) && approx_eq_abs_f32(half.angle, 3.141592653589793, tol),
+    );
+}
+
+// `quat_from_mat3`: one case per branch.
+
+@expects(vec4<bool>(true))
+fn test_quat_from_mat3_half_turns() -> vec4<bool> {
+    // The identity, and half turns about x, y and z: the trace branch and the
+    // three diagonal branches. A half turn has w = 0, so either sign may come back.
+    let x = mat3x3f(vec3f(1.0, 0.0, 0.0), vec3f(0.0, -1.0, 0.0), vec3f(0.0, 0.0, -1.0));
+    let y = mat3x3f(vec3f(-1.0, 0.0, 0.0), vec3f(0.0, 1.0, 0.0), vec3f(0.0, 0.0, -1.0));
+    let z = mat3x3f(vec3f(-1.0, 0.0, 0.0), vec3f(0.0, -1.0, 0.0), vec3f(0.0, 0.0, 1.0));
+    let identity = mat3x3f(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 1.0, 0.0), vec3f(0.0, 0.0, 1.0));
+    return vec4(
+        approx_eq_abs_vec4f(quat_from_mat3(identity), quat_identity, tol),
+        same_rotation(quat_from_mat3(x), vec4f(1.0, 0.0, 0.0, 0.0), tol),
+        same_rotation(quat_from_mat3(y), vec4f(0.0, 1.0, 0.0, 0.0), tol),
+        same_rotation(quat_from_mat3(z), vec4f(0.0, 0.0, 1.0, 0.0), tol),
+    );
+}
+
+@expects(vec3<bool>(true))
+fn test_quat_from_mat3_general() -> vec3<bool> {
+    // A quarter turn about z (positive trace), the third turn (zero trace, last
+    // diagonal branch), and its inverse, whose quaternion has w >= 0 only after
+    // the sign is chosen.
+    let quarter = mat3x3f(vec3f(0.0, 1.0, 0.0), vec3f(-1.0, 0.0, 0.0), vec3f(0.0, 0.0, 1.0));
+    let third = mat3x3f(vec3f(0.0, 1.0, 0.0), vec3f(0.0, 0.0, 1.0), vec3f(1.0, 0.0, 0.0));
+    let third_back = mat3x3f(vec3f(0.0, 0.0, 1.0), vec3f(1.0, 0.0, 0.0), vec3f(0.0, 1.0, 0.0));
+    return vec3(
+        approx_eq_abs_vec4f(quat_from_mat3(quarter), quarter_z, tol),
+        approx_eq_abs_vec4f(quat_from_mat3(third), third_turn, tol),
+        approx_eq_abs_vec4f(quat_from_mat3(third_back), vec4f(-0.5, -0.5, -0.5, 0.5), tol),
+    );
+}
+
+// `quat_nlerp` and `quat_slerp`.
+
+// 45° and 30° about +z: (0, 0, sin(22.5°), cos(22.5°)) and
+// (0, 0, sin(15°), cos(15°)).
+const eighth_z = vec4f(0.0, 0.0, 0.3826834323650898, 0.9238795325112867);
+const twelfth_z = vec4f(0.0, 0.0, 0.25881904510252074, 0.9659258262890683);
+
+@expects(vec4<bool>(true))
+fn test_quat_nlerp() -> vec4<bool> {
+    // Halfway between two rotations, nlerp and slerp agree. The far
+    // representative `-quarter_z` gives the same rotation.
+    return vec4(
+        approx_eq_abs_vec4f(quat_nlerp(quat_identity, quarter_z, 0.0), quat_identity, tol),
+        approx_eq_abs_vec4f(quat_nlerp(quat_identity, quarter_z, 1.0), quarter_z, tol),
+        approx_eq_abs_vec4f(quat_nlerp(quat_identity, quarter_z, 0.5), eighth_z, tol),
+        approx_eq_abs_vec4f(quat_nlerp(quat_identity, -quarter_z, 0.5), eighth_z, tol),
+    );
+}
+
+// `sin` error of 2^-11 in each weight, divided by sin(pi/4), plus rounding.
+const slerp_tol = 0.0015;
+
+@expects(vec3<bool>(true))
+fn test_quat_slerp() -> vec3<bool> {
+    // A third of the way from the identity to a quarter turn is a twelfth of a
+    // turn; nlerp would give (0, 0, 0.2527, 0.9675) instead.
+    return vec3(
+        approx_eq_abs_vec4f(quat_slerp(quat_identity, quarter_z, 0.3333333333333333), twelfth_z, slerp_tol),
+        approx_eq_abs_vec4f(quat_slerp(quat_identity, -quarter_z, 0.3333333333333333), twelfth_z, slerp_tol),
+        approx_eq_abs_vec4f(quat_slerp(quat_identity, quarter_z, 1.0), quarter_z, slerp_tol),
+    );
+}
+
+@expects(true)
+fn test_quat_slerp_small_angle() -> bool {
+    // The sine of the angle, about 1e-5, is below 2^-12, so the result is the
+    // normalized midpoint.
+    let b = vec4f(0.0, 0.0, 0.00001, 0.99999999995);
+    return approx_eq_abs_vec4f(quat_slerp(quat_identity, b, 0.5), vec4f(0.0, 0.0, 0.000005, 1.0), tol);
+}
+
+// `quat_from_to`.
+
+@expects(vec3<bool>(true))
+fn test_quat_from_to() -> vec3<bool> {
+    return vec3(
+        approx_eq_abs_vec4f(quat_from_to(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 1.0, 0.0)), quarter_z, tol),
+        approx_eq_abs_vec4f(quat_from_to(vec3f(0.0, 0.0, 1.0), vec3f(0.0, 0.0, 1.0)), quat_identity, tol),
+        approx_eq_abs_vec4f(quat_from_to(vec3f(0.0, 0.6, 0.8), vec3f(0.0, 0.8, 0.6)), vec4f(-0.1414213562373095, 0.0, 0.0, 0.9899494936611665), tol),
+    );
+}
+
+@expects(vec4f(0.0, 1.0, 0.0, 0.0))
+fn test_quat_from_to_opposite() -> vec4f {
+    // A half turn about the second column of orthonormal_basis(+x), which is +y.
+    return quat_from_to(vec3f(1.0, 0.0, 0.0), vec3f(-1.0, 0.0, 0.0));
+}
+
+@expects(true)
+fn test_quat_from_to_nearly_opposite() -> bool {
+    // `goal` is about 2^-8 radians from `-start`: (-sqrt(1 - 2^-16), 2^-8, 0),
+    // unit length to within an ULP. The rotation still reaches it, where the
+    // half-turn fallback would miss by 2^-8.
+    let start = vec3f(1.0, 0.0, 0.0);
+    let goal = vec3f(-0.9999923705763647, 0.00390625, 0.0);
+    return approx_eq_abs_vec3f(quat_rotate(quat_from_to(start, goal), start), goal, tol);
+}
