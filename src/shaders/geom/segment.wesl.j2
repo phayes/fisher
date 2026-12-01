@@ -91,7 +91,12 @@ public fn segment_closest_point_{{ t.name }}(p: {{ t.wgsl }}, a: {{ t.wgsl }}, b
 /// segment without a square root.
 ///
 {{ square_domain("`p`, `a` and `b`") }} The
-/// result is then finite. A result below 2^-126 may be returned as zero.
+/// result is then finite.
+///
+/// When every component of the offset from the closest point to `p` is below
+/// 2^-63 in magnitude, the squares of those components may flush to zero, and
+/// so may the result. This covers some squared distances up to about
+{%- if t.lanes == 2 %} 2 × 2^-126.{% else %} 3 × 2^-126.{% endif %}
 ///
 {{ fast_math_issue() }}
 ///
@@ -107,7 +112,12 @@ public fn segment_distance_squared_{{ t.name }}(p: {{ t.wgsl }}, a: {{ t.wgsl }}
 /// to `b`.
 ///
 {{ square_domain("`p`, `a` and `b`") }} The
-/// result is then finite. A result below 2^-63 may be returned as zero.
+/// result is then finite.
+///
+/// When every component of the offset from the closest point to `p` is below
+/// 2^-63 in magnitude, the squares of those components may flush to zero, and
+/// so may the result. This covers some distances up to about
+{%- if t.lanes == 2 %} 1.4 × 2^-63, sqrt(2) times that bound.{% else %} 1.7 × 2^-63, sqrt(3) times that bound.{% endif %}
 ///
 {{ fast_math_issue() }}
 ///

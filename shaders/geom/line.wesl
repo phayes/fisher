@@ -144,7 +144,11 @@ public fn line_intersection_vec2f(
 /// never negative.
 ///
 /// When `a` and `b` define no line, as the module defines it, returns the
-/// distance from `p` to `a`. A distance below 2^-63 may be returned as zero.
+/// distance from `p` to `a`.
+///
+/// When every component of the offset from the line to `p` is below 2^-63 in
+/// magnitude, the squares of those components may flush to zero, and so may the
+/// result. This covers some distances up to about 1.4 × 2^-63, sqrt(2) times that bound.
 ///
 /// Requires each nonzero coordinate difference between `p`, `a` and `b` to be from
 /// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
@@ -177,7 +181,11 @@ public fn line_intersection_vec2f(
 /// never negative.
 ///
 /// When `a` and `b` define no line, as the module defines it, returns the
-/// distance from `p` to `a`. A distance below 2^-63 may be returned as zero.
+/// distance from `p` to `a`.
+///
+/// When every component of the offset from the line to `p` is below 2^-63 in
+/// magnitude, the squares of those components may flush to zero, and so may the
+/// result. This covers some distances up to about 1.7 × 2^-63, sqrt(3) times that bound.
 ///
 /// Requires each nonzero coordinate difference between `p`, `a` and `b` to be from
 /// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two

@@ -92,7 +92,11 @@ fn clamped_ratio(numerator: f32, denominator: f32) -> f32 {
 /// Requires each nonzero coordinate difference between `p`, `a` and `b` to be from
 /// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
 /// differences stay normal and their sums stay finite. The
-/// result is then finite. A result below 2^-126 may be returned as zero.
+/// result is then finite.
+///
+/// When every component of the offset from the closest point to `p` is below
+/// 2^-63 in magnitude, the squares of those components may flush to zero, and
+/// so may the result. This covers some squared distances up to about 2 × 2^-126.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic and replace divisions with reciprocal multiplies,
@@ -113,7 +117,11 @@ fn clamped_ratio(numerator: f32, denominator: f32) -> f32 {
 /// Requires each nonzero coordinate difference between `p`, `a` and `b` to be from
 /// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
 /// differences stay normal and their sums stay finite. The
-/// result is then finite. A result below 2^-63 may be returned as zero.
+/// result is then finite.
+///
+/// When every component of the offset from the closest point to `p` is below
+/// 2^-63 in magnitude, the squares of those components may flush to zero, and
+/// so may the result. This covers some distances up to about 1.4 × 2^-63, sqrt(2) times that bound.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic and replace divisions with reciprocal multiplies,
@@ -250,7 +258,11 @@ public fn segment_closest_parameters_vec2f(p0: vec2f, p1: vec2f, q0: vec2f, q1: 
 /// Requires each nonzero coordinate difference between `p`, `a` and `b` to be from
 /// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
 /// differences stay normal and their sums stay finite. The
-/// result is then finite. A result below 2^-126 may be returned as zero.
+/// result is then finite.
+///
+/// When every component of the offset from the closest point to `p` is below
+/// 2^-63 in magnitude, the squares of those components may flush to zero, and
+/// so may the result. This covers some squared distances up to about 3 × 2^-126.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic and replace divisions with reciprocal multiplies,
@@ -271,7 +283,11 @@ public fn segment_closest_parameters_vec2f(p0: vec2f, p1: vec2f, q0: vec2f, q1: 
 /// Requires each nonzero coordinate difference between `p`, `a` and `b` to be from
 /// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
 /// differences stay normal and their sums stay finite. The
-/// result is then finite. A result below 2^-63 may be returned as zero.
+/// result is then finite.
+///
+/// When every component of the offset from the closest point to `p` is below
+/// 2^-63 in magnitude, the squares of those components may flush to zero, and
+/// so may the result. This covers some distances up to about 1.7 × 2^-63, sqrt(3) times that bound.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic and replace divisions with reciprocal multiplies,
