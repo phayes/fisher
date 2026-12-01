@@ -1178,8 +1178,21 @@ Workgroup collectives that place each lane's key in stable sorted order.
 - `sort_rank_u32`: the lane's position when every lane's `u32` key is sorted.
 - `sort_rank_bits_u32`: the same, comparing only a key's low bits, for keys known
   to be small.
+- `count_sort_rank_u32`: the same position as `sort_rank_u32`, found by comparing
+  every pair of keys instead of sorting bit by bit.
 
 Ranks are stable: lanes with equal keys keep their `ctx.index` order.
+
+Which to use:
+
+- The counting functions take 2 workgroup barriers, and each lane loads all
+  `WORKGROUP_SIZE` keys: `WORKGROUP_SIZE * WORKGROUP_SIZE` loads per workgroup.
+- The radix functions take about `2 * ceil(log2(WORKGROUP_SIZE)) + 6` barriers per
+  key bit: about 576 for a full `u32` key at 64 lanes.
+- So the counting functions suit small workgroups, such as 64 or 128 lanes. The
+  radix functions suit large workgroups, or keys known to fit in a few bits.
+- These costs are counted from the code, not measured; the crossover depends on
+  the device.
 
 This entry point is the scatter step of one radix-sort pass over 4-bit digits.
 Another pass has already stored in `digit_offsets` where each digit's keys
@@ -1400,6 +1413,46 @@ is `8 * WORKGROUP_SIZE + 16` bytes, rounding each variable up to a multiple of
 
 ```wgsl
 public fn bucket_rank_lanes(key: u32, ctx: WorkgroupContext) -> BucketRank
+```
+
+</div>
+
+</div>
+
+### count_sort_rank_u32
+
+Module: `fisher::compute::workgroup::sort`
+
+Returns this lane's position when every lane's `key` is sorted in ascending
+order, keeping lanes with equal keys in `ctx.index` order. Gives the same
+result as `sort_rank_u32`, at a cost that suits small workgroups; see the module
+introduction.
+Workgroup collective; compute stage only.
+
+The caller must:
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`.
+
+Inactive lanes still call it. Pass `4294967295u` from them and skip their
+writes; when they follow every active lane, they rank last.
+
+Every lane gets a different position from `0` to `WORKGROUP_SIZE - 1`.
+Results are not workgroup-uniform.
+
+Cost: 2 workgroup barriers, and `WORKGROUP_SIZE` workgroup loads per lane.
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
+
+<div class="fisher-variants" data-family="count_sort_rank_u32" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::compute::workgroup::sort::count_sort_rank_u32">
+
+#### `count_sort_rank_u32`
+
+```wgsl
+public fn count_sort_rank_u32(key: u32, ctx: WorkgroupContext) -> u32
 ```
 
 </div>
