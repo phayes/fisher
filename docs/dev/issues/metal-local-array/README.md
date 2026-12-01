@@ -1,4 +1,4 @@
-# Metal: wrong value read from a function-local array in a loop
+# Metal: wrong loop arithmetic beside a function-local array
 
 Apple's Metal shader compiler produces a wrong result for a loop that reads
 from a function-local array, when the array is between 65 and 128 bytes and
@@ -6,7 +6,11 @@ the surrounding arithmetic uses a value computed at run time. The Metal source
 is valid, and the same source gives the right answer with a smaller array or a
 constant in place of the run-time value.
 
-This is not yet on the [known issues](../../known_issues.md) page, and no
+The array reads are correct. What goes wrong is the running count in a later
+inlined copy of the loop: it divides by the previous copy's count plus one.
+See [What goes wrong](#what-goes-wrong).
+
+This is not yet on the [known issues](../../../known_issues.md) page, and no
 report has been filed with Apple.
 
 ## Status
@@ -15,9 +19,12 @@ report has been filed with Apple.
   Apple metal version 32023.883.
 - **First seen:** 2026-11-30, same machine on macOS 26.5.2 (25F84).
 - **Fix version:** none known.
-- **Effect on Fisher:** six `stats::online` tests fail on this adapter. No
-  library function is affected; the pattern is in the test helper, which
-  pushes samples from a local array in a loop. The tests are kept as written.
+- **Effect on Fisher:** none now. No library function is affected. Six
+  `stats::online` tests failed on this adapter because their helpers pushed
+  samples from a local array in a loop. Since 2026-12-01 the tests push each
+  sample with a constant index instead (see
+  [Workarounds](#workarounds-for-fishers-tests)), and they pass. These were
+  the six:
 
   ```text
   test_online_stats_pushed_after_merge_mixed_vec3f
@@ -74,6 +81,61 @@ float _e12 = local.inner[metal::min(unsigned(_e10), 31u)];
 S _e13 = push(_e9, _e12);
 r = _e13;
 ```
+
+## What goes wrong
+
+[`reduced.metal`](reduced.metal) also writes `a.mean`, `b.mean` and `b.count`
+to the spare output slots. Its output on the affected machine:
+
+```text
+fast math: 4.984375 3.3333333 4.625 3.0
+```
+
+`b.mean` should be `14 / 3 = 4.6666665`. `4.625` is what the pushes of `4, 5,
+5` give when the third divides by 4 instead of 3, while `b.count` still reads 3.
+The final value follows from that `b.mean`.
+
+A model of the computation on the CPU confirms this for every wrong output
+seen so far. No single wrong array read reproduces any of them; a wrong divisor
+in the second call reproduces all of them. With the data changed to `3, 11, 17,
+29, 37, 53, 61, 79`, so that no value is repeated, the same divisors fit and no
+wrong read does.
+
+| Source | Final mean | Divisors in the second call (should be 1, 2, 3) |
+| --- | --- | --- |
+| `reduced.metal` | `4.984375` | 1, 2, 4 |
+| `minimal_f32_32_restrict.metal` | `4.9140625` | 1, 4, 4 |
+
+The bad divisor is 4, the first call's final count plus one. The second call's
+pushes appear to read the first call's count in place of their own.
+
+The trigger is fragile. In `reduced.metal` each of these changes alone gives
+the correct `5.0`:
+
+- an array of 16 floats instead of 32;
+- `__attribute__((noinline))` on `over`;
+- writing `if (i < end)` in place of the copy `uint _e7 = i; if (_e7 < end)`;
+- a constant in place of the count-based merge weight, or any simpler merge
+  expression that was tried.
+
+Taking `start` and `end` from a buffer at run time does not fix it, so this
+is not constant folding of the loop bounds.
+
+Where the array lives also matters. These WGSL forms were converted with Naga
+30.0.2 and run with `run.swift`, for `f32` ×32 and `vec4f` ×8:
+
+| Array | Result |
+| --- | --- |
+| `var` copied inside the looping function (as in Fisher's tests) | wrong |
+| `let` inside the looping function | wrong |
+| `var` inside a wrapper, passed by `ptr<function>` to the loop | wrong |
+| One `var` in the entry point, passed by `ptr<function>` to all three calls | correct |
+| Three separate `var`s in the entry point, each passed by pointer | correct |
+| Module-scope `var<private>` | correct |
+| Module-scope `const` (Metal `constant` address space) | correct |
+
+So the defect needs the array to be created inside the function that is
+inlined more than once. The cause inside the compiler has not been identified.
 
 ## Reproduce
 
@@ -157,11 +219,40 @@ ordinary Fisher test file containing it. On macOS 26.5.2: `f32` ×8 passed,
 component, and `vec4f` ×16 passed. To run it, copy the file into
 `src/shaders/`, run `cargo run --locked -- test`, and remove the copy.
 
+## Workarounds for Fisher's tests
+
+Two rewrites of the test helpers were tried in a scratch copy of the
+repository on 2026-12-01, macOS 26.7.3. With either, all six affected tests
+pass, `fisher check` passes, and the full suite reports 6212 passed and 4
+failed. The 4 failures are the `lcm` tests of the
+[unsigned division known issue](../../../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
+The first, unrolled pushes, is applied in `online_stats.test.wesl.j2` and
+`online_covariance.test.wesl.j2`.
+
+To reproduce the original failure through Fisher, use
+[`fisher_test_probe.test.wesl.j2`](fisher_test_probe.test.wesl.j2) as
+described above, or check out a commit before the workaround.
+
+- **Unrolled pushes (applied).** The `build` macro expands each range into nested
+  `online_stats_push` or `online_covariance_push` calls with constant indices,
+  such as `samples[6]`, and the `push_samples`, `stats_over`, `push_pairs` and
+  `covariance_over` helpers are removed. There is no run-time index into a
+  local array left. This removes the trigger, not just one form of it.
+- **One array by pointer.** The test declares `var samples` (or `var xs`,
+  `var ys`) once and passes `&samples` to the helpers, which index
+  `(*samples)[i]` without copying. This keeps the loop but matches a form that
+  only happens to compile correctly today, given how fragile the trigger is.
+
+The same advice applies to callers' own shaders: avoid a run-time index into a
+function-local array of 65 to 128 bytes inside a function that is called more
+than once, or keep such data in a module-scope `const`.
+
 ## Files
 
 | File | Contents |
 | --- | --- |
 | `run.swift` | The runner described above. |
+| `reduced.metal` | Hand-reduced Metal source that also reports the intermediate values. |
 | `minimal_f32_32.wgsl` | Smallest WGSL source, 32 floats. |
 | `minimal_f32_32_restrict.metal` | Naga's Metal output for it. The primary reproduction. |
 | `minimal_f32_32_unclamped.metal`, `minimal_const_weight.metal`, `minimal_f32_8.metal` | One-line variants of the primary reproduction, edited by hand. |

@@ -61,21 +61,37 @@ import fisher::stats::online::{OnlineStats_{{ t.name }}, online_stats_init_{{ t.
 // last three with the first five, in that order; merge four two-sample groups
 // in a tree; or merge the first six samples and then push the last two.
 {% set builds = ["pushed", "merged_1_7", "merged_3_5", "merged_5_3_reversed", "merged_tree", "pushed_after_merge"] %}
+{#
+  `pushes` expands to nested `online_stats_push` calls that add `samples[start]`
+  to `samples[end - 1]` to `base`, each with a constant index. Keep the indices
+  constant: a loop that indexes a local array at run time is miscompiled by
+  Apple's Metal compiler (docs/dev/issues/metal-local-array).
+#}
+{% macro pushes(base, start, end, t) -%}
+{%- set ns = namespace(e=base) -%}
+{%- for i in range(start, end) -%}
+{%- set ns.e = "online_stats_push_" ~ t.name ~ "(" ~ ns.e ~ ", samples[" ~ i ~ "])" -%}
+{%- endfor -%}
+{{ ns.e }}
+{%- endmacro %}
+{# A fresh summary of `samples[start]` to `samples[end - 1]`. #}
+{% macro over(start, end, t) -%}
+{{ pushes("online_stats_init_" ~ t.name ~ "()", start, end, t) }}
+{%- endmacro %}
 {% macro build(name, t) -%}
-{%- set over = "stats_over_" ~ t.name ~ "(samples, " -%}
 {%- set merge = "online_stats_merge_" ~ t.name ~ "(" -%}
 {%- if name == "pushed" -%}
-{{ over }}0u, 8u)
+{{ over(0, 8, t) }}
 {%- elif name == "merged_1_7" -%}
-{{ merge }}{{ over }}0u, 1u), {{ over }}1u, 8u))
+{{ merge }}{{ over(0, 1, t) }}, {{ over(1, 8, t) }})
 {%- elif name == "merged_3_5" -%}
-{{ merge }}{{ over }}0u, 3u), {{ over }}3u, 8u))
+{{ merge }}{{ over(0, 3, t) }}, {{ over(3, 8, t) }})
 {%- elif name == "merged_5_3_reversed" -%}
-{{ merge }}{{ over }}5u, 8u), {{ over }}0u, 5u))
+{{ merge }}{{ over(5, 8, t) }}, {{ over(0, 5, t) }})
 {%- elif name == "merged_tree" -%}
-{{ merge }}{{ merge }}{{ over }}0u, 2u), {{ over }}2u, 4u)), {{ merge }}{{ over }}4u, 6u), {{ over }}6u, 8u)))
+{{ merge }}{{ merge }}{{ over(0, 2, t) }}, {{ over(2, 4, t) }}), {{ merge }}{{ over(4, 6, t) }}, {{ over(6, 8, t) }}))
 {%- elif name == "pushed_after_merge" -%}
-push_samples_{{ t.name }}({{ merge }}{{ over }}0u, 3u), {{ over }}3u, 6u)), samples, 6u, 8u)
+{{ pushes(merge ~ over(0, 3, t) ~ ", " ~ over(3, 6, t) ~ ")", 6, 8, t) }}
 {%- endif -%}
 {%- endmacro %}
 {% macro sample(sets, i, t) -%}
@@ -93,23 +109,6 @@ vec{{ sets | length }}u({% for s in sets %}{{ datasets[s][key][index] }}{{ ", " 
 {%- endif -%}
 {%- endmacro %}
 {% for t in types(kind="float") %}
-
-// Returns an updated `stats` after adding samples at indices from `start`
-// (inclusive) to `end` (exclusive).
-fn push_samples_{{ t.name }}(stats: OnlineStats_{{ t.name }}, samples: array<{{ t.wgsl }}, 8>, start: u32, end: u32) -> OnlineStats_{{ t.name }} {
-    var local = samples;
-    var result = stats;
-    for (var i = start; i < end; i++) {
-        result = online_stats_push_{{ t.name }}(result, local[i]);
-    }
-    return result;
-}
-
-// Builds a fresh summary of the samples at indices from `start` (inclusive)
-// to `end` (exclusive).
-fn stats_over_{{ t.name }}(samples: array<{{ t.wgsl }}, 8>, start: u32, end: u32) -> OnlineStats_{{ t.name }} {
-    return push_samples_{{ t.name }}(online_stats_init_{{ t.name }}(), samples, start, end);
-}
 
 // Checks that `stats` contains eight samples and that its mean and both
 // variances fall within the supplied ranges. Each check has its own result component.
