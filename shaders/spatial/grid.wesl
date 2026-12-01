@@ -1,0 +1,110 @@
+// Generated from src/shaders/spatial/grid.wesl.j2. Do not edit.
+//! Find which cell of a uniform grid contains a point.
+//!
+//! The grid covers an axis-aligned box from `low` to `high` and divides each
+//! axis into `cells_per_axis` equal cells. `grid_cell_2d` and `grid_cell_3d`
+//! return the cell's coordinates, from `0` at `low` to `cells_per_axis - 1` at
+//! `high`. Points outside the box map to the nearest cell on its edge.
+//!
+//! To store per-cell data in a flat array, pass the cell to `flatten_2d` or
+//! `flatten_3d` in `fisher::memory::index`.
+
+// Provenance: original Fisher code. The mapping follows MOPMesh's
+// `morton_cell` (scale the offset from `low` by the extent, then by the cell
+// count) with explicit handling for flat axes and the last cell.
+
+/// Returns the cell containing `point` in a grid over the box from `low` to
+/// `high`, with `cells_per_axis` cells along each axis.
+///
+/// Each component is \\( \lfloor n (p - l) / (h - l) \rfloor \\), evaluated in
+/// `f32`, where \\( n \\) is `cells_per_axis` and \\( p \\), \\( l \\), and
+/// \\( h \\) are that component of `point`, `low`, and `high`:
+///
+/// - Each cell includes its lower boundary. Rounding can move a point near a
+///   cell boundary into the neighbouring cell, but never further.
+/// - A point on or above `high` is in the last cell, `cells_per_axis - 1`.
+/// - A point on or below `low` is in cell `0`.
+/// - A flat axis, where `low` equals `high`, maps every point to cell `0`.
+///
+/// Requires:
+///
+/// - `cells_per_axis` from `1` to `1048576` (2^20).
+/// - Finite `point`, `low`, and `high`, with `low <= high` in every component.
+/// - Each component of `high - low` either zero or from 2^-102 to 2^126.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, and the compiler may replace the division with multiplication by
+/// a reciprocal or reorder the arithmetic. The one-cell rounding bound is not
+/// guaranteed there. The results at and beyond `low` and `high`, and on flat
+/// axes, are not affected. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+/// @family grid_cell
+/// @variant type=vec2f
+@must_use
+public fn grid_cell_2d(point: vec2f, low: vec2f, high: vec2f, cells_per_axis: u32) -> vec2u {
+    // Divide by one on flat axes so the division never sees zero.
+    let extent = high - low;
+    let has_extent = extent > vec2f(0.0);
+    let divisor = select(vec2f(1.0), extent, has_extent);
+
+    // Scale the in-box offset to cell units. Clamp in integers, because
+    // rounding just below `high` can give exactly `cells_per_axis`.
+    let inside = clamp(point, low, high);
+    let scaled = (inside - low) / divisor * f32(cells_per_axis);
+    let last = vec2u(cells_per_axis - 1u);
+    let cell = min(vec2u(scaled), last);
+
+    // Division error may leave `high` short of the last cell, so place it
+    // there directly. Flat axes, where `inside` also equals `high`, get cell 0.
+    let with_high = select(cell, last, inside >= high);
+    return select(vec2u(0u), with_high, has_extent);
+}
+
+/// Returns the cell containing `point` in a grid over the box from `low` to
+/// `high`, with `cells_per_axis` cells along each axis.
+///
+/// Each component is \\( \lfloor n (p - l) / (h - l) \rfloor \\), evaluated in
+/// `f32`, where \\( n \\) is `cells_per_axis` and \\( p \\), \\( l \\), and
+/// \\( h \\) are that component of `point`, `low`, and `high`:
+///
+/// - Each cell includes its lower boundary. Rounding can move a point near a
+///   cell boundary into the neighbouring cell, but never further.
+/// - A point on or above `high` is in the last cell, `cells_per_axis - 1`.
+/// - A point on or below `low` is in cell `0`.
+/// - A flat axis, where `low` equals `high`, maps every point to cell `0`.
+///
+/// Requires:
+///
+/// - `cells_per_axis` from `1` to `1048576` (2^20).
+/// - Finite `point`, `low`, and `high`, with `low <= high` in every component.
+/// - Each component of `high - low` either zero or from 2^-102 to 2^126.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, and the compiler may replace the division with multiplication by
+/// a reciprocal or reorder the arithmetic. The one-cell rounding bound is not
+/// guaranteed there. The results at and beyond `low` and `high`, and on flat
+/// axes, are not affected. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+/// @family grid_cell
+/// @variant type=vec3f
+@must_use
+public fn grid_cell_3d(point: vec3f, low: vec3f, high: vec3f, cells_per_axis: u32) -> vec3u {
+    // Divide by one on flat axes so the division never sees zero.
+    let extent = high - low;
+    let has_extent = extent > vec3f(0.0);
+    let divisor = select(vec3f(1.0), extent, has_extent);
+
+    // Scale the in-box offset to cell units. Clamp in integers, because
+    // rounding just below `high` can give exactly `cells_per_axis`.
+    let inside = clamp(point, low, high);
+    let scaled = (inside - low) / divisor * f32(cells_per_axis);
+    let last = vec3u(cells_per_axis - 1u);
+    let cell = min(vec3u(scaled), last);
+
+    // Division error may leave `high` short of the last cell, so place it
+    // there directly. Flat axes, where `inside` also equals `high`, get cell 0.
+    let with_high = select(cell, last, inside >= high);
+    return select(vec3u(0u), with_high, has_extent);
+}

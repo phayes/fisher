@@ -1,0 +1,104 @@
+import fisher::spatial::grid::{grid_cell_2d, grid_cell_3d};
+
+// Each row gives a test name, `point`, `low`, `high`, `cells_per_axis`, and
+// the expected cell, computed by hand from the documented formula. Interior
+// points sit at least a quarter of a cell from every boundary, so rounding
+// within the documented bound cannot change their cell.
+
+// Box from (0, -8, 2) to (8, 8, 4) with 4 cells per axis: cells are 2 wide on
+// x, 4 on y, and 0.5 on z, so each axis needs its own scale.
+{% set box_low = "vec3f(0.0, -8.0, 2.0)" %}
+{% set box_high = "vec3f(8.0, 8.0, 4.0)" %}
+{% set flat_low = "vec3f(0.0, 0.0, 5.0)" %}
+{% set flat_high = "vec3f(8.0, 8.0, 5.0)" %}
+{% set cases_3d = [
+    ["low_corner", "vec3f(0.0, -8.0, 2.0)", box_low, box_high, 4, "vec3u(0u, 0u, 0u)"],
+    ["high_corner_is_last_cell", "vec3f(8.0, 8.0, 4.0)", box_low, box_high, 4, "vec3u(3u, 3u, 3u)"],
+    ["cell_centres_0_1_3", "vec3f(1.0, -2.0, 3.75)", box_low, box_high, 4, "vec3u(0u, 1u, 3u)"],
+    ["cell_centres_2_3_0", "vec3f(5.0, 6.0, 2.25)", box_low, box_high, 4, "vec3u(2u, 3u, 0u)"],
+    ["cell_centres_3_0_1", "vec3f(7.0, -6.0, 2.75)", box_low, box_high, 4, "vec3u(3u, 0u, 1u)"],
+    ["below_box_clamps_to_first_cell", "vec3f(-1.0, -100.0, 1.0)", box_low, box_high, 4, "vec3u(0u, 0u, 0u)"],
+    ["above_box_clamps_to_last_cell", "vec3f(9.0, 100.0, 5.0)", box_low, box_high, 4, "vec3u(3u, 3u, 3u)"],
+    ["outside_on_some_axes", "vec3f(-1.0, 100.0, 3.25)", box_low, box_high, 4, "vec3u(0u, 3u, 2u)"],
+    ["far_outside_clamps", "vec3f(-3.0e38, 3.0e38, -3.0e38)", box_low, box_high, 4, "vec3u(0u, 3u, 0u)"],
+    ["non_power_of_two_extents", "vec3f(7.5, 1.65, 2.2)", "vec3f(0.0)", "vec3f(10.0, 3.0, 7.0)", 10, "vec3u(7u, 5u, 3u)"],
+    ["non_power_of_two_cell_count", "vec3f(0.5005, 1.0, 0.0)", "vec3f(0.0)", "vec3f(1.0)", 1000, "vec3u(500u, 999u, 0u)"],
+    ["flat_z_axis_is_cell_0", "vec3f(7.0, 3.0, 5.0)", flat_low, flat_high, 4, "vec3u(3u, 1u, 0u)"],
+    ["flat_axis_point_above_is_cell_0", "vec3f(7.0, 3.0, 7.0)", flat_low, flat_high, 4, "vec3u(3u, 1u, 0u)"],
+    ["flat_axis_point_below_is_cell_0", "vec3f(7.0, 3.0, 3.0)", flat_low, flat_high, 4, "vec3u(3u, 1u, 0u)"],
+    ["point_box_is_cell_0", "vec3f(5.0, -5.0, 9.0)", "vec3f(1.0, 2.0, 3.0)", "vec3f(1.0, 2.0, 3.0)", 4, "vec3u(0u, 0u, 0u)"],
+    ["one_cell_at_high", "vec3f(8.0, 8.0, 4.0)", box_low, box_high, 1, "vec3u(0u, 0u, 0u)"],
+    ["one_cell_inside_and_outside", "vec3f(4.0, 100.0, -100.0)", box_low, box_high, 1, "vec3u(0u, 0u, 0u)"],
+    ["most_cells", "vec3f(12345.25, 0.0, 1048576.0)", "vec3f(0.0)", "vec3f(1048576.0)", 1048576, "vec3u(12345u, 0u, 1048575u)"],
+    ["odd_cell_count", "vec3f(1.0, 0.5, 0.0)", "vec3f(0.0)", "vec3f(1.0)", 1048575, "vec3u(1048574u, 524287u, 0u)"],
+] %}
+{% for name, point, low, high, n, expected in cases_3d %}
+
+@expects({{ expected }})
+fn test_grid_cell_3d_{{ name }}() -> vec3u {
+    return grid_cell_3d({{ point }}, {{ low }}, {{ high }}, {{ n }}u);
+}
+{% endfor %}
+
+// The x extent is 1 - (-2^24), which rounds to 2^24. The point is just below
+// `high`, but its offset from `low` also rounds to 2^24, so the scaled value
+// is `cells_per_axis` or just below it. The result must be the last cell.
+@expects(vec3u(3u, 0u, 0u))
+fn test_grid_cell_3d_offset_rounding_up_to_extent_is_last_cell() -> vec3u {
+    return grid_cell_3d(vec3f(0.99999994, 0.0, 0.0), vec3f(-16777216.0, 0.0, 0.0), vec3f(1.0), 4u);
+}
+
+// Points on or just below a cell boundary may land on either side of it.
+// Each row gives the two allowed cells. "Just below" points are the nearest
+// `f32` below the boundary whose offset from `low` is still exact.
+{% set near_boundaries_3d = [
+    ["on_first_boundary", "vec3f(2.0, -4.0, 2.5)", "vec3u(0u)", "vec3u(1u)"],
+    ["just_below_first_boundary", "vec3f(1.9999999, -4.0000005, 2.4999998)", "vec3u(0u)", "vec3u(1u)"],
+    ["on_centre_boundary", "vec3f(4.0, 0.0, 3.0)", "vec3u(1u)", "vec3u(2u)"],
+    ["just_below_last_boundary", "vec3f(5.9999995, 3.999999, 3.4999998)", "vec3u(2u)", "vec3u(3u)"],
+] %}
+{% for name, point, lower, upper in near_boundaries_3d %}
+
+@expects(vec3<bool>(true))
+fn test_grid_cell_3d_{{ name }}_is_either_side() -> vec3<bool> {
+    let cell = grid_cell_3d({{ point }}, {{ box_low }}, {{ box_high }}, 4u);
+    return (cell == {{ lower }}) | (cell == {{ upper }});
+}
+{% endfor %}
+
+// Box from (-4, 0) to (4, 2) with 8 cells per axis: cells are 1 wide on x and
+// 0.25 on y.
+{% set box_low = "vec2f(-4.0, 0.0)" %}
+{% set box_high = "vec2f(4.0, 2.0)" %}
+{% set cases_2d = [
+    ["low_corner", "vec2f(-4.0, 0.0)", box_low, box_high, 8, "vec2u(0u, 0u)"],
+    ["high_corner_is_last_cell", "vec2f(4.0, 2.0)", box_low, box_high, 8, "vec2u(7u, 7u)"],
+    ["cell_centres_0_0", "vec2f(-3.5, 0.125)", box_low, box_high, 8, "vec2u(0u, 0u)"],
+    ["cell_centres_4_4", "vec2f(0.5, 1.125)", box_low, box_high, 8, "vec2u(4u, 4u)"],
+    ["cell_centres_7_2", "vec2f(3.5, 0.625)", box_low, box_high, 8, "vec2u(7u, 2u)"],
+    ["outside_on_each_side", "vec2f(-5.0, 3.0)", box_low, box_high, 8, "vec2u(0u, 7u)"],
+    ["non_power_of_two_extents", "vec2f(7.5, 1.65)", "vec2f(0.0)", "vec2f(10.0, 3.0)", 10, "vec2u(7u, 5u)"],
+    ["flat_x_axis_is_cell_0", "vec2f(5.0, 1.6)", "vec2f(2.0, 0.0)", "vec2f(2.0, 2.0)", 8, "vec2u(0u, 6u)"],
+    ["one_cell", "vec2f(4.0, 1.0)", box_low, box_high, 1, "vec2u(0u, 0u)"],
+    ["most_cells", "vec2f(1048576.0, 12345.25)", "vec2f(0.0)", "vec2f(1048576.0)", 1048576, "vec2u(1048575u, 12345u)"],
+] %}
+{% for name, point, low, high, n, expected in cases_2d %}
+
+@expects({{ expected }})
+fn test_grid_cell_2d_{{ name }}() -> vec2u {
+    return grid_cell_2d({{ point }}, {{ low }}, {{ high }}, {{ n }}u);
+}
+{% endfor %}
+{% set near_boundaries_2d = [
+    ["on_first_boundary", "vec2f(-3.0, 0.25)", "vec2u(0u)", "vec2u(1u)"],
+    ["just_below_first_boundary", "vec2f(-3.0000002, 0.24999999)", "vec2u(0u)", "vec2u(1u)"],
+    ["on_centre_boundary", "vec2f(0.0, 1.0)", "vec2u(3u)", "vec2u(4u)"],
+] %}
+{% for name, point, lower, upper in near_boundaries_2d %}
+
+@expects(vec2<bool>(true))
+fn test_grid_cell_2d_{{ name }}_is_either_side() -> vec2<bool> {
+    let cell = grid_cell_2d({{ point }}, {{ box_low }}, {{ box_high }}, 8u);
+    return (cell == {{ lower }}) | (cell == {{ upper }});
+}
+{% endfor %}
