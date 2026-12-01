@@ -2,6 +2,248 @@
 
 # noise
 
+## Module `noise/cellular`
+
+Cellular (Worley) noise in 2D and 3D: distances to the nearest pseudo-random
+feature points.
+
+Every lattice cell holds one feature point, placed pseudo-randomly from
+`seed`. Cellular noise reports, for a position:
+
+- `f1`, the distance to the nearest feature point, and `f2`, the distance
+  to the second nearest. `f1` draws cells like stones or scales; `f2 - f1`
+  is zero on the borders between cells, for cracks and veins.
+- The nearest feature's `offset` from the position, its lattice `cell`, and
+  an `id` to colour or vary each cell.
+
+`jitter`, from `0` to `1`, sets how far feature points stray from their cell
+centres: `0` gives a regular grid of squares, `1` the most irregular cells.
+The search covers the 3x3 (2D) or 3x3x3 (3D) cells around the position,
+which is exact for small enough jitter; each function gives the limit.
+
+```wesl
+import fisher::noise::cellular::cellular_noise_vec2f;
+
+// Returns a cobblestone pattern at `position`, in metres, with stones about
+// 0.4 metres across: 1 inside each stone, falling to 0 in the joints, and a
+// shade from 0.8 to 1 that varies from stone to stone.
+fn cobbles(position: vec2f, seed: u32) -> vec2f {
+    let c = cellular_noise_vec2f(position / 0.4, seed, 0.3);
+    let stone = smoothstep(0.0, 0.1, c.f2 - c.f1);
+    let shade = 0.8 + 0.2 * f32(c.id >> 8u) / 16777216.0;
+    return vec2f(stone, shade);
+}
+```
+
+The same position and seed give the same result on every device, up to
+`f32` rounding.
+
+### Cellular
+
+Module: `fisher::noise::cellular`
+
+Cellular noise at one position: the distances to the nearest and second
+nearest feature points, and which feature is nearest.
+
+<div class="fisher-variants" data-family="Cellular" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::noise::cellular::Cellular_vec2f">
+
+#### `Cellular_vec2f`
+
+```wgsl
+public struct Cellular_vec2f {
+    f1: f32,
+    f2: f32,
+    offset: vec2f,
+    cell: vec2i,
+    id: u32,
+}
+```
+
+Fields:
+
+- `f1: f32`
+
+  The distance to the nearest feature point, in cells.
+
+- `f2: f32`
+
+  The distance to the second nearest feature point, in cells. At least
+  `f1`; equal to it where two features are equally near.
+
+- `offset: vec2f`
+
+  The nearest feature point minus the position, in cells. Its length is
+  `f1`, and `-offset / f1` is the gradient of `f1` where `f1` isn't `0`.
+
+- `cell: vec2i`
+
+  The lattice cell that holds the nearest feature point.
+
+- `id: u32`
+
+  A pseudo-random number for the nearest feature point, the same
+  wherever that feature is nearest. Different features have unrelated
+  ids; two can share one, with a chance of 2^-32.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::noise::cellular::Cellular_vec3f">
+
+#### `Cellular_vec3f`
+
+```wgsl
+public struct Cellular_vec3f {
+    f1: f32,
+    f2: f32,
+    offset: vec3f,
+    cell: vec3i,
+    id: u32,
+}
+```
+
+Fields:
+
+- `f1: f32`
+
+  The distance to the nearest feature point, in cells.
+
+- `f2: f32`
+
+  The distance to the second nearest feature point, in cells. At least
+  `f1`; equal to it where two features are equally near.
+
+- `offset: vec3f`
+
+  The nearest feature point minus the position, in cells. Its length is
+  `f1`, and `-offset / f1` is the gradient of `f1` where `f1` isn't `0`.
+
+- `cell: vec3i`
+
+  The lattice cell that holds the nearest feature point.
+
+- `id: u32`
+
+  A pseudo-random number for the nearest feature point, the same
+  wherever that feature is nearest. Different features have unrelated
+  ids; two can share one, with a chance of 2^-32.
+
+</div>
+
+</div>
+
+### cellular_noise
+
+Module: `fisher::noise::cellular`
+
+The same as `cellular_noise_split` at `split_from(position)`, with the same
+limits on `jitter`.
+
+Requires finite `position` with every component above the `i32` minimum
+plus one and below the `i32` maximum. Detail fades far from the origin, as
+`f32` spacing grows: at 2^16 the position is already rounded to 2^-7 of a
+cell. Use the split version there.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic, changing the last bits of the distances. Where two
+features are within rounding of equally near, it can change which is
+reported as nearest. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="cellular_noise" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::noise::cellular::cellular_noise_vec2f">
+
+#### `cellular_noise_vec2f`
+
+```wgsl
+@must_use
+public fn cellular_noise_vec2f(position: vec2f, seed: u32, jitter: f32) -> Cellular_vec2f
+```
+
+Returns 2D cellular noise at `position` for `seed`, with feature
+points `jitter` of the way from their cell centres to anywhere in the cell.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::noise::cellular::cellular_noise_vec3f">
+
+#### `cellular_noise_vec3f`
+
+```wgsl
+@must_use
+public fn cellular_noise_vec3f(position: vec3f, seed: u32, jitter: f32) -> Cellular_vec3f
+```
+
+Returns 3D cellular noise at `position` for `seed`, with feature
+points `jitter` of the way from their cell centres to anywhere in the cell.
+
+</div>
+
+</div>
+
+### cellular_noise_split
+
+Module: `fisher::noise::cellular`
+
+Where two features are equally near, the one found first in the search is
+reported as nearest. Requires every `p.cell` component above the `i32`
+minimum and below the `i32` maximum, so the neighbouring cells can be
+addressed.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic, changing the last bits of the distances. Where two
+features are within rounding of equally near, it can change which is
+reported as nearest. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="cellular_noise_split" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::noise::cellular::cellular_noise_split_vec2f">
+
+#### `cellular_noise_split_vec2f`
+
+```wgsl
+@must_use
+public fn cellular_noise_split_vec2f(p: Split_vec2f, seed: u32, jitter: f32) -> Cellular_vec2f
+```
+
+Returns 2D cellular noise at split coordinate `p` for `seed`, with feature
+points `jitter` of the way from their cell centres to anywhere in the cell.
+
+`jitter` must be from `0` to `1`. The search is exact for `f1`, `offset`,
+`cell` and `id` when `jitter` is at most
+`(3 - sqrt(2)) / (1 + sqrt(2))`, about `0.657`, and exact for `f2` when it
+is at most `sqrt(40) - 6`, about `0.325`.
+With larger jitter, a nearer feature outside the search can rarely be
+missed, giving a slightly larger result.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::noise::cellular::cellular_noise_split_vec3f">
+
+#### `cellular_noise_split_vec3f`
+
+```wgsl
+@must_use
+public fn cellular_noise_split_vec3f(p: Split_vec3f, seed: u32, jitter: f32) -> Cellular_vec3f
+```
+
+Returns 3D cellular noise at split coordinate `p` for `seed`, with feature
+points `jitter` of the way from their cell centres to anywhere in the cell.
+
+`jitter` must be from `0` to `1`. The search is exact for `f1`, `offset`,
+`cell` and `id` when `jitter` is at most
+`(3 - sqrt(3)) / (1 + sqrt(3))`, about `0.464`, and exact for `f2` when it
+is at most `(sqrt(220) - 14) / 4`, about `0.208`.
+With larger jitter, a nearer feature outside the search can rarely be
+missed, giving a slightly larger result.
+
+</div>
+
+</div>
+
 ## Module `noise/gradient`
 
 Gradient (Perlin) noise in 2D and 3D, with analytic derivatives.
@@ -308,8 +550,8 @@ fraction within that cell.
 An `f32` position loses detail as it grows: at 2^20 its spacing is already
 1/8. A split coordinate keeps the fraction at full precision however far the
 cell is from the origin, so noise sampled from it looks the same everywhere.
-`fisher::noise::gradient` and `fisher::noise::value` accept split
-coordinates directly.
+`fisher::noise::gradient`, `fisher::noise::value` and
+`fisher::noise::cellular` accept split coordinates directly.
 
 - Build one from a small position with `split_from`, or from a cell you
   already know plus a local offset with `split_from_parts`.

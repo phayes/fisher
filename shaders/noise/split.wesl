@@ -5,8 +5,8 @@
 //! An `f32` position loses detail as it grows: at 2^20 its spacing is already
 //! 1/8. A split coordinate keeps the fraction at full precision however far the
 //! cell is from the origin, so noise sampled from it looks the same everywhere.
-//! `fisher::noise::gradient` and `fisher::noise::value` accept split
-//! coordinates directly.
+//! `fisher::noise::gradient`, `fisher::noise::value` and
+//! `fisher::noise::cellular` accept split coordinates directly.
 //!
 //! - Build one from a small position with `split_from`, or from a cell you
 //!   already know plus a local offset with `split_from_parts`.
