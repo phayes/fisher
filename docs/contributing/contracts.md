@@ -108,9 +108,8 @@ how concurrent accesses remain safe. Do not leave overlap behavior implicit.
 
 Some data structures, such as bitsets and hash tables, live in buffers that
 the caller declares. Fisher functions can't take a pointer to storage until
-Naga supports WGSL's `unrestricted_pointer_parameters` language feature, and
-library modules declare no bindings. Until then, Fisher offers value-level
-helpers for these structures:
+Naga supports WGSL's `unrestricted_pointer_parameters` language feature. Until
+then, Fisher offers value-level helpers for these structures:
 
 - Helpers take and return plain values: buffer indices, masks, probe
   positions, row ranges, or the next value to try in a compare-exchange loop.
