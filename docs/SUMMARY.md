@@ -11,6 +11,7 @@
   - [Encoding](lib/encoding.md)
   - [Geom](lib/geom.md)
   - [Hash](lib/hash.md)
+  - [Linalg](lib/linalg.md)
   - [Math](lib/math.md)
   - [Memory](lib/memory.md)
   - [Rand](lib/rand.md)

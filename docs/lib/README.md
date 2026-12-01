@@ -9,6 +9,7 @@
 - [encoding](encoding.md)
 - [geom](geom.md)
 - [hash](hash.md)
+- [linalg](linalg.md)
 - [math](math.md)
 - [memory](memory.md)
 - [rand](rand.md)

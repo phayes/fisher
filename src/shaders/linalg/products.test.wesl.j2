@@ -1,0 +1,38 @@
+{% for m in matrices %}
+import fisher::linalg::matrix::outer_product_{{ m.name }};
+{% endfor %}
+import fisher::linalg::matrix::cross_matrix_vec3f;
+
+// `outer_product`: entry (i, j) is a[i] * b[j], so column j is a scaled by
+// b[j]. Distinct factors in `a` and `b` catch swapped arguments and a
+// transposed result. Every product is exact.
+{% set a_values = [1, -2, 3, 0.5] %}
+{% set b_values = [5, 7, -1, 4] %}
+{% for m in matrices %}
+{% set a = a_values[:m.rows] %}
+{% set b = b_values[:m.columns] %}
+
+@expects({{ m.wgsl }}({% for bj in b %}{{ m.column.wgsl }}({% for ai in a %}{{ (ai * bj) | float }}, {% endfor %}), {% endfor %}))
+fn test_outer_product_{{ m.name }}() -> {{ m.wgsl }} {
+    return outer_product_{{ m.name }}({{ literal(m.column, a) }}, {{ literal("vec" ~ m.columns ~ "f", b) }});
+}
+{% endfor %}
+
+// `cross_matrix`.
+
+@expects(mat3x3f(vec3f(0.0, 3.0, -2.0), vec3f(-3.0, 0.0, 1.0), vec3f(2.0, -1.0, 0.0)))
+fn test_cross_matrix_entries() -> mat3x3f {
+    return cross_matrix_vec3f(vec3f(1.0, 2.0, 3.0));
+}
+
+@expects(vec3f(27.0, 6.0, -13.0))
+fn test_cross_matrix_times_vector() -> vec3f {
+    // cross((1, 2, 3), (4, -5, 6)) = (2 * 6 + 3 * 5, 3 * 4 - 1 * 6, -1 * 5 - 2 * 4).
+    return cross_matrix_vec3f(vec3f(1.0, 2.0, 3.0)) * vec3f(4.0, -5.0, 6.0);
+}
+
+@expects(vec3f(-27.0, -6.0, 13.0))
+fn test_cross_matrix_vector_times() -> vec3f {
+    // A row vector times the matrix gives cross(w, v), the negation.
+    return vec3f(4.0, -5.0, 6.0) * cross_matrix_vec3f(vec3f(1.0, 2.0, 3.0));
+}

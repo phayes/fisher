@@ -1,0 +1,192 @@
+//! Matrix operations that WGSL lacks: inverse, cofactor and adjugate matrices,
+//! outer products, and the cross-product matrix.
+//!
+//! WGSL already provides `determinant` and `transpose`. Matrices are
+//! column-major: `m[j]` is column `j`, and constructors list columns.
+//!
+//! NaNs and infinities are outside the supported input domain of every function.
+{% set entry_bound = {2: "about 1.3e19", 3: "about 3.8e12", 4: "about 1.9e9"} %}
+{% macro fast_math_note() -%}
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled. The compiler may fuse or reorder the products and sums, changing the
+/// last bits of inexact results. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+{%- endmacro %}
+{% for m in matrices if m.columns == m.rows %}
+{% set n = m.columns %}
+
+/// Returns the cofactor matrix of `m`: the matrix whose entry at row `i`,
+/// column `j` is \\((-1)^{i+j}\\) times the determinant of `m` with row `i` and
+/// column `j` removed.
+///
+/// For an invertible `m` this equals `determinant(m) * transpose(inverse(m))`,
+/// but it is defined for every `m`, including singular ones. Its transpose is
+/// the adjugate; see `adjugate`.
+{%- if n == 3 %}
+///
+/// For a linear map `m`, `cofactor(m) * cross(a, b)` equals
+/// `cross(m * a, m * b)`, so it maps surface normals consistently with the
+/// winding of transformed triangles.
+{%- endif %}
+///
+{%- if n == 2 %}
+/// The entries are those of `m`, rearranged and negated, so the result is exact.
+{%- else %}
+/// Requires entries no larger than {{ entry_bound[n - 1] }} in magnitude, so that
+/// every product of {{ n - 1 }} entries and its sums stay finite.
+///
+/// When every product and sum is exactly representable, as for small integer
+/// entries, the result is exact.
+///
+{{ fast_math_note() }}
+{%- endif %}
+///
+{{ variant("cofactor", type=m) }}
+@must_use
+public fn cofactor_{{ m.name }}(m: {{ m.wgsl }}) -> {{ m.wgsl }} {
+    {% if n == 2 %}
+    return mat2x2f(vec2f(m[1].y, -m[1].x), vec2f(-m[0].y, m[0].x));
+    {% elif n == 3 %}
+    // Each column of the cofactor matrix is the cross product of the other two
+    // columns of `m`, in cyclic order.
+    return mat3x3f(cross(m[1], m[2]), cross(m[2], m[0]), cross(m[0], m[1]));
+    {% else %}
+    return cofactor_parts_mat4x4f(m).cofactor;
+    {% endif %}
+}
+{% endfor %}
+
+// The cofactor matrix of a 4x4 matrix and its determinant, computed together
+// because both reuse the same 3D cross products.
+struct CofactorParts4 {
+    cofactor: mat4x4f,
+    determinant: f32,
+}
+
+// Returns the cofactor matrix of `m` with its determinant.
+//
+// Follows Lengyel, "Foundations of Game Engine Development", vol. 1, §1.7.5:
+// with columns a, b, c, d split into their xyz parts and w components x, y, z,
+// w, the rows of the adjugate are built from s = a × b, t = c × d,
+// u = y a - x b, and v = w c - z d. Here they become columns of the cofactor
+// matrix.
+fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
+    let a = m[0].xyz;
+    let b = m[1].xyz;
+    let c = m[2].xyz;
+    let d = m[3].xyz;
+    let x = m[0].w;
+    let y = m[1].w;
+    let z = m[2].w;
+    let w = m[3].w;
+
+    let s = cross(a, b);
+    let t = cross(c, d);
+    let u = a * y - b * x;
+    let v = c * w - d * z;
+
+    let cofactor = mat4x4f(
+        vec4f(cross(b, v) + t * y, -dot(b, t)),
+        vec4f(cross(v, a) - t * x, dot(a, t)),
+        vec4f(cross(d, u) + s * w, -dot(d, s)),
+        vec4f(cross(u, c) - s * z, dot(c, s)),
+    );
+    return CofactorParts4(cofactor, dot(s, v) + dot(t, u));
+}
+{% for m in matrices if m.columns == m.rows %}
+{% set n = m.columns %}
+
+/// Returns the adjugate of `m`: the transpose of its cofactor matrix.
+///
+/// `m * adjugate(m)` equals `determinant(m)` times the identity, for every `m`.
+/// For an invertible `m`, the adjugate is `determinant(m) * inverse(m)`.
+///
+{%- if n == 2 %}
+/// The entries are those of `m`, rearranged and negated, so the result is exact.
+{%- else %}
+/// Requires entries no larger than {{ entry_bound[n - 1] }} in magnitude, so that
+/// every product of {{ n - 1 }} entries and its sums stay finite.
+///
+/// When every product and sum is exactly representable, as for small integer
+/// entries, the result is exact.
+///
+{{ fast_math_note() }}
+{%- endif %}
+///
+{{ variant("adjugate", type=m) }}
+@must_use
+public fn adjugate_{{ m.name }}(m: {{ m.wgsl }}) -> {{ m.wgsl }} {
+    return transpose(cofactor_{{ m.name }}(m));
+}
+{% endfor %}
+{% for m in matrices if m.columns == m.rows %}
+{% set n = m.columns %}
+
+/// Returns the inverse of `m`, so that `m * inverse(m)` is the identity.
+///
+/// Requires an invertible `m` whose determinant is at least 2^-126, about
+/// 1.2e-38, in magnitude. The result for a singular matrix is not specified. To
+/// detect one, check `determinant(m)` first, relative to the scale of the
+/// entries.
+///
+/// Requires entries no larger than {{ entry_bound[n] }} in magnitude, so that
+/// every product of {{ n }} entries and its sums stay finite.
+///
+/// The error grows with the condition number of `m`; no bound is promised.
+/// Well-conditioned matrices, such as rotations and moderate scales, give
+/// results within a few ULP of their largest entry. When every cofactor
+/// product and sum is exactly representable and the determinant is a power of
+/// two, the result is exact.
+///
+/// For a rotation, `transpose` gives the inverse exactly and more cheaply.
+///
+{{ fast_math_note() }}
+///
+{{ variant("inverse", type=m) }}
+@must_use
+public fn inverse_{{ m.name }}(m: {{ m.wgsl }}) -> {{ m.wgsl }} {
+    {% if n == 4 %}
+    let parts = cofactor_parts_mat4x4f(m);
+    return transpose(parts.cofactor) * (1.0 / parts.determinant);
+    {% elif n == 3 %}
+    let cofactor = cofactor_mat3x3f(m);
+    return transpose(cofactor) * (1.0 / dot(m[0], cofactor[0]));
+    {% else %}
+    return adjugate_mat2x2f(m) * (1.0 / determinant(m));
+    {% endif %}
+}
+{% endfor %}
+{% for m in matrices %}
+
+/// Returns the outer product of `a` and `b`: the {{ m.rows }}×{{ m.columns }}
+/// matrix whose entry at row `i`, column `j` is `a[i] * b[j]`.
+///
+/// Column `j` of the result is `a * b[j]`. Multiplying the result by a vector
+/// `v` gives `a * dot(b, v)`.
+///
+/// Each entry is a single correctly rounded product, so the result is exact
+/// whenever the products are representable.
+///
+{{ variant("outer_product", type=m) }}
+@must_use
+public fn outer_product_{{ m.name }}(a: {{ m.column.wgsl }}, b: vec{{ m.columns }}f) -> {{ m.wgsl }} {
+    return {{ m.wgsl }}(
+        {% for c in range(m.columns) %}
+        a * b[{{ c }}],
+        {% endfor %}
+    );
+}
+{% endfor %}
+
+/// Returns the cross-product matrix of `v`: the matrix `k` with `k * w` equal
+/// to `cross(v, w)` for every `w`.
+///
+/// The matrix is skew-symmetric: `transpose(k)` is `-k`, so `w * k` equals
+/// `cross(w, v)`. Its entries are those of `v`, negated or zero, so the result is
+/// exact.
+///
+{{ variant("cross_matrix", type=named_types.vec3f) }}
+@must_use
+public fn cross_matrix_vec3f(v: vec3f) -> mat3x3f {
+    return mat3x3f(vec3f(0.0, v.z, -v.y), vec3f(-v.z, 0.0, v.x), vec3f(v.y, -v.x, 0.0));
+}
