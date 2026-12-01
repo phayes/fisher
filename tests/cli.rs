@@ -403,8 +403,8 @@ fn help_works_outside_repository_and_commands_fail_clearly() {
 #[test]
 fn symlinks_cannot_redirect_emitted_writes() {
     use std::os::unix::fs::symlink;
-    // Each case puts one symbolic link where `emit-wgsl` would write: the output
-    // directory itself, a directory inside it, and a file inside it.
+    // Try a symbolic link at each kind of output path: the output directory,
+    // a nested directory, and a shader file. Each points outside the output tree.
     for case in ["output directory", "inner directory", "file"] {
         let repo = fixture();
         let outside = tempfile::tempdir().unwrap();
@@ -429,7 +429,8 @@ fn symlinks_cannot_redirect_emitted_writes() {
             "{case}"
         );
 
-        // Nothing was written outside, and nothing inside either.
+        // Check that the outside directory is unchanged, including the existing
+        // file in the file-link case, and that no `subgroups` directory was created.
         let outside_files: Vec<_> = fs::read_dir(outside.path())
             .unwrap()
             .map(|entry| entry.unwrap().file_name())

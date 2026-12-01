@@ -1,8 +1,9 @@
-"""Tests for `check.py` that need no browser.
+"""Check `check.py`'s report handling and cleanup without Chrome.
 
-A small stand-in program plays the part of Chrome. It answers `--version`,
-then sends `check.py` a report chosen by the `FAKE_CHROME_MODE` environment
-variable, so each test can show how the checker treats one kind of report.
+A stand-in program responds to `--version` and, when launched as a browser,
+reads the file list and submits a report. `FAKE_CHROME_MODE` selects reports
+and failures such as an early exit or a stalled process. These tests check
+the Python checker, not shader compilation or the browser page.
 
 Run from the repository root:
 
@@ -20,7 +21,7 @@ from pathlib import Path
 
 CHECK = Path(__file__).with_name("check.py")
 
-# The stand-in for Chrome. Its last argument is the page URL, as for Chrome.
+# Stand in for Chrome using the page URL passed as the final argument.
 FAKE_CHROME = textwrap.dedent('''\
     #!/usr/bin/env python3
     import json, os, sys, time, urllib.request
@@ -49,7 +50,7 @@ FAKE_CHROME = textwrap.dedent('''\
     if mode == "shader-error":
         report["files"][0] = entry(files[0], [error])
     elif mode == "echo-source":
-        # Report what the server sends for the first file, to show where it reads from.
+        # Include the first file's served contents so the test can check them.
         text = urllib.request.urlopen(origin + "/wgsl/" + files[0]).read().decode()
         report["files"][0] = entry(files[0], [dict(error, type="info", text=text.strip())])
     elif mode == "no-files":
@@ -81,7 +82,7 @@ FAKE_CHROME = textwrap.dedent('''\
     if mode == "not-json":
         body = b"{ this is not JSON"
     if mode in ("wrong-token", "no-token"):
-        # A report from a process that does not know this run's token.
+        # Submit a report with an incorrect or missing token.
         query = "token=guess" if mode == "wrong-token" else ""
         target = origin + "/result" + ("?" + query if query else "")
         try:
@@ -97,17 +98,16 @@ FAKE_CHROME = textwrap.dedent('''\
 class CheckerTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
-        # Resolved, so paths in messages match on systems where the temporary
-        # directory is itself reached through a link.
+        # Resolve links in the temporary path to match paths in checker diagnostics.
         base = self.base = Path(self.temp.name).resolve()
-        # Shaders to check: one plain file and one subgroup file.
+        # Include one file in each export mode to check coverage of both.
         self.shaders = base / "wgsl"
         (self.shaders / "plain").mkdir(parents=True)
         (self.shaders / "subgroups").mkdir()
         (self.shaders / "plain" / "a.wgsl").write_text("fn a() {}\n")
         (self.shaders / "subgroups" / "b.wgsl").write_text("fn b() {}\n")
-        # The stand-in browser, and a private directory for temporary files so a
-        # test can see whether anything was left behind.
+        # Create the stand-in executable and a separate temporary directory
+        # where tests can look for files the checker failed to clean up.
         self.chrome = base / "fake-chrome"
         self.chrome.write_text(FAKE_CHROME)
         self.chrome.chmod(self.chrome.stat().st_mode | stat.S_IXUSR)
@@ -118,7 +118,13 @@ class CheckerTests(unittest.TestCase):
         self.temp.cleanup()
 
     def run_check(self, mode="ok", directory=None, **environment):
-        """Run check.py against the stand-in browser and return the finished process."""
+        """Return the checker's exit status and captured output as a `CompletedProcess`.
+
+        `mode` selects the stand-in's behavior. `directory` defaults to the
+        test shaders, and `environment` overrides the test environment.
+        Allow 20 seconds for a report unless overridden, and 120 seconds for
+        the checker process to finish.
+        """
         env = dict(os.environ, CHROME=str(self.chrome), FAKE_CHROME_MODE=mode,
                    TMPDIR=str(self.scratch), TINT_CHECK_TIMEOUT="20")
         env.pop("TINT_CHECK_CHROME_FLAGS", None)
@@ -128,7 +134,10 @@ class CheckerTests(unittest.TestCase):
             env=env, capture_output=True, text=True, timeout=120)
 
     def assert_untrusted(self, result, expected_text):
-        """Assert exit status 2, the reason on stderr, and no leftover temporary files."""
+        """Check that `result` has status 2 and stderr contains `expected_text`.
+
+        Also require the checker's temporary directory to be empty.
+        """
         self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
         self.assertIn(expected_text, result.stderr)
         self.assertEqual(list(self.scratch.iterdir()), [])
@@ -189,7 +198,7 @@ class CheckerTests(unittest.TestCase):
         self.assert_untrusted(self.run_check("ok"), "symbolic links are not supported: %s" % link)
         link.unlink()
 
-        # A linked directory is refused too, even though its files look ordinary.
+        # Reject a symbolic link to a directory even when it contains regular files.
         elsewhere = self.base /"elsewhere"
         elsewhere.mkdir()
         (elsewhere / "c.wgsl").write_text("fn c() {}\n")
@@ -199,8 +208,8 @@ class CheckerTests(unittest.TestCase):
             self.run_check("ok"), "symbolic links are not supported: %s" % linked_directory)
 
     def test_shaders_are_served_from_the_contents_read_at_the_start(self):
-        # The stand-in replaces `plain/a.wgsl` on disk before asking the server
-        # for it. The server must still send what was read when the check began.
+        # Replace `plain/a.wgsl` after the checker reads it but before requesting
+        # it from the server. The response must contain the original contents.
         swap = textwrap.dedent('''\
             import pathlib, sys
             if "--version" not in sys.argv:
@@ -226,8 +235,8 @@ class CheckerTests(unittest.TestCase):
         self.assertNotIn("Chrome:", result.stdout)
 
     def test_extra_flags_reach_the_browser(self):
-        # The stand-in exits early when it sees this flag, which only happens if
-        # the flag was passed through.
+        # Make the stand-in exit when it receives this flag, so the failure
+        # confirms that the checker passed the flag to the browser process.
         script = FAKE_CHROME.replace(
             'if mode == "exit-early":', 'if mode == "exit-early" or "--made-up-flag" in sys.argv:', 1)
         self.chrome.write_text(script)
@@ -259,7 +268,7 @@ class CheckerTests(unittest.TestCase):
 
 class VersionProbeTests(unittest.TestCase):
     def test_stalled_version_probe_times_out(self):
-        # Import the module to shorten the probe's limit for this one test.
+        # Import the checker so this test can temporarily shorten the version timeout.
         sys.path.insert(0, str(CHECK.parent))
         try:
             import check

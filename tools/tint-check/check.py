@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""Check Fisher's WGSL shaders with Tint, Chrome's shader compiler.
+"""Compile Fisher's WGSL shaders with Tint, Chrome's shader compiler.
 
-Fisher's Rust tools use another shader compiler, Naga. Tint can report errors
-that those checks miss, including uniformity errors: operations such as a
-workgroup barrier must be reached by all participating shader invocations
-(parallel shader calls), not just those taking one branch.
+Use this check alongside Fisher's Rust checks, which use the Naga compiler.
+Tint can catch errors those checks miss, including uniformity errors. For
+example, every invocation (parallel shader call) in a workgroup must reach a
+workgroup barrier, which waits for those calls to synchronize.
 
-This script compiles every `.wgsl` file below the supplied directory and prints
-compiler diagnostics. It does not execute shaders. Chrome runs without a
-browser window and uses SwiftShader, a software WebGPU adapter that works on
-the CPU, so no physical GPU is needed.
+The checker reads every `.wgsl` file below the supplied directory and prints
+compiler diagnostics without executing the shaders. Chrome runs without a
+window and uses SwiftShader, which provides WebGPU on the CPU. No physical
+GPU is needed.
 
-Run it from the repository root, using a new or empty output directory to
-avoid checking stale files left by an earlier export:
+Run from the repository root. Use a new or empty export directory so files
+left by an earlier export are not included:
 
     cargo run --locked -- emit-wgsl target/wgsl
     python3 tools/tint-check/check.py target/wgsl
@@ -20,36 +20,40 @@ avoid checking stale files left by an earlier export:
 Requirements: Python 3.8 or later and Google Chrome or Chromium with WebGPU
 support. No additional Python packages are needed.
 
-- Chrome is found on `PATH` or in the usual macOS location. Set `CHROME` to an
-  executable path or command name to choose another installation.
-- Set `TINT_CHECK_CHROME_FLAGS` to pass extra flags, for example `--no-sandbox`
-  where Chrome's sandbox cannot start.
-- Set `TINT_CHECK_TIMEOUT` to change the report timeout in seconds (default 300).
+- Set `CHROME` to an executable path or command name to select Chrome.
+  Otherwise, the checker searches `PATH`, then the usual macOS location.
+- Set `TINT_CHECK_CHROME_FLAGS` to add command-line flags. Use shell quoting
+  for values containing spaces. For example, use `--no-sandbox` where Chrome's
+  sandbox cannot start.
+- Set `TINT_CHECK_TIMEOUT` to a finite positive number of seconds to wait for
+  the report (default 300).
 
-Pass the whole export directory, not its `plain/` or `subgroups/` subdirectory.
-Files whose relative paths start with `subgroups/` get an `enable subgroups;`
-directive, which Tint requires for operations within subgroups. If the adapter
-cannot support subgroups, these files are skipped and the check is incomplete.
+Pass the whole export directory, including both `plain/` and `subgroups/`.
+Files with relative paths starting with `subgroups/` receive the directive
+`enable subgroups;`. Tint requires it for operations that let smaller groups
+of shader calls cooperate within a workgroup. If the adapter lacks subgroup
+support, those files are skipped and the check is incomplete.
 
-The directory must not contain symbolic links; the check stops if it finds one.
+The checker rejects symbolic links found inside the supplied directory.
 
-Diagnostics use `file:line:column: type: message`, followed by the source line.
-Line numbers refer to the files of this export; a later export can order
-declarations differently.
+Diagnostics use `file:line:column: type: message`, followed by the source line
+when available. Line numbers refer to this export; exporting again can change
+the order of declarations.
 
 Exit status:
 
 - 0: every file was checked and none has an error.
 - 1: every file was checked and at least one has an error.
-- 2: the check is incomplete or cannot be trusted. Causes include a missing or
-  stalled Chrome, an invalid setting, a symbolic link, no WebGPU adapter, no
-  subgroup support, a report that does not cover exactly the files sent, and
-  wrong results from the control shaders.
+- 2: the check is incomplete or cannot be trusted. Possible causes include
+  missing or stalled Chrome, invalid settings, a symbolic link inside the
+  directory, no WebGPU adapter, unsupported subgroups, missing or duplicate
+  file results, unexpected files in the report, or failed control checks.
 
-The controls check that a barrier reached by all invocations is accepted and
-one reached by only some is rejected.
+The control checks compile two small shaders with known outcomes: a barrier
+reached by all invocations must be accepted, and one reached by only some
+must be rejected.
 
-`test_check.py` beside this file tests the failure cases without Chrome:
+Run `test_check.py` to check success and failure handling without Chrome:
 
     python3 -m unittest discover -s tools/tint-check
 """
@@ -71,8 +75,8 @@ from pathlib import Path
 
 CHROME_NAMES = ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "chrome"]
 MACOS_CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-# Run WebGPU without a browser window on the software adapter. Disable startup
-# prompts, background network activity, sync and extensions.
+# Use SwiftShader without a browser window, and disable first-run prompts,
+# default-browser checks, background networking, sync, and extensions.
 CHROME_FLAGS = [
     "--headless=new",
     "--enable-unsafe-webgpu",
@@ -84,22 +88,23 @@ CHROME_FLAGS = [
     "--disable-extensions",
 ]
 PAGE = Path(__file__).with_name("page.html")
-# Seconds allowed for `chrome --version` to answer.
+# Time limit in seconds for the Chrome version command.
 VERSION_TIMEOUT = 30
-# Largest report accepted from the page, in bytes.
+# Maximum report body size in bytes.
 MAX_REPORT_BYTES = 64 * 1024 * 1024
 
 
 class CheckError(Exception):
-    """The check could not run or its result cannot be trusted (exit status 2)."""
+    """Signal an incomplete or untrustworthy check; the CLI returns exit status 2."""
 
 
 def read_settings(environ):
-    """Return `(extra_flags, timeout)` from the environment.
+    """Return `(extra_flags, timeout)` from the environment mapping.
 
-    `extra_flags` is the parsed `TINT_CHECK_CHROME_FLAGS` list. `timeout` is
-    `TINT_CHECK_TIMEOUT` in seconds. Raise `CheckError` for unbalanced quotes in
-    the flags or a timeout that is not a finite positive number.
+    Parse `TINT_CHECK_CHROME_FLAGS` into a list using shell quoting, defaulting
+    to no extra flags. Read `TINT_CHECK_TIMEOUT` in seconds, defaulting to 300.
+    Raise `CheckError` if the flags cannot be parsed or the timeout is not a
+    finite positive number.
     """
     try:
         extra_flags = shlex.split(environ.get("TINT_CHECK_CHROME_FLAGS", ""))
@@ -117,11 +122,12 @@ def read_settings(environ):
 
 
 def collect_shaders(root):
-    """Return the contents of every `.wgsl` file under `root`, keyed by path.
+    """Return `.wgsl` file bytes keyed by paths relative to directory `root`.
 
-    Keys are paths relative to `root` with `/` separators. Each file is read
-    once, here, so later changes on disk cannot alter what is checked. Raise
-    `CheckError` for a symbolic link, an unreadable entry, or no shaders at all.
+    Keys use `/` separators. The returned contents are used throughout the
+    check, so changes after reading a file do not affect its compilation.
+    Raise `CheckError` for symbolic links inside `root`, directory traversal
+    errors, unreadable or non-regular `.wgsl` files, or no `.wgsl` files.
     """
     def unreadable(error):
         raise CheckError("could not read %s: %s" % (error.filename, error.strerror))
@@ -130,7 +136,7 @@ def collect_shaders(root):
     for directory, subdirectories, names in os.walk(root, onerror=unreadable, followlinks=False):
         for name in subdirectories + names:
             path = Path(directory, name)
-            # A link could point outside `root` or change target between checks.
+            # Reject file and directory links, including those without a `.wgsl` suffix.
             if path.is_symlink():
                 raise CheckError("symbolic links are not supported: %s" % path)
         for name in names:
@@ -149,10 +155,11 @@ def collect_shaders(root):
 
 
 def find_chrome(environ):
-    """Return the Chrome path selected by `CHROME` or the default search.
+    """Return a Chrome path using the environment mapping, or `None` if not found.
 
-    Return `None` if it cannot be found. An unresolved `CHROME` setting does not
-    fall back to another installation.
+    A nonempty `CHROME` selects a file path or a command on `PATH`; if it is
+    not found, do not try other installations. Otherwise search `PATH`, then
+    the usual macOS location. Finding a file does not prove it can run.
     """
     chosen = environ.get("CHROME")
     if chosen:
@@ -165,10 +172,11 @@ def find_chrome(environ):
 
 
 def chrome_version(chrome):
-    """Return the version line printed by `chrome --version`.
+    """Return trimmed stdout from `chrome --version`, or `"unknown version"`.
 
-    Raise `CheckError` if Chrome cannot be started or does not answer within
-    `VERSION_TIMEOUT` seconds.
+    `chrome` is an executable path or command name. Raise `CheckError` if it
+    cannot start or finish within `VERSION_TIMEOUT` seconds. The command's
+    exit status is not checked.
     """
     try:
         result = subprocess.run(
@@ -183,12 +191,15 @@ def chrome_version(chrome):
 
 
 def make_handler(shaders, token, state):
-    """Return an HTTP handler for the checker page and the shaders.
+    """Return an HTTP handler class that serves the page, file list, and shaders.
 
-    `shaders` maps relative paths to file contents. `token` is the secret that
-    the page URL carries and the report must repeat. The handler stores the
-    first valid report in `state["report"]`, or a description of a malformed
-    one in `state["problem"]`, then signals `state["done"]`.
+    `shaders` maps relative paths to file bytes. Requests for the page and
+    report submission must include the secret `token` in the URL. The file
+    list and shader contents do not require it.
+
+    `state` holds a `done` threading event and `report` and `problem` values.
+    An accepted submission stores parsed JSON in `report`, or a read error
+    in `problem`, then sets `done`. Report contents are validated separately.
     """
     manifest = json.dumps(sorted(shaders)).encode()
 
@@ -201,7 +212,7 @@ def make_handler(shaders, token, state):
             self.wfile.write(body)
 
         def has_token(self):
-            # Only the page opened by this run knows the token.
+            # Require the exact token query supplied in this run's page URL.
             query = self.path.partition("?")[2]
             return hmac.compare_digest(query, "token=" + token)
 
@@ -220,19 +231,22 @@ def make_handler(shaders, token, state):
             if self.path.partition("?")[0] != "/result" or not self.has_token():
                 self.send_error(403)
                 return
-            # Keep the first report; ignore anything sent after it.
-            if state["done"].is_set():
-                self.send_error(409)
-                return
+            report = problem = None
             try:
                 length = int(self.headers.get("Content-Length", ""))
                 if not 0 <= length <= MAX_REPORT_BYTES:
                     raise ValueError("report of %d bytes is outside the accepted size" % length)
-                state["report"] = json.loads(self.rfile.read(length).decode("utf-8"))
+                report = json.loads(self.rfile.read(length).decode("utf-8"))
             except ValueError as error:
-                state["problem"] = "the report could not be read: %s" % error
+                problem = "the report could not be read: %s" % error
+            # Keep only the first submission, even if two arrive together.
+            with state["lock"]:
+                if state["done"].is_set():
+                    self.send_error(409)
+                    return
+                state["report"], state["problem"] = report, problem
+                state["done"].set()
             self.send_body(b"", "text/plain")
-            state["done"].set()
 
         def log_message(self, *args):
             pass
@@ -241,19 +255,27 @@ def make_handler(shaders, token, state):
 
 
 def run_chrome(chrome, shaders, extra_flags, timeout):
-    """Compile `shaders` in Chrome without a browser window and return its report.
+    """Return the parsed report from compiling `shaders` in headless Chrome.
 
-    `chrome` is the executable, `shaders` maps relative paths to file contents,
-    `extra_flags` are added to the command line, and `timeout` is the number of
-    seconds to wait for the report. The report is returned as parsed JSON and is
-    not yet validated. Raise `CheckError` if Chrome cannot be started, exits
-    early, sends an unreadable report, or sends none in time.
+    `chrome` is an executable path or command name. `shaders` maps relative
+    paths to file bytes, and `extra_flags` adds Chrome command-line arguments.
+    `timeout` is the report wait limit in seconds. The caller must validate
+    the returned JSON before using its results.
+
+    Raise `CheckError` if Chrome cannot start, exits before reporting, sends
+    an unreadable report, or does not report in time. Stop Chrome and remove
+    its temporary profile when finished.
     """
     token = secrets.token_urlsafe(24)
-    state = {"done": threading.Event(), "report": None, "problem": None}
+    state = {
+        "done": threading.Event(),
+        "lock": threading.Lock(),
+        "report": None,
+        "problem": None,
+    }
     server = profile = log = process = None
     try:
-        # Serve the page and shaders on a local port chosen by the system.
+        # Start a local server on an available port and give Chrome a fresh profile.
         server = http.server.ThreadingHTTPServer(
             ("127.0.0.1", 0), make_handler(shaders, token, state))
         threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -266,12 +288,12 @@ def run_chrome(chrome, shaders, extra_flags, timeout):
         except OSError as error:
             raise CheckError("could not start Chrome at %s: %s" % (chrome, error))
 
-        # Wait for the report, Chrome's exit, or the deadline.
+        # Wait until a report arrives, Chrome exits, or the timeout expires.
         deadline = time.monotonic() + timeout
         reason = None
         while not state["done"].wait(0.25):
             if process.poll() is not None:
-                # Chrome may have reported just before exiting.
+                # Allow time to finish receiving a report sent just before exit.
                 if not state["done"].wait(1):
                     reason = "exited early"
                 break
@@ -306,18 +328,19 @@ def run_chrome(chrome, shaders, extra_flags, timeout):
 
 
 def validate_report(report, names):
-    """Check that `report` is well formed and covers exactly the files `names`.
+    """Return file entries after checking the report structure and coverage.
 
-    Return its list of file entries. Raise `CheckError` if the page reported a
-    failure, the controls gave the wrong verdicts, a field has the wrong type,
-    or the reported files are not exactly `names`, each once.
+    `report` is parsed JSON; `names` lists the shader paths sent to Chrome.
+    Raise `CheckError` for a reported fatal error, failed or missing control
+    checks, malformed file entries or messages, or paths that do not match
+    `names` exactly once each. Entries may still contain errors or skips.
     """
     if not isinstance(report, dict):
         raise CheckError("the report is not a JSON object.")
     if report.get("fatal"):
         raise CheckError("the check could not run: %s" % report["fatal"])
 
-    # Refuse results from a compiler that gets the known cases wrong.
+    # Both control shaders must produce their expected outcomes.
     accepted, rejected = report.get("controlAccepted"), report.get("controlRejected")
     if accepted is not True or rejected is not True:
         raise CheckError(
@@ -325,7 +348,7 @@ def validate_report(report, names):
             "non-uniform barrier rejected: %s). Results are not trustworthy."
             % (accepted, rejected))
 
-    # Check the shape of every entry before using any of it.
+    # Check required fields and their types before reading file diagnostics.
     entries = report.get("files")
     if not isinstance(entries, list):
         raise CheckError("the report has no list of files.")
@@ -347,7 +370,7 @@ def validate_report(report, names):
         if not well_formed:
             raise CheckError("the report has a malformed file entry: %r" % (entry,))
 
-    # Require one result for each file sent: none missing, extra or repeated.
+    # Require each submitted file exactly once, with no unexpected files.
     reported = [entry["file"] for entry in entries]
     missing = sorted(set(names) - set(reported))
     extra = sorted(set(reported) - set(names))
@@ -361,19 +384,20 @@ def validate_report(report, names):
 
 
 def check(arguments, environ):
-    """Run the whole check and return the exit status 0 or 1.
+    """Print compiler diagnostics and return 0 for no errors or 1 for shader errors.
 
-    `arguments` holds the directory to check. Raise `CheckError` for anything
-    that leaves the check incomplete or untrustworthy.
+    `arguments` must contain one directory path; `environ` supplies settings.
+    Both statuses require complete coverage and successful control checks.
+    Raise `CheckError` if the check is incomplete or its report is invalid.
     """
-    # Read every setting before starting anything.
+    # Validate flags and timeout, then read the shader files before starting Chrome.
     extra_flags, timeout = read_settings(environ)
     root = Path(arguments[0]).resolve()
     if not root.is_dir():
         raise CheckError("not a directory: %s" % root)
     shaders = collect_shaders(root)
 
-    # Find Chrome and say which one is used.
+    # Select Chrome and print its version and executable path.
     chrome = find_chrome(environ)
     if chrome is None:
         raise CheckError(
@@ -381,12 +405,12 @@ def check(arguments, environ):
             "its executable. Nothing was checked.")
     print("Chrome: %s (%s)" % (chrome_version(chrome), chrome))
 
-    # Compile everything in the browser and check the report is complete.
+    # Compile the shaders, then validate the report and its file coverage.
     report = run_chrome(chrome, shaders, extra_flags, timeout)
     entries = validate_report(report, list(shaders))
     print("Adapter: %s" % report.get("adapter", "unknown"))
 
-    # Print diagnostics and count files with errors or missing coverage.
+    # Print diagnostics and count files with errors and files skipped.
     failed, skipped = [], 0
     for entry in entries:
         skipped += entry["skipped"]
@@ -407,7 +431,12 @@ def check(arguments, environ):
 
 
 def main(arguments, environ):
-    """Run the command line and return its exit status."""
+    """Handle CLI arguments and return an exit status.
+
+    `arguments` excludes the program name; `environ` supplies settings.
+    Print usage for help or invalid arguments. Return 0 for help or a clean
+    check, 1 for shader errors, and 2 for invalid arguments or `CheckError`.
+    """
     if len(arguments) != 1 or arguments[0] in ("-h", "--help"):
         print(__doc__.strip())
         return 0 if arguments and arguments[0] in ("-h", "--help") else 2
