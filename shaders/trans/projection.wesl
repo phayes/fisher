@@ -21,8 +21,6 @@
 //! `clip = clip_from_view * vec4f(view_position, 1.0)`. Every camera value is a
 //! parameter.
 //!
-//! NaNs and infinities are outside the supported input domain of every function.
-//!
 //! ```wesl
 //! import fisher::trans::projection::world_units_per_pixel;
 //!
