@@ -6,7 +6,9 @@
 //! `high`. Points outside the box map to the nearest cell on its edge.
 //!
 //! To store per-cell data in a flat array, pass the cell to `flatten_2d` or
-//! `flatten_3d` in `fisher::memory::index`.
+//! `flatten_3d` in `fisher::memory::index`. To turn a point into a single
+//! sortable key, use `morton_code_2d` or `morton_code_3d` in
+//! `fisher::spatial::morton`.
 
 // Provenance: original Fisher code. The mapping follows MOPMesh's
 // `morton_cell` (scale the offset from `low` by the extent, then by the cell

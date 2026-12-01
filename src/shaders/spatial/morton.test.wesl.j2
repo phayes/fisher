@@ -1,0 +1,53 @@
+import fisher::spatial::morton::{morton_code_2d, morton_code_3d};
+
+// Each row gives a test name, `point`, `low`, `high`, and the expected code.
+// Expected codes were computed outside Fisher: the cell from the documented
+// `f32` formula, then the code one bit at a time from the documented bit
+// positions (bit `i` of x, y, z goes to bit `3i`, `3i + 1`, `3i + 2` in 3D,
+// and bit `i` of x, y goes to bit `2i`, `2i + 1` in 2D). Most test names give
+// the cell. Every point other than a box corner or a clamped coordinate
+// sits at least 0.05 of a cell away from a cell boundary, well beyond the
+// rounding error at these cell counts.
+
+// In the box from 0 to 1024, the cell is the point's integer part.
+{% set box_3d = ["vec3f(0.0)", "vec3f(1024.0)"] %}
+{% set cases_3d = [
+    ["low_corner_is_zero", "vec3f(0.0)", box_3d[0], box_3d[1], "0x0u"],
+    ["high_corner_sets_bits_0_to_29", "vec3f(1024.0)", box_3d[0], box_3d[1], "0x3FFFFFFFu"],
+    ["cell_1023_0_512", "vec3f(1023.5, 0.25, 512.5)", box_3d[0], box_3d[1], "0x29249249u"],
+    ["cell_1_2_4", "vec3f(1.5, 2.5, 4.5)", box_3d[0], box_3d[1], "0x111u"],
+    ["just_above_centre_of_signed_box", "vec3f(0.001)", "vec3f(-1.0)", "vec3f(1.0)", "0x38000000u"],
+    ["cell_256_768_1023", "vec3f(-0.499, 0.501, 0.999)", "vec3f(-1.0)", "vec3f(1.0)", "0x37924924u"],
+    ["outside_clamps_to_cell_0_1023_640", "vec3f(-5.0, 7.0, 0.251)", "vec3f(-1.0)", "vec3f(1.0)", "0x32C92492u"],
+    ["flat_z_axis_cell_512_256_0", "vec3f(4.002, 2.002, 7.0)", "vec3f(0.0, 0.0, 5.0)", "vec3f(8.0, 8.0, 5.0)", "0x0A000000u"],
+    ["uneven_box_cell_552_405_370", "vec3f(3.7, -12.25, 101.3)", "vec3f(-2.5, -40.0, 17.0)", "vec3f(9.0, 30.0, 250.0)", "0x0E52E2A2u"],
+    ["uneven_box_cell_146_227_236", "vec3f(0.1, 0.2, 0.3)", "vec3f(0.0)", "vec3f(0.7, 0.9, 1.3)", "0x00FB191Au"],
+] %}
+{% for name, point, low, high, expected in cases_3d %}
+
+@expects({{ expected }})
+fn test_morton_code_3d_{{ name }}() -> u32 {
+    return morton_code_3d({{ point }}, {{ low }}, {{ high }});
+}
+{% endfor %}
+
+// In the box from 0 to 65536, the cell is the point's integer part.
+{% set box_2d = ["vec2f(0.0)", "vec2f(65536.0)"] %}
+{% set cases_2d = [
+    ["low_corner_is_zero", "vec2f(0.0)", box_2d[0], box_2d[1], "0x0u"],
+    ["high_corner_sets_every_bit", "vec2f(65536.0)", box_2d[0], box_2d[1], "0xFFFFFFFFu"],
+    ["last_x_cell_sets_even_bits", "vec2f(65535.5, 0.0)", box_2d[0], box_2d[1], "0x55555555u"],
+    ["last_y_cell_sets_odd_bits", "vec2f(0.0, 65535.5)", box_2d[0], box_2d[1], "0xAAAAAAAAu"],
+    ["cell_3_5", "vec2f(3.5, 5.5)", box_2d[0], box_2d[1], "0x27u"],
+    ["just_above_centre_of_signed_box", "vec2f(0.00001)", "vec2f(-1.0)", "vec2f(1.0)", "0xC0000000u"],
+    ["outside_clamps_to_cell_0_65535", "vec2f(-9.0, 9.0)", "vec2f(-1.0)", "vec2f(1.0)", "0xAAAAAAAAu"],
+    ["flat_x_axis_cell_0_45875", "vec2f(5.0, 7.0)", "vec2f(-3.0, 0.0)", "vec2f(-3.0, 10.0)", "0x8A0A0A0Au"],
+    ["uneven_box_cell_35332_25980", "vec2f(3.7, -12.25)", "vec2f(-2.5, -40.0)", "vec2f(9.0, 30.0)", "0x68662AB0u"],
+] %}
+{% for name, point, low, high, expected in cases_2d %}
+
+@expects({{ expected }})
+fn test_morton_code_2d_{{ name }}() -> u32 {
+    return morton_code_2d({{ point }}, {{ low }}, {{ high }});
+}
+{% endfor %}
