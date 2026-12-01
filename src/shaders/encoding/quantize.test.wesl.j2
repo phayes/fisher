@@ -14,18 +14,10 @@ import fisher::encoding::quantize::{{ family }}_{{ t.name }};
 // rounding errors that a floating-point implementation of
 // `floor(value * scale + 0.5)` can introduce.
 
-// Interprets `bits` as an `f32` so tests can specify an exact input bit pattern. The
-// shader may treat subnormal values as zero.
-fn from_bits(bits: u32) -> f32 {
-    return bitcast<f32>(bits);
-}
+{% from "testing/f32_bits.j2" import define_f32_from_bits, define_bits_within %}
+{{ define_f32_from_bits() }}
 
-// Checks that the bit pattern of `value` lies between `lowest` and `highest`,
-// inclusive. The supplied bounds describe values with the same sign.
-fn bits_within(value: f32, lowest: u32, highest: u32) -> bool {
-    let bits = bitcast<u32>(value);
-    return bits >= lowest && bits <= highest;
-}
+{{ define_bits_within() }}
 
 // Unsigned scalar cases list `value`, `bits`, the expected code, and a note about the
 // scaled value. Decimal products in the notes may be abbreviated.
@@ -40,14 +32,14 @@ fn bits_within(value: f32, lowest: u32, highest: u32) -> bool {
     "half_16_bits_tie": ["0.5", "16u", "32768u", "32767.5"],
     "third_10_bits": ["0.33333334", "10u", "341u", "341.0000031"],
     "below_one_16_bits": ["0.99999994", "16u", "65535u", "65534.996"],
-    "near_tie_below_8_bits": ["from_bits(0x3f010101u)", "8u", "128u", "128.49999994"],
-    "near_tie_above_8_bits": ["from_bits(0x3f010102u)", "8u", "129u", "128.50001514"],
-    "near_tie_below_10_bits": ["from_bits(0x3ac0300cu)", "10u", "1u", "1.4999999986"],
-    "near_tie_above_10_bits": ["from_bits(0x3ac0300du)", "10u", "2u", "1.5000001177"],
-    "near_tie_below_16_bits": ["from_bits(0x37c000c0u)", "16u", "1u", "1.4999999997"],
-    "near_tie_above_16_bits": ["from_bits(0x37c000c1u)", "16u", "2u", "1.5000001189"],
-    "smallest_normal_16_bits": ["from_bits(0x00800000u)", "16u", "0u", "7.7e-34"],
-    "subnormal_16_bits": ["from_bits(0x00000001u)", "16u", "0u", "9.2e-41"],
+    "near_tie_below_8_bits": ["f32_from_bits(0x3f010101u)", "8u", "128u", "128.49999994"],
+    "near_tie_above_8_bits": ["f32_from_bits(0x3f010102u)", "8u", "129u", "128.50001514"],
+    "near_tie_below_10_bits": ["f32_from_bits(0x3ac0300cu)", "10u", "1u", "1.4999999986"],
+    "near_tie_above_10_bits": ["f32_from_bits(0x3ac0300du)", "10u", "2u", "1.5000001177"],
+    "near_tie_below_16_bits": ["f32_from_bits(0x37c000c0u)", "16u", "1u", "1.4999999997"],
+    "near_tie_above_16_bits": ["f32_from_bits(0x37c000c1u)", "16u", "2u", "1.5000001189"],
+    "smallest_normal_16_bits": ["f32_from_bits(0x00800000u)", "16u", "0u", "7.7e-34"],
+    "subnormal_16_bits": ["f32_from_bits(0x00000001u)", "16u", "0u", "9.2e-41"],
     "negative_clamps": ["-3.0", "10u", "0u", "below 0"],
     "negative_zero": ["-0.0", "10u", "0u", "0"],
     "above_one_clamps": ["2.0", "10u", "1023u", "above 1023"],
@@ -77,16 +69,16 @@ fn test_quantize_unorm_{{ name }}_f32() -> u32 {
     "quarter_2_bits": ["-0.25", "2u", "0i", "-0.25"],
     "half_8_bits_tie": ["0.5", "8u", "64i", "63.5"],
     "minus_half_8_bits_tie": ["-0.5", "8u", "-64i", "-63.5"],
-    "near_tie_below_8_bits": ["from_bits(0x3f4a952au)", "8u", "100i", "100.4999975"],
-    "near_tie_above_8_bits": ["from_bits(0x3f4a952bu)", "8u", "101i", "100.5000051"],
-    "negative_near_tie_below_8_bits": ["from_bits(0xbf4a952au)", "8u", "-100i", "-100.4999975"],
-    "negative_near_tie_above_8_bits": ["from_bits(0xbf4a952bu)", "8u", "-101i", "-100.5000051"],
-    "small_near_tie_below_8_bits": ["from_bits(0x3b810204u)", "8u", "0i", "0.4999999981"],
-    "small_negative_near_tie_below_8_bits": ["from_bits(0xbb810204u)", "8u", "0i", "-0.4999999981"],
-    "small_negative_near_tie_above_8_bits": ["from_bits(0xbb810205u)", "8u", "-1i", "-0.5000000573"],
+    "near_tie_below_8_bits": ["f32_from_bits(0x3f4a952au)", "8u", "100i", "100.4999975"],
+    "near_tie_above_8_bits": ["f32_from_bits(0x3f4a952bu)", "8u", "101i", "100.5000051"],
+    "negative_near_tie_below_8_bits": ["f32_from_bits(0xbf4a952au)", "8u", "-100i", "-100.4999975"],
+    "negative_near_tie_above_8_bits": ["f32_from_bits(0xbf4a952bu)", "8u", "-101i", "-100.5000051"],
+    "small_near_tie_below_8_bits": ["f32_from_bits(0x3b810204u)", "8u", "0i", "0.4999999981"],
+    "small_negative_near_tie_below_8_bits": ["f32_from_bits(0xbb810204u)", "8u", "0i", "-0.4999999981"],
+    "small_negative_near_tie_above_8_bits": ["f32_from_bits(0xbb810205u)", "8u", "-1i", "-0.5000000573"],
     "below_minus_one_clamps": ["-5.0", "8u", "-127i", "below -127"],
     "above_one_clamps": ["7.0", "8u", "127i", "above 127"],
-    "subnormal_16_bits": ["from_bits(0x80000001u)", "16u", "0i", "-4.6e-41"],
+    "subnormal_16_bits": ["f32_from_bits(0x80000001u)", "16u", "0i", "-4.6e-41"],
 } %}
 {% for name, c in snorm_cases | items %}
 
@@ -111,7 +103,7 @@ fn test_quantize_unorm_per_component_bits_vec3f() -> vec3u {
 
 @expects(vec4u(128u, 1u, 32768u, 128u))
 fn test_quantize_unorm_per_component_bits_vec4f() -> vec4u {
-    let near_tie = from_bits(0x3f010101u);
+    let near_tie = f32_from_bits(0x3f010101u);
     return quantize_unorm_vec4f(vec4f(0.5, 0.5, 0.5, near_tie), vec4u(8u, 1u, 16u, 8u));
 }
 
@@ -127,7 +119,7 @@ fn test_quantize_snorm_per_component_bits_vec3f() -> vec3i {
 
 @expects(vec4i(-100i, -1i, 16384i, -32767i))
 fn test_quantize_snorm_per_component_bits_vec4f() -> vec4i {
-    let near_tie = from_bits(0xbf4a952au);
+    let near_tie = f32_from_bits(0xbf4a952au);
     return quantize_snorm_vec4f(vec4f(near_tie, -0.5, 0.5, -1.0), vec4u(8u, 2u, 16u, 16u));
 }
 

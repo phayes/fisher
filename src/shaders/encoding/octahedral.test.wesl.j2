@@ -12,13 +12,8 @@ import fisher::encoding::octahedral::{
 // sums in any order. ULP measures error in units of floating-point spacing.
 // Components promised to be exactly zero are checked without a tolerance.
 
-// Check whether the bits of `value` lie between `lowest` and `highest`,
-// including both endpoints. Bounds must describe values of the same sign and
-// be ordered by bit pattern, not by their floating-point values.
-fn bits_within(value: f32, lowest: u32, highest: u32) -> bool {
-    let bits = bitcast<u32>(value);
-    return bits >= lowest && bits <= highest;
-}
+{% from "testing/f32_bits.j2" import define_bits_within %}
+{{ define_bits_within() }}
 
 // Checks the documented 2^-20 radian round-trip bound using the distance between unit
 // vectors. That distance is `2 * sin(angle / 2)`, slightly smaller than `angle`; at

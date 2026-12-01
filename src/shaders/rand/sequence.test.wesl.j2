@@ -18,12 +18,8 @@ import fisher::rand::sequence::{
 // `((offset + index * step) mod 2^32) >> 8`, multiply by 2^-24, and write the
 // resulting value in full.
 
-// Accepts `value` when its bits lie between `lowest` and `highest`, inclusive.
-// Both bounds must describe values with the same sign.
-fn bits_within(value: f32, lowest: u32, highest: u32) -> bool {
-    let bits = bitcast<u32>(value);
-    return bits >= lowest && bits <= highest;
-}
+{% from "testing/f32_bits.j2" import define_bits_within %}
+{{ define_bits_within() }}
 
 // Tests for `van_der_corput`: reverse binary digits and place them after the point.
 

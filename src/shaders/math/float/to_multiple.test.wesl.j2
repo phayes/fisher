@@ -5,11 +5,8 @@ import fisher::math::float::rounding::{{ family }}_{{ t.name }};
 {% endfor %}
 {% endfor %}
 
-// Constructs an `f32` from bits at runtime, avoiding constant evaluation.
-// The implementation may still replace the resulting subnormal with zero.
-fn f32_from_bits(bits: u32) -> f32 {
-    return bitcast<f32>(bits);
-}
+{% from "testing/f32_bits.j2" import define_f32_from_bits %}
+{{ define_f32_from_bits() }}
 
 // Exact cases. Each row gives (`value`, `step`, expected floor, expected ceil,
 // expected nearest) for one component. The surrounding multiples can be stored

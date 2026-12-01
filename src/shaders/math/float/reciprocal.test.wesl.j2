@@ -9,11 +9,8 @@ import fisher::math::float::comparison::approx_eq_rel_f32;
 import fisher::math::float::comparison::approx_eq_each_{{ t.name }};
 {% endfor %}
 
-// Builds an `f32` test input from its bit pattern at runtime. WGSL still
-// permits subnormals to become zero and either sign of zero to be used.
-fn f32_from_bits(bits: u32) -> f32 {
-    return bitcast<f32>(bits);
-}
+{% from "testing/f32_bits.j2" import define_f32_from_bits %}
+{{ define_f32_from_bits() }}
 
 // Allow for division rounding and rounding of the expected value. For these
 // test inputs, WGSL allows 2.5 ULP of division error; rounding the expected

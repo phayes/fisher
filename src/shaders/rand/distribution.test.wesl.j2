@@ -6,18 +6,10 @@ import fisher::rand::distribution::{
     uniform_range_vec4f,
 };
 
-// Constructs an `f32` from `bits` at runtime, keeping exact neighbouring test
-// values out of constant evaluation.
-fn from_bits(bits: u32) -> f32 {
-    return bitcast<f32>(bits);
-}
+{% from "testing/f32_bits.j2" import define_f32_from_bits, define_bits_within %}
+{{ define_f32_from_bits() }}
 
-// Accepts `value` when its bits lie between `lowest` and `highest`, inclusive.
-// Both bounds must describe values with the same sign.
-fn bits_within(value: f32, lowest: u32, highest: u32) -> bool {
-    let bits = bitcast<u32>(value);
-    return bits >= lowest && bits <= highest;
-}
+{{ define_bits_within() }}
 
 // Accepts either sign of `value` when its magnitude is at most the `f32` encoded
 // by `highest`.
@@ -55,8 +47,8 @@ fn test_uniform_range_rounds_at_most_to_high_f32() -> bool {
 // result must equal either `low` or `high`.
 @expects(vec3<bool>(true))
 fn test_uniform_range_adjacent_endpoints_f32() -> vec3<bool> {
-    let low = from_bits(0x3f800000u);
-    let high = from_bits(0x3f800001u);
+    let low = f32_from_bits(0x3f800000u);
+    let high = f32_from_bits(0x3f800001u);
     return vec3(
         bits_within(uniform_range_f32(0x00000100u, low, high), 0x3f800000u, 0x3f800001u),
         bits_within(uniform_range_f32(0x80000000u, low, high), 0x3f800000u, 0x3f800001u),
@@ -81,7 +73,7 @@ fn subnormal_or_zero(value: f32, subnormal: u32) -> bool {
 // result is that subnormal or, if the implementation flushes it, a zero.
 @expects(vec2<bool>(true))
 fn test_uniform_range_subnormal_low_f32() -> vec2<bool> {
-    let tiny = from_bits(1u);
+    let tiny = f32_from_bits(1u);
     return vec2(
         subnormal_or_zero(uniform_range_f32(0u, tiny, tiny), 1u),
         subnormal_or_zero(uniform_range_f32(0u, tiny, 1.0), 1u),
@@ -91,7 +83,7 @@ fn test_uniform_range_subnormal_low_f32() -> vec2<bool> {
 // Negative subnormal endpoints may likewise come back as the subnormal or a zero.
 @expects(vec2<bool>(true))
 fn test_uniform_range_subnormal_low_vec2f() -> vec2<bool> {
-    let tiny = vec2f(from_bits(1u), from_bits(0x80000003u));
+    let tiny = vec2f(f32_from_bits(1u), f32_from_bits(0x80000003u));
     let result = uniform_range_vec2f(vec2u(0u), tiny, tiny);
     return vec2(subnormal_or_zero(result.x, 1u), subnormal_or_zero(result.y, 0x80000003u));
 }

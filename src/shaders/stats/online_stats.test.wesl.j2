@@ -13,16 +13,10 @@ import fisher::stats::online::{OnlineStats_{{ t.name }}, online_stats_init_{{ t.
 // to these tests; they do not promise an error bound for callers. Comparing
 // integer bits avoids additional floating-point arithmetic in the check.
 
-// Checks the bits of each component of `value` against the inclusive integer
-// range [`lowest`, `highest`]. Each range contains values of only one sign.
+{% from "testing/f32_bits.j2" import define_bits_within_for %}
 {% for t in types(kind="float") %}
-{% set u = "u32" if t.lanes == 1 else "vec" ~ t.lanes ~ "u" %}
-{% set b = "bool" if t.lanes == 1 else "vec" ~ t.lanes ~ "<bool>" %}
 
-fn bits_within_{{ t.name }}(value: {{ t.wgsl }}, lowest: {{ u }}, highest: {{ u }}) -> {{ b }} {
-    let bits = bitcast<{{ u }}>(value);
-    return (bits >= lowest) & (bits <= highest);
-}
+{{ define_bits_within_for(t) }}
 {% endfor %}
 
 // Each dataset has eight samples and fixed accepted ranges for its mean,
