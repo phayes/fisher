@@ -685,6 +685,113 @@ public fn triangle_height_vec2f(p: vec2f, a: vec2f, b: vec2f, c: vec2f, heights:
 
 </div>
 
+## Module `geom/circumcircle`
+
+The circumcircle of a triangle: the circle through its three corners.
+
+Delaunay refinement inserts circumcentres to split poorly shaped
+triangles, and the circumradius measures a triangle's size for that
+purpose. The functions take 2D or 3D corners; in 3D the circle lies in the
+triangle's plane.
+
+Collinear corners have no circumcircle. For a triangle whose doubled area is
+below about 2^-63 times the square of its longest edge-vector component,
+the functions use the smallest circle that contains the corners instead: its
+centre is the midpoint of a longest edge, and its radius is half that
+edge's length. This includes coincident corners.
+
+The functions work at the scale of their input: the result moves with the
+triangle when every corner is multiplied by the same power of two. They
+require coordinate differences between the corners within the finite `f32`
+range. NaNs and infinities are outside their supported input domain.
+
+### circumcentre
+
+Module: `fisher::geom::circumcircle`
+
+Returns the centre of the circle through the corners `a`, `b` and `c`.
+
+Returns the midpoint of a longest edge for a degenerate triangle, as the
+module defines it. The centre must lie within the finite `f32` range; a
+nearly degenerate triangle puts it far away.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic and replace divisions with reciprocal multiplies,
+changing the last bits of inexact results. Reordering can also undo the
+scaling, so inputs far from 1 in magnitude can overflow or underflow. For
+nearly degenerate triangles it can also decide whether the fallback circle
+is used. See [known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="circumcentre" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::geom::circumcircle::circumcentre_vec2f">
+
+#### `circumcentre_vec2f`
+
+```wgsl
+@must_use
+public fn circumcentre_vec2f(a: vec2f, b: vec2f, c: vec2f) -> vec2f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::geom::circumcircle::circumcentre_vec3f">
+
+#### `circumcentre_vec3f`
+
+```wgsl
+@must_use
+public fn circumcentre_vec3f(a: vec3f, b: vec3f, c: vec3f) -> vec3f
+```
+
+</div>
+
+</div>
+
+### circumradius
+
+Module: `fisher::geom::circumcircle`
+
+Returns the radius of the circle through the corners `a`, `b` and `c`.
+
+Returns half the length of a longest edge for a degenerate triangle, as the
+module defines it. The radius must lie within the finite `f32` range; a
+nearly degenerate triangle makes it very large. A radius below about
+2^-126 may be returned as zero.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic and replace divisions with reciprocal multiplies,
+changing the last bits of inexact results. Reordering can also undo the
+scaling, so inputs far from 1 in magnitude can overflow or underflow. For
+nearly degenerate triangles it can also decide whether the fallback circle
+is used. See [known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="circumradius" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::geom::circumcircle::circumradius_vec2f">
+
+#### `circumradius_vec2f`
+
+```wgsl
+@must_use
+public fn circumradius_vec2f(a: vec2f, b: vec2f, c: vec2f) -> f32
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::geom::circumcircle::circumradius_vec3f">
+
+#### `circumradius_vec3f`
+
+```wgsl
+@must_use
+public fn circumradius_vec3f(a: vec3f, b: vec3f, c: vec3f) -> f32
+```
+
+</div>
+
+</div>
+
 ## Module `geom/delaunay`
 
 Edge-flip test for Delaunay triangulations of triangle meshes.

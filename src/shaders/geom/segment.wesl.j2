@@ -34,15 +34,8 @@ fn cross_2d(u: vec2f, v: vec2f) -> f32 {
     return u.x * v.y - u.y * v.x;
 }
 
-// Returns powers of two `vec2f(scale, 1 / scale)` for a finite, nonnegative
-// `largest`. Scaling puts `largest` in [1, 2) when it lies in [2^-126, 2^127),
-// in [2, 4) when it is larger, and below 1 when it is smaller. Both factors are
-// normal, so multiplying by them is exact for normal results.
-fn scale_pair(largest: f32) -> vec2f {
-    let exponent = (bitcast<u32>(largest) >> 23u) & 0xFFu;
-    let scale_exponent = clamp(254u - exponent, 1u, 253u);
-    return vec2f(bitcast<f32>(scale_exponent << 23u), bitcast<f32>((254u - scale_exponent) << 23u));
-}
+{% from "geom/scale.j2" import define_scale_pair %}
+{{ define_scale_pair() }}
 
 // Returns `numerator / denominator` clamped to [0, 1], without forming a
 // quotient outside that range. Requires a positive `denominator`.

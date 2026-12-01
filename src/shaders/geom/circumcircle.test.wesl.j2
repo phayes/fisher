@@ -1,0 +1,111 @@
+// Expected centres and radii are worked out by hand from triangles with integer or dyadic
+// sides. Divisions may become reciprocal multiplies and `sqrt` is not exact, so results are
+// compared within 5e-5, a few ULP of values up to 28. Tests at extreme scales divide the result
+// by the scale factor, a power of two, first.
+import fisher::geom::circumcircle::{circumcentre_vec2f, circumcentre_vec3f, circumradius_vec2f, circumradius_vec3f};
+import fisher::math::float::comparison::{approx_eq_abs_f32, approx_eq_abs_vec2f, approx_eq_abs_vec3f};
+
+const tol = 0.00005;
+
+// 2^-70 and 2^100.
+const tiny = 8.470329472543003e-22;
+const huge = 1.2676506002282294e30;
+
+// A 6-8-10 right triangle: the centre is the hypotenuse's midpoint, radius 5.
+@expects(vec2<bool>(true))
+fn test_circumcircle_vec2f_right() -> vec2<bool> {
+    let a = vec2f(10.0, 20.0);
+    let b = vec2f(16.0, 20.0);
+    let c = vec2f(10.0, 28.0);
+    return vec2(
+        approx_eq_abs_vec2f(circumcentre_vec2f(a, b, c), vec2f(13.0, 24.0), tol),
+        approx_eq_abs_f32(circumradius_vec2f(a, b, c), 5.0, tol),
+    );
+}
+
+// An obtuse isosceles triangle: the centre (0, -3) lies outside it, radius 5. Clockwise corners
+// give the same circle.
+@expects(vec4<bool>(true))
+fn test_circumcircle_vec2f_obtuse() -> vec4<bool> {
+    let a = vec2f(-4.0, 0.0);
+    let b = vec2f(4.0, 0.0);
+    let c = vec2f(0.0, 2.0);
+    return vec4(
+        approx_eq_abs_vec2f(circumcentre_vec2f(a, b, c), vec2f(0.0, -3.0), tol),
+        approx_eq_abs_f32(circumradius_vec2f(a, b, c), 5.0, tol),
+        approx_eq_abs_vec2f(circumcentre_vec2f(a, c, b), vec2f(0.0, -3.0), tol),
+        approx_eq_abs_f32(circumradius_vec2f(c, b, a), 5.0, tol),
+    );
+}
+
+// The obtuse triangle scaled by 2^-70 and by 2^100. Unscaled, its doubled area would be
+// subnormal, and its squared edges would overflow.
+@expects(vec4<bool>(true))
+fn test_circumcircle_vec2f_extreme_scales() -> vec4<bool> {
+    let a = vec2f(-4.0, 0.0);
+    let b = vec2f(4.0, 0.0);
+    let c = vec2f(0.0, 2.0);
+    return vec4(
+        approx_eq_abs_vec2f(circumcentre_vec2f(a * tiny, b * tiny, c * tiny) / tiny, vec2f(0.0, -3.0), tol),
+        approx_eq_abs_f32(circumradius_vec2f(a * tiny, b * tiny, c * tiny) / tiny, 5.0, tol),
+        approx_eq_abs_vec2f(circumcentre_vec2f(a * huge, b * huge, c * huge) / huge, vec2f(0.0, -3.0), tol),
+        approx_eq_abs_f32(circumradius_vec2f(a * huge, b * huge, c * huge) / huge, 5.0, tol),
+    );
+}
+
+// Degenerate triangles use the smallest enclosing circle. Lanes: collinear corners with the
+// middle one first, centre (3, 0) and radius 3; two coincident corners, centre (3, 1) and
+// radius 2; three coincident corners, radius 0.
+@expects(vec3<bool>(true))
+fn test_circumcircle_vec2f_degenerate() -> vec3<bool> {
+    let a = vec2f(2.0, 0.0);
+    let b = vec2f(6.0, 0.0);
+    let c = vec2f(0.0);
+    let p = vec2f(1.0);
+    let q = vec2f(5.0, 1.0);
+    let r = vec2f(1.0, 2.0);
+    return vec3(
+        approx_eq_abs_vec3f(vec3f(circumcentre_vec2f(a, b, c), circumradius_vec2f(a, b, c)), vec3f(3.0, 0.0, 3.0), tol),
+        approx_eq_abs_vec3f(vec3f(circumcentre_vec2f(p, p, q), circumradius_vec2f(p, p, q)), vec3f(3.0, 1.0, 2.0), tol),
+        approx_eq_abs_vec3f(vec3f(circumcentre_vec2f(r, r, r), circumradius_vec2f(r, r, r)), vec3f(1.0, 2.0, 0.0), tol),
+    );
+}
+
+// A tilted right triangle with legs `(4, 2, 4)` of length 6 and `(6, -6, -3)` of length 9: the
+// centre is the hypotenuse's midpoint, `a + (5, -2, 0.5)`, and the radius is sqrt(117) / 2.
+@expects(vec2<bool>(true))
+fn test_circumcircle_vec3f_tilted() -> vec2<bool> {
+    let a = vec3f(1.0, 2.0, 3.0);
+    let b = a + vec3f(4.0, 2.0, 4.0);
+    let c = a + vec3f(6.0, -6.0, -3.0);
+    return vec2(
+        approx_eq_abs_vec3f(circumcentre_vec3f(a, b, c), vec3f(6.0, 0.0, 3.5), tol),
+        approx_eq_abs_f32(circumradius_vec3f(a, b, c), 5.408326913195984, tol),
+    );
+}
+
+// The obtuse isosceles triangle in the plane x = 7, scaled by 2^-70 and by 2^100.
+@expects(vec4<bool>(true))
+fn test_circumcircle_vec3f_extreme_scales() -> vec4<bool> {
+    let a = vec3f(7.0, -4.0, 0.0);
+    let b = vec3f(7.0, 4.0, 0.0);
+    let c = vec3f(7.0, 0.0, 2.0);
+    return vec4(
+        approx_eq_abs_vec3f(circumcentre_vec3f(a * tiny, b * tiny, c * tiny) / tiny, vec3f(7.0, 0.0, -3.0), tol),
+        approx_eq_abs_f32(circumradius_vec3f(a * tiny, b * tiny, c * tiny) / tiny, 5.0, tol),
+        approx_eq_abs_vec3f(circumcentre_vec3f(a * huge, b * huge, c * huge) / huge, vec3f(7.0, 0.0, -3.0), tol),
+        approx_eq_abs_f32(circumradius_vec3f(a * huge, b * huge, c * huge) / huge, 5.0, tol),
+    );
+}
+
+// Collinear corners in 3D: the midpoint (3, 3, 3) of the longest edge, radius 3 * sqrt(3).
+@expects(vec2<bool>(true))
+fn test_circumcircle_vec3f_degenerate() -> vec2<bool> {
+    let a = vec3f(2.0);
+    let b = vec3f(6.0);
+    let c = vec3f(0.0);
+    return vec2(
+        approx_eq_abs_vec3f(circumcentre_vec3f(a, b, c), vec3f(3.0), tol),
+        approx_eq_abs_f32(circumradius_vec3f(a, b, c), 5.196152422706632, tol),
+    );
+}

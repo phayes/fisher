@@ -1,0 +1,26 @@
+{#
+  Private helpers for `f32` geometry that works at the scale of its input.
+  Scaling coordinate differences by a power of two near 1 / largest keeps
+  products of several differences normal and finite, and multiplying by a
+  normal power of two is exact for normal results.
+
+      {% from "geom/scale.j2" import define_scale_pair %}
+      {{ define_scale_pair() }}
+#}
+
+{#
+  Adds `scale_pair(largest: f32) -> vec2f`, returning `vec2f(scale, 1 / scale)`
+  for a finite, nonnegative `largest`.
+#}
+{% macro define_scale_pair() %}
+
+// Returns powers of two `vec2f(scale, 1 / scale)` for a finite, nonnegative
+// `largest`. Scaling puts `largest` in [1, 2) when it lies in [2^-126, 2^127),
+// in [2, 4) when it is larger, and below 1 when it is smaller. Both factors are
+// normal, so multiplying by them is exact for normal results.
+fn scale_pair(largest: f32) -> vec2f {
+    let exponent = (bitcast<u32>(largest) >> 23u) & 0xFFu;
+    let scale_exponent = clamp(254u - exponent, 1u, 253u);
+    return vec2f(bitcast<f32>(scale_exponent << 23u), bitcast<f32>((254u - scale_exponent) << 23u));
+}
+{% endmacro %}
