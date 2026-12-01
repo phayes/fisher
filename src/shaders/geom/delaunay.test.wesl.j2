@@ -1,0 +1,125 @@
+import fisher::geom::delaunay::delaunay_flip_needed_vec3f;
+
+// Most cases use the edge from (-1, 0, 0) to (1, 0, 0) with opposite corners
+// (0, h, 0) and (0, -k, 0). The opposite angles sum to more than pi exactly when
+// h * k < 1, the condition for each corner to lie inside the other's
+// circumcircle.
+const a = vec3f(-1.0, 0.0, 0.0);
+const b = vec3f(1.0, 0.0, 0.0);
+
+fn flip_across(h: f32, k: f32, tan_tolerance: f32) -> bool {
+    return delaunay_flip_needed_vec3f(a, b, vec3f(0.0, h, 0.0), vec3f(0.0, -k, 0.0), tan_tolerance);
+}
+
+@expects(vec4<bool>(true, false, false, true))
+fn test_delaunay_flip_needed_circle_vec3f() -> vec4<bool> {
+    // h * k = 0.25, 4, 1 (a tie, where the sum is exactly pi) and 0.48.
+    return vec4(
+        flip_across(0.5, 0.5, 0.0),
+        flip_across(2.0, 2.0, 0.0),
+        flip_across(1.0, 1.0, 0.0),
+        flip_across(0.6, 0.8, 0.0),
+    );
+}
+
+@expects(vec4<bool>(true, false, false, false))
+fn test_delaunay_flip_needed_tolerance_vec3f() -> vec4<bool> {
+    // At h = k = 0.9 the sum exceeds pi by 0.2103 radians, below atan(0.25),
+    // 0.2450. At h = k = 1000 both angles are tiny: the sum is about 0.004, far
+    // below pi, and must not flip although its sine is below 0.25 times its
+    // cosine. At h = 0.5, k = 2 the sum is exactly pi.
+    return vec4(
+        flip_across(0.9, 0.9, 0.0),
+        flip_across(0.9, 0.9, 0.25),
+        flip_across(1000.0, 1000.0, 0.25),
+        flip_across(0.5, 2.0, 0.001),
+    );
+}
+
+@expects(vec3<bool>(true, false, true))
+fn test_delaunay_flip_needed_mopmesh_tolerance_vec3f() -> vec3<bool> {
+    // MOPMesh flips when the sum exceeds pi + 0.001; tan(0.001) is 0.001 to
+    // within 4e-10. Excesses over pi, computed offline: 0.0020 at h = k = 0.999,
+    // and 0.0004 at h = k = 0.9998. Rounding the inputs to `f32` moves these by
+    // less than 1e-6.
+    return vec3(
+        flip_across(0.999, 0.999, 0.001),
+        flip_across(0.9998, 0.9998, 0.001),
+        flip_across(0.9998, 0.9998, 0.0),
+    );
+}
+
+@expects(vec4<bool>(true, false, true, false))
+fn test_delaunay_flip_needed_non_planar_vec3f() -> vec4<bool> {
+    // Folding `d` out of the plane keeps its angle: (0, 0, -0.5) flips like
+    // (0, -0.5, 0). Skewed corners, with excesses over pi computed offline:
+    // 0.0346 for (0.25, 0.75, 0.5) and (-0.5, -0.5, 0.75), and -0.8996 for
+    // (0.25, 1.5, 0.5) and (-0.5, -1.25, 0.75).
+    let c = vec3f(0.25, 0.75, 0.5);
+    let d = vec3f(-0.5, -0.5, 0.75);
+    return vec4(
+        delaunay_flip_needed_vec3f(a, b, vec3f(0.0, 0.5, 0.0), vec3f(0.0, 0.0, -0.5), 0.0),
+        delaunay_flip_needed_vec3f(a, b, vec3f(0.0, 2.0, 0.0), vec3f(0.0, 0.0, -2.0), 0.0),
+        delaunay_flip_needed_vec3f(a, b, c, d, 0.001),
+        delaunay_flip_needed_vec3f(a, b, vec3f(0.25, 1.5, 0.5), vec3f(-0.5, -1.25, 0.75), 0.001),
+    );
+}
+
+@expects(vec4<bool>(true, true, true, false))
+fn test_delaunay_flip_needed_order_vec3f() -> vec4<bool> {
+    // Swapping the edge ends or the opposite corners keeps the answer. The skewed
+    // case flips with no tolerance and not with tan(delta) = 0.25.
+    let c = vec3f(0.25, 0.75, 0.5);
+    let d = vec3f(-0.5, -0.5, 0.75);
+    return vec4(
+        delaunay_flip_needed_vec3f(b, a, c, d, 0.0),
+        delaunay_flip_needed_vec3f(a, b, d, c, 0.0),
+        delaunay_flip_needed_vec3f(b, a, d, c, 0.0),
+        delaunay_flip_needed_vec3f(b, a, d, c, 0.25),
+    );
+}
+
+@expects(vec4<bool>(true, false, false, false))
+fn test_delaunay_flip_needed_degenerate_vec3f() -> vec4<bool> {
+    // A corner on the edge has an angle of pi, so the sum exceeds pi by the other
+    // angle: pi/2 for (0, -1, 0). A corner at an edge end has no angle and never
+    // flips, even when the other corner alone would. Two corners on the edge sum
+    // to 2pi, documented as `false`.
+    return vec4(
+        flip_across(0.0, 1.0, 0.25),
+        delaunay_flip_needed_vec3f(a, b, a, vec3f(0.0, -0.5, 0.0), 0.0),
+        delaunay_flip_needed_vec3f(a, b, vec3f(0.0, 0.5, 0.0), b, 0.0),
+        delaunay_flip_needed_vec3f(a, b, vec3f(-0.5, 0.0, 0.0), vec3f(0.5, 0.0, 0.0), 0.0),
+    );
+}
+
+@expects(true)
+fn test_delaunay_flip_needed_unequal_lengths_vec3f() -> bool {
+    // Edge ends 2^-30 and 2^30 * sqrt(2) from `c` at the origin: the angle at `c`
+    // is pi/4 and the angle at `d`, halfway to `b`, is almost pi, so the sum is
+    // about 5pi/4.
+    let small = 9.313225746154785e-10;
+    let big = 1073741824.0;
+    let far_a = vec3f(small, 0.0, 0.0);
+    let far_b = vec3f(big, big, 0.0);
+    return delaunay_flip_needed_vec3f(far_a, far_b, vec3f(0.0), vec3f(0.5 * big, 0.5 * big, 0.0), 0.001);
+}
+
+fn flip_across_scaled(h: f32, k: f32, scale: f32) -> bool {
+    return delaunay_flip_needed_vec3f(a * scale, b * scale, vec3f(0.0, h * scale, 0.0), vec3f(0.0, -k * scale, 0.0), 0.0);
+}
+
+@expects(vec4<bool>(true, false, true, false))
+fn test_delaunay_flip_needed_scale_vec3f() -> vec4<bool> {
+    // The h * k = 0.25 and 4 cases scaled by 2^29, with edge components up to
+    // 2^30 against the 2^31 bound, and by 2^-19, where each edge-length product
+    // is at least 1.25 * 2^-38.
+    let big = 536870912.0;
+    let tiny = 0.0000019073486328125;
+    return vec4(
+        flip_across_scaled(0.5, 0.5, big),
+        flip_across_scaled(2.0, 2.0, big),
+        flip_across_scaled(0.5, 0.5, tiny),
+        flip_across_scaled(2.0, 2.0, tiny),
+    );
+}

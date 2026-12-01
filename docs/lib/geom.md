@@ -2,6 +2,63 @@
 
 # geom
 
+## Module `geom/delaunay`
+
+Edge-flip test for Delaunay triangulations of triangle meshes.
+
+An edge shared by two triangles is locally Delaunay when the two angles
+opposite it sum to at most π. `delaunay_flip_needed` reports when that sum
+exceeds π by more than a tolerance, so replacing the edge with the other
+diagonal of the two triangles improves the mesh. It uses no trigonometric
+functions, and the two triangles need not lie in one plane.
+
+### delaunay_flip_needed
+
+Module: `fisher::geom::delaunay`
+
+Returns `true` when the angles at `c` and `d` opposite the edge from `a` to
+`b` sum to more than π + δ, where `tan_tolerance` is tan(δ).
+
+`c` and `d` are the third corners of the two triangles that share the edge.
+Swapping `a` with `b`, or `c` with `d`, gives the same result.
+
+`tan_tolerance` must be in [0, 1], so δ is at most π/4. For a small δ in
+radians, passing δ itself is accurate to within δ³/3. A small positive
+tolerance stops an edge from flipping back and forth between two nearly equal
+diagonals.
+
+Returns `false` when `c` or `d` coincides with `a` or `b`, where the angle is
+undefined. A vertex lying on the edge has an angle of π. When both `c` and `d`
+lie on the edge, the sum is 2π and the result is `false`.
+
+Requires edge vectors from `c` and `d` to `a` and `b` whose components are no
+larger than 2^31, about 2.1e9, in magnitude. NaNs and infinities are outside
+the supported input domain.
+
+When every edge component is zero or at least 2^-31, about 4.7e-10, in
+magnitude, rounding can change the result only when the angle sum is within
+about 2^-18 radians, 3.8e-6, of π + δ or of 2π. Smaller nonzero components can
+lose accuracy to underflow.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic. This can change the result only within the rounding
+margin above. See [known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="delaunay_flip_needed" data-axes="type">
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::geom::delaunay::delaunay_flip_needed_vec3f">
+
+#### `delaunay_flip_needed_vec3f`
+
+```wgsl
+@must_use
+public fn delaunay_flip_needed_vec3f(a: vec3f, b: vec3f, c: vec3f, d: vec3f, tan_tolerance: f32) -> bool
+```
+
+</div>
+
+</div>
+
 ## Module `geom/triangle`
 
 Centroid, area, normal, and corner angles of a triangle given by its three
