@@ -5,8 +5,9 @@
 //! 2D corners; `triangle_quality`, `triangle_corner_angle` and
 //! `triangle_corner_cotangent` take 2D or 3D corners; the other functions take
 //! `vec3f` corners. Sum `triangle_area_vector` over the faces around a vertex for
-//! an area-weighted vertex normal. `triangle_corner_cotangent` gives the weights
-//! of the cotangent Laplacian without trigonometric functions.
+//! an area-weighted vertex normal. Sum `triangle_signed_area` over a fan of
+//! triangles for the signed area of a polygon. `triangle_corner_cotangent` gives
+//! the weights of the cotangent Laplacian without trigonometric functions.
 //!
 //! Corner order sets the orientation: the area vector and the normal point toward
 //! the side from which `a`, `b`, `c` appear counter-clockwise.
@@ -192,9 +193,12 @@ public fn triangle_corner_cotangent_{{ t.name }}(corner: {{ t.wgsl }}, p: {{ t.w
 ///
 /// Requires each nonzero coordinate difference between the corners to be from
 /// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
-/// differences stay normal and their sum stays finite. For nearly collinear
-/// corners, rounding can give the wrong sign or zero; use `orient2d_grid_i32`
-/// from `fisher::geom::predicates` when the sign must be exact.
+/// differences stay normal and their sum stays finite.
+///
+/// An area below 2^-126 in magnitude may be returned as zero, of either sign.
+/// For nearly collinear corners, rounding can also give the wrong sign or zero;
+/// use `orient2d_grid_i32` from `fisher::geom::predicates` when the sign must
+/// be exact.
 ///
 {{ fast_math_issue() }}
 ///
@@ -216,9 +220,19 @@ public fn triangle_signed_area_vec2f(a: vec2f, b: vec2f, c: vec2f) -> f32 {
 /// lengths)`: 1 for an equilateral triangle, smaller for less regular shapes,
 /// and 0 for collinear corners.
 ///
-/// The result is never negative or above 1. Up to rounding, it doesn't depend
-/// on the corner order or the triangle's size. Returns 0 when the computed sum of squared
-/// edge lengths is below 2^-126, which covers three coincident corners.
+/// The result is never negative or above 1, and doesn't depend on the corner
+/// order up to rounding.
+///
+{%- if q.lanes == 2 %}
+/// Returns 0 when the computed doubled area is below 2^-126 in magnitude. This
+/// covers collinear and coincident corners, and also very small or nearly
+/// collinear triangles whose doubled area underflows.
+{%- else %}
+/// Returns 0 when the computed squared length of `cross(b - a, c - b)`, the
+/// squared doubled area, is below 2^-126. This covers collinear and coincident
+/// corners, and also very small or nearly collinear triangles whose squared
+/// doubled area underflows.
+{%- endif %}
 ///
 /// Requires each nonzero coordinate difference between the corners to be from
 /// {{ quality_domain }}
@@ -232,15 +246,25 @@ public fn triangle_quality_{{ q.name }}(a: {{ q.wgsl }}, b: {{ q.wgsl }}, c: {{ 
     let ab = b - a;
     let bc = c - b;
     let ca = a - c;
+    // Degenerate or underflowing triangles first.
     {% if q.lanes == 2 %}
     let doubled_area = abs(ab.x * bc.y - ab.y * bc.x);
+    if (doubled_area < 1.1754943508222875e-38) {
+        return 0.0;
+    }
     {% else %}
-    let doubled_area = length(cross(ab, bc));
+    let normal = cross(ab, bc);
+    let normal_squared = dot(normal, normal);
+    if (normal_squared < 1.1754943508222875e-38) {
+        return 0.0;
+    }
+    let doubled_area = sqrt(normal_squared);
     {% endif %}
 
-    // 4 * sqrt(3) * area is 2 * sqrt(3) times the doubled area.
+    // 4 * sqrt(3) * area is 2 * sqrt(3) times the doubled area. The sum of
+    // squared edges is at least that large, so it is normal here.
     let squared_edges = dot(ab, ab) + dot(bc, bc) + dot(ca, ca);
-    return min(div_or_zero_f32(3.4641016151377544 * doubled_area, squared_edges), 1.0);
+    return min(3.4641016151377544 * doubled_area / squared_edges, 1.0);
 }
 {% endfor %}
 

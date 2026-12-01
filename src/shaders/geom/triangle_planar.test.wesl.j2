@@ -24,6 +24,15 @@ fn test_triangle_signed_area_vec2f() -> vec4f {
     );
 }
 
+// Legs of 2^-63 give a normal determinant, 2^-126, but an area of 2^-127, which may be flushed.
+// Accept 2^-127 itself or a zero of either sign, compared as bits.
+@expects(true)
+fn test_triangle_signed_area_vec2f_subnormal() -> bool {
+    let s = 1.0842021724855044e-19;
+    let bits = bitcast<u32>(triangle_signed_area_vec2f(vec2f(0.0), vec2f(s, 0.0), vec2f(0.0, s)));
+    return bits == 0x00400000u || bits == 0u || bits == 0x80000000u;
+}
+
 // The fan sum gives the area of a non-convex L-shaped polygon: a 4 x 4 square without its
 // 2 x 2 upper-right quarter, area 12. Reversing the corners negates it.
 @expects(vec2f(12.0, -12.0))
@@ -69,6 +78,21 @@ fn test_triangle_quality_vec2f_degenerate() -> vec3f {
         triangle_quality_vec2f(vec2f(0.0), vec2f(1.0, 2.0), vec2f(3.0, 6.0)),
         triangle_quality_vec2f(vec2f(1.0), vec2f(1.0), vec2f(4.0, 2.0)),
         triangle_quality_vec2f(vec2f(3.0), vec2f(3.0), vec2f(3.0)),
+    );
+}
+
+// A thin triangle with `b - a = (s, s)` and `c - a = (2s, 2.125s)`: doubled area `s^2 / 8`.
+// At s = 1 its quality is 2 * sqrt(3) * 0.125 / 12.78125. At s = 2^-63 in 2D the doubled area,
+// 2^-129, is below 2^-126; at s = 2^-31 in 3D the squared cross length, 2^-130, is. Both return
+// exactly 0, whether or not those values are flushed.
+@expects(vec3<bool>(true))
+fn test_triangle_quality_underflow() -> vec3<bool> {
+    let tiny_2d = 1.0842021724855044e-19;
+    let tiny_3d = 4.656612873077393e-10;
+    return vec3(
+        approx_eq_abs_f32(triangle_quality_vec2f(vec2f(0.0), vec2f(1.0), vec2f(2.0, 2.125)), 0.033878744402325224, 0.000001),
+        triangle_quality_vec2f(vec2f(0.0), vec2f(tiny_2d), vec2f(2.0, 2.125) * tiny_2d) == 0.0,
+        triangle_quality_vec3f(vec3f(0.0), vec3f(tiny_3d, tiny_3d, 0.0), vec3f(2.0, 2.125, 0.0) * tiny_3d) == 0.0,
     );
 }
 

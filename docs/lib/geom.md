@@ -1467,8 +1467,9 @@ corners.
 2D corners; `triangle_quality`, `triangle_corner_angle` and
 `triangle_corner_cotangent` take 2D or 3D corners; the other functions take
 `vec3f` corners. Sum `triangle_area_vector` over the faces around a vertex for
-an area-weighted vertex normal. `triangle_corner_cotangent` gives the weights
-of the cotangent Laplacian without trigonometric functions.
+an area-weighted vertex normal. Sum `triangle_signed_area` over a fan of
+triangles for the signed area of a polygon. `triangle_corner_cotangent` gives
+the weights of the cotangent Laplacian without trigonometric functions.
 
 Corner order sets the orientation: the area vector and the normal point toward
 the side from which `a`, `b`, `c` appear counter-clockwise.
@@ -1771,9 +1772,8 @@ Returns the triangle's quality, `4 * sqrt(3) * area / (sum of squared edge
 lengths)`: 1 for an equilateral triangle, smaller for less regular shapes,
 and 0 for collinear corners.
 
-The result is never negative or above 1. Up to rounding, it doesn't depend
-on the corner order or the triangle's size. Returns 0 when the computed sum of squared
-edge lengths is below 2^-126, which covers three coincident corners.
+The result is never negative or above 1, and doesn't depend on the corner
+order up to rounding.
 
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
 function's arithmetic, changing the last bits of inexact results. See
@@ -1790,6 +1790,10 @@ function's arithmetic, changing the last bits of inexact results. See
 public fn triangle_quality_vec2f(a: vec2f, b: vec2f, c: vec2f) -> f32
 ```
 
+Returns 0 when the computed doubled area is below 2^-126 in magnitude. This
+covers collinear and coincident corners, and also very small or nearly
+collinear triangles whose doubled area underflows.
+
 Requires each nonzero coordinate difference between the corners to be from
 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
 differences stay normal and their sums stay finite.
@@ -1804,6 +1808,11 @@ differences stay normal and their sums stay finite.
 @must_use
 public fn triangle_quality_vec3f(a: vec3f, b: vec3f, c: vec3f) -> f32
 ```
+
+Returns 0 when the computed squared length of `cross(b - a, c - b)`, the
+squared doubled area, is below 2^-126. This covers collinear and coincident
+corners, and also very small or nearly collinear triangles whose squared
+doubled area underflows.
 
 Requires each nonzero coordinate difference between the corners to be from
 2^-31 to 2^30 in magnitude, about 4.7e-10 to 1.1e9, so products of four
@@ -1827,9 +1836,12 @@ from 1 to `n - 2`. The polygon need not be convex.
 
 Requires each nonzero coordinate difference between the corners to be from
 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
-differences stay normal and their sum stays finite. For nearly collinear
-corners, rounding can give the wrong sign or zero; use `orient2d_grid_i32`
-from `fisher::geom::predicates` when the sign must be exact.
+differences stay normal and their sum stays finite.
+
+An area below 2^-126 in magnitude may be returned as zero, of either sign.
+For nearly collinear corners, rounding can also give the wrong sign or zero;
+use `orient2d_grid_i32` from `fisher::geom::predicates` when the sign must
+be exact.
 
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
 function's arithmetic, changing the last bits of inexact results. See
