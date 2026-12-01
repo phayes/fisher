@@ -1,0 +1,37 @@
+import fisher::collections::csr::{
+    CsrRow,
+    csr_row_from_count,
+    csr_row_from_offsets,
+    csr_row_length,
+};
+
+fn bounds(row: CsrRow) -> vec2u {
+    return vec2u(row.start, row.end);
+}
+
+@expects(vec4u(7u, 12u, 3u, 3u))
+fn test_csr_row_from_offsets_without_base() -> vec4u {
+    return vec4u(bounds(csr_row_from_offsets(0u, vec2u(7u, 12u))), bounds(csr_row_from_offsets(0u, vec2u(3u, 3u))));
+}
+
+@expects(vec4u(107u, 112u, 4294967290u, 4294967295u))
+fn test_csr_row_from_offsets_adds_first_entry() -> vec4u {
+    return vec4u(
+        bounds(csr_row_from_offsets(100u, vec2u(7u, 12u))),
+        bounds(csr_row_from_offsets(4294967285u, vec2u(5u, 10u))),
+    );
+}
+
+@expects(vec4u(7u, 10u, 4294967290u, 4294967295u))
+fn test_csr_row_from_count_ends_after_count() -> vec4u {
+    return vec4u(bounds(csr_row_from_count(7u, 3u)), bounds(csr_row_from_count(4294967290u, 5u)));
+}
+
+@expects(vec3u(5u, 0u, 4294967295u))
+fn test_csr_row_length() -> vec3u {
+    return vec3u(
+        csr_row_length(CsrRow(7u, 12u)),
+        csr_row_length(CsrRow(9u, 9u)),
+        csr_row_length(CsrRow(0u, 4294967295u)),
+    );
+}
