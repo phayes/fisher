@@ -145,8 +145,9 @@ The first occupies bits `0` to `bits - 1`, the second sits directly above it,
 and higher bits are zero. With `bits = 16`, `(0, 0, 1)` gives `0x00000000` and
 `(0, 0, -1)` gives `0x7FFF7FFF`.
 
-Picks the best of four neighbouring codes by decoded direction error, improving
-on quantizing `octahedral_encode`'s output directly.
+It stores the nearby code that decodes closest to `direction`, so the recovered
+direction can be more accurate than when quantizing the result of
+`octahedral_encode` directly.
 
 Observed on an Apple M1 Max through Metal: unpacking recovered the direction
 within `1.5 / (2^(bits - 1) - 1)` radians for every `bits` in `2..=16`. That is
@@ -238,8 +239,8 @@ import fisher::encoding::quantize::{
 };
 
 fn roughness_round_trip(roughness: f32) -> f32 {
-    // A roughness of 0.3 becomes code 77u and reads back as about 0.30196
-    // (77 / 255). The limited storage precision changes the value slightly.
+    // A roughness of 0.3125 becomes code 80u and reads back as 80 / 255,
+    // about 0.31373. Storing it in 8 bits changes the value slightly.
     let code = quantize_unorm_f32(roughness, 8u);
     return dequantize_unorm_f32(code, 8u);
 }

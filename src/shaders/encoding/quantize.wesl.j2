@@ -23,8 +23,8 @@
 //! };
 //!
 //! fn roughness_round_trip(roughness: f32) -> f32 {
-//!     // A roughness of 0.3 becomes code 77u and reads back as about 0.30196
-//!     // (77 / 255). The limited storage precision changes the value slightly.
+//!     // A roughness of 0.3125 becomes code 80u and reads back as 80 / 255,
+//!     // about 0.31373. Storing it in 8 bits changes the value slightly.
 //!     let code = quantize_unorm_f32(roughness, 8u);
 //!     return dequantize_unorm_f32(code, 8u);
 //! }

@@ -48,7 +48,7 @@ fn within_round_trip_bound(direction: vec3f, decoded: vec3f) -> bool {
     "lower_mixed_signs": ["vec3f(-1.0, 2.0, -3.0)", ["0xbf2aaaa7u", "0xbf2aaaaeu"], ["0x3f555553u", "0x3f555558u"], "(-2/3, 5/6)"],
     "equator": ["vec3f(3.0, -4.0, 0.0)", ["0x3edb6db1u", "0x3edb6dbcu"], ["0xbf124921u", "0xbf124928u"], "(3/7, -4/7)"],
     "ignores_length": ["vec3f(0.0, 0.0, 1e-18)", "zero", "zero", "(0, 0)"],
-    "scaled_lower_mixed_signs": ["vec3f(-1e15, 2e15, -3e15)", ["0xbf2aaaa7u", "0xbf2aaaafu"], ["0x3f555553u", "0x3f555558u"], "(-2/3, 5/6)"],
+    "scaled_lower_mixed_signs": ["vec3f(-1125899906842624.0, 2251799813685248.0, -3377699720527872.0)", ["0xbf2aaaa7u", "0xbf2aaaaeu"], ["0x3f555553u", "0x3f555558u"], "(-2/3, 5/6)"],
 } %}
 {% for name, c in encode_cases | items %}
 
@@ -134,19 +134,28 @@ fn test_octahedral_round_trip_{{ name }}() -> bool {
 }
 {% endfor %}
 
-// Sample 65 polar angles from pole to pole and 128 angles around the axis. Count
-// round trips exceeding the bound and encoded points outside the square. `sin` and
-// `cos` choose the inputs; the check compares against those actual directions, so it
-// does not depend on exact trigonometric values.
+// Returns a direction on a sphere grid. `i` in `0..=64` runs south to north;
+// `j` in `0..=127` runs around the axis. Latitude spans -pi/2 to pi/2; the angle
+// around the axis spans -pi + pi/128 to pi - pi/128, up to rounding error.
+// All `sin` and `cos` inputs stay in [-pi, pi], where WGSL bounds their error.
+// Tests normalize the result because its length may differ slightly from one.
+fn grid_direction(i: u32, j: u32) -> vec3f {
+    let latitude = (f32(i) - 32.0) * (3.14159265 / 64.0);
+    let azimuth = (f32(j) - 63.5) * (3.14159265 / 64.0);
+    return vec3f(cos(latitude) * cos(azimuth), cos(latitude) * sin(azimuth), sin(latitude));
+}
+
+// Sample 65 latitudes from pole to pole and 128 angles around the axis. Count
+// round trips exceeding the error bound and encoded points outside [-1, 1]^2.
+// Compare recovered directions with the normalized inputs, so the test does not
+// depend on exact values from `sin` and `cos`.
 @expects(vec2u(0u, 0u))
 fn test_octahedral_round_trip_sphere_grid() -> vec2u {
     var too_far = 0u;
     var outside = 0u;
     for (var i = 0u; i <= 64u; i++) {
-        let polar = f32(i) * (3.14159265 / 64.0);
         for (var j = 0u; j < 128u; j++) {
-            let azimuth = f32(j) * (6.28318531 / 128.0);
-            let direction = vec3f(sin(polar) * cos(azimuth), sin(polar) * sin(azimuth), cos(polar));
+            let direction = grid_direction(i, j);
             let point = octahedral_encode(direction);
             too_far += select(1u, 0u, within_round_trip_bound(direction, octahedral_decode(point)));
             outside += select(0u, 1u, any(abs(point) > vec2f(1.0)));
@@ -175,11 +184,13 @@ fn test_octahedral_pack_{{ name }}() -> u32 {
 }
 {% endfor %}
 
-// Check both module examples with `(0, 0.6, -0.8)`: storing two coordinates
-// and packing them into one word with 16 bits each. Check the encoded point,
-// the packed word, and both recovered directions against independent expected
-// values. The packed codes are `18724` (`0x4924`) and `32767`; this choice is
-// clearly more accurate than the next candidate, so the test requires it exactly.
+// Check both module examples with `(0, 0.6, -0.8)`: two stored coordinates and
+// one packed word with 16 bits per coordinate. Compare the encoded point, packed
+// word and both recovered directions with independent expected values.
+// Neither `0.6` nor `-0.8` is exact in `f32`; the ranges allow either neighbouring
+// value for each, as WGSL permits. In every case, codes `18724` (`0x4924`) and
+// `32767` recover a closer direction than the other candidates, so require them
+// exactly.
 @expects(vec4<bool>(true))
 fn test_octahedral_module_example() -> vec4<bool> {
     let normal = vec3f(0.0, 0.6, -0.8);
@@ -188,9 +199,9 @@ fn test_octahedral_module_example() -> vec4<bool> {
     let packed = octahedral_pack(normal, 16u);
     let unpacked = octahedral_unpack(packed, 16u);
     return vec4(
-        bits_within(point.x, 0x3f124920u, 0x3f124929u) && point.y == 1.0,
-        decoded.x == 0.0 && bits_within(decoded.y, 0x3f199980u, 0x3f1999b4u)
-            && bits_within(decoded.z, 0xbf4cccabu, 0xbf4ccceeu),
+        bits_within(point.x, 0x3f12491fu, 0x3f12492au) && point.y == 1.0,
+        decoded.x == 0.0 && bits_within(decoded.y, 0x3f19997du, 0x3f1999b6u)
+            && bits_within(decoded.z, 0xbf4ccca8u, 0xbf4cccf1u),
         packed == 0x7FFF4924u,
         unpacked.x == 0.0 && bits_within(unpacked.y, 0x3f199985u, 0x3f1999aeu)
             && bits_within(unpacked.z, 0xbf4cccb2u, 0xbf4ccce8u),
@@ -267,12 +278,10 @@ fn test_octahedral_pack_round_trip_{{ n }}_bits() -> u32 {
 fn test_octahedral_pack_sphere_grid_{{ n }}_bits() -> u32 {
     var too_far = 0u;
     for (var i = 0u; i <= 64u; i++) {
-        let polar = f32(i) * (3.14159265 / 64.0);
         for (var j = 0u; j < 128u; j++) {
-            let azimuth = f32(j) * (6.28318531 / 128.0);
-            let direction = vec3f(sin(polar) * cos(azimuth), sin(polar) * sin(azimuth), cos(polar));
+            let direction = grid_direction(i, j);
             let decoded = octahedral_unpack(octahedral_pack(direction, {{ n }}u), {{ n }}u);
-            too_far += select(1u, 0u, length(direction - decoded) <= {{ chord }});
+            too_far += select(1u, 0u, length(normalize(direction) - decoded) <= {{ chord }});
         }
     }
     return too_far;

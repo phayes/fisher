@@ -11,8 +11,8 @@ import fisher::encoding::quantize::{{ family }}_{{ t.name }};
 
 // Expected codes are calculated independently with exact rational arithmetic,
 // rounding halfway products away from zero. Inputs close to halfway points catch
-// rounding errors that a floating-point implementation of `floor(value * scale +
-// 0.5)` can introduce.
+// rounding errors that a floating-point implementation of
+// `floor(value * scale + 0.5)` can introduce.
 
 // Interprets `bits` as an `f32` so tests can specify an exact input bit pattern. The
 // shader may treat subnormal values as zero.
@@ -329,57 +329,62 @@ fn test_snorm_code_round_trip_{{ t.name }}() -> {{ u.wgsl }} {
 }
 {% endfor %}
 
-// Quantization changes an in-range value by at most half the spacing between codes;
-// dequantization adds floating-point rounding error. Each tolerance is half that
-// spacing rounded up to three significant digits to allow for this error. Each case
-// lists `value`, `bits`, and the tolerance.
+// Quantize exactly representable inputs, then recover their values. Each case
+// lists `value`, `bits`, the nearest code calculated with exact arithmetic, and
+// a range of bit patterns covering every `f32` within 2.5 ULP of the exact decoded
+// value. This allows division error, measured in units of floating-point spacing.
+// `restored_check` checks that range, or requires exactly `1.0` or `-1.0` for
+// endpoint cases marked `"one"` or `"minus_one"`, respectively.
+{% macro restored_check(expected) -%}
+{% if expected == "one" %}restored == 1.0{% elif expected == "minus_one" %}restored == -1.0{% else %}bits_within(restored, {{ expected[0] }}, {{ expected[1] }}){% endif %}
+{%- endmacro %}
 {% set unorm_value_round_trips = {
-    "three_tenths_8_bits": ["0.3", "8u", "0.00197"],
-    "two_thirds_8_bits": ["0.6666667", "8u", "0.00197"],
-    "small_10_bits": ["0.001", "10u", "0.000489"],
-    "pi_quarter_16_bits": ["0.7853982", "16u", "0.00000763"],
-    "near_one_4_bits": ["0.99", "4u", "0.0334"],
+    "five_sixteenths_8_bits": ["0.3125", "8u", "80u", ["0x3ea0a09fu", "0x3ea0a0a3u"]],
+    "eleven_sixteenths_8_bits": ["0.6875", "8u", "175u", ["0x3f2fafaeu", "0x3f2fafb2u"]],
+    "small_10_bits": ["0.0009765625", "10u", "1u", ["0x3a802006u", "0x3a80200au"]],
+    "twenty_five_thirty_seconds_16_bits": ["0.78125", "16u", "51199u", ["0x3f47ffc6u", "0x3f47ffcau"]],
+    "near_one_4_bits": ["0.9921875", "4u", "15u", "one"],
 } %}
 {% for name, c in unorm_value_round_trips | items %}
 
-@expects(true)
-fn test_unorm_value_round_trip_{{ name }}_f32() -> bool {
-    let value = {{ c[0] }};
-    let restored = dequantize_unorm_f32(quantize_unorm_f32(value, {{ c[1] }}), {{ c[1] }});
-    return abs(restored - value) <= {{ c[2] }};
+@expects(vec2<bool>(true))
+fn test_unorm_value_round_trip_{{ name }}_f32() -> vec2<bool> {
+    let code = quantize_unorm_f32({{ c[0] }}, {{ c[1] }});
+    let restored = dequantize_unorm_f32(code, {{ c[1] }});
+    return vec2(code == {{ c[2] }}, {{ restored_check(c[3]) }});
 }
 {% endfor %}
 {% set snorm_value_round_trips = {
-    "minus_three_tenths_8_bits": ["-0.3", "8u", "0.00394"],
-    "two_thirds_8_bits": ["0.6666667", "8u", "0.00394"],
-    "small_negative_10_bits": ["-0.001", "10u", "0.000979"],
-    "minus_pi_quarter_16_bits": ["-0.7853982", "16u", "0.0000153"],
-    "near_minus_one_3_bits": ["-0.9", "3u", "0.167"],
+    "minus_five_sixteenths_8_bits": ["-0.3125", "8u", "-40i", ["0xbea14283u", "0xbea14287u"]],
+    "eleven_sixteenths_8_bits": ["0.6875", "8u", "87i", ["0x3f2f5ebbu", "0x3f2f5ebfu"]],
+    "small_negative_10_bits": ["-0.001953125", "10u", "-1i", ["0xbb00401eu", "0xbb004022u"]],
+    "minus_twenty_five_thirty_seconds_16_bits": ["-0.78125", "16u", "-25599i", ["0xbf47ff8eu", "0xbf47ff92u"]],
+    "near_minus_one_3_bits": ["-0.875", "3u", "-3i", "minus_one"],
 } %}
 {% for name, c in snorm_value_round_trips | items %}
 
-@expects(true)
-fn test_snorm_value_round_trip_{{ name }}_f32() -> bool {
-    let value = {{ c[0] }};
-    let restored = dequantize_snorm_f32(quantize_snorm_f32(value, {{ c[1] }}), {{ c[1] }});
-    return abs(restored - value) <= {{ c[2] }};
+@expects(vec2<bool>(true))
+fn test_snorm_value_round_trip_{{ name }}_f32() -> vec2<bool> {
+    let code = quantize_snorm_f32({{ c[0] }}, {{ c[1] }});
+    let restored = dequantize_snorm_f32(code, {{ c[1] }});
+    return vec2(code == {{ c[2] }}, {{ restored_check(c[3]) }});
 }
 {% endfor %}
 
-// Check the module examples: store and recover `0.3` using 8 bits and
-// `vec4f(1.0, 0.0, 0.5, 1.0)` using the 10-10-10-2 colour layout. Check the
-// stored codes exactly; recovered values allow division error of up to 2.5 ULP
-// except at endpoints, where the results must be exact.
+// Check the module examples: store and recover `0.3125` using 8 bits and
+// `vec4f(1.0, 0.0, 0.5, 1.0)` using 10, 10, 10 and 2 bits for its components.
+// Require exact stored codes and exact recovered endpoints. Other recovered
+// values allow division error of 2.5 ULP (units of floating-point spacing).
 @expects(vec4<bool>(true))
 fn test_quantize_module_example() -> vec4<bool> {
-    let code = quantize_unorm_f32(0.3, 8u);
+    let code = quantize_unorm_f32(0.3125, 8u);
     let roughness = dequantize_unorm_f32(code, 8u);
     let fields = vec4u(10u, 10u, 10u, 2u);
     let packed = pack_unorm_vec4f(vec4f(1.0, 0.0, 0.5, 1.0), fields);
     let colour = unpack_unorm_vec4f(packed, fields);
     return vec4(
-        code == 77u,
-        bits_within(roughness, 0x3e9a9a99u, 0x3e9a9a9du),
+        code == 80u,
+        bits_within(roughness, 0x3ea0a09fu, 0x3ea0a0a3u),
         packed == 0xE00003FFu,
         colour.x == 1.0 && colour.y == 0.0 && colour.w == 1.0
             && bits_within(colour.z, 0x3f002006u, 0x3f00200au),
@@ -474,28 +479,45 @@ fn test_unpack_snorm_16_16_vec2f() -> vec2f {
     return unpack_snorm_vec2f(0x7FFF8000u, vec2u(16u, 16u));
 }
 
-// Check value round trips through packing and unpacking. As in the scalar tests,
-// tolerances allow half a quantization step plus floating-point rounding error.
+// Pack and unpack exactly representable inputs. Check each recovered component
+// against the exact value decoded from its nearest code, listed in each test.
+// The bit ranges cover every `f32` within 2.5 ULP of that value, allowing division
+// error measured in units of floating-point spacing.
 @expects(vec4<bool>(true))
 fn test_pack_unorm_value_round_trip_vec4f() -> vec4<bool> {
+    // Expected values: `320 / 1023`, `703 / 1023`, `128 / 1023` and `2 / 3`.
     let bits = vec4u(10u, 10u, 10u, 2u);
-    let value = vec4f(0.3, 0.7, 0.123, 0.6);
+    let value = vec4f(0.3125, 0.6875, 0.125, 0.625);
     let restored = unpack_unorm_vec4f(pack_unorm_vec4f(value, bits), bits);
-    return abs(restored - value) <= vec4f(0.000489, 0.000489, 0.000489, 0.167);
+    return vec4(
+        bits_within(restored.x, 0x3ea02808u, 0x3ea0280cu),
+        bits_within(restored.y, 0x3f2febf9u, 0x3f2febfdu),
+        bits_within(restored.z, 0x3e002006u, 0x3e00200au),
+        bits_within(restored.w, 0x3f2aaaa9u, 0x3f2aaaadu),
+    );
 }
 
 @expects(vec3<bool>(true))
 fn test_pack_snorm_value_round_trip_vec3f() -> vec3<bool> {
+    // Expected values: `-320 / 1023`, `703 / 1023` and `-64 / 511`.
     let bits = vec3u(11u, 11u, 10u);
-    let value = vec3f(-0.3, 0.7, -0.123);
+    let value = vec3f(-0.3125, 0.6875, -0.125);
     let restored = unpack_snorm_vec3f(pack_snorm_vec3f(value, bits), bits);
-    return abs(restored - value) <= vec3f(0.000489, 0.000489, 0.000979);
+    return vec3(
+        bits_within(restored.x, 0xbea02808u, 0xbea0280cu),
+        bits_within(restored.y, 0x3f2febf9u, 0x3f2febfdu),
+        bits_within(restored.z, 0xbe00401eu, 0xbe004022u),
+    );
 }
 
 @expects(vec2<bool>(true))
 fn test_pack_snorm_value_round_trip_vec2f() -> vec2<bool> {
+    // Expected values: `-2015 / 2047` and `8 / 31`.
     let bits = vec2u(12u, 6u);
-    let value = vec2f(-0.987, 0.25);
+    let value = vec2f(-0.984375, 0.25);
     let restored = unpack_snorm_vec2f(pack_snorm_vec2f(value, bits), bits);
-    return abs(restored - value) <= vec2f(0.000245, 0.0162);
+    return vec2(
+        bits_within(restored.x, 0xbf7bff7eu, 0xbf7bff82u),
+        bits_within(restored.y, 0x3e842106u, 0x3e84210au),
+    );
 }

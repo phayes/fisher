@@ -131,8 +131,9 @@ public fn octahedral_decode(point: vec2f) -> vec3f {
 /// and higher bits are zero. With `bits = 16`, `(0, 0, 1)` gives `0x00000000` and
 /// `(0, 0, -1)` gives `0x7FFF7FFF`.
 ///
-/// Picks the best of four neighbouring codes by decoded direction error, improving
-/// on quantizing `octahedral_encode`'s output directly.
+/// It stores the nearby code that decodes closest to `direction`, so the recovered
+/// direction can be more accurate than when quantizing the result of
+/// `octahedral_encode` directly.
 ///
 /// Observed on an Apple M1 Max through Metal: unpacking recovered the direction
 /// within `1.5 / (2^(bits - 1) - 1)` radians for every `bits` in `2..=16`. That is
@@ -151,7 +152,10 @@ public fn octahedral_pack(direction: vec3f, bits: u32) -> u32 {
     let scale = i32((1u << (bits - 1u)) - 1u);
     let unit = normalize(direction);
 
-    // Try the four neighbouring codes; keep the closest direction, first on ties.
+    // Round each scaled coordinate down to an integer code, clamped to the valid
+    // range. Try all four pairs of that code and the next higher code, capped at
+    // the largest code. Keep the pair whose decoded direction is closest to
+    // `unit`; keep the first pair on ties.
     let point = octahedral_encode(direction);
     let base = clamp(vec2i(floor(point * f32(scale))), vec2i(-scale), vec2i(scale));
     var best = base;
