@@ -19,6 +19,7 @@
 
 import fisher::math::vector::{normalize_or_zero_vec3f, angle_between_vec2f, angle_between_vec3f, cross_vec2f};
 import fisher::math::float::reciprocal::div_or_zero_f32;
+import fisher::math::consts::sqrt_3;
 
 // The smallest normal `f32`, 2^-126. Doubled areas and squared normals below
 // it count as zero.
@@ -266,7 +267,7 @@ public fn triangle_quality_{{ q.name }}(a: {{ q.wgsl }}, b: {{ q.wgsl }}, c: {{ 
     // 4 * sqrt(3) * area is 2 * sqrt(3) times the doubled area. The sum of
     // squared edges is at least that large, so it is normal here.
     let squared_edges = dot(ab, ab) + dot(bc, bc) + dot(ca, ca);
-    return min(3.4641016151377544 * doubled_area / squared_edges, 1.0);
+    return min(2.0 * sqrt_3 * doubled_area / squared_edges, 1.0);
 }
 {% endfor %}
 

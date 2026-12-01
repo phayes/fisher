@@ -1,7 +1,8 @@
 {#
   Private lattice-gradient helpers shared by the noise modules. Call
   `define_lattice_gradients()` once at module scope, after importing
-  `hash_cell_vec2i` and `hash_cell_vec3i` from `fisher::hash::vector`.
+  `hash_cell_vec2i` and `hash_cell_vec3i` from `fisher::hash::vector` and
+  `frac_1_sqrt_2` from `fisher::math::consts`.
 #}
 
 {% macro define_lattice_gradients() -%}
@@ -23,7 +24,7 @@ fn cos_sixteenth(k: u32) -> f32 {
     // Fold the angle into the first quadrant, then restore the sign.
     let half_turn = min(k, 16u - k);
     let quadrant = min(half_turn, 8u - half_turn);
-    let magnitude = select(vec4f(1.0, 0.9238795, 0.70710677, 0.38268343)[min(quadrant, 3u)], 0.0, quadrant == 4u);
+    let magnitude = select(vec4f(1.0, 0.9238795, frac_1_sqrt_2, 0.38268343)[min(quadrant, 3u)], 0.0, quadrant == 4u);
     return select(magnitude, -magnitude, half_turn > 4u);
 }
 
@@ -39,8 +40,8 @@ fn lattice_gradient_vec3f(cell: vec3i, seed: u32) -> vec3f {
     // A constant divisor: not affected by the `u32` remainder defect on Apple
     // Silicon, which needs a divisor known only at run time.
     let k = hash_cell_vec3i(cell, seed).x % 12u;
-    let first = select(0.70710677, -0.70710677, (k & 1u) != 0u);
-    let second = select(0.70710677, -0.70710677, (k & 2u) != 0u);
+    let first = select(frac_1_sqrt_2, -frac_1_sqrt_2, (k & 1u) != 0u);
+    let second = select(frac_1_sqrt_2, -frac_1_sqrt_2, (k & 2u) != 0u);
     let zero_axis = k >> 2u;
     return select(select(vec3f(0.0, first, second), vec3f(first, 0.0, second), zero_axis == 1u), vec3f(first, second, 0.0), zero_axis == 0u);
 }

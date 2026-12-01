@@ -55,6 +55,7 @@
 
 {% from "noise/lattice_gradient.j2" import define_lattice_gradients %}
 import fisher::hash::vector::{hash_cell_vec2i, hash_cell_vec3i};
+import fisher::math::consts::frac_1_sqrt_2;
 import fisher::math::interpolation::{
     fade_quintic_derivative_vec2f,
     fade_quintic_derivative_vec3f,

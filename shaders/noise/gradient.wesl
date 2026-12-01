@@ -55,6 +55,7 @@
 // at most `sqrt(N) / 2`.
 
 import fisher::hash::vector::{hash_cell_vec2i, hash_cell_vec3i};
+import fisher::math::consts::frac_1_sqrt_2;
 import fisher::math::interpolation::{
     fade_quintic_derivative_vec2f,
     fade_quintic_derivative_vec3f,
@@ -84,7 +85,7 @@ fn cos_sixteenth(k: u32) -> f32 {
     let half_turn = min(k, 16u - k);
     let quadrant = min(half_turn, 8u - half_turn);
     let magnitude = select(
-            vec4f(1.0, 0.9238795, 0.70710677, 0.38268343)[min(quadrant, 3u)],
+            vec4f(1.0, 0.9238795, frac_1_sqrt_2, 0.38268343)[min(quadrant, 3u)],
             0.0,
             quadrant == 4u,
         );
@@ -103,8 +104,8 @@ fn lattice_gradient_vec3f(cell: vec3i, seed: u32) -> vec3f {
     // A constant divisor: not affected by the `u32` remainder defect on Apple
     // Silicon, which needs a divisor known only at run time.
     let k = hash_cell_vec3i(cell, seed).x % 12u;
-    let first = select(0.70710677, -0.70710677, (k & 1u) != 0u);
-    let second = select(0.70710677, -0.70710677, (k & 2u) != 0u);
+    let first = select(frac_1_sqrt_2, -frac_1_sqrt_2, (k & 1u) != 0u);
+    let second = select(frac_1_sqrt_2, -frac_1_sqrt_2, (k & 2u) != 0u);
     let zero_axis = k >> 2u;
     return select(
             select(vec3f(0.0, first, second), vec3f(first, 0.0, second), zero_axis == 1u),

@@ -96,6 +96,7 @@
 
 {% from "noise/lattice_gradient.j2" import define_lattice_gradients %}
 import fisher::hash::vector::{hash_cell_vec2i, hash_cell_vec3i, hash_cell_vec4i};
+import fisher::math::consts::frac_1_sqrt_2;
 
 {{ define_lattice_gradients() }}
 

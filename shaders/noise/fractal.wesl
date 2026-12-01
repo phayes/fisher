@@ -66,6 +66,7 @@
 
 import fisher::hash::float::{hash_to_unit_vec2f, hash_to_unit_vec3f};
 import fisher::hash::integer::pcg3d_vec3u;
+import fisher::math::consts::sqrt_2;
 import fisher::noise::gradient::{
     gradient_noise_grad_vec2f,
     gradient_noise_split_grad_vec2f,
@@ -414,7 +415,7 @@ public fn ridged_gradient_split_vec2f(
         let n = gradient_noise_split_vec2f(q, fractal_octave_seed_u32(seed, i));
 
         // The crest, weighted by the octave below.
-        let crest = max(1.0 - 1.4142135 * abs(n), 0.0);
+        let crest = max(1.0 - sqrt_2 * abs(n), 0.0);
         let r = crest * crest;
         sum += amplitude * r * weight;
         weight = (1.0 - feedback) + feedback * r;
@@ -488,12 +489,12 @@ public fn ridged_gradient_split_grad_vec2f(
         let dn = frequency * octave.yz;
 
         // The crest, weighted by the octave below.
-        let crest = max(1.0 - 1.4142135 * abs(n), 0.0);
+        let crest = max(1.0 - sqrt_2 * abs(n), 0.0);
         let r = crest * crest;
         sum += amplitude * r * weight;
         // `r` has slope `2 crest * -sqrt(2) sign(n) dn` where `crest > 0`, and
         // is flat elsewhere.
-        let r_slope = select(vec2f(0.0), (-2.0 * 1.4142135 * crest * sign(n)) * dn, crest > 0.0);
+        let r_slope = select(vec2f(0.0), (-2.0 * sqrt_2 * crest * sign(n)) * dn, crest > 0.0);
         gradient += amplitude * (r_slope * weight + r * weight_slope);
         weight_slope = feedback * r_slope;
         weight = (1.0 - feedback) + feedback * r;
