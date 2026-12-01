@@ -138,8 +138,8 @@ fn test_scan_min_max_ascending_and_descending_{{ t.name }}(ctx: WorkgroupContext
     let min_before = exclusive_scan_min_{{ t.name }}(descending, ctx);
     let first_lane = lane == 0u;
     {% if t.kind == "float" %}
-    let max_identity = -3.4028234663852886e38f;
-    let min_identity = 3.4028234663852886e38f;
+    let max_identity = -bitcast<f32>(0x7f7fffffu);
+    let min_identity = bitcast<f32>(0x7f7fffffu);
     {% else %}
     let max_identity = {{ literal(t, t.min) }};
     let min_identity = {{ literal(t, t.max) }};
@@ -158,8 +158,8 @@ fn test_scan_min_max_inactive_lanes_pass_identity_{{ t.name }}(ctx: WorkgroupCon
     let lane = ctx.index;
     let participating = is_active(lane);
     {% if t.kind == "float" %}
-    let max_identity = -3.4028234663852886e38f;
-    let min_identity = 3.4028234663852886e38f;
+    let max_identity = -bitcast<f32>(0x7f7fffffu);
+    let min_identity = bitcast<f32>(0x7f7fffffu);
     {% else %}
     let max_identity = {{ literal(t, t.min) }};
     let min_identity = {{ literal(t, t.max) }};
@@ -185,7 +185,7 @@ fn test_scan_min_max_negative_values_{{ t.name }}(ctx: WorkgroupContext) -> bool
     let min_through = inclusive_scan_min_{{ t.name }}(value, ctx);
     let max_before = exclusive_scan_max_{{ t.name }}(value, ctx);
     {% if t.kind == "float" %}
-    let max_identity = -3.4028234663852886e38f;
+    let max_identity = -bitcast<f32>(0x7f7fffffu);
     {% else %}
     let max_identity = {{ literal(t, t.min) }};
     {% endif %}

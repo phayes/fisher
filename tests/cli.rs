@@ -24,6 +24,7 @@ fn fixture() -> TempDir {
         "src/shaders/math/reduction/workgroup.wesl.j2",
         "src/shaders/math/reduction/workgroup.test.wesl.j2",
         "src/shaders/testing/f32_bits.j2",
+        "src/shaders/identity.j2",
     ] {
         let destination = temp.path().join(name);
         fs::create_dir_all(destination.parent().unwrap()).unwrap();
@@ -287,6 +288,108 @@ fn invalid_shader_fails_validation() {
     assert!(!run(repo.path(), &["check"]).status.success());
 }
 
+// Read every file under `dir`, returning relative paths and contents sorted by path.
+fn wgsl_files(dir: &Path) -> Vec<(String, String)> {
+    let mut files: Vec<_> = walkdir::WalkDir::new(dir)
+        .into_iter()
+        .map(|entry| entry.unwrap())
+        .filter(|entry| entry.file_type().is_file())
+        .map(|entry| {
+            let relative = entry.path().strip_prefix(dir).unwrap();
+            (
+                relative.to_string_lossy().replace('\\', "/"),
+                fs::read_to_string(entry.path()).unwrap(),
+            )
+        })
+        .collect();
+    files.sort();
+    files
+}
+
+#[test]
+fn emit_wgsl_writes_every_module_fixture_and_test_in_both_modes() {
+    let repo = fixture();
+    let out = repo.path().join("out");
+    let output = run(repo.path(), &["emit-wgsl", "out"]);
+    assert!(String::from_utf8_lossy(&output.stdout).contains("Wrote 22 WGSL file(s)"));
+    success(output);
+
+    // Expect five library modules, three consumer fixtures, and three test
+    // modules in each mode. Only reduction tests use the workgroup-size configuration.
+    let files = wgsl_files(&out);
+    let names: Vec<&str> = files.iter().map(|(name, _)| name.as_str()).collect();
+    let per_mode = [
+        "fixtures/compute_config.wgsl",
+        "fixtures/compute_config_dimensional.wgsl",
+        "fixtures/reduce_sum_dimensional.wgsl",
+        "library/compute_config.wgsl",
+        "library/math/float/comparison.wgsl",
+        "library/math/integer/division.wgsl",
+        "library/math/reduction/workgroup.wgsl",
+        "library/scratch.wgsl",
+        "tests/math/float/comparison.invocation.wgsl",
+        "tests/math/integer/div_ceil.invocation.wgsl",
+        "tests/math/reduction/workgroup.workgroup_size=64.wgsl",
+    ];
+    let expected: Vec<String> = ["plain", "subgroups"]
+        .iter()
+        .flat_map(|mode| per_mode.iter().map(move |name| format!("{mode}/{name}")))
+        .collect();
+    assert_eq!(names, expected);
+
+    // Enabling subgroups must include the subgroup reduction builtin and its
+    // subgroup inputs; disabling subgroups must exclude both.
+    let content = |name: &str| &files.iter().find(|(file, _)| file == name).unwrap().1;
+    let reduction = "library/math/reduction/workgroup.wgsl";
+    assert!(!content(&format!("plain/{reduction}")).contains("subgroupAdd("));
+    assert!(content(&format!("subgroups/{reduction}")).contains("subgroupAdd("));
+    let fixture = "fixtures/reduce_sum_dimensional.wgsl";
+    assert!(!content(&format!("plain/{fixture}")).contains("@builtin(num_subgroups)"));
+    assert!(content(&format!("subgroups/{fixture}")).contains("@builtin(num_subgroups)"));
+
+    // Check the functions that start shader execution: the reduction fixture
+    // has one, and the library has none. Workgroup test entry points use size 64;
+    // tests without a workgroup argument use size 1.
+    assert_eq!(
+        content(&format!("plain/{fixture}"))
+            .matches("@compute")
+            .count(),
+        1
+    );
+    assert!(!content(&format!("plain/{reduction}")).contains("@compute"));
+    let tests = content("plain/tests/math/reduction/workgroup.workgroup_size=64.wgsl");
+    assert!(tests.contains("@compute @workgroup_size(64)"));
+    assert_eq!(
+        tests.matches("@compute").count(),
+        tests.matches("@compute @workgroup_size(64)").count()
+    );
+    assert!(tests.contains("fn test_reduce_sum_lane_indices_u32("));
+    assert!(
+        content("plain/tests/math/integer/div_ceil.invocation.wgsl")
+            .contains("@compute @workgroup_size(1)")
+    );
+
+    // Repeating the command preserves file names. Declaration order can vary
+    // when imports are resolved, so compare names rather than file contents.
+    success(run(repo.path(), &["emit-wgsl", "out"]));
+    let again = wgsl_files(&out);
+    let names_again: Vec<&str> = again.iter().map(|(name, _)| name.as_str()).collect();
+    assert_eq!(names_again, expected);
+}
+
+#[test]
+fn emit_wgsl_fails_when_a_shader_does_not_link() {
+    let repo = fixture();
+    fs::write(
+        repo.path().join("tests/shaders/missing_import.wesl"),
+        "import fisher::no_such_module::nothing;\n@compute @workgroup_size(1) fn main() { nothing(); }",
+    )
+    .unwrap();
+    let output = run(repo.path(), &["emit-wgsl", "out"]);
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("missing_import"));
+}
+
 #[test]
 fn help_works_outside_repository_and_commands_fail_clearly() {
     let outside = tempfile::tempdir().unwrap();
@@ -294,6 +397,52 @@ fn help_works_outside_repository_and_commands_fail_clearly() {
     let output = run(outside.path(), &["generate"]);
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("not inside a Fisher repository"));
+}
+
+#[cfg(unix)]
+#[test]
+fn symlinks_cannot_redirect_emitted_writes() {
+    use std::os::unix::fs::symlink;
+    // Try a symbolic link at each kind of output path: the output directory,
+    // a nested directory, and a shader file. Each points outside the output tree.
+    for case in ["output directory", "inner directory", "file"] {
+        let repo = fixture();
+        let outside = tempfile::tempdir().unwrap();
+        let out = repo.path().join("out");
+        let target = outside.path().join("target.wgsl");
+        match case {
+            "output directory" => symlink(outside.path(), &out).unwrap(),
+            "inner directory" => {
+                fs::create_dir_all(out.join("plain")).unwrap();
+                symlink(outside.path(), out.join("plain/library")).unwrap();
+            }
+            _ => {
+                fs::create_dir_all(out.join("plain/library")).unwrap();
+                fs::write(&target, "untouched").unwrap();
+                symlink(&target, out.join("plain/library/scratch.wgsl")).unwrap();
+            }
+        }
+        let output = run(repo.path(), &["emit-wgsl", "out"]);
+        assert!(!output.status.success(), "{case}");
+        assert!(
+            String::from_utf8_lossy(&output.stderr).contains("symlinks are not supported"),
+            "{case}"
+        );
+
+        // Check that the outside directory is unchanged, including the existing
+        // file in the file-link case, and that no `subgroups` directory was created.
+        let outside_files: Vec<_> = fs::read_dir(outside.path())
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name())
+            .collect();
+        if case == "file" {
+            assert_eq!(outside_files, ["target.wgsl"], "{case}");
+            assert_eq!(fs::read_to_string(&target).unwrap(), "untouched", "{case}");
+        } else {
+            assert!(outside_files.is_empty(), "{case}");
+        }
+        assert!(!out.join("subgroups").exists(), "{case}");
+    }
 }
 
 #[cfg(unix)]

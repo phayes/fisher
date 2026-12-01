@@ -51,20 +51,19 @@
 import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
 import fisher::scratch::scratch_1a;
 
+{% from "identity.j2" import collective_identity %}
 {% for op in ["sum", "min", "max"] %}
 {% for t in types(lanes=1) %}
-{# `identity` represents an empty prefix; `combined` combines `earlier` with `running` for the selected operation. #}
-{% set f32_max = "3.4028234663852886e38f" %}
-{% if op == "sum" %}
-    {% set identity = t.zero %}
-    {% set combined = "earlier + running" %}
-{% elif op == "min" %}
-    {% set identity = f32_max if t.kind == "float" else literal(t, t.max) %}
-    {% set combined = "min(earlier, running)" %}
-{% else %}
-    {% set identity = "-" ~ f32_max if t.kind == "float" else literal(t, t.min) %}
-    {% set combined = "max(earlier, running)" %}
-{% endif %}
+{#
+  `identity` is the scan result when there are no preceding values (an empty
+  prefix). `combined` applies the selected operation to `earlier` and `running`.
+#}
+{% set identity = collective_identity(op, t) %}
+{% set combined = {
+    "sum": "earlier + running",
+    "min": "min(earlier, running)",
+    "max": "max(earlier, running)",
+}[op] %}
 
 // Computes an inclusive prefix for each `lane`, combining at most `span`
 // values: each lane covers itself and up to `span - 1` lanes below it. Pass

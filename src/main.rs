@@ -7,6 +7,7 @@ mod cli;
 #[cfg(test)]
 mod compute_config_tests;
 mod doc;
+mod emit;
 mod generate;
 mod literal;
 mod package;
@@ -30,6 +31,7 @@ fn main() -> anyhow::Result<()> {
         Command::Doc => doc::run(&root),
         Command::Check => check::run(&root),
         Command::Test => test_command::run(&root),
+        Command::EmitWgsl { dir } => emit::command(&root, &dir),
         Command::Package { target } => package::run(&root, target),
     }
 }

@@ -4,8 +4,13 @@ import fisher::math::reduction::workgroup::{reduce_min_{{ t.name }}, reduce_max_
 {% endfor %}
 {% for op in ["min", "max"] %}
 {% for t in types(lanes=1) %}
-{% set low = "-3.4028234663852886e38f" if t.kind == "float" else literal(t, t.min) %}
-{% set high = "3.4028234663852886e38f" if t.kind == "float" else literal(t, t.max) %}
+{#
+  `low` and `high` are the lowest and highest finite values for this type.
+  Build the largest finite `f32` from its bits, then negate it for `low`.
+  The linker reprints its decimal literal as a value above the `f32` range.
+#}
+{% set low = "-bitcast<f32>(0x7f7fffffu)" if t.kind == "float" else literal(t, t.min) %}
+{% set high = "bitcast<f32>(0x7f7fffffu)" if t.kind == "float" else literal(t, t.max) %}
 {% set identity = high if op == "min" else low %}
 {% set extreme = low if op == "min" else high %}
 

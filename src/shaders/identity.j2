@@ -1,0 +1,53 @@
+{#
+  Shared identity values for operations that combine one value per lane
+  (shader invocation). An identity is the value a lane passes when it has
+  nothing to contribute, such as zero for a sum or one for a product.
+  Import these macros to use the value and document it:
+
+      {% from "identity.j2" import collective_identity, collective_identity_doc %}
+      {% set identity = collective_identity(op, t) %}
+      {{ collective_identity_doc(op, t) }}
+
+  `op` is `"sum"`, `"product"`, `"min"` or `"max"`, and `t` is a scalar type
+  from the registry.
+#}
+
+{#
+  Emits a WESL expression for the largest finite `f32`. The `bitcast` spelling
+  builds the value from its bits because the `wesl` 0.6.0 linker reprints the
+  decimal literal as `340282350000000000000000000000000000000f`.
+  That value exceeds the `f32` range, so Tint (Chrome's WGSL compiler) rejects
+  it. This macro is the one place to change the shared spelling back to a
+  decimal literal once the linker handles it correctly.
+
+  Use the expression inside function bodies only. Naga 30 cannot evaluate
+  `bitcast` in a constant expression, so it rejects this spelling in a `const`
+  initializer.
+#}
+{% macro f32_max() -%}
+bitcast<f32>(0x7f7fffffu)
+{%- endmacro %}
+
+{# Emits the WESL value to use when a lane has no input for operation `op` and scalar type `t`. #}
+{% macro collective_identity(op, t) -%}
+{%- if op == "sum" -%}
+{{ t.zero }}
+{%- elif op == "product" -%}
+{{ t.one }}
+{%- elif op == "min" -%}
+{{ f32_max() if t.kind == "float" else literal(t, t.max) }}
+{%- else -%}
+{{ "-" ~ f32_max() if t.kind == "float" else literal(t, t.min) }}
+{%- endif -%}
+{%- endmacro %}
+
+{# Emits one public `///` comment naming the identity value for operation `op` and scalar type `t`. #}
+{% macro collective_identity_doc(op, t) -%}
+{%- if t.kind == "float" and op == "min" -%}
+/// The identity is `{{ collective_identity(op, t) }}`, the largest finite `f32`.
+{%- elif t.kind == "float" and op == "max" -%}
+/// The identity is `{{ collective_identity(op, t) }}`, the most negative finite `f32`.
+{%- else -%}
+/// The identity is `{{ collective_identity(op, t) }}`.
+{%- endif -%}
+{%- endmacro %}

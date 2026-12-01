@@ -24,3 +24,21 @@ jobs:
         run: |
           cargo run --locked -- test | tee fisher-test.log
           grep -E '^GPU: llvmpipe.*\(Vulkan\)$' fisher-test.log
+  tint:
+    # Check every exported shader with Tint, Chrome's WGSL compiler, for errors
+    # that Naga (used by the tooling job) may miss. Use the runner's preinstalled
+    # Chrome with a CPU-based WebGPU adapter; no physical GPU is needed.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Test the checker
+        run: python3 -m unittest discover -s tools/tint-check
+      - name: Emit linked WGSL
+        run: cargo run --locked -- emit-wgsl "$RUNNER_TEMP/wgsl"
+      - name: Check with Tint in headless Chrome
+        run: python3 tools/tint-check/check.py "$RUNNER_TEMP/wgsl"
