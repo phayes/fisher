@@ -89,7 +89,7 @@ Module: `fisher::collections::bitset`
 Returns the number of words a bitset of `bits` bits needs: `bits / 32`,
 rounded up.
 
-Accepts every `u32`; `bits = 4294967295` returns `134217728`.
+Doesn't overflow: `bits = 4294967295` returns `134217728`.
 
 <div class="fisher-variants" data-family="bitset_word_count" data-axes="">
 
@@ -147,7 +147,7 @@ a `CsrRow` holds one row's range of entry indices.
 This example sums one row's entries:
 
 ```wesl
-import fisher::collections::csr::{csr_row_from_offsets, csr_row_length};
+import fisher::collections::csr::csr_row_from_offsets;
 
 @group(0) @binding(0) var<storage, read> offsets: array<u32>;
 @group(0) @binding(1) var<storage, read> entries: array<u32>;
@@ -448,8 +448,8 @@ Module: `fisher::collections::hash_probe`
 Returns the entry after `slot`: `slot + 1`, or `0` after the last entry.
 
 Requires `capacity` to be a power of two from `1` to `2147483648`, and
-`slot < capacity`. Starting from `probe_first`, `capacity` calls visit every
-entry once.
+`slot < capacity`. Starting from `probe_first`, `capacity - 1` calls visit
+every other entry once.
 
 <div class="fisher-variants" data-family="probe_next" data-axes="">
 

@@ -56,7 +56,7 @@
 /// Returns the number of words a bitset of `bits` bits needs: `bits / 32`,
 /// rounded up.
 ///
-/// Accepts every `u32`; `bits = 4294967295` returns `134217728`.
+/// Doesn't overflow: `bits = 4294967295` returns `134217728`.
 @must_use public fn bitset_word_count(bits: u32) -> u32 {
     // Round up without forming `bits + 31`, which could overflow.
     return (bits >> 5u) + select(0u, 1u, (bits & 31u) != 0u);

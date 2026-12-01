@@ -14,7 +14,7 @@
 //! This example sums one row's entries:
 //!
 //! ```wesl
-//! import fisher::collections::csr::{csr_row_from_offsets, csr_row_length};
+//! import fisher::collections::csr::csr_row_from_offsets;
 //!
 //! @group(0) @binding(0) var<storage, read> offsets: array<u32>;
 //! @group(0) @binding(1) var<storage, read> entries: array<u32>;

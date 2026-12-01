@@ -110,8 +110,8 @@ public fn probe_first(hash: u32, capacity: u32) -> u32 {
 /// Returns the entry after `slot`: `slot + 1`, or `0` after the last entry.
 ///
 /// Requires `capacity` to be a power of two from `1` to `2147483648`, and
-/// `slot < capacity`. Starting from `probe_first`, `capacity` calls visit every
-/// entry once.
+/// `slot < capacity`. Starting from `probe_first`, `capacity - 1` calls visit
+/// every other entry once.
 @must_use
 public fn probe_next(slot: u32, capacity: u32) -> u32 {
     return (slot + 1u) & (capacity - 1u);
