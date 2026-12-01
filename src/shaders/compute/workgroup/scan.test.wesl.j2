@@ -225,8 +225,9 @@ fn every_scan_matches_{{ t.name }}(lane: u32, scan_ctx: WorkgroupContext) -> boo
 
 @expects(true)
 fn test_scan_carries_first_lane_across_workgroup_{{ t.name }}(ctx: WorkgroupContext) -> bool {
-    // Every lane's `min` and `max` depend on lane `0`, which lies in another
-    // subgroup for most lanes of a large workgroup.
+    // Every lane's sum depends on all earlier lanes, and its `min` and `max` on
+    // lane `0`, which lies in another subgroup for most lanes of a large
+    // workgroup. The second call checks scratch reuse.
     let lane = ctx.index;
     return every_scan_matches_{{ t.name }}(lane, ctx) & every_scan_matches_{{ t.name }}(lane, ctx);
 }
@@ -234,7 +235,7 @@ fn test_scan_carries_first_lane_across_workgroup_{{ t.name }}(ctx: WorkgroupCont
 @expects(true)
 fn test_scan_out_of_order_subgroups_use_workgroup_path_{{ t.name }}(ctx: WorkgroupContext) -> bool {
     // With `subgroups`, report every lane one subgroup later than it is. The
-    // scans must detect lanes out of `ctx.index` order and take the workgroup
+    // sums must detect lanes out of `ctx.index` order and take the workgroup
     // path. Wrapping keeps the shifted IDs distinct and below `WORKGROUP_SIZE`.
     // Later calls with the true context stay on that path.
     let lane = ctx.index;
@@ -287,7 +288,7 @@ struct LayoutContext {
 
 @expects(true)
 fn test_scan_uses_subgroups_when_lanes_are_in_order(ids: LayoutContext) -> bool {
-    // The scans must take the subgroup path exactly when every lane's
+    // The sums must take the subgroup path exactly when every lane's
     // `subgroup_invocation_id` places it at its `ctx.index`, as on Apple M1 Max.
     let lane = ids.index;
     @if(!subgroups)

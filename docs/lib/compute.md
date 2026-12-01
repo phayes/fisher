@@ -1348,12 +1348,13 @@ Usage notes:
   in `fisher::math::reduction::workgroup`.
 - For `u32` offsets and their total from one call, use `allocate_ranges_ordered`
   in `fisher::compute::workgroup::allocate`.
-- Cost: without `subgroups`, an inclusive scan takes `2 * ceil(log2(WORKGROUP_SIZE))`
-  workgroup barriers, 12 at 64 lanes, and an exclusive scan up to 2 more. With
-  `subgroups`, a scan takes 2 barriers when the GPU numbers subgroup lanes in
-  `ctx.index` order, as Apple M1 Max does. Otherwise it falls back to the
-  workgroup scan, which costs one barrier more than without `subgroups`,
-  plus the discarded subgroup work. A one-lane workgroup takes no barriers.
+- Cost: an inclusive scan takes `2 * ceil(log2(WORKGROUP_SIZE))` workgroup
+  barriers, 12 at 64 lanes, and an exclusive scan up to 2 more. A one-lane
+  workgroup takes none.
+- With `subgroups`, a sum takes 2 barriers when the GPU numbers subgroup lanes
+  in `ctx.index` order, as Apple M1 Max does. Otherwise it falls back to the
+  cost above plus one barrier and the discarded subgroup work. Minimums and
+  maximums cost the same in both modes.
 
 ### exclusive_scan_max
 
@@ -1364,9 +1365,6 @@ Returns the max of `value` over every lane before this one in `ctx.index` order.
 Workgroup collective; compute stage only.
 
 The caller must:
-
-With `subgroups`, also uses one 4-byte workgroup variable per entry point,
-which counts as 16 bytes toward the device's workgroup storage limit.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
@@ -1447,9 +1445,6 @@ Returns the min of `value` over every lane before this one in `ctx.index` order.
 Workgroup collective; compute stage only.
 
 The caller must:
-
-With `subgroups`, also uses one 4-byte workgroup variable per entry point,
-which counts as 16 bytes toward the device's workgroup storage limit.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
@@ -1624,9 +1619,6 @@ The caller must:
 
 With one invocation, returns `value` unchanged.
 
-With `subgroups`, also uses one 4-byte workgroup variable per entry point,
-which counts as 16 bytes toward the device's workgroup storage limit.
-
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
 <div class="fisher-variants" data-family="inclusive_scan_max" data-axes="type">
@@ -1702,9 +1694,6 @@ Workgroup collective; compute stage only.
 The caller must:
 
 With one invocation, returns `value` unchanged.
-
-With `subgroups`, also uses one 4-byte workgroup variable per entry point,
-which counts as 16 bytes toward the device's workgroup storage limit.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 

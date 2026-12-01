@@ -155,7 +155,7 @@ active invocations.
 
 Do not derive subgroup IDs from `ctx.index`. WGSL defines no relationship
 between subgroup IDs and `local_invocation_index`. Collectives that need lanes
-in `ctx.index` order, such as the workgroup scans, check the layout at run time
+in `ctx.index` order, such as the workgroup sum scans, check the layout at run time
 and fall back to their workgroup path when it does not match.
 
 `ctx.num_subgroups` counts the workgroup's subgroups;
@@ -177,8 +177,8 @@ analysis accepts it as workgroup-uniform, so it can control a branch or loop
 that calls more collectives.
 
 With `subgroups`, reductions also use 4 bytes of private workgroup storage per
-entry point, separate from `fisher::scratch` banks. The workgroup scans, and the
-collectives built on them, use another 4 bytes. WebGPU rounds each workgroup
+entry point, separate from `fisher::scratch` banks. The workgroup sum scans, and
+the collectives built on them, use another 4 bytes. WebGPU rounds each workgroup
 variable up to a multiple of 16 bytes when it checks the device's
 `maxComputeWorkgroupStorageSize` limit, so count this variable as 16 bytes.
 
