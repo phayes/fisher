@@ -1,0 +1,16 @@
+// Probe for the WESL hexadecimal float literal defect. It uses no Fisher
+// function. To run it, copy this file into `src/shaders/` and run
+// `cargo run --locked -- test -v hex_float_probe`; remove the copy afterwards.
+//
+// Each component compares a hexadecimal literal with its exact decimal
+// spelling. A correct parser passes all four.
+
+@expects(vec4<bool>(true))
+fn test_hex_float_probe() -> vec4<bool> {
+    return vec4(
+        0x1p4f == 16.0,
+        0x1p-20f == 9.5367431640625e-7,
+        0x1p-20 * 1048576.0 == 1.0,
+        0x1.8p1f == 3.0,
+    );
+}

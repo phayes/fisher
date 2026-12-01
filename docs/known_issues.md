@@ -14,6 +14,7 @@ instead.
 | --- | --- | --- |
 | [Fast math on Metal](#fast-math-on-metal) | Metal through wgpu | Accuracy of floating-point functions |
 | [Unsigned division and remainder on Apple Silicon](#unsigned-division-and-remainder-on-apple-silicon) | Metal on Apple Silicon; observed on macOS 26.5.2 and 26.7.3 | `u32` division and remainder in your own shaders; Fisher's functions work around it |
+| [Hexadecimal float literals in WESL](#hexadecimal-float-literals-in-wesl) | Every backend, when shaders are parsed by `wesl` 0.6.0 | Hexadecimal float literals in your own shaders; Fisher uses none |
 | [Two-word workgroup exchanges on Apple Silicon](#two-word-workgroup-exchanges-on-apple-silicon) | Metal on Apple Silicon; observed on macOS 26.7.3 | `vec2` values passed between lanes through workgroup memory in your own shaders, in workgroups of 17 to 31 invocations |
 
 ## Fast math on Metal
@@ -70,7 +71,8 @@ failure. Every listed function passes its tests on that adapter as written.
 | `dequantize_unorm`, `dequantize_snorm`, `unpack_unorm`, `unpack_snorm` | `encoding::quantize` | Fast math may replace division with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not guaranteed. Exact results at zero and at the clamped endpoints are unaffected. Quantization uses integer arithmetic for exact rounding and is unaffected. This risk is inferred from the arithmetic, not an observed failure. |
 | `octahedral_encode`, `octahedral_decode`, `octahedral_pack`, `octahedral_unpack` | `encoding::octahedral` | Fast math may reorder calculations or multiply by a reciprocal instead of dividing. Results can differ in their last bits from calculations in source order. When two stored codes recover nearly equally accurate directions, this can change which code `octahedral_pack` chooses. The documented error bounds were observed on an Apple M1 Max through Metal with fast math enabled; they are not guarantees for every input or device. The documented exact-zero behavior and the [-1, 1] range of encoded coordinates still hold. These risks are inferred from the arithmetic; no failure has been observed. |
 | `online_stats_push`, `online_stats_merge`, `online_stats_population_variance`, `online_stats_sample_variance`, `online_covariance_push`, `online_covariance_merge`, `online_covariance_population`, `online_covariance_sample` | `stats::online` | Updates can be reordered or fused, and divisions can become reciprocal multiplies. Expect differences in the last bits. The module promises no error bound. The exact results for empty and single-sample accumulators, and for merges with an empty side, are not affected. |
-| `grid_cell_2d`, `grid_cell_3d`, `morton_code_2d`, `morton_code_3d` | `spatial::grid`, `spatial::morton` | The division can become a reciprocal multiply and be reordered, so the documented bound of at most one cell of rounding error near a cell boundary is not guaranteed. Points at or beyond `low` and `high`, and flat axes, still get their documented cells. This risk is inferred from the arithmetic; no failure has been observed. |
+| `aabb_distance_squared`, `aabb_ray_interval` | `geom::aabb` | The sum of squares can be fused or reordered, and the ray's divisions can become reciprocal multiplies. Expect differences in the last bits. Hit and miss results away from grazing contact, the fixed miss result, and the parallel-axis handling are not affected. This risk is inferred from the arithmetic; no failure has been observed. |
+| `grid_cell_2d`, `grid_cell_3d`, `unbounded_grid_cell_2d`, `unbounded_grid_cell_3d`, `grid_cell_range_2d`, `grid_cell_range_3d`, `unbounded_grid_cell_range_2d`, `unbounded_grid_cell_range_3d`, `morton_code_2d`, `morton_code_3d` | `spatial::grid`, `spatial::morton` | The division can become a reciprocal multiply and be reordered, so the documented bound of at most one cell of rounding error near a cell boundary is not guaranteed, and a cell range may miss a cell next to its edges. The 3x3 and 3x3x3 block search condition in `spatial::neighborhood` is not guaranteed either. For the bounded grid, points at or beyond `low` and `high`, and flat axes, still get their documented cells. This risk is inferred from the arithmetic; no failure has been observed. |
 | `inclusive_scan_sum`, `exclusive_scan_sum` (`f32`) | `compute::workgroup::scan` | Fast math can reorder additions or combine them with the caller's arithmetic, changing rounding and the returned sum. The contract provides no fixed error bound or guarantee of matching other backends. This risk is inferred from the arithmetic; no scan failure was observed. |
 
 Functions that use only integer operations on bit patterns, and
@@ -174,6 +176,39 @@ These conditions come from probes on one adapter, not from a diagnosis of the
 compiler, so treat them as observed, not exhaustive. The
 [investigation](dev/issues/metal-u32-divmod/README.md) has the reproductions
 and the probe results.
+
+## Hexadecimal float literals in WESL
+
+**Platforms:** every backend, when shaders are parsed by the `wesl` crate.
+Found in `wesl` 0.6.0, whose parser is `wgsl-parse` 0.6.0, the versions pinned
+in `Cargo.lock`. No fixed version is known.
+
+**Status:** open in `wgsl-parse`. Fisher's library uses no hexadecimal float
+literals, so its functions are not affected.
+
+A hexadecimal float literal such as `0x1p-20f` gives the wrong value. WGSL
+defines the number after `p` as a power of 2, but `wgsl-parse` applies it as a
+power of 16:
+
+| Literal | Correct value | Value after parsing |
+| --- | --- | --- |
+| `0x1p4f` | 16 | 65536 (2^16) |
+| `0x1p-20f` | 2^-20 | 2^-80 |
+| `0x1p-20` | 2^-20 | 2^-80 |
+
+The cause is the hexadecimal float format in `wgsl-parse`'s lexer
+(`src/lexer.rs`), which sets the exponent base to 16. It affects `f32`, `f16`,
+`f64`, and abstract float literals alike. The values in the table were observed
+through Fisher's test runner on an Apple M1 Max; because the literal is wrong
+before any backend sees it, other backends are expected to behave the same.
+
+**What callers can do.** In shaders that `wesl` parses, including your own
+code that imports Fisher, write float constants in decimal. Every power of two
+in the `f32` range has an exact decimal spelling: 2^-20 is
+`9.5367431640625e-7`.
+
+The [investigation](dev/issues/wesl-hex-float-literals/README.md) has the
+probe and the details of the cause.
 
 ## Two-word workgroup exchanges on Apple Silicon
 

@@ -1,0 +1,226 @@
+{% set fns = ["aabb_empty", "aabb_from_point", "aabb_expand", "aabb_union", "aabb_is_empty", "aabb_contains_point", "aabb_overlaps", "aabb_distance_squared", "aabb_ray_interval"] %}
+{% for t in types(kind="float") if t.lanes in [2, 3] %}
+import fisher::geom::aabb::Aabb_{{ t.name }};
+{% for f in fns %}
+import fisher::geom::aabb::{{ f }}_{{ t.name }};
+{% endfor %}
+{% endfor %}
+import fisher::math::float::comparison::approx_eq_vec2f;
+
+// Every expected value is a literal computed by hand. Box arithmetic uses
+// small integers, so it is exact under any evaluation order. Ray intervals
+// come from a division, which WGSL only promises to 2.5 ULP, so they are
+// compared with a tolerance of 1e-6, a few ULP at these magnitudes; misses
+// return the fixed pair (1, 0), which that tolerance can't mistake for any
+// hit interval in these tests.
+
+// 3D box from (1, 2, 3) to (5, 6, 7).
+fn box_3d() -> Aabb_vec3f {
+    return Aabb_vec3f(vec3f(1.0, 2.0, 3.0), vec3f(5.0, 6.0, 7.0));
+}
+
+// 2D box from (1, 2) to (5, 6).
+fn box_2d() -> Aabb_vec2f {
+    return Aabb_vec2f(vec2f(1.0, 2.0), vec2f(5.0, 6.0));
+}
+
+@expects(vec4<bool>(true))
+fn test_aabb_empty_vec3f_is_empty_and_contains_nothing() -> vec4<bool> {
+    let empty = aabb_empty_vec3f();
+    let largest = bitcast<f32>(0x7f7fffffu);
+    let everything = Aabb_vec3f(vec3f(-largest), vec3f(largest));
+    return vec4(
+        aabb_is_empty_vec3f(empty),
+        !aabb_contains_point_vec3f(empty, vec3f(0.0)),
+        !aabb_overlaps_vec3f(empty, everything),
+        !aabb_overlaps_vec3f(everything, empty),
+    );
+}
+
+@expects(vec4<bool>(true))
+fn test_aabb_empty_vec3f_is_identity_for_expand_and_union() -> vec4<bool> {
+    let from_empty = aabb_expand_vec3f(aabb_empty_vec3f(), vec3f(1.0, -2.0, 3.0));
+    let united = aabb_union_vec3f(aabb_empty_vec3f(), box_3d());
+    return vec4(
+        all(from_empty.low == vec3f(1.0, -2.0, 3.0)),
+        all(from_empty.high == vec3f(1.0, -2.0, 3.0)),
+        all(united.low == vec3f(1.0, 2.0, 3.0)),
+        all(united.high == vec3f(5.0, 6.0, 7.0)),
+    );
+}
+
+// A box inverted on only one axis is empty too, and must add nothing.
+@expects(vec4<bool>(true))
+fn test_aabb_union_and_expand_vec3f_any_empty_box() -> vec4<bool> {
+    let inverted = Aabb_vec3f(vec3f(0.0, 5.0, 0.0), vec3f(100.0, 4.0, 100.0));
+    let united = aabb_union_vec3f(inverted, box_3d());
+    let united_other_order = aabb_union_vec3f(box_3d(), inverted);
+    let grown = aabb_expand_vec3f(inverted, vec3f(-1.0, 2.0, 3.0));
+    return vec4(
+        all(united.low == vec3f(1.0, 2.0, 3.0)) && all(united.high == vec3f(5.0, 6.0, 7.0)),
+        all(united_other_order.low == vec3f(1.0, 2.0, 3.0)) && all(united_other_order.high == vec3f(5.0, 6.0, 7.0)),
+        all(grown.low == vec3f(-1.0, 2.0, 3.0)) && all(grown.high == vec3f(-1.0, 2.0, 3.0)),
+        aabb_is_empty_vec3f(aabb_union_vec3f(inverted, aabb_empty_vec3f())),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_aabb_union_and_expand_vec2f_any_empty_box() -> vec2<bool> {
+    let inverted = Aabb_vec2f(vec2f(5.0, 0.0), vec2f(4.0, 100.0));
+    let united = aabb_union_vec2f(inverted, Aabb_vec2f(vec2f(0.0), vec2f(1.0)));
+    let grown = aabb_expand_vec2f(inverted, vec2f(0.0));
+    return vec2(
+        all(united.low == vec2f(0.0)) && all(united.high == vec2f(1.0)),
+        all(grown.low == vec2f(0.0)) && all(grown.high == vec2f(0.0)),
+    );
+}
+
+@expects(vec3<bool>(true))
+fn test_aabb_from_point_vec3f() -> vec3<bool> {
+    let box = aabb_from_point_vec3f(vec3f(4.0, -1.0, 2.0));
+    return vec3(
+        all(box.low == vec3f(4.0, -1.0, 2.0)) && all(box.high == vec3f(4.0, -1.0, 2.0)),
+        !aabb_is_empty_vec3f(box),
+        aabb_contains_point_vec3f(box, vec3f(4.0, -1.0, 2.0)),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_aabb_expand_vec3f_grows_each_side() -> vec2<bool> {
+    let box = aabb_expand_vec3f(box_3d(), vec3f(8.0, 0.0, 5.0));
+    return vec2(all(box.low == vec3f(1.0, 0.0, 3.0)), all(box.high == vec3f(8.0, 6.0, 7.0)));
+}
+
+@expects(vec2<bool>(true))
+fn test_aabb_union_vec3f() -> vec2<bool> {
+    let other = Aabb_vec3f(vec3f(-2.0, 3.0, 4.0), vec3f(2.0, 9.0, 5.0));
+    let box = aabb_union_vec3f(box_3d(), other);
+    return vec2(all(box.low == vec3f(-2.0, 2.0, 3.0)), all(box.high == vec3f(5.0, 9.0, 7.0)));
+}
+
+@expects(vec4<bool>(true))
+fn test_aabb_contains_point_vec3f() -> vec4<bool> {
+    let box = box_3d();
+    return vec4(
+        aabb_contains_point_vec3f(box, vec3f(3.0, 4.0, 5.0)),
+        aabb_contains_point_vec3f(box, vec3f(1.0, 6.0, 7.0)),
+        !aabb_contains_point_vec3f(box, vec3f(3.0, 4.0, 7.5)),
+        !aabb_contains_point_vec3f(box, vec3f(0.5, 4.0, 5.0)),
+    );
+}
+
+@expects(vec4<bool>(true))
+fn test_aabb_overlaps_vec3f() -> vec4<bool> {
+    let box = box_3d();
+    let touching = Aabb_vec3f(vec3f(5.0, 0.0, 0.0), vec3f(9.0, 2.0, 3.0));
+    let apart_on_z = Aabb_vec3f(vec3f(2.0, 3.0, 7.5), vec3f(4.0, 5.0, 9.0));
+    let inside = Aabb_vec3f(vec3f(2.0, 3.0, 4.0), vec3f(3.0, 4.0, 5.0));
+    return vec4(
+        aabb_overlaps_vec3f(box, touching),
+        !aabb_overlaps_vec3f(box, apart_on_z),
+        aabb_overlaps_vec3f(box, inside) && aabb_overlaps_vec3f(inside, box),
+        !aabb_overlaps_vec3f(apart_on_z, box),
+    );
+}
+
+// Inside, outside on one axis (gap 3), and outside past a corner (gaps 2, 3, 4).
+@expects(vec3f(0.0, 9.0, 29.0))
+fn test_aabb_distance_squared_vec3f() -> vec3f {
+    let box = box_3d();
+    return vec3f(
+        aabb_distance_squared_vec3f(box, vec3f(2.0, 6.0, 3.0)),
+        aabb_distance_squared_vec3f(box, vec3f(3.0, 4.0, 10.0)),
+        aabb_distance_squared_vec3f(box, vec3f(-1.0, 9.0, 11.0)),
+    );
+}
+
+// Rays against `box_3d`. Rows give a test name, origin, direction, t_min,
+// t_max, and the expected interval.
+{% set rays_3d = [
+    ["along_x", "vec3f(-1.0, 4.0, 5.0)", "vec3f(2.0, 0.0, 0.0)", "0.0", "100.0", "vec2f(1.0, 3.0)"],
+    ["negative_direction", "vec3f(10.0, 4.0, 5.0)", "vec3f(-1.0, 0.0, 0.0)", "0.0", "100.0", "vec2f(5.0, 9.0)"],
+    ["starting_inside", "vec3f(3.0, 4.0, 5.0)", "vec3f(1.0, 1.0, 1.0)", "0.0", "100.0", "vec2f(0.0, 2.0)"],
+    ["starting_inside_negative_t_min", "vec3f(3.0, 4.0, 5.0)", "vec3f(1.0, 1.0, 1.0)", "-100.0", "100.0", "vec2f(-2.0, 2.0)"],
+    ["diagonal", "vec3f(0.0, 0.0, 0.0)", "vec3f(1.0, 1.0, 1.0)", "0.0", "100.0", "vec2f(3.0, 5.0)"],
+    ["clipped_by_t_max", "vec3f(-1.0, 4.0, 5.0)", "vec3f(2.0, 0.0, 0.0)", "0.0", "2.0", "vec2f(1.0, 2.0)"],
+    ["tiny_direction_counts_as_zero", "vec3f(-1.0, 4.0, 5.0)", "vec3f(1.0, 1e-21, -1e-21)", "0.0", "100.0", "vec2f(2.0, 6.0)"],
+    ["miss_beside_box", "vec3f(0.0, 0.0, 5.0)", "vec3f(1.0, -1.0, 0.0)", "0.0", "100.0", "vec2f(1.0, 0.0)"],
+    ["miss_parallel_outside_slab", "vec3f(-1.0, 7.0, 5.0)", "vec3f(1.0, 0.0, 0.0)", "0.0", "100.0", "vec2f(1.0, 0.0)"],
+    ["miss_tiny_direction_outside_slab", "vec3f(-1.0, 7.0, 5.0)", "vec3f(1.0, -1e-21, 0.0)", "0.0", "100.0", "vec2f(1.0, 0.0)"],
+    ["miss_tiny_direction_that_would_reach_box", "vec3f(3.0, 7.0, 5.0)", "vec3f(0.0, -1e-21, 0.0)", "0.0", "1e30", "vec2f(1.0, 0.0)"],
+    ["miss_behind_origin", "vec3f(10.0, 4.0, 5.0)", "vec3f(1.0, 0.0, 0.0)", "0.0", "100.0", "vec2f(1.0, 0.0)"],
+    ["miss_after_t_max", "vec3f(-1.0, 4.0, 5.0)", "vec3f(2.0, 0.0, 0.0)", "0.0", "0.5", "vec2f(1.0, 0.0)"],
+    ["miss_inverted_t_range", "vec3f(3.0, 4.0, 5.0)", "vec3f(1.0, 0.0, 0.0)", "1.0", "0.0", "vec2f(1.0, 0.0)"],
+] %}
+{% for name, origin, direction, t_min, t_max, expected in rays_3d %}
+
+@expects(true)
+fn test_aabb_ray_interval_vec3f_{{ name }}() -> bool {
+    let span = aabb_ray_interval_vec3f(box_3d(), {{ origin }}, {{ direction }}, {{ t_min }}, {{ t_max }});
+    return approx_eq_vec2f(span, {{ expected }}, 1e-6, 1e-6);
+}
+{% endfor %}
+
+@expects(vec2f(1.0, 0.0))
+fn test_aabb_ray_interval_vec3f_empty_box_misses() -> vec2f {
+    return aabb_ray_interval_vec3f(aabb_empty_vec3f(), vec3f(0.0), vec3f(1.0, 0.0, 0.0), -100.0, 100.0);
+}
+
+// 2D versions of the same operations, against `box_2d`.
+@expects(vec4<bool>(true))
+fn test_aabb_empty_expand_union_vec2f() -> vec4<bool> {
+    let grown = aabb_expand_vec2f(aabb_from_point_vec2f(vec2f(3.0, 4.0)), vec2f(-1.0, 8.0));
+    let united = aabb_union_vec2f(aabb_empty_vec2f(), box_2d());
+    return vec4(
+        aabb_is_empty_vec2f(aabb_empty_vec2f()),
+        all(grown.low == vec2f(-1.0, 4.0)) && all(grown.high == vec2f(3.0, 8.0)),
+        all(united.low == vec2f(1.0, 2.0)) && all(united.high == vec2f(5.0, 6.0)),
+        !aabb_is_empty_vec2f(grown),
+    );
+}
+
+@expects(vec4<bool>(true))
+fn test_aabb_contains_and_overlaps_vec2f() -> vec4<bool> {
+    let box = box_2d();
+    let touching = Aabb_vec2f(vec2f(5.0, 6.0), vec2f(7.0, 9.0));
+    let apart = Aabb_vec2f(vec2f(5.5, 2.0), vec2f(7.0, 6.0));
+    return vec4(
+        aabb_contains_point_vec2f(box, vec2f(5.0, 2.0)),
+        !aabb_contains_point_vec2f(box, vec2f(5.0, 6.5)),
+        aabb_overlaps_vec2f(box, touching),
+        !aabb_overlaps_vec2f(box, apart) && !aabb_overlaps_vec2f(box, aabb_empty_vec2f()),
+    );
+}
+
+@expects(vec2f(0.0, 13.0))
+fn test_aabb_distance_squared_vec2f() -> vec2f {
+    return vec2f(
+        aabb_distance_squared_vec2f(box_2d(), vec2f(1.0, 2.0)),
+        aabb_distance_squared_vec2f(box_2d(), vec2f(7.0, -1.0)),
+    );
+}
+
+{% set rays_2d = [
+    ["along_y", "vec2f(3.0, 0.0)", "vec2f(0.0, 4.0)", "0.0", "100.0", "vec2f(0.5, 1.5)"],
+    ["starting_inside", "vec2f(3.0, 4.0)", "vec2f(-1.0, 1.0)", "0.0", "100.0", "vec2f(0.0, 2.0)"],
+    ["miss_parallel_outside_slab", "vec2f(6.0, 0.0)", "vec2f(0.0, 1.0)", "0.0", "100.0", "vec2f(1.0, 0.0)"],
+    ["miss_beside_box", "vec2f(0.0, 0.0)", "vec2f(-1.0, 1.0)", "0.0", "100.0", "vec2f(1.0, 0.0)"],
+] %}
+// The x faces are 2^-120 and 2^-119 from the origin, so their `t` values,
+// 2^-130 and 2^-129, are subnormal. Exactly, the ray at t = 0 is outside the
+// box and misses; if both `t` values flush to zero it gets the hit (0, 0).
+// Those are the only permitted outcomes.
+@expects(true)
+fn test_aabb_ray_interval_vec2f_subnormal_t_is_hit_or_miss() -> bool {
+    let box = Aabb_vec2f(vec2f(7.523164e-37, -1.0), vec2f(1.5046328e-36, 1.0));
+    let span = aabb_ray_interval_vec2f(box, vec2f(0.0), vec2f(1024.0, 0.0), 0.0, 0.0);
+    return all(span == vec2f(1.0, 0.0)) || all(span == vec2f(0.0));
+}
+{% for name, origin, direction, t_min, t_max, expected in rays_2d %}
+
+@expects(true)
+fn test_aabb_ray_interval_vec2f_{{ name }}() -> bool {
+    let span = aabb_ray_interval_vec2f(box_2d(), {{ origin }}, {{ direction }}, {{ t_min }}, {{ t_max }});
+    return approx_eq_vec2f(span, {{ expected }}, 1e-6, 1e-6);
+}
+{% endfor %}

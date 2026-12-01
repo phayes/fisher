@@ -2,6 +2,423 @@
 
 # geom
 
+## Module `geom/aabb`
+
+Axis-aligned bounding boxes in 2D and 3D: build them, combine them, and
+test points, other boxes, and rays against them.
+
+A box holds the corners `low` and `high` and covers every point with
+`low <= point <= high` in every component, including its boundary. Build
+one by starting from `aabb_empty` and adding points with `aabb_expand` or
+boxes with `aabb_union`:
+
+```wesl
+import fisher::geom::aabb::{aabb_empty_vec3f, aabb_expand_vec3f, aabb_ray_interval_vec3f};
+
+var bounds = aabb_empty_vec3f();
+bounds = aabb_expand_vec3f(bounds, a);
+bounds = aabb_expand_vec3f(bounds, b);
+
+// The part of the ray, from t = 0 to t = 100, that lies inside the box.
+let span = aabb_ray_interval_vec3f(bounds, origin, direction, 0.0, 100.0);
+let hit = span.x <= span.y;
+```
+
+An empty box has `low` above `high`. `aabb_empty` uses the largest finite
+`f32` magnitudes, so building and combining boxes needs no special cases.
+
+NaNs and infinities are outside the supported input domain of every function.
+
+### Aabb
+
+Module: `fisher::geom::aabb`
+
+An axis-aligned box covering every point from `low` to `high`, inclusive.
+The box is empty when `low` is above `high` in any component.
+
+<div class="fisher-variants" data-family="Aabb" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::geom::aabb::Aabb_vec2f">
+
+#### `Aabb_vec2f`
+
+```wgsl
+public struct Aabb_vec2f {
+    low: vec2f,
+    high: vec2f,
+}
+```
+
+Fields:
+
+- `low: vec2f`
+
+  The corner with the smallest coordinates.
+
+- `high: vec2f`
+
+  The corner with the largest coordinates.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::geom::aabb::Aabb_vec3f">
+
+#### `Aabb_vec3f`
+
+```wgsl
+public struct Aabb_vec3f {
+    low: vec3f,
+    high: vec3f,
+}
+```
+
+Fields:
+
+- `low: vec3f`
+
+  The corner with the smallest coordinates.
+
+- `high: vec3f`
+
+  The corner with the largest coordinates.
+
+</div>
+
+</div>
+
+### aabb_contains_point
+
+Module: `fisher::geom::aabb`
+
+Returns whether `point` is in `box`, including on its boundary. An empty
+box contains no points.
+
+<div class="fisher-variants" data-family="aabb_contains_point" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::geom::aabb::aabb_contains_point_vec2f">
+
+#### `aabb_contains_point_vec2f`
+
+```wgsl
+@must_use
+public fn aabb_contains_point_vec2f(box: Aabb_vec2f, point: vec2f) -> bool
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::geom::aabb::aabb_contains_point_vec3f">
+
+#### `aabb_contains_point_vec3f`
+
+```wgsl
+@must_use
+public fn aabb_contains_point_vec3f(box: Aabb_vec3f, point: vec3f) -> bool
+```
+
+</div>
+
+</div>
+
+### aabb_distance_squared
+
+Module: `fisher::geom::aabb`
+
+Returns the squared distance from `point` to the nearest point of `box`:
+zero for a point inside it.
+
+The result is accurate to a few ULP. It can be zero for a point outside the
+box by less than about 2^-63, where squares underflow; use
+`aabb_contains_point` to test containment exactly.
+
+Requires a non-empty box, and every `box.low - point`, `point - box.high`,
+and the result to be finite.
+
+Known issue: on Metal through wgpu, fast math may fuse or reorder the sum
+of squares, changing the last bits of the result. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="aabb_distance_squared" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::geom::aabb::aabb_distance_squared_vec2f">
+
+#### `aabb_distance_squared_vec2f`
+
+```wgsl
+@must_use
+public fn aabb_distance_squared_vec2f(box: Aabb_vec2f, point: vec2f) -> f32
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::geom::aabb::aabb_distance_squared_vec3f">
+
+#### `aabb_distance_squared_vec3f`
+
+```wgsl
+@must_use
+public fn aabb_distance_squared_vec3f(box: Aabb_vec3f, point: vec3f) -> f32
+```
+
+</div>
+
+</div>
+
+### aabb_empty
+
+Module: `fisher::geom::aabb`
+
+Returns an empty box: expanding it by a point or uniting it with a box
+gives exactly that point or box.
+
+Its `low` is the largest finite `f32` and its `high` the most negative.
+
+<div class="fisher-variants" data-family="aabb_empty" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::geom::aabb::aabb_empty_vec2f">
+
+#### `aabb_empty_vec2f`
+
+```wgsl
+@must_use
+public fn aabb_empty_vec2f() -> Aabb_vec2f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::geom::aabb::aabb_empty_vec3f">
+
+#### `aabb_empty_vec3f`
+
+```wgsl
+@must_use
+public fn aabb_empty_vec3f() -> Aabb_vec3f
+```
+
+</div>
+
+</div>
+
+### aabb_expand
+
+Module: `fisher::geom::aabb`
+
+Returns the smallest box containing `box` and `point`. Expanding any empty
+box gives the box containing only `point`.
+
+<div class="fisher-variants" data-family="aabb_expand" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::geom::aabb::aabb_expand_vec2f">
+
+#### `aabb_expand_vec2f`
+
+```wgsl
+@must_use
+public fn aabb_expand_vec2f(box: Aabb_vec2f, point: vec2f) -> Aabb_vec2f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::geom::aabb::aabb_expand_vec3f">
+
+#### `aabb_expand_vec3f`
+
+```wgsl
+@must_use
+public fn aabb_expand_vec3f(box: Aabb_vec3f, point: vec3f) -> Aabb_vec3f
+```
+
+</div>
+
+</div>
+
+### aabb_from_point
+
+Module: `fisher::geom::aabb`
+
+Returns the box containing only `point`.
+
+<div class="fisher-variants" data-family="aabb_from_point" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::geom::aabb::aabb_from_point_vec2f">
+
+#### `aabb_from_point_vec2f`
+
+```wgsl
+@must_use
+public fn aabb_from_point_vec2f(point: vec2f) -> Aabb_vec2f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::geom::aabb::aabb_from_point_vec3f">
+
+#### `aabb_from_point_vec3f`
+
+```wgsl
+@must_use
+public fn aabb_from_point_vec3f(point: vec3f) -> Aabb_vec3f
+```
+
+</div>
+
+</div>
+
+### aabb_is_empty
+
+Module: `fisher::geom::aabb`
+
+Returns whether `box` is empty: `low` is above `high` in some component.
+
+<div class="fisher-variants" data-family="aabb_is_empty" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::geom::aabb::aabb_is_empty_vec2f">
+
+#### `aabb_is_empty_vec2f`
+
+```wgsl
+@must_use
+public fn aabb_is_empty_vec2f(box: Aabb_vec2f) -> bool
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::geom::aabb::aabb_is_empty_vec3f">
+
+#### `aabb_is_empty_vec3f`
+
+```wgsl
+@must_use
+public fn aabb_is_empty_vec3f(box: Aabb_vec3f) -> bool
+```
+
+</div>
+
+</div>
+
+### aabb_overlaps
+
+Module: `fisher::geom::aabb`
+
+Returns whether boxes `a` and `b` share at least one point. Boxes that only
+touch on their boundaries overlap. An empty box overlaps nothing.
+
+<div class="fisher-variants" data-family="aabb_overlaps" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::geom::aabb::aabb_overlaps_vec2f">
+
+#### `aabb_overlaps_vec2f`
+
+```wgsl
+@must_use
+public fn aabb_overlaps_vec2f(a: Aabb_vec2f, b: Aabb_vec2f) -> bool
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::geom::aabb::aabb_overlaps_vec3f">
+
+#### `aabb_overlaps_vec3f`
+
+```wgsl
+@must_use
+public fn aabb_overlaps_vec3f(a: Aabb_vec3f, b: Aabb_vec3f) -> bool
+```
+
+</div>
+
+</div>
+
+### aabb_ray_interval
+
+Module: `fisher::geom::aabb`
+
+Returns the interval of `t`, as `vec2f(t_enter, t_exit)`, for which the ray
+`origin + t * direction` is inside `box`, limited to `t_min` to `t_max`.
+
+The ray hits the box when `t_enter <= t_exit`:
+
+- When the ray's point at `t_min` is inside the box, `t_enter` is `t_min`.
+- Every miss, including against an empty box, returns `vec2f(1.0, 0.0)`.
+- A direction component below 2^-64 in magnitude counts as zero: the ray is
+  parallel to that axis and misses unless `origin` lies within the box on it.
+- `t_enter` and `t_exit` are accurate to a few ULP, so a ray that grazes an
+  edge or corner may hit or miss.
+- Values below 2^-126 in magnitude may be flushed to zero. A face closer to
+  `origin` than 2^-126 along its axis may be treated as passing through
+  `origin`, and a face's `t` below 2^-126 in magnitude may be treated as
+  `0`. Either can turn a hit into a miss, or a miss into a hit, when
+  `t_min` or `t_max` is that close to the face's `t`.
+
+Requires:
+
+- Direction components at most 2^126 in magnitude.
+- For a non-empty box, every component of `box.low - origin` and
+  `box.high - origin` at most 2^62 in magnitude.
+- Finite `t_min` and `t_max`. If `t_min` is above `t_max`, the ray misses.
+
+Known issue: on Metal through wgpu, fast math may compute the divisions as
+reciprocal multiplies, changing the last bits of `t_enter` and `t_exit`.
+See [known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="aabb_ray_interval" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::geom::aabb::aabb_ray_interval_vec2f">
+
+#### `aabb_ray_interval_vec2f`
+
+```wgsl
+@must_use
+public fn aabb_ray_interval_vec2f(box: Aabb_vec2f, origin: vec2f, direction: vec2f, t_min: f32, t_max: f32) -> vec2f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::geom::aabb::aabb_ray_interval_vec3f">
+
+#### `aabb_ray_interval_vec3f`
+
+```wgsl
+@must_use
+public fn aabb_ray_interval_vec3f(box: Aabb_vec3f, origin: vec3f, direction: vec3f, t_min: f32, t_max: f32) -> vec2f
+```
+
+</div>
+
+</div>
+
+### aabb_union
+
+Module: `fisher::geom::aabb`
+
+Returns the smallest box containing both `a` and `b`. Any empty box adds
+nothing, and uniting two empty boxes gives an empty box.
+
+<div class="fisher-variants" data-family="aabb_union" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::geom::aabb::aabb_union_vec2f">
+
+#### `aabb_union_vec2f`
+
+```wgsl
+@must_use
+public fn aabb_union_vec2f(a: Aabb_vec2f, b: Aabb_vec2f) -> Aabb_vec2f
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::geom::aabb::aabb_union_vec3f">
+
+#### `aabb_union_vec3f`
+
+```wgsl
+@must_use
+public fn aabb_union_vec3f(a: Aabb_vec3f, b: Aabb_vec3f) -> Aabb_vec3f
+```
+
+</div>
+
+</div>
+
 ## Module `geom/delaunay`
 
 Edge-flip test for Delaunay triangulations of triangle meshes.

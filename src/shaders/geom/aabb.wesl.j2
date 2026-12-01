@@ -1,0 +1,197 @@
+//! Axis-aligned bounding boxes in 2D and 3D: build them, combine them, and
+//! test points, other boxes, and rays against them.
+//!
+//! A box holds the corners `low` and `high` and covers every point with
+//! `low <= point <= high` in every component, including its boundary. Build
+//! one by starting from `aabb_empty` and adding points with `aabb_expand` or
+//! boxes with `aabb_union`:
+//!
+//! ```wesl
+//! import fisher::geom::aabb::{aabb_empty_vec3f, aabb_expand_vec3f, aabb_ray_interval_vec3f};
+//!
+//! var bounds = aabb_empty_vec3f();
+//! bounds = aabb_expand_vec3f(bounds, a);
+//! bounds = aabb_expand_vec3f(bounds, b);
+//!
+//! // The part of the ray, from t = 0 to t = 100, that lies inside the box.
+//! let span = aabb_ray_interval_vec3f(bounds, origin, direction, 0.0, 100.0);
+//! let hit = span.x <= span.y;
+//! ```
+//!
+//! An empty box has `low` above `high`. `aabb_empty` uses the largest finite
+//! `f32` magnitudes, so building and combining boxes needs no special cases.
+//!
+//! NaNs and infinities are outside the supported input domain of every function.
+
+// Provenance: original Fisher code. The ray test is the standard slab method.
+{% for t in types(kind="float") if t.lanes in [2, 3] %}
+{% macro min_component(v) -%}
+{% if t.lanes == 3 %}min(min({{ v }}.x, {{ v }}.y), {{ v }}.z){% else %}min({{ v }}.x, {{ v }}.y){% endif %}
+{%- endmacro %}
+{% macro max_component(v) -%}
+{% if t.lanes == 3 %}max(max({{ v }}.x, {{ v }}.y), {{ v }}.z){% else %}max({{ v }}.x, {{ v }}.y){% endif %}
+{%- endmacro %}
+
+/// An axis-aligned box covering every point from `low` to `high`, inclusive.
+/// The box is empty when `low` is above `high` in any component.
+{{ variant("Aabb", type=t) }}
+public struct Aabb_{{ t.name }} {
+    /// The corner with the smallest coordinates.
+    low: {{ t.wgsl }},
+
+    /// The corner with the largest coordinates.
+    high: {{ t.wgsl }},
+}
+
+/// Returns an empty box: expanding it by a point or uniting it with a box
+/// gives exactly that point or box.
+///
+/// Its `low` is the largest finite `f32` and its `high` the most negative.
+///
+{{ variant("aabb_empty", type=t) }}
+@must_use
+public fn aabb_empty_{{ t.name }}() -> Aabb_{{ t.name }} {
+    // Built from its bits: `wesl` reprints the literal `3.4028235e38` in a form
+    // that Tint rejects as out of range.
+    let largest = bitcast<f32>(0x7f7fffffu);
+    return Aabb_{{ t.name }}({{ t.wgsl }}(largest), {{ t.wgsl }}(-largest));
+}
+
+/// Returns the box containing only `point`.
+///
+{{ variant("aabb_from_point", type=t) }}
+@must_use
+public fn aabb_from_point_{{ t.name }}(point: {{ t.wgsl }}) -> Aabb_{{ t.name }} {
+    return Aabb_{{ t.name }}(point, point);
+}
+
+/// Returns the smallest box containing `box` and `point`. Expanding any empty
+/// box gives the box containing only `point`.
+///
+{{ variant("aabb_expand", type=t) }}
+@must_use
+public fn aabb_expand_{{ t.name }}(box: Aabb_{{ t.name }}, point: {{ t.wgsl }}) -> Aabb_{{ t.name }} {
+    let empty = aabb_is_empty_{{ t.name }}(box);
+    let low = select(min(box.low, point), point, empty);
+    let high = select(max(box.high, point), point, empty);
+    return Aabb_{{ t.name }}(low, high);
+}
+
+/// Returns the smallest box containing both `a` and `b`. Any empty box adds
+/// nothing, and uniting two empty boxes gives an empty box.
+///
+{{ variant("aabb_union", type=t) }}
+@must_use
+public fn aabb_union_{{ t.name }}(a: Aabb_{{ t.name }}, b: Aabb_{{ t.name }}) -> Aabb_{{ t.name }} {
+    let both = Aabb_{{ t.name }}(min(a.low, b.low), max(a.high, b.high));
+    if (aabb_is_empty_{{ t.name }}(a)) {
+        return b;
+    }
+    if (aabb_is_empty_{{ t.name }}(b)) {
+        return a;
+    }
+    return both;
+}
+
+/// Returns whether `box` is empty: `low` is above `high` in some component.
+///
+{{ variant("aabb_is_empty", type=t) }}
+@must_use
+public fn aabb_is_empty_{{ t.name }}(box: Aabb_{{ t.name }}) -> bool {
+    return any(box.low > box.high);
+}
+
+/// Returns whether `point` is in `box`, including on its boundary. An empty
+/// box contains no points.
+///
+{{ variant("aabb_contains_point", type=t) }}
+@must_use
+public fn aabb_contains_point_{{ t.name }}(box: Aabb_{{ t.name }}, point: {{ t.wgsl }}) -> bool {
+    return all(box.low <= point) && all(point <= box.high);
+}
+
+/// Returns whether boxes `a` and `b` share at least one point. Boxes that only
+/// touch on their boundaries overlap. An empty box overlaps nothing.
+///
+{{ variant("aabb_overlaps", type=t) }}
+@must_use
+public fn aabb_overlaps_{{ t.name }}(a: Aabb_{{ t.name }}, b: Aabb_{{ t.name }}) -> bool {
+    let touching = all(a.low <= b.high) && all(b.low <= a.high);
+    return touching && !aabb_is_empty_{{ t.name }}(a) && !aabb_is_empty_{{ t.name }}(b);
+}
+
+/// Returns the squared distance from `point` to the nearest point of `box`:
+/// zero for a point inside it.
+///
+/// The result is accurate to a few ULP. It can be zero for a point outside the
+/// box by less than about 2^-63, where squares underflow; use
+/// `aabb_contains_point` to test containment exactly.
+///
+/// Requires a non-empty box, and every `box.low - point`, `point - box.high`,
+/// and the result to be finite.
+///
+/// Known issue: on Metal through wgpu, fast math may fuse or reorder the sum
+/// of squares, changing the last bits of the result. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+{{ variant("aabb_distance_squared", type=t) }}
+@must_use
+public fn aabb_distance_squared_{{ t.name }}(box: Aabb_{{ t.name }}, point: {{ t.wgsl }}) -> f32 {
+    let gap = max(max(box.low - point, point - box.high), {{ t.zero }});
+    return dot(gap, gap);
+}
+
+/// Returns the interval of `t`, as `vec2f(t_enter, t_exit)`, for which the ray
+/// `origin + t * direction` is inside `box`, limited to `t_min` to `t_max`.
+///
+/// The ray hits the box when `t_enter <= t_exit`:
+///
+/// - When the ray's point at `t_min` is inside the box, `t_enter` is `t_min`.
+/// - Every miss, including against an empty box, returns `vec2f(1.0, 0.0)`.
+/// - A direction component below 2^-64 in magnitude counts as zero: the ray is
+///   parallel to that axis and misses unless `origin` lies within the box on it.
+/// - `t_enter` and `t_exit` are accurate to a few ULP, so a ray that grazes an
+///   edge or corner may hit or miss.
+/// - Values below 2^-126 in magnitude may be flushed to zero. A face closer to
+///   `origin` than 2^-126 along its axis may be treated as passing through
+///   `origin`, and a face's `t` below 2^-126 in magnitude may be treated as
+///   `0`. Either can turn a hit into a miss, or a miss into a hit, when
+///   `t_min` or `t_max` is that close to the face's `t`.
+///
+/// Requires:
+///
+/// - Direction components at most 2^126 in magnitude.
+/// - For a non-empty box, every component of `box.low - origin` and
+///   `box.high - origin` at most 2^62 in magnitude.
+/// - Finite `t_min` and `t_max`. If `t_min` is above `t_max`, the ray misses.
+///
+/// Known issue: on Metal through wgpu, fast math may compute the divisions as
+/// reciprocal multiplies, changing the last bits of `t_enter` and `t_exit`.
+/// See [known issues](../known_issues.md#fast-math-on-metal).
+///
+{{ variant("aabb_ray_interval", type=t) }}
+@must_use
+public fn aabb_ray_interval_{{ t.name }}(box: Aabb_{{ t.name }}, origin: {{ t.wgsl }}, direction: {{ t.wgsl }}, t_min: f32, t_max: f32) -> vec2f {
+    // Use a box at the origin when `box` is empty, so its corners can't
+    // overflow; the result is a miss either way.
+    let empty = aabb_is_empty_{{ t.name }}(box);
+    let low = select(box.low, origin, empty);
+    let high = select(box.high, origin, empty);
+
+    // Divide by one on axes the ray runs parallel to; those axes only limit
+    // the ray through the inside test below.
+    let parallel = abs(direction) < {{ t.wgsl }}(5.421011e-20);
+    let divisor = select(direction, {{ t.one }}, parallel);
+    let t_low = (low - origin) / divisor;
+    let t_high = (high - origin) / divisor;
+    let near = select(min(t_low, t_high), {{ t.wgsl }}(t_min), parallel);
+    let far = select(max(t_low, t_high), {{ t.wgsl }}(t_max), parallel);
+
+    // The ray is inside the box where it is inside every slab.
+    let t_enter = max(t_min, {{ max_component("near") }});
+    let t_exit = min(t_max, {{ min_component("far") }});
+    let outside_parallel = any(parallel & ((origin < low) | (origin > high)));
+    let hit = t_enter <= t_exit && !empty && !outside_parallel;
+    return select(vec2f(1.0, 0.0), vec2f(t_enter, t_exit), hit);
+}
+{% endfor %}

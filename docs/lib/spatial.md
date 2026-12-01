@@ -4,17 +4,139 @@
 
 ## Module `spatial/grid`
 
-Find which cell of a uniform grid contains a point.
+Find which cell of a uniform grid contains a point, or which cells a box
+touches.
 
 The grid covers an axis-aligned box from `low` to `high` and divides each
 axis into `cells_per_axis` equal cells. `grid_cell_2d` and `grid_cell_3d`
 return the cell's coordinates, from `0` at `low` to `cells_per_axis - 1` at
 `high`. Points outside the box map to the nearest cell on its edge.
 
+`unbounded_grid_cell_2d` and `unbounded_grid_cell_3d` instead divide all of
+space into cells of a fixed size and return signed cell coordinates. Hash
+those cells with `fisher::spatial::hash` to store data only for occupied
+cells.
+
+`grid_cell_range_2d`, `grid_cell_range_3d`, and their `unbounded_` versions
+return the block of cells a query box touches, for example to find the
+points near a query. See `fisher::spatial::neighborhood` for an example.
+
 To store per-cell data in a flat array, pass the cell to `flatten_2d` or
 `flatten_3d` in `fisher::memory::index`. To turn a point into a single
 sortable key, use `morton_code_2d` or `morton_code_3d` in
 `fisher::spatial::morton`.
+
+### CellRange
+
+Module: `fisher::spatial::grid`
+
+<div class="fisher-variants" data-family="CellRange" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2i" data-qualified-name="fisher::spatial::grid::CellRange_vec2i">
+
+#### `CellRange_vec2i`
+
+```wgsl
+public struct CellRange_vec2i {
+    first: vec2i,
+    last: vec2i,
+}
+```
+
+An inclusive block of signed grid cells: every cell from `first` to `last`
+in each component.
+
+Fields:
+
+- `first: vec2i`
+
+  The lowest cell in each component.
+
+- `last: vec2i`
+
+  The highest cell in each component, never below `first`.
+
+</div>
+
+<div class="fisher-variant" data-type="vec2u" data-qualified-name="fisher::spatial::grid::CellRange_vec2u">
+
+#### `CellRange_vec2u`
+
+```wgsl
+public struct CellRange_vec2u {
+    first: vec2u,
+    last: vec2u,
+}
+```
+
+An inclusive block of grid cells: every cell from `first` to `last` in
+each component.
+
+Fields:
+
+- `first: vec2u`
+
+  The lowest cell in each component.
+
+- `last: vec2u`
+
+  The highest cell in each component, never below `first`.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3i" data-qualified-name="fisher::spatial::grid::CellRange_vec3i">
+
+#### `CellRange_vec3i`
+
+```wgsl
+public struct CellRange_vec3i {
+    first: vec3i,
+    last: vec3i,
+}
+```
+
+An inclusive block of signed grid cells: every cell from `first` to `last`
+in each component.
+
+Fields:
+
+- `first: vec3i`
+
+  The lowest cell in each component.
+
+- `last: vec3i`
+
+  The highest cell in each component, never below `first`.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::spatial::grid::CellRange_vec3u">
+
+#### `CellRange_vec3u`
+
+```wgsl
+public struct CellRange_vec3u {
+    first: vec3u,
+    last: vec3u,
+}
+```
+
+An inclusive block of grid cells: every cell from `first` to `last` in
+each component.
+
+Fields:
+
+- `first: vec3u`
+
+  The lowest cell in each component.
+
+- `last: vec3u`
+
+  The highest cell in each component, never below `first`.
+
+</div>
+
+</div>
 
 ### grid_cell
 
@@ -68,6 +190,618 @@ public fn grid_cell_2d(point: vec2f, low: vec2f, high: vec2f, cells_per_axis: u3
 ```wgsl
 @must_use
 public fn grid_cell_3d(point: vec3f, low: vec3f, high: vec3f, cells_per_axis: u32) -> vec3u
+```
+
+</div>
+
+</div>
+
+### grid_cell_range
+
+Module: `fisher::spatial::grid`
+
+- The range can have one extra cell on a side where a query edge lies
+  within rounding error of a cell boundary, or up to three when that edge
+  is beyond cell 2^19 (524288).
+- Parts of the query box outside the grid clamp to its edge cells, so a
+  query box entirely outside the grid gives the nearest edge cells.
+- A flat axis gives cell `0` only.
+
+Requires:
+
+Known issue: on Metal through wgpu, fast math may compute the division
+as a reciprocal multiply or reorder the arithmetic, so the range is not
+guaranteed to include every cell near its edges. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="grid_cell_range" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::spatial::grid::grid_cell_range_2d">
+
+#### `grid_cell_range_2d`
+
+```wgsl
+@must_use
+public fn grid_cell_range_2d(query_low: vec2f, query_high: vec2f, low: vec2f, high: vec2f, cells_per_axis: u32) -> CellRange_vec2u
+```
+
+Returns the cells of the grid used by `grid_cell_2d` that the
+query box from `query_low` to `query_high` touches.
+
+For every point in the closed query box, `grid_cell_2d` with the
+same `low`, `high`, and `cells_per_axis` returns a cell in the range:
+
+- `query_low <= query_high` in every component, with finite query corners.
+- The `grid_cell_2d` domain for the other parameters.
+- No subnormal coordinates: every component of the query corners, `low`,
+  `high`, and the binned points is zero or at least 2^-126 in magnitude.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::spatial::grid::grid_cell_range_3d">
+
+#### `grid_cell_range_3d`
+
+```wgsl
+@must_use
+public fn grid_cell_range_3d(query_low: vec3f, query_high: vec3f, low: vec3f, high: vec3f, cells_per_axis: u32) -> CellRange_vec3u
+```
+
+Returns the cells of the grid used by `grid_cell_3d` that the
+query box from `query_low` to `query_high` touches.
+
+For every point in the closed query box, `grid_cell_3d` with the
+same `low`, `high`, and `cells_per_axis` returns a cell in the range:
+
+- `query_low <= query_high` in every component, with finite query corners.
+- The `grid_cell_3d` domain for the other parameters.
+- No subnormal coordinates: every component of the query corners, `low`,
+  `high`, and the binned points is zero or at least 2^-126 in magnitude.
+
+</div>
+
+</div>
+
+### unbounded_grid_cell
+
+Module: `fisher::spatial::grid`
+
+Returns the cell containing `point` in an unbounded grid of cells of size
+`cell_size`, where cell `0` starts at the origin on every axis.
+
+Each component is `floor(point / cell_size)`, evaluated in `f32`, so points
+below the origin get negative cells: `-0.5` with a cell size of `1` is in
+cell `-1`. To place the grid elsewhere, subtract its origin from `point`
+first.
+
+Each cell includes its lower boundary. Rounding can move a point near a
+cell boundary, including the origin, into the neighbouring cell, but never
+further.
+
+Requires:
+
+- Each component of `cell_size` from 2^-126 to 2^126.
+- Finite `point`, with `point / cell_size` from -2^21 to 2^21 (2097152) in
+  every component. The cell is then from `-2097153` to `2097152`.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled, and the compiler may replace the division with multiplication by
+a reciprocal. The one-cell rounding bound is not guaranteed there. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="unbounded_grid_cell" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::spatial::grid::unbounded_grid_cell_2d">
+
+#### `unbounded_grid_cell_2d`
+
+```wgsl
+@must_use
+public fn unbounded_grid_cell_2d(point: vec2f, cell_size: vec2f) -> vec2i
+```
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::spatial::grid::unbounded_grid_cell_3d">
+
+#### `unbounded_grid_cell_3d`
+
+```wgsl
+@must_use
+public fn unbounded_grid_cell_3d(point: vec3f, cell_size: vec3f) -> vec3i
+```
+
+</div>
+
+</div>
+
+### unbounded_grid_cell_range
+
+Module: `fisher::spatial::grid`
+
+Requires:
+
+Known issue: on Metal through wgpu, fast math may compute the division
+as a reciprocal multiply, so the range is not guaranteed to include every
+cell near its edges. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="fisher-variants" data-family="unbounded_grid_cell_range" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2f" data-qualified-name="fisher::spatial::grid::unbounded_grid_cell_range_2d">
+
+#### `unbounded_grid_cell_range_2d`
+
+```wgsl
+@must_use
+public fn unbounded_grid_cell_range_2d(query_low: vec2f, query_high: vec2f, cell_size: vec2f) -> CellRange_vec2i
+```
+
+Returns the cells of the grid used by `unbounded_grid_cell_2d`
+that the query box from `query_low` to `query_high` touches.
+
+For every point in the closed query box, `unbounded_grid_cell_2d`
+with the same `cell_size` returns a cell in the range. The range can have
+one extra cell on a side where a query edge lies within rounding error of a
+cell boundary, or up to three when that edge is over 2^20 cells from the
+origin.
+
+- `query_low <= query_high` in every component.
+- Both query corners in the `unbounded_grid_cell_2d` domain.
+- No subnormal coordinates: every component of the query corners and the
+  binned points is zero or at least 2^-126 in magnitude.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::spatial::grid::unbounded_grid_cell_range_3d">
+
+#### `unbounded_grid_cell_range_3d`
+
+```wgsl
+@must_use
+public fn unbounded_grid_cell_range_3d(query_low: vec3f, query_high: vec3f, cell_size: vec3f) -> CellRange_vec3i
+```
+
+Returns the cells of the grid used by `unbounded_grid_cell_3d`
+that the query box from `query_low` to `query_high` touches.
+
+For every point in the closed query box, `unbounded_grid_cell_3d`
+with the same `cell_size` returns a cell in the range. The range can have
+one extra cell on a side where a query edge lies within rounding error of a
+cell boundary, or up to three when that edge is over 2^20 cells from the
+origin.
+
+- `query_low <= query_high` in every component.
+- Both query corners in the `unbounded_grid_cell_3d` domain.
+- No subnormal coordinates: every component of the query corners and the
+  binned points is zero or at least 2^-126 in magnitude.
+
+</div>
+
+</div>
+
+## Module `spatial/hash`
+
+Hash grid cells, including cells with negative coordinates, for spatial
+hashing.
+
+A spatial hash stores data only for occupied cells of an unbounded grid:
+find a point's cell with `unbounded_grid_cell_2d` or `unbounded_grid_cell_3d`
+from `fisher::spatial::grid`, then hash the cell to find where its data lives.
+
+- `cell_hash_2d` and `cell_hash_3d` return a `u32` hash of a cell. Use it as
+  the key and starting point in a `fisher::collections::hash_probe` table.
+- `cell_bucket_2d` and `cell_bucket_3d` return one of any number of
+  buckets, for example to sort points by bucket.
+
+Different cells can share a hash or a bucket. Treat what you find there as
+candidates and check each one, for example by its distance to the query.
+
+This example counts points by cell hash, in a `hash_probe` table of
+two-word entries: a hash, then its count. Cells that share a hash share a
+count, so a count is an upper bound for each of its cells. Fill the key
+words with `probe_empty_key` and the counts with `0` first.
+
+```wesl
+import fisher::collections::hash_probe::{
+    probe_empty_key,
+    probe_entry_offset,
+    probe_first,
+    probe_next,
+};
+import fisher::spatial::grid::unbounded_grid_cell_3d;
+import fisher::spatial::hash::cell_hash_3d;
+
+@group(0) @binding(0) var<storage, read_write> table: array<atomic<u32>>;
+
+// Adds one to the count for the hash of the cell containing `point`.
+// Returns false if the table is full.
+fn count_point(capacity: u32, point: vec3f, cell_size: f32) -> bool {
+    let cell = unbounded_grid_cell_3d(point, vec3f(cell_size));
+    // The two largest hashes are `hash_probe`'s reserved keys; fold them
+    // into the value below them.
+    let key = min(cell_hash_3d(cell), 0xfffffffdu);
+    var slot = probe_first(key, capacity);
+    var probes = 0u;
+    while (probes < capacity) {
+        let at = probe_entry_offset(0u, slot, 2u);
+        let claim = atomicCompareExchangeWeak(&table[at], probe_empty_key, key);
+        if (claim.exchanged || claim.old_value == key) {
+            atomicAdd(&table[at + 1u], 1u);
+            return true;
+        }
+        // A weak exchange can fail spuriously: retry the same entry.
+        if (claim.old_value != probe_empty_key) {
+            slot = probe_next(slot, capacity);
+            probes++;
+        }
+    }
+    return false;
+}
+```
+
+### cell_bucket
+
+Module: `fisher::spatial::hash`
+
+Returns which of `bucket_count` buckets the grid cell `cell` falls in,
+from `0` to `bucket_count - 1`.
+
+Requires `bucket_count` of at least `1`.
+
+<div class="fisher-variants" data-family="cell_bucket" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2i" data-qualified-name="fisher::spatial::hash::cell_bucket_2d">
+
+#### `cell_bucket_2d`
+
+```wgsl
+@must_use
+public fn cell_bucket_2d(cell: vec2i, bucket_count: u32) -> u32
+```
+
+Buckets come from the high bits of `cell_hash_2d(cell)`, so any
+`bucket_count` spreads cells evenly, not only powers of two. A
+`hash_probe` table picks its first entry from the low bits instead, so
+don't mix the two: pass `cell_hash_2d(cell)` to `probe_first`.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3i" data-qualified-name="fisher::spatial::hash::cell_bucket_3d">
+
+#### `cell_bucket_3d`
+
+```wgsl
+@must_use
+public fn cell_bucket_3d(cell: vec3i, bucket_count: u32) -> u32
+```
+
+Buckets come from the high bits of `cell_hash_3d(cell)`, so any
+`bucket_count` spreads cells evenly, not only powers of two. A
+`hash_probe` table picks its first entry from the low bits instead, so
+don't mix the two: pass `cell_hash_3d(cell)` to `probe_first`.
+
+</div>
+
+</div>
+
+### cell_hash
+
+Module: `fisher::spatial::hash`
+
+Returns a `u32` hash of the grid cell `cell`.
+
+<div class="fisher-variants" data-family="cell_hash" data-axes="type">
+
+<div class="fisher-variant" data-type="vec2i" data-qualified-name="fisher::spatial::hash::cell_hash_2d">
+
+#### `cell_hash_2d`
+
+```wgsl
+@must_use
+public fn cell_hash_2d(cell: vec2i) -> u32
+```
+
+The result is `hash_vec2u` from `fisher::hash::vector` applied to the
+bits of `cell`, so negative coordinates hash like any others. Every
+device gives the same result. Changing one coordinate always changes the
+hash, but distinct cells can still share a hash.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3i" data-qualified-name="fisher::spatial::hash::cell_hash_3d">
+
+#### `cell_hash_3d`
+
+```wgsl
+@must_use
+public fn cell_hash_3d(cell: vec3i) -> u32
+```
+
+The result is `hash_vec3u` from `fisher::hash::vector` applied to the
+bits of `cell`, so negative coordinates hash like any others. Every
+device gives the same result. Changing one coordinate always changes the
+hash, but distinct cells can still share a hash.
+
+</div>
+
+</div>
+
+## Module `spatial/lbvh`
+
+Find the tree structure of a linear bounding volume hierarchy (LBVH) over
+sorted Morton codes, one internal node at a time.
+
+An LBVH over `count` keys sorted by Morton code (see
+`fisher::spatial::morton`) is a binary tree with `count` leaves, one per
+key in sorted order, and `count - 1` internal nodes. Internal node `0` is
+the root. Each internal node can find its own key range and children
+independently of the others, so one invocation per node can build the
+whole tree in a single pass without atomics.
+
+The codes stay in your buffer. You hold each node's search state in a
+local variable and do every load, in a loop:
+
+1. Start with `lbvh_search_begin(node, count)`.
+2. While `lbvh_search_done` is false, load the code at
+   `lbvh_search_probe` and pass its `lbvh_common_prefix` with the node's own
+   code to `lbvh_search_step`. The probe is always a key below `count` and
+   never the node's own key, so it is always safe to load.
+3. Read the node's keys and children with `lbvh_search_result`.
+
+The node covers keys `first` to `last`. Its left child covers `first` to
+`split` and its right child `split + 1` to `last`. A child covering one key
+is leaf `split` or `split + 1`; otherwise it is internal node `split` or
+`split + 1`.
+
+```wesl
+import fisher::spatial::lbvh::{
+    lbvh_common_prefix,
+    lbvh_search_begin,
+    lbvh_search_done,
+    lbvh_search_probe,
+    lbvh_search_result,
+    lbvh_search_step,
+};
+
+@group(0) @binding(0) var<storage, read> codes: array<u32>;
+// Per internal node: left child, right child. Leaves are marked by adding
+// `leaf_flag` to the key index.
+@group(0) @binding(1) var<storage, read_write> children: array<vec2u>;
+
+const leaf_flag = 0x80000000u;
+
+fn build_node(node: u32, count: u32) {
+    let code = codes[node];
+    var search = lbvh_search_begin(node, count);
+    while (!lbvh_search_done(search)) {
+        let other = lbvh_search_probe(search);
+        search = lbvh_search_step(search, lbvh_common_prefix(code, node, codes[other], other));
+    }
+    let range = lbvh_search_result(search);
+    let left = select(range.split, range.split | leaf_flag, range.split == range.first);
+    let right = select(range.split + 1u, (range.split + 1u) | leaf_flag, range.split + 1u == range.last);
+    children[node] = vec2u(left, right);
+}
+```
+
+Each search loads at most about `3 * log2(count) + 5` codes. Node bounding
+boxes are a separate pass, for example bottom-up with `fisher::geom::aabb`.
+
+### LbvhNodeRange
+
+Module: `fisher::spatial::lbvh`
+
+An internal node's keys and split: the node covers keys `first` to
+`last`, its left child `first` to `split`, and its right child
+`split + 1` to `last`.
+
+<div class="fisher-variants" data-family="LbvhNodeRange" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::spatial::lbvh::LbvhNodeRange">
+
+#### `LbvhNodeRange`
+
+```wgsl
+public struct LbvhNodeRange {
+    first: u32,
+    last: u32,
+    split: u32,
+}
+```
+
+Fields:
+
+- `first: u32`
+
+  The node's lowest key.
+
+- `last: u32`
+
+  The node's highest key.
+
+- `split: u32`
+
+  The last key of the left child.
+
+</div>
+
+</div>
+
+### LbvhSearch
+
+Module: `fisher::spatial::lbvh`
+
+The state of one internal node's search, held by the caller. Create it
+with `lbvh_search_begin`, advance it with `lbvh_search_step`, and read the
+outcome with `lbvh_search_result`. Don't read or change its fields.
+
+<div class="fisher-variants" data-family="LbvhSearch" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::spatial::lbvh::LbvhSearch">
+
+#### `LbvhSearch`
+
+```wgsl
+public struct LbvhSearch {
+    node: u32,
+    count: u32,
+    phase: u32,
+    forward: u32,
+    threshold: i32,
+    next_prefix: i32,
+    stride: u32,
+    length: u32,
+    split_offset: u32,
+}
+```
+
+</div>
+
+</div>
+
+### lbvh_common_prefix
+
+Module: `fisher::spatial::lbvh`
+
+Returns the length of the common prefix of two sorted keys, from `0` to
+`63`, the measure that orders the tree.
+
+Keys are compared by `code`, then by `index` when codes are equal, so
+duplicate codes still form a tree: equal codes give `32` plus the common
+prefix of the indices.
+
+Requires `index_a` and `index_b` to differ. They are the keys' positions in
+the sorted order.
+
+<div class="fisher-variants" data-family="lbvh_common_prefix" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::spatial::lbvh::lbvh_common_prefix">
+
+#### `lbvh_common_prefix`
+
+```wgsl
+@must_use
+public fn lbvh_common_prefix(code_a: u32, index_a: u32, code_b: u32, index_b: u32) -> u32
+```
+
+</div>
+
+</div>
+
+### lbvh_search_begin
+
+Module: `fisher::spatial::lbvh`
+
+Starts the search for internal node `node` of a tree over `count` keys.
+
+Requires `count` from `2` to `2^31`, `node` below `count - 1`, and codes
+sorted in non-decreasing order; duplicate codes are allowed.
+
+<div class="fisher-variants" data-family="lbvh_search_begin" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::spatial::lbvh::lbvh_search_begin">
+
+#### `lbvh_search_begin`
+
+```wgsl
+@must_use
+public fn lbvh_search_begin(node: u32, count: u32) -> LbvhSearch
+```
+
+</div>
+
+</div>
+
+### lbvh_search_done
+
+Module: `fisher::spatial::lbvh`
+
+Returns whether `search` has finished, so `lbvh_search_result` is ready.
+
+<div class="fisher-variants" data-family="lbvh_search_done" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::spatial::lbvh::lbvh_search_done">
+
+#### `lbvh_search_done`
+
+```wgsl
+@must_use
+public fn lbvh_search_done(search: LbvhSearch) -> bool
+```
+
+</div>
+
+</div>
+
+### lbvh_search_probe
+
+Module: `fisher::spatial::lbvh`
+
+Returns the key whose code the next `lbvh_search_step` needs: always
+below `count` and never the node's own key.
+
+Requires a search that is not done.
+
+<div class="fisher-variants" data-family="lbvh_search_probe" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::spatial::lbvh::lbvh_search_probe">
+
+#### `lbvh_search_probe`
+
+```wgsl
+@must_use
+public fn lbvh_search_probe(search: LbvhSearch) -> u32
+```
+
+</div>
+
+</div>
+
+### lbvh_search_result
+
+Module: `fisher::spatial::lbvh`
+
+Returns the keys covered by the searched node and where they split
+between its children.
+
+Requires a finished search.
+
+<div class="fisher-variants" data-family="lbvh_search_result" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::spatial::lbvh::lbvh_search_result">
+
+#### `lbvh_search_result`
+
+```wgsl
+@must_use
+public fn lbvh_search_result(search: LbvhSearch) -> LbvhNodeRange
+```
+
+</div>
+
+</div>
+
+### lbvh_search_step
+
+Module: `fisher::spatial::lbvh`
+
+Returns `search` advanced by one probe. `prefix` must be
+`lbvh_common_prefix(code, node, probe_code, probe)`, where `probe` is
+`lbvh_search_probe(search)` and `code` and `probe_code` are the codes of
+the node's key and of `probe`.
+
+Requires a search that is not done.
+
+<div class="fisher-variants" data-family="lbvh_search_step" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::spatial::lbvh::lbvh_search_step">
+
+#### `lbvh_search_step`
+
+```wgsl
+@must_use
+public fn lbvh_search_step(search: LbvhSearch, prefix: u32) -> LbvhSearch
 ```
 
 </div>
@@ -160,6 +894,115 @@ as `interleave_3d` does, with `x` in the least significant bit.
 It uses bits `0` to `29`; bits `30` and `31` are always zero. Use `deinterleave_3d` to recover the cell.
 
 The cell follows `grid_cell_3d`:
+
+</div>
+
+</div>
+
+## Module `spatial/neighborhood`
+
+Visit the cells around a query point, for neighbour searches on a uniform
+grid.
+
+Points are first binned into cells with a function from
+`fisher::spatial::grid`. To find the points near a query, visit the cells
+that might hold them, then check each point's actual distance. There are
+two ways to choose the cells:
+
+- **Any radius:** pass the box around the query sphere, `query - radius` to
+  `query + radius`, to `unbounded_grid_cell_range_3d` (or
+  `grid_cell_range_3d` for a bounded grid) and loop over the range.
+- **A fixed block:** visit the query's cell and its neighbours, using
+  `neighbor_offset_2d` for the 9 cells of a 3x3 block or
+  `neighbor_offset_3d` for the 27 cells of a 3x3x3 block. On an unbounded
+  grid this finds every point within `radius` when
+  `radius + (m + cell_size) * 2^-20 <= cell_size`, where `m` is the largest
+  coordinate magnitude of the query and the points. Use the same
+  `cell_size` on every axis, and no subnormal coordinates: each must be
+  zero or at least 2^-126 in magnitude.
+
+```wesl
+import fisher::spatial::grid::{unbounded_grid_cell_3d, unbounded_grid_cell_range_3d};
+import fisher::spatial::neighborhood::neighbor_offset_3d;
+
+// Your storage: check the points stored for `cell`, for example found
+// through a spatial hash (`fisher::spatial::hash`).
+fn visit_cell(cell: vec3i, query: vec3f, radius: f32) {
+    // Look up the cell's points and keep those within `radius` of `query`.
+}
+
+// Visits every cell the box around the query sphere touches.
+fn search(query: vec3f, radius: f32, cell_size: f32) {
+    let range = unbounded_grid_cell_range_3d(query - radius, query + radius, vec3f(cell_size));
+    for (var z = range.first.z; z <= range.last.z; z++) {
+        for (var y = range.first.y; y <= range.last.y; y++) {
+            for (var x = range.first.x; x <= range.last.x; x++) {
+                visit_cell(vec3i(x, y, z), query, radius);
+            }
+        }
+    }
+}
+
+// Visits the 27 cells around the query's cell. `cell_size` must be a
+// little larger than `radius`, as described above.
+fn search_block(query: vec3f, radius: f32, cell_size: f32) {
+    let center = unbounded_grid_cell_3d(query, vec3f(cell_size));
+    for (var k = 0u; k < 27u; k++) {
+        visit_cell(center + neighbor_offset_3d(k), query, radius);
+    }
+}
+```
+
+Known issue: on Metal through wgpu, fast math may compute the binning
+division as a reciprocal multiply, so the block search condition above is
+not guaranteed there. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+### neighbor_offset_2d
+
+Module: `fisher::spatial::neighborhood`
+
+Returns the `k`-th cell offset of a 3x3 block, each component from `-1` to
+`1`, with `x` changing fastest: `k = 0` is `(-1, -1)`, `k = 4` is `(0, 0)`,
+and `k = 8` is `(1, 1)`.
+
+Requires `k` below `9`.
+
+<div class="fisher-variants" data-family="neighbor_offset_2d" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::spatial::neighborhood::neighbor_offset_2d">
+
+#### `neighbor_offset_2d`
+
+```wgsl
+@must_use
+public fn neighbor_offset_2d(k: u32) -> vec2i
+```
+
+</div>
+
+</div>
+
+### neighbor_offset_3d
+
+Module: `fisher::spatial::neighborhood`
+
+Returns the `k`-th cell offset of a 3x3x3 block, each component from `-1`
+to `1`, with `x` changing fastest, then `y`: `k = 0` is `(-1, -1, -1)`,
+`k = 13` is `(0, 0, 0)`, and `k = 26` is `(1, 1, 1)`.
+
+Requires `k` below `27`.
+
+<div class="fisher-variants" data-family="neighbor_offset_3d" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::spatial::neighborhood::neighbor_offset_3d">
+
+#### `neighbor_offset_3d`
+
+```wgsl
+@must_use
+public fn neighbor_offset_3d(k: u32) -> vec3i
+```
 
 </div>
 
