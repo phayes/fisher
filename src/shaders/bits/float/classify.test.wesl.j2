@@ -6,12 +6,8 @@ import fisher::bits::float::classify::{{ family }}_{{ t.name }};
 {% endfor %}
 {% endfor %}
 
-// Reinterprets `bits` as `f32`. Taking `bits` as a parameter keeps the `bitcast` a
-// runtime expression; a constant `bitcast` to NaN or infinity may be rejected
-// at shader creation.
-fn f32_from_bits(bits: u32) -> f32 {
-    return bitcast<f32>(bits);
-}
+{% from "testing/f32_bits.j2" import define_f32_from_bits %}
+{{ define_f32_from_bits() }}
 
 // Each case lists its encoding, its kind, and the expected results of
 // `is_nan_bits`, `is_inf_bits`, `is_finite_bits`, and `is_subnormal_bits`, in that

@@ -1864,9 +1864,9 @@ public fn log1p_vec4f(x: vec4f) -> vec4f
 ## Module `math/integer/arith`
 
 Overflow-safe integer arithmetic: `midpoint`, `abs_diff`, `unsigned_abs`,
-`saturating_add`, and `saturating_sub`.
+`saturating_add`, `saturating_sub`, and `saturating_mul`.
 
-WGSL's `+`, `-`, and `abs` wrap around silently when a result doesn't fit in
+WGSL's `+`, `-`, `*`, and `abs` wrap around silently when a result doesn't fit in
 the integer type, so expressions such as `(a + b) / 2` or `abs(a - b)` give wrong
 answers near the ends of the range. These functions return the mathematically
 correct result for every input, or clamp it to the type's range where the
@@ -2211,6 +2211,128 @@ public fn saturating_add_vec4u(a: vec4u, b: vec4u) -> vec4u
 ```
 
 Sums above `4294967295` return `4294967295`.
+
+</div>
+
+</div>
+
+### saturating_mul
+
+Module: `fisher::math::integer::arith`
+
+Returns `a * b`, clamped to the type's range instead of wrapping around.
+Vectors work on each component separately.
+
+Invocation-local; available in all shader stages. Uses no shared resources.
+Accepts every input value.
+
+<div class="fisher-variants" data-family="saturating_mul" data-axes="type">
+
+<div class="fisher-variant" data-type="i32" data-qualified-name="fisher::math::integer::arith::saturating_mul_i32">
+
+#### `saturating_mul_i32`
+
+```wgsl
+@must_use
+public fn saturating_mul_i32(a: i32, b: i32) -> i32
+```
+
+Products above `2147483647` return `2147483647`, and products
+below `-2147483648` return `-2147483648`.
+
+</div>
+
+<div class="fisher-variant" data-type="u32" data-qualified-name="fisher::math::integer::arith::saturating_mul_u32">
+
+#### `saturating_mul_u32`
+
+```wgsl
+@must_use
+public fn saturating_mul_u32(a: u32, b: u32) -> u32
+```
+
+Products above `4294967295` return `4294967295`.
+
+</div>
+
+<div class="fisher-variant" data-type="vec2i" data-qualified-name="fisher::math::integer::arith::saturating_mul_vec2i">
+
+#### `saturating_mul_vec2i`
+
+```wgsl
+@must_use
+public fn saturating_mul_vec2i(a: vec2i, b: vec2i) -> vec2i
+```
+
+Products above `2147483647` return `2147483647`, and products
+below `-2147483648` return `-2147483648`.
+
+</div>
+
+<div class="fisher-variant" data-type="vec2u" data-qualified-name="fisher::math::integer::arith::saturating_mul_vec2u">
+
+#### `saturating_mul_vec2u`
+
+```wgsl
+@must_use
+public fn saturating_mul_vec2u(a: vec2u, b: vec2u) -> vec2u
+```
+
+Products above `4294967295` return `4294967295`.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3i" data-qualified-name="fisher::math::integer::arith::saturating_mul_vec3i">
+
+#### `saturating_mul_vec3i`
+
+```wgsl
+@must_use
+public fn saturating_mul_vec3i(a: vec3i, b: vec3i) -> vec3i
+```
+
+Products above `2147483647` return `2147483647`, and products
+below `-2147483648` return `-2147483648`.
+
+</div>
+
+<div class="fisher-variant" data-type="vec3u" data-qualified-name="fisher::math::integer::arith::saturating_mul_vec3u">
+
+#### `saturating_mul_vec3u`
+
+```wgsl
+@must_use
+public fn saturating_mul_vec3u(a: vec3u, b: vec3u) -> vec3u
+```
+
+Products above `4294967295` return `4294967295`.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4i" data-qualified-name="fisher::math::integer::arith::saturating_mul_vec4i">
+
+#### `saturating_mul_vec4i`
+
+```wgsl
+@must_use
+public fn saturating_mul_vec4i(a: vec4i, b: vec4i) -> vec4i
+```
+
+Products above `2147483647` return `2147483647`, and products
+below `-2147483648` return `-2147483648`.
+
+</div>
+
+<div class="fisher-variant" data-type="vec4u" data-qualified-name="fisher::math::integer::arith::saturating_mul_vec4u">
+
+#### `saturating_mul_vec4u`
+
+```wgsl
+@must_use
+public fn saturating_mul_vec4u(a: vec4u, b: vec4u) -> vec4u
+```
+
+Products above `4294967295` return `4294967295`.
 
 </div>
 

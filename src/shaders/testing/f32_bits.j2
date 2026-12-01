@@ -1,0 +1,46 @@
+{#
+  Build `f32` test inputs from exact bit patterns and check result bits against
+  a range. Import the macros needed by the test file, then call each once at
+  module scope:
+
+      {% from "testing/f32_bits.j2" import define_f32_from_bits, define_bits_within %}
+      {{ define_f32_from_bits() }}
+      {{ define_bits_within() }}
+#}
+
+{# Adds `f32_from_bits(bits: u32) -> f32` to build a test input from its bits. #}
+{% macro define_f32_from_bits() -%}
+// Builds an `f32` test input from `bits` at runtime. The parameter keeps
+// `bitcast` a runtime expression: a constant `bitcast` to NaN or infinity may
+// be rejected when the shader is created. WGSL still permits subnormal values
+// to become zero and zero to take either sign.
+fn f32_from_bits(bits: u32) -> f32 {
+    return bitcast<f32>(bits);
+}
+{%- endmacro %}
+
+{# Adds `bits_within(value: f32, lowest: u32, highest: u32) -> bool` to check result bits. #}
+{% macro define_bits_within() -%}
+// Returns whether the bits of `value` are between `lowest` and `highest`,
+// including both bounds. The bounds must represent values with the same sign.
+// Order them by bit pattern, not by floating-point value.
+fn bits_within(value: f32, lowest: u32, highest: u32) -> bool {
+    let bits = bitcast<u32>(value);
+    return bits >= lowest && bits <= highest;
+}
+{%- endmacro %}
+
+{#
+  Adds `bits_within_{{ t.name }}` for the float type record `t`. It applies
+  `bits_within` to each component and returns one `bool` per component.
+#}
+{% macro define_bits_within_for(t) -%}
+{%- set u = types(kind="integer", signed=false, lanes=t.lanes)[0] -%}
+// Returns whether each component of `value` has bits between `lowest` and
+// `highest`, including both bounds. Each range must represent values with the
+// same sign; order its bounds by bit pattern.
+fn bits_within_{{ t.name }}(value: {{ t.wgsl }}, lowest: {{ u.wgsl }}, highest: {{ u.wgsl }}) -> {{ t.mask }} {
+    let bits = bitcast<{{ u.wgsl }}>(value);
+    return (bits >= lowest) & (bits <= highest);
+}
+{%- endmacro %}

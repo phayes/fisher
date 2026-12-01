@@ -13,7 +13,7 @@ import fisher::math::float::stable::{{ family }}_{{ t.name }};
 // when a compiler combines floating-point operations. It also rejects infinity.
 //
 // Inputs are chosen to fit exactly in `f32`, so rounding them does not change
-// the test case. They use binary fractions, `scaled(m, e)`, or `from_bits`.
+// the test case. They use binary fractions, `scaled(m, e)`, or `f32_from_bits`.
 // Subnormal inputs may still be treated as zero; their tests allow for this.
 
 // Builds `mantissa * 2^exponent` exactly for the normal `f32` inputs used here.
@@ -22,18 +22,11 @@ fn scaled(mantissa: f32, exponent: i32) -> f32 {
     return ldexp(mantissa, exponent);
 }
 
-// Builds an `f32` from its bits at runtime, allowing tests to choose values
-// exactly at or beside a threshold. Subnormal values may be treated as zero.
-fn from_bits(bits: u32) -> f32 {
-    return bitcast<f32>(bits);
-}
+{% from "testing/f32_bits.j2" import define_f32_from_bits, define_bits_within %}
+// Use `f32_from_bits` for test inputs exactly at a threshold or just beside it.
+{{ define_f32_from_bits() }}
 
-// Checks whether `value` has a bit pattern in the inclusive range from
-// `lowest` to `highest`. The caller supplies bounds for values of the same sign.
-fn bits_within(value: f32, lowest: u32, highest: u32) -> bool {
-    let bits = bitcast<u32>(value);
-    return bits >= lowest && bits <= highest;
-}
+{{ define_bits_within() }}
 
 // Scalar `hypot` cases: (`x`, `y`, lowest bits, highest bits, true value).
 // The accepted ranges allow relative error up to 2^-20, but no result below
@@ -51,8 +44,8 @@ fn bits_within(value: f32, lowest: u32, highest: u32) -> bool {
     "mixed_magnitudes": ["scaled(1.0, 100)", "scaled(1.0, -100)", "0x71800000u", "0x71800008u", "1.2676506e30"],
     "one_zero_input": ["0.0", "-scaled(1.0, -100)", "0x0d800000u", "0x0d800008u", "7.88860905e-31"],
     "smallest_normal_inputs": ["scaled(1.0, -126)", "scaled(1.0, -126)", "0x00b504e8u", "0x00b504feu", "1.66240005e-38"],
-    "smallest_normal_and_zero": ["from_bits(0x00800000u)", "0.0", "0x00800000u", "0x00800008u", "1.17549435e-38"],
-    "next_above_smallest_normal_and_zero": ["0.0", "from_bits(0x00800001u)", "0x00800001u", "0x00800009u", "1.17549449e-38"],
+    "smallest_normal_and_zero": ["f32_from_bits(0x00800000u)", "0.0", "0x00800000u", "0x00800008u", "1.17549435e-38"],
+    "next_above_smallest_normal_and_zero": ["0.0", "f32_from_bits(0x00800001u)", "0x00800001u", "0x00800009u", "1.17549449e-38"],
     "at_large_scaling_threshold": ["scaled(1.5, 59)", "scaled(1.0, 60)", "0x5d9ffff6u", "0x5da0000au", "1.44115188e18"],
     "above_large_scaling_threshold": ["scaled(1.5, 60)", "scaled(1.0, 61)", "0x5e1ffff6u", "0x5e20000au", "2.88230376e18"],
     "at_small_scaling_threshold": ["scaled(1.5, -39)", "scaled(1.0, -38)", "0x2c9ffff6u", "0x2ca0000au", "4.54747351e-12"],
@@ -78,7 +71,7 @@ fn test_hypot_zero_inputs_f32() -> f32 {
 // a result near 2^-126 (1.17549435e-38). Each range allows the stated error.
 @expects(true)
 fn test_hypot_subnormal_smaller_input_f32() -> bool {
-    let result = hypot_f32(from_bits(0x00800000u), from_bits(0x007fffffu));
+    let result = hypot_f32(f32_from_bits(0x00800000u), f32_from_bits(0x007fffffu));
     let used_as_given = bits_within(result, 0x00b504e8u, 0x00b504fdu);
     let used_as_zero = bits_within(result, 0x00800000u, 0x00800008u);
     return used_as_given || used_as_zero;
@@ -93,32 +86,32 @@ fn test_hypot_subnormal_smaller_input_f32() -> bool {
     "between_ulps_of_one": ["scaled(1.5, -24)", "0x33bffff4u", "0x33c0000bu", "8.94069632e-8"],
     "negative_between_ulps_of_one": ["-scaled(1.5, -24)", "0xb3bffff5u", "0xb3c0000cu", "-8.94069712e-8"],
     "tiny_normal": ["scaled(1.0, -100)", "0x0d7ffff0u", "0x0d800007u", "7.88860905e-31"],
-    "smallest_normal": ["from_bits(0x00800000u)", "0x007ffff8u", "0x00800007u", "1.17549435e-38"],
-    "next_above_smallest_normal": ["from_bits(0x00800001u)", "0x007ffff9u", "0x00800009u", "1.17549449e-38"],
-    "negative_smallest_normal": ["from_bits(0x80800000u)", "0x807ffff9u", "0x80800008u", "-1.17549435e-38"],
-    "below_tiny_threshold": ["from_bits(0x34ffffffu)", "0x34ffffecu", "0x35000005u", "4.76837016e-7"],
-    "at_tiny_threshold": ["from_bits(0x35000000u)", "0x34ffffedu", "0x35000005u", "4.76837045e-7"],
-    "above_tiny_threshold": ["from_bits(0x35000001u)", "0x34ffffefu", "0x35000006u", "4.76837101e-7"],
-    "negative_at_tiny_threshold": ["from_bits(0xb5000000u)", "0xb4fffff4u", "0xb500000au", "-4.76837272e-7"],
-    "negative_above_tiny_threshold": ["from_bits(0xb5000001u)", "0xb4fffff6u", "0xb500000bu", "-4.76837329e-7"],
+    "smallest_normal": ["f32_from_bits(0x00800000u)", "0x007ffff8u", "0x00800007u", "1.17549435e-38"],
+    "next_above_smallest_normal": ["f32_from_bits(0x00800001u)", "0x007ffff9u", "0x00800009u", "1.17549449e-38"],
+    "negative_smallest_normal": ["f32_from_bits(0x80800000u)", "0x807ffff9u", "0x80800008u", "-1.17549435e-38"],
+    "below_tiny_threshold": ["f32_from_bits(0x34ffffffu)", "0x34ffffecu", "0x35000005u", "4.76837016e-7"],
+    "at_tiny_threshold": ["f32_from_bits(0x35000000u)", "0x34ffffedu", "0x35000005u", "4.76837045e-7"],
+    "above_tiny_threshold": ["f32_from_bits(0x35000001u)", "0x34ffffefu", "0x35000006u", "4.76837101e-7"],
+    "negative_at_tiny_threshold": ["f32_from_bits(0xb5000000u)", "0xb4fffff4u", "0xb500000au", "-4.76837272e-7"],
+    "negative_above_tiny_threshold": ["f32_from_bits(0xb5000001u)", "0xb4fffff6u", "0xb500000bu", "-4.76837329e-7"],
     "small": ["scaled(1.0, -10)", "0x3a7fdff6u", "0x3a7fe015u", "0.000976085973"],
     "quarter": ["0.25", "0x3e647fb0u", "0x3e647fccu", "0.223143551"],
     "negative_quarter": ["-0.25", "0xbe934b08u", "0xbe934b19u", "-0.287682072"],
     "one": ["1.0", "0x3f31720du", "0x3f317223u", "0.693147181"],
-    "inside_lower_switch": ["from_bits(0xbeffffffu)", "0xbf31720cu", "0xbf317222u", "-0.693147121"],
+    "inside_lower_switch": ["f32_from_bits(0xbeffffffu)", "0xbf31720cu", "0xbf317222u", "-0.693147121"],
     "at_lower_switch": ["-0.5", "0xbf31720du", "0xbf317223u", "-0.693147181"],
-    "outside_lower_switch": ["from_bits(0xbf000001u)", "0xbf31720fu", "0xbf317225u", "-0.6931473"],
+    "outside_lower_switch": ["f32_from_bits(0xbf000001u)", "0xbf31720fu", "0xbf317225u", "-0.6931473"],
     "below_lower_switch": ["-0.75", "0xbfb1720du", "0xbfb17223u", "-1.38629436"],
-    "inside_upper_switch": ["from_bits(0x3f9fffffu)", "0x3f4f9912u", "0x3f4f992bu", "0.810930163"],
+    "inside_upper_switch": ["f32_from_bits(0x3f9fffffu)", "0x3f4f9912u", "0x3f4f992bu", "0.810930163"],
     "at_upper_switch": ["1.25", "0x3f4f9913u", "0x3f4f992cu", "0.810930216"],
-    "outside_upper_switch": ["from_bits(0x3fa00001u)", "0x3f4f9914u", "0x3f4f992du", "0.810930269"],
+    "outside_upper_switch": ["f32_from_bits(0x3fa00001u)", "0x3f4f9914u", "0x3f4f992du", "0.810930269"],
     "above_upper_switch": ["1.5", "0x3f6a91f9u", "0x3f6a9216u", "0.916290732"],
     "three": ["3.0", "0x3fb1720du", "0x3fb17223u", "1.38629436"],
     "large": ["scaled(1.0, 30)", "0x41a65aedu", "0x41a65b00u", "20.7944154"],
-    "below_large_threshold": ["from_bits(0x4b7fffffu)", "0x4185158au", "0x4185159au", "16.6355323"],
-    "at_large_threshold": ["from_bits(0x4b800000u)", "0x4185158au", "0x4185159au", "16.6355324"],
-    "above_large_threshold": ["from_bits(0x4b800001u)", "0x4185158au", "0x4185159au", "16.6355325"],
-    "largest_f32": ["from_bits(0x7f7fffffu)", "0x42b1720du", "0x42b17223u", "88.7228391"],
+    "below_large_threshold": ["f32_from_bits(0x4b7fffffu)", "0x4185158au", "0x4185159au", "16.6355323"],
+    "at_large_threshold": ["f32_from_bits(0x4b800000u)", "0x4185158au", "0x4185159au", "16.6355324"],
+    "above_large_threshold": ["f32_from_bits(0x4b800001u)", "0x4185158au", "0x4185159au", "16.6355325"],
+    "largest_f32": ["f32_from_bits(0x7f7fffffu)", "0x42b1720du", "0x42b17223u", "88.7228391"],
     "near_negative_one": ["-0.9990234375", "0xc0ddce91u", "0xc0ddceabu", "-6.93147181"],
 } %}
 {% for name, c in log1p_cases | items %}
@@ -144,28 +137,28 @@ fn test_log1p_zero_f32() -> f32 {
     "negative_far_below_one_ulp": ["-scaled(1.0, -30)", "0xb07ffff0u", "0xb0800007u", "-9.31322574e-10"],
     "between_ulps_of_one": ["scaled(1.5, -24)", "0x33bffff5u", "0x33c0000cu", "8.94069712e-8"],
     "tiny_normal": ["scaled(1.0, -100)", "0x0d7ffff1u", "0x0d800008u", "7.88860905e-31"],
-    "smallest_normal": ["from_bits(0x00800000u)", "0x007ffff9u", "0x00800008u", "1.17549435e-38"],
-    "negative_smallest_normal": ["from_bits(0x80800000u)", "0x807ffff8u", "0x80800007u", "-1.17549435e-38"],
-    "negative_next_above_smallest_normal": ["from_bits(0x80800001u)", "0x807ffff9u", "0x80800009u", "-1.17549449e-38"],
-    "below_tiny_threshold": ["from_bits(0x34ffffffu)", "0x34fffff3u", "0x35000009u", "4.76837243e-7"],
-    "at_tiny_threshold": ["from_bits(0x35000000u)", "0x34fffff4u", "0x3500000au", "4.76837272e-7"],
-    "above_tiny_threshold": ["from_bits(0x35000001u)", "0x34fffff6u", "0x3500000bu", "4.76837329e-7"],
-    "negative_at_tiny_threshold": ["from_bits(0xb5000000u)", "0xb4ffffedu", "0xb5000005u", "-4.76837045e-7"],
-    "negative_above_tiny_threshold": ["from_bits(0xb5000001u)", "0xb4ffffefu", "0xb5000006u", "-4.76837101e-7"],
+    "smallest_normal": ["f32_from_bits(0x00800000u)", "0x007ffff9u", "0x00800008u", "1.17549435e-38"],
+    "negative_smallest_normal": ["f32_from_bits(0x80800000u)", "0x807ffff8u", "0x80800007u", "-1.17549435e-38"],
+    "negative_next_above_smallest_normal": ["f32_from_bits(0x80800001u)", "0x807ffff9u", "0x80800009u", "-1.17549449e-38"],
+    "below_tiny_threshold": ["f32_from_bits(0x34ffffffu)", "0x34fffff3u", "0x35000009u", "4.76837243e-7"],
+    "at_tiny_threshold": ["f32_from_bits(0x35000000u)", "0x34fffff4u", "0x3500000au", "4.76837272e-7"],
+    "above_tiny_threshold": ["f32_from_bits(0x35000001u)", "0x34fffff6u", "0x3500000bu", "4.76837329e-7"],
+    "negative_at_tiny_threshold": ["f32_from_bits(0xb5000000u)", "0xb4ffffedu", "0xb5000005u", "-4.76837045e-7"],
+    "negative_above_tiny_threshold": ["f32_from_bits(0xb5000001u)", "0xb4ffffefu", "0xb5000006u", "-4.76837101e-7"],
     "small": ["scaled(1.0, -10)", "0x3a800ffau", "0x3a801009u", "0.000977039492"],
     "quarter": ["0.25", "0x3e916bbfu", "0x3e916bd0u", "0.284025417"],
     "negative_quarter": ["-0.25", "0xbe6281ffu", "0xbe62821au", "-0.221199217"],
-    "inside_upper_switch": ["from_bits(0x3effffffu)", "0x3f26128eu", "0x3f2612a2u", "0.648721222"],
+    "inside_upper_switch": ["f32_from_bits(0x3effffffu)", "0x3f26128eu", "0x3f2612a2u", "0.648721222"],
     "at_upper_switch": ["0.5", "0x3f26128fu", "0x3f2612a3u", "0.648721271"],
-    "inside_lower_switch": ["from_bits(0xbeffffffu)", "0xbec974c4u", "0xbec974dcu", "-0.393469322"],
+    "inside_lower_switch": ["f32_from_bits(0xbeffffffu)", "0xbec974c4u", "0xbec974dcu", "-0.393469322"],
     "at_lower_switch": ["-0.5", "0xbec974c4u", "0xbec974dcu", "-0.39346934"],
 } %}
 // Scalar `expm1` cases with `|x| > 0.5`, using the same fields as above.
 // The accepted range allows the documented absolute error:
 // `3 + 2 * |x|` ULP of `exp(x)` plus one ULP of the result.
 {% set expm1_direct_cases = {
-    "outside_upper_switch": ["from_bits(0x3f000001u)", "0x3f261292u", "0x3f2612a3u", "0.648721369"],
-    "outside_lower_switch": ["from_bits(0xbf000001u)", "0xbec974c9u", "0xbec974dau", "-0.393469376"],
+    "outside_upper_switch": ["f32_from_bits(0x3f000001u)", "0x3f261292u", "0x3f2612a3u", "0.648721369"],
+    "outside_lower_switch": ["f32_from_bits(0xbf000001u)", "0xbec974c9u", "0xbec974dau", "-0.393469376"],
     "above_upper_switch": ["0.75", "0x3f8ef9d2u", "0x3f8ef9e5u", "1.11700002"],
     "below_lower_switch": ["-0.75", "0xbf0712fau", "0xbf0712ffu", "-0.527633447"],
     "one": ["1.0", "0x3fdbf09eu", "0x3fdbf0b3u", "1.71828183"],

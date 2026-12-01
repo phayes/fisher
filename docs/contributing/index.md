@@ -7,7 +7,7 @@ engine or host GPU API.
 
 This guide covers the development workflow. For details, read:
 
-- [Writing shader templates](templates.md) for module organization, type
+- [Writing shader templates](writing_shaders.md) for module organization, type
   specialization, and template helpers.
 - [Writing shader contracts](contracts.md) for execution, resources, and
   numerical correctness.

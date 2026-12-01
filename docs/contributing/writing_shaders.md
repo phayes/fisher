@@ -306,3 +306,168 @@ re-exports, so generated modules can't use them. Hand-written consumer fixtures
 under `tests/shaders/` aren't formatted and may use them.
 
 
+
+The `@scratch 1a` tag, written in the template as `{{ scratch("1a") }}`, makes
+reference documentation name the exact `fisher::scratch::scratch_1a` allocation
+and its size.
+
+Fisher collectives share size classes in `fisher::scratch`. Each class has two
+independent banks: `scratch_1a`/`scratch_1b`, `scratch_2a`/`scratch_2b`, and
+`scratch_4a`/`scratch_4b`. These hold one, two, and four 32-bit words per lane,
+as `u32`, `vec2<u32>`, and `vec4<u32>` arrays of `WORKGROUP_SIZE` elements.
+There is no three-word class because `vec3<u32>` has a 16-byte array stride;
+three-word values use the four-word class. Store other 32-bit types with
+`bitcast<u32>` (or the matching vector) and load with `bitcast<T>` to preserve
+their bits, including negative zero and subnormals.
+
+An entry point pays only for banks it statically uses. All current reductions
+share `scratch_1a`; retaining both `scratch_1a` and `scratch_1b` costs eight bytes
+per invocation. Subgroup reductions use only the prefix of the same bank;
+they do not shrink it or allocate another array. Pass the entry-point
+`WorkgroupContext` unchanged and compile it and the collective with the same
+`subgroups` flag. Subgroup mode requires a 1D workgroup with the pinned Naga
+toolchain; the baseline supports all dimensional shapes. Neither mode needs a
+fixed subgroup size. Floating-point results may differ between modes.
+
+
+
+### Internal bank ownership and nested calls
+
+Scratch is private to Fisher's implementations. Application code must allocate
+its own workgroup storage; callers do not choose banks through public function
+arguments or bank-specific function variants. Contributors assign banks by
+examining simultaneously live state in the call graph:
+
+- Leaf collectives use bank **a** of the smallest class that fits.
+- A parent that retains state while calling a collective using that allocation
+  uses bank **b**. Check every bank the callee uses, including transitively.
+- Helpers intentionally operating on their parent's state share its bank;
+  independent collectives must not overwrite a bank whose contents the parent
+  still needs.
+- Sequential phases and sibling calls can reuse a bank after its last read and
+  reuse barrier. Call depth alone does not consume a bank.
+
+For example, a future scan can retain intermediate state in `scratch_1b`, call
+`reduce_sum_u32` (which uses `scratch_1a`), then continue reading `scratch_1b`.
+The scan declares `{{ scratch("1a", "1b") }}`. Retaining that state in
+`scratch_1a` instead is invalid: the reduction may overwrite it, and inserting
+barriers cannot preserve overwritten data.
+
+There are currently two banks per size class. If an algorithm needs another
+simultaneously live allocation, we can expand to **c**, then further banks as
+needed. Add the bank declarations in `src/shaders/scratch.wesl.j2`, update
+`src/scratch.rs`'s recognized arrays and diagnostics, and extend allocation,
+validation, documentation, and nested-composition tests. Regenerate shaders
+and the reference. Do not silently wrap back to a live bank. First consider
+whether finishing a phase or retaining a few invocation-local values permits
+reuse without an additional allocation.
+
+Every scratch user must follow these rules:
+
+1. Call from workgroup-uniform control flow. WGSL's uniformity analysis
+   enforces this through calls to functions containing barriers.
+2. Document the layout for each stage. A per-invocation stage uses element
+   `ctx.index`; a subgroup stage elects one writer for element `ctx.subgroup_id`.
+   Initialize every element that will be read, separate cross-invocation reads
+   and writes with barriers, and never read the unused tail of an allocation.
+3. End every path that accesses scratch with a `workgroupBarrier()` after the
+   last scratch read, including when handing a bank to an independent callee.
+   Because every owner releases its bank this way, the next owner needs no
+   leading barrier. Helpers sharing an owner's state may rely on that owner's
+   synchronization; the owning function must satisfy the complete contract.
+4. Never retain intermediate state across an independent call that uses the
+   same bank, directly or transitively. Reinitialize a released bank before
+   reading it again. State in a disjoint bank may survive the call.
+5. Use the smallest class that fits and document exact banks with `scratch(...)`.
+   `fisher check` requires each public function's tag to list exactly the banks
+   it reaches directly or through calls, in both subgroup modes. This checks
+   resource declarations, **not lifetime safety or barrier placement**; review
+   ownership and test nested behavior separately. See
+   [documenting function families](templates.md#document-function-families).
+
+Device limits must cover the banks an entry point uses as well as the
+caller's own workgroup storage.
+
+A workgroup barrier is not a device-wide rendezvous. For an algorithm spanning
+workgroups, specify the host-side dependency between dispatches rather than
+assuming a barrier or a spinning flag can synchronize all workgroups. See the
+[WGSL memory model](https://www.w3.org/TR/WGSL/#memory-model).
+
+
+
+#### Subnormals and the sign of zero
+
+Do not promise that an `f32` keeps a subnormal value or the sign of a zero. A
+value that is exact as a `u32` bit pattern stops being exact once it is an
+`f32`: an implementation may flush a subnormal to zero, including the result of
+`bitcast<f32>` itself, and may treat positive and negative zero
+interchangeably. Using only `bitcast` and integer operations inside a function
+does not avoid this, because the `f32` argument or return value is still an `f32`.
+Separate expressions need not make the same choice, so observing that a value
+survived in one place says nothing about another.
+
+Write contracts and tests accordingly:
+
+- Promise exact bits only for normal values. For a subnormal, state the
+  permitted outcomes: the value itself or a zero. For a zero, either sign.
+- Guarantee a relation between two results, such as ordering, only when it
+  holds for every permitted outcome of both.
+- When exact handling of every bit pattern matters, take or return the bits as
+  `u32` (or the matching vector), as `is_nan_bits_u32` does, and say that the
+  `f32` variant classifies whatever bits the implementation holds.
+- In tests, keep exact expectations for normal values and for integer-typed
+  variants. For subnormals and zeros passed through `f32`, accept each permitted
+  outcome using literal expected values. Do not derive the expectation from
+  the function under test or from a separate probe of whether the bits
+  survived.
+- Build non-finite and subnormal test inputs from bits at runtime, for example
+  through a helper that takes the `u32` as a parameter; a constant `bitcast`
+  to a non-finite value can be rejected when the shader is created.
+
+`bits/float/classify.test.wesl.j2` and `bits/float/ordered.test.wesl.j2` show
+these patterns.
+
+Choose test inputs and tolerances that support the stated accuracy. Explain
+why the tolerance is appropriate; do not loosen it merely to silence a
+failure. A tree reduction can differ from a sequential CPU sum because its
+addition order differs. Test cancellation and mixed magnitudes, and compare
+against an independent reference with an appropriate error allowance. See
+[floating-point comparisons](testing.md#floating-point-comparisons) for the
+test runner's exact comparisons and explicit tolerance helpers.
+
+
+## Test the contract as well as the result
+
+Exercise every supported specialization and the meaningful boundaries of its
+requirements. Collective tests should include size one, odd sizes where
+supported, logically partial groups, result visibility on all promised lanes,
+and repeated calls that reuse scratch. Add dimensional or resource-binding
+fixtures when the contract depends on entry-point setup. The
+[testing guide](testing.md#testing-a-workgroup) explains the current workgroup
+configurations and how to write these tests.
+
+Compilation establishes that code is accepted by the selected toolchain; GPU
+execution supplies evidence about behavior on the tested adapter. Keep both
+kinds of evidence, and describe their scope accurately.
+
+
+## Record known issues in two places
+
+A known issue is platform behavior that makes a correct function miss its
+contract: a compiler or driver defect, or a host setting such as fast math.
+When you find one, record it twice.
+
+- **On the function.** Add a "Known issue" paragraph to the doc comment of
+  every affected function, so it appears in the generated reference. 
+- **On the known issues page.** Add or extend the entry in
+  [`docs/known_issues.md`](../known_issues.md). 
+
+Do not work around the defect in the function, weaken its contract, or change a
+test's expected value to match the faulty platform. Keep the correct test and
+report the failing run with the adapter it failed on. Whether to add a
+workaround is a separate decision to raise before writing one.
+
+When a new function uses an operation named in an existing entry, such as
+`u32` division, add the function to that entry and add the note to its doc
+comment. Remove an entry, and the notes that point to it, once the affected
+platform versions are no longer supported.

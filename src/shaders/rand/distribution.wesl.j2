@@ -19,6 +19,8 @@ import fisher::hash::float::{
 // this value keeps angles in [-pi, pi], where WGSL bounds `cos` and `sin` error.
 const below_pi: f32 = 3.1415925025939941;
 
+{% from "known_issues.j2" import fast_math_error_bound_note %}
+
 {% for t in types(kind="float") %}
 {% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
 
@@ -73,11 +75,7 @@ public fn uniform_range_{{ t.name }}(bits: {{ u.wgsl }}, low: {{ t.wgsl }}, high
 ///
 /// Invocation-local; available in all shader stages. Uses no shared resources.
 ///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, allowing the compiler to reorder this function's arithmetic or combine
-/// it with arithmetic in the code that calls it. This function's tests pass on
-/// that backend, but the error bound above is not guaranteed there. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+{{ fast_math_error_bound_note() }}
 ///
 {{ variant("normal_pair", type=named_types.vec2f) }}
 @must_use

@@ -48,11 +48,16 @@
 /// `subgroups` feature setting. With `subgroups` enabled, the current Naga toolchain
 /// requires a one-dimensional workgroup. No subgroup-size override is needed.
 public struct WorkgroupContext {
+    /// This invocation's index within its workgroup, from `0` to `WORKGROUP_SIZE - 1`.
     @builtin(local_invocation_index) index: u32,
 
+    /// Index of this invocation's subgroup, from `0` to `num_subgroups - 1`.
+    /// Present only with the `subgroups` feature.
     @if(subgroups)
     @builtin(subgroup_id) subgroup_id: u32,
 
+    /// Number of subgroups in this invocation's workgroup.
+    /// Present only with the `subgroups` feature.
     @if(subgroups)
     @builtin(num_subgroups) num_subgroups: u32,
 }

@@ -27,6 +27,28 @@ Import library functions through `fisher::...` and name each test function
 with a `test_` prefix. Helpers can live in the same file; give them names
 without that prefix. Each test file must contain at least one test.
 
+Reuse test helpers by importing Jinja macros from plain `.j2` files in
+`src/shaders/testing/`. These files produce no shader module; each macro adds
+one helper function to the test file that calls it. `testing/f32_bits.j2`
+provides:
+
+- `f32_from_bits`: builds an `f32` from its bits at runtime. Normal values keep
+  their bits. A subnormal may become zero, and a zero may take either sign, so
+  [accept each permitted outcome](contracts.md#subnormals-and-the-sign-of-zero)
+  for those inputs.
+- `bits_within` and `bits_within_{type}`: check result bits against a range.
+
+Import the macros you need, then call each once at module scope:
+
+```jinja
+{% from "testing/f32_bits.j2" import define_f32_from_bits, define_bits_within %}
+{{ define_f32_from_bits() }}
+{{ define_bits_within() }}
+```
+
+To add `bits_within_{type}` for each float type, call
+`{{ define_bits_within_for(t) }}` inside a `{% for t in types(kind="float") %}` loop.
+
 From the Fisher repository, run:
 
 ```sh
