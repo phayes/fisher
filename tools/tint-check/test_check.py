@@ -10,6 +10,9 @@ Run from the repository root:
     python3 -m unittest discover -s tools/tint-check
 """
 
+import contextlib
+import errno
+import io
 import os
 import stat
 import subprocess
@@ -18,6 +21,7 @@ import tempfile
 import textwrap
 import unittest
 from pathlib import Path
+from unittest import mock
 
 CHECK = Path(__file__).with_name("check.py")
 
@@ -65,6 +69,9 @@ FAKE_CHROME = textwrap.dedent('''\
         report["files"][0] = {"file": files[0], "skipped": "no", "messages": []}
     elif mode == "malformed-message":
         report["files"][0] = entry(files[0], [{"type": "error", "line": "3"}])
+    elif mode == "unknown-type":
+        # Not one of WebGPU's types, so it must not be read as "no error".
+        report["files"][0] = entry(files[0], [dict(error, type="ERROR")])
     elif mode == "not-an-object":
         report = ["not", "a", "report"]
     elif mode == "controls-wrong":
@@ -171,6 +178,7 @@ class CheckerTests(unittest.TestCase):
         for mode, text in [
             ("malformed-entry", "malformed file entry"),
             ("malformed-message", "malformed file entry"),
+            ("unknown-type", "malformed file entry"),
             ("not-an-object", "not a JSON object"),
             ("not-json", "the report could not be read"),
             ("controls-wrong", "control shaders gave the wrong verdicts"),
@@ -189,6 +197,18 @@ class CheckerTests(unittest.TestCase):
         for mode in ["wrong-token", "no-token"]:
             with self.subTest(mode=mode):
                 self.assert_untrusted(self.run_check(mode), "without reporting results")
+
+    def test_file_names_a_url_would_misread_stop_the_check(self):
+        # Asked for by URL, `a.wgsl?bad.wgsl` would be served as `a.wgsl`, so the
+        # file's own contents would never be compiled.
+        for name in ["a.wgsl?bad.wgsl", "frag#ment.wgsl", "per%cent.wgsl", "with space.wgsl"]:
+            with self.subTest(name=name):
+                odd = self.shaders / "plain" / name
+                odd.write_text("this is not WGSL\n")
+                result = self.run_check("ok")
+                self.assert_untrusted(result, "unsupported characters in file name: %s" % odd)
+                self.assertNotIn("Chrome:", result.stdout)
+                odd.unlink()
 
     def test_symbolic_links_stop_the_check(self):
         outside = self.base /"outside.wgsl"
@@ -287,6 +307,46 @@ class VersionProbeTests(unittest.TestCase):
                 check.VERSION_TIMEOUT = original
                 del os.environ["FAKE_CHROME_MODE"]
         self.assertIn("did not report its version within 1 seconds", str(raised.exception))
+
+
+class SetupFailureTests(unittest.TestCase):
+    def run_main_with_failure(self, owner, name):
+        """Run the checker with one setup call made to fail.
+
+        `owner` picks the object inside the `check` module that holds the call
+        and `name` is the call's name. Return `(exit status, stderr text)`.
+        """
+        sys.path.insert(0, str(CHECK.parent))
+        try:
+            import check
+        finally:
+            sys.path.pop(0)
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp).resolve()
+            (base / "wgsl").mkdir()
+            (base / "wgsl" / "a.wgsl").write_text("fn a() {}\n")
+            chrome = base / "fake-chrome"
+            chrome.write_text(FAKE_CHROME)
+            chrome.chmod(chrome.stat().st_mode | stat.S_IXUSR)
+            environ = {"CHROME": str(chrome), "PATH": os.environ.get("PATH", "")}
+            stderr = io.StringIO()
+            failure = OSError(errno.EADDRNOTAVAIL, "made-up failure")
+            with mock.patch.object(owner(check), name, side_effect=failure), \
+                    contextlib.redirect_stderr(stderr), contextlib.redirect_stdout(io.StringIO()):
+                status = check.main([str(base / "wgsl")], environ)
+        return status, stderr.getvalue()
+
+    def test_server_that_cannot_start_is_reported(self):
+        status, stderr = self.run_main_with_failure(
+            lambda check: check.http.server, "ThreadingHTTPServer")
+        self.assertEqual(status, 2, stderr)
+        self.assertIn("error: could not start the local server:", stderr)
+        self.assertIn("made-up failure", stderr)
+
+    def test_temporary_files_that_cannot_be_created_are_reported(self):
+        status, stderr = self.run_main_with_failure(lambda check: check.tempfile, "mkdtemp")
+        self.assertEqual(status, 2, stderr)
+        self.assertIn("error: could not create temporary files:", stderr)
 
 
 if __name__ == "__main__":

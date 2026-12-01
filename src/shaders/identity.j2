@@ -19,6 +19,10 @@
   That value exceeds the `f32` range, so Tint (Chrome's WGSL compiler) rejects
   it. This macro is the one place to change the shared spelling back to a
   decimal literal once the linker handles it correctly.
+
+  Use the expression inside function bodies only. Naga 30 cannot evaluate
+  `bitcast` in a constant expression, so it rejects this spelling in a `const`
+  initializer.
 #}
 {% macro f32_max() -%}
 bitcast<f32>(0x7f7fffffu)

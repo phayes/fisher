@@ -34,7 +34,9 @@ Files with relative paths starting with `subgroups/` receive the directive
 of shader calls cooperate within a workgroup. If the adapter lacks subgroup
 support, those files are skipped and the check is incomplete.
 
-The checker rejects symbolic links found inside the supplied directory.
+The checker rejects symbolic links found inside the supplied directory. It
+also rejects shader file names with characters other than letters, digits,
+`.`, `_`, `-` and `=`, because the page requests each file by name in a URL.
 
 Diagnostics use `file:line:column: type: message`, followed by the source line
 when available. Line numbers refer to this export; exporting again can change
@@ -63,6 +65,7 @@ import http.server
 import json
 import math
 import os
+import re
 import secrets
 import shlex
 import shutil
@@ -92,6 +95,10 @@ PAGE = Path(__file__).with_name("page.html")
 VERSION_TIMEOUT = 30
 # Maximum report body size in bytes.
 MAX_REPORT_BYTES = 64 * 1024 * 1024
+# Relative shader paths the checker accepts: these need no escaping in a URL.
+SAFE_NAME = re.compile(r"[A-Za-z0-9._=-]+(/[A-Za-z0-9._=-]+)*")
+# Diagnostic types WebGPU defines. Only `error` fails a shader.
+MESSAGE_TYPES = ("error", "warning", "info")
 
 
 class CheckError(Exception):
@@ -145,8 +152,15 @@ def collect_shaders(root):
                 continue
             if not path.is_file():
                 raise CheckError("not a regular file: %s" % path)
+            # The page asks for each file by name in a URL. Refuse names that a
+            # URL would read differently, such as ones containing `?` or `#`.
+            relative = path.relative_to(root).as_posix()
+            if not SAFE_NAME.fullmatch(relative):
+                raise CheckError(
+                    "unsupported characters in file name: %s (use letters, digits, "
+                    "`.`, `_`, `-` and `=`)" % path)
             try:
-                shaders[path.relative_to(root).as_posix()] = path.read_bytes()
+                shaders[relative] = path.read_bytes()
             except OSError as error:
                 raise CheckError("could not read %s: %s" % (path, error.strerror))
     if not shaders:
@@ -276,11 +290,17 @@ def run_chrome(chrome, shaders, extra_flags, timeout):
     server = profile = log = process = None
     try:
         # Start a local server on an available port and give Chrome a fresh profile.
-        server = http.server.ThreadingHTTPServer(
-            ("127.0.0.1", 0), make_handler(shaders, token, state))
+        try:
+            server = http.server.ThreadingHTTPServer(
+                ("127.0.0.1", 0), make_handler(shaders, token, state))
+        except OSError as error:
+            raise CheckError("could not start the local server: %s" % error)
         threading.Thread(target=server.serve_forever, daemon=True).start()
-        profile = tempfile.mkdtemp(prefix="fisher-tint-check-")
-        log = tempfile.TemporaryFile()
+        try:
+            profile = tempfile.mkdtemp(prefix="fisher-tint-check-")
+            log = tempfile.TemporaryFile()
+        except OSError as error:
+            raise CheckError("could not create temporary files: %s" % error)
         url = "http://127.0.0.1:%d/?token=%s" % (server.server_address[1], token)
         command = [chrome, *CHROME_FLAGS, "--user-data-dir=" + profile, *extra_flags, url]
         try:
@@ -360,7 +380,7 @@ def validate_report(report, names):
             and isinstance(entry.get("messages"), list)
             and all(
                 isinstance(message, dict)
-                and isinstance(message.get("type"), str)
+                and message.get("type") in MESSAGE_TYPES
                 and isinstance(message.get("text"), str)
                 and type(message.get("line")) is int
                 and type(message.get("column")) is int

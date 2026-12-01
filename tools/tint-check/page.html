@@ -71,7 +71,15 @@ try {
       report.files.push({ file, skipped: true, messages: [] });
       continue;
     }
-    const source = await (await fetch('/wgsl/' + file)).text();
+    // A file that cannot be loaded is an error for that file, never an empty shader.
+    const response = await fetch('/wgsl/' + file);
+    if (!response.ok) {
+      const text = `could not load the file (HTTP ${response.status})`;
+      report.files.push(
+        { file, skipped: false, messages: [{ type: 'error', line: 0, column: 0, text, source: '' }] });
+      continue;
+    }
+    const source = await response.text();
     const result = await compile(device, (subgroupFile ? SUBGROUP_DIRECTIVE : '') + source);
     // Attach the source line to each diagnostic. Line numbers alone are hard to
     // look up, because declaration order can differ between exports.
