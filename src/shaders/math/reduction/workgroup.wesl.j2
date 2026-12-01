@@ -44,7 +44,9 @@ var<workgroup> subgroup_count: u32;
 ///   size, including one and sizes that are not powers of two);
 /// - call from every lane, in workgroup-uniform control flow and in the same order;
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
-/// - pass `{{ identity }}` from lanes with no data to contribute; they must still call.
+/// - pass the identity from lanes with no data to contribute; they must still call.
+///
+/// The identity is `{{ identity }}`.
 ///
 {% if t.kind == "float" -%}
 {% if op in ["sum", "product"] -%}
@@ -80,8 +82,9 @@ var<workgroup> subgroup_count: u32;
 ///
 /// Overwrites the `fisher::scratch` bank listed below and preserves other banks.
 /// With `subgroups`, also uses 4 bytes of private workgroup storage per entry
-/// point, separate from the `fisher::scratch` banks. Back-to-back calls are safe.
-/// Device limits must cover the bank, these extra bytes, and your own workgroup storage.
+/// point, separate from the `fisher::scratch` banks. That variable counts as 16
+/// bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
+/// Device limits must cover the bank, this variable, and your own workgroup storage.
 ///
 {{ variant("reduce_" ~ op, type=t) }}
 {{ scratch("1a") }}

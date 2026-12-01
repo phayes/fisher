@@ -114,7 +114,10 @@ An entry point pays only for banks it statically uses. All current reductions
 share `scratch_1a`; retaining both `scratch_1a` and `scratch_1b` costs eight bytes
 per invocation. Subgroup reductions use only the prefix of the same bank;
 they do not shrink it or allocate another array, but they add 4 bytes of
-private workgroup storage per entry point. Pass the entry-point
+private workgroup storage per entry point. WebGPU rounds each workgroup
+variable up to a multiple of 16 bytes when it checks a pipeline against
+`maxComputeWorkgroupStorageSize`, so state both numbers for a private variable:
+this one holds 4 bytes and counts as 16. Pass the entry-point
 `WorkgroupContext` unchanged and compile it and the collective with the same
 `subgroups` flag. Subgroup mode requires a 1D workgroup with the pinned Naga
 toolchain; the baseline supports all dimensional shapes. Neither mode needs a

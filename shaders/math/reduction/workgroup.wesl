@@ -27,7 +27,9 @@ var<workgroup> subgroup_count: u32;
 ///   size, including one and sizes that are not powers of two);
 /// - call from every lane, in workgroup-uniform control flow and in the same order;
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
-/// - pass `0.0` from lanes with no data to contribute; they must still call.
+/// - pass the identity from lanes with no data to contribute; they must still call.
+///
+/// The identity is `0.0`.
 ///
 /// Requires finite inputs and finite intermediate sums.
 /// Floating-point results are order-dependent and may lose precision;
@@ -50,8 +52,9 @@ var<workgroup> subgroup_count: u32;
 ///
 /// Overwrites the `fisher::scratch` bank listed below and preserves other banks.
 /// With `subgroups`, also uses 4 bytes of private workgroup storage per entry
-/// point, separate from the `fisher::scratch` banks. Back-to-back calls are safe.
-/// Device limits must cover the bank, these extra bytes, and your own workgroup storage.
+/// point, separate from the `fisher::scratch` banks. That variable counts as 16
+/// bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
+/// Device limits must cover the bank, this variable, and your own workgroup storage.
 ///
 /// @family reduce_sum
 /// @variant type=f32
@@ -126,7 +129,9 @@ public fn reduce_sum_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 ///   size, including one and sizes that are not powers of two);
 /// - call from every lane, in workgroup-uniform control flow and in the same order;
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
-/// - pass `0i` from lanes with no data to contribute; they must still call.
+/// - pass the identity from lanes with no data to contribute; they must still call.
+///
+/// The identity is `0i`.
 ///
 /// Integer sums wrap modulo 2^32.
 ///
@@ -144,8 +149,9 @@ public fn reduce_sum_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 ///
 /// Overwrites the `fisher::scratch` bank listed below and preserves other banks.
 /// With `subgroups`, also uses 4 bytes of private workgroup storage per entry
-/// point, separate from the `fisher::scratch` banks. Back-to-back calls are safe.
-/// Device limits must cover the bank, these extra bytes, and your own workgroup storage.
+/// point, separate from the `fisher::scratch` banks. That variable counts as 16
+/// bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
+/// Device limits must cover the bank, this variable, and your own workgroup storage.
 ///
 /// @family reduce_sum
 /// @variant type=i32
@@ -220,7 +226,9 @@ public fn reduce_sum_i32(value: i32, ctx: WorkgroupContext) -> i32 {
 ///   size, including one and sizes that are not powers of two);
 /// - call from every lane, in workgroup-uniform control flow and in the same order;
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
-/// - pass `0u` from lanes with no data to contribute; they must still call.
+/// - pass the identity from lanes with no data to contribute; they must still call.
+///
+/// The identity is `0u`.
 ///
 /// Integer sums wrap modulo 2^32.
 ///
@@ -238,8 +246,9 @@ public fn reduce_sum_i32(value: i32, ctx: WorkgroupContext) -> i32 {
 ///
 /// Overwrites the `fisher::scratch` bank listed below and preserves other banks.
 /// With `subgroups`, also uses 4 bytes of private workgroup storage per entry
-/// point, separate from the `fisher::scratch` banks. Back-to-back calls are safe.
-/// Device limits must cover the bank, these extra bytes, and your own workgroup storage.
+/// point, separate from the `fisher::scratch` banks. That variable counts as 16
+/// bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
+/// Device limits must cover the bank, this variable, and your own workgroup storage.
 ///
 /// @family reduce_sum
 /// @variant type=u32
@@ -314,7 +323,9 @@ public fn reduce_sum_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 ///   size, including one and sizes that are not powers of two);
 /// - call from every lane, in workgroup-uniform control flow and in the same order;
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
-/// - pass `1.0` from lanes with no data to contribute; they must still call.
+/// - pass the identity from lanes with no data to contribute; they must still call.
+///
+/// The identity is `1.0`.
 ///
 /// Requires finite inputs and finite intermediate products.
 /// Floating-point results are order-dependent and may lose precision;
@@ -337,8 +348,9 @@ public fn reduce_sum_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 ///
 /// Overwrites the `fisher::scratch` bank listed below and preserves other banks.
 /// With `subgroups`, also uses 4 bytes of private workgroup storage per entry
-/// point, separate from the `fisher::scratch` banks. Back-to-back calls are safe.
-/// Device limits must cover the bank, these extra bytes, and your own workgroup storage.
+/// point, separate from the `fisher::scratch` banks. That variable counts as 16
+/// bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
+/// Device limits must cover the bank, this variable, and your own workgroup storage.
 ///
 /// @family reduce_product
 /// @variant type=f32
@@ -413,7 +425,9 @@ public fn reduce_product_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 ///   size, including one and sizes that are not powers of two);
 /// - call from every lane, in workgroup-uniform control flow and in the same order;
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
-/// - pass `1i` from lanes with no data to contribute; they must still call.
+/// - pass the identity from lanes with no data to contribute; they must still call.
+///
+/// The identity is `1i`.
 ///
 /// Integer products wrap modulo 2^32.
 ///
@@ -431,8 +445,9 @@ public fn reduce_product_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 ///
 /// Overwrites the `fisher::scratch` bank listed below and preserves other banks.
 /// With `subgroups`, also uses 4 bytes of private workgroup storage per entry
-/// point, separate from the `fisher::scratch` banks. Back-to-back calls are safe.
-/// Device limits must cover the bank, these extra bytes, and your own workgroup storage.
+/// point, separate from the `fisher::scratch` banks. That variable counts as 16
+/// bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
+/// Device limits must cover the bank, this variable, and your own workgroup storage.
 ///
 /// @family reduce_product
 /// @variant type=i32
@@ -507,7 +522,9 @@ public fn reduce_product_i32(value: i32, ctx: WorkgroupContext) -> i32 {
 ///   size, including one and sizes that are not powers of two);
 /// - call from every lane, in workgroup-uniform control flow and in the same order;
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
-/// - pass `1u` from lanes with no data to contribute; they must still call.
+/// - pass the identity from lanes with no data to contribute; they must still call.
+///
+/// The identity is `1u`.
 ///
 /// Integer products wrap modulo 2^32.
 ///
@@ -525,8 +542,9 @@ public fn reduce_product_i32(value: i32, ctx: WorkgroupContext) -> i32 {
 ///
 /// Overwrites the `fisher::scratch` bank listed below and preserves other banks.
 /// With `subgroups`, also uses 4 bytes of private workgroup storage per entry
-/// point, separate from the `fisher::scratch` banks. Back-to-back calls are safe.
-/// Device limits must cover the bank, these extra bytes, and your own workgroup storage.
+/// point, separate from the `fisher::scratch` banks. That variable counts as 16
+/// bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
+/// Device limits must cover the bank, this variable, and your own workgroup storage.
 ///
 /// @family reduce_product
 /// @variant type=u32
@@ -601,7 +619,9 @@ public fn reduce_product_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 ///   size, including one and sizes that are not powers of two);
 /// - call from every lane, in workgroup-uniform control flow and in the same order;
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
-/// - pass `3.4028234663852886e38f` from lanes with no data to contribute; they must still call.
+/// - pass the identity from lanes with no data to contribute; they must still call.
+///
+/// The identity is `3.4028234663852886e38f`.
 ///
 /// Requires finite inputs; NaNs and infinities are outside the input domain.
 /// Subnormal values may be flushed to zero. The sign of a zero result is unspecified.
@@ -620,8 +640,9 @@ public fn reduce_product_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 ///
 /// Overwrites the `fisher::scratch` bank listed below and preserves other banks.
 /// With `subgroups`, also uses 4 bytes of private workgroup storage per entry
-/// point, separate from the `fisher::scratch` banks. Back-to-back calls are safe.
-/// Device limits must cover the bank, these extra bytes, and your own workgroup storage.
+/// point, separate from the `fisher::scratch` banks. That variable counts as 16
+/// bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
+/// Device limits must cover the bank, this variable, and your own workgroup storage.
 ///
 /// @family reduce_min
 /// @variant type=f32
@@ -696,7 +717,9 @@ public fn reduce_min_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 ///   size, including one and sizes that are not powers of two);
 /// - call from every lane, in workgroup-uniform control flow and in the same order;
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
-/// - pass `2147483647i` from lanes with no data to contribute; they must still call.
+/// - pass the identity from lanes with no data to contribute; they must still call.
+///
+/// The identity is `2147483647i`.
 ///
 /// Compares integers exactly across the full input range.
 ///
@@ -714,8 +737,9 @@ public fn reduce_min_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 ///
 /// Overwrites the `fisher::scratch` bank listed below and preserves other banks.
 /// With `subgroups`, also uses 4 bytes of private workgroup storage per entry
-/// point, separate from the `fisher::scratch` banks. Back-to-back calls are safe.
-/// Device limits must cover the bank, these extra bytes, and your own workgroup storage.
+/// point, separate from the `fisher::scratch` banks. That variable counts as 16
+/// bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
+/// Device limits must cover the bank, this variable, and your own workgroup storage.
 ///
 /// @family reduce_min
 /// @variant type=i32
@@ -790,7 +814,9 @@ public fn reduce_min_i32(value: i32, ctx: WorkgroupContext) -> i32 {
 ///   size, including one and sizes that are not powers of two);
 /// - call from every lane, in workgroup-uniform control flow and in the same order;
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
-/// - pass `4294967295u` from lanes with no data to contribute; they must still call.
+/// - pass the identity from lanes with no data to contribute; they must still call.
+///
+/// The identity is `4294967295u`.
 ///
 /// Compares integers exactly across the full input range.
 ///
@@ -808,8 +834,9 @@ public fn reduce_min_i32(value: i32, ctx: WorkgroupContext) -> i32 {
 ///
 /// Overwrites the `fisher::scratch` bank listed below and preserves other banks.
 /// With `subgroups`, also uses 4 bytes of private workgroup storage per entry
-/// point, separate from the `fisher::scratch` banks. Back-to-back calls are safe.
-/// Device limits must cover the bank, these extra bytes, and your own workgroup storage.
+/// point, separate from the `fisher::scratch` banks. That variable counts as 16
+/// bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
+/// Device limits must cover the bank, this variable, and your own workgroup storage.
 ///
 /// @family reduce_min
 /// @variant type=u32
@@ -884,7 +911,9 @@ public fn reduce_min_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 ///   size, including one and sizes that are not powers of two);
 /// - call from every lane, in workgroup-uniform control flow and in the same order;
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
-/// - pass `-3.4028234663852886e38f` from lanes with no data to contribute; they must still call.
+/// - pass the identity from lanes with no data to contribute; they must still call.
+///
+/// The identity is `-3.4028234663852886e38f`.
 ///
 /// Requires finite inputs; NaNs and infinities are outside the input domain.
 /// Subnormal values may be flushed to zero. The sign of a zero result is unspecified.
@@ -903,8 +932,9 @@ public fn reduce_min_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 ///
 /// Overwrites the `fisher::scratch` bank listed below and preserves other banks.
 /// With `subgroups`, also uses 4 bytes of private workgroup storage per entry
-/// point, separate from the `fisher::scratch` banks. Back-to-back calls are safe.
-/// Device limits must cover the bank, these extra bytes, and your own workgroup storage.
+/// point, separate from the `fisher::scratch` banks. That variable counts as 16
+/// bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
+/// Device limits must cover the bank, this variable, and your own workgroup storage.
 ///
 /// @family reduce_max
 /// @variant type=f32
@@ -979,7 +1009,9 @@ public fn reduce_max_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 ///   size, including one and sizes that are not powers of two);
 /// - call from every lane, in workgroup-uniform control flow and in the same order;
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
-/// - pass `(-2147483647i - 1i)` from lanes with no data to contribute; they must still call.
+/// - pass the identity from lanes with no data to contribute; they must still call.
+///
+/// The identity is `(-2147483647i - 1i)`.
 ///
 /// Compares integers exactly across the full input range.
 ///
@@ -997,8 +1029,9 @@ public fn reduce_max_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 ///
 /// Overwrites the `fisher::scratch` bank listed below and preserves other banks.
 /// With `subgroups`, also uses 4 bytes of private workgroup storage per entry
-/// point, separate from the `fisher::scratch` banks. Back-to-back calls are safe.
-/// Device limits must cover the bank, these extra bytes, and your own workgroup storage.
+/// point, separate from the `fisher::scratch` banks. That variable counts as 16
+/// bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
+/// Device limits must cover the bank, this variable, and your own workgroup storage.
 ///
 /// @family reduce_max
 /// @variant type=i32
@@ -1073,7 +1106,9 @@ public fn reduce_max_i32(value: i32, ctx: WorkgroupContext) -> i32 {
 ///   size, including one and sizes that are not powers of two);
 /// - call from every lane, in workgroup-uniform control flow and in the same order;
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
-/// - pass `0u` from lanes with no data to contribute; they must still call.
+/// - pass the identity from lanes with no data to contribute; they must still call.
+///
+/// The identity is `0u`.
 ///
 /// Compares integers exactly across the full input range.
 ///
@@ -1091,8 +1126,9 @@ public fn reduce_max_i32(value: i32, ctx: WorkgroupContext) -> i32 {
 ///
 /// Overwrites the `fisher::scratch` bank listed below and preserves other banks.
 /// With `subgroups`, also uses 4 bytes of private workgroup storage per entry
-/// point, separate from the `fisher::scratch` banks. Back-to-back calls are safe.
-/// Device limits must cover the bank, these extra bytes, and your own workgroup storage.
+/// point, separate from the `fisher::scratch` banks. That variable counts as 16
+/// bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
+/// Device limits must cover the bank, this variable, and your own workgroup storage.
 ///
 /// @family reduce_max
 /// @variant type=u32

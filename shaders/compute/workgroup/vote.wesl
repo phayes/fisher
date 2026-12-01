@@ -574,8 +574,9 @@ public fn broadcast_vec4u(value: vec4u, source_lane: u32, ctx: WorkgroupContext)
 ///
 /// Overwrites the `fisher::scratch` bank listed below and preserves other banks.
 /// With `subgroups`, also uses 4 bytes of private workgroup storage per entry
-/// point, separate from the `fisher::scratch` banks. Back-to-back calls are safe.
-/// Device limits must cover the bank, these extra bytes, and your own workgroup storage.
+/// point, separate from the `fisher::scratch` banks. That variable counts as 16
+/// bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
+/// Device limits must cover the bank, this variable, and your own workgroup storage.
 ///
 /// @scratch 1a
 public fn any_true(predicate: bool, ctx: WorkgroupContext) -> bool {
@@ -604,8 +605,9 @@ public fn any_true(predicate: bool, ctx: WorkgroupContext) -> bool {
 ///
 /// Overwrites the `fisher::scratch` bank listed below and preserves other banks.
 /// With `subgroups`, also uses 4 bytes of private workgroup storage per entry
-/// point, separate from the `fisher::scratch` banks. Back-to-back calls are safe.
-/// Device limits must cover the bank, these extra bytes, and your own workgroup storage.
+/// point, separate from the `fisher::scratch` banks. That variable counts as 16
+/// bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
+/// Device limits must cover the bank, this variable, and your own workgroup storage.
 ///
 /// @scratch 1a
 public fn all_true(predicate: bool, ctx: WorkgroupContext) -> bool {
@@ -635,8 +637,9 @@ public fn all_true(predicate: bool, ctx: WorkgroupContext) -> bool {
 ///
 /// Overwrites the `fisher::scratch` bank listed below and preserves other banks.
 /// With `subgroups`, also uses 4 bytes of private workgroup storage per entry
-/// point, separate from the `fisher::scratch` banks. Back-to-back calls are safe.
-/// Device limits must cover the bank, these extra bytes, and your own workgroup storage.
+/// point, separate from the `fisher::scratch` banks. That variable counts as 16
+/// bytes toward the device's workgroup storage limit. Back-to-back calls are safe.
+/// Device limits must cover the bank, this variable, and your own workgroup storage.
 ///
 /// @scratch 1a
 public fn count_true(predicate: bool, ctx: WorkgroupContext) -> u32 {
