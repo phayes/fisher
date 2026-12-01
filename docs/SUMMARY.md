@@ -17,6 +17,7 @@
   - [Principles](contributing/principles.md)
   - [Writing shader templates](contributing/templates.md)
   - [Writing shader contracts](contributing/contracts.md)
+  - [Style guide](contributing/style_guide.md)
   - [Writing tests](contributing/testing.md)
   - [Architecture](contributing/architecture.md)
 - [Known issues](known_issues.md)
