@@ -19,7 +19,7 @@ cells.
 
 `grid_cell_range_2d`, `grid_cell_range_3d`, and their `unbounded_` versions
 return the block of cells a query box touches, for example to find the
-points near a query. See `fisher::spatial::neighborhood` for an example.
+points near a query. See `fisher::spatial::neighbourhood` for an example.
 
 To store per-cell data in a flat array, pass the cell to `flatten_2d` or
 `flatten_3d` in `fisher::memory::index`. To turn a point into a single
@@ -899,7 +899,7 @@ The cell follows `grid_cell_3d`:
 
 </div>
 
-## Module `spatial/neighborhood`
+## Module `spatial/neighbourhood`
 
 Visit the cells around a query point, for neighbour searches on a uniform
 grid.
@@ -913,8 +913,8 @@ two ways to choose the cells:
   `query + radius`, to `unbounded_grid_cell_range_3d` (or
   `grid_cell_range_3d` for a bounded grid) and loop over the range.
 - **A fixed block:** visit the query's cell and its neighbours, using
-  `neighbor_offset_2d` for the 9 cells of a 3x3 block or
-  `neighbor_offset_3d` for the 27 cells of a 3x3x3 block. On an unbounded
+  `neighbour_offset_2d` for the 9 cells of a 3x3 block or
+  `neighbour_offset_3d` for the 27 cells of a 3x3x3 block. On an unbounded
   grid this finds every point within `radius` when
   `radius + (m + cell_size) * 2^-20 <= cell_size`, where `m` is the largest
   coordinate magnitude of the query and the points. Use the same
@@ -923,7 +923,7 @@ two ways to choose the cells:
 
 ```wesl
 import fisher::spatial::grid::{unbounded_grid_cell_3d, unbounded_grid_cell_range_3d};
-import fisher::spatial::neighborhood::neighbor_offset_3d;
+import fisher::spatial::neighbourhood::neighbour_offset_3d;
 
 // Your storage: check the points stored for `cell`, for example found
 // through a spatial hash (`fisher::spatial::hash`).
@@ -948,7 +948,7 @@ fn search(query: vec3f, radius: f32, cell_size: f32) {
 fn search_block(query: vec3f, radius: f32, cell_size: f32) {
     let center = unbounded_grid_cell_3d(query, vec3f(cell_size));
     for (var k = 0u; k < 27u; k++) {
-        visit_cell(center + neighbor_offset_3d(k), query, radius);
+        visit_cell(center + neighbour_offset_3d(k), query, radius);
     }
 }
 ```
@@ -958,9 +958,9 @@ division as a reciprocal multiply, so the block search condition above is
 not guaranteed there. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
-### neighbor_offset_2d
+### neighbour_offset_2d
 
-Module: `fisher::spatial::neighborhood`
+Module: `fisher::spatial::neighbourhood`
 
 Returns the `k`-th cell offset of a 3x3 block, each component from `-1` to
 `1`, with `x` changing fastest: `k = 0` is `(-1, -1)`, `k = 4` is `(0, 0)`,
@@ -968,24 +968,24 @@ and `k = 8` is `(1, 1)`.
 
 Requires `k` below `9`.
 
-<div class="fisher-variants" data-family="neighbor_offset_2d" data-axes="">
+<div class="fisher-variants" data-family="neighbour_offset_2d" data-axes="">
 
-<div class="fisher-variant" data-qualified-name="fisher::spatial::neighborhood::neighbor_offset_2d">
+<div class="fisher-variant" data-qualified-name="fisher::spatial::neighbourhood::neighbour_offset_2d">
 
-#### `neighbor_offset_2d`
+#### `neighbour_offset_2d`
 
 ```wgsl
 @must_use
-public fn neighbor_offset_2d(k: u32) -> vec2i
+public fn neighbour_offset_2d(k: u32) -> vec2i
 ```
 
 </div>
 
 </div>
 
-### neighbor_offset_3d
+### neighbour_offset_3d
 
-Module: `fisher::spatial::neighborhood`
+Module: `fisher::spatial::neighbourhood`
 
 Returns the `k`-th cell offset of a 3x3x3 block, each component from `-1`
 to `1`, with `x` changing fastest, then `y`: `k = 0` is `(-1, -1, -1)`,
@@ -993,15 +993,15 @@ to `1`, with `x` changing fastest, then `y`: `k = 0` is `(-1, -1, -1)`,
 
 Requires `k` below `27`.
 
-<div class="fisher-variants" data-family="neighbor_offset_3d" data-axes="">
+<div class="fisher-variants" data-family="neighbour_offset_3d" data-axes="">
 
-<div class="fisher-variant" data-qualified-name="fisher::spatial::neighborhood::neighbor_offset_3d">
+<div class="fisher-variant" data-qualified-name="fisher::spatial::neighbourhood::neighbour_offset_3d">
 
-#### `neighbor_offset_3d`
+#### `neighbour_offset_3d`
 
 ```wgsl
 @must_use
-public fn neighbor_offset_3d(k: u32) -> vec3i
+public fn neighbour_offset_3d(k: u32) -> vec3i
 ```
 
 </div>

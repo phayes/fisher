@@ -135,7 +135,7 @@ public fn bitset_word_index(first_word: u32, bit: u32) -> u32
 Rows of a compressed sparse row (CSR) structure stored in buffers you own.
 
 A CSR structure stores many variable-length rows, such as each vertex's
-neighbors, back to back in one entry array. A second array of row offsets
+neighbours, back to back in one entry array. A second array of row offsets
 says where each row starts: row `i` covers entries `offsets[i]` up to, but
 not including, `offsets[i + 1]`. You declare both buffers and do the loads;
 a `CsrRow` holds one row's range of entry indices.

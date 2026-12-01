@@ -1,3 +1,4 @@
+// Generated from src/shaders/spatial/neighbourhood.wesl.j2. Do not edit.
 //! Visit the cells around a query point, for neighbour searches on a uniform
 //! grid.
 //!
@@ -10,8 +11,8 @@
 //!   `query + radius`, to `unbounded_grid_cell_range_3d` (or
 //!   `grid_cell_range_3d` for a bounded grid) and loop over the range.
 //! - **A fixed block:** visit the query's cell and its neighbours, using
-//!   `neighbor_offset_2d` for the 9 cells of a 3x3 block or
-//!   `neighbor_offset_3d` for the 27 cells of a 3x3x3 block. On an unbounded
+//!   `neighbour_offset_2d` for the 9 cells of a 3x3 block or
+//!   `neighbour_offset_3d` for the 27 cells of a 3x3x3 block. On an unbounded
 //!   grid this finds every point within `radius` when
 //!   `radius + (m + cell_size) * 2^-20 <= cell_size`, where `m` is the largest
 //!   coordinate magnitude of the query and the points. Use the same
@@ -20,7 +21,7 @@
 //!
 //! ```wesl
 //! import fisher::spatial::grid::{unbounded_grid_cell_3d, unbounded_grid_cell_range_3d};
-//! import fisher::spatial::neighborhood::neighbor_offset_3d;
+//! import fisher::spatial::neighbourhood::neighbour_offset_3d;
 //!
 //! // Your storage: check the points stored for `cell`, for example found
 //! // through a spatial hash (`fisher::spatial::hash`).
@@ -45,7 +46,7 @@
 //! fn search_block(query: vec3f, radius: f32, cell_size: f32) {
 //!     let center = unbounded_grid_cell_3d(query, vec3f(cell_size));
 //!     for (var k = 0u; k < 27u; k++) {
-//!         visit_cell(center + neighbor_offset_3d(k), query, radius);
+//!         visit_cell(center + neighbour_offset_3d(k), query, radius);
 //!     }
 //! }
 //! ```
@@ -71,8 +72,7 @@
 ///
 /// Requires `k` below `9`.
 ///
-@must_use
-public fn neighbor_offset_2d(k: u32) -> vec2i {
+@must_use public fn neighbour_offset_2d(k: u32) -> vec2i {
     return vec2i(i32(k % 3u), i32(k / 3u)) - vec2i(1i);
 }
 
@@ -82,7 +82,6 @@ public fn neighbor_offset_2d(k: u32) -> vec2i {
 ///
 /// Requires `k` below `27`.
 ///
-@must_use
-public fn neighbor_offset_3d(k: u32) -> vec3i {
+@must_use public fn neighbour_offset_3d(k: u32) -> vec3i {
     return vec3i(i32(k % 3u), i32((k / 3u) % 3u), i32(k / 9u)) - vec3i(1i);
 }
