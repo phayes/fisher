@@ -1,18 +1,24 @@
 // Generated from src/shaders/compute/workgroup/sort.wesl.j2. Do not edit.
 //! Workgroup collectives that place each lane's key in stable sorted order.
 //!
-//! - `bucket_rank_16`, `bucket_rank_256`, `bucket_rank_lanes`: for keys below 16,
-//!   256 or `WORKGROUP_SIZE`, where the key's bucket starts and the lane's rank
-//!   among lanes with the same key; each returns a `BucketRank`.
-//! - `BucketRank`: a lane's bucket `start` and its `rank` within the bucket.
+//! Two families compute the same kinds of rank at different costs.
+//!
+//! Radix functions sort one key bit per round:
+//!
 //! - `sort_rank_u32`: the lane's position when every lane's `u32` key is sorted.
 //! - `sort_rank_bits_u32`: the same, comparing only a key's low bits, for keys known
 //!   to be small.
-//! - `count_sort_rank_u32`: the same position as `sort_rank_u32`, found by comparing
-//!   every pair of keys instead of sorting bit by bit.
-//! - `count_bucket_rank_u32`: a `BucketRank` for any `u32` key, with each distinct
-//!   key as its own bucket, found the same way.
+//! - `bucket_rank_16`, `bucket_rank_256`, `bucket_rank_lanes`: for keys below 16,
+//!   256 or `WORKGROUP_SIZE`, where the key's bucket starts and the lane's rank
+//!   among lanes with the same key; each returns a `BucketRank`.
 //!
+//! Counting functions compare every pair of keys:
+//!
+//! - `count_sort_rank_u32`: the same position as `sort_rank_u32`.
+//! - `count_bucket_rank_u32`: a `BucketRank` for any `u32` key, with each distinct
+//!   key as its own bucket.
+//!
+//! `BucketRank` holds a lane's bucket `start` and its `rank` within the bucket.
 //! Ranks are stable: lanes with equal keys keep their `ctx.index` order.
 //!
 //! Which to use:
@@ -164,6 +170,9 @@ fn exchange(word: u32, destination: u32, position: u32) -> u32 {
 /// barriers each, about 90 in all for 64 lanes. One lane also steps
 /// through all 16 buckets once while the others wait.
 ///
+/// For small workgroups, `count_bucket_rank_u32` needs only 2 barriers and
+/// `WORKGROUP_SIZE` loads per lane, and keeps every key in its own bucket.
+///
 /// Also uses the 64-byte workgroup variable of `histogram_16` and
 /// the 16-byte variable of `broadcast`.
 ///
@@ -205,6 +214,9 @@ public fn bucket_rank_16(key: u32, ctx: WorkgroupContext) -> BucketRank {
 /// Cost: 9 rounds of about `2 * ceil(log2(WORKGROUP_SIZE)) + 6` workgroup
 /// barriers each, about 162 in all for 64 lanes. One lane also steps
 /// through all 256 buckets once while the others wait.
+///
+/// For small workgroups, `count_bucket_rank_u32` needs only 2 barriers and
+/// `WORKGROUP_SIZE` loads per lane, and keeps every key in its own bucket.
 ///
 /// Also uses the 1024-byte workgroup variable of `histogram_256` and
 /// the 16-byte variable of `broadcast`.
@@ -249,6 +261,9 @@ public fn bucket_rank_256(key: u32, ctx: WorkgroupContext) -> BucketRank {
 /// all for 64 lanes. One lane also steps through all `WORKGROUP_SIZE` buckets once
 /// while the others wait.
 ///
+/// For small workgroups, `count_bucket_rank_u32` needs only 2 barriers and
+/// `WORKGROUP_SIZE` loads per lane, and keeps every key in its own bucket.
+///
 /// Also uses the workgroup variable of `histogram_lanes` (`4 * WORKGROUP_SIZE`
 /// bytes) and the 16-byte variable of `broadcast`. With the scratch bank, the total
 /// is `8 * WORKGROUP_SIZE + 16` bytes, rounding each variable up to a multiple of
@@ -288,7 +303,9 @@ public fn bucket_rank_lanes(key: u32, ctx: WorkgroupContext) -> BucketRank {
 /// Results are not workgroup-uniform.
 ///
 /// Cost: 32 rounds, one per key bit, of about `2 * ceil(log2(WORKGROUP_SIZE)) + 6`
-/// workgroup barriers each: about 576 in all for 64 lanes.
+/// workgroup barriers each: about 576 in all for 64 lanes. For small workgroups,
+/// `count_sort_rank_u32` returns the same position with only 2 barriers and
+/// `WORKGROUP_SIZE` loads per lane.
 ///
 /// Also uses the 16-byte workgroup variable of `broadcast`.
 ///
@@ -325,7 +342,8 @@ public fn sort_rank_u32(key: u32, ctx: WorkgroupContext) -> u32 {
 ///
 /// Cost: `min(bits, 32)` rounds, one per key bit, of about
 /// `2 * ceil(log2(WORKGROUP_SIZE)) + 6` workgroup barriers each, plus 2 more: about
-/// 18 per bit for 64 lanes.
+/// 18 per bit for 64 lanes. For small workgroups, `count_sort_rank_u32` sorts on
+/// all 32 bits with only 2 barriers and `WORKGROUP_SIZE` loads per lane.
 ///
 /// Also uses the 16-byte workgroup variable of `broadcast`.
 ///
@@ -360,8 +378,9 @@ fn count_lanes_before(key: u32, ctx: WorkgroupContext) -> BucketRank {
 
 /// Returns this lane's position when every lane's `key` is sorted in ascending
 /// order, keeping lanes with equal keys in `ctx.index` order. Gives the same
-/// result as `sort_rank_u32`, at a cost that suits small workgroups; see the module
-/// introduction.
+/// result as `sort_rank_u32`, at a cost that suits small workgroups. For large
+/// workgroups use `sort_rank_u32`, or `sort_rank_bits_u32` for keys that fit in a
+/// few bits; see the module introduction.
 /// Workgroup collective; compute stage only.
 ///
 /// The caller must:
@@ -414,7 +433,9 @@ public fn count_sort_rank_u32(key: u32, ctx: WorkgroupContext) -> u32 {
 ///
 /// Results may differ between lanes and are not workgroup-uniform.
 ///
-/// Cost: 2 workgroup barriers, and `WORKGROUP_SIZE` workgroup loads per lane.
+/// Cost: 2 workgroup barriers, and `WORKGROUP_SIZE` workgroup loads per lane. For
+/// large workgroups with keys below 16 or 256, `bucket_rank_16` or `bucket_rank_256`
+/// may cost less; see the module introduction.
 ///
 /// @scratch 1a
 public fn count_bucket_rank_u32(key: u32, ctx: WorkgroupContext) -> BucketRank {
