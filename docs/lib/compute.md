@@ -419,9 +419,12 @@ Workgroup histograms: count how many values fall into each of a fixed number of 
   each receives a `BinRange`.
 - `_begin`, `_add`, `_finish` and `_read` of each size: the same count in
   steps, so that each lane can add any number of values.
+- `_claim_start` and `_claim` of each size: hand out the slots of each bin's
+  range one at a time, to fill per-bin lists after counting.
 - Each bin count has its own workgroup storage; an entry point pays only for
   the counts it calls. The one-shot function and the steps of one size share
-  the same storage.
+  the same storage. `_claim_start` and `_claim` use a second variable of the
+  same size, so an entry point pays for it only if it claims.
 - `BinRange`: the asked-about bin's `count` and `start`, the number of values in
   lower bins.
 
@@ -461,9 +464,11 @@ fn main(ctx: WorkgroupContext) {
 - To place each lane among the others grouped by bin, ask about the lane's own
   bin: `histogram_16(digit, digit, ctx).start` is where that bin begins.
 
-To count a varying number of values per lane, accumulate in steps. This
-entry point counts both endpoints of every edge, for vertices below 256, and
-stores each vertex's edge count and where its row of neighbours starts:
+To count a varying number of values per lane, accumulate in steps. With
+`_claim`, the same steps group items by bin, as a counting sort does: count
+the items in each bin, lay the bins out one after another, then fill each
+bin's range. This entry point builds a list of neighbours for each vertex
+below 256, in compressed sparse row (CSR) form:
 
 ```wesl
 public import fisher::compute_config::WORKGROUP_SIZE;
@@ -471,49 +476,70 @@ import fisher::compute_config::WorkgroupContext;
 import fisher::compute::workgroup::histogram::{
     histogram_256_add,
     histogram_256_begin,
+    histogram_256_claim,
+    histogram_256_claim_start,
     histogram_256_finish,
     histogram_256_read,
 };
 
 @group(0) @binding(0) var<storage, read> edges: array<vec2<u32>>;
-@group(0) @binding(1) var<storage, read_write> degrees: array<u32, 256>;
-@group(0) @binding(2) var<storage, read_write> row_starts: array<u32, 256>;
+@group(0) @binding(1) var<storage, read_write> row_starts: array<u32, 257>;
+@group(0) @binding(2) var<storage, read_write> neighbours: array<u32>;
 
 @compute @workgroup_size(WORKGROUP_SIZE)
 fn main(ctx: WorkgroupContext) {
+    // Count: each lane counts both endpoints of every `WORKGROUP_SIZE`th edge.
+    // Vertices from 256 up are past the last bin and not counted.
     histogram_256_begin(ctx);
-    // Each lane counts every `WORKGROUP_SIZE`th edge. Vertices from 256 up are
-    // past the last bin and not counted.
     for (var e = ctx.index; e < arrayLength(&edges); e += WORKGROUP_SIZE) {
         histogram_256_add(edges[e].x);
         histogram_256_add(edges[e].y);
     }
+    // Plan: give each vertex a row of `neighbours` as long as its count.
     histogram_256_finish(ctx);
-    // Any lane may read any bin; here each lane reads every `WORKGROUP_SIZE`th one.
-    for (var v = ctx.index; v < 256u; v += WORKGROUP_SIZE) {
-        let range = histogram_256_read(v);
-        degrees[v] = range.count;
-        row_starts[v] = range.start;
+    // Fill: each endpoint claims a slot in its own row for the other endpoint.
+    histogram_256_claim_start(ctx);
+    for (var e = ctx.index; e < arrayLength(&edges); e += WORKGROUP_SIZE) {
+        let edge = edges[e];
+        if edge.x < 256u {
+            neighbours[histogram_256_claim(edge.x)] = edge.y;
+        }
+        if edge.y < 256u {
+            neighbours[histogram_256_claim(edge.y)] = edge.x;
+        }
+    }
+    // Vertex `v`'s neighbours are `neighbours[row_starts[v]]` up to
+    // `neighbours[row_starts[v + 1]]`, in no particular order. Bin 256 is past
+    // the last, so its start is the total.
+    for (var v = ctx.index; v <= 256u; v += WORKGROUP_SIZE) {
+        row_starts[v] = histogram_256_read(v).start;
     }
 }
 ```
 
-- Dispatch one workgroup. Every workgroup counts all the edges, so a larger
+- Dispatch one workgroup. Every workgroup handles all the edges, so a larger
   dispatch only repeats the same writes.
+- `neighbours` needs at least `row_starts[256]` elements: one for each
+  endpoint below 256, so at most two per edge.
 
 An accumulation of one size runs these steps in order:
 
 1. `_begin(ctx)` sets every bin to zero.
 2. `_add(bin)` adds one to `bin`. Any lane may call it any number of times,
    including none.
-3. `_finish(ctx)` turns the counts into running totals.
-4. `_read(query)` returns bin `query`'s `BinRange`. Any lane may call it any
-   number of times, until the next count of the same size begins.
+3. `_finish(ctx)` turns the counts into running totals. From here until the
+   next count of the same size begins, `_read(query)` returns bin `query`'s
+   `BinRange`. Any lane may call it any number of times.
+4. Optionally, `_claim_start(ctx)`, once. After it, `_claim(bin)` returns the
+   next unclaimed slot of bin `bin`'s range. Any lane may call it any number
+   of times, mixed with reads.
 
-- `_begin` and `_finish` are workgroup collectives. They include every barrier
-  the steps need, so adds and reads need none of their own, and one count may
-  follow another directly.
-- `_add` and `_read` are invocation-local and may run in non-uniform control flow.
+- `_begin`, `_finish` and `_claim_start` are workgroup collectives. They
+  include every barrier the steps need, so adds, reads and claims need none of
+  their own, and one count may follow another directly. Claiming costs one
+  more barrier, in `_claim_start`.
+- `_add`, `_read` and `_claim` are invocation-local and may run in non-uniform
+  control flow.
 - Other collectives, including counts of another size, may run between the steps.
 - Each size has one set of bins per entry point, so counts of the same size
   can't overlap. Finish every read of one count before beginning the next:
@@ -655,6 +681,73 @@ Uses the 64-byte workgroup variable of `histogram_16`.
 
 ```wgsl
 public fn histogram_16_begin(ctx: WorkgroupContext)
+```
+
+</div>
+
+</div>
+
+### histogram_16_claim
+
+Module: `fisher::compute::workgroup::histogram`
+
+Returns the next unclaimed slot of bin `bin`'s range in the count ended by
+`histogram_16_finish`: `start` for the first claim, then `start + 1`, and so on.
+Invocation-local; compute stage only.
+
+- Call it only after the workgroup's `histogram_16_claim_start` for this
+  count.
+- Any lane may call it any number of times, in any control flow, until the
+  next `histogram_16` count begins. Claims are atomic and come in no
+  particular order between lanes.
+- Claiming leaves `histogram_16_read`'s results unchanged.
+- The first `count` claims of a bin return each slot from `start` up to
+  `start + count - 1` exactly once. Further claims keep counting up, into the
+  next bins' ranges and past the total, wrapping modulo 2^32.
+- A `bin` of `16` or more claims nothing and returns the number
+  of counted adds.
+
+<div class="fisher-variants" data-family="histogram_16_claim" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::compute::workgroup::histogram::histogram_16_claim">
+
+#### `histogram_16_claim`
+
+```wgsl
+public fn histogram_16_claim(bin: u32) -> u32
+```
+
+</div>
+
+</div>
+
+### histogram_16_claim_start
+
+Module: `fisher::compute::workgroup::histogram`
+
+Prepares to hand out the slots of each bin's range with `histogram_16_claim`,
+with no slot claimed yet.
+Workgroup collective; compute stage only.
+
+The caller must:
+
+- call from every lane, in workgroup-uniform control flow, passing the entry
+  point's `WorkgroupContext` unchanged as `ctx`;
+- call it at most once per count, after `histogram_16_finish`.
+
+Reads may come before it, during it and after it. It costs one workgroup barrier.
+
+Uses a second 64-byte workgroup variable, shared with
+`histogram_16_claim`. Entry points that don't claim don't pay for it.
+
+<div class="fisher-variants" data-family="histogram_16_claim_start" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::compute::workgroup::histogram::histogram_16_claim_start">
+
+#### `histogram_16_claim_start`
+
+```wgsl
+public fn histogram_16_claim_start(ctx: WorkgroupContext)
 ```
 
 </div>
@@ -831,6 +924,73 @@ public fn histogram_256_begin(ctx: WorkgroupContext)
 
 </div>
 
+### histogram_256_claim
+
+Module: `fisher::compute::workgroup::histogram`
+
+Returns the next unclaimed slot of bin `bin`'s range in the count ended by
+`histogram_256_finish`: `start` for the first claim, then `start + 1`, and so on.
+Invocation-local; compute stage only.
+
+- Call it only after the workgroup's `histogram_256_claim_start` for this
+  count.
+- Any lane may call it any number of times, in any control flow, until the
+  next `histogram_256` count begins. Claims are atomic and come in no
+  particular order between lanes.
+- Claiming leaves `histogram_256_read`'s results unchanged.
+- The first `count` claims of a bin return each slot from `start` up to
+  `start + count - 1` exactly once. Further claims keep counting up, into the
+  next bins' ranges and past the total, wrapping modulo 2^32.
+- A `bin` of `256` or more claims nothing and returns the number
+  of counted adds.
+
+<div class="fisher-variants" data-family="histogram_256_claim" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::compute::workgroup::histogram::histogram_256_claim">
+
+#### `histogram_256_claim`
+
+```wgsl
+public fn histogram_256_claim(bin: u32) -> u32
+```
+
+</div>
+
+</div>
+
+### histogram_256_claim_start
+
+Module: `fisher::compute::workgroup::histogram`
+
+Prepares to hand out the slots of each bin's range with `histogram_256_claim`,
+with no slot claimed yet.
+Workgroup collective; compute stage only.
+
+The caller must:
+
+- call from every lane, in workgroup-uniform control flow, passing the entry
+  point's `WorkgroupContext` unchanged as `ctx`;
+- call it at most once per count, after `histogram_256_finish`.
+
+Reads may come before it, during it and after it. It costs one workgroup barrier.
+
+Uses a second 1024-byte workgroup variable, shared with
+`histogram_256_claim`. Entry points that don't claim don't pay for it.
+
+<div class="fisher-variants" data-family="histogram_256_claim_start" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::compute::workgroup::histogram::histogram_256_claim_start">
+
+#### `histogram_256_claim_start`
+
+```wgsl
+public fn histogram_256_claim_start(ctx: WorkgroupContext)
+```
+
+</div>
+
+</div>
+
 ### histogram_256_finish
 
 Module: `fisher::compute::workgroup::histogram`
@@ -996,6 +1156,73 @@ Uses the `4 * WORKGROUP_SIZE`-byte workgroup variable of `histogram_lanes`.
 
 ```wgsl
 public fn histogram_lanes_begin(ctx: WorkgroupContext)
+```
+
+</div>
+
+</div>
+
+### histogram_lanes_claim
+
+Module: `fisher::compute::workgroup::histogram`
+
+Returns the next unclaimed slot of bin `bin`'s range in the count ended by
+`histogram_lanes_finish`: `start` for the first claim, then `start + 1`, and so on.
+Invocation-local; compute stage only.
+
+- Call it only after the workgroup's `histogram_lanes_claim_start` for this
+  count.
+- Any lane may call it any number of times, in any control flow, until the
+  next `histogram_lanes` count begins. Claims are atomic and come in no
+  particular order between lanes.
+- Claiming leaves `histogram_lanes_read`'s results unchanged.
+- The first `count` claims of a bin return each slot from `start` up to
+  `start + count - 1` exactly once. Further claims keep counting up, into the
+  next bins' ranges and past the total, wrapping modulo 2^32.
+- A `bin` of `WORKGROUP_SIZE` or more claims nothing and returns the number
+  of counted adds.
+
+<div class="fisher-variants" data-family="histogram_lanes_claim" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::compute::workgroup::histogram::histogram_lanes_claim">
+
+#### `histogram_lanes_claim`
+
+```wgsl
+public fn histogram_lanes_claim(bin: u32) -> u32
+```
+
+</div>
+
+</div>
+
+### histogram_lanes_claim_start
+
+Module: `fisher::compute::workgroup::histogram`
+
+Prepares to hand out the slots of each bin's range with `histogram_lanes_claim`,
+with no slot claimed yet.
+Workgroup collective; compute stage only.
+
+The caller must:
+
+- call from every lane, in workgroup-uniform control flow, passing the entry
+  point's `WorkgroupContext` unchanged as `ctx`;
+- call it at most once per count, after `histogram_lanes_finish`.
+
+Reads may come before it, during it and after it. It costs one workgroup barrier.
+
+Uses a second workgroup variable of `4 * WORKGROUP_SIZE` bytes, shared with
+`histogram_lanes_claim`. Entry points that don't claim don't pay for it.
+
+<div class="fisher-variants" data-family="histogram_lanes_claim_start" data-axes="">
+
+<div class="fisher-variant" data-qualified-name="fisher::compute::workgroup::histogram::histogram_lanes_claim_start">
+
+#### `histogram_lanes_claim_start`
+
+```wgsl
+public fn histogram_lanes_claim_start(ctx: WorkgroupContext)
 ```
 
 </div>

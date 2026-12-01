@@ -1,0 +1,157 @@
+import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
+import fisher::compute::workgroup::histogram::{
+    histogram_16,
+    histogram_16_add,
+    histogram_16_begin,
+    histogram_16_claim,
+    histogram_16_claim_start,
+    histogram_16_finish,
+    histogram_16_read,
+    histogram_256,
+    histogram_256_add,
+    histogram_256_begin,
+    histogram_256_claim,
+    histogram_256_claim_start,
+    histogram_256_finish,
+    histogram_256_read,
+    histogram_lanes,
+    histogram_lanes_add,
+    histogram_lanes_begin,
+    histogram_lanes_claim,
+    histogram_lanes_claim_start,
+    histogram_lanes_finish,
+    histogram_lanes_read,
+};
+
+{#
+  Each size has a function-name suffix, a WESL expression for its bin count (`n`)
+  and one for its last bin (`last`).
+#}
+{% for size in [
+    {"suffix": "16", "n": "16u", "last": "15u"},
+    {"suffix": "256", "n": "256u", "last": "255u"},
+    {"suffix": "lanes", "n": "WORKGROUP_SIZE", "last": "(WORKGROUP_SIZE - 1u)"},
+] %}
+{% set histogram = "histogram_" ~ size.suffix %}
+
+// How many times each slot was claimed, in tests whose total stays within
+// `WORKGROUP_SIZE` (at most 1024).
+var<workgroup> {{ histogram }}_marks: array<atomic<u32>, 1024>;
+
+// The bin of lane `lane`'s add number `i` in `test_{{ histogram }}_claims_fill_each_bin`.
+// Bin `n` is past the end.
+fn {{ histogram }}_fill_bin(lane: u32, i: u32) -> u32 {
+    return (lane + i * 7u) % ({{ size.n }} + 1u);
+}
+
+// The number of counted adds in `test_{{ histogram }}_claims_fill_each_bin`, found
+// by replaying every lane's adds.
+fn {{ histogram }}_fill_total() -> u32 {
+    var total = 0u;
+    for (var j = 0u; j < WORKGROUP_SIZE; j++) {
+        for (var i = 0u; i < j % 3u; i++) {
+            if {{ histogram }}_fill_bin(j, i) < {{ size.n }} {
+                total++;
+            }
+        }
+    }
+    return total;
+}
+
+@expects(vec4<bool>(true))
+fn test_{{ histogram }}_claims_fill_each_bin(ctx: WorkgroupContext) -> vec4<bool> {
+    // Lane `j` adds `j % 3` times, then claims once per add for the same bins,
+    // inside a branch that only some lanes take. Every slot below the total must
+    // be claimed exactly once, each within its own bin's range.
+    let lane = ctx.index;
+    let adds = lane % 3u;
+    {{ histogram }}_begin(ctx);
+    for (var i = 0u; i < adds; i++) {
+        {{ histogram }}_add({{ histogram }}_fill_bin(lane, i));
+    }
+    {{ histogram }}_finish(ctx);
+    {{ histogram }}_claim_start(ctx);
+    let total = {{ histogram }}_fill_total();
+    var in_range = true;
+    var past_ok = true;
+    if adds != 0u {
+        for (var i = 0u; i < adds; i++) {
+            let bin = {{ histogram }}_fill_bin(lane, i);
+            let slot = {{ histogram }}_claim(bin);
+            if bin < {{ size.n }} {
+                let range = {{ histogram }}_read(bin);
+                in_range &= (slot >= range.start) & (slot - range.start < range.count);
+                atomicAdd(&{{ histogram }}_marks[min(slot, 1023u)], 1u);
+            } else {
+                past_ok &= slot == total;
+            }
+        }
+    }
+    workgroupBarrier();
+    var once = true;
+    for (var s = lane; s < total; s += WORKGROUP_SIZE) {
+        once &= atomicLoad(&{{ histogram }}_marks[s]) == 1u;
+    }
+    return vec4(in_range, past_ok, once, {{ histogram }}_read({{ size.n }}).start == total);
+}
+
+@expects(vec4<bool>(true))
+fn test_{{ histogram }}_claims_past_the_count(ctx: WorkgroupContext) -> vec4<bool> {
+    // Every lane adds bin `0` once. Lane `0` alone then claims bin `0` two more
+    // times than its count: the claims run on past the bin's range in order, and
+    // the bin's range reads the same afterwards.
+    let lane = ctx.index;
+    {{ histogram }}_begin(ctx);
+    {{ histogram }}_add(0u);
+    {{ histogram }}_finish(ctx);
+    {{ histogram }}_claim_start(ctx);
+    var in_order = true;
+    var past = 0u;
+    if lane == 0u {
+        for (var i = 0u; i < WORKGROUP_SIZE + 2u; i++) {
+            in_order &= {{ histogram }}_claim(0u) == i;
+        }
+        past = {{ histogram }}_claim({{ size.n }});
+    }
+    workgroupBarrier();
+    let bottom = {{ histogram }}_read(0u);
+    let after = {{ histogram }}_read({{ size.n }});
+    return vec4(
+        in_order,
+        (lane != 0u) | (past == WORKGROUP_SIZE),
+        (bottom.count == WORKGROUP_SIZE) & (bottom.start == 0u),
+        (after.count == 0u) & (after.start == WORKGROUP_SIZE),
+    );
+}
+
+@expects(vec4<bool>(true))
+fn test_{{ histogram }}_claims_restart_each_count(ctx: WorkgroupContext) -> vec4<bool> {
+    // Two counts each add the last bin once per lane, with a one-shot count of the
+    // same size in between. In the first count each lane claims twice, using up
+    // the bin and more. The second count's claims must start again at the bin's
+    // start, so each slot below `WORKGROUP_SIZE` is claimed exactly once.
+    let lane = ctx.index;
+    {{ histogram }}_begin(ctx);
+    {{ histogram }}_add({{ size.last }});
+    {{ histogram }}_finish(ctx);
+    {{ histogram }}_claim_start(ctx);
+    let first_a = {{ histogram }}_claim({{ size.last }});
+    let first_b = {{ histogram }}_claim({{ size.last }});
+    let one_shot = {{ histogram }}(0u, 0u, ctx);
+    {{ histogram }}_begin(ctx);
+    {{ histogram }}_add({{ size.last }});
+    {{ histogram }}_finish(ctx);
+    {{ histogram }}_claim_start(ctx);
+    let second = {{ histogram }}_claim({{ size.last }});
+    let range = {{ histogram }}_read({{ size.last }});
+    atomicAdd(&{{ histogram }}_marks[min(second, 1023u)], 1u);
+    workgroupBarrier();
+    let once = atomicLoad(&{{ histogram }}_marks[lane]) == 1u;
+    return vec4(
+        (first_a < 2u * WORKGROUP_SIZE) & (first_b < 2u * WORKGROUP_SIZE) & (first_a != first_b),
+        one_shot.count == WORKGROUP_SIZE,
+        (range.start == 0u) & (range.count == WORKGROUP_SIZE) & (second < WORKGROUP_SIZE),
+        once,
+    );
+}
+{% endfor %}
