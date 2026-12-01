@@ -68,6 +68,10 @@ public struct BucketRank {
 // comparing only its low `passes` bits. Pass the same `passes` on every lane,
 // from workgroup-uniform values.
 //
+// Cost per pass: one `allocate_ranges_ordered` (an inclusive scan, about
+// `2 * ceil(log2(WORKGROUP_SIZE))` barriers, and a broadcast, 2) and two one-word
+// exchanges (4). The last pass returns destinations with one exchange instead.
+//
 // Each pass splits on one bit, lowest first: lanes whose bit is clear keep their
 // order at the front, the rest follow in order. Lanes hold the key and its origin
 // lane for the position equal to `ctx.index`, moving them between passes; the
@@ -129,15 +133,19 @@ fn exchange(word: u32, destination: u32, position: u32) -> u32 {
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`.
 ///
 /// Keys of `16` or more share one overflow bucket after every other
-/// bucket. Its `start` is the number of lanes with smaller keys, and lanes in it
-/// rank in `ctx.index` order whatever their key. Pass such a key from inactive lanes
-/// and skip their writes, as the module example does.
+/// bucket:
+///
+/// - Its `start` is the number of lanes with a key below `16`.
+/// - Its lanes rank in `ctx.index` order, whatever their key. For example, keys
+///   `16` and `4294967295u` share the bucket.
+/// - Pass such a key from inactive lanes and skip their writes, as the module
+///   example does.
 ///
 /// Results may differ between lanes and are not workgroup-uniform.
 ///
-/// Costs 5 passes, one per bit of keys up to `16`. Each pass is
-/// one ordered allocation and an exchange of keys between lanes, about
-/// \\(2\lceil\log_2 W\rceil + 6\\) workgroup barriers for \\(W\\) lanes.
+/// Cost: 5 rounds of about `2 * ceil(log2(WORKGROUP_SIZE)) + 6` workgroup
+/// barriers each, about 90 in all for 64 lanes. One lane also steps
+/// through all 16 buckets once while the others wait.
 ///
 /// Also uses the 64-byte workgroup variable of `histogram_16` and
 /// the 16-byte variable of `broadcast`.
@@ -146,7 +154,8 @@ fn exchange(word: u32, destination: u32, position: u32) -> u32 {
 public fn bucket_rank_16(key: u32, ctx: WorkgroupContext) -> BucketRank {
     require_workgroup_config();
     // The bucket starts where the histogram's range for the key starts; keys past
-    // the last bucket get the number of counted lanes.
+    // the last bucket get the number of counted lanes. The histogram's lane `0`
+    // walks every bucket once to turn counts into starts.
     let start = histogram_16(key, key, ctx).start;
     // Sorting with every overflow key clamped to `16` gives each lane its
     // position; the rank is how far it lies past the bucket's start.
@@ -166,15 +175,19 @@ public fn bucket_rank_16(key: u32, ctx: WorkgroupContext) -> BucketRank {
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`.
 ///
 /// Keys of `256` or more share one overflow bucket after every other
-/// bucket. Its `start` is the number of lanes with smaller keys, and lanes in it
-/// rank in `ctx.index` order whatever their key. Pass such a key from inactive lanes
-/// and skip their writes, as the module example does.
+/// bucket:
+///
+/// - Its `start` is the number of lanes with a key below `256`.
+/// - Its lanes rank in `ctx.index` order, whatever their key. For example, keys
+///   `256` and `4294967295u` share the bucket.
+/// - Pass such a key from inactive lanes and skip their writes, as the module
+///   example does.
 ///
 /// Results may differ between lanes and are not workgroup-uniform.
 ///
-/// Costs 9 passes, one per bit of keys up to `256`. Each pass is
-/// one ordered allocation and an exchange of keys between lanes, about
-/// \\(2\lceil\log_2 W\rceil + 6\\) workgroup barriers for \\(W\\) lanes.
+/// Cost: 9 rounds of about `2 * ceil(log2(WORKGROUP_SIZE)) + 6` workgroup
+/// barriers each, about 162 in all for 64 lanes. One lane also steps
+/// through all 256 buckets once while the others wait.
 ///
 /// Also uses the 1024-byte workgroup variable of `histogram_256` and
 /// the 16-byte variable of `broadcast`.
@@ -183,7 +196,8 @@ public fn bucket_rank_16(key: u32, ctx: WorkgroupContext) -> BucketRank {
 public fn bucket_rank_256(key: u32, ctx: WorkgroupContext) -> BucketRank {
     require_workgroup_config();
     // The bucket starts where the histogram's range for the key starts; keys past
-    // the last bucket get the number of counted lanes.
+    // the last bucket get the number of counted lanes. The histogram's lane `0`
+    // walks every bucket once to turn counts into starts.
     let start = histogram_256(key, key, ctx).start;
     // Sorting with every overflow key clamped to `256` gives each lane its
     // position; the rank is how far it lies past the bucket's start.
@@ -203,15 +217,20 @@ public fn bucket_rank_256(key: u32, ctx: WorkgroupContext) -> BucketRank {
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`.
 ///
 /// Keys of `WORKGROUP_SIZE` or more share one overflow bucket after every other
-/// bucket. Its `start` is the number of lanes with smaller keys, and lanes in it
-/// rank in `ctx.index` order whatever their key. Pass such a key from inactive lanes
-/// and skip their writes, as the module example does.
+/// bucket:
+///
+/// - Its `start` is the number of lanes with a key below `WORKGROUP_SIZE`.
+/// - Its lanes rank in `ctx.index` order, whatever their key. For example, keys
+///   `WORKGROUP_SIZE` and `4294967295u` share the bucket.
+/// - Pass such a key from inactive lanes and skip their writes, as the module
+///   example does.
 ///
 /// Results may differ between lanes and are not workgroup-uniform.
 ///
-/// Costs one pass per bit of `WORKGROUP_SIZE`: \\(\lfloor\log_2 W\rfloor + 1\\)
-/// passes for \\(W\\) lanes. Each pass is one ordered allocation and an exchange of
-/// keys between lanes, about \\(2\lceil\log_2 W\rceil + 6\\) workgroup barriers.
+/// Cost: one round per bit of `WORKGROUP_SIZE` (7 rounds for 64 lanes). Each round
+/// takes about `2 * ceil(log2(WORKGROUP_SIZE)) + 6` workgroup barriers, about 126 in
+/// all for 64 lanes. One lane also steps through all `WORKGROUP_SIZE` buckets once
+/// while the others wait.
 ///
 /// Also uses the workgroup variable of `histogram_lanes` (`4 * WORKGROUP_SIZE`
 /// bytes) and the 16-byte variable of `broadcast`. With the scratch bank, the total
@@ -222,7 +241,8 @@ public fn bucket_rank_256(key: u32, ctx: WorkgroupContext) -> BucketRank {
 public fn bucket_rank_lanes(key: u32, ctx: WorkgroupContext) -> BucketRank {
     require_workgroup_config();
     // The bucket starts where the histogram's range for the key starts; keys past
-    // the last bucket get the number of counted lanes.
+    // the last bucket get the number of counted lanes. The histogram's lane `0`
+    // walks every bucket once to turn counts into starts.
     let start = histogram_lanes(key, key, ctx).start;
     // Sorting with every overflow key clamped to `WORKGROUP_SIZE` gives each lane its
     // position; the rank is how far it lies past the bucket's start.
@@ -250,9 +270,8 @@ public fn bucket_rank_lanes(key: u32, ctx: WorkgroupContext) -> BucketRank {
 /// Every lane gets a different position from `0` to `WORKGROUP_SIZE - 1`.
 /// Results are not workgroup-uniform.
 ///
-/// Costs 32 passes, one per key bit. Each pass is one ordered allocation and an
-/// exchange of keys between lanes, about \\(2\lceil\log_2 W\rceil + 6\\) workgroup
-/// barriers for \\(W\\) lanes: about 576 barriers for 64 lanes.
+/// Cost: 32 rounds, one per key bit, of about `2 * ceil(log2(WORKGROUP_SIZE)) + 6`
+/// workgroup barriers each: about 576 in all for 64 lanes.
 ///
 /// Also uses the 16-byte workgroup variable of `broadcast`.
 ///

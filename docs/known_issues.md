@@ -183,8 +183,10 @@ and the probe results.
 own shaders can still hit it.
 
 When lanes pass `vec2<u32>` values to each other through a workgroup array, a lane
-can read the right first word and a wrong second word. The defect is in Apple's
-compiler, not in wgpu or Naga: hand-written Metal fails the same way.
+can read the right first word and a wrong second word. Any workgroup array of
+two-word elements can be affected, including arrays your own shaders declare and
+Fisher's two-word scratch banks. The defect is in Apple's compiler, not in wgpu or
+Naga: hand-written Metal fails the same way.
 
 **Trigger, as observed.**
 

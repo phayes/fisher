@@ -67,6 +67,10 @@ public struct BucketRank {
 // comparing only its low `passes` bits. Pass the same `passes` on every lane,
 // from workgroup-uniform values.
 //
+// Cost per pass: one `allocate_ranges_ordered` (an inclusive scan, about
+// `2 * ceil(log2(WORKGROUP_SIZE))` barriers, and a broadcast, 2) and two one-word
+// exchanges (4). The last pass returns destinations with one exchange instead.
+//
 // Each pass splits on one bit, lowest first: lanes whose bit is clear keep their
 // order at the front, the rest follow in order. Lanes hold the key and its origin
 // lane for the position equal to `ctx.index`, moving them between passes; the
@@ -139,20 +143,25 @@ fn exchange(word: u32, destination: u32, position: u32) -> u32 {
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`.
 ///
 /// Keys of `{{ size.shown }}` or more share one overflow bucket after every other
-/// bucket. Its `start` is the number of lanes with smaller keys, and lanes in it
-/// rank in `ctx.index` order whatever their key. Pass such a key from inactive lanes
-/// and skip their writes, as the module example does.
+/// bucket:
+///
+/// - Its `start` is the number of lanes with a key below `{{ size.shown }}`.
+/// - Its lanes rank in `ctx.index` order, whatever their key. For example, keys
+///   `{{ size.shown }}` and `4294967295u` share the bucket.
+/// - Pass such a key from inactive lanes and skip their writes, as the module
+///   example does.
 ///
 /// Results may differ between lanes and are not workgroup-uniform.
 ///
 {% if size.suffix == "lanes" -%}
-/// Costs one pass per bit of `WORKGROUP_SIZE`: \\(\lfloor\log_2 W\rfloor + 1\\)
-/// passes for \\(W\\) lanes. Each pass is one ordered allocation and an exchange of
-/// keys between lanes, about \\(2\lceil\log_2 W\rceil + 6\\) workgroup barriers.
+/// Cost: one round per bit of `WORKGROUP_SIZE` (7 rounds for 64 lanes). Each round
+/// takes about `2 * ceil(log2(WORKGROUP_SIZE)) + 6` workgroup barriers, about 126 in
+/// all for 64 lanes. One lane also steps through all `WORKGROUP_SIZE` buckets once
+/// while the others wait.
 {% else -%}
-/// Costs {{ size.passes | replace("u", "") }} passes, one per bit of keys up to `{{ size.shown }}`. Each pass is
-/// one ordered allocation and an exchange of keys between lanes, about
-/// \\(2\lceil\log_2 W\rceil + 6\\) workgroup barriers for \\(W\\) lanes.
+/// Cost: {{ size.passes | replace("u", "") }} rounds of about `2 * ceil(log2(WORKGROUP_SIZE)) + 6` workgroup
+/// barriers each, about {{ (size.passes | replace("u", "") | int) * 18 }} in all for 64 lanes. One lane also steps
+/// through all {{ size.shown }} buckets once while the others wait.
 {% endif -%}
 ///
 {% if size.suffix == "lanes" -%}
@@ -169,7 +178,8 @@ fn exchange(word: u32, destination: u32, position: u32) -> u32 {
 public fn bucket_rank_{{ size.suffix }}(key: u32, ctx: WorkgroupContext) -> BucketRank {
     require_workgroup_config();
     // The bucket starts where the histogram's range for the key starts; keys past
-    // the last bucket get the number of counted lanes.
+    // the last bucket get the number of counted lanes. The histogram's lane `0`
+    // walks every bucket once to turn counts into starts.
     let start = histogram_{{ size.suffix }}(key, key, ctx).start;
     // Sorting with every overflow key clamped to `{{ size.shown }}` gives each lane its
     // position; the rank is how far it lies past the bucket's start.
@@ -194,9 +204,8 @@ public fn bucket_rank_{{ size.suffix }}(key: u32, ctx: WorkgroupContext) -> Buck
 /// Every lane gets a different position from `0` to `WORKGROUP_SIZE - 1`.
 /// Results are not workgroup-uniform.
 ///
-/// Costs 32 passes, one per key bit. Each pass is one ordered allocation and an
-/// exchange of keys between lanes, about \\(2\lceil\log_2 W\rceil + 6\\) workgroup
-/// barriers for \\(W\\) lanes: about 576 barriers for 64 lanes.
+/// Cost: 32 rounds, one per key bit, of about `2 * ceil(log2(WORKGROUP_SIZE)) + 6`
+/// workgroup barriers each: about 576 in all for 64 lanes.
 ///
 /// Also uses the 16-byte workgroup variable of `broadcast`.
 ///

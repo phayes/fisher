@@ -36,7 +36,14 @@ to be reused.
 
 Each array has `WORKGROUP_SIZE` elements. Choose the smallest class that fits;
 three-word values use the four-word class because `vec3<u32>` has a 16-byte
-array stride. Use `bitcast` to store other 32-bit types. For floating-point
+array stride.
+
+Don't pass values between lanes through `scratch_2a` or `scratch_2b` for now.
+On Apple Silicon, a lane that reads a two-word element another lane wrote can get
+a wrong second word, in workgroups of 17 to 31 invocations; see
+[known issues](../known_issues.md#two-word-workgroup-exchanges-on-apple-silicon).
+Exchange such values one word at a time through a one-word bank instead. Each
+lane may still keep its own two-word value in its own slot. Use `bitcast` to store other 32-bit types. For floating-point
 values, respect the [subnormal and signed-zero limits](contracts.md#subnormals-and-the-sign-of-zero).
 
 An entry point pays for each bank it statically uses once. Both banks of a
