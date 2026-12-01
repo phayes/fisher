@@ -21,6 +21,34 @@ The next work to start. Details are in the linked sections below.
 - [ ] **spatial** (Phase 4): `morton_cell` (point to grid cell) and a Morton
   code built on `bits::interleave`.
 
+## TODO
+
+Decisions to revisit. Neither blocks the work above.
+
+- [ ] **Review `src/shaders/identity.j2`.** This shared template file holds the
+  identity table for `sum`, `product`, `min` and `max`, used by the reductions
+  and the scans, and the one spelling of the largest finite `f32`. It replaced
+  two copies of the same table. Decide whether a shared file is the right
+  home, or whether each template should state its own identities. It also
+  still defines `collective_identity_doc`, which nothing calls; remove it or
+  use it, depending on the next item.
+- [ ] **Explain the `bitcast` identity in the reduction and scan docs.** For
+  `f32` minimum and maximum, the docs tell inactive lanes to pass
+  `bitcast<f32>(0x7f7fffffu)`, with no word on what it is. The value is the
+  largest finite `f32`, written from its bits because the `wesl` linker
+  rewrites the decimal literal into one Chrome rejects (see the
+  [draft known issue](issues/wesl-f32-max-known-issue.md)). Two things to
+  settle together:
+  - *The gloss.* Say "the largest finite `f32`" beside the expression, either
+    inline or on a line of its own.
+  - *Where the identity sits.* It is inline in the "caller must" list, so that
+    list item differs per type and the reference repeats the whole list under
+    every type. On its own line after the list, the list is identical across
+    types and appears once per function family.
+  Revert to a decimal literal once the linker is fixed; the
+  [draft upstream issue](issues/wesl-f32-literal-upstream.md) is not yet
+  posted.
+
 ## MOPMesh adoption
 
 MOPMesh (`/opt/mopmesh`) is the first intended consumer. It uses the same WESL

@@ -41,7 +41,7 @@ from the current directory and its ancestors, and return nonzero on failure.
 runs with strict undefined-variable handling. Each rendered module is then
 formatted by wgslfmt, the formatter from wgsl-analyzer, pinned to one commit as
 a git dependency. All commands render through this one path, so `generate`,
-`check`, `doc`, and `test` all see the same formatted WESL.
+`check`, `doc`, `test`, and `emit-wgsl` all see the same formatted WESL.
 
 The generator owns the entire output tree. It renders a complete temporary
 tree, then updates changed files and removes obsolete ones. Output uses UTF-8
@@ -101,6 +101,39 @@ supported test format and execution behavior.
 on Mesa's lavapipe, a software Vulkan driver that executes on the CPU, selected
 with `WGPU_BACKEND=vulkan`. Passing CI establishes correctness on that one
 adapter only, not on GPU hardware or other backends.
+
+### Checking with Tint
+
+Naga, which `fisher check` and `fisher test` use, accepts some shaders that
+Tint, the WGSL compiler in Chrome and Dawn, rejects. The main case is a barrier
+that not every invocation reaches. A second CI job, `tint`, compiles every
+shader with Tint to catch these. It only compiles; it does not run shaders.
+
+- `fisher emit-wgsl <dir>` ([`src/emit.rs`](../../src/emit.rs)) writes linked
+  WGSL for every library module, consumer fixture, and shader test. It writes
+  each once without the `subgroups` feature, under `plain/`, and once with it,
+  under `subgroups/`. Test modules are written for one workgroup size.
+- [`tools/tint-check/check.py`](../../tools/tint-check/check.py) compiles each
+  file in headless Chrome, using a software adapter, so no GPU is needed. It
+  adds the `enable subgroups;` directive to files under `subgroups/`, which
+  Tint requires and Naga does not yet accept.
+
+To run it locally, with Python 3.8 or later and Chrome or Chromium installed:
+
+```sh
+cargo run --locked -- emit-wgsl target/wgsl
+python3 tools/tint-check/check.py target/wgsl
+```
+
+Use a new or empty output directory, since leftover files are checked too. Set
+`CHROME` to choose the browser executable. The exit status is `0` when every
+file compiles, `1` when a shader has an error, and `2` when the check could not
+run or cannot be trusted, such as when Chrome or its adapter is missing. A
+status of `2` in CI points at the runner, not the shaders.
+
+Library modules have no entry points, so the fixtures and tests are what expose
+uniformity errors. Add a fixture under `tests/shaders/` for any pattern that
+only Tint can reject.
 
 ## Shader primitives and host coordination
 
