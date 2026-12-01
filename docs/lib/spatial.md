@@ -26,6 +26,12 @@ To store per-cell data in a flat array, pass the cell to `flatten_2d` or
 sortable key, use `morton_code_2d` or `morton_code_3d` in
 `fisher::spatial::morton`.
 
+To group points by cell within one workgroup, count each point's flattened
+cell with the accumulating steps of `fisher::compute::workgroup::histogram`,
+then fill each cell's list with its `_claim` step; that module's example
+builds such lists. This fits grids of up to 256 cells, or up to
+`WORKGROUP_SIZE` cells with the `histogram_lanes` steps.
+
 ### CellRange
 
 Module: `fisher::spatial::grid`
