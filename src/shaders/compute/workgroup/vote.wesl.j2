@@ -68,6 +68,8 @@ var<workgroup> broadcast_slot: vec4<u32>;
 /// Without `subgroups`, any workgroup shape works. Enabling it requires the same
 /// WESL feature setting throughout the shader and subgroup support enabled on the
 /// device. The current Naga toolchain then requires a one-dimensional workgroup.
+/// No fixed subgroup size, divisibility requirement or subgroup-size override is
+/// needed.
 ///
 /// Uses 16 bytes of private workgroup storage per entry point and overwrites the
 /// `fisher::scratch` bank listed below; other banks are preserved. Back-to-back

@@ -570,6 +570,8 @@ public fn broadcast_vec4u(value: vec4u, source_lane: u32, ctx: WorkgroupContext)
 /// Without `subgroups`, any workgroup shape works. Enabling it requires the same
 /// WESL feature setting throughout the shader and subgroup support enabled on the
 /// device. The current Naga toolchain then requires a one-dimensional workgroup.
+/// No fixed subgroup size, divisibility requirement or subgroup-size override is
+/// needed.
 ///
 /// Uses 16 bytes of private workgroup storage per entry point and overwrites the
 /// `fisher::scratch` bank listed below; other banks are preserved. Back-to-back
@@ -597,6 +599,8 @@ public fn any_true(predicate: bool, ctx: WorkgroupContext) -> bool {
 /// Without `subgroups`, any workgroup shape works. Enabling it requires the same
 /// WESL feature setting throughout the shader and subgroup support enabled on the
 /// device. The current Naga toolchain then requires a one-dimensional workgroup.
+/// No fixed subgroup size, divisibility requirement or subgroup-size override is
+/// needed.
 ///
 /// Uses 16 bytes of private workgroup storage per entry point and overwrites the
 /// `fisher::scratch` bank listed below; other banks are preserved. Back-to-back
@@ -625,6 +629,8 @@ public fn all_true(predicate: bool, ctx: WorkgroupContext) -> bool {
 /// Without `subgroups`, any workgroup shape works. Enabling it requires the same
 /// WESL feature setting throughout the shader and subgroup support enabled on the
 /// device. The current Naga toolchain then requires a one-dimensional workgroup.
+/// No fixed subgroup size, divisibility requirement or subgroup-size override is
+/// needed.
 ///
 /// Uses 16 bytes of private workgroup storage per entry point and overwrites the
 /// `fisher::scratch` bank listed below; other banks are preserved. Back-to-back
