@@ -68,9 +68,10 @@ fn test_triangle_centroid_coincident_{{ v.name }}() -> bool {
 
 @expects(true)
 fn test_triangle_centroid_no_overflow_{{ v.name }}() -> bool {
-    // Adding the corners first would overflow to infinity: 9e38 exceeds the `f32`
-    // maximum. The tolerance is about 2^109, a few ULP of 3e38.
-    let p = {{ v.wgsl }}({% for i in range(n) %}{{ "-" if i % 2 == 1 }}3.0e38{{ ", " if not loop.last }}{% endfor %});
+    // Corners at the documented bound of 2^127. Adding them first would overflow
+    // to infinity: 3 * 2^127 exceeds the `f32` maximum. The tolerance is about
+    // 2^110, a few ULP of 2^127.
+    let p = {{ v.wgsl }}({% for i in range(n) %}{{ "-" if i % 2 == 1 }}1.7014118346046923e38{{ ", " if not loop.last }}{% endfor %});
     let centroid = triangle_centroid_{{ v.name }}(p, p, p);
     return approx_eq_abs_{{ v.name }}(centroid, p, 1.0e33);
 }
@@ -141,15 +142,18 @@ fn test_triangle_normal_large_vec3f() -> bool {
 
 @expects(vec2<bool>(true))
 fn test_triangle_normal_tiny_vec3f() -> vec2<bool> {
-    // Legs of 2^-20 give an area vector of length 2^-40, whose square, 2^-80, is
-    // above the 2^-102 cutoff. Legs of 2^-26 give a squared length of 2^-104:
-    // normal, not flushed, yet below the cutoff, so the result is zero.
+    // Right triangles with power-of-two legs, so the area vector has a single
+    // exact component and its square is exact. Legs of 2^-25 and 2^-26 give a
+    // squared length of exactly 2^-102, the cutoff, which still normalizes. Making
+    // the second leg 2^-26 * (1 - 2^-23) puts the squared length just below it:
+    // normal, not flushed, so the result is zero.
     let o = vec3f(0.0);
-    let small = 9.5367431640625e-7;
-    let tiny = 1.4901161193847656e-8;
+    let x = vec3f(2.9802322387695312e-8, 0.0, 0.0);
+    let at_cutoff = vec3f(0.0, 1.4901161193847656e-8, 0.0);
+    let below_cutoff = vec3f(0.0, 1.4901159417490817e-8, 0.0);
     return vec2(
-        approx_eq_abs_vec3f(triangle_normal_vec3f(o, vec3f(small, 0.0, 0.0), vec3f(0.0, small, 0.0)), vec3f(0.0, 0.0, 1.0), unit_tol),
-        all(triangle_normal_vec3f(o, vec3f(tiny, 0.0, 0.0), vec3f(0.0, tiny, 0.0)) == vec3f(0.0)),
+        approx_eq_abs_vec3f(triangle_normal_vec3f(o, x, at_cutoff), vec3f(0.0, 0.0, 1.0), unit_tol),
+        all(triangle_normal_vec3f(o, x, below_cutoff) == vec3f(0.0)),
     );
 }
 
@@ -183,6 +187,16 @@ fn test_triangle_area_tilted_vec3f() -> bool {
 fn test_triangle_area_large_vec3f() -> bool {
     // 6 * 2^60.
     return approx_eq_rel_f32(triangle_area_vec3f(big_a, big_b, big_c), 6917529027641081856.0, area_tol);
+}
+
+@expects(true)
+fn test_triangle_area_tiny_vec3f() -> bool {
+    // Legs of 2^-25 give an area of 2^-51; twice the area, 2^-50, is above the
+    // 2^-51 accuracy bound. The squared area vector, 2^-100, is a normal value.
+    let o = vec3f(0.0);
+    let x = vec3f(2.9802322387695312e-8, 0.0, 0.0);
+    let y = vec3f(0.0, 2.9802322387695312e-8, 0.0);
+    return approx_eq_rel_f32(triangle_area_vec3f(o, x, y), 4.440892098500626e-16, area_tol);
 }
 
 @expects(vec3f(0.0))

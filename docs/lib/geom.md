@@ -6,38 +6,36 @@
 
 Centroid, area, and normal of a triangle given by its three corners.
 
-`triangle_centroid` works in two, three, or four dimensions. The other
-functions take `vec3f` corners. `triangle_area_vector` returns a vector that
-carries both the triangle's orientation and its area; sum it over the faces
-around a vertex for an area-weighted vertex normal. `triangle_normal` and
-`triangle_area` return its direction and half its length.
+`triangle_centroid` takes 2D, 3D, or 4D corners; the other functions take
+`vec3f` corners. Sum `triangle_area_vector` over the faces around a vertex for
+an area-weighted vertex normal.
 
-Corners `a`, `b`, `c` define the orientation: the area vector and normal point
-toward the side from which `a`, `b`, `c` appear counter-clockwise.
+Corner order sets the orientation: the area vector and the normal point toward
+the side from which `a`, `b`, `c` appear counter-clockwise.
+
+For corners with small integer coordinates the area vector is exact, so
+collinear or coincident corners give exactly zero. For nearly collinear
+corners, rounding can make the computed area vector zero or point the wrong
+way.
+
+NaNs and infinities are outside the supported input domain of every function.
 
 ### triangle_area
 
 Module: `fisher::geom::triangle`
 
-Returns the area of the triangle with corners `a`, `b`, and `c`.
+Returns the triangle's area, which is never negative and does not depend on
+the corner order. A zero-area triangle gives zero.
 
-The area is never negative and does not depend on the order of the corners.
-Collinear or coincident corners give zero.
+Requires edge vectors `b - a` and `c - a` whose components are below about
+1.3e19 in magnitude. Twice the area must be below about 1.8e19.
 
-Requires finite corners, and an area vector whose squared length is finite:
-the area must be below about 9e18, which holds when every edge is shorter than
-about 4.2e9. NaNs and infinities are outside the supported input domain.
+The result is within a few ULP of half the computed area vector's length when
+twice the area is at least 2^-51, about 4.4e-16. Smaller areas lose accuracy
+as squares underflow or are flushed, and may compute as zero.
 
-When the edge products and their differences are exact, as for corners with
-small integer coordinates, the area vector is exact, and collinear or
-coincident corners give exactly zero. For nearly collinear corners, rounding
-can dominate: the computed area vector may be zero, or point the wrong way.
-
-The result is within a few ULP of half the area vector's length.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the cross product and the sum of
-squares, changing the last bits of the result. See
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic, changing the last bits of inexact results. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="triangle_area" data-axes="type">
@@ -59,26 +57,14 @@ public fn triangle_area_vec3f(a: vec3f, b: vec3f, c: vec3f) -> f32
 
 Module: `fisher::geom::triangle`
 
-Returns the area vector of the triangle with corners `a`, `b`, and `c`:
-`cross(b - a, c - a)`.
+Returns the area vector `cross(b - a, c - a)`: perpendicular to the triangle,
+with length twice its area. A zero-area triangle gives the zero vector.
 
-The area vector is perpendicular to the triangle and points toward the side
-from which `a`, `b`, `c` appear counter-clockwise. Its length is twice the
-triangle's area. A triangle with zero area, such as one with collinear or
-coincident corners, gives the zero vector.
+Requires edge vectors `b - a` and `c - a` whose components are below about
+1.3e19 in magnitude.
 
-Requires finite corners whose edge vectors `b - a` and `c - a` have components
-below about 1.3e19 in magnitude, so the cross product stays finite. NaNs and
-infinities are outside the supported input domain.
-
-When the edge products and their differences are exact, as for corners with
-small integer coordinates, the area vector is exact, and collinear or
-coincident corners give exactly zero. For nearly collinear corners, rounding
-can dominate: the computed area vector may be zero, or point the wrong way.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse the products and differences of the cross
-product, changing the last bits of an inexact result. See
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic, changing the last bits of inexact results. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="triangle_area_vector" data-axes="type">
@@ -100,20 +86,19 @@ public fn triangle_area_vector_vec3f(a: vec3f, b: vec3f, c: vec3f) -> vec3f
 
 Module: `fisher::geom::triangle`
 
-Returns the centroid of the triangle with corners `a`, `b`, and `c`: the mean
-of the three corners.
+Returns the mean of the corners `a`, `b`, and `c`.
 
-Requires finite components no larger than 2^127, about 1.7e38, in magnitude.
-Each corner is divided by 3 before the sum, so corners whose sum would overflow
-still give a finite centroid.
+Requires components no larger than 2^127, about 1.7e38, in magnitude. The
+result stays finite even when the sum of the corners would overflow.
 
-Each component is within a few ULP of the largest corresponding corner
-component, not of the result: when corners nearly cancel, the centroid's
-relative error can be large.
+Each component is within a few ULP of the largest matching corner component.
+A corner component below about 2^-124 in magnitude may contribute zero, since
+its third can be subnormal and flushed.
 
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may replace the divisions with a multiply by a
-reciprocal, or reorder the sum, changing the last bits of the result. See
+Known issue: on Metal through wgpu, fast math may combine the three divisions
+into a single division of the sum. Corners whose sum exceeds the `f32` range
+can then give an infinite result, and the last bits of other results can
+change. The tests pass on that backend. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="triangle_centroid" data-axes="type">
@@ -157,33 +142,20 @@ public fn triangle_centroid_vec4f(a: vec4f, b: vec4f, c: vec4f) -> vec4f
 
 Module: `fisher::geom::triangle`
 
-Returns the unit normal of the triangle with corners `a`, `b`, and `c`, or the
-zero vector when the triangle is too small to normalize reliably.
+Returns the triangle's unit normal, or the zero vector when the triangle is too
+small to normalize reliably.
 
-The normal points toward the side from which `a`, `b`, `c` appear
-counter-clockwise, as `triangle_area_vector` does. It is that vector scaled to
-unit length by `normalize_or_zero` from `fisher::math::vector`.
+Returns the zero vector, never NaN, when the computed squared length of the
+area vector is below 2^-102: roughly, when twice the area is below 2^-51,
+about 4.4e-16. This covers zero-area triangles. A nonzero result has length
+within a few ULP of 1.
 
-Returns the zero vector, never NaN, when the area vector's squared length is
-below 2^-102: that is, when twice the area is below 2^-51, about 4.4e-16. This
-covers collinear and coincident corners. Tiny triangles below that bound get the
-zero vector even though their orientation is defined.
+Requires edge vectors `b - a` and `c - a` whose components are below about
+1.3e19 in magnitude. Twice the area must be below about 1.8e19.
 
-Requires finite corners, and an area vector whose squared length is finite:
-the area must be below about 9e18, which holds when every edge is shorter than
-about 4.2e9. NaNs and infinities are outside the supported input domain.
-
-When the edge products and their differences are exact, as for corners with
-small integer coordinates, the area vector is exact, and collinear or
-coincident corners give exactly zero. For nearly collinear corners, rounding
-can dominate: the computed area vector may be zero, or point the wrong way.
-
-A nonzero result has length within a few ULP of 1.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the cross product and the sum of
-squares, changing the last bits of the result. The choice between a unit
-normal and the zero vector is not affected. See
+Known issue: on Metal through wgpu, fast math may fuse or reorder this
+function's arithmetic. This changes the last bits of the result and, for
+nearly collinear corners, can decide whether the result is zero. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="triangle_normal" data-axes="type">
