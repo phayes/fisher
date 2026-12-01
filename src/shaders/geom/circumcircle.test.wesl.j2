@@ -1,15 +1,11 @@
 // Expected centres and radii are worked out by hand from triangles with integer or dyadic
 // sides. Divisions may become reciprocal multiplies and `sqrt` is not exact, so results are
-// compared within 5e-5, a few ULP of values up to 28. Tests at extreme scales divide the result
-// by the scale factor, a power of two, first.
+// compared within 5e-5, a few ULP of values up to 28. Tests at the edges of the documented
+// domain divide the result by the scale factor, a power of two, first.
 import fisher::geom::circumcircle::{circumcentre_vec2f, circumcentre_vec3f, circumradius_vec2f, circumradius_vec3f};
 import fisher::math::float::comparison::{approx_eq_abs_f32, approx_eq_abs_vec2f, approx_eq_abs_vec3f};
 
 const tol = 0.00005;
-
-// 2^-70 and 2^100.
-const tiny = 8.470329472543003e-22;
-const huge = 1.2676506002282294e30;
 
 // A 6-8-10 right triangle: the centre is the hypotenuse's midpoint, radius 5.
 @expects(vec2<bool>(true))
@@ -38,10 +34,12 @@ fn test_circumcircle_vec2f_obtuse() -> vec4<bool> {
     );
 }
 
-// The obtuse triangle scaled by 2^-70 and by 2^100. Unscaled, its doubled area would be
-// subnormal, and its squared edges would overflow.
+// The obtuse triangle scaled by 2^37, so its largest coordinate difference is the documented
+// bound 2^40, and by 2^-30, so its doubled area, 2^-56, stays above the degenerate threshold.
 @expects(vec4<bool>(true))
-fn test_circumcircle_vec2f_extreme_scales() -> vec4<bool> {
+fn test_circumcircle_vec2f_domain_edges() -> vec4<bool> {
+    let huge = 137438953472.0;
+    let tiny = 9.313225746154785e-10;
     let a = vec2f(-4.0, 0.0);
     let b = vec2f(4.0, 0.0);
     let c = vec2f(0.0, 2.0);
@@ -84,9 +82,13 @@ fn test_circumcircle_vec3f_tilted() -> vec2<bool> {
     );
 }
 
-// The obtuse isosceles triangle in the plane x = 7, scaled by 2^-70 and by 2^100.
+// The obtuse isosceles triangle in the plane x = 7, scaled by 2^21, so its largest coordinate
+// difference is the centre's bound 2^24, and by 2^-23, so its smallest nonzero difference is
+// 2^-22.
 @expects(vec4<bool>(true))
-fn test_circumcircle_vec3f_extreme_scales() -> vec4<bool> {
+fn test_circumcircle_vec3f_domain_edges() -> vec4<bool> {
+    let huge = 2097152.0;
+    let tiny = 1.1920928955078125e-7;
     let a = vec3f(7.0, -4.0, 0.0);
     let b = vec3f(7.0, 4.0, 0.0);
     let c = vec3f(7.0, 0.0, 2.0);

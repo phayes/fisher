@@ -5,56 +5,56 @@
 //! purpose. The functions take 2D or 3D corners; in 3D the circle lies in the
 //! triangle's plane.
 //!
-//! Collinear corners have no circumcircle. For a triangle whose doubled area is
-//! below about 2^-63 times the square of its longest edge-vector component,
-//! the functions use the smallest circle that contains the corners instead: its
-//! centre is the midpoint of a longest edge, and its radius is half that
-//! edge's length. This includes coincident corners.
+//! Collinear corners have no circumcircle. A triangle whose computed doubled
+//! area is below 2^-63, about 1.1e-19, counts as degenerate, and the functions
+//! use the smallest circle that contains the corners instead: its centre is
+//! the midpoint of a longest edge, and its radius is half that edge's length.
+//! This includes coincident corners. Every function applies this rule before
+//! anything else. Near that area, rounding or flushing of subnormals decides
+//! which way a triangle counts.
 //!
-//! The functions work at the scale of their input: the result moves with the
-//! triangle when every corner is multiplied by the same power of two. They
-//! require coordinate differences between the corners within the finite `f32`
-//! range. NaNs and infinities are outside their supported input domain.
-{% from "geom/scale.j2" import define_scale_pair %}
+//! NaNs and infinities are outside the supported input domain of every
+//! function.
+
+// 2^-63. A computed doubled area below it counts as zero.
+const min_doubled_area = 1.0842021724855044e-19;
 {% macro fast_math_issue() -%}
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic and replace divisions with reciprocal multiplies,
-/// changing the last bits of inexact results. Reordering can also undo the
-/// scaling, so inputs far from 1 in magnitude can overflow or underflow. For
-/// nearly degenerate triangles it can also decide whether the fallback circle
-/// is used. See [known issues](../known_issues.md#fast-math-on-metal).
+/// changing the last bits of inexact results. For nearly degenerate triangles
+/// it can also decide whether the fallback circle is used. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 {%- endmacro %}
-
-// 2^-63. A scaled doubled area below it counts as zero.
-const min_doubled_area = 1.0842021724855044e-19;
-{{ define_scale_pair() }}
 {% for t in types(kind="float") if t.lanes in [2, 3] %}
-{% macro largest(v) -%}
-{% if t.lanes == 3 %}max(max({{ v }}.x, {{ v }}.y), {{ v }}.z){% else %}max({{ v }}.x, {{ v }}.y){% endif %}
+{% macro domain(bound, low, degree) -%}
+/// Requires coordinate differences between the corners no larger than
+/// {{ bound }}, in magnitude, so products of {{ degree }} differences stay
+/// finite. Nonzero differences below {{ low }} can make those products
+/// subnormal, and they may flush to zero.
 {%- endmacro %}
+{% if t.lanes == 2 %}
+{% set centre_domain = domain("2^40, about 1.1e12", "2^-42", "three") %}
+{% set radius_domain = centre_domain %}
+{% else %}
+{% set centre_domain = domain("2^24, about 1.7e7", "2^-25", "five") %}
+{% set radius_domain = domain("2^30, about 1.1e9", "2^-31", "four") %}
+{% endif %}
 
-// Returns the circumcentre's offset from corner `a`, given the scaled edge
-// vectors `ab` and `ac`. Falls back to the midpoint of a longest edge when the
-// doubled area is below 2^-63.
-fn centre_offset_{{ t.name }}(ab: {{ t.wgsl }}, ac: {{ t.wgsl }}) -> {{ t.wgsl }} {
+// Returns the computed doubled area of the triangle with edge vectors `ab`
+// and `ac`.
+fn doubled_area_{{ t.name }}(ab: {{ t.wgsl }}, ac: {{ t.wgsl }}) -> f32 {
+    {% if t.lanes == 2 %}
+    return abs(ab.x * ac.y - ab.y * ac.x);
+    {% else %}
+    return length(cross(ab, ac));
+    {% endif %}
+}
+
+// Returns the midpoint of a longest edge of a degenerate triangle, measured
+// from corner `a`, given the edge vectors `ab` and `ac`.
+fn fallback_offset_{{ t.name }}(ab: {{ t.wgsl }}, ac: {{ t.wgsl }}) -> {{ t.wgsl }} {
     let ab_squared = dot(ab, ab);
     let ac_squared = dot(ac, ac);
-    {% if t.lanes == 2 %}
-    let doubled_area = ab.x * ac.y - ab.y * ac.x;
-    if (abs(doubled_area) >= min_doubled_area) {
-        let numerator = vec2f(ac.y * ab_squared - ab.y * ac_squared, ab.x * ac_squared - ac.x * ab_squared);
-        return numerator / (2.0 * doubled_area);
-    }
-    {% else %}
-    let normal = cross(ab, ac);
-    let normal_squared = dot(normal, normal);
-    if (normal_squared >= min_doubled_area * min_doubled_area) {
-        let numerator = ac_squared * cross(normal, ab) + ab_squared * cross(ac, normal);
-        return numerator / (2.0 * normal_squared);
-    }
-    {% endif %}
-
-    // Degenerate: the midpoint of a longest edge, measured from `a`.
     let bc = ac - ab;
     let bc_squared = dot(bc, bc);
     if (ab_squared >= ac_squared && ab_squared >= bc_squared) {
@@ -66,49 +66,66 @@ fn centre_offset_{{ t.name }}(ab: {{ t.wgsl }}, ac: {{ t.wgsl }}) -> {{ t.wgsl }
     return 0.5 * (ab + ac);
 }
 
-// Returns `vec2f(scale, 1 / scale)` for the edge vectors `ab` and `ac`.
-fn corner_scale_{{ t.name }}(ab: {{ t.wgsl }}, ac: {{ t.wgsl }}) -> vec2f {
-    let magnitudes = max(abs(ab), abs(ac));
-    return scale_pair({{ largest("magnitudes") }});
-}
-
 /// Returns the centre of the circle through the corners `a`, `b` and `c`.
 ///
 /// Returns the midpoint of a longest edge for a degenerate triangle, as the
-/// module defines it. The centre must lie within the finite `f32` range; a
-/// nearly degenerate triangle puts it far away.
+/// module defines it.
+///
+{{ centre_domain }} The centre must also lie
+/// within the finite `f32` range; a nearly degenerate triangle puts it far
+/// away.
 ///
 {{ fast_math_issue() }}
 ///
 {{ variant("circumcentre", type=t) }}
 @must_use
 public fn circumcentre_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}, c: {{ t.wgsl }}) -> {{ t.wgsl }} {
-    let factors = corner_scale_{{ t.name }}(b - a, c - a);
-    let offset = centre_offset_{{ t.name }}((b - a) * factors.x, (c - a) * factors.x);
-    return a + offset * factors.y;
+    let ab = b - a;
+    let ac = c - a;
+
+    // Degenerate triangles first.
+    if (doubled_area_{{ t.name }}(ab, ac) < min_doubled_area) {
+        return a + fallback_offset_{{ t.name }}(ab, ac);
+    }
+
+    // The centre's offset from `a`.
+    let ab_squared = dot(ab, ab);
+    let ac_squared = dot(ac, ac);
+    {% if t.lanes == 2 %}
+    let numerator = vec2f(ac.y * ab_squared - ab.y * ac_squared, ab.x * ac_squared - ac.x * ab_squared);
+    return a + numerator / (2.0 * (ab.x * ac.y - ab.y * ac.x));
+    {% else %}
+    let normal = cross(ab, ac);
+    let numerator = ac_squared * cross(normal, ab) + ab_squared * cross(ac, normal);
+    return a + numerator / (2.0 * dot(normal, normal));
+    {% endif %}
 }
 
 /// Returns the radius of the circle through the corners `a`, `b` and `c`.
 ///
 /// Returns half the length of a longest edge for a degenerate triangle, as the
-/// module defines it. The radius must lie within the finite `f32` range; a
-/// nearly degenerate triangle makes it very large. A radius below about
-/// 2^-126 may be returned as zero.
+/// module defines it.
+///
+{{ radius_domain }} The radius must also lie
+/// within the finite `f32` range; a nearly degenerate triangle makes it very
+/// large.
 ///
 {{ fast_math_issue() }}
 ///
 {{ variant("circumradius", type=t) }}
 @must_use
 public fn circumradius_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}, c: {{ t.wgsl }}) -> f32 {
-    // The distance from the centre to the farthest corner: equal for all three
-    // corners of a proper triangle, and half the longest edge for the fallback.
-    let factors = corner_scale_{{ t.name }}(b - a, c - a);
-    let ab = (b - a) * factors.x;
-    let ac = (c - a) * factors.x;
-    let offset = centre_offset_{{ t.name }}(ab, ac);
-    let to_b = offset - ab;
-    let to_c = offset - ac;
-    let farthest = max(dot(offset, offset), max(dot(to_b, to_b), dot(to_c, to_c)));
-    return sqrt(farthest) * factors.y;
+    let ab = b - a;
+    let ac = c - a;
+    let bc = c - b;
+    let doubled_area = doubled_area_{{ t.name }}(ab, ac);
+
+    // Degenerate triangles first: half the longest edge.
+    if (doubled_area < min_doubled_area) {
+        return 0.5 * sqrt(max(dot(ab, ab), max(dot(ac, ac), dot(bc, bc))));
+    }
+
+    // The product of the edge lengths over twice the doubled area.
+    return length(ab) * length(bc) * length(ac) / (2.0 * doubled_area);
 }
 {% endfor %}

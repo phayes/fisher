@@ -3,46 +3,28 @@
 //! segments, and where two 2D segments intersect.
 //!
 //! A segment from `a` to `b` is the set of points `a + t * (b - a)` for `t` in
-//! [0, 1]; `t` is the point's parameter. A zero-length segment, with `a` equal
-//! to `b`, is the single point `a`, with parameter 0.
+//! [0, 1]; `t` is the point's parameter.
 //!
-//! The `f32` functions work at the scale of their input: they give the same
-//! parameters when every input is multiplied by the same power of two. Each
-//! function finds the largest coordinate difference among its inputs, its
-//! **scale**, and:
+//! A segment whose computed squared length is below 2^-126, the smallest
+//! normal `f32`, counts as zero-length: roughly, a segment shorter than 2^-63,
+//! about 1.1e-19. It is the single point at its start, with parameter 0. Every
+//! function applies this rule before anything else. Near that length, rounding
+//! or flushing of subnormals decides which way a segment counts.
 //!
-//! - treats a segment shorter than about 2^-63 times the scale as zero-length,
-//!   before anything else;
-//! - may treat coordinate differences below about 2^-126 times the scale as
-//!   zero.
-//!
-//! The `f32` functions require coordinate differences between their inputs
-//! within the finite `f32` range. NaNs and infinities are outside their
-//! supported input domain.
-//!
-//! `segments_intersect_grid_i32` decides exactly whether two segments on
-//! integer grid coordinates meet; see `fisher::geom::predicates` for the grid
-//! contract.
+//! NaNs and infinities are outside the supported input domain of the `f32`
+//! functions. `segments_intersect_grid_i32` decides exactly whether two
+//! segments on integer grid coordinates meet; see `fisher::geom::predicates`
+//! for the grid contract.
 
 import fisher::geom::predicates::orient2d_grid_i32;
 
-// The smallest normal `f32`, 2^-126. Scaled squared lengths and determinants
-// below it count as zero.
+// The smallest normal `f32`, 2^-126. Squared lengths and determinants below it
+// count as zero.
 const min_normal = 1.1754943508222875e-38;
 
 // Returns `u.x * v.y - u.y * v.x`.
 fn cross_2d(u: vec2f, v: vec2f) -> f32 {
     return u.x * v.y - u.y * v.x;
-}
-
-// Returns powers of two `vec2f(scale, 1 / scale)` for a finite, nonnegative
-// `largest`. Scaling puts `largest` in [1, 2) when it lies in [2^-126, 2^127),
-// in [2, 4) when it is larger, and below 1 when it is smaller. Both factors are
-// normal, so multiplying by them is exact for normal results.
-fn scale_pair(largest: f32) -> vec2f {
-    let exponent = (bitcast<u32>(largest) >> 23u) & 0xFFu;
-    let scale_exponent = clamp(254u - exponent, 1u, 253u);
-    return vec2f(bitcast<f32>(scale_exponent << 23u), bitcast<f32>((254u - scale_exponent) << 23u));
 }
 
 // Returns `numerator / denominator` clamped to [0, 1], without forming a
@@ -57,53 +39,43 @@ fn clamped_ratio(numerator: f32, denominator: f32) -> f32 {
     return numerator / denominator;
 }
 
-// Returns the closest parameter on a segment with direction `ab` to a point at
-// offset `ap` from its start, both already scaled.
-fn scaled_closest_parameter_vec2f(ap: vec2f, ab: vec2f) -> f32 {
-    let length_squared = dot(ab, ab);
-    if length_squared < min_normal {
-        return 0.0;
-    }
-    return clamped_ratio(dot(ap, ab), length_squared);
-}
-
-// Returns `vec2f(scale, 1 / scale)` for the offset `ap` and direction `ab`.
-fn point_scale_vec2f(ap: vec2f, ab: vec2f) -> vec2f {
-    let magnitudes = max(abs(ap), abs(ab));
-    return scale_pair(max(magnitudes.x, magnitudes.y));
-}
-
 /// Returns the parameter, in [0, 1], of the point on the segment from `a` to
 /// `b` closest to `p`: the projection of `p` onto the segment's line, clamped
 /// to the segment.
 ///
-/// Returns 0 for a zero-length segment, as the module defines it. The scale is
-/// the largest component of `p - a` and `b - a`.
+/// Returns 0 for a zero-length segment, as the module defines it.
+///
+/// Requires coordinate differences between `p`, `a` and `b` no larger than 2^62,
+/// about 4.6e18, in magnitude, so squares and their sums stay finite. Nonzero
+/// differences below 2^-63 have subnormal squares, which may flush to zero.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic and replace divisions with reciprocal multiplies,
-/// changing the last bits of inexact results. Reordering can also undo the
-/// scaling, so inputs far from 1 in magnitude can overflow or underflow. See
+/// changing the last bits of inexact results. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family segment_closest_parameter
 /// @variant type=vec2f
 @must_use public fn segment_closest_parameter_vec2f(p: vec2f, a: vec2f, b: vec2f) -> f32 {
-    let ap = p - a;
     let ab = b - a;
-    let scale = point_scale_vec2f(ap, ab).x;
-    return scaled_closest_parameter_vec2f(ap * scale, ab * scale);
+    let length_squared = dot(ab, ab);
+    if length_squared < min_normal {
+        return 0.0;
+    }
+    return clamped_ratio(dot(p - a, ab), length_squared);
 }
 
 /// Returns the point on the segment from `a` to `b` closest to `p`.
 ///
-/// Returns `a` for a zero-length segment, as the module defines it. The scale
-/// is the largest component of `p - a` and `b - a`.
+/// Returns `a` for a zero-length segment, as the module defines it.
+///
+/// Requires coordinate differences between `p`, `a` and `b` no larger than 2^62,
+/// about 4.6e18, in magnitude, so squares and their sums stay finite. Nonzero
+/// differences below 2^-63 have subnormal squares, which may flush to zero.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic and replace divisions with reciprocal multiplies,
-/// changing the last bits of inexact results. Reordering can also undo the
-/// scaling, so inputs far from 1 in magnitude can overflow or underflow. See
+/// changing the last bits of inexact results. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family segment_closest_point
@@ -116,49 +88,42 @@ fn point_scale_vec2f(ap: vec2f, ab: vec2f) -> vec2f {
 /// from `a` to `b`.
 ///
 /// Compare it with a squared tolerance to test whether `p` is near the
-/// segment without a square root. The scale is the largest component of
-/// `p - a` and `b - a`.
+/// segment without a square root.
 ///
-/// The result must stay within the finite `f32` range. A result below about
-/// 2^-126 may be returned as zero.
+/// Requires coordinate differences between `p`, `a` and `b` no larger than 2^62,
+/// about 4.6e18, in magnitude, so squares and their sums stay finite. Nonzero
+/// differences below 2^-63 have subnormal squares, which may flush to zero. The
+/// result is then finite. A result below 2^-126 may be returned as zero.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic and replace divisions with reciprocal multiplies,
-/// changing the last bits of inexact results. Reordering can also undo the
-/// scaling, so inputs far from 1 in magnitude can overflow or underflow. See
+/// changing the last bits of inexact results. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family segment_distance_squared
 /// @variant type=vec2f
 @must_use public fn segment_distance_squared_vec2f(p: vec2f, a: vec2f, b: vec2f) -> f32 {
-    // Measure at unit scale, then undo the scaling twice.
-    let factors = point_scale_vec2f(p - a, b - a);
-    let ap = (p - a) * factors.x;
-    let ab = (b - a) * factors.x;
-    let offset = ap - ab * scaled_closest_parameter_vec2f(ap, ab);
-    return dot(offset, offset) * factors.y * factors.y;
+    let offset = p - segment_closest_point_vec2f(p, a, b);
+    return dot(offset, offset);
 }
 
 /// Returns the distance from `p` to the closest point on the segment from `a`
 /// to `b`.
 ///
-/// The scale is the largest component of `p - a` and `b - a`. A result below
-/// about 2^-126 may be returned as zero.
+/// Requires coordinate differences between `p`, `a` and `b` no larger than 2^62,
+/// about 4.6e18, in magnitude, so squares and their sums stay finite. Nonzero
+/// differences below 2^-63 have subnormal squares, which may flush to zero. The
+/// result is then finite. A result below 2^-63 may be returned as zero.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic and replace divisions with reciprocal multiplies,
-/// changing the last bits of inexact results. Reordering can also undo the
-/// scaling, so inputs far from 1 in magnitude can overflow or underflow. See
+/// changing the last bits of inexact results. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family segment_distance
 /// @variant type=vec2f
 @must_use public fn segment_distance_vec2f(p: vec2f, a: vec2f, b: vec2f) -> f32 {
-    let factors = point_scale_vec2f(p - a, b - a);
-    let ap = (p - a) * factors.x;
-    let ab = (b - a) * factors.x;
-    let offset = ap - ab * scaled_closest_parameter_vec2f(ap, ab);
-    return sqrt(dot(offset, offset)) * factors.y;
+    return sqrt(segment_distance_squared_vec2f(p, a, b));
 }
 
 /// Returns the parameters `vec2f(s, t)` of the closest points between the
@@ -166,33 +131,38 @@ fn point_scale_vec2f(ap: vec2f, ab: vec2f) -> vec2f {
 /// `p0 + s * (p1 - p0)` and `q0 + t * (q1 - q0)`, with `s` and `t` in [0, 1].
 ///
 /// A zero-length segment, as the module defines it, gets parameter 0, and the
-/// other parameter is that of the closest point to it. When several pairs are
-/// equally close, as for parallel segments that overlap, returns one of them.
-/// Segments count as parallel when the product of their lengths and the sine
-/// of the angle between them is below about 2^-63 times the square of the
-/// scale. The scale is the largest component of `p1 - p0`, `q1 - q0` and
-/// `p0 - q0`.
+/// other parameter is that of the closest point to it.
+///
+/// The segments count as parallel when the computed squared length of the
+/// cross product of their directions is below 2^-126: roughly, when the
+/// product of their lengths and the sine of the angle between them is below
+/// 2^-63. Near that bound, rounding or flushing decides. For segments that
+/// count as parallel, `s` starts from 0: when they overlap, this gives one of
+/// the equally close pairs, but for short segments that are not truly parallel
+/// the pair may not be the closest.
 ///
 /// Crossing segments give the parameters of their intersection, up to
 /// rounding. Use `segment_intersection_vec2f` to test whether they cross.
 ///
+/// Requires coordinate differences between `p0`, `p1`, `q0` and `q1` no larger
+/// than 2^30, about 1.1e9, in magnitude, so products of four differences stay
+/// finite. Nonzero differences below 2^-31 can make those products subnormal,
+/// and they may flush to zero.
+///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic and replace divisions with reciprocal multiplies,
-/// changing the last bits of inexact results. Reordering can also undo the
-/// scaling, so inputs far from 1 in magnitude can overflow or underflow. See
+/// changing the last bits of inexact results. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family segment_closest_parameters
 /// @variant type=vec2f
 @must_use
 public fn segment_closest_parameters_vec2f(p0: vec2f, p1: vec2f, q0: vec2f, q1: vec2f) -> vec2f {
-    // Ericson, Real-Time Collision Detection, section 5.1.9, on inputs scaled
-    // near 1, with every clamped quotient formed only inside [0, 1].
-    let magnitudes = max(max(abs(p1 - p0), abs(q1 - q0)), abs(p0 - q0));
-    let scale = scale_pair(max(magnitudes.x, magnitudes.y)).x;
-    let d1 = (p1 - p0) * scale;
-    let d2 = (q1 - q0) * scale;
-    let r = (p0 - q0) * scale;
+    // Ericson, Real-Time Collision Detection, section 5.1.9, with every
+    // clamped quotient formed only inside [0, 1].
+    let d1 = p1 - p0;
+    let d2 = q1 - q0;
+    let r = p0 - q0;
     let p_length = dot(d1, d1);
     let q_length = dot(d2, d2);
 
@@ -227,53 +197,43 @@ public fn segment_closest_parameters_vec2f(p0: vec2f, p1: vec2f, q0: vec2f, q1: 
     return vec2f(s, t_numerator / q_length);
 }
 
-// Returns the closest parameter on a segment with direction `ab` to a point at
-// offset `ap` from its start, both already scaled.
-fn scaled_closest_parameter_vec3f(ap: vec3f, ab: vec3f) -> f32 {
-    let length_squared = dot(ab, ab);
-    if length_squared < min_normal {
-        return 0.0;
-    }
-    return clamped_ratio(dot(ap, ab), length_squared);
-}
-
-// Returns `vec2f(scale, 1 / scale)` for the offset `ap` and direction `ab`.
-fn point_scale_vec3f(ap: vec3f, ab: vec3f) -> vec2f {
-    let magnitudes = max(abs(ap), abs(ab));
-    return scale_pair(max(max(magnitudes.x, magnitudes.y), magnitudes.z));
-}
-
 /// Returns the parameter, in [0, 1], of the point on the segment from `a` to
 /// `b` closest to `p`: the projection of `p` onto the segment's line, clamped
 /// to the segment.
 ///
-/// Returns 0 for a zero-length segment, as the module defines it. The scale is
-/// the largest component of `p - a` and `b - a`.
+/// Returns 0 for a zero-length segment, as the module defines it.
+///
+/// Requires coordinate differences between `p`, `a` and `b` no larger than 2^62,
+/// about 4.6e18, in magnitude, so squares and their sums stay finite. Nonzero
+/// differences below 2^-63 have subnormal squares, which may flush to zero.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic and replace divisions with reciprocal multiplies,
-/// changing the last bits of inexact results. Reordering can also undo the
-/// scaling, so inputs far from 1 in magnitude can overflow or underflow. See
+/// changing the last bits of inexact results. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family segment_closest_parameter
 /// @variant type=vec3f
 @must_use public fn segment_closest_parameter_vec3f(p: vec3f, a: vec3f, b: vec3f) -> f32 {
-    let ap = p - a;
     let ab = b - a;
-    let scale = point_scale_vec3f(ap, ab).x;
-    return scaled_closest_parameter_vec3f(ap * scale, ab * scale);
+    let length_squared = dot(ab, ab);
+    if length_squared < min_normal {
+        return 0.0;
+    }
+    return clamped_ratio(dot(p - a, ab), length_squared);
 }
 
 /// Returns the point on the segment from `a` to `b` closest to `p`.
 ///
-/// Returns `a` for a zero-length segment, as the module defines it. The scale
-/// is the largest component of `p - a` and `b - a`.
+/// Returns `a` for a zero-length segment, as the module defines it.
+///
+/// Requires coordinate differences between `p`, `a` and `b` no larger than 2^62,
+/// about 4.6e18, in magnitude, so squares and their sums stay finite. Nonzero
+/// differences below 2^-63 have subnormal squares, which may flush to zero.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic and replace divisions with reciprocal multiplies,
-/// changing the last bits of inexact results. Reordering can also undo the
-/// scaling, so inputs far from 1 in magnitude can overflow or underflow. See
+/// changing the last bits of inexact results. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family segment_closest_point
@@ -286,49 +246,42 @@ fn point_scale_vec3f(ap: vec3f, ab: vec3f) -> vec2f {
 /// from `a` to `b`.
 ///
 /// Compare it with a squared tolerance to test whether `p` is near the
-/// segment without a square root. The scale is the largest component of
-/// `p - a` and `b - a`.
+/// segment without a square root.
 ///
-/// The result must stay within the finite `f32` range. A result below about
-/// 2^-126 may be returned as zero.
+/// Requires coordinate differences between `p`, `a` and `b` no larger than 2^62,
+/// about 4.6e18, in magnitude, so squares and their sums stay finite. Nonzero
+/// differences below 2^-63 have subnormal squares, which may flush to zero. The
+/// result is then finite. A result below 2^-126 may be returned as zero.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic and replace divisions with reciprocal multiplies,
-/// changing the last bits of inexact results. Reordering can also undo the
-/// scaling, so inputs far from 1 in magnitude can overflow or underflow. See
+/// changing the last bits of inexact results. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family segment_distance_squared
 /// @variant type=vec3f
 @must_use public fn segment_distance_squared_vec3f(p: vec3f, a: vec3f, b: vec3f) -> f32 {
-    // Measure at unit scale, then undo the scaling twice.
-    let factors = point_scale_vec3f(p - a, b - a);
-    let ap = (p - a) * factors.x;
-    let ab = (b - a) * factors.x;
-    let offset = ap - ab * scaled_closest_parameter_vec3f(ap, ab);
-    return dot(offset, offset) * factors.y * factors.y;
+    let offset = p - segment_closest_point_vec3f(p, a, b);
+    return dot(offset, offset);
 }
 
 /// Returns the distance from `p` to the closest point on the segment from `a`
 /// to `b`.
 ///
-/// The scale is the largest component of `p - a` and `b - a`. A result below
-/// about 2^-126 may be returned as zero.
+/// Requires coordinate differences between `p`, `a` and `b` no larger than 2^62,
+/// about 4.6e18, in magnitude, so squares and their sums stay finite. Nonzero
+/// differences below 2^-63 have subnormal squares, which may flush to zero. The
+/// result is then finite. A result below 2^-63 may be returned as zero.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic and replace divisions with reciprocal multiplies,
-/// changing the last bits of inexact results. Reordering can also undo the
-/// scaling, so inputs far from 1 in magnitude can overflow or underflow. See
+/// changing the last bits of inexact results. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family segment_distance
 /// @variant type=vec3f
 @must_use public fn segment_distance_vec3f(p: vec3f, a: vec3f, b: vec3f) -> f32 {
-    let factors = point_scale_vec3f(p - a, b - a);
-    let ap = (p - a) * factors.x;
-    let ab = (b - a) * factors.x;
-    let offset = ap - ab * scaled_closest_parameter_vec3f(ap, ab);
-    return sqrt(dot(offset, offset)) * factors.y;
+    return sqrt(segment_distance_squared_vec3f(p, a, b));
 }
 
 /// Returns the parameters `vec2f(s, t)` of the closest points between the
@@ -336,30 +289,35 @@ fn point_scale_vec3f(ap: vec3f, ab: vec3f) -> vec2f {
 /// `p0 + s * (p1 - p0)` and `q0 + t * (q1 - q0)`, with `s` and `t` in [0, 1].
 ///
 /// A zero-length segment, as the module defines it, gets parameter 0, and the
-/// other parameter is that of the closest point to it. When several pairs are
-/// equally close, as for parallel segments that overlap, returns one of them.
-/// Segments count as parallel when the product of their lengths and the sine
-/// of the angle between them is below about 2^-63 times the square of the
-/// scale. The scale is the largest component of `p1 - p0`, `q1 - q0` and
-/// `p0 - q0`.
+/// other parameter is that of the closest point to it.
+///
+/// The segments count as parallel when the computed squared length of the
+/// cross product of their directions is below 2^-126: roughly, when the
+/// product of their lengths and the sine of the angle between them is below
+/// 2^-63. Near that bound, rounding or flushing decides. For segments that
+/// count as parallel, `s` starts from 0: when they overlap, this gives one of
+/// the equally close pairs, but for short segments that are not truly parallel
+/// the pair may not be the closest.
+///
+/// Requires coordinate differences between `p0`, `p1`, `q0` and `q1` no larger
+/// than 2^30, about 1.1e9, in magnitude, so products of four differences stay
+/// finite. Nonzero differences below 2^-31 can make those products subnormal,
+/// and they may flush to zero.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic and replace divisions with reciprocal multiplies,
-/// changing the last bits of inexact results. Reordering can also undo the
-/// scaling, so inputs far from 1 in magnitude can overflow or underflow. See
+/// changing the last bits of inexact results. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family segment_closest_parameters
 /// @variant type=vec3f
 @must_use
 public fn segment_closest_parameters_vec3f(p0: vec3f, p1: vec3f, q0: vec3f, q1: vec3f) -> vec2f {
-    // Ericson, Real-Time Collision Detection, section 5.1.9, on inputs scaled
-    // near 1, with every clamped quotient formed only inside [0, 1].
-    let magnitudes = max(max(abs(p1 - p0), abs(q1 - q0)), abs(p0 - q0));
-    let scale = scale_pair(max(max(magnitudes.x, magnitudes.y), magnitudes.z)).x;
-    let d1 = (p1 - p0) * scale;
-    let d2 = (q1 - q0) * scale;
-    let r = (p0 - q0) * scale;
+    // Ericson, Real-Time Collision Detection, section 5.1.9, with every
+    // clamped quotient formed only inside [0, 1].
+    let d1 = p1 - p0;
+    let d2 = q1 - q0;
+    let r = p0 - q0;
     let p_length = dot(d1, d1);
     let q_length = dot(d2, d2);
 
@@ -420,23 +378,26 @@ public struct SegmentIntersection_vec2f {
 /// - **Missing**: `hit` is `false`, and `t` and `u` are 0.
 ///
 /// A zero-length segment, as the module defines it, is the point at its start,
-/// which hits when it lies on the other segment. The scale is the largest
-/// component of `p1 - p0`, `q1 - q0` and `q0 - p0`.
+/// which hits when it lies on the other segment.
 ///
-/// Segments count as parallel when the product of their lengths and the sine
-/// of the angle between them is below about 2^-126 times the square of the
-/// scale. Parallel segments, and a point against a segment, count as collinear
-/// only when the computed cross products that measure their offset are exactly
-/// zero. Rounding can change the result for nearly parallel segments and for
-/// crossings within a few ULP of an endpoint. Use `segments_intersect_grid_i32`
-/// when the decision must be exact.
+/// The segments count as parallel when the computed cross product of their
+/// directions is below 2^-126 in magnitude: when the product of their lengths
+/// and the sine of the angle between them is that small. Near that bound,
+/// rounding or flushing decides. Parallel segments, and a point against a
+/// segment, count as collinear only when the computed cross products that
+/// measure their offset are exactly zero. Rounding can also change the result
+/// for nearly parallel segments and for crossings within a few ULP of an
+/// endpoint. Use `segments_intersect_grid_i32` when the decision must be exact.
+///
+/// Requires coordinate differences between `p0`, `p1`, `q0` and `q1` no larger than 2^62,
+/// about 4.6e18, in magnitude, so squares and their sums stay finite. Nonzero
+/// differences below 2^-63 have subnormal squares, which may flush to zero.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic and replace divisions with reciprocal multiplies.
 /// This changes the last bits of the parameters and can change `hit` for
-/// nearly parallel segments and crossings near an endpoint. Reordering can
-/// also undo the scaling, so inputs far from 1 in magnitude can overflow or
-/// underflow. See [known issues](../known_issues.md#fast-math-on-metal).
+/// nearly parallel segments and crossings near an endpoint. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family segment_intersection
 /// @variant type=vec2f
@@ -448,11 +409,9 @@ public fn segment_intersection_vec2f(
     q1: vec2f,
 ) -> SegmentIntersection_vec2f {
     let miss = SegmentIntersection_vec2f(false, 0.0, 0.0);
-    let magnitudes = max(max(abs(p1 - p0), abs(q1 - q0)), abs(q0 - p0));
-    let scale = scale_pair(max(magnitudes.x, magnitudes.y)).x;
-    let r = (p1 - p0) * scale;
-    let s = (q1 - q0) * scale;
-    let w = (q0 - p0) * scale;
+    let r = p1 - p0;
+    let s = q1 - q0;
+    let w = q0 - p0;
     let r_length = dot(r, r);
     let s_length = dot(s, s);
 

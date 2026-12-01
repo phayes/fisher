@@ -55,8 +55,10 @@ fn edge_areas(p: vec2f, a: vec2f, b: vec2f, c: vec2f) -> vec3f {
 ///
 /// The weights sum to 1 up to rounding.
 ///
-/// Requires coordinate differences between the points below about 1.3e19 in
-/// magnitude, so their products stay finite. The weights must also stay within the finite
+/// Requires coordinate differences between the points no larger than 2^62,
+/// about 4.6e18, in magnitude, so products of two differences and their sums
+/// stay finite. Nonzero differences below 2^-63 can make those products
+/// subnormal, and they may flush to zero. The weights must also stay within the finite
 /// `f32` range, which a point far from a nearly degenerate triangle can exceed.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
@@ -78,10 +80,11 @@ fn edge_areas(p: vec2f, a: vec2f, b: vec2f, c: vec2f) -> vec3f {
 /// the zero vector for a zero-area triangle: when the computed squared area,
 /// scaled by 4, is below 2^-126.
 ///
-/// Requires edge vectors `b - a`, `c - a` and `p - a` no longer than about
-/// 4e9, so that products of their squared lengths stay finite. The weights must
-/// also stay within the finite `f32` range, which a point far from a nearly
-/// degenerate triangle can exceed.
+/// Requires coordinate differences between the points no larger than 2^30,
+/// about 1.1e9, in magnitude, so products of four differences stay finite.
+/// Nonzero differences below 2^-31 can make those products subnormal, and they
+/// may flush to zero. The weights must also stay within the finite `f32`
+/// range, which a point far from a nearly degenerate triangle can exceed.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic, changing the last bits of inexact results. See
@@ -117,8 +120,10 @@ fn edge_areas(p: vec2f, a: vec2f, b: vec2f, c: vec2f) -> vec3f {
 ///
 /// Rounding can change the result for points within a few ULP of an edge.
 ///
-/// Requires coordinate differences between the points below about 1.3e19 in
-/// magnitude, so their products stay finite.
+/// Requires coordinate differences between the points no larger than 2^62,
+/// about 4.6e18, in magnitude, so products of two differences and their sums
+/// stay finite. Nonzero differences below 2^-63 can make those products
+/// subnormal, and they may flush to zero.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
 /// function's arithmetic. This can change the result for points very close to
@@ -215,8 +220,10 @@ public fn barycentric_interpolate_vec4f(weights: vec3f, a: vec4f, b: vec4f, c: v
 /// zero, the result is that height. Returns `heights.x` when the triangle has
 /// zero area, as `barycentric_vec2f` defines it.
 ///
-/// Requires coordinate differences between the points below about 1.3e19 in
-/// magnitude, so their products stay finite. The barycentric weights of `p`, and height
+/// Requires coordinate differences between the points no larger than 2^62,
+/// about 4.6e18, in magnitude, so products of two differences and their sums
+/// stay finite. Nonzero differences below 2^-63 can make those products
+/// subnormal, and they may flush to zero. The barycentric weights of `p`, and height
 /// differences times those weights, must also stay within the finite `f32`
 /// range.
 ///
@@ -241,8 +248,10 @@ public fn triangle_height_vec2f(p: vec2f, a: vec2f, b: vec2f, c: vec2f, heights:
 /// vector when twice the triangle's computed area is below 2^-126 in
 /// magnitude, which covers zero-area triangles.
 ///
-/// Requires coordinate differences between the points below about 1.3e19 in
-/// magnitude, so their products stay finite. Height differences times coordinate
+/// Requires coordinate differences between the points no larger than 2^62,
+/// about 4.6e18, in magnitude, so products of two differences and their sums
+/// stay finite. Nonzero differences below 2^-63 can make those products
+/// subnormal, and they may flush to zero. Height differences times coordinate
 /// differences, and the result, must also stay finite.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this

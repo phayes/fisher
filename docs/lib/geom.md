@@ -477,8 +477,10 @@ Returns the zero vector when twice the triangle's computed area is below
 
 The weights sum to 1 up to rounding.
 
-Requires coordinate differences between the points below about 1.3e19 in
-magnitude, so their products stay finite. The weights must also stay within the finite
+Requires coordinate differences between the points no larger than 2^62,
+about 4.6e18, in magnitude, so products of two differences and their sums
+stay finite. Nonzero differences below 2^-63 can make those products
+subnormal, and they may flush to zero. The weights must also stay within the finite
 `f32` range, which a point far from a nearly degenerate triangle can exceed.
 
 </div>
@@ -500,10 +502,11 @@ weights may be negative when that point lies outside the triangle. Returns
 the zero vector for a zero-area triangle: when the computed squared area,
 scaled by 4, is below 2^-126.
 
-Requires edge vectors `b - a`, `c - a` and `p - a` no longer than about
-4e9, so that products of their squared lengths stay finite. The weights must
-also stay within the finite `f32` range, which a point far from a nearly
-degenerate triangle can exceed.
+Requires coordinate differences between the points no larger than 2^30,
+about 1.1e9, in magnitude, so products of four differences stay finite.
+Nonzero differences below 2^-31 can make those products subnormal, and they
+may flush to zero. The weights must also stay within the finite `f32`
+range, which a point far from a nearly degenerate triangle can exceed.
 
 </div>
 
@@ -592,8 +595,10 @@ point in exactly one triangle, use `orient2d_grid_i32` from
 
 Rounding can change the result for points within a few ULP of an edge.
 
-Requires coordinate differences between the points below about 1.3e19 in
-magnitude, so their products stay finite.
+Requires coordinate differences between the points no larger than 2^62,
+about 4.6e18, in magnitude, so products of two differences and their sums
+stay finite. Nonzero differences below 2^-63 can make those products
+subnormal, and they may flush to zero.
 
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
 function's arithmetic. This can change the result for points very close to
@@ -626,8 +631,10 @@ The gradient points uphill, and its length is the slope. Returns the zero
 vector when twice the triangle's computed area is below 2^-126 in
 magnitude, which covers zero-area triangles.
 
-Requires coordinate differences between the points below about 1.3e19 in
-magnitude, so their products stay finite. Height differences times coordinate
+Requires coordinate differences between the points no larger than 2^62,
+about 4.6e18, in magnitude, so products of two differences and their sums
+stay finite. Nonzero differences below 2^-63 can make those products
+subnormal, and they may flush to zero. Height differences times coordinate
 differences, and the result, must also stay finite.
 
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
@@ -661,8 +668,10 @@ triangle stays flat: when all three heights equal the same normal `f32` or
 zero, the result is that height. Returns `heights.x` when the triangle has
 zero area, as `barycentric_vec2f` defines it.
 
-Requires coordinate differences between the points below about 1.3e19 in
-magnitude, so their products stay finite. The barycentric weights of `p`, and height
+Requires coordinate differences between the points no larger than 2^62,
+about 4.6e18, in magnitude, so products of two differences and their sums
+stay finite. Nonzero differences below 2^-63 can make those products
+subnormal, and they may flush to zero. The barycentric weights of `p`, and height
 differences times those weights, must also stay within the finite `f32`
 range.
 
@@ -694,16 +703,16 @@ triangles, and the circumradius measures a triangle's size for that
 purpose. The functions take 2D or 3D corners; in 3D the circle lies in the
 triangle's plane.
 
-Collinear corners have no circumcircle. For a triangle whose doubled area is
-below about 2^-63 times the square of its longest edge-vector component,
-the functions use the smallest circle that contains the corners instead: its
-centre is the midpoint of a longest edge, and its radius is half that
-edge's length. This includes coincident corners.
+Collinear corners have no circumcircle. A triangle whose computed doubled
+area is below 2^-63, about 1.1e-19, counts as degenerate, and the functions
+use the smallest circle that contains the corners instead: its centre is
+the midpoint of a longest edge, and its radius is half that edge's length.
+This includes coincident corners. Every function applies this rule before
+anything else. Near that area, rounding or flushing of subnormals decides
+which way a triangle counts.
 
-The functions work at the scale of their input: the result moves with the
-triangle when every corner is multiplied by the same power of two. They
-require coordinate differences between the corners within the finite `f32`
-range. NaNs and infinities are outside their supported input domain.
+NaNs and infinities are outside the supported input domain of every
+function.
 
 ### circumcentre
 
@@ -712,15 +721,13 @@ Module: `fisher::geom::circumcircle`
 Returns the centre of the circle through the corners `a`, `b` and `c`.
 
 Returns the midpoint of a longest edge for a degenerate triangle, as the
-module defines it. The centre must lie within the finite `f32` range; a
-nearly degenerate triangle puts it far away.
+module defines it.
 
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
 function's arithmetic and replace divisions with reciprocal multiplies,
-changing the last bits of inexact results. Reordering can also undo the
-scaling, so inputs far from 1 in magnitude can overflow or underflow. For
-nearly degenerate triangles it can also decide whether the fallback circle
-is used. See [known issues](../known_issues.md#fast-math-on-metal).
+changing the last bits of inexact results. For nearly degenerate triangles
+it can also decide whether the fallback circle is used. See
+[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="circumcentre" data-axes="type">
 
@@ -733,6 +740,13 @@ is used. See [known issues](../known_issues.md#fast-math-on-metal).
 public fn circumcentre_vec2f(a: vec2f, b: vec2f, c: vec2f) -> vec2f
 ```
 
+Requires coordinate differences between the corners no larger than
+2^40, about 1.1e12, in magnitude, so products of three differences stay
+finite. Nonzero differences below 2^-42 can make those products
+subnormal, and they may flush to zero. The centre must also lie
+within the finite `f32` range; a nearly degenerate triangle puts it far
+away.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::geom::circumcircle::circumcentre_vec3f">
@@ -743,6 +757,13 @@ public fn circumcentre_vec2f(a: vec2f, b: vec2f, c: vec2f) -> vec2f
 @must_use
 public fn circumcentre_vec3f(a: vec3f, b: vec3f, c: vec3f) -> vec3f
 ```
+
+Requires coordinate differences between the corners no larger than
+2^24, about 1.7e7, in magnitude, so products of five differences stay
+finite. Nonzero differences below 2^-25 can make those products
+subnormal, and they may flush to zero. The centre must also lie
+within the finite `f32` range; a nearly degenerate triangle puts it far
+away.
 
 </div>
 
@@ -755,16 +776,13 @@ Module: `fisher::geom::circumcircle`
 Returns the radius of the circle through the corners `a`, `b` and `c`.
 
 Returns half the length of a longest edge for a degenerate triangle, as the
-module defines it. The radius must lie within the finite `f32` range; a
-nearly degenerate triangle makes it very large. A radius below about
-2^-126 may be returned as zero.
+module defines it.
 
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
 function's arithmetic and replace divisions with reciprocal multiplies,
-changing the last bits of inexact results. Reordering can also undo the
-scaling, so inputs far from 1 in magnitude can overflow or underflow. For
-nearly degenerate triangles it can also decide whether the fallback circle
-is used. See [known issues](../known_issues.md#fast-math-on-metal).
+changing the last bits of inexact results. For nearly degenerate triangles
+it can also decide whether the fallback circle is used. See
+[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="circumradius" data-axes="type">
 
@@ -777,6 +795,13 @@ is used. See [known issues](../known_issues.md#fast-math-on-metal).
 public fn circumradius_vec2f(a: vec2f, b: vec2f, c: vec2f) -> f32
 ```
 
+Requires coordinate differences between the corners no larger than
+2^40, about 1.1e12, in magnitude, so products of three differences stay
+finite. Nonzero differences below 2^-42 can make those products
+subnormal, and they may flush to zero. The radius must also lie
+within the finite `f32` range; a nearly degenerate triangle makes it very
+large.
+
 </div>
 
 <div class="fisher-variant" data-type="vec3f" data-qualified-name="fisher::geom::circumcircle::circumradius_vec3f">
@@ -787,6 +812,13 @@ public fn circumradius_vec2f(a: vec2f, b: vec2f, c: vec2f) -> f32
 @must_use
 public fn circumradius_vec3f(a: vec3f, b: vec3f, c: vec3f) -> f32
 ```
+
+Requires coordinate differences between the corners no larger than
+2^30, about 1.1e9, in magnitude, so products of four differences stay
+finite. Nonzero differences below 2^-31 can make those products
+subnormal, and they may flush to zero. The radius must also lie
+within the finite `f32` range; a nearly degenerate triangle makes it very
+large.
 
 </div>
 
@@ -1081,26 +1113,18 @@ Line segments: the closest point to a point, the closest points between two
 segments, and where two 2D segments intersect.
 
 A segment from `a` to `b` is the set of points `a + t * (b - a)` for `t` in
-[0, 1]; `t` is the point's parameter. A zero-length segment, with `a` equal
-to `b`, is the single point `a`, with parameter 0.
+[0, 1]; `t` is the point's parameter.
 
-The `f32` functions work at the scale of their input: they give the same
-parameters when every input is multiplied by the same power of two. Each
-function finds the largest coordinate difference among its inputs, its
-**scale**, and:
+A segment whose computed squared length is below 2^-126, the smallest
+normal `f32`, counts as zero-length: roughly, a segment shorter than 2^-63,
+about 1.1e-19. It is the single point at its start, with parameter 0. Every
+function applies this rule before anything else. Near that length, rounding
+or flushing of subnormals decides which way a segment counts.
 
-- treats a segment shorter than about 2^-63 times the scale as zero-length,
-  before anything else;
-- may treat coordinate differences below about 2^-126 times the scale as
-  zero.
-
-The `f32` functions require coordinate differences between their inputs
-within the finite `f32` range. NaNs and infinities are outside their
-supported input domain.
-
-`segments_intersect_grid_i32` decides exactly whether two segments on
-integer grid coordinates meet; see `fisher::geom::predicates` for the grid
-contract.
+NaNs and infinities are outside the supported input domain of the `f32`
+functions. `segments_intersect_grid_i32` decides exactly whether two
+segments on integer grid coordinates meet; see `fisher::geom::predicates`
+for the grid contract.
 
 ### SegmentIntersection
 
@@ -1150,13 +1174,15 @@ Returns the parameter, in [0, 1], of the point on the segment from `a` to
 `b` closest to `p`: the projection of `p` onto the segment's line, clamped
 to the segment.
 
-Returns 0 for a zero-length segment, as the module defines it. The scale is
-the largest component of `p - a` and `b - a`.
+Returns 0 for a zero-length segment, as the module defines it.
+
+Requires coordinate differences between `p`, `a` and `b` no larger than 2^62,
+about 4.6e18, in magnitude, so squares and their sums stay finite. Nonzero
+differences below 2^-63 have subnormal squares, which may flush to zero.
 
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
 function's arithmetic and replace divisions with reciprocal multiplies,
-changing the last bits of inexact results. Reordering can also undo the
-scaling, so inputs far from 1 in magnitude can overflow or underflow. See
+changing the last bits of inexact results. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="segment_closest_parameter" data-axes="type">
@@ -1194,17 +1220,24 @@ segment from `p0` to `p1` and the segment from `q0` to `q1`: the points are
 `p0 + s * (p1 - p0)` and `q0 + t * (q1 - q0)`, with `s` and `t` in [0, 1].
 
 A zero-length segment, as the module defines it, gets parameter 0, and the
-other parameter is that of the closest point to it. When several pairs are
-equally close, as for parallel segments that overlap, returns one of them.
-Segments count as parallel when the product of their lengths and the sine
-of the angle between them is below about 2^-63 times the square of the
-scale. The scale is the largest component of `p1 - p0`, `q1 - q0` and
-`p0 - q0`.
+other parameter is that of the closest point to it.
+
+The segments count as parallel when the computed squared length of the
+cross product of their directions is below 2^-126: roughly, when the
+product of their lengths and the sine of the angle between them is below
+2^-63. Near that bound, rounding or flushing decides. For segments that
+count as parallel, `s` starts from 0: when they overlap, this gives one of
+the equally close pairs, but for short segments that are not truly parallel
+the pair may not be the closest.
+
+Requires coordinate differences between `p0`, `p1`, `q0` and `q1` no larger
+than 2^30, about 1.1e9, in magnitude, so products of four differences stay
+finite. Nonzero differences below 2^-31 can make those products subnormal,
+and they may flush to zero.
 
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
 function's arithmetic and replace divisions with reciprocal multiplies,
-changing the last bits of inexact results. Reordering can also undo the
-scaling, so inputs far from 1 in magnitude can overflow or underflow. See
+changing the last bits of inexact results. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="segment_closest_parameters" data-axes="type">
@@ -1242,13 +1275,15 @@ Module: `fisher::geom::segment`
 
 Returns the point on the segment from `a` to `b` closest to `p`.
 
-Returns `a` for a zero-length segment, as the module defines it. The scale
-is the largest component of `p - a` and `b - a`.
+Returns `a` for a zero-length segment, as the module defines it.
+
+Requires coordinate differences between `p`, `a` and `b` no larger than 2^62,
+about 4.6e18, in magnitude, so squares and their sums stay finite. Nonzero
+differences below 2^-63 have subnormal squares, which may flush to zero.
 
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
 function's arithmetic and replace divisions with reciprocal multiplies,
-changing the last bits of inexact results. Reordering can also undo the
-scaling, so inputs far from 1 in magnitude can overflow or underflow. See
+changing the last bits of inexact results. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="segment_closest_point" data-axes="type">
@@ -1284,13 +1319,14 @@ Module: `fisher::geom::segment`
 Returns the distance from `p` to the closest point on the segment from `a`
 to `b`.
 
-The scale is the largest component of `p - a` and `b - a`. A result below
-about 2^-126 may be returned as zero.
+Requires coordinate differences between `p`, `a` and `b` no larger than 2^62,
+about 4.6e18, in magnitude, so squares and their sums stay finite. Nonzero
+differences below 2^-63 have subnormal squares, which may flush to zero. The
+result is then finite. A result below 2^-63 may be returned as zero.
 
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
 function's arithmetic and replace divisions with reciprocal multiplies,
-changing the last bits of inexact results. Reordering can also undo the
-scaling, so inputs far from 1 in magnitude can overflow or underflow. See
+changing the last bits of inexact results. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="segment_distance" data-axes="type">
@@ -1327,16 +1363,16 @@ Returns the squared distance from `p` to the closest point on the segment
 from `a` to `b`.
 
 Compare it with a squared tolerance to test whether `p` is near the
-segment without a square root. The scale is the largest component of
-`p - a` and `b - a`.
+segment without a square root.
 
-The result must stay within the finite `f32` range. A result below about
-2^-126 may be returned as zero.
+Requires coordinate differences between `p`, `a` and `b` no larger than 2^62,
+about 4.6e18, in magnitude, so squares and their sums stay finite. Nonzero
+differences below 2^-63 have subnormal squares, which may flush to zero. The
+result is then finite. A result below 2^-126 may be returned as zero.
 
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
 function's arithmetic and replace divisions with reciprocal multiplies,
-changing the last bits of inexact results. Reordering can also undo the
-scaling, so inputs far from 1 in magnitude can overflow or underflow. See
+changing the last bits of inexact results. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="segment_distance_squared" data-axes="type">
@@ -1379,23 +1415,26 @@ Returns where the segment from `p0` to `p1` meets the segment from `q0` to
 - **Missing**: `hit` is `false`, and `t` and `u` are 0.
 
 A zero-length segment, as the module defines it, is the point at its start,
-which hits when it lies on the other segment. The scale is the largest
-component of `p1 - p0`, `q1 - q0` and `q0 - p0`.
+which hits when it lies on the other segment.
 
-Segments count as parallel when the product of their lengths and the sine
-of the angle between them is below about 2^-126 times the square of the
-scale. Parallel segments, and a point against a segment, count as collinear
-only when the computed cross products that measure their offset are exactly
-zero. Rounding can change the result for nearly parallel segments and for
-crossings within a few ULP of an endpoint. Use `segments_intersect_grid_i32`
-when the decision must be exact.
+The segments count as parallel when the computed cross product of their
+directions is below 2^-126 in magnitude: when the product of their lengths
+and the sine of the angle between them is that small. Near that bound,
+rounding or flushing decides. Parallel segments, and a point against a
+segment, count as collinear only when the computed cross products that
+measure their offset are exactly zero. Rounding can also change the result
+for nearly parallel segments and for crossings within a few ULP of an
+endpoint. Use `segments_intersect_grid_i32` when the decision must be exact.
+
+Requires coordinate differences between `p0`, `p1`, `q0` and `q1` no larger than 2^62,
+about 4.6e18, in magnitude, so squares and their sums stay finite. Nonzero
+differences below 2^-63 have subnormal squares, which may flush to zero.
 
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
 function's arithmetic and replace divisions with reciprocal multiplies.
 This changes the last bits of the parameters and can change `hit` for
-nearly parallel segments and crossings near an endpoint. Reordering can
-also undo the scaling, so inputs far from 1 in magnitude can overflow or
-underflow. See [known issues](../known_issues.md#fast-math-on-metal).
+nearly parallel segments and crossings near an endpoint. See
+[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="fisher-variants" data-family="segment_intersection" data-axes="type">
 

@@ -45,8 +45,10 @@ fn edge_areas(p: vec2f, a: vec2f, b: vec2f, c: vec2f) -> vec3f {
     return vec3f(cross_2d(pb, pc), cross_2d(pc, pa), cross_2d(pa, pb));
 }
 {% macro coordinate_domain() -%}
-/// Requires coordinate differences between the points below about 1.3e19 in
-/// magnitude, so their products stay finite.
+/// Requires coordinate differences between the points no larger than 2^62,
+/// about 4.6e18, in magnitude, so products of two differences and their sums
+/// stay finite. Nonzero differences below 2^-63 can make those products
+/// subnormal, and they may flush to zero.
 {%- endmacro %}
 {% macro fast_math_issue() -%}
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
@@ -83,10 +85,11 @@ public fn barycentric_vec2f(p: vec2f, a: vec2f, b: vec2f, c: vec2f) -> vec3f {
 /// the zero vector for a zero-area triangle: when the computed squared area,
 /// scaled by 4, is below 2^-126.
 ///
-/// Requires edge vectors `b - a`, `c - a` and `p - a` no longer than about
-/// 4e9, so that products of their squared lengths stay finite. The weights must
-/// also stay within the finite `f32` range, which a point far from a nearly
-/// degenerate triangle can exceed.
+/// Requires coordinate differences between the points no larger than 2^30,
+/// about 1.1e9, in magnitude, so products of four differences stay finite.
+/// Nonzero differences below 2^-31 can make those products subnormal, and they
+/// may flush to zero. The weights must also stay within the finite `f32`
+/// range, which a point far from a nearly degenerate triangle can exceed.
 ///
 {{ fast_math_issue() }}
 ///

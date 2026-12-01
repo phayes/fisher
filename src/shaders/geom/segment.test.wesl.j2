@@ -138,16 +138,6 @@ fn test_segment_closest_parameters_vec3f_zero_length() -> vec3<bool> {
     );
 }
 
-// Crossing segments of length 2^-32, whose unscaled denominator would be 2^-128.
-@expects(vec4f(0.5))
-fn test_segment_closest_parameters_short_crossing() -> vec4f {
-    let k = 2.3283064365386963e-10;
-    return vec4f(
-        segment_closest_parameters_vec2f(vec2f(0.0), vec2f(k, 0.0), vec2f(0.5 * k, -0.5 * k), vec2f(0.5 * k)),
-        segment_closest_parameters_vec3f(vec3f(0.0), vec3f(k, 0.0, 0.0), vec3f(0.5 * k, -0.5 * k, k), vec3f(0.5 * k, 0.5 * k, k)),
-    );
-}
-
 @expects(vec4f(0.5, 0.5, 1.0, 0.0))
 fn test_segment_closest_parameters_vec2f() -> vec4f {
     // Crossing diagonals, then a perpendicular segment beyond `(4, 4)` whose closest points are
@@ -198,8 +188,9 @@ fn test_segment_intersection_vec2f_short_crossing() -> vec3f {
 }
 
 // A first segment of length 2^-64 is a point next to a second segment of length 2, so it is
-// tested as the point `p0`, which lies 2^-65 off the second segment. Its scaled squared length,
-// 2^-130, counts as zero whether or not subnormals are flushed.
+// tested as the point `p0`, which lies 2^-65 off the second segment. Its squared length, 2^-128,
+// counts as zero whether or not subnormals are flushed, and the cross product that places `p0`
+// off the line, 2^-64, is normal.
 @expects(vec3f(0.0))
 fn test_segment_intersection_vec2f_tiny_first_segment() -> vec3f {
     let k = 5.421010862427522e-20;
