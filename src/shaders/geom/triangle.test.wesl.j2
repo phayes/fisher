@@ -139,6 +139,20 @@ fn test_triangle_normal_large_vec3f() -> bool {
     return approx_eq_abs_vec3f(triangle_normal_vec3f(big_a, big_b, big_c), vec3f(0.0, 0.0, 1.0), unit_tol);
 }
 
+@expects(vec2<bool>(true))
+fn test_triangle_normal_tiny_vec3f() -> vec2<bool> {
+    // Legs of 2^-20 give an area vector of length 2^-40, whose square, 2^-80, is
+    // above the 2^-102 cutoff. Legs of 2^-26 give a squared length of 2^-104:
+    // normal, not flushed, yet below the cutoff, so the result is zero.
+    let o = vec3f(0.0);
+    let small = 9.5367431640625e-7;
+    let tiny = 1.4901161193847656e-8;
+    return vec2(
+        approx_eq_abs_vec3f(triangle_normal_vec3f(o, vec3f(small, 0.0, 0.0), vec3f(0.0, small, 0.0)), vec3f(0.0, 0.0, 1.0), unit_tol),
+        all(triangle_normal_vec3f(o, vec3f(tiny, 0.0, 0.0), vec3f(0.0, tiny, 0.0)) == vec3f(0.0)),
+    );
+}
+
 @expects(vec3<bool>(true))
 fn test_triangle_normal_degenerate_vec3f() -> vec3<bool> {
     return vec3(
