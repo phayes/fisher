@@ -17,3 +17,26 @@
 /// that backend, but the error bound above is not guaranteed there. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 {%- endmacro %}
+
+{#
+  Use this note when fast math can only change the last bits of a function's
+  inexact results.
+#}
+{% macro fast_math_last_bits_note() -%}
+/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
+/// function's arithmetic, changing the last bits of inexact results. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+{%- endmacro %}
+
+{#
+  Use this note on functions that bin points into a bounded grid the way
+  `spatial::grid::grid_cell` does.
+#}
+{% macro fast_math_grid_cell_note() -%}
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, and the compiler may replace the division with multiplication by
+/// a reciprocal or reorder the arithmetic. The one-cell rounding bound is not
+/// guaranteed there. The results at and beyond `low` and `high`, and on flat
+/// axes, are not affected. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+{%- endmacro %}
