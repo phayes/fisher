@@ -18,8 +18,17 @@
 //! corners, rounding can make the computed area vector zero or point the wrong
 //! way.
 
-import fisher::math::vector::{angle_between_vec2f, angle_between_vec3f, normalize_or_zero_vec3f};
+import fisher::math::vector::{
+    angle_between_vec2f,
+    angle_between_vec3f,
+    cross_vec2f,
+    normalize_or_zero_vec3f
+};
 import fisher::math::float::reciprocal::div_or_zero_f32;
+
+// The smallest normal `f32`, 2^-126. Doubled areas and squared normals below
+// it count as zero.
+const min_normal = 1.1754943508222875e-38;
 
 /// Returns the mean of the corners `a`, `b`, and `c`.
 ///
@@ -239,7 +248,7 @@ import fisher::math::float::reciprocal::div_or_zero_f32;
 @must_use public fn triangle_signed_area_vec2f(a: vec2f, b: vec2f, c: vec2f) -> f32 {
     let ab = b - a;
     let ac = c - a;
-    return 0.5 * (ab.x * ac.y - ab.y * ac.x);
+    return 0.5 * cross_vec2f(ab, ac);
 }
 
 /// Returns the triangle's quality, `4 * sqrt(3) * area / (sum of squared edge
@@ -269,8 +278,8 @@ import fisher::math::float::reciprocal::div_or_zero_f32;
     let ca = a - c;
     // Degenerate or underflowing triangles first.
 
-    let doubled_area = abs(ab.x * bc.y - ab.y * bc.x);
-    if doubled_area < 1.1754943508222875e-38 {
+    let doubled_area = abs(cross_vec2f(ab, bc));
+    if doubled_area < min_normal {
         return 0.0;
     }
 
@@ -310,7 +319,7 @@ import fisher::math::float::reciprocal::div_or_zero_f32;
 
     let normal = cross(ab, bc);
     let normal_squared = dot(normal, normal);
-    if normal_squared < 1.1754943508222875e-38 {
+    if normal_squared < min_normal {
         return 0.0;
     }
     let doubled_area = sqrt(normal_squared);
@@ -371,5 +380,5 @@ import fisher::math::float::reciprocal::div_or_zero_f32;
 @must_use public fn triangle_corner_cotangent_vec2f(corner: vec2f, p: vec2f, q: vec2f) -> f32 {
     let u = p - corner;
     let v = q - corner;
-    return div_or_zero_f32(dot(u, v), abs(u.x * v.y - u.y * v.x));
+    return div_or_zero_f32(dot(u, v), abs(cross_vec2f(u, v)));
 }

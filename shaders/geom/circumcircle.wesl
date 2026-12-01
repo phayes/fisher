@@ -14,13 +14,15 @@
 //! anything else. Near that area, rounding or flushing of subnormals decides
 //! which way a triangle counts.
 
+import fisher::math::vector::cross_vec2f;
+
 // 2^-63. A computed doubled area below it counts as zero.
 const min_doubled_area = 1.0842021724855044e-19;
 
 // Returns the computed doubled area of the triangle with edge vectors `ab`
 // and `ac`.
 fn doubled_area_vec2f(ab: vec2f, ac: vec2f) -> f32 {
-    return abs(ab.x * ac.y - ab.y * ac.x);
+    return abs(cross_vec2f(ab, ac));
 }
 
 // Returns the midpoint of a longest edge of a degenerate triangle, measured
@@ -75,7 +77,7 @@ fn fallback_offset_vec2f(ab: vec2f, ac: vec2f) -> vec2f {
             ac.y * ab_squared - ab.y * ac_squared,
             ab.x * ac_squared - ac.x * ab_squared,
         );
-    return a + numerator / (2.0 * (ab.x * ac.y - ab.y * ac.x));
+    return a + numerator / (2.0 * cross_vec2f(ab, ac));
 }
 
 /// Returns the radius of the circle through the corners `a`, `b` and `c`.

@@ -16,15 +16,11 @@
 //! for the grid contract.
 
 import fisher::geom::predicates::orient2d_grid_i32;
+import fisher::math::vector::cross_vec2f;
 
 // The smallest normal `f32`, 2^-126. Squared lengths and determinants below it
 // count as zero.
 const min_normal = 1.1754943508222875e-38;
-
-// Returns `u.x * v.y - u.y * v.x`.
-fn cross_2d(u: vec2f, v: vec2f) -> f32 {
-    return u.x * v.y - u.y * v.x;
-}
 
 // Returns `numerator / denominator` clamped to [0, 1], without forming a
 // quotient outside that range. Requires a positive `denominator`.
@@ -438,7 +434,7 @@ public fn segment_intersection_vec2f(
     // `p0` alone, against the second segment.
     if r_length < min_normal {
         let u_numerator = -dot(w, s);
-        if cross_2d(w, s) != 0.0 || u_numerator < 0.0 || u_numerator > s_length {
+        if cross_vec2f(w, s) != 0.0 || u_numerator < 0.0 || u_numerator > s_length {
             return miss;
         }
         return SegmentIntersection_vec2f(true, 0.0, u_numerator / s_length);
@@ -447,7 +443,7 @@ public fn segment_intersection_vec2f(
     // `q0` alone, against the first segment.
     if s_length < min_normal {
         let t_numerator = dot(w, r);
-        if cross_2d(w, r) != 0.0 || t_numerator < 0.0 || t_numerator > r_length {
+        if cross_vec2f(w, r) != 0.0 || t_numerator < 0.0 || t_numerator > r_length {
             return miss;
         }
         return SegmentIntersection_vec2f(true, t_numerator / r_length, 0.0);
@@ -455,11 +451,11 @@ public fn segment_intersection_vec2f(
 
     // Lines that cross: solve `p0 + t * r = q0 + u * s`, comparing numerators
     // with the denominator so no quotient leaves [0, 1].
-    let denominator = cross_2d(r, s);
+    let denominator = cross_vec2f(r, s);
     if abs(denominator) >= min_normal {
         let flip = sign(denominator);
-        let t_numerator = cross_2d(w, s) * flip;
-        let u_numerator = cross_2d(w, r) * flip;
+        let t_numerator = cross_vec2f(w, s) * flip;
+        let u_numerator = cross_vec2f(w, r) * flip;
         let size = abs(denominator);
         if t_numerator < 0.0 || t_numerator > size || u_numerator < 0.0 || u_numerator > size {
             return miss;
@@ -472,7 +468,7 @@ public fn segment_intersection_vec2f(
     }
 
     // Parallel lines meet only when they are the same line.
-    if cross_2d(w, r) != 0.0 || cross_2d(w, s) != 0.0 {
+    if cross_vec2f(w, r) != 0.0 || cross_vec2f(w, s) != 0.0 {
         return miss;
     }
 

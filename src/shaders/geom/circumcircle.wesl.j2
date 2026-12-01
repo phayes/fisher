@@ -13,6 +13,8 @@
 //! anything else. Near that area, rounding or flushing of subnormals decides
 //! which way a triangle counts.
 
+import fisher::math::vector::cross_vec2f;
+
 // 2^-63. A computed doubled area below it counts as zero.
 const min_doubled_area = 1.0842021724855044e-19;
 {% macro fast_math_issue() -%}
@@ -40,7 +42,7 @@ const min_doubled_area = 1.0842021724855044e-19;
 // and `ac`.
 fn doubled_area_{{ t.name }}(ab: {{ t.wgsl }}, ac: {{ t.wgsl }}) -> f32 {
     {% if t.lanes == 2 %}
-    return abs(ab.x * ac.y - ab.y * ac.x);
+    return abs(cross_vec2f(ab, ac));
     {% else %}
     return length(cross(ab, ac));
     {% endif %}
@@ -89,7 +91,7 @@ public fn circumcentre_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}, c: {{ t.wg
     let ac_squared = dot(ac, ac);
     {% if t.lanes == 2 %}
     let numerator = vec2f(ac.y * ab_squared - ab.y * ac_squared, ab.x * ac_squared - ac.x * ab_squared);
-    return a + numerator / (2.0 * (ab.x * ac.y - ab.y * ac.x));
+    return a + numerator / (2.0 * cross_vec2f(ab, ac));
     {% else %}
     let normal = cross(ab, ac);
     let numerator = ac_squared * cross(normal, ab) + ab_squared * cross(ac, normal);

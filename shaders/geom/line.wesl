@@ -12,14 +12,11 @@
 //! documents what it returns. Near that distance, rounding or flushing of
 //! subnormals decides.
 
+import fisher::math::vector::cross_vec2f;
+
 // The smallest normal `f32`, 2^-126. Squared lengths and cross products below
 // it count as zero.
 const min_normal = 1.1754943508222875e-38;
-
-// Returns `u.x * v.y - u.y * v.x`.
-fn cross_2d(u: vec2f, v: vec2f) -> f32 {
-    return u.x * v.y - u.y * v.x;
-}
 
 /// Where two 2D lines meet, as returned by `line_intersection_vec2f`.
 /// @family LineIntersection
@@ -91,18 +88,18 @@ public fn line_intersection_vec2f(
     }
 
     // Lines that cross: solve `p0 + t * r = q0 + u * s`.
-    let denominator = cross_2d(r, s);
+    let denominator = cross_vec2f(r, s);
     if abs(denominator) >= min_normal {
         return LineIntersection_vec2f(
                 true,
                 false,
-                cross_2d(w, s) / denominator,
-                cross_2d(w, r) / denominator,
+                cross_vec2f(w, s) / denominator,
+                cross_vec2f(w, r) / denominator,
             );
     }
 
     // Parallel lines are the same line when `q0` lies on the first.
-    return LineIntersection_vec2f(false, cross_2d(w, r) == 0.0, 0.0, 0.0);
+    return LineIntersection_vec2f(false, cross_vec2f(w, r) == 0.0, 0.0, 0.0);
 }
 
 /// Returns the signed distance from `p` to the line through `a` and `b`:
@@ -137,7 +134,7 @@ public fn line_intersection_vec2f(
     if length_squared < min_normal {
         return length(ap);
     }
-    return cross_2d(ab, ap) / sqrt(length_squared);
+    return cross_vec2f(ab, ap) / sqrt(length_squared);
 }
 
 /// Returns the distance from `p` to the line through `a` and `b`, which is

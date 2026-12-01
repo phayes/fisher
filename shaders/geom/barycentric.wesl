@@ -25,14 +25,10 @@
 //! which must stay within the finite `f32` range.
 
 import fisher::math::float::reciprocal::{div_or_zero_f32, div_or_zero_vec2f, div_or_zero_vec3f};
+import fisher::math::vector::cross_vec2f;
 
 // The smallest normal `f32`, 2^-126. Doubled areas below it count as zero.
 const min_normal = 1.1754943508222875e-38;
-
-// Returns `u.x * v.y - u.y * v.x`, twice the signed area spanned by `u` and `v`.
-fn cross_2d(u: vec2f, v: vec2f) -> f32 {
-    return u.x * v.y - u.y * v.x;
-}
 
 // Returns twice the signed areas of the triangles `p b c`, `a p c` and
 // `a b p`, measured from `p`. Their sum is twice the area of `a b c`.
@@ -40,7 +36,7 @@ fn edge_areas(p: vec2f, a: vec2f, b: vec2f, c: vec2f) -> vec3f {
     let pa = a - p;
     let pb = b - p;
     let pc = c - p;
-    return vec3f(cross_2d(pb, pc), cross_2d(pc, pa), cross_2d(pa, pb));
+    return vec3f(cross_vec2f(pb, pc), cross_vec2f(pc, pa), cross_vec2f(pa, pb));
 }
 
 /// Returns the barycentric coordinates `(wa, wb, wc)` of `p` in the triangle
@@ -64,7 +60,7 @@ fn edge_areas(p: vec2f, a: vec2f, b: vec2f, c: vec2f) -> vec3f {
 /// @family barycentric
 /// @variant type=vec2f
 @must_use public fn barycentric_vec2f(p: vec2f, a: vec2f, b: vec2f, c: vec2f) -> vec3f {
-    let area = cross_2d(b - a, c - a);
+    let area = cross_vec2f(b - a, c - a);
     return div_or_zero_vec3f(edge_areas(p, a, b, c), vec3f(area));
 }
 
@@ -129,7 +125,7 @@ fn edge_areas(p: vec2f, a: vec2f, b: vec2f, c: vec2f) -> vec3f {
 @must_use public fn point_in_triangle_vec2f(p: vec2f, a: vec2f, b: vec2f, c: vec2f) -> bool {
     // The triangle's own area decides degeneracy and orientation. Inside means
     // no edge area has the opposite sign.
-    let area = cross_2d(b - a, c - a);
+    let area = cross_vec2f(b - a, c - a);
     let oriented = edge_areas(p, a, b, c) * sign(area);
     return abs(area) >= min_normal && all(oriented >= vec3f(0.0));
 }
@@ -260,5 +256,5 @@ public fn triangle_height_vec2f(p: vec2f, a: vec2f, b: vec2f, c: vec2f, heights:
     let ab = b - a;
     let rise = heights.yz - heights.x;
     let scaled = rise.x * vec2f(-ca.y, ca.x) + rise.y * vec2f(-ab.y, ab.x);
-    return div_or_zero_vec2f(scaled, vec2f(cross_2d(ab, c - a)));
+    return div_or_zero_vec2f(scaled, vec2f(cross_vec2f(ab, c - a)));
 }
