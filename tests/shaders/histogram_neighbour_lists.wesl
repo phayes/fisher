@@ -13,8 +13,9 @@ import fisher::compute::workgroup::histogram::{
 @group(0) @binding(1) var<storage, read_write> row_starts: array<u32, 257>;
 @group(0) @binding(2) var<storage, read_write> neighbours: array<u32>;
 
-// Dispatch one workgroup. Every workgroup handles all the edges, so a larger
-// dispatch only repeats the same writes.
+// Dispatch exactly one workgroup. Every workgroup handles all the edges and
+// claims slots in its own order, so with more than one, a row can end up with
+// one neighbour twice and another missing.
 @compute @workgroup_size(WORKGROUP_SIZE)
 fn main(ctx: WorkgroupContext) {
     // Count: each lane counts both endpoints of every `WORKGROUP_SIZE`th edge.

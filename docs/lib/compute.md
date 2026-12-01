@@ -517,8 +517,9 @@ fn main(ctx: WorkgroupContext) {
 }
 ```
 
-- Dispatch one workgroup. Every workgroup handles all the edges, so a larger
-  dispatch only repeats the same writes.
+- Dispatch exactly one workgroup. Every workgroup handles all the edges and
+  claims slots in its own order, so with more than one, a row can end up
+  with one neighbour twice and another missing.
 - `neighbours` needs at least `row_starts[256]` elements: one for each
   endpoint below 256, so at most two per edge.
 
