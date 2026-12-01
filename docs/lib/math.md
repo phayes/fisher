@@ -4359,14 +4359,17 @@ Returns the bilinear blend of four corner values at `t` in the unit square.
 
 The corners sit at `c00` = (0, 0), `c10` = (1, 0), `c01` = (0, 1) and
 `c11` = (1, 1). `t.x` blends along the first axis, from `c00` to `c10` and
-from `c01` to `c11`; `t.y` then blends between those two results. The result
-equals each corner at its own position.
+from `c01` to `c11`; `t.y` then blends between those two results.
 
 `t` outside [0, 1] extrapolates linearly along each axis.
 
 Requires finite corners and `t`. WGSL implementations may evaluate `mix` as
 `a * (1 - s) + b * s` or as `a + (b - a) * s`, so every intermediate of both
 forms must be finite. This limits how far `t` may extrapolate.
+
+Follows WGSL `f32` evaluation of `mix`. The results at the corners are close
+to, but not guaranteed to equal, the corner values: when corners differ
+greatly in magnitude, `a + (b - a) * s` can lose the smaller one.
 
 <div class="fisher-variants" data-family="bilinear" data-axes="type">
 
@@ -4429,7 +4432,7 @@ Each component blends the matching components of the corners, with the same
 
 Module: `fisher::math::interpolation`
 
-Returns the cubic fade \\(3t^2 - 2t^3\\) of `t`: `0` at `0`, `1` at `1`, with
+Returns the cubic fade `3t^2 - 2t^3` of `t`: `0` at `0`, `1` at `1`, with
 zero slope at both ends.
 
 For a clamped version between two edges, use WGSL's `smoothstep`.
@@ -4439,6 +4442,11 @@ Does not clamp: outside [0, 1] the polynomial continues. Requires
 
 Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 rounding error relative to the polynomial's largest term.
+
+Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
+to `0`, a power of `t` can fall below that, so the result may be `0`; for
+example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
+2^-126.
 
 <div class="fisher-variants" data-family="fade_cubic" data-axes="type">
 
@@ -4498,13 +4506,18 @@ Works on each component separately.
 
 Module: `fisher::math::interpolation`
 
-Returns the first derivative of `fade_cubic` at `t`: \\(6t(1 - t)\\).
+Returns the first derivative of `fade_cubic` at `t`: `6t(1 - t)`.
 
 Does not clamp: outside [0, 1] the polynomial continues. Requires
 `|t| <= 2^24`, so that every intermediate stays finite.
 
 Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 rounding error relative to the polynomial's largest term.
+
+Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
+to `0`, a power of `t` can fall below that, so the result may be `0`; for
+example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
+2^-126.
 
 <div class="fisher-variants" data-family="fade_cubic_derivative" data-axes="type">
 
@@ -4564,7 +4577,7 @@ Works on each component separately.
 
 Module: `fisher::math::interpolation`
 
-Returns the second derivative of `fade_cubic` at `t`: \\(6 - 12t\\).
+Returns the second derivative of `fade_cubic` at `t`: `6 - 12t`.
 It is `6` at `0` and `-6` at `1`, so `fade_cubic` is not smooth to the second
 derivative where it joins constant values.
 
@@ -4573,6 +4586,11 @@ Does not clamp: outside [0, 1] the polynomial continues. Requires
 
 Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 rounding error relative to the polynomial's largest term.
+
+Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
+to `0`, a power of `t` can fall below that, so the result may be `0`; for
+example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
+2^-126.
 
 <div class="fisher-variants" data-family="fade_cubic_second_derivative" data-axes="type">
 
@@ -4632,7 +4650,7 @@ Works on each component separately.
 
 Module: `fisher::math::interpolation`
 
-Returns the quintic fade \\(6t^5 - 15t^4 + 10t^3\\) of `t`: `0` at `0`, `1` at
+Returns the quintic fade `6t^5 - 15t^4 + 10t^3` of `t`: `0` at `0`, `1` at
 `1`, with zero first and second derivatives at both ends.
 
 For a clamped version between two edges, use `smootherstep`.
@@ -4642,6 +4660,11 @@ Does not clamp: outside [0, 1] the polynomial continues. Requires
 
 Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 rounding error relative to the polynomial's largest term.
+
+Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
+to `0`, a power of `t` can fall below that, so the result may be `0`; for
+example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
+2^-126.
 
 <div class="fisher-variants" data-family="fade_quintic" data-axes="type">
 
@@ -4701,13 +4724,18 @@ Works on each component separately.
 
 Module: `fisher::math::interpolation`
 
-Returns the first derivative of `fade_quintic` at `t`: \\(30t^2(t - 1)^2\\).
+Returns the first derivative of `fade_quintic` at `t`: `30t^2(t - 1)^2`.
 
 Does not clamp: outside [0, 1] the polynomial continues. Requires
 `|t| <= 2^24`, so that every intermediate stays finite.
 
 Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 rounding error relative to the polynomial's largest term.
+
+Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
+to `0`, a power of `t` can fall below that, so the result may be `0`; for
+example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
+2^-126.
 
 <div class="fisher-variants" data-family="fade_quintic_derivative" data-axes="type">
 
@@ -4768,13 +4796,18 @@ Works on each component separately.
 Module: `fisher::math::interpolation`
 
 Returns the second derivative of `fade_quintic` at `t`:
-\\(60t(t - 1)(2t - 1)\\). It is `0` at `0` and at `1`.
+`60t(t - 1)(2t - 1)`. It is `0` at `0` and at `1`.
 
 Does not clamp: outside [0, 1] the polynomial continues. Requires
 `|t| <= 2^24`, so that every intermediate stays finite.
 
 Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 rounding error relative to the polynomial's largest term.
+
+Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
+to `0`, a power of `t` can fall below that, so the result may be `0`; for
+example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
+2^-126.
 
 <div class="fisher-variants" data-family="fade_quintic_second_derivative" data-axes="type">
 

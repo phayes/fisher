@@ -1,5 +1,5 @@
 // Expected values are the closed form
-// \(c_{00}(1 - x)(1 - y) + c_{10}x(1 - y) + c_{01}(1 - x)y + c_{11}xy\)
+// `c00 (1 - x)(1 - y) + c10 x(1 - y) + c01 (1 - x)y + c11 xy`
 // evaluated by hand. Corners 1, 2, 4 and 8 are distinct, and `t.x != t.y`, so
 // swapping the axes or two corners changes the result: at `t = (0.25, 0.75)`
 // the correct blend is 4.0625 and the axis-swapped one is 3.0625. Every
@@ -24,7 +24,7 @@ fn test_bilinear_corners_f32() -> vec4f {
     );
 }
 
-// `t = (2, -1)` gives \(-2 + 8 + 4 - 16 = -6\).
+// `t = (2, -1)` gives `-2 + 8 + 4 - 16 = -6`.
 @expects(-6.0)
 fn test_bilinear_extrapolates_f32() -> f32 {
     return bilinear_f32(1.0, 2.0, 4.0, 8.0, vec2f(2.0, -1.0));
@@ -32,7 +32,7 @@ fn test_bilinear_extrapolates_f32() -> f32 {
 
 // Each lane blends its own corners with the shared `t = (0.25, 0.75)`: the
 // second lane is ten times the first, the third is 1 only at `c11`, giving
-// \(xy = 0.1875\), and the fourth is constant.
+// `xy = 0.1875`, and the fourth is constant.
 
 @expects(vec2f(4.0625, 40.625))
 fn test_bilinear_lanes_vec2f() -> vec2f {

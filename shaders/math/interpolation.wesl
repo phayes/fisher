@@ -259,14 +259,17 @@ public fn remap_vec4f(value: vec4f, in_a: vec4f, in_b: vec4f, out_a: vec4f, out_
 ///
 /// The corners sit at `c00` = (0, 0), `c10` = (1, 0), `c01` = (0, 1) and
 /// `c11` = (1, 1). `t.x` blends along the first axis, from `c00` to `c10` and
-/// from `c01` to `c11`; `t.y` then blends between those two results. The result
-/// equals each corner at its own position.
+/// from `c01` to `c11`; `t.y` then blends between those two results.
 ///
 /// `t` outside [0, 1] extrapolates linearly along each axis.
 ///
 /// Requires finite corners and `t`. WGSL implementations may evaluate `mix` as
 /// `a * (1 - s) + b * s` or as `a + (b - a) * s`, so every intermediate of both
 /// forms must be finite. This limits how far `t` may extrapolate.
+///
+/// Follows WGSL `f32` evaluation of `mix`. The results at the corners are close
+/// to, but not guaranteed to equal, the corner values: when corners differ
+/// greatly in magnitude, `a + (b - a) * s` can lose the smaller one.
 ///
 /// @family bilinear
 /// @variant type=f32
@@ -278,8 +281,7 @@ public fn remap_vec4f(value: vec4f, in_a: vec4f, in_b: vec4f, out_a: vec4f, out_
 ///
 /// The corners sit at `c00` = (0, 0), `c10` = (1, 0), `c01` = (0, 1) and
 /// `c11` = (1, 1). `t.x` blends along the first axis, from `c00` to `c10` and
-/// from `c01` to `c11`; `t.y` then blends between those two results. The result
-/// equals each corner at its own position.
+/// from `c01` to `c11`; `t.y` then blends between those two results.
 ///
 /// Each component blends the matching components of the corners, with the same
 /// `t` for every component.
@@ -289,6 +291,10 @@ public fn remap_vec4f(value: vec4f, in_a: vec4f, in_b: vec4f, out_a: vec4f, out_
 /// Requires finite corners and `t`. WGSL implementations may evaluate `mix` as
 /// `a * (1 - s) + b * s` or as `a + (b - a) * s`, so every intermediate of both
 /// forms must be finite. This limits how far `t` may extrapolate.
+///
+/// Follows WGSL `f32` evaluation of `mix`. The results at the corners are close
+/// to, but not guaranteed to equal, the corner values: when corners differ
+/// greatly in magnitude, `a + (b - a) * s` can lose the smaller one.
 ///
 /// @family bilinear
 /// @variant type=vec2f
@@ -301,8 +307,7 @@ public fn bilinear_vec2f(c00: vec2f, c10: vec2f, c01: vec2f, c11: vec2f, t: vec2
 ///
 /// The corners sit at `c00` = (0, 0), `c10` = (1, 0), `c01` = (0, 1) and
 /// `c11` = (1, 1). `t.x` blends along the first axis, from `c00` to `c10` and
-/// from `c01` to `c11`; `t.y` then blends between those two results. The result
-/// equals each corner at its own position.
+/// from `c01` to `c11`; `t.y` then blends between those two results.
 ///
 /// Each component blends the matching components of the corners, with the same
 /// `t` for every component.
@@ -312,6 +317,10 @@ public fn bilinear_vec2f(c00: vec2f, c10: vec2f, c01: vec2f, c11: vec2f, t: vec2
 /// Requires finite corners and `t`. WGSL implementations may evaluate `mix` as
 /// `a * (1 - s) + b * s` or as `a + (b - a) * s`, so every intermediate of both
 /// forms must be finite. This limits how far `t` may extrapolate.
+///
+/// Follows WGSL `f32` evaluation of `mix`. The results at the corners are close
+/// to, but not guaranteed to equal, the corner values: when corners differ
+/// greatly in magnitude, `a + (b - a) * s` can lose the smaller one.
 ///
 /// @family bilinear
 /// @variant type=vec3f
@@ -324,8 +333,7 @@ public fn bilinear_vec3f(c00: vec3f, c10: vec3f, c01: vec3f, c11: vec3f, t: vec2
 ///
 /// The corners sit at `c00` = (0, 0), `c10` = (1, 0), `c01` = (0, 1) and
 /// `c11` = (1, 1). `t.x` blends along the first axis, from `c00` to `c10` and
-/// from `c01` to `c11`; `t.y` then blends between those two results. The result
-/// equals each corner at its own position.
+/// from `c01` to `c11`; `t.y` then blends between those two results.
 ///
 /// Each component blends the matching components of the corners, with the same
 /// `t` for every component.
@@ -336,6 +344,10 @@ public fn bilinear_vec3f(c00: vec3f, c10: vec3f, c01: vec3f, c11: vec3f, t: vec2
 /// `a * (1 - s) + b * s` or as `a + (b - a) * s`, so every intermediate of both
 /// forms must be finite. This limits how far `t` may extrapolate.
 ///
+/// Follows WGSL `f32` evaluation of `mix`. The results at the corners are close
+/// to, but not guaranteed to equal, the corner values: when corners differ
+/// greatly in magnitude, `a + (b - a) * s` can lose the smaller one.
+///
 /// @family bilinear
 /// @variant type=vec4f
 @must_use
@@ -343,7 +355,7 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
     return mix(mix(c00, c10, t.x), mix(c01, c11, t.x), t.y);
 }
 
-/// Returns the cubic fade \\(3t^2 - 2t^3\\) of `t`: `0` at `0`, `1` at `1`, with
+/// Returns the cubic fade `3t^2 - 2t^3` of `t`: `0` at `0`, `1` at `1`, with
 /// zero slope at both ends.
 ///
 /// For a clamped version between two edges, use WGSL's `smoothstep`.
@@ -354,13 +366,18 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
 ///
+/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
+/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
+/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
+/// 2^-126.
+///
 /// @family fade_cubic
 /// @variant type=f32
 @must_use public fn fade_cubic_f32(t: f32) -> f32 {
     return t * t * (3.0 - 2.0 * t);
 }
 
-/// Returns the first derivative of `fade_cubic` at `t`: \\(6t(1 - t)\\).
+/// Returns the first derivative of `fade_cubic` at `t`: `6t(1 - t)`.
 ///
 /// Does not clamp: outside [0, 1] the polynomial continues. Requires
 /// `|t| <= 2^24`, so that every intermediate stays finite.
@@ -368,13 +385,18 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
 ///
+/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
+/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
+/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
+/// 2^-126.
+///
 /// @family fade_cubic_derivative
 /// @variant type=f32
 @must_use public fn fade_cubic_derivative_f32(t: f32) -> f32 {
     return 6.0 * t * (1.0 - t);
 }
 
-/// Returns the second derivative of `fade_cubic` at `t`: \\(6 - 12t\\).
+/// Returns the second derivative of `fade_cubic` at `t`: `6 - 12t`.
 /// It is `6` at `0` and `-6` at `1`, so `fade_cubic` is not smooth to the second
 /// derivative where it joins constant values.
 ///
@@ -384,13 +406,18 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
 ///
+/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
+/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
+/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
+/// 2^-126.
+///
 /// @family fade_cubic_second_derivative
 /// @variant type=f32
 @must_use public fn fade_cubic_second_derivative_f32(t: f32) -> f32 {
     return 6.0 - 12.0 * t;
 }
 
-/// Returns the quintic fade \\(6t^5 - 15t^4 + 10t^3\\) of `t`: `0` at `0`, `1` at
+/// Returns the quintic fade `6t^5 - 15t^4 + 10t^3` of `t`: `0` at `0`, `1` at
 /// `1`, with zero first and second derivatives at both ends.
 ///
 /// For a clamped version between two edges, use `smootherstep`.
@@ -401,19 +428,29 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
 ///
+/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
+/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
+/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
+/// 2^-126.
+///
 /// @family fade_quintic
 /// @variant type=f32
 @must_use public fn fade_quintic_f32(t: f32) -> f32 {
     return t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
 }
 
-/// Returns the first derivative of `fade_quintic` at `t`: \\(30t^2(t - 1)^2\\).
+/// Returns the first derivative of `fade_quintic` at `t`: `30t^2(t - 1)^2`.
 ///
 /// Does not clamp: outside [0, 1] the polynomial continues. Requires
 /// `|t| <= 2^24`, so that every intermediate stays finite.
 ///
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
+///
+/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
+/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
+/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
+/// 2^-126.
 ///
 /// @family fade_quintic_derivative
 /// @variant type=f32
@@ -422,7 +459,7 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 }
 
 /// Returns the second derivative of `fade_quintic` at `t`:
-/// \\(60t(t - 1)(2t - 1)\\). It is `0` at `0` and at `1`.
+/// `60t(t - 1)(2t - 1)`. It is `0` at `0` and at `1`.
 ///
 /// Does not clamp: outside [0, 1] the polynomial continues. Requires
 /// `|t| <= 2^24`, so that every intermediate stays finite.
@@ -430,13 +467,18 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
 ///
+/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
+/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
+/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
+/// 2^-126.
+///
 /// @family fade_quintic_second_derivative
 /// @variant type=f32
 @must_use public fn fade_quintic_second_derivative_f32(t: f32) -> f32 {
     return 60.0 * t * (t * (2.0 * t - 3.0) + 1.0);
 }
 
-/// Returns the cubic fade \\(3t^2 - 2t^3\\) of `t`: `0` at `0`, `1` at `1`, with
+/// Returns the cubic fade `3t^2 - 2t^3` of `t`: `0` at `0`, `1` at `1`, with
 /// zero slope at both ends.
 ///
 /// Works on each component separately.
@@ -449,13 +491,18 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
 ///
+/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
+/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
+/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
+/// 2^-126.
+///
 /// @family fade_cubic
 /// @variant type=vec2f
 @must_use public fn fade_cubic_vec2f(t: vec2f) -> vec2f {
     return t * t * (3.0 - 2.0 * t);
 }
 
-/// Returns the first derivative of `fade_cubic` at `t`: \\(6t(1 - t)\\).
+/// Returns the first derivative of `fade_cubic` at `t`: `6t(1 - t)`.
 ///
 /// Works on each component separately.
 ///
@@ -465,13 +512,18 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
 ///
+/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
+/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
+/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
+/// 2^-126.
+///
 /// @family fade_cubic_derivative
 /// @variant type=vec2f
 @must_use public fn fade_cubic_derivative_vec2f(t: vec2f) -> vec2f {
     return 6.0 * t * (1.0 - t);
 }
 
-/// Returns the second derivative of `fade_cubic` at `t`: \\(6 - 12t\\).
+/// Returns the second derivative of `fade_cubic` at `t`: `6 - 12t`.
 /// It is `6` at `0` and `-6` at `1`, so `fade_cubic` is not smooth to the second
 /// derivative where it joins constant values.
 ///
@@ -483,13 +535,18 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
 ///
+/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
+/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
+/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
+/// 2^-126.
+///
 /// @family fade_cubic_second_derivative
 /// @variant type=vec2f
 @must_use public fn fade_cubic_second_derivative_vec2f(t: vec2f) -> vec2f {
     return 6.0 - 12.0 * t;
 }
 
-/// Returns the quintic fade \\(6t^5 - 15t^4 + 10t^3\\) of `t`: `0` at `0`, `1` at
+/// Returns the quintic fade `6t^5 - 15t^4 + 10t^3` of `t`: `0` at `0`, `1` at
 /// `1`, with zero first and second derivatives at both ends.
 ///
 /// Works on each component separately.
@@ -502,13 +559,18 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
 ///
+/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
+/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
+/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
+/// 2^-126.
+///
 /// @family fade_quintic
 /// @variant type=vec2f
 @must_use public fn fade_quintic_vec2f(t: vec2f) -> vec2f {
     return t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
 }
 
-/// Returns the first derivative of `fade_quintic` at `t`: \\(30t^2(t - 1)^2\\).
+/// Returns the first derivative of `fade_quintic` at `t`: `30t^2(t - 1)^2`.
 ///
 /// Works on each component separately.
 ///
@@ -517,6 +579,11 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 ///
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
+///
+/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
+/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
+/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
+/// 2^-126.
 ///
 /// @family fade_quintic_derivative
 /// @variant type=vec2f
@@ -525,7 +592,7 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 }
 
 /// Returns the second derivative of `fade_quintic` at `t`:
-/// \\(60t(t - 1)(2t - 1)\\). It is `0` at `0` and at `1`.
+/// `60t(t - 1)(2t - 1)`. It is `0` at `0` and at `1`.
 ///
 /// Works on each component separately.
 ///
@@ -535,13 +602,18 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
 ///
+/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
+/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
+/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
+/// 2^-126.
+///
 /// @family fade_quintic_second_derivative
 /// @variant type=vec2f
 @must_use public fn fade_quintic_second_derivative_vec2f(t: vec2f) -> vec2f {
     return 60.0 * t * (t * (2.0 * t - 3.0) + 1.0);
 }
 
-/// Returns the cubic fade \\(3t^2 - 2t^3\\) of `t`: `0` at `0`, `1` at `1`, with
+/// Returns the cubic fade `3t^2 - 2t^3` of `t`: `0` at `0`, `1` at `1`, with
 /// zero slope at both ends.
 ///
 /// Works on each component separately.
@@ -554,13 +626,18 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
 ///
+/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
+/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
+/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
+/// 2^-126.
+///
 /// @family fade_cubic
 /// @variant type=vec3f
 @must_use public fn fade_cubic_vec3f(t: vec3f) -> vec3f {
     return t * t * (3.0 - 2.0 * t);
 }
 
-/// Returns the first derivative of `fade_cubic` at `t`: \\(6t(1 - t)\\).
+/// Returns the first derivative of `fade_cubic` at `t`: `6t(1 - t)`.
 ///
 /// Works on each component separately.
 ///
@@ -570,13 +647,18 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
 ///
+/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
+/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
+/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
+/// 2^-126.
+///
 /// @family fade_cubic_derivative
 /// @variant type=vec3f
 @must_use public fn fade_cubic_derivative_vec3f(t: vec3f) -> vec3f {
     return 6.0 * t * (1.0 - t);
 }
 
-/// Returns the second derivative of `fade_cubic` at `t`: \\(6 - 12t\\).
+/// Returns the second derivative of `fade_cubic` at `t`: `6 - 12t`.
 /// It is `6` at `0` and `-6` at `1`, so `fade_cubic` is not smooth to the second
 /// derivative where it joins constant values.
 ///
@@ -588,13 +670,18 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
 ///
+/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
+/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
+/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
+/// 2^-126.
+///
 /// @family fade_cubic_second_derivative
 /// @variant type=vec3f
 @must_use public fn fade_cubic_second_derivative_vec3f(t: vec3f) -> vec3f {
     return 6.0 - 12.0 * t;
 }
 
-/// Returns the quintic fade \\(6t^5 - 15t^4 + 10t^3\\) of `t`: `0` at `0`, `1` at
+/// Returns the quintic fade `6t^5 - 15t^4 + 10t^3` of `t`: `0` at `0`, `1` at
 /// `1`, with zero first and second derivatives at both ends.
 ///
 /// Works on each component separately.
@@ -607,13 +694,18 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
 ///
+/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
+/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
+/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
+/// 2^-126.
+///
 /// @family fade_quintic
 /// @variant type=vec3f
 @must_use public fn fade_quintic_vec3f(t: vec3f) -> vec3f {
     return t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
 }
 
-/// Returns the first derivative of `fade_quintic` at `t`: \\(30t^2(t - 1)^2\\).
+/// Returns the first derivative of `fade_quintic` at `t`: `30t^2(t - 1)^2`.
 ///
 /// Works on each component separately.
 ///
@@ -622,6 +714,11 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 ///
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
+///
+/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
+/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
+/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
+/// 2^-126.
 ///
 /// @family fade_quintic_derivative
 /// @variant type=vec3f
@@ -630,7 +727,7 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 }
 
 /// Returns the second derivative of `fade_quintic` at `t`:
-/// \\(60t(t - 1)(2t - 1)\\). It is `0` at `0` and at `1`.
+/// `60t(t - 1)(2t - 1)`. It is `0` at `0` and at `1`.
 ///
 /// Works on each component separately.
 ///
@@ -640,13 +737,18 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
 ///
+/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
+/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
+/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
+/// 2^-126.
+///
 /// @family fade_quintic_second_derivative
 /// @variant type=vec3f
 @must_use public fn fade_quintic_second_derivative_vec3f(t: vec3f) -> vec3f {
     return 60.0 * t * (t * (2.0 * t - 3.0) + 1.0);
 }
 
-/// Returns the cubic fade \\(3t^2 - 2t^3\\) of `t`: `0` at `0`, `1` at `1`, with
+/// Returns the cubic fade `3t^2 - 2t^3` of `t`: `0` at `0`, `1` at `1`, with
 /// zero slope at both ends.
 ///
 /// Works on each component separately.
@@ -659,13 +761,18 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
 ///
+/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
+/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
+/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
+/// 2^-126.
+///
 /// @family fade_cubic
 /// @variant type=vec4f
 @must_use public fn fade_cubic_vec4f(t: vec4f) -> vec4f {
     return t * t * (3.0 - 2.0 * t);
 }
 
-/// Returns the first derivative of `fade_cubic` at `t`: \\(6t(1 - t)\\).
+/// Returns the first derivative of `fade_cubic` at `t`: `6t(1 - t)`.
 ///
 /// Works on each component separately.
 ///
@@ -675,13 +782,18 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
 ///
+/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
+/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
+/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
+/// 2^-126.
+///
 /// @family fade_cubic_derivative
 /// @variant type=vec4f
 @must_use public fn fade_cubic_derivative_vec4f(t: vec4f) -> vec4f {
     return 6.0 * t * (1.0 - t);
 }
 
-/// Returns the second derivative of `fade_cubic` at `t`: \\(6 - 12t\\).
+/// Returns the second derivative of `fade_cubic` at `t`: `6 - 12t`.
 /// It is `6` at `0` and `-6` at `1`, so `fade_cubic` is not smooth to the second
 /// derivative where it joins constant values.
 ///
@@ -693,13 +805,18 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
 ///
+/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
+/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
+/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
+/// 2^-126.
+///
 /// @family fade_cubic_second_derivative
 /// @variant type=vec4f
 @must_use public fn fade_cubic_second_derivative_vec4f(t: vec4f) -> vec4f {
     return 6.0 - 12.0 * t;
 }
 
-/// Returns the quintic fade \\(6t^5 - 15t^4 + 10t^3\\) of `t`: `0` at `0`, `1` at
+/// Returns the quintic fade `6t^5 - 15t^4 + 10t^3` of `t`: `0` at `0`, `1` at
 /// `1`, with zero first and second derivatives at both ends.
 ///
 /// Works on each component separately.
@@ -712,13 +829,18 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
 ///
+/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
+/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
+/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
+/// 2^-126.
+///
 /// @family fade_quintic
 /// @variant type=vec4f
 @must_use public fn fade_quintic_vec4f(t: vec4f) -> vec4f {
     return t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
 }
 
-/// Returns the first derivative of `fade_quintic` at `t`: \\(30t^2(t - 1)^2\\).
+/// Returns the first derivative of `fade_quintic` at `t`: `30t^2(t - 1)^2`.
 ///
 /// Works on each component separately.
 ///
@@ -727,6 +849,11 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 ///
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
+///
+/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
+/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
+/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
+/// 2^-126.
 ///
 /// @family fade_quintic_derivative
 /// @variant type=vec4f
@@ -735,7 +862,7 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 }
 
 /// Returns the second derivative of `fade_quintic` at `t`:
-/// \\(60t(t - 1)(2t - 1)\\). It is `0` at `0` and at `1`.
+/// `60t(t - 1)(2t - 1)`. It is `0` at `0` and at `1`.
 ///
 /// Works on each component separately.
 ///
@@ -744,6 +871,11 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 ///
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
+///
+/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
+/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
+/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
+/// 2^-126.
 ///
 /// @family fade_quintic_second_derivative
 /// @variant type=vec4f
