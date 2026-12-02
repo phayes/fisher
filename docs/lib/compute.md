@@ -2007,7 +2007,7 @@ Measured on one Apple M1 Max with Metal (other devices may differ). Without
 `subgroups`:
 
 - `count_sort_rank_u32` beat `sort_rank_u32` at 32 to 256 lanes, by about 5 times
-  at 64 lanes and 1.8 times at 256. At 1024 lanes it took 1.8 times as long.
+  at 64 lanes and 1.7 times at 256. At 1024 lanes it took 1.8 times as long.
 - The largest workgroup where counting still won grows with the radix key bits:
   64 lanes for 6 bits (a tie), 128 for 10 bits (a tie), 128 for 16 bits and 256
   for 32 bits.
@@ -2018,7 +2018,7 @@ With `subgroups`, the radix functions ran 1.3 to 2 times faster and the counting
 functions were unchanged:
 
 - `count_sort_rank_u32` beat `sort_rank_u32` at 32 to 256 lanes, by about 4 times
-  at 64 lanes and narrowly at 256. At 1024 lanes it took 3.5 times as long.
+  at 64 lanes and narrowly at 256. At 1024 lanes it took 3.7 times as long.
 - The largest workgroup where counting still won: 32 lanes for 6 bits, 64 for
   10 bits, 128 for 16 bits (a tie) and 256 for 32 bits (narrowly).
 - `count_bucket_rank_u32` against `bucket_rank_16` won at 32 lanes and lost from

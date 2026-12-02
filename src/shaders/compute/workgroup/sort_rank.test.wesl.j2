@@ -197,9 +197,9 @@ fn reference_masked_rank(lane: u32, mask: u32) -> u32 {
 
 @expects(vec2<bool>(true))
 fn test_sort_rank_bits_long_keys_ignore_top_bits(ctx: WorkgroupContext) -> vec2<bool> {
-    // With 29 or 31 bits, the first rounds move the key and its origin separately
-    // and the later rounds move them together; both must keep every key bit below
-    // `bits` and ignore the bits above.
+    // Keys differ in both high and low bits. Sorting on 29 or 31 bits must order
+    // by every bit below `bits` and ignore the bits above, as the masked
+    // reference does.
     let lane = ctx.index;
     let key = lane * 2654435761u;
     return vec2(

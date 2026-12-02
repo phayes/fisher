@@ -1179,9 +1179,10 @@ public fn inclusive_scan_sum_total_u32(value: u32, ctx: WorkgroupContext) -> Sca
         let within = subgroupInclusiveAdd(value);
         if publish_subgroup_total(within, rank, lanes, ctx) {
             let through = subgroup_prefix_sum_u32(rank, lanes, ctx) + within;
-            // The subgroup totals fill only the slots below `num_subgroups`, which
-            // is below `WORKGROUP_SIZE` when lanes are in `ctx.index` order and a
-            // subgroup has at least 4 lanes, so the last slot is free.
+            // Lanes read only the totals of subgroups before their own, so the
+            // last subgroup's slot is never read as a total. The last slot is
+            // either that slot or one no subgroup uses, so lane
+            // `WORKGROUP_SIZE - 1`, the last subgroup's writer, may reuse it.
             if lane == WORKGROUP_SIZE - 1u {
                 scratch_1a[WORKGROUP_SIZE - 1u] = through;
             }
