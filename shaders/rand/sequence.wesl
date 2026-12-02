@@ -10,6 +10,8 @@
 //! - `kronecker`: a starting point plus a fixed step per index, wrapping at one.
 //! - `r1`: one-dimensional [Kronecker sequence](https://en.wikipedia.org/wiki/Low-discrepancy_sequence#Additive_recurrence) for any sample count.
 //! - `r2`: two-dimensional Kronecker sequence for any sample count.
+//! - `fibonacci_sphere`: `count` directions spread evenly over the unit sphere,
+//!   rather than points in [0, 1).
 //!
 //! To use one sequence for several independent purposes, give each a different
 //! `kronecker` `offset`.
@@ -24,11 +26,16 @@
 // fixed-point integers, multiply by 2^32 and round to the nearest integer.
 
 import nibe::hash::float::{
+    hash_to_signed_unit_f32,
     hash_to_unit_f32,
     hash_to_unit_vec2f,
     hash_to_unit_vec3f,
     hash_to_unit_vec4f
 };
+
+// The largest `f32` below pi, about 3.14159250 (bits `0x40490fda`). Scaling by
+// this value keeps angles in [-pi, pi], where WGSL bounds `cos` and `sin` error.
+const below_pi: f32 = 3.1415925025939941;
 
 /// Returns sample `index` of the base 2 [van der Corput sequence](https://en.wikipedia.org/wiki/Van_der_Corput_sequence): the binary digits of
 /// `index` mirrored after the binary point. For example, `6` (binary `110`) gives
@@ -297,4 +304,33 @@ import nibe::hash::float::{
 /// @variant type=vec2f
 @must_use public fn r2_vec2f(index: u32) -> vec2f {
     return kronecker_vec2f(index, vec2u(0xc13fa9a9u, 0x91e10da6u), vec2u(0u));
+}
+
+/// Returns direction `index` of `count` unit directions spread evenly over the
+/// sphere, on a [Fibonacci spiral](https://en.wikipedia.org/wiki/Fibonacci_sphere).
+///
+/// Requires `index < count`.
+///
+/// - Heights along `y` are evenly spaced: `y = 1 - (2 * index + 1) / count`. Index
+///   `0` is nearest `(0, 1, 0)` and index `count - 1` nearest `(0, -1, 0)`.
+/// - Each index turns a further [golden angle](https://en.wikipedia.org/wiki/Golden_angle) (about 137.5°) around `y`,
+///   measured from `+x` toward `+z`. Index `0` points toward `+x`.
+/// - The result's length is within 0.001 of 1, the error WGSL allows in `cos` and
+///   `sin`.
+/// - Counts above 2^24 still give unit directions, but rounding can give
+///   neighbouring indices the same height.
+///
+/// @family fibonacci_sphere
+/// @variant type=vec3f
+@must_use public fn fibonacci_sphere_vec3f(index: u32, count: u32) -> vec3f {
+    // `t = 1 - y` runs from near 0 to near 2. The ring radius sqrt(1 - y^2) is
+    // written as sqrt(t * (2 - t)), which avoids cancellation near the poles.
+    let t = (2.0 * f32(index) + 1.0) / f32(max(count, 1u));
+    let ring = sqrt(max(t * (2.0 - t), 0.0));
+
+    // The angle is `index` times 2 - golden ratio turns, kept as a 32-bit fraction
+    // (0x61c88647 is that fraction times 2^32) so it stays exact for every index.
+    // Reading the fraction as signed gives the same angle, wrapped to [-pi, pi).
+    let angle = below_pi * hash_to_signed_unit_f32(index * 0x61c88647u);
+    return vec3f(ring * cos(angle), 1.0 - t, ring * sin(angle));
 }

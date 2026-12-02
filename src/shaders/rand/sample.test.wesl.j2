@@ -1,0 +1,312 @@
+import nibe::hash::float::{hash_to_unit_f32, hash_to_unit_vec2f};
+import nibe::hash::integer::pcg3d_vec3u;
+import nibe::math::float::comparison::{approx_eq_abs_f32, approx_eq_abs_vec2f, approx_eq_abs_vec3f};
+import nibe::rand::pcg::{pcg32_from_seed, pcg32_next_f32};
+import nibe::rand::sample::{
+    categorical_conditional_vec2f,
+    categorical_conditional_vec3f,
+    categorical_conditional_vec4f,
+    disk_point_vec2f,
+    sphere_direction_vec3f,
+    stratified_f32,
+    triangle_point_vec2f,
+    triangle_point_vec3f,
+    triangle_weights_vec3f,
+};
+
+// Reference values come from Python double-precision arithmetic.
+//
+// Tolerances follow WGSL's accuracy rules. Results that use only `sqrt` and
+// products allow 1e-5. Results that use `cos` and `sin`, which WGSL allows an
+// absolute error of 2^-11 (about 0.00049) per call, allow 0.001.
+
+// The largest `f32` below one.
+const below_one: f32 = 0.99999994;
+
+// Side of the square grid of inputs used by the distribution tests. Input `i`
+// along an axis is the cell midpoint `(i + 0.5) / grid`.
+const grid = 16u;
+
+fn grid_input(i: u32, j: u32) -> vec2f {
+    return (vec2f(f32(i), f32(j)) + 0.5) / f32(grid);
+}
+
+// Tests for `triangle_weights`: square-root barycentric weights.
+
+// `u = (0.25, 0.5)` gives `s = 0.5`, so the weights are (0.5, 0.25, 0.25).
+@expects(true)
+fn test_triangle_weights_interior() -> bool {
+    return approx_eq_abs_vec3f(triangle_weights_vec3f(vec2f(0.25, 0.5)), vec3f(0.5, 0.25, 0.25), 1e-5);
+}
+
+// Corner inputs reach the corners: `u.x = 0` gives `a`; `u.x` near one gives `b`
+// when `u.y = 0` and `c` when `u.y` is near one. Every weight stays in [0, 1].
+@expects(vec4<bool>(true))
+fn test_triangle_weights_corners() -> vec4<bool> {
+    let at_a = triangle_weights_vec3f(vec2f(0.0, below_one));
+    let at_b = triangle_weights_vec3f(vec2f(below_one, 0.0));
+    let at_c = triangle_weights_vec3f(vec2f(below_one, below_one));
+    let lowest = min(min(at_a, at_b), at_c);
+    let highest = max(max(at_a, at_b), at_c);
+    return vec4(
+        approx_eq_abs_vec3f(at_a, vec3f(1.0, 0.0, 0.0), 1e-5),
+        approx_eq_abs_vec3f(at_b, vec3f(0.0, 1.0, 0.0), 1e-5),
+        approx_eq_abs_vec3f(at_c, vec3f(0.0, 0.0, 1.0), 1e-5),
+        all(lowest >= vec3f(0.0)) && all(highest <= vec3f(1.0)),
+    );
+}
+
+// Over a 16 x 16 grid, the weights sum to one and stay in [0, 1]. Their means are
+// near 1/3, the centroid: 0.33246 for `wa` and 0.33377 for `wb` and `wc`. Without
+// the square root, `wa` would average 0.5. A quarter of the triangle's area lies
+// where `wa >= 0.5`, and exactly 64 of the 256 grid points land there.
+@expects(vec4<bool>(true))
+fn test_triangle_weights_grid_is_even() -> vec4<bool> {
+    var sums_ok = true;
+    var in_range = true;
+    var total = vec3f(0.0);
+    var near_a = 0u;
+    for (var i = 0u; i < grid; i++) {
+        for (var j = 0u; j < grid; j++) {
+            let w = triangle_weights_vec3f(grid_input(i, j));
+            sums_ok = sums_ok && approx_eq_abs_f32(w.x + w.y + w.z, 1.0, 1e-6);
+            in_range = in_range && all(w >= vec3f(0.0)) && all(w <= vec3f(1.0));
+            total += w;
+            near_a += select(0u, 1u, w.x >= 0.5);
+        }
+    }
+    let mean = total / f32(grid * grid);
+    return vec4(
+        sums_ok,
+        in_range,
+        approx_eq_abs_vec3f(mean, vec3f(1.0 / 3.0), 0.002),
+        near_a == 64u,
+    );
+}
+
+// Tests for `triangle_point`.
+
+// With `u = (0.25, 0.5)` the weights are (0.5, 0.25, 0.25), so the point is
+// `0.5 * a + 0.25 * b + 0.25 * c`. With `u.x = 0` it is corner `a`.
+@expects(vec2<bool>(true))
+fn test_triangle_point_vec2f() -> vec2<bool> {
+    let a = vec2f(-2.0, 1.0);
+    let b = vec2f(6.0, 1.0);
+    let c = vec2f(-2.0, 9.0);
+    return vec2(
+        approx_eq_abs_vec2f(triangle_point_vec2f(vec2f(0.25, 0.5), a, b, c), vec2f(0.0, 3.0), 1e-4),
+        approx_eq_abs_vec2f(triangle_point_vec2f(vec2f(0.0, 0.7), a, b, c), a, 1e-4),
+    );
+}
+
+// Near-one `u.x` with `u.y = 0.5` lands at the midpoint of edge `bc`.
+@expects(vec2<bool>(true))
+fn test_triangle_point_vec3f() -> vec2<bool> {
+    let a = vec3f(1.0, 0.0, 0.0);
+    let b = vec3f(0.0, 4.0, 0.0);
+    let c = vec3f(0.0, 0.0, -8.0);
+    return vec2(
+        approx_eq_abs_vec3f(triangle_point_vec3f(vec2f(0.25, 0.5), a, b, c), vec3f(0.5, 1.0, -2.0), 1e-4),
+        approx_eq_abs_vec3f(triangle_point_vec3f(vec2f(below_one, 0.5), a, b, c), vec3f(0.0, 2.0, -4.0), 1e-4),
+    );
+}
+
+// Tests for `disk_point`: Shirley and Chiu's concentric map.
+
+// The centre maps to the origin exactly; it has no angle to compute.
+@expects(vec2f(0.0, 0.0))
+fn test_disk_point_centre() -> vec2f {
+    return disk_point_vec2f(vec2f(0.5));
+}
+
+// Edge midpoints of the input square map to the matching points on the circle,
+// and the corner `(0, 0)` maps to the diagonal (-0.70711, -0.70711).
+@expects(vec4<bool>(true))
+fn test_disk_point_square_edges_and_corner() -> vec4<bool> {
+    return vec4(
+        approx_eq_abs_vec2f(disk_point_vec2f(vec2f(1.0, 0.5)), vec2f(1.0, 0.0), 0.001),
+        approx_eq_abs_vec2f(disk_point_vec2f(vec2f(0.5, 1.0)), vec2f(0.0, 1.0), 0.001),
+        approx_eq_abs_vec2f(disk_point_vec2f(vec2f(0.5, 0.0)), vec2f(0.0, -1.0), 0.001),
+        approx_eq_abs_vec2f(disk_point_vec2f(vec2f(0.0)), vec2f(-0.70710678), 0.001),
+    );
+}
+
+// `u = (0.75, 0.6)` lies on the square ring of half-width 0.5, so its radius is
+// 0.5. Its angle is pi/4 * 0.4, giving about (0.47553, 0.15451). `u = (0.1, 0.8)`
+// gives about (-0.66518, 0.44446) from the other branch.
+@expects(vec2<bool>(true))
+fn test_disk_point_interior() -> vec2<bool> {
+    return vec2(
+        approx_eq_abs_vec2f(disk_point_vec2f(vec2f(0.75, 0.6)), vec2f(0.47552826, 0.15450850), 0.001),
+        approx_eq_abs_vec2f(disk_point_vec2f(vec2f(0.1, 0.8)), vec2f(-0.66517569, 0.44445619), 0.001),
+    );
+}
+
+// An area-uniform map puts a fraction r^2 of the points inside radius r. On the
+// 16 x 16 grid, exactly 64 points (1/4) fall inside radius 0.5 and 144 (9/16)
+// inside 0.75; the nearest grid radii are at least 0.06 from either boundary.
+// Every point stays within 1.001 of the origin.
+@expects(vec3<bool>(true))
+fn test_disk_point_grid_is_area_uniform() -> vec3<bool> {
+    var inside_half = 0u;
+    var inside_three_quarters = 0u;
+    var in_disk = true;
+    for (var i = 0u; i < grid; i++) {
+        for (var j = 0u; j < grid; j++) {
+            let radius = length(disk_point_vec2f(grid_input(i, j)));
+            inside_half += select(0u, 1u, radius < 0.5);
+            inside_three_quarters += select(0u, 1u, radius < 0.75);
+            in_disk = in_disk && radius <= 1.001;
+        }
+    }
+    return vec3(inside_half == 64u, inside_three_quarters == 144u, in_disk);
+}
+
+// Tests for `sphere_direction`.
+
+// `u.x = 0` is the `+y` pole, `u.x = 0.5` the equator, and `u.x = 0.25` the
+// height `0.5`, whose ring radius is sqrt(3)/2. `u.y = 0.5` is the `+x` side, and
+// `u.y = 0.75` a quarter turn on, the `+z` side.
+@expects(vec4<bool>(true))
+fn test_sphere_direction_literals() -> vec4<bool> {
+    return vec4(
+        approx_eq_abs_vec3f(sphere_direction_vec3f(vec2f(0.0, 0.5)), vec3f(0.0, 1.0, 0.0), 0.001),
+        approx_eq_abs_vec3f(sphere_direction_vec3f(vec2f(0.5, 0.5)), vec3f(1.0, 0.0, 0.0), 0.001),
+        approx_eq_abs_vec3f(sphere_direction_vec3f(vec2f(0.5, 0.75)), vec3f(0.0, 0.0, 1.0), 0.001),
+        approx_eq_abs_vec3f(sphere_direction_vec3f(vec2f(0.25, 0.5)), vec3f(0.86602540, 0.5, 0.0), 0.001),
+    );
+}
+
+// Inputs near one reach the `-y` pole and the far side of the ring.
+@expects(true)
+fn test_sphere_direction_near_one() -> bool {
+    return approx_eq_abs_vec3f(sphere_direction_vec3f(vec2f(below_one)), vec3f(0.0, -1.0, 0.0), 0.001);
+}
+
+// Over the 16 x 16 grid every direction has unit length. The cap above `y = 0.5`
+// holds a quarter of the sphere's area and exactly 64 grid points; an even
+// spread of `y` itself would put only 1/6 there. The mean of each squared
+// component is near 1/3 (0.33398, 0.33203, 0.33398).
+@expects(vec3<bool>(true))
+fn test_sphere_direction_grid_is_uniform() -> vec3<bool> {
+    var unit = true;
+    var in_cap = 0u;
+    var squares = vec3f(0.0);
+    for (var i = 0u; i < grid; i++) {
+        for (var j = 0u; j < grid; j++) {
+            let d = sphere_direction_vec3f(grid_input(i, j));
+            unit = unit && approx_eq_abs_f32(length(d), 1.0, 0.001);
+            in_cap += select(0u, 1u, d.y > 0.5);
+            squares += d * d;
+        }
+    }
+    let mean = squares / f32(grid * grid);
+    return vec3(unit, in_cap == 64u, approx_eq_abs_vec3f(mean, vec3f(1.0 / 3.0), 0.003));
+}
+
+// Tests for `stratified`.
+
+// Slice 2 of 4 with `u = 0.5` is the slice centre, 0.625. `u = 0` gives the
+// slice's start, 0.5.
+@expects(vec2<bool>(true))
+fn test_stratified_values() -> vec2<bool> {
+    return vec2(
+        approx_eq_abs_f32(stratified_f32(2u, 4u, 0.5), 0.625, 1e-6),
+        approx_eq_abs_f32(stratified_f32(2u, 4u, 0.0), 0.5, 1e-6),
+    );
+}
+
+// `3 + 0.99999994` rounds to `4.0` or just below, so the last slice may round to
+// `1.0`; the result must still be below one and near the top. A zero `count` acts
+// as one, returning `u`.
+@expects(vec2<bool>(true))
+fn test_stratified_top_and_zero_count() -> vec2<bool> {
+    let top = stratified_f32(3u, 4u, below_one);
+    return vec2(top < 1.0 && top > 0.9999, approx_eq_abs_f32(stratified_f32(0u, 0u, 0.375), 0.375, 1e-6));
+}
+
+// Every slice of 7 keeps its values between `index / 7` and `(index + 1) / 7`,
+// allowing rounding at the edges.
+@expects(true)
+fn test_stratified_stays_in_slice() -> bool {
+    var ok = true;
+    for (var index = 0u; index < 7u; index++) {
+        let low = f32(index) / 7.0;
+        let high = f32(index + 1u) / 7.0;
+        for (var k = 0u; k <= 4u; k++) {
+            let value = stratified_f32(index, 7u, min(f32(k) * 0.25, below_one));
+            ok = ok && value >= low - 1e-6 && value <= high + 1e-6;
+        }
+    }
+    return ok;
+}
+
+// Tests for `categorical_conditional`: the first category whose draw is strictly
+// below its probability.
+
+// With probabilities (0.5, 0.25, 0.0, 1.0), each draw at or just below a
+// boundary picks the expected category. Zero probability is never chosen.
+@expects(vec4u(0u, 1u, 3u, 3u))
+fn test_categorical_conditional_boundaries_vec4f() -> vec4u {
+    let p = vec4f(0.5, 0.25, 0.0, 1.0);
+    return vec4u(
+        categorical_conditional_vec4f(vec4f(0.49999997, 0.9, 0.9, 0.9), p),
+        categorical_conditional_vec4f(vec4f(0.5, 0.24999999, 0.9, 0.9), p),
+        categorical_conditional_vec4f(vec4f(0.5, 0.25, 0.0, 0.0), p),
+        categorical_conditional_vec4f(vec4f(0.9, 0.9, 0.9, below_one), p),
+    );
+}
+
+// When no category accepts its draw, the result is the lane count.
+@expects(vec3u(4u, 3u, 2u))
+fn test_categorical_conditional_none_chosen() -> vec3u {
+    return vec3u(
+        categorical_conditional_vec4f(vec4f(0.5), vec4f(0.5, 0.25, 0.0, 0.5)),
+        categorical_conditional_vec3f(vec3f(0.75), vec3f(0.75, 0.5, 0.25)),
+        categorical_conditional_vec2f(vec2f(0.0), vec2f(0.0)),
+    );
+}
+
+// Three categories with probabilities (0.25, 0.5, 1.0).
+@expects(vec3u(0u, 1u, 2u))
+fn test_categorical_conditional_vec3f() -> vec3u {
+    let p = vec3f(0.25, 0.5, 1.0);
+    return vec3u(
+        categorical_conditional_vec3f(vec3f(0.0, 0.9, 0.9), p),
+        categorical_conditional_vec3f(vec3f(0.25, 0.49999997, 0.9), p),
+        categorical_conditional_vec3f(vec3f(0.25, 0.5, below_one), p),
+    );
+}
+
+// Two categories with probabilities (0.75, 1.0).
+@expects(vec2u(0u, 1u))
+fn test_categorical_conditional_vec2f() -> vec2u {
+    let p = vec2f(0.75, 1.0);
+    return vec2u(
+        categorical_conditional_vec2f(vec2f(0.74999994, 0.0), p),
+        categorical_conditional_vec2f(vec2f(0.75, below_one), p),
+    );
+}
+
+// The module example: a generator chooses the triangle point and a hash chooses
+// the nudge. The result stays within 0.1 of the triangle `a`, `b`, `c` on the
+// plane `z = 0`, plus the 0.001 direction error.
+fn scatter(index: u32, seed: u32, a: vec3f, b: vec3f, c: vec3f) -> vec3f {
+    var rng = pcg32_from_seed(vec2u(seed, index));
+    let u = vec2f(pcg32_next_f32(&rng), pcg32_next_f32(&rng));
+    let point = triangle_point_vec3f(u, a, b, c);
+
+    let bits = pcg3d_vec3u(vec3u(index, seed, 0u));
+    let direction = sphere_direction_vec3f(hash_to_unit_vec2f(bits.xy));
+    return point + 0.1 * hash_to_unit_f32(bits.z) * direction;
+}
+
+@expects(true)
+fn test_module_example_stays_near_triangle() -> bool {
+    var ok = true;
+    for (var index = 0u; index < 32u; index++) {
+        let p = scatter(index, 7u, vec3f(0.0), vec3f(1.0, 0.0, 0.0), vec3f(0.0, 1.0, 0.0));
+        ok = ok && abs(p.z) <= 0.1002 && p.x >= -0.1002 && p.y >= -0.1002 && p.x + p.y <= 1.15;
+    }
+    return ok;
+}

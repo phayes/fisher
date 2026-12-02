@@ -1,4 +1,6 @@
+import nibe::math::float::comparison::{approx_eq_abs_f32, approx_eq_abs_vec3f};
 import nibe::rand::sequence::{
+    fibonacci_sphere_vec3f,
     halton_vec2f,
     halton_vec3f,
     halton_vec4f,
@@ -154,4 +156,54 @@ fn test_kronecker_components_vec3f() -> vec3f {
 @expects(vec4f(0.75))
 fn test_kronecker_wraps_vec4f() -> vec4f {
     return kronecker_vec4f(0xffffffffu, vec4u(0x40000000u), vec4u(0u));
+}
+
+// Tests for `fibonacci_sphere`. Reference values come from Python double-precision
+// arithmetic. Directions use `cos` and `sin`, which WGSL allows an absolute error
+// of 2^-11 (about 0.00049), so comparisons allow 0.001.
+
+// With four directions, the heights are 0.75, 0.25, -0.25 and -0.75. Each index
+// turns 2 - golden ratio turns (about 0.381966) further around `y`, starting
+// from `+x`.
+@expects(vec4<bool>(true))
+fn test_fibonacci_sphere_four_directions() -> vec4<bool> {
+    return vec4(
+        approx_eq_abs_vec3f(fibonacci_sphere_vec3f(0u, 4u), vec3f(0.66143783, 0.75, 0.0), 0.001),
+        approx_eq_abs_vec3f(fibonacci_sphere_vec3f(1u, 4u), vec3f(-0.71395420, 0.25, 0.65404082), 0.001),
+        approx_eq_abs_vec3f(fibonacci_sphere_vec3f(2u, 4u), vec3f(0.08464946, -0.25, -0.96453847), 0.001),
+        approx_eq_abs_vec3f(fibonacci_sphere_vec3f(3u, 4u), vec3f(0.40244466, -0.75, 0.52491741), 0.001),
+    );
+}
+
+// A single direction lies on the equator at `+x`. The last of 2^24 directions is
+// at the `-y` pole, up to a ring radius of about 0.00035.
+@expects(vec2<bool>(true))
+fn test_fibonacci_sphere_single_and_largest() -> vec2<bool> {
+    return vec2(
+        approx_eq_abs_vec3f(fibonacci_sphere_vec3f(0u, 1u), vec3f(1.0, 0.0, 0.0), 0.001),
+        approx_eq_abs_vec3f(fibonacci_sphere_vec3f(16777215u, 16777216u), vec3f(0.0, -1.0, 0.0), 0.001),
+    );
+}
+
+// Of 64 directions, each has unit length and each height is 2/64 below the
+// previous one. The closest pair is about 0.386 apart. Turning a half, quarter or
+// 0.3 turn per index instead brings pairs within 0.313, and evenly spaced
+// latitudes instead of heights bring the polar points within 0.094.
+@expects(vec3<bool>(true))
+fn test_fibonacci_sphere_spacing() -> vec3<bool> {
+    var unit = true;
+    var heights = true;
+    var closest = 4.0;
+    for (var i = 0u; i < 64u; i++) {
+        let d = fibonacci_sphere_vec3f(i, 64u);
+        unit = unit && approx_eq_abs_f32(length(d), 1.0, 0.001);
+        if i > 0u {
+            let above = fibonacci_sphere_vec3f(i - 1u, 64u);
+            heights = heights && approx_eq_abs_f32(above.y - d.y, 0.03125, 1e-6);
+        }
+        for (var j = 0u; j < i; j++) {
+            closest = min(closest, distance(d, fibonacci_sphere_vec3f(j, 64u)));
+        }
+    }
+    return vec3(unit, heights, closest > 0.35 && closest < 0.39);
 }
