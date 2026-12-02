@@ -336,6 +336,12 @@ matrix and interleaved gradient noise next to Bayer 4×4.
 
 ## Progress, deviations and cleanup
 
+### Progress
+
+- **Areas 1, 2 and 4 are complete on master, optional relatives included.** Area 1 is noise; area 2 is planar geometry, including exact `insphere` and `geom::line`; area 4 is transforms and curves, including `trans::projection`.
+- **Areas 3, 5 and 6 haven't started:** 3D queries and BVH traversal, sampling and placement, and shading.
+- **Noise's triplanar blend is deferred** until area 6 provides the weights.
+
 ### Deviations from this plan
 
 - **Noise:**
@@ -343,6 +349,11 @@ matrix and interleaved gradient noise next to Bayer 4×4.
   - There is no 3D Hessian.
   - Gradient noise matches procgena's terrain noise only for cells with non-negative coordinates.
   - Simplex hashes its corners with `hash_cell` plus a seed. It uses squared kernel radius 0.5, and breaks ties between axes deterministically, which fixes upstream's duplicate corner on those tie sets. It doesn't match webgl-noise or procgena bit for bit.
+- **More noise details:**
+  - Simplex output scales are numerical estimates, labelled approximate: 99.2 in 2D, 107.6 in 3D and 108.5 in 4D.
+  - 4D simplex uses squared radius 0.5, where current upstream uses 0.57.
+  - Ridged, turbulence and eroded sums take split coordinates only.
+  - Sums are normalised by total amplitude, without procgena's standard-deviation calibration.
 - **Fractal sums:** `noise::fractal` has per-octave seed and offset helpers that work with any base noise. Complete fBm, ridged, turbulence and eroded functions exist only for 2D gradient noise, procgena's terrain base. Eroded fBm has an exact gradient, computed from the 2D Hessian.
 - **Polygon signed area:** there is no separate function. The docs say to sum `triangle_signed_area` over a fan of triangles, which is the shoelace sum.
 - **`trans::projection`:** the standard-depth perspective constructors require far/near ≤ 2^16, which rules out settings like near 0.1 m with far 10 km. Reversed-Z, or infinite reversed-Z, is the documented choice for larger ratios.

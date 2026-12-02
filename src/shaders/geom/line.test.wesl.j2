@@ -119,16 +119,18 @@ fn test_line_distance_vec3f() -> vec3<bool> {
 
 // With k = 2^-63, the line through 0 and (4k, 4k) and the point (k, 2.5k) give the in-domain
 // residual (-0.75k, 0.75k), at distance 0.75 * sqrt(2) * k. Each squared component is
-// 0.5625 * 2^-126 and may flush, so accept that distance or zero, in 2D and in 3D.
+// 0.5625 * 2^-126 and each may flush on its own, so accept that distance, 0.75k (one square
+// flushed) or zero (both flushed), in 2D and in 3D.
 @expects(vec2<bool>(true))
 fn test_line_distance_flushed_residual() -> vec2<bool> {
     let k = 1.0842021724855044e-19;
     let expected = 1.1499700625125307e-19;
+    let one_flushed = 8.131516293641283e-20;
     let flat = line_distance_vec2f(vec2f(k, 2.5 * k), vec2f(0.0), vec2f(4.0 * k));
     let raised = line_distance_vec3f(vec3f(k, 2.5 * k, 0.0), vec3f(0.0), vec3f(4.0 * k, 4.0 * k, 0.0));
     return vec2(
-        flat == 0.0 || approx_eq_rel_f32(flat, expected, 0.00001),
-        raised == 0.0 || approx_eq_rel_f32(raised, expected, 0.00001),
+        flat == 0.0 || approx_eq_rel_f32(flat, expected, 0.00001) || approx_eq_rel_f32(flat, one_flushed, 0.00001),
+        raised == 0.0 || approx_eq_rel_f32(raised, expected, 0.00001) || approx_eq_rel_f32(raised, one_flushed, 0.00001),
     );
 }
 
