@@ -1,12 +1,12 @@
-//! Workgroup collectives that share one lane's value or combine a `bool` from every lane.
+//! Workgroup collectives that combine a `bool` from every lane.
 //!
 //! This example halves every lane's value until all reach zero, then stores the
 //! number of rounds that took:
 //!
 //! ```wesl
-//! public import nibe::compute_config::WORKGROUP_SIZE;
-//! import nibe::compute_config::WorkgroupContext;
-//! import nibe::compute::workgroup::vote::all_true;
+//! public import nibe::workgroup::WORKGROUP_SIZE;
+//! import nibe::workgroup::WorkgroupContext;
+//! import nibe::collectives::vote::all_true;
 //!
 //! @group(0) @binding(0) var<storage, read_write> values: array<u32>;
 //!
@@ -31,13 +31,11 @@
 //! - Every result is workgroup-uniform, so it can control a branch or loop that
 //!   contains more collectives, as `all_true` does in the example.
 //! - For the sum, product, minimum or maximum of numbers across the workgroup, use
-//!   `nibe::math::reduction::workgroup`.
+//!   `nibe::collectives::reduce`.
+//! - To share one lane's value with every lane, use `nibe::collectives::broadcast`.
 
-import nibe::compute_config::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
-import nibe::math::reduction::workgroup::{reduce_max_u32, reduce_min_u32, reduce_sum_u32};
-
-// All `broadcast` variants share this slot, which holds up to four 32-bit words.
-var<workgroup> broadcast_slot: vec4<u32>;
+import nibe::workgroup::WorkgroupContext;
+import nibe::collectives::reduce::{reduce_max_u32, reduce_min_u32, reduce_sum_u32};
 
 {# Caller duties shared by every function; `extra` is the function's own duty. #}
 {% macro caller_duties(extra) -%}
@@ -62,48 +60,6 @@ var<workgroup> broadcast_slot: vec4<u32>;
 /// With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 /// which count as 16 bytes each toward the device's workgroup storage limit.
 {%- endmacro %}
-
-{% for t in types() %}
-
-/// Every lane receives the `value` passed by lane `source_lane`.
-/// Workgroup collective; compute stage only.
-///
-{{ caller_duties("pass the same `source_lane`, below `WORKGROUP_SIZE`, on every lane.") }}
-///
-/// An invalid `source_lane` is not detected and gives an unspecified result.
-/// Lanes other than the source may pass any `value`.
-///
-{{ uniform_result() }}
-///
-{% if t.kind == "float" -%}
-/// Normal components arrive bit for bit. Subnormal components may arrive unchanged
-/// or as zero; zeros may have either sign.
-{% else -%}
-/// Every bit of `value` arrives unchanged.
-{% endif -%}
-///
-/// Uses one 16-byte workgroup variable per entry point.
-///
-{{ variant("broadcast", type=t) }}
-public fn broadcast_{{ t.name }}(value: {{ t.wgsl }}, source_lane: u32, ctx: WorkgroupContext) -> {{ t.wgsl }} {
-    require_workgroup_config();
-    // The source lane writes its value and fills unused words with zero.
-    if ctx.index == source_lane {
-        {% if t.lanes == 1 %}
-        broadcast_slot = vec4<u32>(bitcast<u32>(value), 0u, 0u, 0u);
-        {% elif t.lanes == 4 %}
-        broadcast_slot = bitcast<vec4<u32>>(value);
-        {% else %}
-        broadcast_slot = vec4<u32>(bitcast<vec{{ t.lanes }}<u32>>(value){{ ", 0u" * (4 - t.lanes) }});
-        {% endif %}
-    }
-    // Wait for the write, then give every lane the same value.
-    let bits = workgroupUniformLoad(&broadcast_slot);
-    // Every lane finishes reading before a later call writes the slot again.
-    workgroupBarrier();
-    return bitcast<{{ t.wgsl }}>(bits{{ {1: ".x", 2: ".xy", 3: ".xyz", 4: ""}[t.lanes] }});
-}
-{% endfor %}
 
 /// Every lane receives `true` if at least one lane passes `true` as `predicate`.
 /// Workgroup collective; compute stage only.

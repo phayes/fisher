@@ -39,7 +39,7 @@ Notes:
 - Accuracy drops when the mean is large compared with the spread. No error bound is promised.
 - Different push and merge orders can round differently.
 - For a plain sum or mean across a workgroup, use `reduce_sum` in
-  `nibe::math::reduction::workgroup`.
+  `nibe::collectives::reduce`.
 - Credits: Welford, [Note on a method for calculating corrected sums of squares and products](https://doi.org/10.1080/00401706.1962.10490022)
   (Technometrics, 1962) for pushes; Chan, Golub and LeVeque,
   [Updating formulae and a pairwise algorithm for computing sample variances](https://doi.org/10.1007/978-3-642-51461-6_3)

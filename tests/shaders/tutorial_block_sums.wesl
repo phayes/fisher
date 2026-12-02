@@ -1,6 +1,6 @@
-public import nibe::compute_config::WORKGROUP_SIZE;
-import nibe::compute_config::WorkgroupContext;
-import nibe::math::reduction::workgroup::reduce_sum_f32;
+public import nibe::workgroup::WORKGROUP_SIZE;
+import nibe::workgroup::WorkgroupContext;
+import nibe::collectives::reduce::reduce_sum_f32;
 
 @group(0) @binding(0) var<storage, read> values: array<f32>;
 @group(0) @binding(1) var<storage, read_write> block_sums: array<f32>;

@@ -18,8 +18,8 @@ The four main paths are:
 
 `wesl.toml` names `shaders/` as the WESL root. Specialization happens offline
 by type; workgroup sizes are supplied at pipeline creation through the shared
-`nibe::compute_config` module. See [writing templates](writing_shaders.md) for
-module organization and helpers, and [compute configuration](../compute_config.md)
+`nibe::workgroup` module. See [writing templates](writing_shaders.md) for
+module organization and helpers, and [workgroup integration](../workgroup.md)
 for the pipeline contract.
 
 The registry holds reusable facts about types. Each template selects the types

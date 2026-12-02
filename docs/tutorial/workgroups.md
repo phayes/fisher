@@ -4,7 +4,7 @@ Many Nibe functions need to know about the workgroup they run in. Some need
 the workgroup size, for example to size a shared array. Others need to know
 which lane is calling them.
 
-The `nibe::compute_config` module helps organize this information in two parts:
+The `nibe::workgroup` module helps organize this information in two parts:
 
 - `WORKGROUP_SIZE` is the number of lanes in each workgroup. The host sets it
   when it creates the pipeline, so it can pick the best size for the device.
@@ -22,9 +22,9 @@ function together, and they combine their values. Collectives take the
 This shader sums each block of `WORKGROUP_SIZE` values:
 
 ```wesl
-public import nibe::compute_config::WORKGROUP_SIZE;
-import nibe::compute_config::WorkgroupContext;
-import nibe::math::reduction::workgroup::reduce_sum_f32;
+public import nibe::workgroup::WORKGROUP_SIZE;
+import nibe::workgroup::WorkgroupContext;
+import nibe::collectives::reduce::reduce_sum_f32;
 
 @group(0) @binding(0) var<storage, read> values: array<f32>;
 @group(0) @binding(1) var<storage, read_write> block_sums: array<f32>;
@@ -81,7 +81,7 @@ use wesl::{Mangler, mangler::EscapeMangler};
 
 const WORKGROUP_SIZE: u32 = 128;
 
-let config_module = "nibe::compute_config".parse()?;
+let config_module = "nibe::workgroup".parse()?;
 let name = EscapeMangler.mangle(&config_module, "WORKGROUP_SIZE");
 
 let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
@@ -119,5 +119,5 @@ const pipeline = device.createComputePipeline({
 pass.dispatchWorkgroups(Math.ceil(valueCount / WORKGROUP_SIZE));
 ```
 
-The [compute configuration](../compute_config.md) guide has a complete Rust
+The [workgroup integration](../workgroup.md) guide has a complete Rust
 host example. It also covers two- and three-dimensional workgroups.

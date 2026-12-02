@@ -16,7 +16,7 @@ Nibe aims to make GPU programming more modular, composable, and portable through
   - [Workgroup Configuration](https://phayes.github.io/nibe/tutorial/workgroups.html) - Cooperate across a workgroup and set its size from the host.
   - [Subgroups](https://phayes.github.io/nibe/tutorial/subgroups.html) - Turn on subgroups from the host so Nibe's collectives can use them.
 - [Library Reference](https://phayes.github.io/nibe/lib/) - Detailed function signatures, documentation, and API contracts.
-- [Compute Configuration](https://phayes.github.io/nibe/compute_config.html) - Configure workgroup dimensions, invocation contexts, and subgroup functionality.
+- [Workgroup Integration](https://phayes.github.io/nibe/workgroup.html) - Configure workgroup dimensions, invocation contexts, and subgroup functionality.
 - [Known Issues](https://phayes.github.io/nibe/known_issues.html) - Floating-point rules and platform defects that can affect results.
 
 ## Design Philosophy
@@ -38,9 +38,9 @@ Nibe is built around several principles:
 | Atomic | Atomic operations, compare-and-exchange utilities, and synchronization patterns. | 🚫 |
 | [Bits](https://phayes.github.io/nibe/lib/bits.html) | Bit manipulation, masks, packing, alignment, and interleaving. | ✅ |
 | [Collections](https://phayes.github.io/nibe/lib/collections.html) | Bitsets, hash maps, hash sets, queues, sparse arrays, and CSR structures. | 🚧 |
+| [Collectives](https://phayes.github.io/nibe/lib/collectives.html) | Workgroup reductions, scans, votes, broadcasts, sorting, histograms, and compaction. | 🚧 |
 | Colour | Colour spaces, transfer functions, luminance, blending, and tone mapping. | 🚫 |
-| [Compute](https://phayes.github.io/nibe/lib/compute.html) | Dispatch indexing, parallel reductions, scans, sorting, histograms, and compaction. | 🚧 |
-| [Core](https://phayes.github.io/nibe/lib/core.html) | Fundamental types, utilities, and shared shader functionality. | 🚧 |
+| [Core](https://phayes.github.io/nibe/lib/core.html) | Workgroup configuration, dispatch indexing, and shared shader functionality. | 🚧 |
 | [Curve](https://phayes.github.io/nibe/lib/curve.html) | Bézier, Hermite, and Catmull–Rom curves, arc lengths, and parametric surfaces. | 🚧 |
 | Diff | Finite differences, gradients, Jacobians, divergence, curl, and Laplacians. | 🚫 |
 | Draw | Analytical shapes, strokes, fills, and antialiasing. | 🚫 |
@@ -50,7 +50,7 @@ Nibe is built around several principles:
 | [Hash](https://phayes.github.io/nibe/lib/hash.html) | Integer, floating-point, and vector hash functions. | ✅ |
 | Light | BRDFs, Fresnel functions, attenuation, and physically based shading. | 🚫 |
 | [Linalg](https://phayes.github.io/nibe/lib/linalg.html) | Linear algebra, matrix operations, decompositions, linear systems, and eigenvalues. | 🚧 |
-| [Math](https://phayes.github.io/nibe/lib/math.html) | Arithmetic, complex numbers, interpolation, numerical functions, vector operations, and reductions. | ✅ |
+| [Math](https://phayes.github.io/nibe/lib/math.html) | Arithmetic, complex numbers, interpolation, numerical functions, and vector operations. | ✅ |
 | [Memory](https://phayes.github.io/nibe/lib/memory.html) | Multidimensional indexing, strides, alignment, and buffer layout utilities. | ✅ |
 | [Noise](https://phayes.github.io/nibe/lib/noise.html) | Perlin, simplex, Worley, and fractal noise. | 🚧 |
 | Numerics | Root finding, numerical integration, optimization, and differential equation solvers. | 🚫 |

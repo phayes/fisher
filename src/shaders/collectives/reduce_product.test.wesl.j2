@@ -1,6 +1,6 @@
-import nibe::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
+import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
 {% for t in types(lanes=1) %}
-import nibe::math::reduction::workgroup::reduce_product_{{ t.name }};
+import nibe::collectives::reduce::reduce_product_{{ t.name }};
 {% endfor %}
 {% for t in types(lanes=1) %}
 

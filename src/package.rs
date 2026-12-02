@@ -482,7 +482,7 @@ mod tests {
     #[test]
     fn cargo_lib_nests_modules_and_includes_sources() {
         let modules = [
-            "scratch.wesl",
+            "workgroup.wesl",
             "math/float/comparison.wesl",
             "math/integer.wesl",
         ]
@@ -503,7 +503,7 @@ mod tests {
     pub static MODULE: wesl::package::StaticPackageModule = wesl::package::StaticPackageModule {
         name: "nibe",
         source: "",
-        submodules: &[&r#math::MODULE, &r#scratch::MODULE],
+        submodules: &[&r#math::MODULE, &r#workgroup::MODULE],
     };
 
     /// The WESL module `nibe::math`.
@@ -546,12 +546,12 @@ mod tests {
         }
     }
 
-    /// The WESL module `nibe::scratch`.
-    pub mod r#scratch {
-        /// Source of the WESL module `nibe::scratch`.
+    /// The WESL module `nibe::workgroup`.
+    pub mod r#workgroup {
+        /// Source of the WESL module `nibe::workgroup`.
         pub static MODULE: wesl::package::StaticPackageModule = wesl::package::StaticPackageModule {
-            name: "scratch",
-            source: include_str!("../shaders/scratch.wesl"),
+            name: "workgroup",
+            source: include_str!("../shaders/workgroup.wesl"),
             submodules: &[],
         };
     }

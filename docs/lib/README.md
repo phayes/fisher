@@ -6,7 +6,7 @@ Every function follows the library-wide [floating-point rules](../known_issues.m
 
 - [bits](bits.md)
 - [collections](collections.md)
-- [compute](compute.md)
+- [collectives](collectives.md)
 - [core](core.md)
 - [curve](curve.md)
 - [encoding](encoding.md)

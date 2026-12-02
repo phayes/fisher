@@ -1,4 +1,4 @@
-public import nibe::compute_config::{WORKGROUP_SIZE, require_workgroup_config, require_power_of_two_workgroup};
+public import nibe::workgroup::{WORKGROUP_SIZE, require_workgroup_config, require_power_of_two_workgroup};
 
 var<workgroup> scratch: array<u32, WORKGROUP_SIZE>;
 

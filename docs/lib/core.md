@@ -2,11 +2,223 @@
 
 # core
 
-## Module `compute_config`
+## Module `dispatch`
+
+Size a dispatch for a one-dimensional job and find which item each invocation handles.
+
+Size a dispatch on the GPU from an earlier pass's item count, then launch it indirectly:
+
+```wesl
+public import nibe::workgroup::WORKGROUP_SIZE;
+import nibe::dispatch::{dispatch_size_1d, linear_invocation_index};
+
+@group(0) @binding(0) var<storage, read_write> items: array<u32>;
+@group(0) @binding(1) var<storage, read> item_count: u32;
+@group(0) @binding(2) var<storage, read_write> indirect_args: array<u32, 3>;
+
+// Run as one invocation before `process`. Create both pipelines with the same
+// `WORKGROUP_SIZE`, then dispatch `process` indirectly from `indirect_args`.
+@compute @workgroup_size(1)
+fn size_dispatch() {
+    let groups = dispatch_size_1d(item_count, WORKGROUP_SIZE, 65535u);
+    indirect_args[0] = groups.x;
+    indirect_args[1] = groups.y;
+    indirect_args[2] = groups.z;
+}
+
+@compute @workgroup_size(WORKGROUP_SIZE)
+fn process(
+    @builtin(workgroup_id) workgroup_id: vec3u,
+    @builtin(num_workgroups) num_workgroups: vec3u,
+    @builtin(local_invocation_index) local_index: u32,
+) {
+    let i = linear_invocation_index(workgroup_id, num_workgroups, local_index, WORKGROUP_SIZE);
+    if i < item_count {
+        items[i] = items[i] * 2u;
+    }
+}
+```
+
+Cover the job with any nonzero dispatch size using a grid-stride loop:
+
+```wesl
+public import nibe::workgroup::WORKGROUP_SIZE;
+import nibe::dispatch::{
+    dispatch_invocation_count,
+    grid_stride_next,
+    linear_invocation_index
+};
+
+@group(0) @binding(0) var<storage, read_write> items: array<u32>;
+
+// Dispatch any number of workgroups; each invocation handles every item
+// `stride` apart from its first one.
+@compute @workgroup_size(WORKGROUP_SIZE)
+fn process_all(
+    @builtin(workgroup_id) workgroup_id: vec3u,
+    @builtin(num_workgroups) num_workgroups: vec3u,
+    @builtin(local_invocation_index) local_index: u32,
+) {
+    let count = arrayLength(&items);
+    let stride = dispatch_invocation_count(num_workgroups, WORKGROUP_SIZE);
+    var i = linear_invocation_index(workgroup_id, num_workgroups, local_index, WORKGROUP_SIZE);
+    for (; i < count; i = grid_stride_next(i, stride, count)) {
+        items[i] = items[i] * 2u;
+    }
+}
+```
+
+- Check `index < count` before using an item; a dispatch can include extra invocations.
+- Keep workgroup collectives outside the bounds check and grid-stride loop so
+  every invocation participates.
+
+For a 2D or 3D grid of items, use these instead:
+
+- Workgroup counts per axis: `div_ceil_vec2u(item_dims, workgroup_dims)` or
+  `div_ceil_vec3u` in `nibe::math::integer::division`.
+- Grid coordinate: the `global_invocation_id` builtin.
+- Bounds check: `all(global_invocation_id.xy < item_dims)`, or
+  `all(global_invocation_id < item_dims)` in 3D, before using an item. A
+  linear `index < count` check is not enough: rounding up pads every row, so
+  a padding coordinate can flatten onto a real item's index.
+- Linear index of a coordinate inside the grid: `flatten_2d` or `flatten_3d`
+  in `nibe::memory::index`.
+
+### dispatch_invocation_count
+
+Returns the total number of invocations in the dispatch, for use as the
+`stride` of `grid_stride_next`.
+
+- `num_workgroups`: the builtin of the same name.
+- `workgroup_size`: invocations per workgroup, normally `WORKGROUP_SIZE`.
+
+Returns `0` if any count is zero. A total above
+`4294967295` returns `4294967295`; a grid-stride loop starting at
+`linear_invocation_index` with that stride still visits every item exactly once.
+
+<div class="nibe-variants" data-family="dispatch_invocation_count" data-axes="">
+
+<div class="nibe-variant" data-qualified-name="nibe::dispatch::dispatch_invocation_count">
+
+#### `nibe::dispatch::dispatch_invocation_count`
+
+```wgsl
+@must_use
+public fn dispatch_invocation_count(num_workgroups: vec3u, workgroup_size: u32) -> u32
+```
+
+</div>
+
+</div>
+
+### dispatch_size_1d
+
+Returns workgroup counts `vec3u(x, y, z)` that give each of `item_count`
+items its own invocation.
+
+- `workgroup_size`: invocations per workgroup, normally `WORKGROUP_SIZE`.
+  Must be positive.
+- `max_per_dimension`: the device's limit on workgroups per dimension, such
+  as WebGPU's default `65535`. Must be positive.
+
+Results:
+
+- An `item_count` of `0` returns `vec3u(0u)`, which launches nothing.
+- The job needs `ceil(item_count / workgroup_size)` workgroups. When that
+  count fits on one axis, the result is `vec3u(count, 1u, 1u)`.
+- Counts that don't fit in `x` spill into `y`, then `z`. This can add extra
+  workgroups: fewer than `x` when `z == 1`, fewer than `x * y` otherwise.
+  Find each invocation's item with `linear_invocation_index` and skip
+  indices at or above `item_count`.
+- `x` and `y` never exceed `max_per_dimension`. `z` can, but only when
+  `max_per_dimension` is below `1626`; check `z` before dispatching then.
+- Every `item_count` works, up to `4294967295`, without overflow.
+
+<div class="nibe-variants" data-family="dispatch_size_1d" data-axes="">
+
+<div class="nibe-variant" data-qualified-name="nibe::dispatch::dispatch_size_1d">
+
+#### `nibe::dispatch::dispatch_size_1d`
+
+```wgsl
+@must_use
+public fn dispatch_size_1d(item_count: u32, workgroup_size: u32, max_per_dimension: u32) -> vec3u
+```
+
+</div>
+
+</div>
+
+### grid_stride_next
+
+Returns the next index of a grid-stride loop over `count` items:
+`index + stride` if that is below `count`, otherwise `count`.
+
+Use as the update of a loop that runs while `index < count`, with a positive
+`stride` from `dispatch_invocation_count`. It never wraps past `4294967295`
+back to a small index, so a positive stride always ends the loop.
+
+Edge cases:
+
+- An `index` at or beyond `count` returns `count`.
+- A `stride` of `0` leaves `index` unchanged while `index < count`, so the
+  loop never ends.
+
+<div class="nibe-variants" data-family="grid_stride_next" data-axes="">
+
+<div class="nibe-variant" data-qualified-name="nibe::dispatch::grid_stride_next">
+
+#### `nibe::dispatch::grid_stride_next`
+
+```wgsl
+@must_use
+public fn grid_stride_next(index: u32, stride: u32, count: u32) -> u32
+```
+
+</div>
+
+</div>
+
+### linear_invocation_index
+
+Returns the item index of the calling invocation. Each workgroup takes the
+next `workgroup_size` items, with workgroups ordered `x` fastest, then `y`,
+then `z`. Within a workgroup, indices follow `local_index`.
+
+- `workgroup_id`, `num_workgroups`: the builtins of the same names; requires
+  `workgroup_id < num_workgroups` on every axis.
+- `local_index`: the `local_invocation_index` builtin, or `ctx.index` from
+  `WorkgroupContext`; requires `local_index < workgroup_size`.
+- `workgroup_size`: invocations per workgroup, normally `WORKGROUP_SIZE`.
+
+Works for any workgroup shape. The builtins satisfy these bounds when
+`workgroup_size` matches the entry point's total invocations per workgroup.
+
+In a dispatch sized by `dispatch_size_1d`, every item below `item_count`
+gets exactly one invocation; check `index < item_count` before using it. An
+index above `4294967295` returns `4294967295`, which that check rejects, so
+extra invocations never land on a real item.
+
+<div class="nibe-variants" data-family="linear_invocation_index" data-axes="">
+
+<div class="nibe-variant" data-qualified-name="nibe::dispatch::linear_invocation_index">
+
+#### `nibe::dispatch::linear_invocation_index`
+
+```wgsl
+@must_use
+public fn linear_invocation_index(workgroup_id: vec3u, num_workgroups: vec3u, local_index: u32, workgroup_size: u32) -> u32
+```
+
+</div>
+
+</div>
+
+## Module `workgroup`
 
 Shared pipeline configuration and invocation context for compute shaders.
 
-Import from `nibe::compute_config` so your entry point and the libraries it
+Import from `nibe::workgroup` so your entry point and the libraries it
 calls agree on one configuration.
 
 Choose one workgroup mode when creating the pipeline:
@@ -42,7 +254,7 @@ and pass `ctx` to collectives. Its `index` member is `local_invocation_index`; w
 `subgroup_size`. These values
 describe actual execution and require no subgroup-size override. The current
 Naga toolchain supports subgroup contexts only for one-dimensional workgroups.
-See `docs/compute_config.md` for a guide.
+See `docs/workgroup.md` for a guide.
 
 ### WorkgroupContext
 
@@ -54,9 +266,9 @@ requires a one-dimensional workgroup. No subgroup-size override is needed.
 
 <div class="nibe-variants" data-family="WorkgroupContext" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::compute_config::WorkgroupContext">
+<div class="nibe-variant" data-qualified-name="nibe::workgroup::WorkgroupContext">
 
-#### `nibe::compute_config::WorkgroupContext`
+#### `nibe::workgroup::WorkgroupContext`
 
 ```wgsl
 public struct WorkgroupContext {
@@ -101,9 +313,9 @@ A reachable call rejects scalar-only configuration at pipeline creation.
 
 <div class="nibe-variants" data-family="require_dimensional_config" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::compute_config::require_dimensional_config">
+<div class="nibe-variant" data-qualified-name="nibe::workgroup::require_dimensional_config">
 
-#### `nibe::compute_config::require_dimensional_config`
+#### `nibe::workgroup::require_dimensional_config`
 
 ```wgsl
 public fn require_dimensional_config()
@@ -120,9 +332,9 @@ A reachable call rejects an incompatible total at pipeline creation.
 
 <div class="nibe-variants" data-family="require_power_of_two_workgroup" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::compute_config::require_power_of_two_workgroup">
+<div class="nibe-variant" data-qualified-name="nibe::workgroup::require_power_of_two_workgroup">
 
-#### `nibe::compute_config::require_power_of_two_workgroup`
+#### `nibe::workgroup::require_power_of_two_workgroup`
 
 ```wgsl
 public fn require_power_of_two_workgroup()
@@ -140,9 +352,9 @@ even when the entry point does not use `WORKGROUP_SIZE` in its attributes.
 
 <div class="nibe-variants" data-family="require_workgroup_config" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::compute_config::require_workgroup_config">
+<div class="nibe-variant" data-qualified-name="nibe::workgroup::require_workgroup_config">
 
-#### `nibe::compute_config::require_workgroup_config`
+#### `nibe::workgroup::require_workgroup_config`
 
 ```wgsl
 public fn require_workgroup_config()
@@ -151,20 +363,4 @@ public fn require_workgroup_config()
 </div>
 
 </div>
-
-## Module `scratch`
-
-Workgroup scratch memory private to Nibe's collective implementations.
-
-Each size class has two independent banks, a and b: `scratch_1a` and `scratch_1b`
-hold one 32-bit word per invocation, `scratch_2a` and `scratch_2b` hold two, and
-`scratch_4a` and `scratch_4b` hold four. Every array has `WORKGROUP_SIZE` elements.
-Three-word values use the four-word class because `vec3<u32>` has a 16-byte
-array stride.
-
-Application code must use its own workgroup storage.
-
-Each retained bank costs `4 * words * WORKGROUP_SIZE` bytes. An entry point pays
-only for banks it statically uses, regardless of the number of functions or
-value types sharing them. Two live banks of the same class cost two arrays.
 

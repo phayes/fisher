@@ -1,6 +1,6 @@
-public import nibe::compute_config::{WORKGROUP_SIZE_X, WORKGROUP_SIZE_Y, WORKGROUP_SIZE_Z};
-import nibe::compute_config::WorkgroupContext;
-import nibe::math::reduction::workgroup::reduce_sum_u32;
+public import nibe::workgroup::{WORKGROUP_SIZE_X, WORKGROUP_SIZE_Y, WORKGROUP_SIZE_Z};
+import nibe::workgroup::WorkgroupContext;
+import nibe::collectives::reduce::reduce_sum_u32;
 
 @group(0) @binding(0) var<storage, read_write> sums: array<u32>;
 

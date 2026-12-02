@@ -1,8 +1,9 @@
-import nibe::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
-import nibe::scratch::scratch_2b;
-import nibe::compute::workgroup::allocate::allocate_ranges;
-import nibe::compute::workgroup::vote::{broadcast_u32, count_true};
-import nibe::math::reduction::workgroup::reduce_sum_u32;
+import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
+import nibe::collectives::scratch::scratch_2b;
+import nibe::collectives::allocate::allocate_ranges;
+import nibe::collectives::broadcast::broadcast_u32;
+import nibe::collectives::vote::count_true;
+import nibe::collectives::reduce::reduce_sum_u32;
 {% from "testing/sums.j2" import define_triangle %}
 
 {{ define_triangle() }}

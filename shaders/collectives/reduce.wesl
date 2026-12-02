@@ -1,4 +1,4 @@
-// Generated from src/shaders/math/reduction/workgroup.wesl.j2. Do not edit.
+// Generated from src/shaders/collectives/reduce.wesl.j2. Do not edit.
 //! Combine one number from each invocation (lane) in a workgroup into one result.
 //!
 //! Each function supports `f32`, `i32`, and `u32`. Every lane receives the same
@@ -6,8 +6,8 @@
 //! to control branches or loops that call more collectives, which require all
 //! lanes to participate together.
 
-import nibe::compute_config::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
-import nibe::scratch::scratch_1a;
+import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
+import nibe::collectives::scratch::scratch_1a;
 
 // In workgroups of up to 128 lanes, lane `0` stores the subgroup count here for
 // a workgroup-uniform read.

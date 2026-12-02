@@ -1,8 +1,8 @@
-import nibe::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
-import nibe::scratch::scratch_1b;
-import nibe::compute::workgroup::allocate::{allocate_ranges, allocate_ranges_ordered};
-import nibe::compute::workgroup::scan::exclusive_scan_sum_u32;
-import nibe::math::reduction::workgroup::reduce_sum_u32;
+import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
+import nibe::collectives::scratch::scratch_1b;
+import nibe::collectives::allocate::{allocate_ranges, allocate_ranges_ordered};
+import nibe::collectives::scan::exclusive_scan_sum_u32;
+import nibe::collectives::reduce::reduce_sum_u32;
 {% from "testing/sums.j2" import define_triangle %}
 
 {{ define_triangle() }}

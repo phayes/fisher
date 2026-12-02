@@ -1,4 +1,4 @@
-// Generated from src/shaders/compute/workgroup/histogram.wesl.j2. Do not edit.
+// Generated from src/shaders/collectives/histogram.wesl.j2. Do not edit.
 //! Workgroup [histograms](https://en.wikipedia.org/wiki/Histogram): count how many values fall into each of a fixed number of bins.
 //!
 //! - `histogram_16`, `histogram_256`, `histogram_lanes`: 16, 256 or
@@ -20,9 +20,9 @@
 //! as one block of a [radix sort](https://en.wikipedia.org/wiki/Radix_sort) does:
 //!
 //! ```wesl
-//! public import nibe::compute_config::WORKGROUP_SIZE;
-//! import nibe::compute_config::WorkgroupContext;
-//! import nibe::compute::workgroup::histogram::histogram_16;
+//! public import nibe::workgroup::WORKGROUP_SIZE;
+//! import nibe::workgroup::WorkgroupContext;
+//! import nibe::collectives::histogram::histogram_16;
 //!
 //! @group(0) @binding(0) var<storage, read> keys: array<u32>;
 //! @group(0) @binding(1) var<storage, read_write> counts: array<u32, 16>;
@@ -47,8 +47,9 @@
 //! ```
 //!
 //! - Dispatch one workgroup. Only the first `WORKGROUP_SIZE` keys are counted.
-//! - Every lane must call each function, in the same order, passing its entry
-//!   point's `ctx`. Lanes with nothing to count pass a bin past the last one.
+//! - Every lane must call each one-shot function, in the same order, passing its
+//!   entry point's `ctx`. Lanes with nothing to count pass a bin past the last one.
+//!   The rules for the steps are listed below.
 //! - To place each lane among the others grouped by bin, ask about the lane's own
 //!   bin: `histogram_16(digit, digit, ctx).start` is where that bin begins.
 //!
@@ -59,9 +60,9 @@
 //! below 256, in [compressed sparse row](https://en.wikipedia.org/wiki/Sparse_matrix#Compressed_sparse_row_%28CSR,_CRS_or_Yale_format%29) (CSR) form:
 //!
 //! ```wesl
-//! public import nibe::compute_config::WORKGROUP_SIZE;
-//! import nibe::compute_config::WorkgroupContext;
-//! import nibe::compute::workgroup::histogram::{
+//! public import nibe::workgroup::WORKGROUP_SIZE;
+//! import nibe::workgroup::WorkgroupContext;
+//! import nibe::collectives::histogram::{
 //!     histogram_256_add,
 //!     histogram_256_begin,
 //!     histogram_256_claim,
@@ -133,9 +134,9 @@
 //! - Each size has one set of bins per entry point, so counts of the same size
 //!   can't overlap. Finish every read of one count before beginning the next:
 //!   another accumulation, the one-shot function, or a function that uses it,
-//!   such as `bucket_rank_16` in `nibe::compute::workgroup::sort`.
+//!   such as `bucket_rank_16` in `nibe::collectives::sort`.
 
-import nibe::compute_config::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
+import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
 
 /// The result of a histogram query for one bin.
 public struct BinRange {

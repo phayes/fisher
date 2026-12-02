@@ -4,8 +4,6 @@
 
 mod check;
 mod cli;
-#[cfg(test)]
-mod compute_config_tests;
 mod doc;
 mod emit;
 mod generate;
@@ -20,6 +18,8 @@ mod test_command;
 mod tint;
 mod types;
 mod variant;
+#[cfg(test)]
+mod workgroup_tests;
 
 use clap::Parser;
 use cli::{Cli, Command};

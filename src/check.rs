@@ -39,7 +39,7 @@ pub fn run(root: &Path) -> Result<()> {
 }
 
 /// Checks that every public function in the generated `library` carries an
-/// `@scratch` tag listing exactly the `nibe::scratch` banks it uses,
+/// `@scratch` tag listing exactly the `nibe::collectives::scratch` banks it uses,
 /// directly or through calls. `names` lists the registered type names that
 /// `@variant` tags may use. Returns how many public functions were checked.
 ///
@@ -140,7 +140,7 @@ mod tests {
         check_scratch_tags(library.path(), &crate::variant::type_names(&registry))
     }
 
-    const HEADER: &str = "import nibe::scratch::{scratch_1a, scratch_1b};\n";
+    const HEADER: &str = "import nibe::collectives::scratch::{scratch_1a, scratch_1b};\n";
 
     #[test]
     fn accepts_tags_matching_direct_and_transitive_use() {

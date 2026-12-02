@@ -1,6 +1,6 @@
-public import nibe::compute_config::WORKGROUP_SIZE;
-import nibe::compute_config::WorkgroupContext;
-import nibe::compute::workgroup::vote::all_true;
+public import nibe::workgroup::WORKGROUP_SIZE;
+import nibe::workgroup::WorkgroupContext;
+import nibe::collectives::vote::all_true;
 
 @group(0) @binding(0) var<storage, read_write> values: array<u32>;
 

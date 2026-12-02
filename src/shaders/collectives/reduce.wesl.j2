@@ -5,8 +5,8 @@
 //! to control branches or loops that call more collectives, which require all
 //! lanes to participate together.
 
-import nibe::compute_config::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
-import nibe::scratch::scratch_1a;
+import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
+import nibe::collectives::scratch::scratch_1a;
 
 // In workgroups of up to 128 lanes, lane `0` stores the subgroup count here for
 // a workgroup-uniform read.

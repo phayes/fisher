@@ -1,4 +1,4 @@
-// Generated from src/shaders/compute/workgroup/scan.wesl.j2. Do not edit.
+// Generated from src/shaders/collectives/scan.wesl.j2. Do not edit.
 //! [Running sums](https://en.wikipedia.org/wiki/Prefix_sum), minimums and maximums across a workgroup, in `ctx.index` order.
 //! Each invocation (lane) receives the running value at its own position.
 //!
@@ -12,9 +12,9 @@
 //! output buffer:
 //!
 //! ```wesl
-//! public import nibe::compute_config::WORKGROUP_SIZE;
-//! import nibe::compute_config::WorkgroupContext;
-//! import nibe::compute::workgroup::scan::exclusive_scan_sum_u32;
+//! public import nibe::workgroup::WORKGROUP_SIZE;
+//! import nibe::workgroup::WorkgroupContext;
+//! import nibe::collectives::scan::exclusive_scan_sum_u32;
 //!
 //! @group(0) @binding(0) var<storage, read> counts: array<u32>;
 //! @group(0) @binding(1) var<storage, read_write> offsets: array<u32>;
@@ -44,9 +44,9 @@
 //!   `WORKGROUP_SIZE` counts in one dispatched workgroup, with `offsets` at
 //!   least as long as `counts`.
 //! - For a single total rather than a running value per lane, use the reductions
-//!   in `nibe::math::reduction::workgroup`.
+//!   in `nibe::collectives::reduce`.
 //! - For `u32` offsets and their total from one call, use `allocate_ranges_ordered`
-//!   in `nibe::compute::workgroup::allocate`, or `inclusive_scan_sum_total_u32`.
+//!   in `nibe::collectives::allocate`, or `inclusive_scan_sum_total_u32`.
 //! - Cost: an inclusive scan takes `2 * ceil(log2(WORKGROUP_SIZE))` workgroup
 //!   barriers, 12 at 64 lanes, and an exclusive scan up to 2 more. A one-lane
 //!   workgroup takes none.
@@ -55,8 +55,8 @@
 //!   cost above plus one barrier and the discarded subgroup work. Minimums and
 //!   maximums cost the same in both modes.
 
-import nibe::compute_config::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
-import nibe::scratch::scratch_1a;
+import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
+import nibe::collectives::scratch::scratch_1a;
 
 /// One lane's result from `inclusive_scan_sum_total_u32`.
 public struct ScanTotal {
@@ -1129,11 +1129,11 @@ public fn exclusive_scan_max_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 ///
 /// Sums wrap modulo 2^32. `through` may differ between lanes. `total` is the same
 /// on every lane but not workgroup-uniform; publish it with `broadcast_u32` from
-/// `nibe::compute::workgroup::vote` before branching on it around more
+/// `nibe::collectives::broadcast` before branching on it around more
 /// collectives.
 ///
 /// To get each lane's range of slots, use `allocate_ranges_ordered` in
-/// `nibe::compute::workgroup::allocate`, which returns `through - value` as the
+/// `nibe::collectives::allocate`, which returns `through - value` as the
 /// offset.
 ///
 /// Cost: the barriers of `inclusive_scan_sum_u32`, plus 2 more on its workgroup

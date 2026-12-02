@@ -18,7 +18,7 @@ This guide covers the development workflow. For details, read:
 - [Writing tests](testing.md) for shader tests, expectations, and GPU execution.
 - [Architecture](architecture.md) for the generator, validator, and Rust test
   runner.
-- [Compute configuration](../compute_config.md) for shared workgroup and
+- [Workgroup integration](../workgroup.md) for shared workgroup and
   subgroup settings and host integration examples.
 
 ## Work from the source templates

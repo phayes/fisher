@@ -1,11 +1,11 @@
-// Generated from src/shaders/compute/dispatch.wesl.j2. Do not edit.
+// Generated from src/shaders/dispatch.wesl.j2. Do not edit.
 //! Size a dispatch for a one-dimensional job and find which item each invocation handles.
 //!
 //! Size a dispatch on the GPU from an earlier pass's item count, then launch it indirectly:
 //!
 //! ```wesl
-//! public import nibe::compute_config::WORKGROUP_SIZE;
-//! import nibe::compute::dispatch::{dispatch_size_1d, linear_invocation_index};
+//! public import nibe::workgroup::WORKGROUP_SIZE;
+//! import nibe::dispatch::{dispatch_size_1d, linear_invocation_index};
 //!
 //! @group(0) @binding(0) var<storage, read_write> items: array<u32>;
 //! @group(0) @binding(1) var<storage, read> item_count: u32;
@@ -37,8 +37,8 @@
 //! Cover the job with any nonzero dispatch size using a grid-stride loop:
 //!
 //! ```wesl
-//! public import nibe::compute_config::WORKGROUP_SIZE;
-//! import nibe::compute::dispatch::{
+//! public import nibe::workgroup::WORKGROUP_SIZE;
+//! import nibe::dispatch::{
 //!     dispatch_invocation_count,
 //!     grid_stride_next,
 //!     linear_invocation_index

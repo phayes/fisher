@@ -54,7 +54,7 @@ pub enum Templates {
 ///
 /// # fn main() -> anyhow::Result<()> {
 /// let tree = render(Path::new("."), Templates::Library)?;
-/// let source = std::fs::read_to_string(tree.path().join("compute_config.wesl"))?;
+/// let source = std::fs::read_to_string(tree.path().join("workgroup.wesl"))?;
 /// # Ok(())
 /// # }
 /// ```
@@ -210,7 +210,7 @@ mod tests {
 
     #[test]
     fn formatting_keeps_wesl_syntax_and_is_idempotent() {
-        let source = "//! Module docs.\nimport nibe::compute_config::WORKGROUP_SIZE;\n\n\n\n\
+        let source = "//! Module docs.\nimport nibe::workgroup::WORKGROUP_SIZE;\n\n\n\n\
             /// Doc line.\n/// @family square\n/// @variant type=f32\n@must_use\n\
             public fn square_f32(value: f32) -> f32 {\n        return value*value;\n}\n\n\
             @if(subgroups)\npublic override EXAMPLE_SIZE: u32;\n";
@@ -218,7 +218,7 @@ mod tests {
         assert_eq!(format_wesl(&once).unwrap(), once);
         for kept in [
             "//! Module docs.\n",
-            "import nibe::compute_config::WORKGROUP_SIZE;\n\n///",
+            "import nibe::workgroup::WORKGROUP_SIZE;\n\n///",
             "/// Doc line.\n/// @family square\n/// @variant type=f32\n",
             "@must_use public fn square_f32(value: f32) -> f32 {\n    return value * value;\n}",
             "@if(subgroups)\npublic override EXAMPLE_SIZE: u32;",

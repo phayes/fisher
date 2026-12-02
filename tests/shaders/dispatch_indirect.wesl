@@ -1,5 +1,5 @@
-public import nibe::compute_config::WORKGROUP_SIZE;
-import nibe::compute::dispatch::{dispatch_size_1d, linear_invocation_index};
+public import nibe::workgroup::WORKGROUP_SIZE;
+import nibe::dispatch::{dispatch_size_1d, linear_invocation_index};
 
 @group(0) @binding(0) var<storage, read_write> items: array<u32>;
 @group(0) @binding(1) var<storage, read> item_count: u32;

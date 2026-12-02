@@ -70,8 +70,7 @@ pub fn compile_mode(
             .parse()
         })
         .collect::<std::result::Result<Vec<_>, _>>()?;
-    let key =
-        wesl::mangler::EscapeMangler.mangle(&"nibe::compute_config".parse()?, "WORKGROUP_SIZE");
+    let key = wesl::mangler::EscapeMangler.mangle(&"nibe::workgroup".parse()?, "WORKGROUP_SIZE");
     let configuration = |name: String, size| {
         let mut config = Configuration::new(name, size);
         config.constants.insert(key.clone(), f64::from(size));

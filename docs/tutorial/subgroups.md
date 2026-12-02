@@ -83,5 +83,5 @@ set any of them.
 - wgpu 30's shader compiler, Naga, rejects `enable subgroups;`, so only the
   browser example adds it. See [gfx-rs/wgpu#8202](https://github.com/gfx-rs/wgpu/issues/8202).
 
-The [compute configuration](../compute_config.md#workgroupcontext-and-subgroups)
+The [workgroup integration](../workgroup.md#workgroupcontext-and-subgroups)
 guide has the full details.

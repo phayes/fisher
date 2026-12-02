@@ -8,7 +8,7 @@ and follow its workflow. Read the linked guides relevant to your task:
   the [style guide](docs/contributing/style_guide.md), and
   [testing](docs/contributing/testing.md) for shader changes.
 - [Collectives](docs/contributing/collectives.md) and
-  [compute configuration](docs/compute_config.md) for workgroup or subgroup changes.
+  [workgroup integration](docs/workgroup.md) for workgroup or subgroup changes.
 
 Edit shader sources in `src/shaders/`, never generated `shaders/` files directly.
 Regenerate and include the corresponding output when templates change. Run the

@@ -6,14 +6,14 @@ Nibe workgroup collectives share scratch storage. Choose banks so nested
 calls preserve live state, and release each bank before another operation
 reuses it.
 
-Use the shared [compute configuration](../compute_config.md) for dimensions,
+Use the shared [workgroup configuration](../workgroup.md) for dimensions,
 `WorkgroupContext`, and subgroup setup. Pass the entry-point context unchanged
 and compile it and the collective with the same `subgroups` flag. Document
 participation and result visibility in the [public contract](contracts.md).
 
 ## Choose scratch banks
 
-`nibe::scratch` provides three size classes, each with independent **A**/**B** banks:
+`nibe::collectives::scratch` provides three size classes, each with independent **A**/**B** banks:
 
 - `scratch_1a` and `scratch_1b`: one `u32` per invocation.
 - `scratch_2a` and `scratch_2b`: one `vec2<u32>` per invocation.
@@ -48,7 +48,7 @@ lane may still keep its own two-word value in its own slot.
 
 An entry point pays for each bank it statically uses once. Both banks of a
 class count separately. Device limits must cover these banks and any other
-workgroup storage; see [compute configuration](../compute_config.md#workgroupcontext-and-subgroups)
+workgroup storage; see [workgroup integration](../workgroup.md#workgroupcontext-and-subgroups)
 for subgroup storage costs and restrictions.
 
 Banks are internal to Nibe. Application code allocates its own storage;
@@ -72,7 +72,7 @@ It declares `{{ scratch("1a", "1b") }}`. Keeping the parent values in
 an overwritten value.
 
 To add a bank, extend the declarations in
-`src/shaders/scratch.wesl.j2`, the recognized banks in `src/scratch.rs`, and
+`src/shaders/collectives/scratch.wesl.j2`, the recognized banks in `src/scratch.rs`, and
 the allocation, validation, documentation, and composition tests. Regenerate
 shaders and the reference.
 

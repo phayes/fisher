@@ -163,13 +163,13 @@ public fn wide() { }
     let page = fs::read_to_string(repo.path().join("docs/lib/math.md")).unwrap();
     let one_word = "**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` \
                     bytes per workgroup. Shared with other Nibe collectives \
-                    (`nibe::scratch::scratch_1a`).";
+                    (`nibe::collectives::scratch::scratch_1a`).";
     assert_eq!(page.matches(one_word).count(), 1);
     assert!(page.find(one_word).unwrap() < page.find("data-type=\"f32\"").unwrap());
     assert!(page.contains(
         "**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` \
          bytes per workgroup. Shared with other Nibe collectives \
-         (`nibe::scratch::scratch_1a`, `nibe::scratch::scratch_1b`, `nibe::scratch::scratch_2b`)."
+         (`nibe::collectives::scratch::scratch_1a`, `nibe::collectives::scratch::scratch_1b`, `nibe::collectives::scratch::scratch_2b`)."
     ));
     assert!(!page.contains("@scratch"));
 }

@@ -1,7 +1,7 @@
-// Generated from src/shaders/compute_config.wesl.j2. Do not edit.
+// Generated from src/shaders/workgroup.wesl.j2. Do not edit.
 //! Shared pipeline configuration and invocation context for compute shaders.
 //!
-//! Import from `nibe::compute_config` so your entry point and the libraries it
+//! Import from `nibe::workgroup` so your entry point and the libraries it
 //! calls agree on one configuration.
 //!
 //! Choose one workgroup mode when creating the pipeline:
@@ -37,7 +37,7 @@
 //! `subgroup_size`. These values
 //! describe actual execution and require no subgroup-size override. The current
 //! Naga toolchain supports subgroup contexts only for one-dimensional workgroups.
-//! See `docs/compute_config.md` for a guide.
+//! See `docs/workgroup.md` for a guide.
 
 /// Runtime compute inputs shared by entry points and workgroup collectives.
 /// Use as an entry-point parameter so the implementation supplies the builtins,

@@ -466,7 +466,7 @@ mod tests {
                 .map(|(name, value)| {
                     (
                         wesl::mangler::EscapeMangler
-                            .mangle(&"nibe::compute_config".parse().unwrap(), name),
+                            .mangle(&"nibe::workgroup".parse().unwrap(), name),
                         f64::from(value),
                     )
                 })

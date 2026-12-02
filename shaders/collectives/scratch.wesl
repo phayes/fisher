@@ -1,4 +1,4 @@
-// Generated from src/shaders/scratch.wesl.j2. Do not edit.
+// Generated from src/shaders/collectives/scratch.wesl.j2. Do not edit.
 //! Workgroup scratch memory private to Nibe's collective implementations.
 //!
 //! Each size class has two independent banks, a and b: `scratch_1a` and `scratch_1b`
@@ -13,7 +13,7 @@
 //! only for banks it statically uses, regardless of the number of functions or
 //! value types sharing them. Two live banks of the same class cost two arrays.
 
-import nibe::compute_config::WORKGROUP_SIZE;
+import nibe::workgroup::WORKGROUP_SIZE;
 
 /// Bank a: 1 32-bit word per invocation, `4 * WORKGROUP_SIZE` bytes.
 public var<workgroup> scratch_1a: array<u32, WORKGROUP_SIZE>;

@@ -14,7 +14,7 @@ switching over:
 - [ ] **Workgroup configuration migration guide** (MOPMesh adoption B).
 
 The workgroup sort is benchmarked on one Apple M1 Max (see the "which to use"
-note in `compute::workgroup::sort`). Up to 64 lanes the counting ranks
+note in `collectives::sort`). Up to 64 lanes the counting ranks
 (`count_sort_rank_u32`, `count_bucket_rank_u32`) are the fastest, and
 `distinct_keys` adds about 20% when keys are known to differ. From 128 lanes
 the crossover depends on key bits; the note gives the measured figures.
@@ -108,13 +108,13 @@ Once A lands, MOPMesh can replace these helpers with existing Nibe functions
 | --- | --- |
 | `map_hash` | `hash::integer` `lowbias32_u32` (same constants) |
 | `order_bits`, `unorder_bits` | `bits::float::ordered` `encode_ordered_f32`, `decode_ordered` |
-| `exclusive_scan_64` (prefix and total) | `compute::workgroup::allocate` `allocate_ranges_ordered` |
-| `broadcast` (`flip_pass`, `cavity_migrate`) | `compute::workgroup::vote` `broadcast` |
-| `flat_index`, `flat_group` | `compute::dispatch` `linear_invocation_index` |
+| `exclusive_scan_64` (prefix and total) | `collectives::allocate` `allocate_ranges_ordered` |
+| `broadcast` (`flip_pass`, `cavity_migrate`) | `collectives::broadcast` `broadcast` |
+| `flat_index`, `flat_group` | `dispatch` `linear_invocation_index` |
 | `normalize_or_zero` | `math::vector` `normalize_or_zero` (returns zero below a squared length of 2^-102, where MOPMesh only checks for exactly zero) |
 | `morton_spread_10`, `morton_code_30` | `bits::interleave` `spread_bits_3d`, `interleave_3d` |
 | `morton_cell` with `morton_code_30` | `spatial::morton` `morton_code_3d` (no 1e-30 extent floor, so very small boxes give different codes) |
-| `reduce` (operation chosen by override) | `math::reduction::workgroup` |
+| `reduce` (operation chosen by override) | `collectives::reduce` |
 | `triangle_centroid`, `triangle_area_vector`, `triangle_normal`, `triangle_area` | `geom::triangle` |
 | `edge_length` | the builtin `distance` |
 | `same_coordinate`, `same_position` | `bits::float::compare` `same_value_bits` |
@@ -122,12 +122,12 @@ Once A lands, MOPMesh can replace these helpers with existing Nibe functions
 | `free_bit` (`flip.wesl`) | `collections::bitset` `bitset_first_clear` |
 | `flip_priority` | `hash::integer` `lowbias32_u32(index ^ seed)` |
 | `is_finite_position` | `all(is_finite_bits_vec3u(bits))` from `bits::float::classify` |
-| `vv_clear`, `vv_count_edge`, `vv_plan`, `vv_scatter_edge` (`local_query.wesl`) | `compute::workgroup::histogram` `histogram_256_begin`, `_add`, `_finish`, `_read`, `_claim_start`, `_claim` |
+| `vv_clear`, `vv_count_edge`, `vv_plan`, `vv_scatter_edge` (`local_query.wesl`) | `collectives::histogram` `histogram_256_begin`, `_add`, `_finish`, `_read`, `_claim_start`, `_claim` |
 | `CsrRow`, `row_from_count`, `row_length` | `collections::csr` |
 | Probe sequence and entry offsets in `patch_map.wesl` | `collections::hash_probe` (the caller keeps its loads and atomics) |
-| `count_digits` (`radix_sort.wesl`) | `compute::workgroup::histogram` `histogram_16` |
-| `scatter` rank (`radix_sort.wesl`) | `compute::workgroup::sort` `count_bucket_rank_u32` up to 64 lanes, `bucket_rank_16` above |
-| `sort_rows` (`build_patch_rows.wesl`), for rows that fit one workgroup | `compute::workgroup::sort` `count_sort_rank_u32` (`distinct_keys` when keys differ), or the radix ranks for large workgroups; see the module's "which to use" note |
+| `count_digits` (`radix_sort.wesl`) | `collectives::histogram` `histogram_16` |
+| `scatter` rank (`radix_sort.wesl`) | `collectives::sort` `count_bucket_rank_u32` up to 64 lanes, `bucket_rank_16` above |
+| `sort_rows` (`build_patch_rows.wesl`), for rows that fit one workgroup | `collectives::sort` `count_sort_rank_u32` (`distinct_keys` when keys differ), or the radix ranks for large workgroups; see the module's "which to use" note |
 | The opposite-angle rule in `examples/shaders/delaunay.wesl` | `geom::delaunay` `delaunay_flip_needed` (takes tan of the tolerance) |
 
 Handles, `edge_group`, and the patch, flip and cavity topology code are
@@ -145,9 +145,9 @@ mesh-specific and stay in MOPMesh.
    accepts them. Until then, `public import` appears only in doc examples and
    in the entry points that callers write.
 
-3. Compute configuration follow-ups:
+3. Workgroup configuration follow-ups:
 
-   - Extract `nibe::compute_config` into a standalone, dependency-free package
+   - Extract `nibe::workgroup` into a standalone, dependency-free package
      that independent compute libraries can share. Preserve one shared instance
      of its declarations across all consumers.
    - Extend subgroup-context coverage beyond the pinned Naga toolchain's 1D
@@ -201,8 +201,8 @@ mesh-specific and stay in MOPMesh.
 
     ## Phase 2 — GPU basics
 
-    Done in `compute`: dispatch indexing, workgroup reductions (sum, product,
-    min, max in `math::reduction::workgroup`), inclusive and exclusive scans,
+    Done in `dispatch` and `collectives`: dispatch indexing, workgroup reductions (sum, product,
+    min, max in `collectives::reduce`), inclusive and exclusive scans,
     broadcast, vote predicates (`all_true`, `any_true`, `count_true`), range
     allocation in any order (`allocate_ranges`) and in lane order
     (`allocate_ranges_ordered`), a sum scan with its total
@@ -221,14 +221,15 @@ mesh-specific and stay in MOPMesh.
       Deferred: MOPMesh doesn't need them. `centroid_bounds` uses plain
       `atomicMin` and `atomicMax` on `encode_ordered` bits, and vertex normals
       are gathered without atomics.
-    - compute — Workgroup sorting beyond one key per invocation: several keys
+    - collectives — Workgroup sorting beyond one key per invocation: several keys
       per invocation, or a tile-merge fallback for rows longer than the
       workgroup. Tried and dropped on M1 Max: 4-bit digit passes with
       `subgroupBallot` (not faster; a digit pass costs about four one-bit
       passes), and packing key and origin into one exchange (slower). Barriers
       are cheap at these sizes, so measure before trading arithmetic for them.
-    - compute — Device-wide radix sort (MOPMesh `radix_sort.wesl`) needs
-      MOPMesh adoption D.
+    - Device-wide radix sort (MOPMesh `radix_sort.wesl`) needs MOPMesh
+      adoption D. It spans several dispatches, so it is not a workgroup
+      collective; choose its module when it is designed.
 
     ## Phase 3 — Math basics
 
@@ -338,8 +339,11 @@ mesh-specific and stay in MOPMesh.
 
     # Module catalogue: compute and graphics
 
-    **compute —** Dispatch indexing, reductions, scans, histograms,
-    compaction and sorting, including `flat_index`, `exclusive_scan`,
+    **dispatch —** Dispatch sizing and invocation indexing, including
+    `flat_index`.
+
+    **collectives —** Workgroup reductions, scans, votes, broadcasts,
+    histograms, compaction and sorting, including `exclusive_scan`,
     `reduce_min` and `reduce_max`.
 
     **atomic —** Atomic utilities, compare-and-exchange patterns and ordered

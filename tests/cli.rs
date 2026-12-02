@@ -12,17 +12,17 @@ fn fixture() -> TempDir {
         "Cargo.toml",
         "wesl.toml",
         "src/types.toml",
-        "src/shaders/compute_config.wesl.j2",
-        "src/shaders/scratch.wesl.j2",
-        "tests/shaders/compute_config.wesl",
-        "tests/shaders/compute_config_dimensional.wesl",
+        "src/shaders/workgroup.wesl.j2",
+        "src/shaders/collectives/scratch.wesl.j2",
+        "tests/shaders/workgroup.wesl",
+        "tests/shaders/workgroup_dimensional.wesl",
         "tests/shaders/reduce_sum_dimensional.wesl",
         "src/shaders/math/integer/division.wesl.j2",
         "src/shaders/math/integer/div_ceil.test.wesl.j2",
         "src/shaders/math/float/comparison.wesl.j2",
         "src/shaders/math/float/comparison.test.wesl.j2",
-        "src/shaders/math/reduction/workgroup.wesl.j2",
-        "src/shaders/math/reduction/workgroup.test.wesl.j2",
+        "src/shaders/collectives/reduce.wesl.j2",
+        "src/shaders/collectives/reduce.test.wesl.j2",
         "src/shaders/testing/f32_bits.j2",
         "src/shaders/testing/long_division.j2",
         "src/shaders/identity.j2",
@@ -145,7 +145,7 @@ fn test_runs_every_assertion_on_the_gpu() {
     success(run(repo.path(), &["test"]));
     fs::write(
         repo.path().join("src/shaders/math/mixed.test.wesl.j2"),
-        "import nibe::compute_config::WORKGROUP_SIZE;
+        "import nibe::workgroup::WORKGROUP_SIZE;
          @expects(mat2x2f(vec2f(1.0), vec2f(1.0)))
          fn test_pass_matrix() -> mat2x2f { return mat2x2f(vec2f(1.0), vec2f(1.0)); }
          @expects(vec3<bool>(true)) fn test_fail_mask() -> vec3<bool> { return vec3(true, false, true); }
@@ -317,18 +317,18 @@ fn emit_wgsl_writes_every_module_fixture_and_test_in_both_modes() {
     let files = wgsl_files(&out);
     let names: Vec<&str> = files.iter().map(|(name, _)| name.as_str()).collect();
     let per_mode = [
-        "fixtures/compute_config.wgsl",
-        "fixtures/compute_config_dimensional.wgsl",
         "fixtures/reduce_sum_dimensional.wgsl",
-        "library/compute_config.wgsl",
+        "fixtures/workgroup.wgsl",
+        "fixtures/workgroup_dimensional.wgsl",
+        "library/collectives/reduce.wgsl",
+        "library/collectives/scratch.wgsl",
         "library/math/float/comparison.wgsl",
         "library/math/integer/division.wgsl",
-        "library/math/reduction/workgroup.wgsl",
-        "library/scratch.wgsl",
+        "library/workgroup.wgsl",
+        "tests/collectives/reduce.workgroup_size=64.wgsl",
         "tests/math/float/comparison.invocation.wgsl",
         "tests/math/integer/div_ceil.invocation.wgsl",
         "tests/math/integer/div_ceil.workgroup_size=64.wgsl",
-        "tests/math/reduction/workgroup.workgroup_size=64.wgsl",
     ];
     let expected: Vec<String> = ["plain", "subgroups"]
         .iter()
@@ -339,7 +339,7 @@ fn emit_wgsl_writes_every_module_fixture_and_test_in_both_modes() {
     // Enabling subgroups must include the subgroup reduction builtin and its
     // subgroup inputs; disabling subgroups must exclude both.
     let content = |name: &str| &files.iter().find(|(file, _)| file == name).unwrap().1;
-    let reduction = "library/math/reduction/workgroup.wgsl";
+    let reduction = "library/collectives/reduce.wgsl";
     assert!(!content(&format!("plain/{reduction}")).contains("subgroupAdd("));
     assert!(content(&format!("subgroups/{reduction}")).contains("subgroupAdd("));
     let fixture = "fixtures/reduce_sum_dimensional.wgsl";
@@ -356,7 +356,7 @@ fn emit_wgsl_writes_every_module_fixture_and_test_in_both_modes() {
         1
     );
     assert!(!content(&format!("plain/{reduction}")).contains("@compute"));
-    let tests = content("plain/tests/math/reduction/workgroup.workgroup_size=64.wgsl");
+    let tests = content("plain/tests/collectives/reduce.workgroup_size=64.wgsl");
     assert!(tests.contains("@compute @workgroup_size(64)"));
     assert_eq!(
         tests.matches("@compute").count(),
@@ -418,7 +418,7 @@ fn symlinks_cannot_redirect_emitted_writes() {
             _ => {
                 fs::create_dir_all(out.join("plain/library")).unwrap();
                 fs::write(&target, "untouched").unwrap();
-                symlink(&target, out.join("plain/library/scratch.wgsl")).unwrap();
+                symlink(&target, out.join("plain/library/workgroup.wgsl")).unwrap();
             }
         }
         let output = run(repo.path(), &["emit-wgsl", "out"]);

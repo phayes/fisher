@@ -9,7 +9,7 @@ for generating, validating, testing, and documenting the library.
   to workgroup configuration and subgroups.
 - [Library reference](lib/README.md): function signatures, supported types,
   numerical behavior, and execution requirements.
-- [Compute configuration](compute_config.md): shared workgroup and subgroup
+- [Workgroup integration](workgroup.md): shared workgroup and subgroup
   settings, pipeline requirements, and host integration examples.
 
 ## Known issues

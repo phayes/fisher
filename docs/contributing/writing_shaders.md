@@ -9,7 +9,7 @@ ordinary WESL under `shaders/`; edit the templates and commit both.
 
 Use `domain/topic/module.wesl.j2`, or `domain/module.wesl.j2` when a topic
 would add no useful grouping. Shared infrastructure such as
-`compute_config.wesl.j2` can live at the root.
+`workgroup.wesl.j2` can live at the root.
 
 For example, `math/integer/division.wesl.j2` groups ceiling, floor, and
 Euclidean division. Callers import its functions as
@@ -48,7 +48,7 @@ Use `@must_use` on pure functions to catch discarded results. Write the
 [caller's contract](contracts.md) above the function and explain implementation
 details in ordinary `//` comments.
 
-For workgroup operations, use the shared [compute configuration](../compute_config.md).
+For workgroup operations, use the shared [workgroup configuration](../workgroup.md).
 Follow [writing collectives](collectives.md) when using Nibe's scratch banks.
 
 ## Use types and literals

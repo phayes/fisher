@@ -39,7 +39,7 @@ Collectives also don't restate:
 - scratch bank use, which the `scratch(...)` tag documents;
 - that back-to-back calls are safe;
 - how to enable `subgroups` and its limits, which
-  [compute configuration](../compute_config.md) documents. Mention the feature
+  [workgroup configuration](../workgroup.md) documents. Mention the feature
   only when it changes the result.
 
 ## Describe execution scope separately from shader stage

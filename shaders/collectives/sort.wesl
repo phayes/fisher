@@ -1,4 +1,4 @@
-// Generated from src/shaders/compute/workgroup/sort.wesl.j2. Do not edit.
+// Generated from src/shaders/collectives/sort.wesl.j2. Do not edit.
 //! Workgroup collectives that place each lane's key in [stable](https://en.wikipedia.org/wiki/Sorting_algorithm#Stability) sorted order.
 //!
 //! Two families compute the same kinds of rank at different costs.
@@ -58,9 +58,9 @@
 //! begin in `sorted`:
 //!
 //! ```wesl
-//! public import nibe::compute_config::WORKGROUP_SIZE;
-//! import nibe::compute_config::WorkgroupContext;
-//! import nibe::compute::workgroup::sort::bucket_rank_16;
+//! public import nibe::workgroup::WORKGROUP_SIZE;
+//! import nibe::workgroup::WorkgroupContext;
+//! import nibe::collectives::sort::bucket_rank_16;
 //!
 //! @group(0) @binding(0) var<storage, read> keys: array<u32>;
 //! @group(0) @binding(1) var<storage, read> digit_offsets: array<u32, 16>;
@@ -93,10 +93,10 @@
 //!   `4294967295u` and skip the write. When they come after every lane with a
 //!   key, as at the end of the input, they rank last.
 
-import nibe::compute_config::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
-import nibe::compute::workgroup::allocate::allocate_ranges_ordered;
-import nibe::compute::workgroup::histogram::{histogram_16, histogram_256, histogram_lanes};
-import nibe::scratch::scratch_1a;
+import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
+import nibe::collectives::allocate::allocate_ranges_ordered;
+import nibe::collectives::histogram::{histogram_16, histogram_256, histogram_lanes};
+import nibe::collectives::scratch::scratch_1a;
 
 /// Where a lane's key falls among the workgroup's keys sorted by bucket.
 public struct BucketRank {

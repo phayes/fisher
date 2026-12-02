@@ -221,8 +221,8 @@ identifies the adapter/backend and the workgroup sizes actually executed.
 Skipped configurations do not establish correctness at those sizes.
 
 ```wesl
-import nibe::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
-import nibe::math::reduction::workgroup::reduce_sum_u32;
+import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
+import nibe::collectives::reduce::reduce_sum_u32;
 
 @expects(true)
 fn test_reduce_sum_lane_indices(ctx: WorkgroupContext) -> bool {
@@ -251,7 +251,7 @@ bindings require an entry point that this test format cannot express.
 Tests start with fresh private and workgroup state. If you want to check that
 an operation can safely reuse scratch storage, call it more than once inside
 the same test, and call it back to back with other collectives that share its
-`nibe::scratch` bank. Do not rely on a previous test having run first.
+`nibe::collectives::scratch` bank. Do not rely on a previous test having run first.
 
 For nested algorithms, write distinctive parent state into bank **B**, call a real
 collective using bank **A**, and read the preserved state afterward, preferably
@@ -261,7 +261,7 @@ reuse. A test must fail if the child accidentally uses the parent's bank;
 merely checking array sizes or calling two functions sequentially is insufficient.
 
 Write ordinary functions, not `@compute` entry points. Test modules cannot
-declare resource bindings. See the [compute configuration guide](../compute_config.md)
+declare resource bindings. See the [workgroup integration guide](../workgroup.md)
 for more about workgroup configuration.
 
 ## Testing several types
