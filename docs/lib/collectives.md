@@ -1250,10 +1250,62 @@ public fn histogram_lanes_read(query: u32) -> BinRange
 
 Combine one number from each invocation (lane) in a workgroup into one result.
 
-Each function supports `f32`, `i32`, and `u32`. Every lane receives the same
+Sum, product, minimum, and maximum support `f32`, `i32`, and `u32`; bitwise
+AND, OR, and XOR support `i32` and `u32`. Every lane receives the same
 result, and WGSL's uniformity analysis accepts it as workgroup-uniform. Use it
 to control branches or loops that call more collectives, which require all
 lanes to participate together.
+
+### reduce_and
+
+Returns the bitwise AND of all lanes' `value` contributions to every lane.
+Workgroup collective; compute stage only.
+
+The caller must:
+
+The result is workgroup-uniform, so it can control a branch or loop that
+calls more collectives.
+
+With `subgroups`, also uses two 4-byte workgroup variables per entry point,
+which count as 16 bytes each toward the device's workgroup storage limit.
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+
+<div class="nibe-variants" data-family="reduce_and" data-axes="type">
+
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::reduce::reduce_and_i32">
+
+#### `nibe::collectives::reduce::reduce_and_i32`
+
+```wgsl
+public fn reduce_and_i32(value: i32, ctx: WorkgroupContext) -> i32
+```
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+  size, including one and sizes that are not powers of two);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- pass `-1i` from lanes with no data to contribute; they must still call.
+
+</div>
+
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::reduce::reduce_and_u32">
+
+#### `nibe::collectives::reduce::reduce_and_u32`
+
+```wgsl
+public fn reduce_and_u32(value: u32, ctx: WorkgroupContext) -> u32
+```
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+  size, including one and sizes that are not powers of two);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- pass `0xffffffffu` from lanes with no data to contribute; they must still call.
+
+</div>
+
+</div>
 
 ### reduce_max
 
@@ -1392,6 +1444,57 @@ public fn reduce_min_u32(value: u32, ctx: WorkgroupContext) -> u32
 - pass `4294967295u` from lanes with no data to contribute; they must still call.
 
 Compares integers exactly across the full input range.
+
+</div>
+
+</div>
+
+### reduce_or
+
+Returns the bitwise OR of all lanes' `value` contributions to every lane.
+Workgroup collective; compute stage only.
+
+The caller must:
+
+The result is workgroup-uniform, so it can control a branch or loop that
+calls more collectives.
+
+With `subgroups`, also uses two 4-byte workgroup variables per entry point,
+which count as 16 bytes each toward the device's workgroup storage limit.
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+
+<div class="nibe-variants" data-family="reduce_or" data-axes="type">
+
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::reduce::reduce_or_i32">
+
+#### `nibe::collectives::reduce::reduce_or_i32`
+
+```wgsl
+public fn reduce_or_i32(value: i32, ctx: WorkgroupContext) -> i32
+```
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+  size, including one and sizes that are not powers of two);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- pass `0i` from lanes with no data to contribute; they must still call.
+
+</div>
+
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::reduce::reduce_or_u32">
+
+#### `nibe::collectives::reduce::reduce_or_u32`
+
+```wgsl
+public fn reduce_or_u32(value: u32, ctx: WorkgroupContext) -> u32
+```
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+  size, including one and sizes that are not powers of two);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- pass `0u` from lanes with no data to contribute; they must still call.
 
 </div>
 
@@ -1548,6 +1651,57 @@ public fn reduce_sum_u32(value: u32, ctx: WorkgroupContext) -> u32
 - pass `0u` from lanes with no data to contribute; they must still call.
 
 Integer sums wrap modulo 2^32.
+
+</div>
+
+</div>
+
+### reduce_xor
+
+Returns the bitwise XOR of all lanes' `value` contributions to every lane.
+Workgroup collective; compute stage only.
+
+The caller must:
+
+The result is workgroup-uniform, so it can control a branch or loop that
+calls more collectives.
+
+With `subgroups`, also uses two 4-byte workgroup variables per entry point,
+which count as 16 bytes each toward the device's workgroup storage limit.
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+
+<div class="nibe-variants" data-family="reduce_xor" data-axes="type">
+
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::reduce::reduce_xor_i32">
+
+#### `nibe::collectives::reduce::reduce_xor_i32`
+
+```wgsl
+public fn reduce_xor_i32(value: i32, ctx: WorkgroupContext) -> i32
+```
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+  size, including one and sizes that are not powers of two);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- pass `0i` from lanes with no data to contribute; they must still call.
+
+</div>
+
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::reduce::reduce_xor_u32">
+
+#### `nibe::collectives::reduce::reduce_xor_u32`
+
+```wgsl
+public fn reduce_xor_u32(value: u32, ctx: WorkgroupContext) -> u32
+```
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+  size, including one and sizes that are not powers of two);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- pass `0u` from lanes with no data to contribute; they must still call.
 
 </div>
 

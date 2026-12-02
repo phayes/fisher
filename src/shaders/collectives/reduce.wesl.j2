@@ -1,6 +1,7 @@
 //! Combine one number from each invocation (lane) in a workgroup into one result.
 //!
-//! Each function supports `f32`, `i32`, and `u32`. Every lane receives the same
+//! Sum, product, minimum, and maximum support `f32`, `i32`, and `u32`; bitwise
+//! AND, OR, and XOR support `i32` and `u32`. Every lane receives the same
 //! result, and WGSL's uniformity analysis accepts it as workgroup-uniform. Use it
 //! to control branches or loops that call more collectives, which require all
 //! lanes to participate together.
@@ -19,8 +20,9 @@ var<workgroup> subgroup_count: u32;
 var<workgroup> subgroup_result: u32;
 
 {% from "identity.j2" import collective_identity %}
-{% for op in ["sum", "product", "min", "max"] %}
-{% for t in types(lanes=1) %}
+{% for op in ["sum", "product", "min", "max", "and", "or", "xor"] %}
+{% set bitwise = op in ["and", "or", "xor"] %}
+{% for t in (types(kind="integer", lanes=1) if bitwise else types(lanes=1)) %}
 {# `identity` is the value a lane passes when it has nothing to contribute. #}
 {% set identity = collective_identity(op, t) %}
 {# `combined` is the expression that combines `lower` and `upper` in one reduction step using `op`. #}
@@ -29,9 +31,12 @@ var<workgroup> subgroup_result: u32;
     "product": "lower * upper",
     "min": "min(lower, upper)",
     "max": "max(lower, upper)",
+    "and": "lower & upper",
+    "or": "lower | upper",
+    "xor": "lower ^ upper",
 }[op] %}
 
-/// Returns the {{ {"sum": "sum", "product": "product", "min": "minimum", "max": "maximum"}[op] }} of all lanes' `value` contributions to every lane.
+/// Returns the {{ {"sum": "sum", "product": "product", "min": "minimum", "max": "maximum", "and": "bitwise AND", "or": "bitwise OR", "xor": "bitwise XOR"}[op] }} of all lanes' `value` contributions to every lane.
 /// Workgroup collective; compute stage only.
 ///
 /// The caller must:
@@ -49,7 +54,7 @@ var<workgroup> subgroup_result: u32;
 {% elif t.kind != "float" and op in ["sum", "product"] -%}
 ///
 /// Integer {{ "sums" if op == "sum" else "products" }} wrap modulo 2^32.
-{% elif t.kind != "float" -%}
+{% elif t.kind != "float" and op in ["min", "max"] -%}
 ///
 /// Compares integers exactly across the full input range.
 {% endif -%}
@@ -71,7 +76,7 @@ public fn reduce_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, ctx: WorkgroupContex
     require_workgroup_config();
     let lane = ctx.index;
 
-{% set subgroup_op = {"sum": "subgroupAdd", "product": "subgroupMul", "min": "subgroupMin", "max": "subgroupMax"}[op] %}
+{% set subgroup_op = {"sum": "subgroupAdd", "product": "subgroupMul", "min": "subgroupMin", "max": "subgroupMax", "and": "subgroupAnd", "or": "subgroupOr", "xor": "subgroupXor"}[op] %}
     // In large workgroups, every subgroup combines all the partials itself
     // instead of halving them over several barrier rounds. On Apple M1 Max, with
     // 32-lane subgroups, this was faster from 256 lanes up and slower up to 128.

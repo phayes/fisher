@@ -8,8 +8,9 @@
       {% set identity = collective_identity(op, t) %}
       {{ collective_identity_doc(op, t) }}
 
-  `op` is `"sum"`, `"product"`, `"min"` or `"max"`, and `t` is a scalar type
-  from the registry.
+  `op` is `"sum"`, `"product"`, `"min"`, `"max"`, `"and"`, `"or"` or `"xor"`,
+  and `t` is a scalar type from the registry. The bitwise operations
+  `"and"`, `"or"` and `"xor"` accept integer types only.
 #}
 
 {#
@@ -36,6 +37,10 @@ bitcast<f32>(0x7f7fffffu)
 {{ t.one }}
 {%- elif op == "min" -%}
 {{ f32_max() if t.kind == "float" else literal(t, t.max) }}
+{%- elif op == "and" -%}
+{{ "-1i" if t.signed else "0xffffffffu" }}
+{%- elif op in ["or", "xor"] -%}
+{{ t.zero }}
 {%- else -%}
 {{ "-" ~ f32_max() if t.kind == "float" else literal(t, t.min) }}
 {%- endif -%}
