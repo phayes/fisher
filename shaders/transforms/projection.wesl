@@ -1,3 +1,4 @@
+// Generated from src/shaders/transforms/projection.wesl.j2. Do not edit.
 //! Camera projection: [perspective](https://en.wikipedia.org/wiki/3D_projection#Perspective_projection) and [orthographic](https://en.wikipedia.org/wiki/Orthographic_projection) matrices, linear depth,
 //! world units per pixel, screen UVs, and [motion vectors](https://en.wikipedia.org/wiki/Motion_estimation).
 //!
@@ -20,7 +21,7 @@
 //! `clip = clip_from_view * vec4f(view_position, 1.0)`.
 //!
 //! ```wesl
-//! import nibe::trans::projection::world_units_per_pixel;
+//! import nibe::transforms::projection::world_units_per_pixel;
 //!
 //! // Widens a strip that would be thinner than `min_pixels` on screen, for a
 //! // vertex at `view_position` drawn with `clip_from_view` into a viewport
@@ -31,34 +32,6 @@
 //!     return max(strip_width, min_pixels * per_pixel);
 //! }
 //! ```
-
-{% macro fov_domain() -%}
-/// Requires `fov_y` from 2^-8 to π - 2^-8 radians, about 0.22° to 179.78°, so
-/// that `sin` and `cos` of half of it stay above their WGSL error bound and
-/// the scales stay positive and finite.
-{%- endmacro %}
-{% macro trig_accuracy() -%}
-/// The x and y scales are `1 / tan(fov_y / 2)`, divided by `aspect` for x,
-/// computed from `sin` and `cos`. WGSL bounds their error only to 2^-11
-/// absolute, so the scales' relative error can reach about
-/// 2^-11 / sin(fov_y / 2) + 2^-11 / cos(fov_y / 2): about 0.14% for a 90°
-/// field of view, and up to about 25% at the ends of the allowed range. Most
-/// GPUs are far more accurate. For exact scales, build the matrix on the host.
-{%- endmacro %}
-{% macro perspective_domain() -%}
-{{ fov_domain() }}
-///
-/// Requires planes with `0 < near < far`, each from 2^-30 to 2^30, about
-/// 9.3e-10 to 1.1e9, with `far - near` at least 2^-30, so that the depth row
-/// stays finite.
-///
-{{ trig_accuracy() }}
-{%- endmacro %}
-{% macro orthographic_domain() -%}
-/// Requires `left != right`, `bottom != top`, and `near != far`, with each
-/// difference at least 2^-30 in magnitude and every value no larger than 2^30,
-/// so that the scales and offsets stay normal and finite.
-{%- endmacro %}
 
 // Returns the x and y scales of a perspective projection: (f / aspect, f) with
 // f = 1 / tan(fov_y / 2).
@@ -72,11 +45,11 @@ fn perspective_scales(fov_y: f32, aspect: f32) -> vec2f {
 // `depth = (a * z + b) / -z`.
 fn perspective_from_parts(scales: vec2f, a: f32, b: f32) -> mat4x4f {
     return mat4x4f(
-        vec4f(scales.x, 0.0, 0.0, 0.0),
-        vec4f(0.0, scales.y, 0.0, 0.0),
-        vec4f(0.0, 0.0, a, -1.0),
-        vec4f(0.0, 0.0, b, 0.0),
-    );
+            vec4f(scales.x, 0.0, 0.0, 0.0),
+            vec4f(0.0, scales.y, 0.0, 0.0),
+            vec4f(0.0, 0.0, a, -1.0),
+            vec4f(0.0, 0.0, b, 0.0),
+        );
 }
 
 /// Returns a perspective projection with standard depth: 0 at `near` and 1 at
@@ -90,7 +63,20 @@ fn perspective_from_parts(scales: vec2f, a: f32, b: f32) -> mat4x4f {
 /// `perspective_matrix_reversed` or `perspective_matrix_infinite_reversed` when
 /// the depth buffer is `f32`, and always for large `far / near` ratios.
 ///
-{{ perspective_domain() }}
+/// Requires `fov_y` from 2^-8 to π - 2^-8 radians, about 0.22° to 179.78°, so
+/// that `sin` and `cos` of half of it stay above their WGSL error bound and
+/// the scales stay positive and finite.
+///
+/// Requires planes with `0 < near < far`, each from 2^-30 to 2^30, about
+/// 9.3e-10 to 1.1e9, with `far - near` at least 2^-30, so that the depth row
+/// stays finite.
+///
+/// The x and y scales are `1 / tan(fov_y / 2)`, divided by `aspect` for x,
+/// computed from `sin` and `cos`. WGSL bounds their error only to 2^-11
+/// absolute, so the scales' relative error can reach about
+/// 2^-11 / sin(fov_y / 2) + 2^-11 / cos(fov_y / 2): about 0.14% for a 90°
+/// field of view, and up to about 25% at the ends of the allowed range. Most
+/// GPUs are far more accurate. For exact scales, build the matrix on the host.
 ///
 /// Also requires `far / near` no larger than 2^16, about 65536. The depth
 /// scale is about `-(1 + near / far)`, so a larger ratio leaves too little of
@@ -98,10 +84,13 @@ fn perspective_from_parts(scales: vec2f, a: f32, b: f32) -> mat4x4f {
 /// accuracy as the ratio grows, and at about 2^24 it divides by zero. Within
 /// the limit, `linear_depth` at the far plane has a relative error of up to
 /// about `far / near` times 2^-23, about 0.8% at the limit.
-@must_use
-public fn perspective_matrix(fov_y: f32, aspect: f32, near: f32, far: f32) -> mat4x4f {
+@must_use public fn perspective_matrix(fov_y: f32, aspect: f32, near: f32, far: f32) -> mat4x4f {
     let range = near - far;
-    return perspective_from_parts(perspective_scales(fov_y, aspect), far / range, near * far / range);
+    return perspective_from_parts(
+            perspective_scales(fov_y, aspect),
+            far / range,
+            near * far / range,
+        );
 }
 
 /// Returns a perspective projection with reversed depth: 1 at `near` and 0 at
@@ -111,11 +100,28 @@ public fn perspective_matrix(fov_y: f32, aspect: f32, near: f32, far: f32) -> ma
 /// viewport's width divided by its height. `near` and `far` are the distances
 /// to the clipping planes, in front of the camera.
 ///
-{{ perspective_domain() }}
+/// Requires `fov_y` from 2^-8 to π - 2^-8 radians, about 0.22° to 179.78°, so
+/// that `sin` and `cos` of half of it stay above their WGSL error bound and
+/// the scales stay positive and finite.
+///
+/// Requires planes with `0 < near < far`, each from 2^-30 to 2^30, about
+/// 9.3e-10 to 1.1e9, with `far - near` at least 2^-30, so that the depth row
+/// stays finite.
+///
+/// The x and y scales are `1 / tan(fov_y / 2)`, divided by `aspect` for x,
+/// computed from `sin` and `cos`. WGSL bounds their error only to 2^-11
+/// absolute, so the scales' relative error can reach about
+/// 2^-11 / sin(fov_y / 2) + 2^-11 / cos(fov_y / 2): about 0.14% for a 90°
+/// field of view, and up to about 25% at the ends of the allowed range. Most
+/// GPUs are far more accurate. For exact scales, build the matrix on the host.
 @must_use
 public fn perspective_matrix_reversed(fov_y: f32, aspect: f32, near: f32, far: f32) -> mat4x4f {
     let range = far - near;
-    return perspective_from_parts(perspective_scales(fov_y, aspect), near / range, near * far / range);
+    return perspective_from_parts(
+            perspective_scales(fov_y, aspect),
+            near / range,
+            near * far / range,
+        );
 }
 
 /// Returns a perspective projection with reversed depth and no far plane: depth
@@ -124,11 +130,18 @@ public fn perspective_matrix_reversed(fov_y: f32, aspect: f32, near: f32, far: f
 /// `fov_y` is the full vertical field of view in radians, and `aspect` is the
 /// viewport's width divided by its height. `near` is the distance to the near clipping plane.
 ///
-{{ fov_domain() }}
+/// Requires `fov_y` from 2^-8 to π - 2^-8 radians, about 0.22° to 179.78°, so
+/// that `sin` and `cos` of half of it stay above their WGSL error bound and
+/// the scales stay positive and finite.
 ///
 /// Requires `near` from 2^-30 to 2^30, about 9.3e-10 to 1.1e9.
 ///
-{{ trig_accuracy() }}
+/// The x and y scales are `1 / tan(fov_y / 2)`, divided by `aspect` for x,
+/// computed from `sin` and `cos`. WGSL bounds their error only to 2^-11
+/// absolute, so the scales' relative error can reach about
+/// 2^-11 / sin(fov_y / 2) + 2^-11 / cos(fov_y / 2): about 0.14% for a 90°
+/// field of view, and up to about 25% at the ends of the allowed range. Most
+/// GPUs are far more accurate. For exact scales, build the matrix on the host.
 @must_use
 public fn perspective_matrix_infinite_reversed(fov_y: f32, aspect: f32, near: f32) -> mat4x4f {
     return perspective_from_parts(perspective_scales(fov_y, aspect), 0.0, near);
@@ -136,24 +149,40 @@ public fn perspective_matrix_infinite_reversed(fov_y: f32, aspect: f32, near: f3
 
 // Returns an orthographic matrix for the given box, with depth row
 // `depth = depth_scale * z + depth_offset`.
-fn orthographic_from_parts(left: f32, right: f32, bottom: f32, top: f32, depth_scale: f32, depth_offset: f32) -> mat4x4f {
+fn orthographic_from_parts(
+    left: f32,
+    right: f32,
+    bottom: f32,
+    top: f32,
+    depth_scale: f32,
+    depth_offset: f32,
+) -> mat4x4f {
     let width = right - left;
     let height = top - bottom;
     return mat4x4f(
-        vec4f(2.0 / width, 0.0, 0.0, 0.0),
-        vec4f(0.0, 2.0 / height, 0.0, 0.0),
-        vec4f(0.0, 0.0, depth_scale, 0.0),
-        vec4f(-(right + left) / width, -(top + bottom) / height, depth_offset, 1.0),
-    );
+            vec4f(2.0 / width, 0.0, 0.0, 0.0),
+            vec4f(0.0, 2.0 / height, 0.0, 0.0),
+            vec4f(0.0, 0.0, depth_scale, 0.0),
+            vec4f(-(right + left) / width, -(top + bottom) / height, depth_offset, 1.0),
+        );
 }
 
 /// Returns an orthographic projection of the view-space box from `left` to
 /// `right`, `bottom` to `top`, and `near` to `far` in front of the camera, with
 /// standard depth: 0 at `near` and 1 at `far`.
 ///
-{{ orthographic_domain() }}
+/// Requires `left != right`, `bottom != top`, and `near != far`, with each
+/// difference at least 2^-30 in magnitude and every value no larger than 2^30,
+/// so that the scales and offsets stay normal and finite.
 @must_use
-public fn orthographic_matrix(left: f32, right: f32, bottom: f32, top: f32, near: f32, far: f32) -> mat4x4f {
+public fn orthographic_matrix(
+    left: f32,
+    right: f32,
+    bottom: f32,
+    top: f32,
+    near: f32,
+    far: f32,
+) -> mat4x4f {
     let range = far - near;
     return orthographic_from_parts(left, right, bottom, top, -1.0 / range, -near / range);
 }
@@ -162,9 +191,18 @@ public fn orthographic_matrix(left: f32, right: f32, bottom: f32, top: f32, near
 /// `right`, `bottom` to `top`, and `near` to `far` in front of the camera, with
 /// reversed depth: 1 at `near` and 0 at `far`.
 ///
-{{ orthographic_domain() }}
+/// Requires `left != right`, `bottom != top`, and `near != far`, with each
+/// difference at least 2^-30 in magnitude and every value no larger than 2^30,
+/// so that the scales and offsets stay normal and finite.
 @must_use
-public fn orthographic_matrix_reversed(left: f32, right: f32, bottom: f32, top: f32, near: f32, far: f32) -> mat4x4f {
+public fn orthographic_matrix_reversed(
+    left: f32,
+    right: f32,
+    bottom: f32,
+    top: f32,
+    near: f32,
+    far: f32,
+) -> mat4x4f {
     let range = far - near;
     return orthographic_from_parts(left, right, bottom, top, 1.0 / range, far / range);
 }
@@ -184,8 +222,7 @@ public fn orthographic_matrix_reversed(left: f32, right: f32, bottom: f32, top: 
 /// wanted. The result is not specified elsewhere. For
 /// standard perspective depth, depths near 1 lose most of their precision, so
 /// distant results are coarse.
-@must_use
-public fn linear_depth(clip_from_view: mat4x4f, depth: f32) -> f32 {
+@must_use public fn linear_depth(clip_from_view: mat4x4f, depth: f32) -> f32 {
     // depth = (a * z + b) / (c * z + d) for the depth row (a, b) and w row
     // (c, d); solve for -z.
     let a = clip_from_view[2][2];
@@ -216,8 +253,7 @@ public fn world_units_per_pixel(clip_from_view: mat4x4f, clip_w: f32, viewport_w
 ///
 /// Requires a point in front of the camera, so `clip.w` is positive. Points
 /// outside the view give UVs outside [0, 1].
-@must_use
-public fn clip_to_uv(clip: vec4f) -> vec2f {
+@must_use public fn clip_to_uv(clip: vec4f) -> vec2f {
     return clip.xy / clip.w * vec2f(0.5, -0.5) + 0.5;
 }
 
@@ -230,7 +266,6 @@ public fn clip_to_uv(clip: vec4f) -> vec2f {
 ///
 /// Requires points in front of the camera in both frames, so each `w` is
 /// positive.
-@must_use
-public fn motion_vector(clip: vec4f, previous_clip: vec4f) -> vec2f {
+@must_use public fn motion_vector(clip: vec4f, previous_clip: vec4f) -> vec2f {
     return (clip.xy / clip.w - previous_clip.xy / previous_clip.w) * vec2f(0.5, -0.5);
 }

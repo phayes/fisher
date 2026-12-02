@@ -10,7 +10,7 @@
 //! ```wesl
 //! import nibe::curve::bezier::{CubicBezier_vec3f, cubic_bezier_point_vec3f, cubic_bezier_tangent_vec3f};
 //! import nibe::curve::frame::rotation_minimizing_step;
-//! import nibe::trans::frame::orthonormal_basis;
+//! import nibe::transforms::frame::orthonormal_basis;
 //!
 //! // The reference vector after `steps` equal steps along `curve`, starting from
 //! // an arbitrary perpendicular at `t` = 0.
@@ -30,7 +30,7 @@
 //! }
 //! ```
 
-import nibe::trans::frame::frame_from_tangent;
+import nibe::transforms::frame::frame_from_tangent;
 
 // Squared chord lengths below 2^-102 give no direction to reflect in.
 const min_chord_squared = 1.9721522630525295e-31;
@@ -45,7 +45,7 @@ const min_tangent_gap_squared = 9.5367431640625e-7;
 ///
 /// The result is a unit vector perpendicular to `t1`. Complete the frame with
 /// `cross(t1, result)`, or with `frame_from_tangent(t1, result)` from
-/// `nibe::trans::frame`.
+/// `nibe::transforms::frame`.
 ///
 /// Uses the double reflection method of Wang, Jüttler, Zheng, and Liu,
 /// ["Computation of Rotation Minimizing Frames"](https://doi.org/10.1145/1330511.1330513)
@@ -59,7 +59,7 @@ const min_tangent_gap_squared = 9.5367431640625e-7;
 /// - when the first reflection takes `t0` to within 2^-10 of `t1`. This happens
 ///   only when the curve is sampled too coarsely.
 ///
-/// The final step uses `frame_from_tangent` from `nibe::trans::frame`, with
+/// The final step uses `frame_from_tangent` from `nibe::transforms::frame`, with
 /// its fallback: if the reflected or projected reference is within about
 /// 0.056° of `t1` or `-t1` (an angle whose sine is below 2^-10), the result is
 /// the first column of `orthonormal_basis(t1)` instead. For example, a fallback

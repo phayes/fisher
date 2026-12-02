@@ -407,7 +407,7 @@ directions without random inputs, use `fibonacci_sphere_vec3f` in
 `nibe::rand::sequence`.
 
 Directions use `+z` as the polar axis, so they drop straight into a frame from
-`orthonormal_basis` in `nibe::trans::frame`, which puts its normal on `+z`.
+`orthonormal_basis` in `nibe::transforms::frame`, which puts its normal on `+z`.
 
 To choose among categories:
 

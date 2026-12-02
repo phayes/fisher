@@ -89,7 +89,7 @@ Read this before porting anything.
 The upstream algorithm is correct. The notes list the contract decisions and
 preconditions to add while porting.
 
-### Phase 4: trans
+### Phase 4: transforms
 
 | Function | Notes |
 | --- | --- |
@@ -271,7 +271,7 @@ polynomials of its own.
 
 ## When to port
 
-- **With Phase 4 (trans):** `rotate2D` and the Euler rotation, folded into the
+- **With Phase 4 (transforms):** `rotate2D` and the Euler rotation, folded into the
   rotation and quaternion design.
 - **With Phase 5:** noise depends on the hash module and should be ported as one
   unit (gradient noise, value noise, fBm, domain warp). Also colour and the

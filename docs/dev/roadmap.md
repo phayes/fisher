@@ -256,7 +256,7 @@ mesh-specific and stay in MOPMesh.
     integer grid coordinates with `f32` estimates; barycentric coordinates,
     point in triangle, interpolation and plane height and gradient; segment
     closest points, distances and 2D intersection; circumcentre and
-    circumradius; 2D line intersection and point–line distances), `trans`
+    circumradius; 2D line intersection and point–line distances), `transforms`
     (quaternions, rotations, orthonormal, tangent and look-at frames, similarity
     and affine transforms, normal transforms, projection matrices, linear depth
     and motion vectors), `math::vector` `angle_between`, `collections` (bitset,
@@ -320,7 +320,7 @@ mesh-specific and stay in MOPMesh.
     **geom —** Rays, triangles, planes, intersections, bounding volumes
     and barycentric coordinates, including `triangle_area`.
 
-    **trans —** Quaternions, projections, rotations, coordinate systems
+    **transforms —** Quaternions, projections, rotations, coordinate systems
     and affine transforms.
 
     **stats —** Mean, variance, covariance and online statistics.

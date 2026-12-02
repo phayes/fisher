@@ -1,4 +1,4 @@
-// Generated from src/shaders/trans/frame.wesl.j2. Do not edit.
+// Generated from src/shaders/transforms/frame.wesl.j2. Do not edit.
 //! [Orthonormal frames](https://en.wikipedia.org/wiki/Orthonormal_basis): three perpendicular unit vectors built from one or two
 //! directions.
 //!

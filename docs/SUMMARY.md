@@ -23,7 +23,7 @@
   - [Rand](lib/rand.md)
   - [Spatial](lib/spatial.md)
   - [Stats](lib/stats.md)
-  - [Trans](lib/trans.md)
+  - [Transforms](lib/transforms.md)
 - [Contributing](contributing/index.md)
   - [Writing shaders](contributing/writing_shaders.md)
   - [Writing collectives](contributing/collectives.md)

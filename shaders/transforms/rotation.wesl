@@ -1,3 +1,4 @@
+// Generated from src/shaders/transforms/rotation.wesl.j2. Do not edit.
 //! Rotations of vectors and [rotation matrices](https://en.wikipedia.org/wiki/Rotation_matrix), in 2D and about an axis in 3D.
 //!
 //! Angles are in [radians](https://en.wikipedia.org/wiki/Radian). Rotations are counter-clockwise: in 2D from +x
@@ -6,13 +7,13 @@
 //! Each `rotate_*` function rotates a vector; the matching `rotation_matrix_*`
 //! returns the matrix that does the same, so that `m * v` rotates `v`.
 //!
-//! For quaternions, see `nibe::trans::quaternion`.
+//! For quaternions, see `nibe::transforms::quaternion`.
 //!
 //! The `sin` and `cos` that these functions use are accurate to about 2^-11 by
 //! WGSL's bound for angles from -π to π, and have no bound outside that range.
 //! Most GPUs are far more accurate.
 
-import nibe::trans::quaternion::{quat_from_to, quat_to_mat3};
+import nibe::transforms::quaternion::{quat_from_to, quat_to_mat3};
 
 /// Returns `v` rotated counter-clockwise by `angle` radians.
 ///
@@ -25,8 +26,7 @@ import nibe::trans::quaternion::{quat_from_to, quat_to_mat3};
 /// Requires an `angle` from -π to π for the accuracy bound above. Each
 /// component of the result is within about 2^-10 times the length of `v` of
 /// the exact value.
-@must_use
-public fn rotate_2d(v: vec2f, angle: f32) -> vec2f {
+@must_use public fn rotate_2d(v: vec2f, angle: f32) -> vec2f {
     let c = cos(angle);
     let s = sin(angle);
     return vec2f(c * v.x - s * v.y, s * v.x + c * v.y);
@@ -37,11 +37,13 @@ public fn rotate_2d(v: vec2f, angle: f32) -> vec2f {
 ///
 /// Requires an `angle` from -π to π for the accuracy bound above. Each entry
 /// is within about 2^-11 of the exact value.
-@must_use
-public fn rotation_matrix_2d(angle: f32) -> mat2x2f {
+@must_use public fn rotation_matrix_2d(angle: f32) -> mat2x2f {
     let c = cos(angle);
     let s = sin(angle);
-    return mat2x2f(vec2f(c, s), vec2f(-s, c));
+    return mat2x2f(
+            vec2f(c, s),
+            vec2f(-s, c),
+        );
 }
 
 /// Returns `v` rotated by `angle` radians about the unit vector `axis`, by
@@ -51,8 +53,7 @@ public fn rotation_matrix_2d(angle: f32) -> mat2x2f {
 /// -π to π for the accuracy bound above. Each component of the result is
 /// within about 2^-9 times the length of `v` of the exact value. A non-unit
 /// `axis` gives a result that is not a rotation of `v`.
-@must_use
-public fn rotate_axis_angle(v: vec3f, axis: vec3f, angle: f32) -> vec3f {
+@must_use public fn rotate_axis_angle(v: vec3f, axis: vec3f, angle: f32) -> vec3f {
     let c = cos(angle);
     let s = sin(angle);
     return v * c + cross(axis, v) * s + axis * (dot(axis, v) * (1.0 - c));
@@ -64,27 +65,25 @@ public fn rotate_axis_angle(v: vec3f, axis: vec3f, angle: f32) -> vec3f {
 /// Requires a unit-length `axis`, accurate to a few ULP, and an `angle` from
 /// -π to π for the accuracy bound above. Each entry is within about 2^-9 of the
 /// exact value.
-@must_use
-public fn rotation_matrix_axis_angle(axis: vec3f, angle: f32) -> mat3x3f {
+@must_use public fn rotation_matrix_axis_angle(axis: vec3f, angle: f32) -> mat3x3f {
     let c = cos(angle);
     let s = sin(angle);
     let t = axis * (1.0 - c);
     let a = axis * s;
     return mat3x3f(
-        vec3f(t.x * axis.x + c, t.x * axis.y + a.z, t.x * axis.z - a.y),
-        vec3f(t.y * axis.x - a.z, t.y * axis.y + c, t.y * axis.z + a.x),
-        vec3f(t.z * axis.x + a.y, t.z * axis.y - a.x, t.z * axis.z + c),
-    );
+            vec3f(t.x * axis.x + c, t.x * axis.y + a.z, t.x * axis.z - a.y),
+            vec3f(t.y * axis.x - a.z, t.y * axis.y + c, t.y * axis.z + a.x),
+            vec3f(t.z * axis.x + a.y, t.z * axis.y - a.x, t.z * axis.z + c),
+        );
 }
 
 /// Returns the matrix of the shortest rotation that takes the unit vector
 /// `from_dir` to the unit vector `to_dir`.
 ///
-/// This is the matrix of `quat_from_to` from `nibe::trans::quaternion`, whose
+/// This is the matrix of `quat_from_to` from `nibe::transforms::quaternion`, whose
 /// contract applies, including the half turn used when `to_dir` is `-from_dir`. It uses
 /// no `sin` or `cos`, so the bound above does not apply: entries are within a
 /// few ULP of 1 of the exact rotation.
-@must_use
-public fn rotation_matrix_from_to(from_dir: vec3f, to_dir: vec3f) -> mat3x3f {
+@must_use public fn rotation_matrix_from_to(from_dir: vec3f, to_dir: vec3f) -> mat3x3f {
     return quat_to_mat3(quat_from_to(from_dir, to_dir));
 }

@@ -128,7 +128,7 @@ Adds modules to the `geom` domain, plus `spatial::bvh`.
 
 ### 4. Transforms and curves
 
-New domains `trans` and `curve`, both on Nibe's roadmap. This area owns the
+New domains `transforms` and `curve`, both on Nibe's roadmap. This area owns the
 shared frame and rotation primitives. Other areas use them rather than writing
 their own.
 
@@ -338,7 +338,7 @@ matrix and interleaved gradient noise next to Bayer 4×4.
 
 ### Progress
 
-- **Areas 1, 2 and 4 are complete on master, optional relatives included.** Area 1 is noise; area 2 is planar geometry, including exact `insphere` and `geom::line`; area 4 is transforms and curves, including `trans::projection`.
+- **Areas 1, 2 and 4 are complete on master, optional relatives included.** Area 1 is noise; area 2 is planar geometry, including exact `insphere` and `geom::line`; area 4 is transforms and curves, including `transforms::projection`.
 - **Area 5 is partly done.** The sampling rows are on master in `rand::sample` and `rand::sequence`: Fibonacci sphere directions, uniform triangle sampling, jittered stratified values and categorical choice, plus disk and sphere sampling. Still open: the power-of-two affine permutation and toroidal shift, rendezvous slot choice, XOR hash combine, counter stream, byte bilinear and normalized byte multiply (`math::fixed`, skipped for now), integer disc overlap, rank-ratio comparison, and lattice jitter and cell ownership.
 - **Areas 3 and 6 haven't started:** 3D queries and BVH traversal, and shading.
 - **Noise's triplanar blend is deferred** until area 6 provides the weights.
@@ -357,11 +357,11 @@ matrix and interleaved gradient noise next to Bayer 4×4.
   - Sums are normalised by total amplitude, without procgena's standard-deviation calibration.
 - **Sampling (area 5):** chosen to follow published prior art over procgena parity, so the same inputs give different points from procgena.
   - Triangles use Heitz's low-distortion map (as in pbrt-v4), not square-root barycentrics.
-  - Sphere directions and the Fibonacci sphere use `+z` as the polar axis, not procgena's `+y`, matching pbrt and `trans::frame`.
+  - Sphere directions and the Fibonacci sphere use `+z` as the polar axis, not procgena's `+y`, matching pbrt and `transforms::frame`.
   - Besides procgena's conditional choice (`categorical_conditional`), `categorical` adds the standard single-draw choice by weight.
 - **Fractal sums:** `noise::fractal` has per-octave seed and offset helpers that work with any base noise. Complete fBm, ridged, turbulence and eroded functions exist only for 2D gradient noise, procgena's terrain base. Eroded fBm has an exact gradient, computed from the 2D Hessian.
 - **Polygon signed area:** there is no separate function. The docs say to sum `triangle_signed_area` over a fan of triangles, which is the shoelace sum.
-- **`trans::projection`:** the standard-depth perspective constructors require far/near ≤ 2^16, which rules out settings like near 0.1 m with far 10 km. Reversed-Z, or infinite reversed-Z, is the documented choice for larger ratios.
+- **`transforms::projection`:** the standard-depth perspective constructors require far/near ≤ 2^16, which rules out settings like near 0.1 m with far 10 km. Reversed-Z, or infinite reversed-Z, is the documented choice for larger ratios.
 - **Names:** the 2D vector helpers are `perp_vec2f` and `cross_vec2f`, not `perp_2d`/`cross_2d`. The matrix module is `nibe::linalg::matrix`.
 - **`incircle_grid_i32`:** keeps the full 2^31 − 1 span, backed by a written proof that `|det| ≤ L^4 < 2^124`.
 - **Segment and circumcircle:**

@@ -75,7 +75,7 @@ failure. Every listed function passes its tests on that adapter as written.
 | `triangle_centroid` | `geom::triangle` | The three divisions can be combined into one division of the sum, which can overflow to infinity for corners whose sum exceeds the `f32` range. Its tests pass on an Apple M1 Max. |
 | `is_nan_bits`, `is_inf_bits`, `is_finite_bits` (`f32` and float vector variants) | `bits::float::classify` | The compiler may assume a float is never a NaN or an infinity before the function sees it. The `u32` variants classify stored bits and are not affected. |
 | `octahedral_pack` | `encoding::octahedral` | When two stored codes recover nearly equally accurate directions, the chosen code can change. The documented error bounds of the octahedral functions were observed on an Apple M1 Max through Metal with fast math enabled; they are not guarantees for every input or device. |
-| `transform_normal` | `trans::affine` | For a nearly singular matrix, the determinant's sign can flip, reversing the normal. |
+| `transform_normal` | `transforms::affine` | For a nearly singular matrix, the determinant's sign can flip, reversing the normal. |
 | `point_in_triangle` | `geom::barycentric` | For points within a few ULP of an edge, the result can change. |
 | `segment_intersection` | `geom::segment` | `hit` can change for nearly parallel segments and for crossings within a few ULP of an endpoint. `segments_intersect_grid_i32` uses integer arithmetic and is not affected. |
 | `cellular_noise`, `cellular_noise_split` | `noise::cellular` | Where two features are within rounding of equally near, the one reported as nearest can change, and so the offset, cell and id. |

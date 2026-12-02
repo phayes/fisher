@@ -17,4 +17,4 @@
 | [Rand](rand.md) | Pseudorandom generators, probability distributions, shape sampling, and low-discrepancy sequences. |
 | [Spatial](spatial.md) | Morton codes, spatial hashing, grids, bounding volume hierarchies, and neighbourhood queries. |
 | [Stats](stats.md) | Statistical moments, mean, variance, covariance, and online statistics. |
-| [Trans](trans.md) | Quaternions, rotations, projections, affine transformations, and coordinate systems. |
+| [Transforms](transforms.md) | Quaternions, rotations, projections, affine transformations, and coordinate systems. |

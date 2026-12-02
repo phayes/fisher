@@ -1,4 +1,4 @@
-// Generated from src/shaders/trans/quaternion.wesl.j2. Do not edit.
+// Generated from src/shaders/transforms/quaternion.wesl.j2. Do not edit.
 //! Rotation [quaternions](https://en.wikipedia.org/wiki/Quaternions_and_spatial_rotation) stored as `vec4f` in XYZW order: `xyz` is the vector
 //! part and `w` the scalar part.
 //!
@@ -17,7 +17,7 @@
 //! as rounding accumulates; `quat_normalize` restores it.
 //!
 //! ```wesl
-//! import nibe::trans::quaternion::{quat_from_axis_angle, quat_mul, quat_rotate};
+//! import nibe::transforms::quaternion::{quat_from_axis_angle, quat_mul, quat_rotate};
 //!
 //! // Yaw about +y, then pitch about the rotated +x, applied to `v`.
 //! fn turn(v: vec3f, yaw: f32, pitch: f32) -> vec3f {
@@ -30,7 +30,7 @@
 //! ```
 
 import nibe::math::vector::{angle_between_vec2f, normalize_or_vec3f, normalize_or_vec4f};
-import nibe::trans::frame::orthonormal_basis;
+import nibe::transforms::frame::orthonormal_basis;
 
 /// The identity rotation, `vec4f(0.0, 0.0, 0.0, 1.0)`.
 public const quat_identity = vec4f(0.0, 0.0, 0.0, 1.0);
@@ -273,7 +273,7 @@ const min_slerp_sine = 0.000244140625;
 ///
 /// When the vectors are opposite, every half turn about a perpendicular axis is
 /// shortest. The axis used is the second column of `orthonormal_basis(from_dir)`
-/// from `nibe::trans::frame`. This happens when `dot(from_dir, to_dir)` is
+/// from `nibe::transforms::frame`. This happens when `dot(from_dir, to_dir)` is
 /// negative and the computed length of `cross(from_dir, from_dir + to_dir)` is
 /// below 2^-51, about 4.4e-16: that is, when the vectors are within about 2^-51
 /// radians of opposite.
