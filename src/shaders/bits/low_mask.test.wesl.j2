@@ -1,5 +1,5 @@
 {% for t in types(kind="integer", signed=false) %}
-import taadle::bits::mask::low_mask_{{ t.name }};
+import tadle::bits::mask::low_mask_{{ t.name }};
 {% endfor %}
 
 {# (test name, `n`, expected mask) #}

@@ -441,7 +441,7 @@ mod tests {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
         let mut resolver = Router::new();
         resolver.mount_resolver(
-            "taadle".parse().unwrap(),
+            "tadle".parse().unwrap(),
             FileResolver::new(root.join("shaders")),
         );
         resolver.mount_resolver(
@@ -466,7 +466,7 @@ mod tests {
                 .map(|(name, value)| {
                     (
                         wesl::mangler::EscapeMangler
-                            .mangle(&"taadle::compute_config".parse().unwrap(), name),
+                            .mangle(&"tadle::compute_config".parse().unwrap(), name),
                         f64::from(value),
                     )
                 })

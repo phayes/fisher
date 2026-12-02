@@ -1,5 +1,5 @@
 {% for t in types(kind="float") %}
-import taadle::math::float::rounding::round_half_away_{{ t.name }};
+import tadle::math::float::rounding::round_half_away_{{ t.name }};
 {% endfor %}
 
 // Each row contains (`value`, expected result) for one component. Expected

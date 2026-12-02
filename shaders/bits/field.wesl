@@ -14,13 +14,13 @@
 //! on each component separately; `reverse_low_bits` takes a matching vector of
 //! bit counts so each component can use a different count.
 
-import taadle::bits::mask::low_mask_u32;
+import tadle::bits::mask::low_mask_u32;
 
-import taadle::bits::mask::low_mask_vec2u;
+import tadle::bits::mask::low_mask_vec2u;
 
-import taadle::bits::mask::low_mask_vec3u;
+import tadle::bits::mask::low_mask_vec3u;
 
-import taadle::bits::mask::low_mask_vec4u;
+import tadle::bits::mask::low_mask_vec4u;
 
 /// Returns `value` with its four bytes in reverse order. Each byte is a group of
 /// eight bits; the order of bits within each byte stays the same. For example,

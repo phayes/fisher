@@ -3,12 +3,12 @@
 //! - `uniform_range`: a value spread evenly between two endpoints.
 //! - `normal_pair`: two standard normal (Gaussian) values.
 //!
-//! Pass well-mixed bits, such as a hash from `taadle::hash::integer`, not raw counters
+//! Pass well-mixed bits, such as a hash from `tadle::hash::integer`, not raw counters
 //! or coordinates. To draw from a `Pcg32` generator instead, use
-//! `pcg32_next_range_f32` and `pcg32_next_normal_pair_vec2f` in `taadle::rand::pcg`.
-//! For a value in [0, 1), use `taadle::hash::float::hash_to_unit`.
+//! `pcg32_next_range_f32` and `pcg32_next_normal_pair_vec2f` in `tadle::rand::pcg`.
+//! For a value in [0, 1), use `tadle::hash::float::hash_to_unit`.
 
-import taadle::hash::float::{
+import tadle::hash::float::{
     hash_to_unit_f32,
     hash_to_unit_vec2f,
     hash_to_unit_vec3f,

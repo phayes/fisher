@@ -3,7 +3,7 @@
 This page sorts every function in [koole/wgsl-fns](https://github.com/koole/wgsl-fns)
 into one of four groups:
 
-- already in Taadle;
+- already in Tadle;
 - port directly;
 - port from a reference implementation instead, because the upstream code is
   wrong, unsuitable or of unclear provenance;
@@ -18,7 +18,7 @@ to, so a domain's wave can take its rows as a starting point.
 
 | Group | Count |
 | --- | --- |
-| Already in Taadle | 4 |
+| Already in Tadle | 4 |
 | Port directly | 29 |
 | Port from a reference instead | 39 |
 | Skip | 38 |
@@ -36,7 +36,7 @@ Read this before porting anything.
 - **The repository has no LICENSE file.** GitHub detects no licence, and
   `LICENSE` returns 404. MIT is declared only in `package.json` and in the
   README, neither of which names a copyright holder or includes the MIT text.
-  Taadle's existing `pcg3d_vec3u` and `pcg4d_vec4u` attribution ("ported from
+  Tadle's existing `pcg3d_vec3u` and `pcg4d_vec4u` attribution ("ported from
   `wgsl-fns`, which is licensed MIT") rests on that declaration.
 - **Recommendation:** ask upstream to add a LICENSE file before porting more
   code. Until then, attribute direct ports as "koole/wgsl-fns, MIT as declared
@@ -47,7 +47,7 @@ Read this before porting anything.
     "MIT License. © Stefan Gustavson, Munrocket".
   - Value noise 1D/2D: "WTFPL License". The code comes from a gist by Patricio
     Gonzalez Vivo that upstream doesn't credit. We rebuild these anyway, so no
-    WTFPL code enters Taadle.
+    WTFPL code enters Tadle.
   - Simplex noise 2D/3D/4D: no notice, although the code is Ashima Arts and
     Stefan Gustavson's
     [webgl-noise](https://github.com/stegu/webgl-noise) (MIT).
@@ -70,9 +70,9 @@ Read this before porting anything.
   | Robert Penner's easing equations | Elastic and back easing | Not verified; commonly distributed under BSD |
   | IEC 61966-2-1 (sRGB) | sRGB transfer functions | A standard's formula; nothing to attribute |
 
-## Already in Taadle
+## Already in Tadle
 
-| Function | Taadle equivalent | Notes |
+| Function | Tadle equivalent | Notes |
 | --- | --- | --- |
 | `pcg` | `hash::integer` `pcg_u32` | Same constants. |
 | `pcg2d` | `hash::vector` `pcg2d_vec2u` | Identical. |
@@ -178,7 +178,7 @@ These are a small, self-contained item that could be done before Phase 5.
 ### Phase 5: noise
 
 Port gradient noise from stegu/webgl-noise. Rebuild value noise and fBm on
-Taadle's integer hashes, so noise needs no sine hashes or permutation
+Tadle's integer hashes, so noise needs no sine hashes or permutation
 polynomials of its own.
 
 | Function | Problem upstream | Implement from |
@@ -245,7 +245,7 @@ polynomials of its own.
 | `smoothStep` | math | Duplicates the `smoothstep` builtin, and divides by zero when the edges are equal. |
 | `smoothStepVec2` | math | The `smoothstep` builtin already accepts vectors. |
 | `exponentialRamp` | math | Application-specific. Silently replaces a base near 1 with e; a negative base gives NaN. |
-| `hash1D` | hash | Taadle's `lowbias32_u32` with `hash_to_unit` is better. Upstream can return exactly 1.0, and gives different results for 0.0 and −0.0. |
+| `hash1D` | hash | Tadle's `lowbias32_u32` with `hash_to_unit` is better. Upstream can return exactly 1.0, and gives different results for 0.0 and −0.0. |
 | `hash22` | hash | `fract`-based hash whose quality collapses for large or integer-valued inputs. **Licensing:** uncredited Hoskins code (MIT). |
 | `hash31` | hash | Same as `hash22`. |
 | `hash3D` | hash | Same as `hash22`. |

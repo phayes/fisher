@@ -2,7 +2,7 @@
 
 [Contributor guide](index.md)
 
-Taadle workgroup collectives share scratch storage. Choose banks so nested
+Tadle workgroup collectives share scratch storage. Choose banks so nested
 calls preserve live state, and release each bank before another operation
 reuses it.
 
@@ -13,7 +13,7 @@ participation and result visibility in the [public contract](contracts.md).
 
 ## Choose scratch banks
 
-`taadle::scratch` provides three size classes, each with independent **A**/**B** banks:
+`tadle::scratch` provides three size classes, each with independent **A**/**B** banks:
 
 - `scratch_1a` and `scratch_1b`: one `u32` per invocation.
 - `scratch_2a` and `scratch_2b`: one `vec2<u32>` per invocation.
@@ -51,7 +51,7 @@ class count separately. Device limits must cover these banks and any other
 workgroup storage; see [compute configuration](../compute_config.md#workgroupcontext-and-subgroups)
 for subgroup storage costs and restrictions.
 
-Banks are internal to Taadle. Application code allocates its own storage;
+Banks are internal to Tadle. Application code allocates its own storage;
 public callers do not select banks.
 
 The bank, lifetime, and barrier rules on this page are for contributors.
@@ -133,8 +133,8 @@ including through callees:
 `2b`, `4a`, and `4b`, each at most once. Pass multiple banks as separate
 arguments, as in `scratch("1a", "1b")`.
 
-`taadle doc` reports the arrays and their words and bytes per invocation;
-do not repeat these sizes by hand. `taadle check` requires tags to match the
+`tadle doc` reports the arrays and their words and bytes per invocation;
+do not repeat these sizes by hand. `tadle check` requires tags to match the
 banks reached directly or through calls in both subgroup modes.
 
 This check validates declarations, not lifetimes or barriers. Test repeated

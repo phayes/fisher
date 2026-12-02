@@ -48,13 +48,13 @@
 // in the public domain. The author hereby disclaims copyright to this source
 // code."
 //
-// `hash_vec2u`, `hash_vec3u` and `hash_vec4u` are Taadle's own composition of
-// `taadle::hash::integer::pcg_u32`. `hash_cell_vec2i`, `hash_cell_vec3i` and
-// `hash_cell_vec4i` are Taadle's own use of `pcg3d_vec3u` and `pcg4d_vec4u`.
+// `hash_vec2u`, `hash_vec3u` and `hash_vec4u` are Tadle's own composition of
+// `tadle::hash::integer::pcg_u32`. `hash_cell_vec2i`, `hash_cell_vec3i` and
+// `hash_cell_vec4i` are Tadle's own use of `pcg3d_vec3u` and `pcg4d_vec4u`.
 
-import taadle::hash::integer::pcg_u32;
-import taadle::hash::integer::hash_combine_u32;
-import taadle::hash::integer::{pcg3d_vec3u, pcg4d_vec4u};
+import tadle::hash::integer::pcg_u32;
+import tadle::hash::integer::hash_combine_u32;
+import tadle::hash::integer::{pcg3d_vec3u, pcg4d_vec4u};
 
 /// Returns two scrambled integers from `value` using the `pcg2d` hash.
 /// Both output components depend on both input components. Use it for 2D
@@ -83,7 +83,7 @@ import taadle::hash::integer::{pcg3d_vec3u, pcg4d_vec4u};
 /// is not a unique identifier for a vector.
 ///
 /// This is the same as `hash_combine_u32(value.x, value.y)` from
-/// `taadle::hash::integer`.
+/// `tadle::hash::integer`.
 ///
 /// @family hash
 /// @variant type=vec2u

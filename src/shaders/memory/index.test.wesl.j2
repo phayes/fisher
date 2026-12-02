@@ -1,5 +1,5 @@
 {% from "testing/long_division.j2" import define_long_division %}
-import taadle::memory::index::{flatten_2d, flatten_3d, flatten_4d, unflatten_2d, unflatten_3d, unflatten_4d};
+import tadle::memory::index::{flatten_2d, flatten_3d, flatten_4d, unflatten_2d, unflatten_3d, unflatten_4d};
 
 {{ define_long_division() }}
 {% for index in [2147483649, 4294967168, 4294967291, 4294967295] %}

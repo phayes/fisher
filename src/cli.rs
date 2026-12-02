@@ -1,9 +1,9 @@
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
 
-/// Arguments for the `taadle` command. Parse with [`Parser::parse`].
+/// Arguments for the `tadle` command. Parse with [`Parser::parse`].
 #[derive(Parser)]
-#[command(name = "taadle", version, about = "WESL standard library tooling")]
+#[command(name = "tadle", version, about = "WESL standard library tooling")]
 pub struct Cli {
     /// Operation to perform in the discovered repository.
     #[command(subcommand)]

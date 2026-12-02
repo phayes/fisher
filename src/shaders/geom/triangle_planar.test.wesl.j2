@@ -1,14 +1,14 @@
 // Tests for `triangle_signed_area`, `triangle_quality`, and the `vec2f` corner angle and
 // cotangent. Expected values are worked out by hand; integer corners keep areas, dot and cross
 // products exact.
-import taadle::geom::triangle::{
+import tadle::geom::triangle::{
     triangle_corner_angle_vec2f,
     triangle_corner_cotangent_vec2f,
     triangle_quality_vec2f,
     triangle_quality_vec3f,
     triangle_signed_area_vec2f,
 };
-import taadle::math::float::comparison::approx_eq_abs_f32;
+import tadle::math::float::comparison::approx_eq_abs_f32;
 
 // `triangle_signed_area_vec2f`
 

@@ -22,7 +22,7 @@
 //! parameter.
 //!
 //! ```wesl
-//! import taadle::trans::projection::world_units_per_pixel;
+//! import tadle::trans::projection::world_units_per_pixel;
 //!
 //! // Widens a strip that would be thinner than `min_pixels` on screen, for a
 //! // vertex at `view_position` drawn with `clip_from_view` into a viewport

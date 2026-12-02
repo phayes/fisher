@@ -1,10 +1,10 @@
 {% set vectors = types(kind="float") | selectattr("lanes", "gt", 1) | list %}
 {% for family in ["length_squared", "distance_squared", "normalize_or_zero", "normalize_or"] %}
 {% for t in vectors %}
-import taadle::math::vector::{{ family }}_{{ t.name }};
+import tadle::math::vector::{{ family }}_{{ t.name }};
 {% endfor %}
 {% endfor %}
-import taadle::math::float::comparison::{approx_eq_abs_vec2f, approx_eq_abs_vec3f, approx_eq_abs_vec4f};
+import tadle::math::float::comparison::{approx_eq_abs_vec2f, approx_eq_abs_vec3f, approx_eq_abs_vec4f};
 
 // Normalized results lie in [-1, 1]. Their error is at most 2 ULP from
 // `inverseSqrt` plus 0.5 ULP from the final multiply, relative to the result, and

@@ -8,25 +8,25 @@
 //!
 //! `unbounded_grid_cell_2d` and `unbounded_grid_cell_3d` instead divide all of
 //! space into cells of a fixed size and return signed cell coordinates. Hash
-//! those cells with `taadle::spatial::hash` to store data only for occupied
+//! those cells with `tadle::spatial::hash` to store data only for occupied
 //! cells.
 //!
 //! `grid_cell_range_2d`, `grid_cell_range_3d`, and their `unbounded_` versions
 //! return the block of cells a query box touches, for example to find the
-//! points near a query. See `taadle::spatial::neighbourhood` for an example.
+//! points near a query. See `tadle::spatial::neighbourhood` for an example.
 //!
 //! To store per-cell data in a flat array, pass the cell to `flatten_2d` or
-//! `flatten_3d` in `taadle::memory::index`. To turn a point into a single
+//! `flatten_3d` in `tadle::memory::index`. To turn a point into a single
 //! sortable key, use `morton_code_2d` or `morton_code_3d` in
-//! `taadle::spatial::morton`.
+//! `tadle::spatial::morton`.
 //!
 //! To group points by cell within one workgroup, count each point's flattened
-//! cell with the accumulating steps of `taadle::compute::workgroup::histogram`,
+//! cell with the accumulating steps of `tadle::compute::workgroup::histogram`,
 //! then fill each cell's list with its `_claim` step; that module's example
 //! builds such lists. This fits grids of up to 256 cells, or up to
 //! `WORKGROUP_SIZE` cells with the `histogram_lanes` steps.
 
-// Provenance: original Taadle code. The bounded mapping follows MOPMesh's
+// Provenance: original Tadle code. The bounded mapping follows MOPMesh's
 // `morton_cell` (scale the offset from `low` by the extent, then by the cell
 // count) with explicit handling for flat axes and the last cell.
 //

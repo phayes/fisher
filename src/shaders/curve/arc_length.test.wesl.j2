@@ -1,8 +1,8 @@
 {% for t in types(kind="float") if t.lanes > 1 %}
-import taadle::curve::bezier::{QuadraticBezier_{{ t.name }}, CubicBezier_{{ t.name }}};
-import taadle::curve::arc_length::{quadratic_bezier_arc_length_{{ t.name }}, cubic_bezier_arc_length_{{ t.name }}};
+import tadle::curve::bezier::{QuadraticBezier_{{ t.name }}, CubicBezier_{{ t.name }}};
+import tadle::curve::arc_length::{quadratic_bezier_arc_length_{{ t.name }}, cubic_bezier_arc_length_{{ t.name }}};
 {% endfor %}
-import taadle::math::float::comparison::approx_eq_abs_f32;
+import tadle::math::float::comparison::approx_eq_abs_f32;
 
 // Reference lengths below come from adaptive quadrature in double precision.
 // Each tolerance is the documented quadrature error for the curve's turning

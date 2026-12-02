@@ -13,21 +13,21 @@
 //! The function suffix names the input type, so `gcd_i32` returns `u32` and
 //! `lcm_vec3i` returns `vec3u`.
 
-import taadle::math::integer::arith::unsigned_abs_i32;
+import tadle::math::integer::arith::unsigned_abs_i32;
 
-import taadle::math::integer::arith::unsigned_abs_vec2i;
+import tadle::math::integer::arith::unsigned_abs_vec2i;
 
-import taadle::math::integer::arith::unsigned_abs_vec3i;
+import tadle::math::integer::arith::unsigned_abs_vec3i;
 
-import taadle::math::integer::arith::unsigned_abs_vec4i;
+import tadle::math::integer::arith::unsigned_abs_vec4i;
 
-import taadle::math::integer::division::div_floor_u32;
+import tadle::math::integer::division::div_floor_u32;
 
-import taadle::math::integer::division::div_floor_vec2u;
+import tadle::math::integer::division::div_floor_vec2u;
 
-import taadle::math::integer::division::div_floor_vec3u;
+import tadle::math::integer::division::div_floor_vec3u;
 
-import taadle::math::integer::division::div_floor_vec4u;
+import tadle::math::integer::division::div_floor_vec4u;
 
 /// Returns the greatest common divisor of `a` and `b`: the largest positive
 /// integer that divides both without a remainder, with zero handled as below.

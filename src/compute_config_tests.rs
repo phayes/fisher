@@ -43,7 +43,7 @@ fn specialize_with_features(
                         || wesl::mangler::EscapeMangler
                             .unmangle(n)
                             .is_some_and(|(path, item)| {
-                                path == "taadle::compute_config".parse().unwrap() && item == name
+                                path == "tadle::compute_config".parse().unwrap() && item == name
                             })
                 })
             })
@@ -74,7 +74,7 @@ fn scratch_elements(module: &naga::Module) -> u32 {
 }
 
 fn scalar(body: &str) -> String {
-    format!("public import taadle::compute_config::{{WORKGROUP_SIZE, require_dimensional_config, require_power_of_two_workgroup, require_workgroup_config}};
+    format!("public import tadle::compute_config::{{WORKGROUP_SIZE, require_dimensional_config, require_power_of_two_workgroup, require_workgroup_config}};
     var<workgroup> scratch: array<u32, WORKGROUP_SIZE>;
     @compute @workgroup_size(WORKGROUP_SIZE)
     fn main(@builtin(local_invocation_index) lane: u32) {{
@@ -97,8 +97,8 @@ fn scalar_sizes_and_missing_configuration() {
 
 #[test]
 fn dimensional_sizes_derive_total_and_default_yz() {
-    let source = "public import taadle::compute_config::{WORKGROUP_SIZE_X, WORKGROUP_SIZE_Y, WORKGROUP_SIZE_Z};
-    import taadle::compute_config::{WORKGROUP_SIZE, require_dimensional_config};
+    let source = "public import tadle::compute_config::{WORKGROUP_SIZE_X, WORKGROUP_SIZE_Y, WORKGROUP_SIZE_Z};
+    import tadle::compute_config::{WORKGROUP_SIZE, require_dimensional_config};
     var<workgroup> scratch: array<u32, WORKGROUP_SIZE>;
     @compute @workgroup_size(WORKGROUP_SIZE_X, WORKGROUP_SIZE_Y, WORKGROUP_SIZE_Z)
     fn main(@builtin(local_invocation_index) lane: u32) {
@@ -163,8 +163,8 @@ fn repeated_nested_and_conditional_requirements_are_pipeline_wide() {
 
 #[test]
 fn workgroup_requirement_checks_total_without_entry_point_constraint() {
-    let source = "public import taadle::compute_config::{WORKGROUP_SIZE, WORKGROUP_SIZE_X, WORKGROUP_SIZE_Y, WORKGROUP_SIZE_Z};
-    import taadle::compute_config::require_workgroup_config;
+    let source = "public import tadle::compute_config::{WORKGROUP_SIZE, WORKGROUP_SIZE_X, WORKGROUP_SIZE_Y, WORKGROUP_SIZE_Z};
+    import tadle::compute_config::require_workgroup_config;
     @compute @workgroup_size(1)
     fn main() { require_workgroup_config(); }";
     for size in [1.0, 7.0, 64.0] {
@@ -190,9 +190,9 @@ fn workgroup_requirement_checks_total_without_entry_point_constraint() {
 
 #[test]
 fn context_fields_and_reductions_follow_the_subgroup_feature() {
-    let source = "public import taadle::compute_config::WORKGROUP_SIZE;
-        import taadle::compute_config::WorkgroupContext;
-        import taadle::math::reduction::workgroup::reduce_sum_u32;
+    let source = "public import tadle::compute_config::WORKGROUP_SIZE;
+        import tadle::compute_config::WorkgroupContext;
+        import tadle::math::reduction::workgroup::reduce_sum_u32;
         @group(0) @binding(0) var<storage, read_write> result: array<u32>;
         @compute @workgroup_size(WORKGROUP_SIZE)
         fn main(ctx: WorkgroupContext) {
@@ -251,9 +251,9 @@ fn reduction_specializes_from_scalar_or_dimensional_configuration() {
         );
     }
     assert!(specialize(dimensional, &[]).is_err());
-    let source = "public import taadle::compute_config::WORKGROUP_SIZE;
-        import taadle::compute_config::WorkgroupContext;
-        import taadle::math::reduction::workgroup::reduce_sum_u32;
+    let source = "public import tadle::compute_config::WORKGROUP_SIZE;
+        import tadle::compute_config::WorkgroupContext;
+        import tadle::math::reduction::workgroup::reduce_sum_u32;
         @group(0) @binding(0) var<storage, read_write> result: u32;
         @compute @workgroup_size(WORKGROUP_SIZE)
         fn main(ctx: WorkgroupContext) {
@@ -271,8 +271,8 @@ fn reduction_specializes_from_scalar_or_dimensional_configuration() {
 // Full names returned by `workgroup_variables` for the reductions' private
 // 4-byte workgroup variables, present only with `subgroups`, in sorted order.
 const REDUCTION_SUBGROUP_VARIABLES: [&str; 2] = [
-    "taadle::math::reduction::workgroup::subgroup_count",
-    "taadle::math::reduction::workgroup::subgroup_result",
+    "tadle::math::reduction::workgroup::subgroup_count",
+    "tadle::math::reduction::workgroup::subgroup_result",
 ];
 
 // Return the reductions' private workgroup variables with their byte sizes,
@@ -284,11 +284,11 @@ fn reduction_subgroup_variables() -> impl Iterator<Item = (String, u32)> {
 }
 
 // Return names and byte sizes of workgroup variables remaining after linking
-// and specialization, sorted by name. Use short names for `taadle::scratch`
+// and specialization, sorted by name. Use short names for `tadle::scratch`
 // banks, such as `scratch_1a`, and full paths for other variables, such as
-// `taadle::math::reduction::workgroup::subgroup_count`.
+// `tadle::math::reduction::workgroup::subgroup_count`.
 fn workgroup_variables(module: &naga::Module) -> Vec<(String, u32)> {
-    let scratch_module = "taadle::scratch".parse().unwrap();
+    let scratch_module = "tadle::scratch".parse().unwrap();
     let mut classes: Vec<_> = module
         .global_variables
         .iter()
@@ -310,9 +310,9 @@ fn workgroup_variables(module: &naga::Module) -> Vec<(String, u32)> {
 #[test]
 fn entry_points_retain_only_the_scratch_banks_they_use() {
     // Mixed reduction types and operations all share the one-word class.
-    let reductions = "public import taadle::compute_config::WORKGROUP_SIZE;
-        import taadle::compute_config::WorkgroupContext;
-        import taadle::math::reduction::workgroup::{reduce_sum_f32, reduce_sum_i32, reduce_max_u32};
+    let reductions = "public import tadle::compute_config::WORKGROUP_SIZE;
+        import tadle::compute_config::WorkgroupContext;
+        import tadle::math::reduction::workgroup::{reduce_sum_f32, reduce_sum_i32, reduce_max_u32};
         @group(0) @binding(0) var<storage, read_write> result: u32;
         @compute @workgroup_size(WORKGROUP_SIZE)
         fn main(ctx: WorkgroupContext) {
@@ -336,10 +336,10 @@ fn entry_points_retain_only_the_scratch_banks_they_use() {
     );
 
     // Using a second class adds only that class.
-    let two_classes = "public import taadle::compute_config::WORKGROUP_SIZE;
-        import taadle::compute_config::WorkgroupContext;
-        import taadle::math::reduction::workgroup::reduce_sum_u32;
-        import taadle::scratch::scratch_2a;
+    let two_classes = "public import tadle::compute_config::WORKGROUP_SIZE;
+        import tadle::compute_config::WorkgroupContext;
+        import tadle::math::reduction::workgroup::reduce_sum_u32;
+        import tadle::scratch::scratch_2a;
         @group(0) @binding(0) var<storage, read_write> result: u32;
         @compute @workgroup_size(WORKGROUP_SIZE)
         fn main(ctx: WorkgroupContext) {
@@ -358,10 +358,10 @@ fn entry_points_retain_only_the_scratch_banks_they_use() {
 
 #[test]
 fn nested_collective_retains_both_banks_of_one_class() {
-    let source = "public import taadle::compute_config::WORKGROUP_SIZE;
-        import taadle::compute_config::WorkgroupContext;
-        import taadle::math::reduction::workgroup::reduce_sum_u32;
-        import taadle::scratch::scratch_1b;
+    let source = "public import tadle::compute_config::WORKGROUP_SIZE;
+        import tadle::compute_config::WorkgroupContext;
+        import tadle::math::reduction::workgroup::reduce_sum_u32;
+        import tadle::scratch::scratch_1b;
         @group(0) @binding(0) var<storage, read_write> result: array<u32>;
         fn parent(ctx: WorkgroupContext) -> u32 {
             scratch_1b[ctx.index] = 1000u + ctx.index;
@@ -393,8 +393,8 @@ fn nested_collective_retains_both_banks_of_one_class() {
 fn scratch_module_declares_exactly_the_known_banks() {
     // Explicit expected allocations catch missing banks and incorrect strides
     // independently of the metadata used by the documentation and validator.
-    let source = "public import taadle::compute_config::WORKGROUP_SIZE;
-        import taadle::scratch::{scratch_1a, scratch_1b, scratch_2a, scratch_2b, scratch_4a, scratch_4b};
+    let source = "public import tadle::compute_config::WORKGROUP_SIZE;
+        import tadle::scratch::{scratch_1a, scratch_1b, scratch_2a, scratch_2b, scratch_4a, scratch_4b};
         @compute @workgroup_size(WORKGROUP_SIZE)
         fn main() {
             _ = scratch_1a[0]; _ = scratch_1b[0];

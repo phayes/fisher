@@ -11,7 +11,7 @@
 //! - `gradient_noise` takes an `f32` position. It's convenient near the
 //!   origin, but loses detail as the position grows.
 //! - `gradient_noise_split` takes a split coordinate from
-//!   `taadle::noise::split`, and keeps full detail at any distance from the
+//!   `tadle::noise::split`, and keeps full detail at any distance from the
 //!   origin.
 //! - The `_periodic` versions repeat every whole number of cells you choose
 //!   along each axis, for textures that tile seamlessly.
@@ -20,8 +20,8 @@
 //!   curvature without extra samples.
 //!
 //! ```wesl
-//! import taadle::noise::gradient::gradient_noise_split_grad_vec2f;
-//! import taadle::noise::split::split_from_parts_vec2f;
+//! import tadle::noise::gradient::gradient_noise_split_grad_vec2f;
+//! import tadle::noise::split::split_from_parts_vec2f;
 //!
 //! // Terrain chunks are 256 metres square, and features about 64 metres across,
 //! // so each chunk is 256 / 64 = 4 noise cells across.
@@ -40,7 +40,7 @@
 //! The same position and seed give the same result on every device, up to
 //! `f32` rounding. Different seeds give unrelated noise.
 
-// Provenance: original Taadle code. The 2D blend and its derivatives follow
+// Provenance: original Tadle code. The 2D blend and its derivatives follow
 // Inigo Quilez's analytic-derivative formulation of gradient noise, as in
 // procgena's terrain noise (`procgena_terrain::noise`, MIT).
 //
@@ -54,20 +54,20 @@
 // is a sum over axes of `(1 - u) t^2 + u (1 - t)^2 <= 1/4`. So the magnitude is
 // at most `sqrt(N) / 2`.
 
-import taadle::hash::vector::{hash_cell_vec2i, hash_cell_vec3i};
-import taadle::math::consts::frac_1_sqrt_2;
-import taadle::math::interpolation::{
+import tadle::hash::vector::{hash_cell_vec2i, hash_cell_vec3i};
+import tadle::math::consts::frac_1_sqrt_2;
+import tadle::math::interpolation::{
     fade_quintic_derivative_vec2f,
     fade_quintic_derivative_vec3f,
     fade_quintic_second_derivative_vec2f,
     fade_quintic_vec2f,
     fade_quintic_vec3f
 };
-import taadle::math::integer::division::{rem_euclid_vec2i, rem_euclid_vec3i};
-import taadle::noise::split::{Split_vec2f, Split_vec3f, split_from_vec2f, split_from_vec3f};
+import tadle::math::integer::division::{rem_euclid_vec2i, rem_euclid_vec3i};
+import tadle::noise::split::{Split_vec2f, Split_vec3f, split_from_vec2f, split_from_vec3f};
 
-// Lattice gradients, shared by `taadle::noise::gradient` and
-// `taadle::noise::simplex`:
+// Lattice gradients, shared by `tadle::noise::gradient` and
+// `tadle::noise::simplex`:
 // - 2D: one of 16 unit directions at multiples of 22.5 degrees, number
 //   `hash_cell_vec2i(cell, seed).x >> 28`, counting anticlockwise from +x.
 //   This is procgena's terrain table and index.

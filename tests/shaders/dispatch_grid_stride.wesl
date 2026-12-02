@@ -1,5 +1,5 @@
-public import taadle::compute_config::WORKGROUP_SIZE;
-import taadle::compute::dispatch::{
+public import tadle::compute_config::WORKGROUP_SIZE;
+import tadle::compute::dispatch::{
     dispatch_invocation_count,
     grid_stride_next,
     linear_invocation_index

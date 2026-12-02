@@ -8,7 +8,7 @@ Draft entry for [known issues](../../known_issues.md). Not yet placed there.
 `Cargo.lock`) and compiled by Tint, the WGSL compiler in Chrome and Dawn.
 Seen with Chrome 158.0.8127.37. Naga 30 is not affected.
 
-**Status:** open in `wesl`. Taadle avoids the literal in its own code.
+**Status:** open in `wesl`. Tadle avoids the literal in its own code.
 
 The linker rewrites every `f32` literal in its output in the shortest decimal
 form that still identifies the value. For the largest finite `f32` that form
@@ -25,7 +25,7 @@ the linker in the rejected form.
 `f32`, positive or negative. No other value is affected: every other `f32`
 literal is reprinted as a decimal that is in range and has the same value.
 
-**Impact.** Before Taadle changed its spelling, `exclusive_scan_min_f32` and
+**Impact.** Before Tadle changed its spelling, `exclusive_scan_min_f32` and
 `exclusive_scan_max_f32` from `compute::workgroup::scan` did not compile in
 Chrome. The identities documented for `reduce_min_f32`, `reduce_max_f32` and
 the `f32` minimum and maximum scans had the same problem when copied into
@@ -41,6 +41,6 @@ in a constant expression, so `const BIG = bitcast<f32>(0x7f7fffffu);` is
 rejected there ("Not implemented as constant expression: bitcast built-in
 function").
 
-Taadle's documentation gives the identities in this form. Do not use a
+Tadle's documentation gives the identities in this form. Do not use a
 hexadecimal float literal such as `0x1.fffffep+127f` instead: the same linker
 version turns it into `inff`.

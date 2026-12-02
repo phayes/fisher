@@ -11,7 +11,7 @@
 //! Vector inputs are converted one component at a time.
 //!
 //! These conversions do not scramble the input. For pseudo-random results,
-//! pass a hash, such as one from `taadle::hash::integer`, rather than a raw
+//! pass a hash, such as one from `tadle::hash::integer`, rather than a raw
 //! counter or coordinate. Both ignore the low 8 bits, so inputs from `0`
 //! through `255` all map to `0.0`.
 

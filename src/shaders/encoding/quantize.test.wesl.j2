@@ -1,11 +1,11 @@
 {% for family in ["quantize_unorm", "quantize_snorm", "dequantize_unorm", "dequantize_snorm"] %}
 {% for t in types(kind="float") %}
-import taadle::encoding::quantize::{{ family }}_{{ t.name }};
+import tadle::encoding::quantize::{{ family }}_{{ t.name }};
 {% endfor %}
 {% endfor %}
 {% for family in ["pack_unorm", "pack_snorm", "unpack_unorm", "unpack_snorm"] %}
 {% for t in types(kind="float") if t.lanes > 1 %}
-import taadle::encoding::quantize::{{ family }}_{{ t.name }};
+import tadle::encoding::quantize::{{ family }}_{{ t.name }};
 {% endfor %}
 {% endfor %}
 

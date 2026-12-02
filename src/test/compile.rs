@@ -326,7 +326,7 @@ fn compile_module(
 // Choose a prefix absent from the linked source to avoid collisions with user
 // declarations, including parameters and local variables.
 fn prefix(linked: &str) -> String {
-    let mut prefix = "taadle_test_harness_".to_owned();
+    let mut prefix = "tadle_test_harness_".to_owned();
     while linked.contains(&prefix) {
         prefix.push('x');
     }

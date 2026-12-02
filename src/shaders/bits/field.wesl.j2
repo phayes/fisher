@@ -14,7 +14,7 @@
 //! bit counts so each component can use a different count.
 
 {% for t in types(kind="integer", signed=false) %}
-import taadle::bits::mask::low_mask_{{ t.name }};
+import tadle::bits::mask::low_mask_{{ t.name }};
 {% endfor %}
 
 {% for t in types(kind="integer", signed=false) %}

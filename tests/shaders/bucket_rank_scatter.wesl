@@ -1,6 +1,6 @@
-public import taadle::compute_config::WORKGROUP_SIZE;
-import taadle::compute_config::WorkgroupContext;
-import taadle::compute::workgroup::sort::bucket_rank_16;
+public import tadle::compute_config::WORKGROUP_SIZE;
+import tadle::compute_config::WorkgroupContext;
+import tadle::compute::workgroup::sort::bucket_rank_16;
 
 @group(0) @binding(0) var<storage, read> keys: array<u32>;
 @group(0) @binding(1) var<storage, read> digit_offsets: array<u32, 16>;

@@ -3,7 +3,7 @@
 //! grid.
 //!
 //! Points are first binned into cells with a function from
-//! `taadle::spatial::grid`. To find the points near a query, visit the cells
+//! `tadle::spatial::grid`. To find the points near a query, visit the cells
 //! that might hold them, then check each point's actual distance. There are
 //! two ways to choose the cells:
 //!
@@ -20,11 +20,11 @@
 //!   zero or at least 2^-126 in magnitude.
 //!
 //! ```wesl
-//! import taadle::spatial::grid::{unbounded_grid_cell_3d, unbounded_grid_cell_range_3d};
-//! import taadle::spatial::neighbourhood::neighbour_offset_3d;
+//! import tadle::spatial::grid::{unbounded_grid_cell_3d, unbounded_grid_cell_range_3d};
+//! import tadle::spatial::neighbourhood::neighbour_offset_3d;
 //!
 //! // Your storage: check the points stored for `cell`, for example found
-//! // through a spatial hash (`taadle::spatial::hash`).
+//! // through a spatial hash (`tadle::spatial::hash`).
 //! fn visit_cell(cell: vec3i, query: vec3f, radius: f32) {
 //!     // Look up the cell's points and keep those within `radius` of `query`.
 //! }
@@ -56,7 +56,7 @@
 //! not guaranteed there. See
 //! [known issues](../known_issues.md#fast-math-on-metal).
 
-// Provenance: original Taadle code.
+// Provenance: original Tadle code.
 //
 // The block condition: binning `x / cell_size` is one division, within 2.5
 // ULP, so under 2.5 * 2^-23 relative error even with directed rounding. Two

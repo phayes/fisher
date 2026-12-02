@@ -2,7 +2,7 @@
 // radius. Large cases sit at the edge of the documented span, 2^31 - 1 grid steps, with negative
 // coordinates; their signs were computed on the host with Python's arbitrary-precision integers,
 // and the sign convention was checked against an exact circumcentre on 3000 random cases.
-import taadle::geom::predicates::{insphere_grid_i32, orient3d_grid_i32};
+import tadle::geom::predicates::{insphere_grid_i32, orient3d_grid_i32};
 
 const low = -1073741824i;
 const span = 2147483647i;

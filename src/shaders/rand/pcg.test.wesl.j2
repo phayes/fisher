@@ -1,5 +1,5 @@
-import taadle::hash::integer::hash_combine_u32;
-import taadle::rand::pcg::{
+import tadle::hash::integer::hash_combine_u32;
+import tadle::rand::pcg::{
     Pcg32,
     pcg32_advance,
     pcg32_from_seed,
@@ -196,7 +196,7 @@ fn test_pcg32_next_normal_pair_vec2f_demo() -> vec3<bool> {
     );
 }
 
-// The example in the `taadle::rand::pcg` module documentation, copied exactly. Keep
+// The example in the `tadle::rand::pcg` module documentation, copied exactly. Keep
 // the two in step. With `index = 7` and `user_seed = 12345` the seed is
 // `0xd916d7cc` and the four draws are `0x7bb60c9c`, `0xa5493266`, `0xed0d21c8` and
 // `0x49ff7397`. The normal pair's ranges come from the same WGSL accuracy rules as

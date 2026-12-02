@@ -2,7 +2,7 @@
 {% set float_and_bits = types(kind="float") + types(kind="integer", signed=false) %}
 {% for family in families %}
 {% for t in float_and_bits %}
-import taadle::bits::float::classify::{{ family }}_{{ t.name }};
+import tadle::bits::float::classify::{{ family }}_{{ t.name }};
 {% endfor %}
 {% endfor %}
 

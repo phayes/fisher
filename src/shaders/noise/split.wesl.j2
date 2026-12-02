@@ -4,8 +4,8 @@
 //! An `f32` position loses detail as it grows: at 2^20 its spacing is already
 //! 1/8. A split coordinate keeps the fraction at full precision however far the
 //! cell is from the origin, so noise sampled from it looks the same everywhere.
-//! `taadle::noise::gradient`, `taadle::noise::value`,
-//! `taadle::noise::cellular` and `taadle::noise::fractal` accept split
+//! `tadle::noise::gradient`, `tadle::noise::value`,
+//! `tadle::noise::cellular` and `tadle::noise::fractal` accept split
 //! coordinates directly.
 //!
 //! - Build one from a small position with `split_from`, or from a cell you
@@ -15,7 +15,7 @@
 //! - Convert back with `split_to`, which rounds to `f32`.
 //!
 //! ```wesl
-//! import taadle::noise::split::{Split_vec2f, split_double_vec2f, split_from_parts_vec2f, split_translate_vec2f};
+//! import tadle::noise::split::{Split_vec2f, split_double_vec2f, split_from_parts_vec2f, split_translate_vec2f};
 //!
 //! // World chunks are 256 cells square.
 //! const cells_per_chunk = 256i;
@@ -33,7 +33,7 @@
 //! are `i32`: each function states how much room it needs before a cell
 //! component would overflow.
 
-// Provenance: original Taadle code.
+// Provenance: original Tadle code.
 {% for t in types(kind="float") if t.lanes in [2, 3] %}
 {% set i = types(kind="integer", signed=true, lanes=t.lanes)[0] %}
 

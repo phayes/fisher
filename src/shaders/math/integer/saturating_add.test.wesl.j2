@@ -1,5 +1,5 @@
 {% for t in types(kind="integer") %}
-import taadle::math::integer::arith::saturating_add_{{ t.name }};
+import tadle::math::integer::arith::saturating_add_{{ t.name }};
 {% endfor %}
 {% for t in types(kind="integer") %}
 {% set all_true = "true" if t.lanes == 1 else t.mask ~ "(true)" %}

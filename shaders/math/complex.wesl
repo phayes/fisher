@@ -25,7 +25,7 @@
 //! `complex_root_of_unity` gives the twiddle factors of a Fourier transform.
 //!
 //! ```wesl
-//! import taadle::math::complex::{complex_conj_vec2f, complex_mul_vec2f, complex_root_of_unity};
+//! import tadle::math::complex::{complex_conj_vec2f, complex_mul_vec2f, complex_root_of_unity};
 //!
 //! // One term of a forward discrete Fourier transform of size `n`:
 //! // sample `x` at index `j`, weighted for output bin `k`.
@@ -37,10 +37,10 @@
 //! }
 //! ```
 
-import taadle::math::consts::pi;
-import taadle::math::float::sign::copysign_f32;
-import taadle::math::float::stable::{hypot_f32, hypot_vec2f, hypot_vec3f, hypot_vec4f, log1p_f32};
-import taadle::math::integer::division::div_floor_u32;
+import tadle::math::consts::pi;
+import tadle::math::float::sign::copysign_f32;
+import tadle::math::float::stable::{hypot_f32, hypot_vec2f, hypot_vec3f, hypot_vec4f, log1p_f32};
+import tadle::math::integer::division::div_floor_u32;
 
 // The smallest normal `f32`, 2^-126.
 const min_normal = 1.1754943508222875e-38;
@@ -443,7 +443,7 @@ const sqrt_half = 0.70710678118654752440084436210484903;
 /// Returns |z|, the distance of `z` from zero.
 ///
 /// Unlike `length`, avoids overflow and underflow from squaring very large or
-/// very small components. This is `hypot` from `taadle::math::float::stable`
+/// very small components. This is `hypot` from `tadle::math::float::stable`
 /// applied to the real and imaginary parts; its requirements, accuracy and
 /// known issue apply.
 ///
@@ -458,7 +458,7 @@ const sqrt_half = 0.70710678118654752440084436210484903;
 /// Returns |z|, the distance of `z` from zero, for each column.
 ///
 /// Unlike `length`, avoids overflow and underflow from squaring very large or
-/// very small components. This is `hypot` from `taadle::math::float::stable`
+/// very small components. This is `hypot` from `tadle::math::float::stable`
 /// applied to the real and imaginary parts; its requirements, accuracy and
 /// known issue apply.
 ///
@@ -474,7 +474,7 @@ const sqrt_half = 0.70710678118654752440084436210484903;
 /// Returns |z|, the distance of `z` from zero, for each column.
 ///
 /// Unlike `length`, avoids overflow and underflow from squaring very large or
-/// very small components. This is `hypot` from `taadle::math::float::stable`
+/// very small components. This is `hypot` from `tadle::math::float::stable`
 /// applied to the real and imaginary parts; its requirements, accuracy and
 /// known issue apply.
 ///
@@ -490,7 +490,7 @@ const sqrt_half = 0.70710678118654752440084436210484903;
 /// Returns |z|, the distance of `z` from zero, for each column.
 ///
 /// Unlike `length`, avoids overflow and underflow from squaring very large or
-/// very small components. This is `hypot` from `taadle::math::float::stable`
+/// very small components. This is `hypot` from `tadle::math::float::stable`
 /// applied to the real and imaginary parts; its requirements, accuracy and
 /// known issue apply.
 ///

@@ -1,5 +1,5 @@
 {% for t in types(kind="integer") %}
-import taadle::math::integer::numeric::ipow_{{ t.name }};
+import tadle::math::integer::numeric::ipow_{{ t.name }};
 {% endfor %}
 {% for t in types(kind="integer") %}
 {% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}

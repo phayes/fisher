@@ -1,12 +1,12 @@
-# Taadle: architecture and implementation review
+# Tadle: architecture and implementation review
 
-**Repository:** [phayes/taadle](https://github.com/phayes/taadle)  
+**Repository:** [phayes/tadle](https://github.com/phayes/tadle)  
 **Reviewed:** current workspace, November 30, 2026  
 **Status:** Work in progress; recommendations are intended to inform design before API stabilization.
 
 ## Executive summary
 
-Taadle has a coherent architecture for a portable, engine-independent WESL computational library. Offline specialization, committed generated shaders, a central type registry, explicit execution contracts and an integrated shader test runner are appropriate foundations.
+Tadle has a coherent architecture for a portable, engine-independent WESL computational library. Offline specialization, committed generated shaders, a central type registry, explicit execution contracts and an integrated shader test runner are appropriate foundations.
 
 The main risk is expanding the catalogue before settling numerical semantics, public API conventions, collective composition and downstream distribution. Aim for a small, dependable GPU foundational library first, with MOPMesh as a real consumer. Expand into domain-specific algorithms after the foundational interfaces are established.
 
@@ -17,11 +17,11 @@ The main risk is expanding the catalogue before settling numerical semantics, pu
 | High | The current CI workflow validates shaders but does not run the GPU correctness suite. | Add GPU execution to CI when practical; evaluate a software Vulkan adapter for routine tests and use real hardware for release validation. |
 | Medium | GPU test execution uses an indefinite device poll. | Consider configurable timeouts and process isolation as concurrent algorithms become more complex. |
 | Resolved | Approximate equality: finite-input semantics, inconsistent result shapes, and missing relative tolerance. Resolved by the `approx_eq`, `approx_eq_abs`, `approx_eq_rel`, and `approx_eq_each` families. | See §1.1. |
-| Deferred | Scratch composition: resolved by `taadle::scratch`, whose shared one-, two-, and four-word size classes replace per-type arrays; an entry point pays once per class it uses. Caller-provided scratch remains open. | Keep library-owned scratch and the scratch-user rules in the contract guide. Defer caller-provided scratch until `unrestricted_pointer_parameters` is more widely available; review NVIDIA CUB for design ideas. |
+| Deferred | Scratch composition: resolved by `tadle::scratch`, whose shared one-, two-, and four-word size classes replace per-type arrays; an entry point pays once per class it uses. Caller-provided scratch remains open. | Keep library-owned scratch and the scratch-user rules in the contract guide. Defer caller-provided scratch until `unrestricted_pointer_parameters` is more widely available; review NVIDIA CUB for design ideas. |
 
 ### 1.1 Approximate equality
 
-Source: [comparison.wesl.j2](https://github.com/phayes/taadle/blob/master/src/shaders/math/float/comparison.wesl.j2).
+Source: [comparison.wesl.j2](https://github.com/phayes/tadle/blob/master/src/shaders/math/float/comparison.wesl.j2).
 
 Resolved. The original single absolute-tolerance family promised NaN and infinity behaviour that WGSL does not guarantee, and returned a different kind of result for scalars, vectors and matrices. It is now four families over f32 scalars, vectors and matrices:
 
@@ -38,7 +38,7 @@ Deferred: per-component tolerance vectors.
 
 ### 1.2 Integer division
 
-Source: [division.wesl.j2](https://github.com/phayes/taadle/blob/master/src/shaders/math/integer/division.wesl.j2).
+Source: [division.wesl.j2](https://github.com/phayes/tadle/blob/master/src/shaders/math/integer/division.wesl.j2).
 
 The ceiling division implementation avoids overflow in the common `(value + divisor - 1) / divisor` idiom. Euclidean remainder also addresses the minimum signed integer divisor through wrapping arithmetic. These are useful examples of the care required for foundational shader functions.
 
@@ -53,13 +53,13 @@ Use algebraic invariants and host-library comparisons for test cases. For Euclid
 
 ### 1.3 Workgroup reduction
 
-Sources: [reduction.wesl.j2](https://github.com/phayes/taadle/blob/master/src/shaders/math/reduction/workgroup.wesl.j2), [reduction.test.wesl.j2](https://github.com/phayes/taadle/blob/master/src/shaders/math/reduction/workgroup.test.wesl.j2).
+Sources: [reduction.wesl.j2](https://github.com/phayes/tadle/blob/master/src/shaders/math/reduction/workgroup.wesl.j2), [reduction.test.wesl.j2](https://github.com/phayes/tadle/blob/master/src/shaders/math/reduction/workgroup.test.wesl.j2).
 
-The reduction tree supports any positive workgroup total within device limits, carrying an unpaired element into the next round for odd sizes. `reduce_sum_f32`, `reduce_sum_i32`, and `reduce_sum_u32` use `WORKGROUP_SIZE` and `WorkgroupContext` from `taadle::compute_config` and call `require_workgroup_config()`. With subgroups enabled they first reduce within each subgroup, then combine the runtime count of partials in the same scratch array. The final barrier protects sequential scratch reuse by ensuring all invocations have read the result before any invocation reuses the allocation. Existing tests cover inactive logical lanes, repeated calls, negative values and integer overflow.
+The reduction tree supports any positive workgroup total within device limits, carrying an unpaired element into the next round for odd sizes. `reduce_sum_f32`, `reduce_sum_i32`, and `reduce_sum_u32` use `WORKGROUP_SIZE` and `WorkgroupContext` from `tadle::compute_config` and call `require_workgroup_config()`. With subgroups enabled they first reduce within each subgroup, then combine the runtime count of partials in the same scratch array. The final barrier protects sequential scratch reuse by ensuring all invocations have read the result before any invocation reuses the allocation. Existing tests cover inactive logical lanes, repeated calls, negative values and integer overflow.
 
-The original composition issue, separate live scratch arrays for each collective function and specialization, is resolved. Every reduction now stores bitcast values in the shared `taadle::scratch::scratch_1a` array, and other collectives must use the smallest of the shared size classes that fits. A Rust test links consumer shaders and confirms that the linker and Naga retain only the banks an entry point uses. Each size class has independent a/b banks so a parent can retain state in b across a leaf collective using a.
+The original composition issue, separate live scratch arrays for each collective function and specialization, is resolved. Every reduction now stores bitcast values in the shared `tadle::scratch::scratch_1a` array, and other collectives must use the smallest of the shared size classes that fits. A Rust test links consumer shaders and confirms that the linker and Naga retain only the banks an entry point uses. Each size class has independent a/b banks so a parent can retain state in b across a leaf collective using a.
 
-Keep the convenient self-contained collective API with library-owned scratch allocation. Explicitly defer caller-provided scratch and related scratch-sharing interfaces until the WGSL language extension [`unrestricted_pointer_parameters`](https://www.w3.org/TR/WGSL/#language-extension-unrestricted_pointer_parameters) is more widely available across Taadle’s target toolchains and implementations, and real consumer workloads justify the additional complexity.
+Keep the convenient self-contained collective API with library-owned scratch allocation. Explicitly defer caller-provided scratch and related scratch-sharing interfaces until the WGSL language extension [`unrestricted_pointer_parameters`](https://www.w3.org/TR/WGSL/#language-extension-unrestricted_pointer_parameters) is more widely available across Tadle’s target toolchains and implementations, and real consumer workloads justify the additional complexity.
 
 Review [NVIDIA CUB](https://nvidia.github.io/cccl/cub/) for design ideas, particularly its block-level collectives, internally allocated versus caller-provided temporary storage, storage reuse, and synchronization contracts. Treat CUB as an API design reference rather than a direct implementation model, since CUDA and WGSL have different memory and pointer capabilities.
 
@@ -67,7 +67,7 @@ All reductions together use `4 * WORKGROUP_SIZE` bytes of shared scratch, whatev
 
 ## 2. Architecture and public API
 
-Source: [architecture.md](https://github.com/phayes/taadle/blob/master/docs/dev/architecture.md).
+Source: [architecture.md](https://github.com/phayes/tadle/blob/master/docs/dev/architecture.md).
 
 Retain the following architectural decisions:
 
@@ -97,7 +97,7 @@ Sources: [test API](../../src/test/mod.rs), [CLI client](../../src/test_command.
 
 ### Shader tests
 
-See [Writing Taadle tests](../testing.md) for test authoring, `@expects`, and
+See [Writing Tadle tests](../testing.md) for test authoring, `@expects`, and
 execution. Prioritize boundary cases, scalar/vector consistency, collective
 participation, and floating-point reductions with cancellation and mixed
 magnitudes.
@@ -115,7 +115,7 @@ libraries must match the intended numerical and overflow contracts.
 
 ### CI and portability
 
-Current CI checks formatting, Clippy, Rust tests and shader validation. It does not invoke `taadle test`. Compilation and Naga validation are necessary but cannot establish numerical or synchronization correctness on hardware.
+Current CI checks formatting, Clippy, Rust tests and shader validation. It does not invoke `tadle test`. Compilation and Naga validation are necessary but cannot establish numerical or synchronization correctness on hardware.
 
 Evaluate routine software-adapter GPU testing and separate real-hardware validation. Report unavailable GPU execution as not run, not passed. Before claiming broad portability, verify representative shaders across actual supported backends and both Rust and JavaScript WESL toolchains.
 
@@ -123,7 +123,7 @@ Targeted runtime-only tests for compiler and hardware numerical discrepancies ca
 
 ## 4. Documentation and metadata
 
-Source: [roadmap.md](https://github.com/phayes/taadle/blob/master/docs/dev/roadmap.md).
+Source: [roadmap.md](https://github.com/phayes/tadle/blob/master/docs/dev/roadmap.md).
 
 The planned generated documentation, family/variant annotations and progressive enhancement for specialization tabs are sensible. Extend metadata selectively to include execution and resource contracts where useful. An illustrative format:
 
@@ -140,10 +140,10 @@ The planned generated documentation, family/variant annotations and progressive 
 
 Use WESL conditional compilation for optional capabilities rather than introducing separate capability metadata. Start with the fields required for reliable documentation. Avoid over-engineering a metadata schema before it has consumers. Human-readable contracts should remain authoritative and complete enough to explain resource layout, aliasing, participation, synchronization and numerical assumptions.
 
-The current [README](https://github.com/phayes/taadle/blob/master/README.md) mainly addresses contributors. Add a consumer-facing description, experimental status, supported toolchains and a minimal import example once packaging is available:
+The current [README](https://github.com/phayes/tadle/blob/master/README.md) mainly addresses contributors. Add a consumer-facing description, experimental status, supported toolchains and a minimal import example once packaging is available:
 
 ```wesl
-import taadle::math::integer::division::div_ceil_u32;
+import tadle::math::integer::division::div_ceil_u32;
 
 fn groups_for_elements(count: u32) -> u32 {
     return div_ceil_u32(count, 64u);
@@ -152,7 +152,7 @@ fn groups_for_elements(count: u32) -> u32 {
 
 ## 5. Distribution and roadmap
 
-Move minimal Cargo and npm packaging earlier than currently planned. Even a small package establishes namespace, import paths, visibility, transitive dependencies, resource reachability and toolchain compatibility before the API grows. Test consumption from clean downstream projects that do not require the Taadle CLI or template engine.
+Move minimal Cargo and npm packaging earlier than currently planned. Even a small package establishes namespace, import paths, visibility, transitive dependencies, resource reachability and toolchain compatibility before the API grows. Test consumption from clean downstream projects that do not require the Tadle CLI or template engine.
 
 Use MOPMesh as the first real consumer to drive priorities. Preserve third-party licensing and notices when extracting code, especially where MOPMesh or upstream sources use different licenses.
 

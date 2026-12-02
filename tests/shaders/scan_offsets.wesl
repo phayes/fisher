@@ -1,6 +1,6 @@
-public import taadle::compute_config::WORKGROUP_SIZE;
-import taadle::compute_config::WorkgroupContext;
-import taadle::compute::workgroup::scan::exclusive_scan_sum_u32;
+public import tadle::compute_config::WORKGROUP_SIZE;
+import tadle::compute_config::WorkgroupContext;
+import tadle::compute::workgroup::scan::exclusive_scan_sum_u32;
 
 @group(0) @binding(0) var<storage, read> counts: array<u32>;
 @group(0) @binding(1) var<storage, read_write> offsets: array<u32>;

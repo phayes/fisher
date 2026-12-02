@@ -1,7 +1,7 @@
 {% from "testing/long_division.j2" import define_long_division, lane_divisors, each_component %}
 {% set large_values = [2147483649, 4294967168, 4294967291, 4294967295] %}
 {% for t in types(kind="integer") %}
-import taadle::math::integer::division::div_floor_{{ t.name }};
+import tadle::math::integer::division::div_floor_{{ t.name }};
 {% endfor %}
 {{ define_long_division() }}
 {% for t in types(kind="integer") %}

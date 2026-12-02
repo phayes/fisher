@@ -9,7 +9,7 @@
 //   reproduces the `hash_combine` reference values in `integer.test.wesl.j2`.
 // Built with `cc -O2` on macOS (Apple clang 21, arm64).
 
-import taadle::hash::vector::{fmix32_u32, hash_vec2u, hash_vec3u, hash_vec4u, pcg2d_vec2u};
+import tadle::hash::vector::{fmix32_u32, hash_vec2u, hash_vec3u, hash_vec4u, pcg2d_vec2u};
 
 @expects(vec2u(417608103u, 90043601u))
 fn test_pcg2d_zero() -> vec2u {

@@ -1,5 +1,5 @@
 {% for t in types(kind="integer", signed=false) %}
-import taadle::bits::field::swap_bytes_{{ t.name }};
+import tadle::bits::field::swap_bytes_{{ t.name }};
 {% endfor %}
 
 {# Each case gives a test name, an input value, and the expected reversed byte order. #}

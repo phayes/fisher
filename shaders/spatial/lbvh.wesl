@@ -3,7 +3,7 @@
 //! sorted Morton codes, one internal node at a time.
 //!
 //! An LBVH over `count` keys sorted by Morton code (see
-//! `taadle::spatial::morton`) is a binary tree with `count` leaves, one per
+//! `tadle::spatial::morton`) is a binary tree with `count` leaves, one per
 //! key in sorted order, and `count - 1` internal nodes. Internal node `0` is
 //! the root. Each internal node can find its own key range and children
 //! independently of the others, so one invocation per node can build the
@@ -25,7 +25,7 @@
 //! `split + 1`.
 //!
 //! ```wesl
-//! import taadle::spatial::lbvh::{
+//! import tadle::spatial::lbvh::{
 //!     lbvh_common_prefix,
 //!     lbvh_search_begin,
 //!     lbvh_search_done,
@@ -56,9 +56,9 @@
 //! ```
 //!
 //! Each search loads at most about `3 * log2(count) + 5` codes. Node bounding
-//! boxes are a separate pass, for example bottom-up with `taadle::geom::aabb`.
+//! boxes are a separate pass, for example bottom-up with `tadle::geom::aabb`.
 
-// Provenance: original Taadle code implementing the node search in Figure 4 of
+// Provenance: original Tadle code implementing the node search in Figure 4 of
 // Tero Karras, "Maximizing Parallelism in the Construction of BVHs, Octrees,
 // and k-d Trees" (HPG 2012), as a state machine, so that the caller does every
 // load.

@@ -13,21 +13,21 @@
 //! carry the input type, so `abs_diff_i32` returns `u32` and `unsigned_abs_vec3i`
 //! returns `vec3u`.
 
-import taadle::math::integer::wide::mul_hi_i32;
+import tadle::math::integer::wide::mul_hi_i32;
 
-import taadle::math::integer::wide::mul_hi_u32;
+import tadle::math::integer::wide::mul_hi_u32;
 
-import taadle::math::integer::wide::mul_hi_vec2i;
+import tadle::math::integer::wide::mul_hi_vec2i;
 
-import taadle::math::integer::wide::mul_hi_vec2u;
+import tadle::math::integer::wide::mul_hi_vec2u;
 
-import taadle::math::integer::wide::mul_hi_vec3i;
+import tadle::math::integer::wide::mul_hi_vec3i;
 
-import taadle::math::integer::wide::mul_hi_vec3u;
+import tadle::math::integer::wide::mul_hi_vec3u;
 
-import taadle::math::integer::wide::mul_hi_vec4i;
+import tadle::math::integer::wide::mul_hi_vec4i;
 
-import taadle::math::integer::wide::mul_hi_vec4u;
+import tadle::math::integer::wide::mul_hi_vec4u;
 
 /// Returns the average of `a` and `b`, rounded down toward negative infinity,
 /// without overflowing for any inputs. Signed and unsigned types round the same

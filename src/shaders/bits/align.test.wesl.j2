@@ -1,9 +1,9 @@
 {% from "testing/long_division.j2" import define_long_division, lane_divisors, each_component %}
 {% for t in types(kind="integer", signed=false) %}
-import taadle::bits::mask::align_down_pow2_{{ t.name }};
-import taadle::bits::mask::align_up_pow2_{{ t.name }};
-import taadle::bits::mask::align_down_{{ t.name }};
-import taadle::bits::mask::align_up_{{ t.name }};
+import tadle::bits::mask::align_down_pow2_{{ t.name }};
+import tadle::bits::mask::align_up_pow2_{{ t.name }};
+import tadle::bits::mask::align_down_{{ t.name }};
+import tadle::bits::mask::align_up_{{ t.name }};
 {% endfor %}
 {{ define_long_division() }}
 

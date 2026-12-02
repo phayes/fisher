@@ -8,9 +8,9 @@
 //! tangent, then step it from sample to sample.
 //!
 //! ```wesl
-//! import taadle::curve::bezier::{CubicBezier_vec3f, cubic_bezier_point_vec3f, cubic_bezier_tangent_vec3f};
-//! import taadle::curve::frame::rotation_minimizing_step;
-//! import taadle::trans::frame::orthonormal_basis;
+//! import tadle::curve::bezier::{CubicBezier_vec3f, cubic_bezier_point_vec3f, cubic_bezier_tangent_vec3f};
+//! import tadle::curve::frame::rotation_minimizing_step;
+//! import tadle::trans::frame::orthonormal_basis;
 //!
 //! // The reference vector after `steps` equal steps along `curve`, starting from
 //! // an arbitrary perpendicular at `t` = 0.
@@ -30,7 +30,7 @@
 //! }
 //! ```
 
-import taadle::trans::frame::frame_from_tangent;
+import tadle::trans::frame::frame_from_tangent;
 
 // Squared chord lengths below 2^-102 give no direction to reflect in.
 const min_chord_squared = 1.9721522630525295e-31;
@@ -45,7 +45,7 @@ const min_tangent_gap_squared = 9.5367431640625e-7;
 ///
 /// The result is a unit vector perpendicular to `t1`. Complete the frame with
 /// `cross(t1, result)`, or with `frame_from_tangent(t1, result)` from
-/// `taadle::trans::frame`.
+/// `tadle::trans::frame`.
 ///
 /// Uses the double reflection method of Wang, Jüttler, Zheng, and Liu,
 /// "Computation of Rotation Minimizing Frames" (ACM TOG, 2008): reflect the
@@ -62,7 +62,7 @@ const min_tangent_gap_squared = 9.5367431640625e-7;
 ///   only when both tangents are nearly perpendicular to the chord `x1 - x0`,
 ///   which means the curve is sampled too coarsely.
 ///
-/// The final step uses `frame_from_tangent` from `taadle::trans::frame`, with
+/// The final step uses `frame_from_tangent` from `tadle::trans::frame`, with
 /// its fallback: if the reflected or projected reference is within about
 /// 0.056° of `t1` or `-t1` (an angle whose sine is below 2^-10), the result is
 /// the first column of `orthonormal_basis(t1)` instead. For example, a fallback

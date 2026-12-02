@@ -20,9 +20,9 @@
 //! as one block of a radix sort does:
 //!
 //! ```wesl
-//! public import taadle::compute_config::WORKGROUP_SIZE;
-//! import taadle::compute_config::WorkgroupContext;
-//! import taadle::compute::workgroup::histogram::histogram_16;
+//! public import tadle::compute_config::WORKGROUP_SIZE;
+//! import tadle::compute_config::WorkgroupContext;
+//! import tadle::compute::workgroup::histogram::histogram_16;
 //!
 //! @group(0) @binding(0) var<storage, read> keys: array<u32>;
 //! @group(0) @binding(1) var<storage, read_write> counts: array<u32, 16>;
@@ -59,9 +59,9 @@
 //! below 256, in compressed sparse row (CSR) form:
 //!
 //! ```wesl
-//! public import taadle::compute_config::WORKGROUP_SIZE;
-//! import taadle::compute_config::WorkgroupContext;
-//! import taadle::compute::workgroup::histogram::{
+//! public import tadle::compute_config::WORKGROUP_SIZE;
+//! import tadle::compute_config::WorkgroupContext;
+//! import tadle::compute::workgroup::histogram::{
 //!     histogram_256_add,
 //!     histogram_256_begin,
 //!     histogram_256_claim,
@@ -133,9 +133,9 @@
 //! - Each size has one set of bins per entry point, so counts of the same size
 //!   can't overlap. Finish every read of one count before beginning the next:
 //!   another accumulation, the one-shot function, or a function that uses it,
-//!   such as `bucket_rank_16` in `taadle::compute::workgroup::sort`.
+//!   such as `bucket_rank_16` in `tadle::compute::workgroup::sort`.
 
-import taadle::compute_config::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
+import tadle::compute_config::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
 
 /// The result of a histogram query for one bin.
 public struct BinRange {

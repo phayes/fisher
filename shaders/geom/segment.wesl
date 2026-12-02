@@ -12,11 +12,11 @@
 //! or flushing of subnormals decides which way a segment counts.
 //!
 //! `segments_intersect_grid_i32` decides exactly whether two
-//! segments on integer grid coordinates meet; see `taadle::geom::predicates`
+//! segments on integer grid coordinates meet; see `tadle::geom::predicates`
 //! for the grid contract.
 
-import taadle::geom::predicates::orient2d_grid_i32;
-import taadle::math::vector::cross_vec2f;
+import tadle::geom::predicates::orient2d_grid_i32;
+import tadle::math::vector::cross_vec2f;
 
 // The smallest normal `f32`, 2^-126. Squared lengths and determinants below it
 // count as zero.

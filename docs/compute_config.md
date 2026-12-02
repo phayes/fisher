@@ -8,7 +8,7 @@ libraries use them to size scratch memory and declare algorithm requirements.
 `WorkgroupContext` carries actual invocation and subgroup IDs from the entry
 point to library functions.
 
-Import it from `taadle::compute_config`. We expect to extract it into a small,
+Import it from `tadle::compute_config`. We expect to extract it into a small,
 dependency-free package that independent compute libraries can share. All
 configuration imports must resolve to the same module instance.
 
@@ -23,7 +23,7 @@ Choose one mode per pipeline. Changing its values requires a new pipeline.
 For a one-dimensional workgroup, use `WORKGROUP_SIZE`:
 
 ```wesl
-public import taadle::compute_config::WORKGROUP_SIZE;
+public import tadle::compute_config::WORKGROUP_SIZE;
 
 @compute @workgroup_size(WORKGROUP_SIZE)
 fn main() {
@@ -36,7 +36,7 @@ fn main() {
 For a workgroup with a shape, use the three dimensions:
 
 ```wesl
-public import taadle::compute_config::{
+public import tadle::compute_config::{
     WORKGROUP_SIZE_X,
     WORKGROUP_SIZE_Y,
     WORKGROUP_SIZE_Z
@@ -65,15 +65,15 @@ application’s configuration and reject incompatible settings at pipeline creat
 A library that only needs the total can work with either mode:
 
 ```wesl
-import taadle::compute_config::WORKGROUP_SIZE;
+import tadle::compute_config::WORKGROUP_SIZE;
 
 var<workgroup> scratch: array<f32, WORKGROUP_SIZE>;
 ```
 
-Taadle's own collectives do not declare arrays like this. They share the
-one-, two-, and four-word size classes in `taadle::scratch`, each sized by
+Tadle's own collectives do not declare arrays like this. They share the
+one-, two-, and four-word size classes in `tadle::scratch`, each sized by
 `WORKGROUP_SIZE`, with independent **A**/**B** banks. An entry point pays for each
-bank it uses once, however many Taadle collectives it calls. See
+bank it uses once, however many Tadle collectives it calls. See
 [synchronization and scratch reuse](contributing/collectives.md#synchronize-access-and-reuse)
 for the rules every scratch user follows.
 
@@ -92,7 +92,7 @@ The module provides three helpers:
 Call helpers wherever their guarantees are needed:
 
 ```wesl
-import taadle::compute_config::{
+import tadle::compute_config::{
     require_dimensional_config,
     require_power_of_two_workgroup
 };
@@ -114,13 +114,13 @@ away. Zero runtime instructions has not been verified across GPU backends.
 ## WorkgroupContext and subgroups
 
 Use `WorkgroupContext` as a compute entry-point parameter and pass it unchanged
-to Taadle's workgroup collectives. The implementation supplies its builtin
+to Tadle's workgroup collectives. The implementation supplies its builtin
 members; the application does not construct subgroup IDs or counts.
 
 ```wesl
-public import taadle::compute_config::WORKGROUP_SIZE;
-import taadle::compute_config::WorkgroupContext;
-import taadle::math::reduction::workgroup::reduce_sum_u32;
+public import tadle::compute_config::WORKGROUP_SIZE;
+import tadle::compute_config::WorkgroupContext;
+import tadle::math::reduction::workgroup::reduce_sum_u32;
 
 @group(0) @binding(0) var<storage, read_write> output: array<u32>;
 
@@ -178,7 +178,7 @@ analysis accepts it as workgroup-uniform, so it can control a branch or loop
 that calls more collectives.
 
 With `subgroups`, reductions also use two 4-byte variables of private workgroup
-storage per entry point, separate from `taadle::scratch` banks. The workgroup sum
+storage per entry point, separate from `tadle::scratch` banks. The workgroup sum
 scans, and the collectives built on them, use another 4-byte variable. WebGPU
 rounds each workgroup variable up to a multiple of 16 bytes when it checks the
 device's `maxComputeWorkgroupStorageSize` limit, so count each as 16 bytes.
@@ -200,7 +200,7 @@ Pipeline creation and dispatch share one `WORKGROUP_SIZE` constant. This wgpu 30
 example writes each invocation's index, skipping excess lanes in the last workgroup:
 
 ```wesl
-public import taadle::compute_config::WORKGROUP_SIZE;
+public import tadle::compute_config::WORKGROUP_SIZE;
 
 @group(0) @binding(0)
 var<storage, read_write> output: array<u32>;
@@ -225,7 +225,7 @@ fn create_compute_pipeline(
     linked_wgsl: &str,
 ) -> wgpu::ComputePipeline {
     // Use the declaration's defining module, not the entry point's module.
-    let config_module = "taadle::compute_config".parse().unwrap();
+    let config_module = "tadle::compute_config".parse().unwrap();
     let workgroup_size = EscapeMangler.mangle(&config_module, "WORKGROUP_SIZE");
     let constants = [(workgroup_size.as_str(), f64::from(WORKGROUP_SIZE))];
 
@@ -308,7 +308,7 @@ instead of returning early.
 For the dimensional entry point, replace the scalar constant setup with:
 
 ```rust
-let config_module = "taadle::compute_config".parse().unwrap();
+let config_module = "tadle::compute_config".parse().unwrap();
 let size_x = EscapeMangler.mangle(&config_module, "WORKGROUP_SIZE_X");
 let size_y = EscapeMangler.mangle(&config_module, "WORKGROUP_SIZE_Y");
 let constants = [(size_x.as_str(), 16.0), (size_y.as_str(), 8.0)];
@@ -326,9 +326,9 @@ Save this entry point as `app_shaders/main.wesl`. Every invocation writes the
 sum across the whole workgroup (128) into the output buffer:
 
 ```wesl
-public import taadle::compute_config::WORKGROUP_SIZE;
-import taadle::compute_config::WorkgroupContext;
-import taadle::math::reduction::workgroup::reduce_sum_u32;
+public import tadle::compute_config::WORKGROUP_SIZE;
+import tadle::compute_config::WorkgroupContext;
+import tadle::math::reduction::workgroup::reduce_sum_u32;
 
 @group(0) @binding(0)
 var<storage, read_write> output: array<u32>;
@@ -342,7 +342,7 @@ fn main(ctx: WorkgroupContext) {
 For native wgpu 30, omit `enable subgroups;`: its parser rejects the directive,
 although subgroup operations are supported.
 
-The host function takes Taadle's `shaders/` and your `app_shaders/` directories,
+The host function takes Tadle's `shaders/` and your `app_shaders/` directories,
 checks the adapter, and creates the pipeline.
 
 ```rust
@@ -351,7 +351,7 @@ use std::path::Path;
 use wesl::{Mangler, mangler::EscapeMangler, resolver::{FileResolver, Router}};
 
 async fn create_subgroup_pipeline(
-    taadle_shaders: &Path,
+    tadle_shaders: &Path,
     app_shaders: &Path,
 ) -> Result<(wgpu::Device, wgpu::Queue, wgpu::ComputePipeline)> {
     let workgroup_size = 128u32;
@@ -377,7 +377,7 @@ async fn create_subgroup_pipeline(
     }).await?;
 
     let mut resolver = Router::new();
-    resolver.mount_resolver("taadle".parse()?, FileResolver::new(taadle_shaders));
+    resolver.mount_resolver("tadle".parse()?, FileResolver::new(tadle_shaders));
     resolver.mount_resolver("package".parse()?, FileResolver::new(app_shaders));
     let mut options = wesl::CompileOptions::default();
     options.features.set("subgroups", true);
@@ -386,7 +386,7 @@ async fn create_subgroup_pipeline(
         .map_err(|error| anyhow::anyhow!("{error}"))?;
     let wgsl = linked.syntax.to_string();
 
-    let config_module = "taadle::compute_config".parse()?;
+    let config_module = "tadle::compute_config".parse()?;
     let workgroup_key = EscapeMangler.mangle(&config_module, "WORKGROUP_SIZE");
     let constants = [(workgroup_key.as_str(), f64::from(workgroup_size))];
 

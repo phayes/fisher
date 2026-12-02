@@ -1,6 +1,6 @@
-import taadle::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
+import tadle::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
 {% for t in types(lanes=1) %}
-import taadle::math::reduction::workgroup::reduce_product_{{ t.name }};
+import tadle::math::reduction::workgroup::reduce_product_{{ t.name }};
 {% endfor %}
 {% for t in types(lanes=1) %}
 

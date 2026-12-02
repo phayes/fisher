@@ -1,6 +1,6 @@
-//! Generate, document, validate, and test the Taadle WESL shader library.
+//! Generate, document, validate, and test the Tadle WESL shader library.
 //!
-//! Run `taadle --help` for commands. The reusable shader test API is in [`mod@test`].
+//! Run `tadle --help` for commands. The reusable shader test API is in [`mod@test`].
 
 mod check;
 mod cli;

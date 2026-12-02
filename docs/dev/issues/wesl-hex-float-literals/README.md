@@ -8,7 +8,7 @@ Literals with no exponent or `p0`, such as `0x1.8` and `0x1p0f`, are unaffected.
 
 ## Status
 
-- **Last reproduced:** 2026-12-01, through Taadle's test runner (`wesl` 0.6.0,
+- **Last reproduced:** 2026-12-01, through Tadle's test runner (`wesl` 0.6.0,
   `wgsl-parse` 0.6.0, Naga 30.0.2) on an Apple M1 Max with Metal. Because the
   value is wrong after parsing, other backends are expected to show the same
   values; only Metal was run.
@@ -17,7 +17,7 @@ Literals with no exponent or `p0`, such as `0x1.8` and `0x1p0f`, are unaffected.
   [`wesl-hex-float-upstream.md`](../wesl-hex-float-upstream.md). The earlier
   draft [`wesl-f32-literal-upstream.md`](../wesl-f32-literal-upstream.md) lists
   two hexadecimal cases seen through the linker and notes this cause.
-- **Effect on Taadle:** none. Taadle's library uses no hexadecimal float
+- **Effect on Tadle:** none. Tadle's library uses no hexadecimal float
   literals. `spatial::grid` writes its paddings 2^-20 and 2^-19 in decimal.
 - **Known issue entry:** [Hexadecimal float literals in WESL](../../../known_issues.md#hexadecimal-float-literals-in-wesl).
 
@@ -59,8 +59,8 @@ base 2 would fix floats without changing integers.
 
 ## Probe
 
-[`taadle_test_probe.test.wesl.j2`](taadle_test_probe.test.wesl.j2) uses no
-Taadle function. Copy it into `src/shaders/`, run
+[`tadle_test_probe.test.wesl.j2`](tadle_test_probe.test.wesl.j2) uses no
+Tadle function. Copy it into `src/shaders/`, run
 `cargo run --locked -- test -v hex_float_probe`, and remove the copy. Each
 component checks one literal against its decimal spelling; on the affected
 parser all four fail.

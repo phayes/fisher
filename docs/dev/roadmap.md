@@ -1,4 +1,4 @@
-# Taadle Roadmap
+# Tadle Roadmap
 
 Delete sections and revise roadmap as tasks are completed.
 
@@ -63,18 +63,18 @@ Decisions to revisit. None blocks the work above.
 ## MOPMesh adoption
 
 MOPMesh (`/opt/mopmesh`) is the first intended consumer. It uses the same WESL
-and wgpu versions as Taadle but does not import Taadle yet. These are the
-preconditions for bringing its utility functions into Taadle and switching
+and wgpu versions as Tadle but does not import Tadle yet. These are the
+preconditions for bringing its utility functions into Tadle and switching
 MOPMesh over, in order:
 
-A. **Packaging.** `taadle package cargo` validates and then reports that
+A. **Packaging.** `tadle package cargo` validates and then reports that
    packaging is unimplemented. Ship a cargo package (or at least a documented
    path dependency) and test that a clean consumer project can import
-   `taadle::...`. Blocks everything below.
+   `tadle::...`. Blocks everything below.
 
 B. **Workgroup configuration migration.** MOPMesh fixes workgroup sizes in the
    shader (`@workgroup_size(64)`, `PATCH_LANES`) and indexes with
-   `local_invocation_index`. Taadle collectives need the `WORKGROUP_SIZE`
+   `local_invocation_index`. Tadle collectives need the `WORKGROUP_SIZE`
    override, `WorkgroupContext` and the scratch banks. Write a migration guide
    for consumer entry points. Core items 2 (`public import`) and 3 (1D-only
    subgroup context) also affect this.
@@ -84,7 +84,7 @@ C. **Policy for caller-owned storage.** MOPMesh's buffer helpers (the hash map
    fixed group and binding slots.
 
    Decided, temporarily, until Naga supports the
-   `unrestricted_pointer_parameters` language feature: Taadle provides
+   `unrestricted_pointer_parameters` language feature: Tadle provides
    value-level helpers only (probe sequence, bit word and mask, slot math, the
    value transform inside a compare-and-exchange loop). The caller declares
    its own buffer and does the loads, stores and atomics.
@@ -104,10 +104,10 @@ D. **Convention for device-wide algorithms.** Radix sort and multi-block scan
    steps, or a Rust host helper as well. Decide before porting MOPMesh's
    `radix_sort`, `scan` or `reduce`.
 
-Once A lands, MOPMesh can replace these helpers with existing Taadle functions
+Once A lands, MOPMesh can replace these helpers with existing Tadle functions
 (check that semantics match for each pair):
 
-| MOPMesh | Taadle |
+| MOPMesh | Tadle |
 | --- | --- |
 | `map_hash` | `hash::integer` `lowbias32_u32` (same constants) |
 | `order_bits`, `unorder_bits` | `bits::float::ordered` `encode_ordered_f32`, `decode_ordered` |
@@ -150,7 +150,7 @@ mesh-specific and stay in MOPMesh.
 
 3. Compute configuration follow-ups:
 
-   - Extract `taadle::compute_config` into a standalone, dependency-free package
+   - Extract `tadle::compute_config` into a standalone, dependency-free package
      that independent compute libraries can share. Preserve one shared instance
      of its declarations across all consumers.
    - Extend subgroup-context coverage beyond the pinned Naga toolchain's 1D
@@ -263,7 +263,7 @@ mesh-specific and stay in MOPMesh.
       versions once Naga supports them (adoption C).
     - spatial — Device-wide BVH build (needs adoption D) and traversal.
 
-    At this stage, Taadle should provide most of the foundational functionality required by MOPMesh.
+    At this stage, Tadle should provide most of the foundational functionality required by MOPMesh.
 
     ## Phase 5 — Advanced mathematical algorithms
 

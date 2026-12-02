@@ -13,17 +13,17 @@
 //! - `pcg32_advance`: skip ahead without drawing.
 //!
 //! The same seed and stream always give the same sequence. For one or a few values
-//! derived from an index, use `pcg_u32` in `taadle::hash::integer`. Neither is
+//! derived from an index, use `pcg_u32` in `tadle::hash::integer`. Neither is
 //! cryptographic. To transform existing random bits into these distributions, use
-//! `taadle::rand::distribution`.
+//! `tadle::rand::distribution`.
 //!
 //! This example gives each invocation its own generator, seeded from a hash of its
 //! index and a caller-chosen seed, then draws a `u32`, a value in a range and a pair
 //! of normal values:
 //!
 //! ```wesl
-//! import taadle::hash::integer::hash_combine_u32;
-//! import taadle::rand::pcg::{
+//! import tadle::hash::integer::hash_combine_u32;
+//! import tadle::rand::pcg::{
 //!     pcg32_from_seed,
 //!     pcg32_next_normal_pair_vec2f,
 //!     pcg32_next_range_f32,
@@ -59,10 +59,10 @@
 // in "Fast Random Integer Generation in an Interval", ACM Transactions on
 // Modeling and Computer Simulation 29(1), 2019, https://arxiv.org/abs/1805.10941.
 
-import taadle::bits::mask::rotate_right_u32;
-import taadle::hash::float::hash_to_unit_f32;
-import taadle::math::integer::wide::{add_carry_u32, mul_wide_u32};
-import taadle::rand::distribution::{normal_pair_vec2f, uniform_range_f32};
+import tadle::bits::mask::rotate_right_u32;
+import tadle::hash::float::hash_to_unit_f32;
+import tadle::math::integer::wide::{add_carry_u32, mul_wide_u32};
+import tadle::rand::distribution::{normal_pair_vec2f, uniform_range_f32};
 
 /// A PCG32 generator. Create it with `pcg32_from_seed` or `pcg32_from_seed_stream`,
 /// keep it in a function-scope `var`, and pass `&rng` to the `pcg32_*` functions.

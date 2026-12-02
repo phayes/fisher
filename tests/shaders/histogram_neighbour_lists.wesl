@@ -1,6 +1,6 @@
-public import taadle::compute_config::WORKGROUP_SIZE;
-import taadle::compute_config::WorkgroupContext;
-import taadle::compute::workgroup::histogram::{
+public import tadle::compute_config::WORKGROUP_SIZE;
+import tadle::compute_config::WorkgroupContext;
+import tadle::compute::workgroup::histogram::{
     histogram_256_add,
     histogram_256_begin,
     histogram_256_claim,

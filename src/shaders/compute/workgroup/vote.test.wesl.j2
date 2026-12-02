@@ -1,8 +1,8 @@
-import taadle::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
-import taadle::scratch::{scratch_1a, scratch_4a};
-import taadle::compute::workgroup::vote::{any_true, all_true, count_true};
+import tadle::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
+import tadle::scratch::{scratch_1a, scratch_4a};
+import tadle::compute::workgroup::vote::{any_true, all_true, count_true};
 {% for t in types() %}
-import taadle::compute::workgroup::vote::broadcast_{{ t.name }};
+import tadle::compute::workgroup::vote::broadcast_{{ t.name }};
 {% endfor %}
 {% for t in types() %}
 
