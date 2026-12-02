@@ -158,7 +158,8 @@ and fall back to their workgroup path when it does not match.
 all invocations must reach a workgroup collective in uniform control flow, so
 all those subgroups participate. Logical padding contributes an identity value.
 
-Both modes use `scratch_1a`, still allocated with `WORKGROUP_SIZE` elements.
+Both modes use `scratch_1a`, still allocated with `WORKGROUP_SIZE` elements;
+vector reductions and scans use `scratch_4a` instead.
 A parent collective can retain state in `scratch_1b` across a reduction call.
 Even a workgroup with one invocation uses scratch storage and barriers.
 Floating-point operations may run in a different order in each mode, so their
@@ -169,7 +170,8 @@ analysis accepts it as workgroup-uniform, so it can control a branch or loop
 that calls more collectives.
 
 With `subgroups`, reductions also use two 4-byte variables of private workgroup
-storage per entry point, separate from `nibe::collectives::scratch` banks. The workgroup sum
+storage per entry point, separate from `nibe::collectives::scratch` banks.
+Vector reductions use one of those and a 16-byte variable. The workgroup sum
 scans, and the collectives built on them, use another 4-byte variable. WebGPU
 rounds each workgroup variable up to a multiple of 16 bytes when it checks the
 device's `maxComputeWorkgroupStorageSize` limit, so count each as 16 bytes.

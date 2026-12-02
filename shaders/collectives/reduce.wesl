@@ -2,7 +2,9 @@
 //! Combine one number from each invocation (lane) in a workgroup into one result.
 //!
 //! Sum, product, minimum, and maximum support `f32`, `i32`, and `u32`; bitwise
-//! AND, OR, and XOR support `i32` and `u32`. Every lane receives the same
+//! AND, OR, and XOR support `i32` and `u32`. Sum, minimum, and maximum also
+//! support vectors of two to four components of these types, combining each
+//! component separately. Every lane receives the same
 //! result, and WGSL's uniformity analysis accepts it as workgroup-uniform. Use it
 //! to control branches or loops that call more collectives, which require all
 //! lanes to participate together.
@@ -11,7 +13,7 @@
 //! lane that holds the result, as a `LaneValue`.
 
 import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
-import nibe::collectives::scratch::scratch_1a;
+import nibe::collectives::scratch::{scratch_1a, scratch_4a};
 import nibe::bits::float::ordered::{decode_ordered_f32, encode_ordered_f32};
 
 // In workgroups of up to 128 lanes, lane `0` stores the subgroup count here for
@@ -23,6 +25,10 @@ var<workgroup> subgroup_count: u32;
 // workgroup-uniform read.
 @if(subgroups)
 var<workgroup> subgroup_result: u32;
+
+// The same for vector results, padded to four words.
+@if(subgroups)
+var<workgroup> subgroup_vector_result: vec4<u32>;
 
 /// Returns the sum of all lanes' `value` contributions to every lane.
 /// Workgroup collective; compute stage only.
@@ -400,6 +406,1173 @@ public fn reduce_sum_u32(value: u32, ctx: WorkgroupContext) -> u32 {
     // Wait for the final write and read a workgroup-uniform result.
     let result = bitcast<u32>(workgroupUniformLoad(&scratch_1a[0]));
     // Let every lane finish reading before another collective overwrites `scratch_1a`.
+    workgroupBarrier();
+    return result;
+}
+
+/// Returns the sum of all lanes' `value` contributions to every lane.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+///   size, including one and sizes that are not powers of two);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+/// - pass `vec2f(0.0)` from lanes with no data to contribute; they must still call.
+///
+/// Combines each component separately.
+///
+/// Requires finite intermediate sums.
+/// Floating-point results are order-dependent and may lose precision;
+/// no fixed error bound is promised.
+///
+/// The result is workgroup-uniform, so it can control a branch or loop that
+/// calls more collectives.
+///
+/// The `subgroups` feature changes the order in which values are combined, so the
+/// result may differ between settings.
+///
+/// With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
+/// entry point, which count as 16 bytes each toward the device's workgroup
+/// storage limit.
+///
+/// @family reduce_sum
+/// @variant type=vec2f
+/// @scratch 4a
+public fn reduce_sum_vec2f(value: vec2f, ctx: WorkgroupContext) -> vec2f {
+    require_workgroup_config();
+    let lane = ctx.index;
+
+    // In large workgroups, every subgroup combines all the partials itself
+    // instead of halving them over several barrier rounds. On Apple M1 Max, with
+    // 32-lane subgroups, this was faster from 256 lanes up and slower up to 128.
+    // `WORKGROUP_SIZE` is fixed at pipeline creation, so each pipeline compiles
+    // only one of the two stages.
+    @if(subgroups) {
+        if WORKGROUP_SIZE > 128u {
+            let partial = subgroupAdd(value);
+            // `rank` is this lane's position among its subgroup's active lanes,
+            // and `lanes` their number. Rank `0` writes the partial; this assumes
+            // nothing about how lanes map to subgroups.
+            let rank = subgroupExclusiveAdd(1u);
+            let lanes = subgroupAdd(1u);
+            if rank == 0u {
+                scratch_4a[ctx.subgroup_id] = vec4u(bitcast<vec2u>(partial), 0u, 0u);
+            }
+            // Every partial is stored before any lane reads them.
+            workgroupBarrier();
+
+            // Each lane combines every `lanes`-th partial, then its subgroup
+            // combines its lanes, so every subgroup holds the full result.
+            var upper = vec2f(0.0);
+            for(var slot = rank; slot < ctx.num_subgroups; slot += lanes) {
+                let lower = bitcast<vec2f>(scratch_4a[slot].xy);
+                upper = lower + upper;
+            }
+            let total = subgroupAdd(upper);
+
+            // The result is the same everywhere but not workgroup-uniform to
+            // WGSL's analysis; publish it through a workgroup variable. The
+            // previous call's readers finished before its release barrier.
+            if lane == 0u {
+                subgroup_vector_result = vec4u(bitcast<vec2u>(total), 0u, 0u);
+            }
+            let published = bitcast<vec2f>(workgroupUniformLoad(&subgroup_vector_result).xy);
+            // Let every lane finish reading before another collective overwrites
+            // `scratch_4a` or another reduction overwrites the result.
+            workgroupBarrier();
+            return published;
+        }
+    }
+
+    // Store one contribution per subgroup, or per lane without `subgroups`.
+    @if(subgroups) {
+        let partial = subgroupAdd(value);
+        // Choose one writer per subgroup without assuming how lanes map to subgroups.
+        // Naga 30 has no `subgroupElect`, so use the first active lane's index.
+        let leader = subgroupBroadcastFirst(lane);
+        if lane == leader {
+            scratch_4a[ctx.subgroup_id] = vec4u(bitcast<vec2u>(partial), 0u, 0u);
+        }
+        // Uniformity analysis treats `ctx.num_subgroups` as non-uniform because
+        // its struct also holds per-lane values. Store it for a uniform read below.
+        if lane == 0u {
+            subgroup_count = ctx.num_subgroups;
+        }
+    }
+    @if(!subgroups) {
+        scratch_4a[lane] = vec4u(bitcast<vec2u>(value), 0u, 0u);
+    }
+
+    // Wait for contributions before combining them. `workgroupUniformLoad`
+    // supplies this barrier with `subgroups`; otherwise, only multiple lanes
+    // need a barrier here. A single contribution skips the combining loop.
+    @if(subgroups)
+    var remaining_count = workgroupUniformLoad(&subgroup_count);
+    @if(!subgroups)
+    var remaining_count = WORKGROUP_SIZE;
+    @if(!subgroups) {
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    while remaining_count > 1u {
+        // Combine pairs into the lower slots, leaving any unpaired value there.
+        // Each participating lane reads a separate pair and writes its lower slot.
+        let pairs = remaining_count / 2u;
+        let remaining = remaining_count - pairs;
+        if lane < pairs {
+            let lower = bitcast<vec2f>(scratch_4a[lane].xy);
+            let upper = bitcast<vec2f>(scratch_4a[lane + remaining].xy);
+            scratch_4a[lane] = vec4u(bitcast<vec2u>(lower + upper), 0u, 0u);
+        }
+        remaining_count = remaining;
+        // Finish these writes before the next round reads them. The final round
+        // relies on the barrier in `workgroupUniformLoad` below.
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    // Wait for the final write and read a workgroup-uniform result.
+    let result = bitcast<vec2f>(workgroupUniformLoad(&scratch_4a[0]).xy);
+    // Let every lane finish reading before another collective overwrites `scratch_4a`.
+    workgroupBarrier();
+    return result;
+}
+
+/// Returns the sum of all lanes' `value` contributions to every lane.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+///   size, including one and sizes that are not powers of two);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+/// - pass `vec2i(0i)` from lanes with no data to contribute; they must still call.
+///
+/// Combines each component separately.
+///
+/// Integer sums wrap modulo 2^32.
+///
+/// The result is workgroup-uniform, so it can control a branch or loop that
+/// calls more collectives.
+///
+/// With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
+/// entry point, which count as 16 bytes each toward the device's workgroup
+/// storage limit.
+///
+/// @family reduce_sum
+/// @variant type=vec2i
+/// @scratch 4a
+public fn reduce_sum_vec2i(value: vec2i, ctx: WorkgroupContext) -> vec2i {
+    require_workgroup_config();
+    let lane = ctx.index;
+
+    // In large workgroups, every subgroup combines all the partials itself
+    // instead of halving them over several barrier rounds. On Apple M1 Max, with
+    // 32-lane subgroups, this was faster from 256 lanes up and slower up to 128.
+    // `WORKGROUP_SIZE` is fixed at pipeline creation, so each pipeline compiles
+    // only one of the two stages.
+    @if(subgroups) {
+        if WORKGROUP_SIZE > 128u {
+            let partial = subgroupAdd(value);
+            // `rank` is this lane's position among its subgroup's active lanes,
+            // and `lanes` their number. Rank `0` writes the partial; this assumes
+            // nothing about how lanes map to subgroups.
+            let rank = subgroupExclusiveAdd(1u);
+            let lanes = subgroupAdd(1u);
+            if rank == 0u {
+                scratch_4a[ctx.subgroup_id] = vec4u(bitcast<vec2u>(partial), 0u, 0u);
+            }
+            // Every partial is stored before any lane reads them.
+            workgroupBarrier();
+
+            // Each lane combines every `lanes`-th partial, then its subgroup
+            // combines its lanes, so every subgroup holds the full result.
+            var upper = vec2i(0i);
+            for(var slot = rank; slot < ctx.num_subgroups; slot += lanes) {
+                let lower = bitcast<vec2i>(scratch_4a[slot].xy);
+                upper = lower + upper;
+            }
+            let total = subgroupAdd(upper);
+
+            // The result is the same everywhere but not workgroup-uniform to
+            // WGSL's analysis; publish it through a workgroup variable. The
+            // previous call's readers finished before its release barrier.
+            if lane == 0u {
+                subgroup_vector_result = vec4u(bitcast<vec2u>(total), 0u, 0u);
+            }
+            let published = bitcast<vec2i>(workgroupUniformLoad(&subgroup_vector_result).xy);
+            // Let every lane finish reading before another collective overwrites
+            // `scratch_4a` or another reduction overwrites the result.
+            workgroupBarrier();
+            return published;
+        }
+    }
+
+    // Store one contribution per subgroup, or per lane without `subgroups`.
+    @if(subgroups) {
+        let partial = subgroupAdd(value);
+        // Choose one writer per subgroup without assuming how lanes map to subgroups.
+        // Naga 30 has no `subgroupElect`, so use the first active lane's index.
+        let leader = subgroupBroadcastFirst(lane);
+        if lane == leader {
+            scratch_4a[ctx.subgroup_id] = vec4u(bitcast<vec2u>(partial), 0u, 0u);
+        }
+        // Uniformity analysis treats `ctx.num_subgroups` as non-uniform because
+        // its struct also holds per-lane values. Store it for a uniform read below.
+        if lane == 0u {
+            subgroup_count = ctx.num_subgroups;
+        }
+    }
+    @if(!subgroups) {
+        scratch_4a[lane] = vec4u(bitcast<vec2u>(value), 0u, 0u);
+    }
+
+    // Wait for contributions before combining them. `workgroupUniformLoad`
+    // supplies this barrier with `subgroups`; otherwise, only multiple lanes
+    // need a barrier here. A single contribution skips the combining loop.
+    @if(subgroups)
+    var remaining_count = workgroupUniformLoad(&subgroup_count);
+    @if(!subgroups)
+    var remaining_count = WORKGROUP_SIZE;
+    @if(!subgroups) {
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    while remaining_count > 1u {
+        // Combine pairs into the lower slots, leaving any unpaired value there.
+        // Each participating lane reads a separate pair and writes its lower slot.
+        let pairs = remaining_count / 2u;
+        let remaining = remaining_count - pairs;
+        if lane < pairs {
+            let lower = bitcast<vec2i>(scratch_4a[lane].xy);
+            let upper = bitcast<vec2i>(scratch_4a[lane + remaining].xy);
+            scratch_4a[lane] = vec4u(bitcast<vec2u>(lower + upper), 0u, 0u);
+        }
+        remaining_count = remaining;
+        // Finish these writes before the next round reads them. The final round
+        // relies on the barrier in `workgroupUniformLoad` below.
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    // Wait for the final write and read a workgroup-uniform result.
+    let result = bitcast<vec2i>(workgroupUniformLoad(&scratch_4a[0]).xy);
+    // Let every lane finish reading before another collective overwrites `scratch_4a`.
+    workgroupBarrier();
+    return result;
+}
+
+/// Returns the sum of all lanes' `value` contributions to every lane.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+///   size, including one and sizes that are not powers of two);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+/// - pass `vec2u(0u)` from lanes with no data to contribute; they must still call.
+///
+/// Combines each component separately.
+///
+/// Integer sums wrap modulo 2^32.
+///
+/// The result is workgroup-uniform, so it can control a branch or loop that
+/// calls more collectives.
+///
+/// With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
+/// entry point, which count as 16 bytes each toward the device's workgroup
+/// storage limit.
+///
+/// @family reduce_sum
+/// @variant type=vec2u
+/// @scratch 4a
+public fn reduce_sum_vec2u(value: vec2u, ctx: WorkgroupContext) -> vec2u {
+    require_workgroup_config();
+    let lane = ctx.index;
+
+    // In large workgroups, every subgroup combines all the partials itself
+    // instead of halving them over several barrier rounds. On Apple M1 Max, with
+    // 32-lane subgroups, this was faster from 256 lanes up and slower up to 128.
+    // `WORKGROUP_SIZE` is fixed at pipeline creation, so each pipeline compiles
+    // only one of the two stages.
+    @if(subgroups) {
+        if WORKGROUP_SIZE > 128u {
+            let partial = subgroupAdd(value);
+            // `rank` is this lane's position among its subgroup's active lanes,
+            // and `lanes` their number. Rank `0` writes the partial; this assumes
+            // nothing about how lanes map to subgroups.
+            let rank = subgroupExclusiveAdd(1u);
+            let lanes = subgroupAdd(1u);
+            if rank == 0u {
+                scratch_4a[ctx.subgroup_id] = vec4u(bitcast<vec2u>(partial), 0u, 0u);
+            }
+            // Every partial is stored before any lane reads them.
+            workgroupBarrier();
+
+            // Each lane combines every `lanes`-th partial, then its subgroup
+            // combines its lanes, so every subgroup holds the full result.
+            var upper = vec2u(0u);
+            for(var slot = rank; slot < ctx.num_subgroups; slot += lanes) {
+                let lower = bitcast<vec2u>(scratch_4a[slot].xy);
+                upper = lower + upper;
+            }
+            let total = subgroupAdd(upper);
+
+            // The result is the same everywhere but not workgroup-uniform to
+            // WGSL's analysis; publish it through a workgroup variable. The
+            // previous call's readers finished before its release barrier.
+            if lane == 0u {
+                subgroup_vector_result = vec4u(bitcast<vec2u>(total), 0u, 0u);
+            }
+            let published = bitcast<vec2u>(workgroupUniformLoad(&subgroup_vector_result).xy);
+            // Let every lane finish reading before another collective overwrites
+            // `scratch_4a` or another reduction overwrites the result.
+            workgroupBarrier();
+            return published;
+        }
+    }
+
+    // Store one contribution per subgroup, or per lane without `subgroups`.
+    @if(subgroups) {
+        let partial = subgroupAdd(value);
+        // Choose one writer per subgroup without assuming how lanes map to subgroups.
+        // Naga 30 has no `subgroupElect`, so use the first active lane's index.
+        let leader = subgroupBroadcastFirst(lane);
+        if lane == leader {
+            scratch_4a[ctx.subgroup_id] = vec4u(bitcast<vec2u>(partial), 0u, 0u);
+        }
+        // Uniformity analysis treats `ctx.num_subgroups` as non-uniform because
+        // its struct also holds per-lane values. Store it for a uniform read below.
+        if lane == 0u {
+            subgroup_count = ctx.num_subgroups;
+        }
+    }
+    @if(!subgroups) {
+        scratch_4a[lane] = vec4u(bitcast<vec2u>(value), 0u, 0u);
+    }
+
+    // Wait for contributions before combining them. `workgroupUniformLoad`
+    // supplies this barrier with `subgroups`; otherwise, only multiple lanes
+    // need a barrier here. A single contribution skips the combining loop.
+    @if(subgroups)
+    var remaining_count = workgroupUniformLoad(&subgroup_count);
+    @if(!subgroups)
+    var remaining_count = WORKGROUP_SIZE;
+    @if(!subgroups) {
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    while remaining_count > 1u {
+        // Combine pairs into the lower slots, leaving any unpaired value there.
+        // Each participating lane reads a separate pair and writes its lower slot.
+        let pairs = remaining_count / 2u;
+        let remaining = remaining_count - pairs;
+        if lane < pairs {
+            let lower = bitcast<vec2u>(scratch_4a[lane].xy);
+            let upper = bitcast<vec2u>(scratch_4a[lane + remaining].xy);
+            scratch_4a[lane] = vec4u(bitcast<vec2u>(lower + upper), 0u, 0u);
+        }
+        remaining_count = remaining;
+        // Finish these writes before the next round reads them. The final round
+        // relies on the barrier in `workgroupUniformLoad` below.
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    // Wait for the final write and read a workgroup-uniform result.
+    let result = bitcast<vec2u>(workgroupUniformLoad(&scratch_4a[0]).xy);
+    // Let every lane finish reading before another collective overwrites `scratch_4a`.
+    workgroupBarrier();
+    return result;
+}
+
+/// Returns the sum of all lanes' `value` contributions to every lane.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+///   size, including one and sizes that are not powers of two);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+/// - pass `vec3f(0.0)` from lanes with no data to contribute; they must still call.
+///
+/// Combines each component separately.
+///
+/// Requires finite intermediate sums.
+/// Floating-point results are order-dependent and may lose precision;
+/// no fixed error bound is promised.
+///
+/// The result is workgroup-uniform, so it can control a branch or loop that
+/// calls more collectives.
+///
+/// The `subgroups` feature changes the order in which values are combined, so the
+/// result may differ between settings.
+///
+/// With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
+/// entry point, which count as 16 bytes each toward the device's workgroup
+/// storage limit.
+///
+/// @family reduce_sum
+/// @variant type=vec3f
+/// @scratch 4a
+public fn reduce_sum_vec3f(value: vec3f, ctx: WorkgroupContext) -> vec3f {
+    require_workgroup_config();
+    let lane = ctx.index;
+
+    // In large workgroups, every subgroup combines all the partials itself
+    // instead of halving them over several barrier rounds. On Apple M1 Max, with
+    // 32-lane subgroups, this was faster from 256 lanes up and slower up to 128.
+    // `WORKGROUP_SIZE` is fixed at pipeline creation, so each pipeline compiles
+    // only one of the two stages.
+    @if(subgroups) {
+        if WORKGROUP_SIZE > 128u {
+            let partial = subgroupAdd(value);
+            // `rank` is this lane's position among its subgroup's active lanes,
+            // and `lanes` their number. Rank `0` writes the partial; this assumes
+            // nothing about how lanes map to subgroups.
+            let rank = subgroupExclusiveAdd(1u);
+            let lanes = subgroupAdd(1u);
+            if rank == 0u {
+                scratch_4a[ctx.subgroup_id] = vec4u(bitcast<vec3u>(partial), 0u);
+            }
+            // Every partial is stored before any lane reads them.
+            workgroupBarrier();
+
+            // Each lane combines every `lanes`-th partial, then its subgroup
+            // combines its lanes, so every subgroup holds the full result.
+            var upper = vec3f(0.0);
+            for(var slot = rank; slot < ctx.num_subgroups; slot += lanes) {
+                let lower = bitcast<vec3f>(scratch_4a[slot].xyz);
+                upper = lower + upper;
+            }
+            let total = subgroupAdd(upper);
+
+            // The result is the same everywhere but not workgroup-uniform to
+            // WGSL's analysis; publish it through a workgroup variable. The
+            // previous call's readers finished before its release barrier.
+            if lane == 0u {
+                subgroup_vector_result = vec4u(bitcast<vec3u>(total), 0u);
+            }
+            let published = bitcast<vec3f>(workgroupUniformLoad(&subgroup_vector_result).xyz);
+            // Let every lane finish reading before another collective overwrites
+            // `scratch_4a` or another reduction overwrites the result.
+            workgroupBarrier();
+            return published;
+        }
+    }
+
+    // Store one contribution per subgroup, or per lane without `subgroups`.
+    @if(subgroups) {
+        let partial = subgroupAdd(value);
+        // Choose one writer per subgroup without assuming how lanes map to subgroups.
+        // Naga 30 has no `subgroupElect`, so use the first active lane's index.
+        let leader = subgroupBroadcastFirst(lane);
+        if lane == leader {
+            scratch_4a[ctx.subgroup_id] = vec4u(bitcast<vec3u>(partial), 0u);
+        }
+        // Uniformity analysis treats `ctx.num_subgroups` as non-uniform because
+        // its struct also holds per-lane values. Store it for a uniform read below.
+        if lane == 0u {
+            subgroup_count = ctx.num_subgroups;
+        }
+    }
+    @if(!subgroups) {
+        scratch_4a[lane] = vec4u(bitcast<vec3u>(value), 0u);
+    }
+
+    // Wait for contributions before combining them. `workgroupUniformLoad`
+    // supplies this barrier with `subgroups`; otherwise, only multiple lanes
+    // need a barrier here. A single contribution skips the combining loop.
+    @if(subgroups)
+    var remaining_count = workgroupUniformLoad(&subgroup_count);
+    @if(!subgroups)
+    var remaining_count = WORKGROUP_SIZE;
+    @if(!subgroups) {
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    while remaining_count > 1u {
+        // Combine pairs into the lower slots, leaving any unpaired value there.
+        // Each participating lane reads a separate pair and writes its lower slot.
+        let pairs = remaining_count / 2u;
+        let remaining = remaining_count - pairs;
+        if lane < pairs {
+            let lower = bitcast<vec3f>(scratch_4a[lane].xyz);
+            let upper = bitcast<vec3f>(scratch_4a[lane + remaining].xyz);
+            scratch_4a[lane] = vec4u(bitcast<vec3u>(lower + upper), 0u);
+        }
+        remaining_count = remaining;
+        // Finish these writes before the next round reads them. The final round
+        // relies on the barrier in `workgroupUniformLoad` below.
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    // Wait for the final write and read a workgroup-uniform result.
+    let result = bitcast<vec3f>(workgroupUniformLoad(&scratch_4a[0]).xyz);
+    // Let every lane finish reading before another collective overwrites `scratch_4a`.
+    workgroupBarrier();
+    return result;
+}
+
+/// Returns the sum of all lanes' `value` contributions to every lane.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+///   size, including one and sizes that are not powers of two);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+/// - pass `vec3i(0i)` from lanes with no data to contribute; they must still call.
+///
+/// Combines each component separately.
+///
+/// Integer sums wrap modulo 2^32.
+///
+/// The result is workgroup-uniform, so it can control a branch or loop that
+/// calls more collectives.
+///
+/// With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
+/// entry point, which count as 16 bytes each toward the device's workgroup
+/// storage limit.
+///
+/// @family reduce_sum
+/// @variant type=vec3i
+/// @scratch 4a
+public fn reduce_sum_vec3i(value: vec3i, ctx: WorkgroupContext) -> vec3i {
+    require_workgroup_config();
+    let lane = ctx.index;
+
+    // In large workgroups, every subgroup combines all the partials itself
+    // instead of halving them over several barrier rounds. On Apple M1 Max, with
+    // 32-lane subgroups, this was faster from 256 lanes up and slower up to 128.
+    // `WORKGROUP_SIZE` is fixed at pipeline creation, so each pipeline compiles
+    // only one of the two stages.
+    @if(subgroups) {
+        if WORKGROUP_SIZE > 128u {
+            let partial = subgroupAdd(value);
+            // `rank` is this lane's position among its subgroup's active lanes,
+            // and `lanes` their number. Rank `0` writes the partial; this assumes
+            // nothing about how lanes map to subgroups.
+            let rank = subgroupExclusiveAdd(1u);
+            let lanes = subgroupAdd(1u);
+            if rank == 0u {
+                scratch_4a[ctx.subgroup_id] = vec4u(bitcast<vec3u>(partial), 0u);
+            }
+            // Every partial is stored before any lane reads them.
+            workgroupBarrier();
+
+            // Each lane combines every `lanes`-th partial, then its subgroup
+            // combines its lanes, so every subgroup holds the full result.
+            var upper = vec3i(0i);
+            for(var slot = rank; slot < ctx.num_subgroups; slot += lanes) {
+                let lower = bitcast<vec3i>(scratch_4a[slot].xyz);
+                upper = lower + upper;
+            }
+            let total = subgroupAdd(upper);
+
+            // The result is the same everywhere but not workgroup-uniform to
+            // WGSL's analysis; publish it through a workgroup variable. The
+            // previous call's readers finished before its release barrier.
+            if lane == 0u {
+                subgroup_vector_result = vec4u(bitcast<vec3u>(total), 0u);
+            }
+            let published = bitcast<vec3i>(workgroupUniformLoad(&subgroup_vector_result).xyz);
+            // Let every lane finish reading before another collective overwrites
+            // `scratch_4a` or another reduction overwrites the result.
+            workgroupBarrier();
+            return published;
+        }
+    }
+
+    // Store one contribution per subgroup, or per lane without `subgroups`.
+    @if(subgroups) {
+        let partial = subgroupAdd(value);
+        // Choose one writer per subgroup without assuming how lanes map to subgroups.
+        // Naga 30 has no `subgroupElect`, so use the first active lane's index.
+        let leader = subgroupBroadcastFirst(lane);
+        if lane == leader {
+            scratch_4a[ctx.subgroup_id] = vec4u(bitcast<vec3u>(partial), 0u);
+        }
+        // Uniformity analysis treats `ctx.num_subgroups` as non-uniform because
+        // its struct also holds per-lane values. Store it for a uniform read below.
+        if lane == 0u {
+            subgroup_count = ctx.num_subgroups;
+        }
+    }
+    @if(!subgroups) {
+        scratch_4a[lane] = vec4u(bitcast<vec3u>(value), 0u);
+    }
+
+    // Wait for contributions before combining them. `workgroupUniformLoad`
+    // supplies this barrier with `subgroups`; otherwise, only multiple lanes
+    // need a barrier here. A single contribution skips the combining loop.
+    @if(subgroups)
+    var remaining_count = workgroupUniformLoad(&subgroup_count);
+    @if(!subgroups)
+    var remaining_count = WORKGROUP_SIZE;
+    @if(!subgroups) {
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    while remaining_count > 1u {
+        // Combine pairs into the lower slots, leaving any unpaired value there.
+        // Each participating lane reads a separate pair and writes its lower slot.
+        let pairs = remaining_count / 2u;
+        let remaining = remaining_count - pairs;
+        if lane < pairs {
+            let lower = bitcast<vec3i>(scratch_4a[lane].xyz);
+            let upper = bitcast<vec3i>(scratch_4a[lane + remaining].xyz);
+            scratch_4a[lane] = vec4u(bitcast<vec3u>(lower + upper), 0u);
+        }
+        remaining_count = remaining;
+        // Finish these writes before the next round reads them. The final round
+        // relies on the barrier in `workgroupUniformLoad` below.
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    // Wait for the final write and read a workgroup-uniform result.
+    let result = bitcast<vec3i>(workgroupUniformLoad(&scratch_4a[0]).xyz);
+    // Let every lane finish reading before another collective overwrites `scratch_4a`.
+    workgroupBarrier();
+    return result;
+}
+
+/// Returns the sum of all lanes' `value` contributions to every lane.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+///   size, including one and sizes that are not powers of two);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+/// - pass `vec3u(0u)` from lanes with no data to contribute; they must still call.
+///
+/// Combines each component separately.
+///
+/// Integer sums wrap modulo 2^32.
+///
+/// The result is workgroup-uniform, so it can control a branch or loop that
+/// calls more collectives.
+///
+/// With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
+/// entry point, which count as 16 bytes each toward the device's workgroup
+/// storage limit.
+///
+/// @family reduce_sum
+/// @variant type=vec3u
+/// @scratch 4a
+public fn reduce_sum_vec3u(value: vec3u, ctx: WorkgroupContext) -> vec3u {
+    require_workgroup_config();
+    let lane = ctx.index;
+
+    // In large workgroups, every subgroup combines all the partials itself
+    // instead of halving them over several barrier rounds. On Apple M1 Max, with
+    // 32-lane subgroups, this was faster from 256 lanes up and slower up to 128.
+    // `WORKGROUP_SIZE` is fixed at pipeline creation, so each pipeline compiles
+    // only one of the two stages.
+    @if(subgroups) {
+        if WORKGROUP_SIZE > 128u {
+            let partial = subgroupAdd(value);
+            // `rank` is this lane's position among its subgroup's active lanes,
+            // and `lanes` their number. Rank `0` writes the partial; this assumes
+            // nothing about how lanes map to subgroups.
+            let rank = subgroupExclusiveAdd(1u);
+            let lanes = subgroupAdd(1u);
+            if rank == 0u {
+                scratch_4a[ctx.subgroup_id] = vec4u(bitcast<vec3u>(partial), 0u);
+            }
+            // Every partial is stored before any lane reads them.
+            workgroupBarrier();
+
+            // Each lane combines every `lanes`-th partial, then its subgroup
+            // combines its lanes, so every subgroup holds the full result.
+            var upper = vec3u(0u);
+            for(var slot = rank; slot < ctx.num_subgroups; slot += lanes) {
+                let lower = bitcast<vec3u>(scratch_4a[slot].xyz);
+                upper = lower + upper;
+            }
+            let total = subgroupAdd(upper);
+
+            // The result is the same everywhere but not workgroup-uniform to
+            // WGSL's analysis; publish it through a workgroup variable. The
+            // previous call's readers finished before its release barrier.
+            if lane == 0u {
+                subgroup_vector_result = vec4u(bitcast<vec3u>(total), 0u);
+            }
+            let published = bitcast<vec3u>(workgroupUniformLoad(&subgroup_vector_result).xyz);
+            // Let every lane finish reading before another collective overwrites
+            // `scratch_4a` or another reduction overwrites the result.
+            workgroupBarrier();
+            return published;
+        }
+    }
+
+    // Store one contribution per subgroup, or per lane without `subgroups`.
+    @if(subgroups) {
+        let partial = subgroupAdd(value);
+        // Choose one writer per subgroup without assuming how lanes map to subgroups.
+        // Naga 30 has no `subgroupElect`, so use the first active lane's index.
+        let leader = subgroupBroadcastFirst(lane);
+        if lane == leader {
+            scratch_4a[ctx.subgroup_id] = vec4u(bitcast<vec3u>(partial), 0u);
+        }
+        // Uniformity analysis treats `ctx.num_subgroups` as non-uniform because
+        // its struct also holds per-lane values. Store it for a uniform read below.
+        if lane == 0u {
+            subgroup_count = ctx.num_subgroups;
+        }
+    }
+    @if(!subgroups) {
+        scratch_4a[lane] = vec4u(bitcast<vec3u>(value), 0u);
+    }
+
+    // Wait for contributions before combining them. `workgroupUniformLoad`
+    // supplies this barrier with `subgroups`; otherwise, only multiple lanes
+    // need a barrier here. A single contribution skips the combining loop.
+    @if(subgroups)
+    var remaining_count = workgroupUniformLoad(&subgroup_count);
+    @if(!subgroups)
+    var remaining_count = WORKGROUP_SIZE;
+    @if(!subgroups) {
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    while remaining_count > 1u {
+        // Combine pairs into the lower slots, leaving any unpaired value there.
+        // Each participating lane reads a separate pair and writes its lower slot.
+        let pairs = remaining_count / 2u;
+        let remaining = remaining_count - pairs;
+        if lane < pairs {
+            let lower = bitcast<vec3u>(scratch_4a[lane].xyz);
+            let upper = bitcast<vec3u>(scratch_4a[lane + remaining].xyz);
+            scratch_4a[lane] = vec4u(bitcast<vec3u>(lower + upper), 0u);
+        }
+        remaining_count = remaining;
+        // Finish these writes before the next round reads them. The final round
+        // relies on the barrier in `workgroupUniformLoad` below.
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    // Wait for the final write and read a workgroup-uniform result.
+    let result = bitcast<vec3u>(workgroupUniformLoad(&scratch_4a[0]).xyz);
+    // Let every lane finish reading before another collective overwrites `scratch_4a`.
+    workgroupBarrier();
+    return result;
+}
+
+/// Returns the sum of all lanes' `value` contributions to every lane.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+///   size, including one and sizes that are not powers of two);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+/// - pass `vec4f(0.0)` from lanes with no data to contribute; they must still call.
+///
+/// Combines each component separately.
+///
+/// Requires finite intermediate sums.
+/// Floating-point results are order-dependent and may lose precision;
+/// no fixed error bound is promised.
+///
+/// The result is workgroup-uniform, so it can control a branch or loop that
+/// calls more collectives.
+///
+/// The `subgroups` feature changes the order in which values are combined, so the
+/// result may differ between settings.
+///
+/// With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
+/// entry point, which count as 16 bytes each toward the device's workgroup
+/// storage limit.
+///
+/// @family reduce_sum
+/// @variant type=vec4f
+/// @scratch 4a
+public fn reduce_sum_vec4f(value: vec4f, ctx: WorkgroupContext) -> vec4f {
+    require_workgroup_config();
+    let lane = ctx.index;
+
+    // In large workgroups, every subgroup combines all the partials itself
+    // instead of halving them over several barrier rounds. On Apple M1 Max, with
+    // 32-lane subgroups, this was faster from 256 lanes up and slower up to 128.
+    // `WORKGROUP_SIZE` is fixed at pipeline creation, so each pipeline compiles
+    // only one of the two stages.
+    @if(subgroups) {
+        if WORKGROUP_SIZE > 128u {
+            let partial = subgroupAdd(value);
+            // `rank` is this lane's position among its subgroup's active lanes,
+            // and `lanes` their number. Rank `0` writes the partial; this assumes
+            // nothing about how lanes map to subgroups.
+            let rank = subgroupExclusiveAdd(1u);
+            let lanes = subgroupAdd(1u);
+            if rank == 0u {
+                scratch_4a[ctx.subgroup_id] = bitcast<vec4u>(partial);
+            }
+            // Every partial is stored before any lane reads them.
+            workgroupBarrier();
+
+            // Each lane combines every `lanes`-th partial, then its subgroup
+            // combines its lanes, so every subgroup holds the full result.
+            var upper = vec4f(0.0);
+            for(var slot = rank; slot < ctx.num_subgroups; slot += lanes) {
+                let lower = bitcast<vec4f>(scratch_4a[slot]);
+                upper = lower + upper;
+            }
+            let total = subgroupAdd(upper);
+
+            // The result is the same everywhere but not workgroup-uniform to
+            // WGSL's analysis; publish it through a workgroup variable. The
+            // previous call's readers finished before its release barrier.
+            if lane == 0u {
+                subgroup_vector_result = bitcast<vec4u>(total);
+            }
+            let published = bitcast<vec4f>(workgroupUniformLoad(&subgroup_vector_result));
+            // Let every lane finish reading before another collective overwrites
+            // `scratch_4a` or another reduction overwrites the result.
+            workgroupBarrier();
+            return published;
+        }
+    }
+
+    // Store one contribution per subgroup, or per lane without `subgroups`.
+    @if(subgroups) {
+        let partial = subgroupAdd(value);
+        // Choose one writer per subgroup without assuming how lanes map to subgroups.
+        // Naga 30 has no `subgroupElect`, so use the first active lane's index.
+        let leader = subgroupBroadcastFirst(lane);
+        if lane == leader {
+            scratch_4a[ctx.subgroup_id] = bitcast<vec4u>(partial);
+        }
+        // Uniformity analysis treats `ctx.num_subgroups` as non-uniform because
+        // its struct also holds per-lane values. Store it for a uniform read below.
+        if lane == 0u {
+            subgroup_count = ctx.num_subgroups;
+        }
+    }
+    @if(!subgroups) {
+        scratch_4a[lane] = bitcast<vec4u>(value);
+    }
+
+    // Wait for contributions before combining them. `workgroupUniformLoad`
+    // supplies this barrier with `subgroups`; otherwise, only multiple lanes
+    // need a barrier here. A single contribution skips the combining loop.
+    @if(subgroups)
+    var remaining_count = workgroupUniformLoad(&subgroup_count);
+    @if(!subgroups)
+    var remaining_count = WORKGROUP_SIZE;
+    @if(!subgroups) {
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    while remaining_count > 1u {
+        // Combine pairs into the lower slots, leaving any unpaired value there.
+        // Each participating lane reads a separate pair and writes its lower slot.
+        let pairs = remaining_count / 2u;
+        let remaining = remaining_count - pairs;
+        if lane < pairs {
+            let lower = bitcast<vec4f>(scratch_4a[lane]);
+            let upper = bitcast<vec4f>(scratch_4a[lane + remaining]);
+            scratch_4a[lane] = bitcast<vec4u>(lower + upper);
+        }
+        remaining_count = remaining;
+        // Finish these writes before the next round reads them. The final round
+        // relies on the barrier in `workgroupUniformLoad` below.
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    // Wait for the final write and read a workgroup-uniform result.
+    let result = bitcast<vec4f>(workgroupUniformLoad(&scratch_4a[0]));
+    // Let every lane finish reading before another collective overwrites `scratch_4a`.
+    workgroupBarrier();
+    return result;
+}
+
+/// Returns the sum of all lanes' `value` contributions to every lane.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+///   size, including one and sizes that are not powers of two);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+/// - pass `vec4i(0i)` from lanes with no data to contribute; they must still call.
+///
+/// Combines each component separately.
+///
+/// Integer sums wrap modulo 2^32.
+///
+/// The result is workgroup-uniform, so it can control a branch or loop that
+/// calls more collectives.
+///
+/// With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
+/// entry point, which count as 16 bytes each toward the device's workgroup
+/// storage limit.
+///
+/// @family reduce_sum
+/// @variant type=vec4i
+/// @scratch 4a
+public fn reduce_sum_vec4i(value: vec4i, ctx: WorkgroupContext) -> vec4i {
+    require_workgroup_config();
+    let lane = ctx.index;
+
+    // In large workgroups, every subgroup combines all the partials itself
+    // instead of halving them over several barrier rounds. On Apple M1 Max, with
+    // 32-lane subgroups, this was faster from 256 lanes up and slower up to 128.
+    // `WORKGROUP_SIZE` is fixed at pipeline creation, so each pipeline compiles
+    // only one of the two stages.
+    @if(subgroups) {
+        if WORKGROUP_SIZE > 128u {
+            let partial = subgroupAdd(value);
+            // `rank` is this lane's position among its subgroup's active lanes,
+            // and `lanes` their number. Rank `0` writes the partial; this assumes
+            // nothing about how lanes map to subgroups.
+            let rank = subgroupExclusiveAdd(1u);
+            let lanes = subgroupAdd(1u);
+            if rank == 0u {
+                scratch_4a[ctx.subgroup_id] = bitcast<vec4u>(partial);
+            }
+            // Every partial is stored before any lane reads them.
+            workgroupBarrier();
+
+            // Each lane combines every `lanes`-th partial, then its subgroup
+            // combines its lanes, so every subgroup holds the full result.
+            var upper = vec4i(0i);
+            for(var slot = rank; slot < ctx.num_subgroups; slot += lanes) {
+                let lower = bitcast<vec4i>(scratch_4a[slot]);
+                upper = lower + upper;
+            }
+            let total = subgroupAdd(upper);
+
+            // The result is the same everywhere but not workgroup-uniform to
+            // WGSL's analysis; publish it through a workgroup variable. The
+            // previous call's readers finished before its release barrier.
+            if lane == 0u {
+                subgroup_vector_result = bitcast<vec4u>(total);
+            }
+            let published = bitcast<vec4i>(workgroupUniformLoad(&subgroup_vector_result));
+            // Let every lane finish reading before another collective overwrites
+            // `scratch_4a` or another reduction overwrites the result.
+            workgroupBarrier();
+            return published;
+        }
+    }
+
+    // Store one contribution per subgroup, or per lane without `subgroups`.
+    @if(subgroups) {
+        let partial = subgroupAdd(value);
+        // Choose one writer per subgroup without assuming how lanes map to subgroups.
+        // Naga 30 has no `subgroupElect`, so use the first active lane's index.
+        let leader = subgroupBroadcastFirst(lane);
+        if lane == leader {
+            scratch_4a[ctx.subgroup_id] = bitcast<vec4u>(partial);
+        }
+        // Uniformity analysis treats `ctx.num_subgroups` as non-uniform because
+        // its struct also holds per-lane values. Store it for a uniform read below.
+        if lane == 0u {
+            subgroup_count = ctx.num_subgroups;
+        }
+    }
+    @if(!subgroups) {
+        scratch_4a[lane] = bitcast<vec4u>(value);
+    }
+
+    // Wait for contributions before combining them. `workgroupUniformLoad`
+    // supplies this barrier with `subgroups`; otherwise, only multiple lanes
+    // need a barrier here. A single contribution skips the combining loop.
+    @if(subgroups)
+    var remaining_count = workgroupUniformLoad(&subgroup_count);
+    @if(!subgroups)
+    var remaining_count = WORKGROUP_SIZE;
+    @if(!subgroups) {
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    while remaining_count > 1u {
+        // Combine pairs into the lower slots, leaving any unpaired value there.
+        // Each participating lane reads a separate pair and writes its lower slot.
+        let pairs = remaining_count / 2u;
+        let remaining = remaining_count - pairs;
+        if lane < pairs {
+            let lower = bitcast<vec4i>(scratch_4a[lane]);
+            let upper = bitcast<vec4i>(scratch_4a[lane + remaining]);
+            scratch_4a[lane] = bitcast<vec4u>(lower + upper);
+        }
+        remaining_count = remaining;
+        // Finish these writes before the next round reads them. The final round
+        // relies on the barrier in `workgroupUniformLoad` below.
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    // Wait for the final write and read a workgroup-uniform result.
+    let result = bitcast<vec4i>(workgroupUniformLoad(&scratch_4a[0]));
+    // Let every lane finish reading before another collective overwrites `scratch_4a`.
+    workgroupBarrier();
+    return result;
+}
+
+/// Returns the sum of all lanes' `value` contributions to every lane.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+///   size, including one and sizes that are not powers of two);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+/// - pass `vec4u(0u)` from lanes with no data to contribute; they must still call.
+///
+/// Combines each component separately.
+///
+/// Integer sums wrap modulo 2^32.
+///
+/// The result is workgroup-uniform, so it can control a branch or loop that
+/// calls more collectives.
+///
+/// With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
+/// entry point, which count as 16 bytes each toward the device's workgroup
+/// storage limit.
+///
+/// @family reduce_sum
+/// @variant type=vec4u
+/// @scratch 4a
+public fn reduce_sum_vec4u(value: vec4u, ctx: WorkgroupContext) -> vec4u {
+    require_workgroup_config();
+    let lane = ctx.index;
+
+    // In large workgroups, every subgroup combines all the partials itself
+    // instead of halving them over several barrier rounds. On Apple M1 Max, with
+    // 32-lane subgroups, this was faster from 256 lanes up and slower up to 128.
+    // `WORKGROUP_SIZE` is fixed at pipeline creation, so each pipeline compiles
+    // only one of the two stages.
+    @if(subgroups) {
+        if WORKGROUP_SIZE > 128u {
+            let partial = subgroupAdd(value);
+            // `rank` is this lane's position among its subgroup's active lanes,
+            // and `lanes` their number. Rank `0` writes the partial; this assumes
+            // nothing about how lanes map to subgroups.
+            let rank = subgroupExclusiveAdd(1u);
+            let lanes = subgroupAdd(1u);
+            if rank == 0u {
+                scratch_4a[ctx.subgroup_id] = bitcast<vec4u>(partial);
+            }
+            // Every partial is stored before any lane reads them.
+            workgroupBarrier();
+
+            // Each lane combines every `lanes`-th partial, then its subgroup
+            // combines its lanes, so every subgroup holds the full result.
+            var upper = vec4u(0u);
+            for(var slot = rank; slot < ctx.num_subgroups; slot += lanes) {
+                let lower = bitcast<vec4u>(scratch_4a[slot]);
+                upper = lower + upper;
+            }
+            let total = subgroupAdd(upper);
+
+            // The result is the same everywhere but not workgroup-uniform to
+            // WGSL's analysis; publish it through a workgroup variable. The
+            // previous call's readers finished before its release barrier.
+            if lane == 0u {
+                subgroup_vector_result = bitcast<vec4u>(total);
+            }
+            let published = bitcast<vec4u>(workgroupUniformLoad(&subgroup_vector_result));
+            // Let every lane finish reading before another collective overwrites
+            // `scratch_4a` or another reduction overwrites the result.
+            workgroupBarrier();
+            return published;
+        }
+    }
+
+    // Store one contribution per subgroup, or per lane without `subgroups`.
+    @if(subgroups) {
+        let partial = subgroupAdd(value);
+        // Choose one writer per subgroup without assuming how lanes map to subgroups.
+        // Naga 30 has no `subgroupElect`, so use the first active lane's index.
+        let leader = subgroupBroadcastFirst(lane);
+        if lane == leader {
+            scratch_4a[ctx.subgroup_id] = bitcast<vec4u>(partial);
+        }
+        // Uniformity analysis treats `ctx.num_subgroups` as non-uniform because
+        // its struct also holds per-lane values. Store it for a uniform read below.
+        if lane == 0u {
+            subgroup_count = ctx.num_subgroups;
+        }
+    }
+    @if(!subgroups) {
+        scratch_4a[lane] = bitcast<vec4u>(value);
+    }
+
+    // Wait for contributions before combining them. `workgroupUniformLoad`
+    // supplies this barrier with `subgroups`; otherwise, only multiple lanes
+    // need a barrier here. A single contribution skips the combining loop.
+    @if(subgroups)
+    var remaining_count = workgroupUniformLoad(&subgroup_count);
+    @if(!subgroups)
+    var remaining_count = WORKGROUP_SIZE;
+    @if(!subgroups) {
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    while remaining_count > 1u {
+        // Combine pairs into the lower slots, leaving any unpaired value there.
+        // Each participating lane reads a separate pair and writes its lower slot.
+        let pairs = remaining_count / 2u;
+        let remaining = remaining_count - pairs;
+        if lane < pairs {
+            let lower = bitcast<vec4u>(scratch_4a[lane]);
+            let upper = bitcast<vec4u>(scratch_4a[lane + remaining]);
+            scratch_4a[lane] = bitcast<vec4u>(lower + upper);
+        }
+        remaining_count = remaining;
+        // Finish these writes before the next round reads them. The final round
+        // relies on the barrier in `workgroupUniformLoad` below.
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    // Wait for the final write and read a workgroup-uniform result.
+    let result = bitcast<vec4u>(workgroupUniformLoad(&scratch_4a[0]));
+    // Let every lane finish reading before another collective overwrites `scratch_4a`.
     workgroupBarrier();
     return result;
 }
@@ -1157,6 +2330,1152 @@ public fn reduce_min_u32(value: u32, ctx: WorkgroupContext) -> u32 {
     return result;
 }
 
+/// Returns the minimum of all lanes' `value` contributions to every lane.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+///   size, including one and sizes that are not powers of two);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+/// - pass `vec2f(bitcast<f32>(0x7f7fffffu))` from lanes with no data to contribute; they must still call.
+///
+/// Combines each component separately.
+///
+/// The result is workgroup-uniform, so it can control a branch or loop that
+/// calls more collectives.
+///
+/// With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
+/// entry point, which count as 16 bytes each toward the device's workgroup
+/// storage limit.
+///
+/// @family reduce_min
+/// @variant type=vec2f
+/// @scratch 4a
+public fn reduce_min_vec2f(value: vec2f, ctx: WorkgroupContext) -> vec2f {
+    require_workgroup_config();
+    let lane = ctx.index;
+
+    // In large workgroups, every subgroup combines all the partials itself
+    // instead of halving them over several barrier rounds. On Apple M1 Max, with
+    // 32-lane subgroups, this was faster from 256 lanes up and slower up to 128.
+    // `WORKGROUP_SIZE` is fixed at pipeline creation, so each pipeline compiles
+    // only one of the two stages.
+    @if(subgroups) {
+        if WORKGROUP_SIZE > 128u {
+            let partial = subgroupMin(value);
+            // `rank` is this lane's position among its subgroup's active lanes,
+            // and `lanes` their number. Rank `0` writes the partial; this assumes
+            // nothing about how lanes map to subgroups.
+            let rank = subgroupExclusiveAdd(1u);
+            let lanes = subgroupAdd(1u);
+            if rank == 0u {
+                scratch_4a[ctx.subgroup_id] = vec4u(bitcast<vec2u>(partial), 0u, 0u);
+            }
+            // Every partial is stored before any lane reads them.
+            workgroupBarrier();
+
+            // Each lane combines every `lanes`-th partial, then its subgroup
+            // combines its lanes, so every subgroup holds the full result.
+            var upper = vec2f(bitcast<f32>(0x7f7fffffu));
+            for(var slot = rank; slot < ctx.num_subgroups; slot += lanes) {
+                let lower = bitcast<vec2f>(scratch_4a[slot].xy);
+                upper = min(lower, upper);
+            }
+            let total = subgroupMin(upper);
+
+            // The result is the same everywhere but not workgroup-uniform to
+            // WGSL's analysis; publish it through a workgroup variable. The
+            // previous call's readers finished before its release barrier.
+            if lane == 0u {
+                subgroup_vector_result = vec4u(bitcast<vec2u>(total), 0u, 0u);
+            }
+            let published = bitcast<vec2f>(workgroupUniformLoad(&subgroup_vector_result).xy);
+            // Let every lane finish reading before another collective overwrites
+            // `scratch_4a` or another reduction overwrites the result.
+            workgroupBarrier();
+            return published;
+        }
+    }
+
+    // Store one contribution per subgroup, or per lane without `subgroups`.
+    @if(subgroups) {
+        let partial = subgroupMin(value);
+        // Choose one writer per subgroup without assuming how lanes map to subgroups.
+        // Naga 30 has no `subgroupElect`, so use the first active lane's index.
+        let leader = subgroupBroadcastFirst(lane);
+        if lane == leader {
+            scratch_4a[ctx.subgroup_id] = vec4u(bitcast<vec2u>(partial), 0u, 0u);
+        }
+        // Uniformity analysis treats `ctx.num_subgroups` as non-uniform because
+        // its struct also holds per-lane values. Store it for a uniform read below.
+        if lane == 0u {
+            subgroup_count = ctx.num_subgroups;
+        }
+    }
+    @if(!subgroups) {
+        scratch_4a[lane] = vec4u(bitcast<vec2u>(value), 0u, 0u);
+    }
+
+    // Wait for contributions before combining them. `workgroupUniformLoad`
+    // supplies this barrier with `subgroups`; otherwise, only multiple lanes
+    // need a barrier here. A single contribution skips the combining loop.
+    @if(subgroups)
+    var remaining_count = workgroupUniformLoad(&subgroup_count);
+    @if(!subgroups)
+    var remaining_count = WORKGROUP_SIZE;
+    @if(!subgroups) {
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    while remaining_count > 1u {
+        // Combine pairs into the lower slots, leaving any unpaired value there.
+        // Each participating lane reads a separate pair and writes its lower slot.
+        let pairs = remaining_count / 2u;
+        let remaining = remaining_count - pairs;
+        if lane < pairs {
+            let lower = bitcast<vec2f>(scratch_4a[lane].xy);
+            let upper = bitcast<vec2f>(scratch_4a[lane + remaining].xy);
+            scratch_4a[lane] = vec4u(bitcast<vec2u>(min(lower, upper)), 0u, 0u);
+        }
+        remaining_count = remaining;
+        // Finish these writes before the next round reads them. The final round
+        // relies on the barrier in `workgroupUniformLoad` below.
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    // Wait for the final write and read a workgroup-uniform result.
+    let result = bitcast<vec2f>(workgroupUniformLoad(&scratch_4a[0]).xy);
+    // Let every lane finish reading before another collective overwrites `scratch_4a`.
+    workgroupBarrier();
+    return result;
+}
+
+/// Returns the minimum of all lanes' `value` contributions to every lane.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+///   size, including one and sizes that are not powers of two);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+/// - pass `vec2i(2147483647i)` from lanes with no data to contribute; they must still call.
+///
+/// Combines each component separately.
+///
+/// Compares integers exactly across the full input range.
+///
+/// The result is workgroup-uniform, so it can control a branch or loop that
+/// calls more collectives.
+///
+/// With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
+/// entry point, which count as 16 bytes each toward the device's workgroup
+/// storage limit.
+///
+/// @family reduce_min
+/// @variant type=vec2i
+/// @scratch 4a
+public fn reduce_min_vec2i(value: vec2i, ctx: WorkgroupContext) -> vec2i {
+    require_workgroup_config();
+    let lane = ctx.index;
+
+    // In large workgroups, every subgroup combines all the partials itself
+    // instead of halving them over several barrier rounds. On Apple M1 Max, with
+    // 32-lane subgroups, this was faster from 256 lanes up and slower up to 128.
+    // `WORKGROUP_SIZE` is fixed at pipeline creation, so each pipeline compiles
+    // only one of the two stages.
+    @if(subgroups) {
+        if WORKGROUP_SIZE > 128u {
+            let partial = subgroupMin(value);
+            // `rank` is this lane's position among its subgroup's active lanes,
+            // and `lanes` their number. Rank `0` writes the partial; this assumes
+            // nothing about how lanes map to subgroups.
+            let rank = subgroupExclusiveAdd(1u);
+            let lanes = subgroupAdd(1u);
+            if rank == 0u {
+                scratch_4a[ctx.subgroup_id] = vec4u(bitcast<vec2u>(partial), 0u, 0u);
+            }
+            // Every partial is stored before any lane reads them.
+            workgroupBarrier();
+
+            // Each lane combines every `lanes`-th partial, then its subgroup
+            // combines its lanes, so every subgroup holds the full result.
+            var upper = vec2i(2147483647i);
+            for(var slot = rank; slot < ctx.num_subgroups; slot += lanes) {
+                let lower = bitcast<vec2i>(scratch_4a[slot].xy);
+                upper = min(lower, upper);
+            }
+            let total = subgroupMin(upper);
+
+            // The result is the same everywhere but not workgroup-uniform to
+            // WGSL's analysis; publish it through a workgroup variable. The
+            // previous call's readers finished before its release barrier.
+            if lane == 0u {
+                subgroup_vector_result = vec4u(bitcast<vec2u>(total), 0u, 0u);
+            }
+            let published = bitcast<vec2i>(workgroupUniformLoad(&subgroup_vector_result).xy);
+            // Let every lane finish reading before another collective overwrites
+            // `scratch_4a` or another reduction overwrites the result.
+            workgroupBarrier();
+            return published;
+        }
+    }
+
+    // Store one contribution per subgroup, or per lane without `subgroups`.
+    @if(subgroups) {
+        let partial = subgroupMin(value);
+        // Choose one writer per subgroup without assuming how lanes map to subgroups.
+        // Naga 30 has no `subgroupElect`, so use the first active lane's index.
+        let leader = subgroupBroadcastFirst(lane);
+        if lane == leader {
+            scratch_4a[ctx.subgroup_id] = vec4u(bitcast<vec2u>(partial), 0u, 0u);
+        }
+        // Uniformity analysis treats `ctx.num_subgroups` as non-uniform because
+        // its struct also holds per-lane values. Store it for a uniform read below.
+        if lane == 0u {
+            subgroup_count = ctx.num_subgroups;
+        }
+    }
+    @if(!subgroups) {
+        scratch_4a[lane] = vec4u(bitcast<vec2u>(value), 0u, 0u);
+    }
+
+    // Wait for contributions before combining them. `workgroupUniformLoad`
+    // supplies this barrier with `subgroups`; otherwise, only multiple lanes
+    // need a barrier here. A single contribution skips the combining loop.
+    @if(subgroups)
+    var remaining_count = workgroupUniformLoad(&subgroup_count);
+    @if(!subgroups)
+    var remaining_count = WORKGROUP_SIZE;
+    @if(!subgroups) {
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    while remaining_count > 1u {
+        // Combine pairs into the lower slots, leaving any unpaired value there.
+        // Each participating lane reads a separate pair and writes its lower slot.
+        let pairs = remaining_count / 2u;
+        let remaining = remaining_count - pairs;
+        if lane < pairs {
+            let lower = bitcast<vec2i>(scratch_4a[lane].xy);
+            let upper = bitcast<vec2i>(scratch_4a[lane + remaining].xy);
+            scratch_4a[lane] = vec4u(bitcast<vec2u>(min(lower, upper)), 0u, 0u);
+        }
+        remaining_count = remaining;
+        // Finish these writes before the next round reads them. The final round
+        // relies on the barrier in `workgroupUniformLoad` below.
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    // Wait for the final write and read a workgroup-uniform result.
+    let result = bitcast<vec2i>(workgroupUniformLoad(&scratch_4a[0]).xy);
+    // Let every lane finish reading before another collective overwrites `scratch_4a`.
+    workgroupBarrier();
+    return result;
+}
+
+/// Returns the minimum of all lanes' `value` contributions to every lane.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+///   size, including one and sizes that are not powers of two);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+/// - pass `vec2u(4294967295u)` from lanes with no data to contribute; they must still call.
+///
+/// Combines each component separately.
+///
+/// Compares integers exactly across the full input range.
+///
+/// The result is workgroup-uniform, so it can control a branch or loop that
+/// calls more collectives.
+///
+/// With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
+/// entry point, which count as 16 bytes each toward the device's workgroup
+/// storage limit.
+///
+/// @family reduce_min
+/// @variant type=vec2u
+/// @scratch 4a
+public fn reduce_min_vec2u(value: vec2u, ctx: WorkgroupContext) -> vec2u {
+    require_workgroup_config();
+    let lane = ctx.index;
+
+    // In large workgroups, every subgroup combines all the partials itself
+    // instead of halving them over several barrier rounds. On Apple M1 Max, with
+    // 32-lane subgroups, this was faster from 256 lanes up and slower up to 128.
+    // `WORKGROUP_SIZE` is fixed at pipeline creation, so each pipeline compiles
+    // only one of the two stages.
+    @if(subgroups) {
+        if WORKGROUP_SIZE > 128u {
+            let partial = subgroupMin(value);
+            // `rank` is this lane's position among its subgroup's active lanes,
+            // and `lanes` their number. Rank `0` writes the partial; this assumes
+            // nothing about how lanes map to subgroups.
+            let rank = subgroupExclusiveAdd(1u);
+            let lanes = subgroupAdd(1u);
+            if rank == 0u {
+                scratch_4a[ctx.subgroup_id] = vec4u(bitcast<vec2u>(partial), 0u, 0u);
+            }
+            // Every partial is stored before any lane reads them.
+            workgroupBarrier();
+
+            // Each lane combines every `lanes`-th partial, then its subgroup
+            // combines its lanes, so every subgroup holds the full result.
+            var upper = vec2u(4294967295u);
+            for(var slot = rank; slot < ctx.num_subgroups; slot += lanes) {
+                let lower = bitcast<vec2u>(scratch_4a[slot].xy);
+                upper = min(lower, upper);
+            }
+            let total = subgroupMin(upper);
+
+            // The result is the same everywhere but not workgroup-uniform to
+            // WGSL's analysis; publish it through a workgroup variable. The
+            // previous call's readers finished before its release barrier.
+            if lane == 0u {
+                subgroup_vector_result = vec4u(bitcast<vec2u>(total), 0u, 0u);
+            }
+            let published = bitcast<vec2u>(workgroupUniformLoad(&subgroup_vector_result).xy);
+            // Let every lane finish reading before another collective overwrites
+            // `scratch_4a` or another reduction overwrites the result.
+            workgroupBarrier();
+            return published;
+        }
+    }
+
+    // Store one contribution per subgroup, or per lane without `subgroups`.
+    @if(subgroups) {
+        let partial = subgroupMin(value);
+        // Choose one writer per subgroup without assuming how lanes map to subgroups.
+        // Naga 30 has no `subgroupElect`, so use the first active lane's index.
+        let leader = subgroupBroadcastFirst(lane);
+        if lane == leader {
+            scratch_4a[ctx.subgroup_id] = vec4u(bitcast<vec2u>(partial), 0u, 0u);
+        }
+        // Uniformity analysis treats `ctx.num_subgroups` as non-uniform because
+        // its struct also holds per-lane values. Store it for a uniform read below.
+        if lane == 0u {
+            subgroup_count = ctx.num_subgroups;
+        }
+    }
+    @if(!subgroups) {
+        scratch_4a[lane] = vec4u(bitcast<vec2u>(value), 0u, 0u);
+    }
+
+    // Wait for contributions before combining them. `workgroupUniformLoad`
+    // supplies this barrier with `subgroups`; otherwise, only multiple lanes
+    // need a barrier here. A single contribution skips the combining loop.
+    @if(subgroups)
+    var remaining_count = workgroupUniformLoad(&subgroup_count);
+    @if(!subgroups)
+    var remaining_count = WORKGROUP_SIZE;
+    @if(!subgroups) {
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    while remaining_count > 1u {
+        // Combine pairs into the lower slots, leaving any unpaired value there.
+        // Each participating lane reads a separate pair and writes its lower slot.
+        let pairs = remaining_count / 2u;
+        let remaining = remaining_count - pairs;
+        if lane < pairs {
+            let lower = bitcast<vec2u>(scratch_4a[lane].xy);
+            let upper = bitcast<vec2u>(scratch_4a[lane + remaining].xy);
+            scratch_4a[lane] = vec4u(bitcast<vec2u>(min(lower, upper)), 0u, 0u);
+        }
+        remaining_count = remaining;
+        // Finish these writes before the next round reads them. The final round
+        // relies on the barrier in `workgroupUniformLoad` below.
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    // Wait for the final write and read a workgroup-uniform result.
+    let result = bitcast<vec2u>(workgroupUniformLoad(&scratch_4a[0]).xy);
+    // Let every lane finish reading before another collective overwrites `scratch_4a`.
+    workgroupBarrier();
+    return result;
+}
+
+/// Returns the minimum of all lanes' `value` contributions to every lane.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+///   size, including one and sizes that are not powers of two);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+/// - pass `vec3f(bitcast<f32>(0x7f7fffffu))` from lanes with no data to contribute; they must still call.
+///
+/// Combines each component separately.
+///
+/// The result is workgroup-uniform, so it can control a branch or loop that
+/// calls more collectives.
+///
+/// With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
+/// entry point, which count as 16 bytes each toward the device's workgroup
+/// storage limit.
+///
+/// @family reduce_min
+/// @variant type=vec3f
+/// @scratch 4a
+public fn reduce_min_vec3f(value: vec3f, ctx: WorkgroupContext) -> vec3f {
+    require_workgroup_config();
+    let lane = ctx.index;
+
+    // In large workgroups, every subgroup combines all the partials itself
+    // instead of halving them over several barrier rounds. On Apple M1 Max, with
+    // 32-lane subgroups, this was faster from 256 lanes up and slower up to 128.
+    // `WORKGROUP_SIZE` is fixed at pipeline creation, so each pipeline compiles
+    // only one of the two stages.
+    @if(subgroups) {
+        if WORKGROUP_SIZE > 128u {
+            let partial = subgroupMin(value);
+            // `rank` is this lane's position among its subgroup's active lanes,
+            // and `lanes` their number. Rank `0` writes the partial; this assumes
+            // nothing about how lanes map to subgroups.
+            let rank = subgroupExclusiveAdd(1u);
+            let lanes = subgroupAdd(1u);
+            if rank == 0u {
+                scratch_4a[ctx.subgroup_id] = vec4u(bitcast<vec3u>(partial), 0u);
+            }
+            // Every partial is stored before any lane reads them.
+            workgroupBarrier();
+
+            // Each lane combines every `lanes`-th partial, then its subgroup
+            // combines its lanes, so every subgroup holds the full result.
+            var upper = vec3f(bitcast<f32>(0x7f7fffffu));
+            for(var slot = rank; slot < ctx.num_subgroups; slot += lanes) {
+                let lower = bitcast<vec3f>(scratch_4a[slot].xyz);
+                upper = min(lower, upper);
+            }
+            let total = subgroupMin(upper);
+
+            // The result is the same everywhere but not workgroup-uniform to
+            // WGSL's analysis; publish it through a workgroup variable. The
+            // previous call's readers finished before its release barrier.
+            if lane == 0u {
+                subgroup_vector_result = vec4u(bitcast<vec3u>(total), 0u);
+            }
+            let published = bitcast<vec3f>(workgroupUniformLoad(&subgroup_vector_result).xyz);
+            // Let every lane finish reading before another collective overwrites
+            // `scratch_4a` or another reduction overwrites the result.
+            workgroupBarrier();
+            return published;
+        }
+    }
+
+    // Store one contribution per subgroup, or per lane without `subgroups`.
+    @if(subgroups) {
+        let partial = subgroupMin(value);
+        // Choose one writer per subgroup without assuming how lanes map to subgroups.
+        // Naga 30 has no `subgroupElect`, so use the first active lane's index.
+        let leader = subgroupBroadcastFirst(lane);
+        if lane == leader {
+            scratch_4a[ctx.subgroup_id] = vec4u(bitcast<vec3u>(partial), 0u);
+        }
+        // Uniformity analysis treats `ctx.num_subgroups` as non-uniform because
+        // its struct also holds per-lane values. Store it for a uniform read below.
+        if lane == 0u {
+            subgroup_count = ctx.num_subgroups;
+        }
+    }
+    @if(!subgroups) {
+        scratch_4a[lane] = vec4u(bitcast<vec3u>(value), 0u);
+    }
+
+    // Wait for contributions before combining them. `workgroupUniformLoad`
+    // supplies this barrier with `subgroups`; otherwise, only multiple lanes
+    // need a barrier here. A single contribution skips the combining loop.
+    @if(subgroups)
+    var remaining_count = workgroupUniformLoad(&subgroup_count);
+    @if(!subgroups)
+    var remaining_count = WORKGROUP_SIZE;
+    @if(!subgroups) {
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    while remaining_count > 1u {
+        // Combine pairs into the lower slots, leaving any unpaired value there.
+        // Each participating lane reads a separate pair and writes its lower slot.
+        let pairs = remaining_count / 2u;
+        let remaining = remaining_count - pairs;
+        if lane < pairs {
+            let lower = bitcast<vec3f>(scratch_4a[lane].xyz);
+            let upper = bitcast<vec3f>(scratch_4a[lane + remaining].xyz);
+            scratch_4a[lane] = vec4u(bitcast<vec3u>(min(lower, upper)), 0u);
+        }
+        remaining_count = remaining;
+        // Finish these writes before the next round reads them. The final round
+        // relies on the barrier in `workgroupUniformLoad` below.
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    // Wait for the final write and read a workgroup-uniform result.
+    let result = bitcast<vec3f>(workgroupUniformLoad(&scratch_4a[0]).xyz);
+    // Let every lane finish reading before another collective overwrites `scratch_4a`.
+    workgroupBarrier();
+    return result;
+}
+
+/// Returns the minimum of all lanes' `value` contributions to every lane.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+///   size, including one and sizes that are not powers of two);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+/// - pass `vec3i(2147483647i)` from lanes with no data to contribute; they must still call.
+///
+/// Combines each component separately.
+///
+/// Compares integers exactly across the full input range.
+///
+/// The result is workgroup-uniform, so it can control a branch or loop that
+/// calls more collectives.
+///
+/// With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
+/// entry point, which count as 16 bytes each toward the device's workgroup
+/// storage limit.
+///
+/// @family reduce_min
+/// @variant type=vec3i
+/// @scratch 4a
+public fn reduce_min_vec3i(value: vec3i, ctx: WorkgroupContext) -> vec3i {
+    require_workgroup_config();
+    let lane = ctx.index;
+
+    // In large workgroups, every subgroup combines all the partials itself
+    // instead of halving them over several barrier rounds. On Apple M1 Max, with
+    // 32-lane subgroups, this was faster from 256 lanes up and slower up to 128.
+    // `WORKGROUP_SIZE` is fixed at pipeline creation, so each pipeline compiles
+    // only one of the two stages.
+    @if(subgroups) {
+        if WORKGROUP_SIZE > 128u {
+            let partial = subgroupMin(value);
+            // `rank` is this lane's position among its subgroup's active lanes,
+            // and `lanes` their number. Rank `0` writes the partial; this assumes
+            // nothing about how lanes map to subgroups.
+            let rank = subgroupExclusiveAdd(1u);
+            let lanes = subgroupAdd(1u);
+            if rank == 0u {
+                scratch_4a[ctx.subgroup_id] = vec4u(bitcast<vec3u>(partial), 0u);
+            }
+            // Every partial is stored before any lane reads them.
+            workgroupBarrier();
+
+            // Each lane combines every `lanes`-th partial, then its subgroup
+            // combines its lanes, so every subgroup holds the full result.
+            var upper = vec3i(2147483647i);
+            for(var slot = rank; slot < ctx.num_subgroups; slot += lanes) {
+                let lower = bitcast<vec3i>(scratch_4a[slot].xyz);
+                upper = min(lower, upper);
+            }
+            let total = subgroupMin(upper);
+
+            // The result is the same everywhere but not workgroup-uniform to
+            // WGSL's analysis; publish it through a workgroup variable. The
+            // previous call's readers finished before its release barrier.
+            if lane == 0u {
+                subgroup_vector_result = vec4u(bitcast<vec3u>(total), 0u);
+            }
+            let published = bitcast<vec3i>(workgroupUniformLoad(&subgroup_vector_result).xyz);
+            // Let every lane finish reading before another collective overwrites
+            // `scratch_4a` or another reduction overwrites the result.
+            workgroupBarrier();
+            return published;
+        }
+    }
+
+    // Store one contribution per subgroup, or per lane without `subgroups`.
+    @if(subgroups) {
+        let partial = subgroupMin(value);
+        // Choose one writer per subgroup without assuming how lanes map to subgroups.
+        // Naga 30 has no `subgroupElect`, so use the first active lane's index.
+        let leader = subgroupBroadcastFirst(lane);
+        if lane == leader {
+            scratch_4a[ctx.subgroup_id] = vec4u(bitcast<vec3u>(partial), 0u);
+        }
+        // Uniformity analysis treats `ctx.num_subgroups` as non-uniform because
+        // its struct also holds per-lane values. Store it for a uniform read below.
+        if lane == 0u {
+            subgroup_count = ctx.num_subgroups;
+        }
+    }
+    @if(!subgroups) {
+        scratch_4a[lane] = vec4u(bitcast<vec3u>(value), 0u);
+    }
+
+    // Wait for contributions before combining them. `workgroupUniformLoad`
+    // supplies this barrier with `subgroups`; otherwise, only multiple lanes
+    // need a barrier here. A single contribution skips the combining loop.
+    @if(subgroups)
+    var remaining_count = workgroupUniformLoad(&subgroup_count);
+    @if(!subgroups)
+    var remaining_count = WORKGROUP_SIZE;
+    @if(!subgroups) {
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    while remaining_count > 1u {
+        // Combine pairs into the lower slots, leaving any unpaired value there.
+        // Each participating lane reads a separate pair and writes its lower slot.
+        let pairs = remaining_count / 2u;
+        let remaining = remaining_count - pairs;
+        if lane < pairs {
+            let lower = bitcast<vec3i>(scratch_4a[lane].xyz);
+            let upper = bitcast<vec3i>(scratch_4a[lane + remaining].xyz);
+            scratch_4a[lane] = vec4u(bitcast<vec3u>(min(lower, upper)), 0u);
+        }
+        remaining_count = remaining;
+        // Finish these writes before the next round reads them. The final round
+        // relies on the barrier in `workgroupUniformLoad` below.
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    // Wait for the final write and read a workgroup-uniform result.
+    let result = bitcast<vec3i>(workgroupUniformLoad(&scratch_4a[0]).xyz);
+    // Let every lane finish reading before another collective overwrites `scratch_4a`.
+    workgroupBarrier();
+    return result;
+}
+
+/// Returns the minimum of all lanes' `value` contributions to every lane.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+///   size, including one and sizes that are not powers of two);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+/// - pass `vec3u(4294967295u)` from lanes with no data to contribute; they must still call.
+///
+/// Combines each component separately.
+///
+/// Compares integers exactly across the full input range.
+///
+/// The result is workgroup-uniform, so it can control a branch or loop that
+/// calls more collectives.
+///
+/// With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
+/// entry point, which count as 16 bytes each toward the device's workgroup
+/// storage limit.
+///
+/// @family reduce_min
+/// @variant type=vec3u
+/// @scratch 4a
+public fn reduce_min_vec3u(value: vec3u, ctx: WorkgroupContext) -> vec3u {
+    require_workgroup_config();
+    let lane = ctx.index;
+
+    // In large workgroups, every subgroup combines all the partials itself
+    // instead of halving them over several barrier rounds. On Apple M1 Max, with
+    // 32-lane subgroups, this was faster from 256 lanes up and slower up to 128.
+    // `WORKGROUP_SIZE` is fixed at pipeline creation, so each pipeline compiles
+    // only one of the two stages.
+    @if(subgroups) {
+        if WORKGROUP_SIZE > 128u {
+            let partial = subgroupMin(value);
+            // `rank` is this lane's position among its subgroup's active lanes,
+            // and `lanes` their number. Rank `0` writes the partial; this assumes
+            // nothing about how lanes map to subgroups.
+            let rank = subgroupExclusiveAdd(1u);
+            let lanes = subgroupAdd(1u);
+            if rank == 0u {
+                scratch_4a[ctx.subgroup_id] = vec4u(bitcast<vec3u>(partial), 0u);
+            }
+            // Every partial is stored before any lane reads them.
+            workgroupBarrier();
+
+            // Each lane combines every `lanes`-th partial, then its subgroup
+            // combines its lanes, so every subgroup holds the full result.
+            var upper = vec3u(4294967295u);
+            for(var slot = rank; slot < ctx.num_subgroups; slot += lanes) {
+                let lower = bitcast<vec3u>(scratch_4a[slot].xyz);
+                upper = min(lower, upper);
+            }
+            let total = subgroupMin(upper);
+
+            // The result is the same everywhere but not workgroup-uniform to
+            // WGSL's analysis; publish it through a workgroup variable. The
+            // previous call's readers finished before its release barrier.
+            if lane == 0u {
+                subgroup_vector_result = vec4u(bitcast<vec3u>(total), 0u);
+            }
+            let published = bitcast<vec3u>(workgroupUniformLoad(&subgroup_vector_result).xyz);
+            // Let every lane finish reading before another collective overwrites
+            // `scratch_4a` or another reduction overwrites the result.
+            workgroupBarrier();
+            return published;
+        }
+    }
+
+    // Store one contribution per subgroup, or per lane without `subgroups`.
+    @if(subgroups) {
+        let partial = subgroupMin(value);
+        // Choose one writer per subgroup without assuming how lanes map to subgroups.
+        // Naga 30 has no `subgroupElect`, so use the first active lane's index.
+        let leader = subgroupBroadcastFirst(lane);
+        if lane == leader {
+            scratch_4a[ctx.subgroup_id] = vec4u(bitcast<vec3u>(partial), 0u);
+        }
+        // Uniformity analysis treats `ctx.num_subgroups` as non-uniform because
+        // its struct also holds per-lane values. Store it for a uniform read below.
+        if lane == 0u {
+            subgroup_count = ctx.num_subgroups;
+        }
+    }
+    @if(!subgroups) {
+        scratch_4a[lane] = vec4u(bitcast<vec3u>(value), 0u);
+    }
+
+    // Wait for contributions before combining them. `workgroupUniformLoad`
+    // supplies this barrier with `subgroups`; otherwise, only multiple lanes
+    // need a barrier here. A single contribution skips the combining loop.
+    @if(subgroups)
+    var remaining_count = workgroupUniformLoad(&subgroup_count);
+    @if(!subgroups)
+    var remaining_count = WORKGROUP_SIZE;
+    @if(!subgroups) {
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    while remaining_count > 1u {
+        // Combine pairs into the lower slots, leaving any unpaired value there.
+        // Each participating lane reads a separate pair and writes its lower slot.
+        let pairs = remaining_count / 2u;
+        let remaining = remaining_count - pairs;
+        if lane < pairs {
+            let lower = bitcast<vec3u>(scratch_4a[lane].xyz);
+            let upper = bitcast<vec3u>(scratch_4a[lane + remaining].xyz);
+            scratch_4a[lane] = vec4u(bitcast<vec3u>(min(lower, upper)), 0u);
+        }
+        remaining_count = remaining;
+        // Finish these writes before the next round reads them. The final round
+        // relies on the barrier in `workgroupUniformLoad` below.
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    // Wait for the final write and read a workgroup-uniform result.
+    let result = bitcast<vec3u>(workgroupUniformLoad(&scratch_4a[0]).xyz);
+    // Let every lane finish reading before another collective overwrites `scratch_4a`.
+    workgroupBarrier();
+    return result;
+}
+
+/// Returns the minimum of all lanes' `value` contributions to every lane.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+///   size, including one and sizes that are not powers of two);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+/// - pass `vec4f(bitcast<f32>(0x7f7fffffu))` from lanes with no data to contribute; they must still call.
+///
+/// Combines each component separately.
+///
+/// The result is workgroup-uniform, so it can control a branch or loop that
+/// calls more collectives.
+///
+/// With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
+/// entry point, which count as 16 bytes each toward the device's workgroup
+/// storage limit.
+///
+/// @family reduce_min
+/// @variant type=vec4f
+/// @scratch 4a
+public fn reduce_min_vec4f(value: vec4f, ctx: WorkgroupContext) -> vec4f {
+    require_workgroup_config();
+    let lane = ctx.index;
+
+    // In large workgroups, every subgroup combines all the partials itself
+    // instead of halving them over several barrier rounds. On Apple M1 Max, with
+    // 32-lane subgroups, this was faster from 256 lanes up and slower up to 128.
+    // `WORKGROUP_SIZE` is fixed at pipeline creation, so each pipeline compiles
+    // only one of the two stages.
+    @if(subgroups) {
+        if WORKGROUP_SIZE > 128u {
+            let partial = subgroupMin(value);
+            // `rank` is this lane's position among its subgroup's active lanes,
+            // and `lanes` their number. Rank `0` writes the partial; this assumes
+            // nothing about how lanes map to subgroups.
+            let rank = subgroupExclusiveAdd(1u);
+            let lanes = subgroupAdd(1u);
+            if rank == 0u {
+                scratch_4a[ctx.subgroup_id] = bitcast<vec4u>(partial);
+            }
+            // Every partial is stored before any lane reads them.
+            workgroupBarrier();
+
+            // Each lane combines every `lanes`-th partial, then its subgroup
+            // combines its lanes, so every subgroup holds the full result.
+            var upper = vec4f(bitcast<f32>(0x7f7fffffu));
+            for(var slot = rank; slot < ctx.num_subgroups; slot += lanes) {
+                let lower = bitcast<vec4f>(scratch_4a[slot]);
+                upper = min(lower, upper);
+            }
+            let total = subgroupMin(upper);
+
+            // The result is the same everywhere but not workgroup-uniform to
+            // WGSL's analysis; publish it through a workgroup variable. The
+            // previous call's readers finished before its release barrier.
+            if lane == 0u {
+                subgroup_vector_result = bitcast<vec4u>(total);
+            }
+            let published = bitcast<vec4f>(workgroupUniformLoad(&subgroup_vector_result));
+            // Let every lane finish reading before another collective overwrites
+            // `scratch_4a` or another reduction overwrites the result.
+            workgroupBarrier();
+            return published;
+        }
+    }
+
+    // Store one contribution per subgroup, or per lane without `subgroups`.
+    @if(subgroups) {
+        let partial = subgroupMin(value);
+        // Choose one writer per subgroup without assuming how lanes map to subgroups.
+        // Naga 30 has no `subgroupElect`, so use the first active lane's index.
+        let leader = subgroupBroadcastFirst(lane);
+        if lane == leader {
+            scratch_4a[ctx.subgroup_id] = bitcast<vec4u>(partial);
+        }
+        // Uniformity analysis treats `ctx.num_subgroups` as non-uniform because
+        // its struct also holds per-lane values. Store it for a uniform read below.
+        if lane == 0u {
+            subgroup_count = ctx.num_subgroups;
+        }
+    }
+    @if(!subgroups) {
+        scratch_4a[lane] = bitcast<vec4u>(value);
+    }
+
+    // Wait for contributions before combining them. `workgroupUniformLoad`
+    // supplies this barrier with `subgroups`; otherwise, only multiple lanes
+    // need a barrier here. A single contribution skips the combining loop.
+    @if(subgroups)
+    var remaining_count = workgroupUniformLoad(&subgroup_count);
+    @if(!subgroups)
+    var remaining_count = WORKGROUP_SIZE;
+    @if(!subgroups) {
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    while remaining_count > 1u {
+        // Combine pairs into the lower slots, leaving any unpaired value there.
+        // Each participating lane reads a separate pair and writes its lower slot.
+        let pairs = remaining_count / 2u;
+        let remaining = remaining_count - pairs;
+        if lane < pairs {
+            let lower = bitcast<vec4f>(scratch_4a[lane]);
+            let upper = bitcast<vec4f>(scratch_4a[lane + remaining]);
+            scratch_4a[lane] = bitcast<vec4u>(min(lower, upper));
+        }
+        remaining_count = remaining;
+        // Finish these writes before the next round reads them. The final round
+        // relies on the barrier in `workgroupUniformLoad` below.
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    // Wait for the final write and read a workgroup-uniform result.
+    let result = bitcast<vec4f>(workgroupUniformLoad(&scratch_4a[0]));
+    // Let every lane finish reading before another collective overwrites `scratch_4a`.
+    workgroupBarrier();
+    return result;
+}
+
+/// Returns the minimum of all lanes' `value` contributions to every lane.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+///   size, including one and sizes that are not powers of two);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+/// - pass `vec4i(2147483647i)` from lanes with no data to contribute; they must still call.
+///
+/// Combines each component separately.
+///
+/// Compares integers exactly across the full input range.
+///
+/// The result is workgroup-uniform, so it can control a branch or loop that
+/// calls more collectives.
+///
+/// With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
+/// entry point, which count as 16 bytes each toward the device's workgroup
+/// storage limit.
+///
+/// @family reduce_min
+/// @variant type=vec4i
+/// @scratch 4a
+public fn reduce_min_vec4i(value: vec4i, ctx: WorkgroupContext) -> vec4i {
+    require_workgroup_config();
+    let lane = ctx.index;
+
+    // In large workgroups, every subgroup combines all the partials itself
+    // instead of halving them over several barrier rounds. On Apple M1 Max, with
+    // 32-lane subgroups, this was faster from 256 lanes up and slower up to 128.
+    // `WORKGROUP_SIZE` is fixed at pipeline creation, so each pipeline compiles
+    // only one of the two stages.
+    @if(subgroups) {
+        if WORKGROUP_SIZE > 128u {
+            let partial = subgroupMin(value);
+            // `rank` is this lane's position among its subgroup's active lanes,
+            // and `lanes` their number. Rank `0` writes the partial; this assumes
+            // nothing about how lanes map to subgroups.
+            let rank = subgroupExclusiveAdd(1u);
+            let lanes = subgroupAdd(1u);
+            if rank == 0u {
+                scratch_4a[ctx.subgroup_id] = bitcast<vec4u>(partial);
+            }
+            // Every partial is stored before any lane reads them.
+            workgroupBarrier();
+
+            // Each lane combines every `lanes`-th partial, then its subgroup
+            // combines its lanes, so every subgroup holds the full result.
+            var upper = vec4i(2147483647i);
+            for(var slot = rank; slot < ctx.num_subgroups; slot += lanes) {
+                let lower = bitcast<vec4i>(scratch_4a[slot]);
+                upper = min(lower, upper);
+            }
+            let total = subgroupMin(upper);
+
+            // The result is the same everywhere but not workgroup-uniform to
+            // WGSL's analysis; publish it through a workgroup variable. The
+            // previous call's readers finished before its release barrier.
+            if lane == 0u {
+                subgroup_vector_result = bitcast<vec4u>(total);
+            }
+            let published = bitcast<vec4i>(workgroupUniformLoad(&subgroup_vector_result));
+            // Let every lane finish reading before another collective overwrites
+            // `scratch_4a` or another reduction overwrites the result.
+            workgroupBarrier();
+            return published;
+        }
+    }
+
+    // Store one contribution per subgroup, or per lane without `subgroups`.
+    @if(subgroups) {
+        let partial = subgroupMin(value);
+        // Choose one writer per subgroup without assuming how lanes map to subgroups.
+        // Naga 30 has no `subgroupElect`, so use the first active lane's index.
+        let leader = subgroupBroadcastFirst(lane);
+        if lane == leader {
+            scratch_4a[ctx.subgroup_id] = bitcast<vec4u>(partial);
+        }
+        // Uniformity analysis treats `ctx.num_subgroups` as non-uniform because
+        // its struct also holds per-lane values. Store it for a uniform read below.
+        if lane == 0u {
+            subgroup_count = ctx.num_subgroups;
+        }
+    }
+    @if(!subgroups) {
+        scratch_4a[lane] = bitcast<vec4u>(value);
+    }
+
+    // Wait for contributions before combining them. `workgroupUniformLoad`
+    // supplies this barrier with `subgroups`; otherwise, only multiple lanes
+    // need a barrier here. A single contribution skips the combining loop.
+    @if(subgroups)
+    var remaining_count = workgroupUniformLoad(&subgroup_count);
+    @if(!subgroups)
+    var remaining_count = WORKGROUP_SIZE;
+    @if(!subgroups) {
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    while remaining_count > 1u {
+        // Combine pairs into the lower slots, leaving any unpaired value there.
+        // Each participating lane reads a separate pair and writes its lower slot.
+        let pairs = remaining_count / 2u;
+        let remaining = remaining_count - pairs;
+        if lane < pairs {
+            let lower = bitcast<vec4i>(scratch_4a[lane]);
+            let upper = bitcast<vec4i>(scratch_4a[lane + remaining]);
+            scratch_4a[lane] = bitcast<vec4u>(min(lower, upper));
+        }
+        remaining_count = remaining;
+        // Finish these writes before the next round reads them. The final round
+        // relies on the barrier in `workgroupUniformLoad` below.
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    // Wait for the final write and read a workgroup-uniform result.
+    let result = bitcast<vec4i>(workgroupUniformLoad(&scratch_4a[0]));
+    // Let every lane finish reading before another collective overwrites `scratch_4a`.
+    workgroupBarrier();
+    return result;
+}
+
+/// Returns the minimum of all lanes' `value` contributions to every lane.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+///   size, including one and sizes that are not powers of two);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+/// - pass `vec4u(4294967295u)` from lanes with no data to contribute; they must still call.
+///
+/// Combines each component separately.
+///
+/// Compares integers exactly across the full input range.
+///
+/// The result is workgroup-uniform, so it can control a branch or loop that
+/// calls more collectives.
+///
+/// With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
+/// entry point, which count as 16 bytes each toward the device's workgroup
+/// storage limit.
+///
+/// @family reduce_min
+/// @variant type=vec4u
+/// @scratch 4a
+public fn reduce_min_vec4u(value: vec4u, ctx: WorkgroupContext) -> vec4u {
+    require_workgroup_config();
+    let lane = ctx.index;
+
+    // In large workgroups, every subgroup combines all the partials itself
+    // instead of halving them over several barrier rounds. On Apple M1 Max, with
+    // 32-lane subgroups, this was faster from 256 lanes up and slower up to 128.
+    // `WORKGROUP_SIZE` is fixed at pipeline creation, so each pipeline compiles
+    // only one of the two stages.
+    @if(subgroups) {
+        if WORKGROUP_SIZE > 128u {
+            let partial = subgroupMin(value);
+            // `rank` is this lane's position among its subgroup's active lanes,
+            // and `lanes` their number. Rank `0` writes the partial; this assumes
+            // nothing about how lanes map to subgroups.
+            let rank = subgroupExclusiveAdd(1u);
+            let lanes = subgroupAdd(1u);
+            if rank == 0u {
+                scratch_4a[ctx.subgroup_id] = bitcast<vec4u>(partial);
+            }
+            // Every partial is stored before any lane reads them.
+            workgroupBarrier();
+
+            // Each lane combines every `lanes`-th partial, then its subgroup
+            // combines its lanes, so every subgroup holds the full result.
+            var upper = vec4u(4294967295u);
+            for(var slot = rank; slot < ctx.num_subgroups; slot += lanes) {
+                let lower = bitcast<vec4u>(scratch_4a[slot]);
+                upper = min(lower, upper);
+            }
+            let total = subgroupMin(upper);
+
+            // The result is the same everywhere but not workgroup-uniform to
+            // WGSL's analysis; publish it through a workgroup variable. The
+            // previous call's readers finished before its release barrier.
+            if lane == 0u {
+                subgroup_vector_result = bitcast<vec4u>(total);
+            }
+            let published = bitcast<vec4u>(workgroupUniformLoad(&subgroup_vector_result));
+            // Let every lane finish reading before another collective overwrites
+            // `scratch_4a` or another reduction overwrites the result.
+            workgroupBarrier();
+            return published;
+        }
+    }
+
+    // Store one contribution per subgroup, or per lane without `subgroups`.
+    @if(subgroups) {
+        let partial = subgroupMin(value);
+        // Choose one writer per subgroup without assuming how lanes map to subgroups.
+        // Naga 30 has no `subgroupElect`, so use the first active lane's index.
+        let leader = subgroupBroadcastFirst(lane);
+        if lane == leader {
+            scratch_4a[ctx.subgroup_id] = bitcast<vec4u>(partial);
+        }
+        // Uniformity analysis treats `ctx.num_subgroups` as non-uniform because
+        // its struct also holds per-lane values. Store it for a uniform read below.
+        if lane == 0u {
+            subgroup_count = ctx.num_subgroups;
+        }
+    }
+    @if(!subgroups) {
+        scratch_4a[lane] = bitcast<vec4u>(value);
+    }
+
+    // Wait for contributions before combining them. `workgroupUniformLoad`
+    // supplies this barrier with `subgroups`; otherwise, only multiple lanes
+    // need a barrier here. A single contribution skips the combining loop.
+    @if(subgroups)
+    var remaining_count = workgroupUniformLoad(&subgroup_count);
+    @if(!subgroups)
+    var remaining_count = WORKGROUP_SIZE;
+    @if(!subgroups) {
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    while remaining_count > 1u {
+        // Combine pairs into the lower slots, leaving any unpaired value there.
+        // Each participating lane reads a separate pair and writes its lower slot.
+        let pairs = remaining_count / 2u;
+        let remaining = remaining_count - pairs;
+        if lane < pairs {
+            let lower = bitcast<vec4u>(scratch_4a[lane]);
+            let upper = bitcast<vec4u>(scratch_4a[lane + remaining]);
+            scratch_4a[lane] = bitcast<vec4u>(min(lower, upper));
+        }
+        remaining_count = remaining;
+        // Finish these writes before the next round reads them. The final round
+        // relies on the barrier in `workgroupUniformLoad` below.
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    // Wait for the final write and read a workgroup-uniform result.
+    let result = bitcast<vec4u>(workgroupUniformLoad(&scratch_4a[0]));
+    // Let every lane finish reading before another collective overwrites `scratch_4a`.
+    workgroupBarrier();
+    return result;
+}
+
 /// Returns the maximum of all lanes' `value` contributions to every lane.
 /// Workgroup collective; compute stage only.
 ///
@@ -1526,6 +3845,1152 @@ public fn reduce_max_u32(value: u32, ctx: WorkgroupContext) -> u32 {
     // Wait for the final write and read a workgroup-uniform result.
     let result = bitcast<u32>(workgroupUniformLoad(&scratch_1a[0]));
     // Let every lane finish reading before another collective overwrites `scratch_1a`.
+    workgroupBarrier();
+    return result;
+}
+
+/// Returns the maximum of all lanes' `value` contributions to every lane.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+///   size, including one and sizes that are not powers of two);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+/// - pass `vec2f(-bitcast<f32>(0x7f7fffffu))` from lanes with no data to contribute; they must still call.
+///
+/// Combines each component separately.
+///
+/// The result is workgroup-uniform, so it can control a branch or loop that
+/// calls more collectives.
+///
+/// With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
+/// entry point, which count as 16 bytes each toward the device's workgroup
+/// storage limit.
+///
+/// @family reduce_max
+/// @variant type=vec2f
+/// @scratch 4a
+public fn reduce_max_vec2f(value: vec2f, ctx: WorkgroupContext) -> vec2f {
+    require_workgroup_config();
+    let lane = ctx.index;
+
+    // In large workgroups, every subgroup combines all the partials itself
+    // instead of halving them over several barrier rounds. On Apple M1 Max, with
+    // 32-lane subgroups, this was faster from 256 lanes up and slower up to 128.
+    // `WORKGROUP_SIZE` is fixed at pipeline creation, so each pipeline compiles
+    // only one of the two stages.
+    @if(subgroups) {
+        if WORKGROUP_SIZE > 128u {
+            let partial = subgroupMax(value);
+            // `rank` is this lane's position among its subgroup's active lanes,
+            // and `lanes` their number. Rank `0` writes the partial; this assumes
+            // nothing about how lanes map to subgroups.
+            let rank = subgroupExclusiveAdd(1u);
+            let lanes = subgroupAdd(1u);
+            if rank == 0u {
+                scratch_4a[ctx.subgroup_id] = vec4u(bitcast<vec2u>(partial), 0u, 0u);
+            }
+            // Every partial is stored before any lane reads them.
+            workgroupBarrier();
+
+            // Each lane combines every `lanes`-th partial, then its subgroup
+            // combines its lanes, so every subgroup holds the full result.
+            var upper = vec2f(-bitcast<f32>(0x7f7fffffu));
+            for(var slot = rank; slot < ctx.num_subgroups; slot += lanes) {
+                let lower = bitcast<vec2f>(scratch_4a[slot].xy);
+                upper = max(lower, upper);
+            }
+            let total = subgroupMax(upper);
+
+            // The result is the same everywhere but not workgroup-uniform to
+            // WGSL's analysis; publish it through a workgroup variable. The
+            // previous call's readers finished before its release barrier.
+            if lane == 0u {
+                subgroup_vector_result = vec4u(bitcast<vec2u>(total), 0u, 0u);
+            }
+            let published = bitcast<vec2f>(workgroupUniformLoad(&subgroup_vector_result).xy);
+            // Let every lane finish reading before another collective overwrites
+            // `scratch_4a` or another reduction overwrites the result.
+            workgroupBarrier();
+            return published;
+        }
+    }
+
+    // Store one contribution per subgroup, or per lane without `subgroups`.
+    @if(subgroups) {
+        let partial = subgroupMax(value);
+        // Choose one writer per subgroup without assuming how lanes map to subgroups.
+        // Naga 30 has no `subgroupElect`, so use the first active lane's index.
+        let leader = subgroupBroadcastFirst(lane);
+        if lane == leader {
+            scratch_4a[ctx.subgroup_id] = vec4u(bitcast<vec2u>(partial), 0u, 0u);
+        }
+        // Uniformity analysis treats `ctx.num_subgroups` as non-uniform because
+        // its struct also holds per-lane values. Store it for a uniform read below.
+        if lane == 0u {
+            subgroup_count = ctx.num_subgroups;
+        }
+    }
+    @if(!subgroups) {
+        scratch_4a[lane] = vec4u(bitcast<vec2u>(value), 0u, 0u);
+    }
+
+    // Wait for contributions before combining them. `workgroupUniformLoad`
+    // supplies this barrier with `subgroups`; otherwise, only multiple lanes
+    // need a barrier here. A single contribution skips the combining loop.
+    @if(subgroups)
+    var remaining_count = workgroupUniformLoad(&subgroup_count);
+    @if(!subgroups)
+    var remaining_count = WORKGROUP_SIZE;
+    @if(!subgroups) {
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    while remaining_count > 1u {
+        // Combine pairs into the lower slots, leaving any unpaired value there.
+        // Each participating lane reads a separate pair and writes its lower slot.
+        let pairs = remaining_count / 2u;
+        let remaining = remaining_count - pairs;
+        if lane < pairs {
+            let lower = bitcast<vec2f>(scratch_4a[lane].xy);
+            let upper = bitcast<vec2f>(scratch_4a[lane + remaining].xy);
+            scratch_4a[lane] = vec4u(bitcast<vec2u>(max(lower, upper)), 0u, 0u);
+        }
+        remaining_count = remaining;
+        // Finish these writes before the next round reads them. The final round
+        // relies on the barrier in `workgroupUniformLoad` below.
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    // Wait for the final write and read a workgroup-uniform result.
+    let result = bitcast<vec2f>(workgroupUniformLoad(&scratch_4a[0]).xy);
+    // Let every lane finish reading before another collective overwrites `scratch_4a`.
+    workgroupBarrier();
+    return result;
+}
+
+/// Returns the maximum of all lanes' `value` contributions to every lane.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+///   size, including one and sizes that are not powers of two);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+/// - pass `vec2i((-2147483647i - 1i))` from lanes with no data to contribute; they must still call.
+///
+/// Combines each component separately.
+///
+/// Compares integers exactly across the full input range.
+///
+/// The result is workgroup-uniform, so it can control a branch or loop that
+/// calls more collectives.
+///
+/// With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
+/// entry point, which count as 16 bytes each toward the device's workgroup
+/// storage limit.
+///
+/// @family reduce_max
+/// @variant type=vec2i
+/// @scratch 4a
+public fn reduce_max_vec2i(value: vec2i, ctx: WorkgroupContext) -> vec2i {
+    require_workgroup_config();
+    let lane = ctx.index;
+
+    // In large workgroups, every subgroup combines all the partials itself
+    // instead of halving them over several barrier rounds. On Apple M1 Max, with
+    // 32-lane subgroups, this was faster from 256 lanes up and slower up to 128.
+    // `WORKGROUP_SIZE` is fixed at pipeline creation, so each pipeline compiles
+    // only one of the two stages.
+    @if(subgroups) {
+        if WORKGROUP_SIZE > 128u {
+            let partial = subgroupMax(value);
+            // `rank` is this lane's position among its subgroup's active lanes,
+            // and `lanes` their number. Rank `0` writes the partial; this assumes
+            // nothing about how lanes map to subgroups.
+            let rank = subgroupExclusiveAdd(1u);
+            let lanes = subgroupAdd(1u);
+            if rank == 0u {
+                scratch_4a[ctx.subgroup_id] = vec4u(bitcast<vec2u>(partial), 0u, 0u);
+            }
+            // Every partial is stored before any lane reads them.
+            workgroupBarrier();
+
+            // Each lane combines every `lanes`-th partial, then its subgroup
+            // combines its lanes, so every subgroup holds the full result.
+            var upper = vec2i((-2147483647i - 1i));
+            for(var slot = rank; slot < ctx.num_subgroups; slot += lanes) {
+                let lower = bitcast<vec2i>(scratch_4a[slot].xy);
+                upper = max(lower, upper);
+            }
+            let total = subgroupMax(upper);
+
+            // The result is the same everywhere but not workgroup-uniform to
+            // WGSL's analysis; publish it through a workgroup variable. The
+            // previous call's readers finished before its release barrier.
+            if lane == 0u {
+                subgroup_vector_result = vec4u(bitcast<vec2u>(total), 0u, 0u);
+            }
+            let published = bitcast<vec2i>(workgroupUniformLoad(&subgroup_vector_result).xy);
+            // Let every lane finish reading before another collective overwrites
+            // `scratch_4a` or another reduction overwrites the result.
+            workgroupBarrier();
+            return published;
+        }
+    }
+
+    // Store one contribution per subgroup, or per lane without `subgroups`.
+    @if(subgroups) {
+        let partial = subgroupMax(value);
+        // Choose one writer per subgroup without assuming how lanes map to subgroups.
+        // Naga 30 has no `subgroupElect`, so use the first active lane's index.
+        let leader = subgroupBroadcastFirst(lane);
+        if lane == leader {
+            scratch_4a[ctx.subgroup_id] = vec4u(bitcast<vec2u>(partial), 0u, 0u);
+        }
+        // Uniformity analysis treats `ctx.num_subgroups` as non-uniform because
+        // its struct also holds per-lane values. Store it for a uniform read below.
+        if lane == 0u {
+            subgroup_count = ctx.num_subgroups;
+        }
+    }
+    @if(!subgroups) {
+        scratch_4a[lane] = vec4u(bitcast<vec2u>(value), 0u, 0u);
+    }
+
+    // Wait for contributions before combining them. `workgroupUniformLoad`
+    // supplies this barrier with `subgroups`; otherwise, only multiple lanes
+    // need a barrier here. A single contribution skips the combining loop.
+    @if(subgroups)
+    var remaining_count = workgroupUniformLoad(&subgroup_count);
+    @if(!subgroups)
+    var remaining_count = WORKGROUP_SIZE;
+    @if(!subgroups) {
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    while remaining_count > 1u {
+        // Combine pairs into the lower slots, leaving any unpaired value there.
+        // Each participating lane reads a separate pair and writes its lower slot.
+        let pairs = remaining_count / 2u;
+        let remaining = remaining_count - pairs;
+        if lane < pairs {
+            let lower = bitcast<vec2i>(scratch_4a[lane].xy);
+            let upper = bitcast<vec2i>(scratch_4a[lane + remaining].xy);
+            scratch_4a[lane] = vec4u(bitcast<vec2u>(max(lower, upper)), 0u, 0u);
+        }
+        remaining_count = remaining;
+        // Finish these writes before the next round reads them. The final round
+        // relies on the barrier in `workgroupUniformLoad` below.
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    // Wait for the final write and read a workgroup-uniform result.
+    let result = bitcast<vec2i>(workgroupUniformLoad(&scratch_4a[0]).xy);
+    // Let every lane finish reading before another collective overwrites `scratch_4a`.
+    workgroupBarrier();
+    return result;
+}
+
+/// Returns the maximum of all lanes' `value` contributions to every lane.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+///   size, including one and sizes that are not powers of two);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+/// - pass `vec2u(0u)` from lanes with no data to contribute; they must still call.
+///
+/// Combines each component separately.
+///
+/// Compares integers exactly across the full input range.
+///
+/// The result is workgroup-uniform, so it can control a branch or loop that
+/// calls more collectives.
+///
+/// With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
+/// entry point, which count as 16 bytes each toward the device's workgroup
+/// storage limit.
+///
+/// @family reduce_max
+/// @variant type=vec2u
+/// @scratch 4a
+public fn reduce_max_vec2u(value: vec2u, ctx: WorkgroupContext) -> vec2u {
+    require_workgroup_config();
+    let lane = ctx.index;
+
+    // In large workgroups, every subgroup combines all the partials itself
+    // instead of halving them over several barrier rounds. On Apple M1 Max, with
+    // 32-lane subgroups, this was faster from 256 lanes up and slower up to 128.
+    // `WORKGROUP_SIZE` is fixed at pipeline creation, so each pipeline compiles
+    // only one of the two stages.
+    @if(subgroups) {
+        if WORKGROUP_SIZE > 128u {
+            let partial = subgroupMax(value);
+            // `rank` is this lane's position among its subgroup's active lanes,
+            // and `lanes` their number. Rank `0` writes the partial; this assumes
+            // nothing about how lanes map to subgroups.
+            let rank = subgroupExclusiveAdd(1u);
+            let lanes = subgroupAdd(1u);
+            if rank == 0u {
+                scratch_4a[ctx.subgroup_id] = vec4u(bitcast<vec2u>(partial), 0u, 0u);
+            }
+            // Every partial is stored before any lane reads them.
+            workgroupBarrier();
+
+            // Each lane combines every `lanes`-th partial, then its subgroup
+            // combines its lanes, so every subgroup holds the full result.
+            var upper = vec2u(0u);
+            for(var slot = rank; slot < ctx.num_subgroups; slot += lanes) {
+                let lower = bitcast<vec2u>(scratch_4a[slot].xy);
+                upper = max(lower, upper);
+            }
+            let total = subgroupMax(upper);
+
+            // The result is the same everywhere but not workgroup-uniform to
+            // WGSL's analysis; publish it through a workgroup variable. The
+            // previous call's readers finished before its release barrier.
+            if lane == 0u {
+                subgroup_vector_result = vec4u(bitcast<vec2u>(total), 0u, 0u);
+            }
+            let published = bitcast<vec2u>(workgroupUniformLoad(&subgroup_vector_result).xy);
+            // Let every lane finish reading before another collective overwrites
+            // `scratch_4a` or another reduction overwrites the result.
+            workgroupBarrier();
+            return published;
+        }
+    }
+
+    // Store one contribution per subgroup, or per lane without `subgroups`.
+    @if(subgroups) {
+        let partial = subgroupMax(value);
+        // Choose one writer per subgroup without assuming how lanes map to subgroups.
+        // Naga 30 has no `subgroupElect`, so use the first active lane's index.
+        let leader = subgroupBroadcastFirst(lane);
+        if lane == leader {
+            scratch_4a[ctx.subgroup_id] = vec4u(bitcast<vec2u>(partial), 0u, 0u);
+        }
+        // Uniformity analysis treats `ctx.num_subgroups` as non-uniform because
+        // its struct also holds per-lane values. Store it for a uniform read below.
+        if lane == 0u {
+            subgroup_count = ctx.num_subgroups;
+        }
+    }
+    @if(!subgroups) {
+        scratch_4a[lane] = vec4u(bitcast<vec2u>(value), 0u, 0u);
+    }
+
+    // Wait for contributions before combining them. `workgroupUniformLoad`
+    // supplies this barrier with `subgroups`; otherwise, only multiple lanes
+    // need a barrier here. A single contribution skips the combining loop.
+    @if(subgroups)
+    var remaining_count = workgroupUniformLoad(&subgroup_count);
+    @if(!subgroups)
+    var remaining_count = WORKGROUP_SIZE;
+    @if(!subgroups) {
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    while remaining_count > 1u {
+        // Combine pairs into the lower slots, leaving any unpaired value there.
+        // Each participating lane reads a separate pair and writes its lower slot.
+        let pairs = remaining_count / 2u;
+        let remaining = remaining_count - pairs;
+        if lane < pairs {
+            let lower = bitcast<vec2u>(scratch_4a[lane].xy);
+            let upper = bitcast<vec2u>(scratch_4a[lane + remaining].xy);
+            scratch_4a[lane] = vec4u(bitcast<vec2u>(max(lower, upper)), 0u, 0u);
+        }
+        remaining_count = remaining;
+        // Finish these writes before the next round reads them. The final round
+        // relies on the barrier in `workgroupUniformLoad` below.
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    // Wait for the final write and read a workgroup-uniform result.
+    let result = bitcast<vec2u>(workgroupUniformLoad(&scratch_4a[0]).xy);
+    // Let every lane finish reading before another collective overwrites `scratch_4a`.
+    workgroupBarrier();
+    return result;
+}
+
+/// Returns the maximum of all lanes' `value` contributions to every lane.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+///   size, including one and sizes that are not powers of two);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+/// - pass `vec3f(-bitcast<f32>(0x7f7fffffu))` from lanes with no data to contribute; they must still call.
+///
+/// Combines each component separately.
+///
+/// The result is workgroup-uniform, so it can control a branch or loop that
+/// calls more collectives.
+///
+/// With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
+/// entry point, which count as 16 bytes each toward the device's workgroup
+/// storage limit.
+///
+/// @family reduce_max
+/// @variant type=vec3f
+/// @scratch 4a
+public fn reduce_max_vec3f(value: vec3f, ctx: WorkgroupContext) -> vec3f {
+    require_workgroup_config();
+    let lane = ctx.index;
+
+    // In large workgroups, every subgroup combines all the partials itself
+    // instead of halving them over several barrier rounds. On Apple M1 Max, with
+    // 32-lane subgroups, this was faster from 256 lanes up and slower up to 128.
+    // `WORKGROUP_SIZE` is fixed at pipeline creation, so each pipeline compiles
+    // only one of the two stages.
+    @if(subgroups) {
+        if WORKGROUP_SIZE > 128u {
+            let partial = subgroupMax(value);
+            // `rank` is this lane's position among its subgroup's active lanes,
+            // and `lanes` their number. Rank `0` writes the partial; this assumes
+            // nothing about how lanes map to subgroups.
+            let rank = subgroupExclusiveAdd(1u);
+            let lanes = subgroupAdd(1u);
+            if rank == 0u {
+                scratch_4a[ctx.subgroup_id] = vec4u(bitcast<vec3u>(partial), 0u);
+            }
+            // Every partial is stored before any lane reads them.
+            workgroupBarrier();
+
+            // Each lane combines every `lanes`-th partial, then its subgroup
+            // combines its lanes, so every subgroup holds the full result.
+            var upper = vec3f(-bitcast<f32>(0x7f7fffffu));
+            for(var slot = rank; slot < ctx.num_subgroups; slot += lanes) {
+                let lower = bitcast<vec3f>(scratch_4a[slot].xyz);
+                upper = max(lower, upper);
+            }
+            let total = subgroupMax(upper);
+
+            // The result is the same everywhere but not workgroup-uniform to
+            // WGSL's analysis; publish it through a workgroup variable. The
+            // previous call's readers finished before its release barrier.
+            if lane == 0u {
+                subgroup_vector_result = vec4u(bitcast<vec3u>(total), 0u);
+            }
+            let published = bitcast<vec3f>(workgroupUniformLoad(&subgroup_vector_result).xyz);
+            // Let every lane finish reading before another collective overwrites
+            // `scratch_4a` or another reduction overwrites the result.
+            workgroupBarrier();
+            return published;
+        }
+    }
+
+    // Store one contribution per subgroup, or per lane without `subgroups`.
+    @if(subgroups) {
+        let partial = subgroupMax(value);
+        // Choose one writer per subgroup without assuming how lanes map to subgroups.
+        // Naga 30 has no `subgroupElect`, so use the first active lane's index.
+        let leader = subgroupBroadcastFirst(lane);
+        if lane == leader {
+            scratch_4a[ctx.subgroup_id] = vec4u(bitcast<vec3u>(partial), 0u);
+        }
+        // Uniformity analysis treats `ctx.num_subgroups` as non-uniform because
+        // its struct also holds per-lane values. Store it for a uniform read below.
+        if lane == 0u {
+            subgroup_count = ctx.num_subgroups;
+        }
+    }
+    @if(!subgroups) {
+        scratch_4a[lane] = vec4u(bitcast<vec3u>(value), 0u);
+    }
+
+    // Wait for contributions before combining them. `workgroupUniformLoad`
+    // supplies this barrier with `subgroups`; otherwise, only multiple lanes
+    // need a barrier here. A single contribution skips the combining loop.
+    @if(subgroups)
+    var remaining_count = workgroupUniformLoad(&subgroup_count);
+    @if(!subgroups)
+    var remaining_count = WORKGROUP_SIZE;
+    @if(!subgroups) {
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    while remaining_count > 1u {
+        // Combine pairs into the lower slots, leaving any unpaired value there.
+        // Each participating lane reads a separate pair and writes its lower slot.
+        let pairs = remaining_count / 2u;
+        let remaining = remaining_count - pairs;
+        if lane < pairs {
+            let lower = bitcast<vec3f>(scratch_4a[lane].xyz);
+            let upper = bitcast<vec3f>(scratch_4a[lane + remaining].xyz);
+            scratch_4a[lane] = vec4u(bitcast<vec3u>(max(lower, upper)), 0u);
+        }
+        remaining_count = remaining;
+        // Finish these writes before the next round reads them. The final round
+        // relies on the barrier in `workgroupUniformLoad` below.
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    // Wait for the final write and read a workgroup-uniform result.
+    let result = bitcast<vec3f>(workgroupUniformLoad(&scratch_4a[0]).xyz);
+    // Let every lane finish reading before another collective overwrites `scratch_4a`.
+    workgroupBarrier();
+    return result;
+}
+
+/// Returns the maximum of all lanes' `value` contributions to every lane.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+///   size, including one and sizes that are not powers of two);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+/// - pass `vec3i((-2147483647i - 1i))` from lanes with no data to contribute; they must still call.
+///
+/// Combines each component separately.
+///
+/// Compares integers exactly across the full input range.
+///
+/// The result is workgroup-uniform, so it can control a branch or loop that
+/// calls more collectives.
+///
+/// With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
+/// entry point, which count as 16 bytes each toward the device's workgroup
+/// storage limit.
+///
+/// @family reduce_max
+/// @variant type=vec3i
+/// @scratch 4a
+public fn reduce_max_vec3i(value: vec3i, ctx: WorkgroupContext) -> vec3i {
+    require_workgroup_config();
+    let lane = ctx.index;
+
+    // In large workgroups, every subgroup combines all the partials itself
+    // instead of halving them over several barrier rounds. On Apple M1 Max, with
+    // 32-lane subgroups, this was faster from 256 lanes up and slower up to 128.
+    // `WORKGROUP_SIZE` is fixed at pipeline creation, so each pipeline compiles
+    // only one of the two stages.
+    @if(subgroups) {
+        if WORKGROUP_SIZE > 128u {
+            let partial = subgroupMax(value);
+            // `rank` is this lane's position among its subgroup's active lanes,
+            // and `lanes` their number. Rank `0` writes the partial; this assumes
+            // nothing about how lanes map to subgroups.
+            let rank = subgroupExclusiveAdd(1u);
+            let lanes = subgroupAdd(1u);
+            if rank == 0u {
+                scratch_4a[ctx.subgroup_id] = vec4u(bitcast<vec3u>(partial), 0u);
+            }
+            // Every partial is stored before any lane reads them.
+            workgroupBarrier();
+
+            // Each lane combines every `lanes`-th partial, then its subgroup
+            // combines its lanes, so every subgroup holds the full result.
+            var upper = vec3i((-2147483647i - 1i));
+            for(var slot = rank; slot < ctx.num_subgroups; slot += lanes) {
+                let lower = bitcast<vec3i>(scratch_4a[slot].xyz);
+                upper = max(lower, upper);
+            }
+            let total = subgroupMax(upper);
+
+            // The result is the same everywhere but not workgroup-uniform to
+            // WGSL's analysis; publish it through a workgroup variable. The
+            // previous call's readers finished before its release barrier.
+            if lane == 0u {
+                subgroup_vector_result = vec4u(bitcast<vec3u>(total), 0u);
+            }
+            let published = bitcast<vec3i>(workgroupUniformLoad(&subgroup_vector_result).xyz);
+            // Let every lane finish reading before another collective overwrites
+            // `scratch_4a` or another reduction overwrites the result.
+            workgroupBarrier();
+            return published;
+        }
+    }
+
+    // Store one contribution per subgroup, or per lane without `subgroups`.
+    @if(subgroups) {
+        let partial = subgroupMax(value);
+        // Choose one writer per subgroup without assuming how lanes map to subgroups.
+        // Naga 30 has no `subgroupElect`, so use the first active lane's index.
+        let leader = subgroupBroadcastFirst(lane);
+        if lane == leader {
+            scratch_4a[ctx.subgroup_id] = vec4u(bitcast<vec3u>(partial), 0u);
+        }
+        // Uniformity analysis treats `ctx.num_subgroups` as non-uniform because
+        // its struct also holds per-lane values. Store it for a uniform read below.
+        if lane == 0u {
+            subgroup_count = ctx.num_subgroups;
+        }
+    }
+    @if(!subgroups) {
+        scratch_4a[lane] = vec4u(bitcast<vec3u>(value), 0u);
+    }
+
+    // Wait for contributions before combining them. `workgroupUniformLoad`
+    // supplies this barrier with `subgroups`; otherwise, only multiple lanes
+    // need a barrier here. A single contribution skips the combining loop.
+    @if(subgroups)
+    var remaining_count = workgroupUniformLoad(&subgroup_count);
+    @if(!subgroups)
+    var remaining_count = WORKGROUP_SIZE;
+    @if(!subgroups) {
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    while remaining_count > 1u {
+        // Combine pairs into the lower slots, leaving any unpaired value there.
+        // Each participating lane reads a separate pair and writes its lower slot.
+        let pairs = remaining_count / 2u;
+        let remaining = remaining_count - pairs;
+        if lane < pairs {
+            let lower = bitcast<vec3i>(scratch_4a[lane].xyz);
+            let upper = bitcast<vec3i>(scratch_4a[lane + remaining].xyz);
+            scratch_4a[lane] = vec4u(bitcast<vec3u>(max(lower, upper)), 0u);
+        }
+        remaining_count = remaining;
+        // Finish these writes before the next round reads them. The final round
+        // relies on the barrier in `workgroupUniformLoad` below.
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    // Wait for the final write and read a workgroup-uniform result.
+    let result = bitcast<vec3i>(workgroupUniformLoad(&scratch_4a[0]).xyz);
+    // Let every lane finish reading before another collective overwrites `scratch_4a`.
+    workgroupBarrier();
+    return result;
+}
+
+/// Returns the maximum of all lanes' `value` contributions to every lane.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+///   size, including one and sizes that are not powers of two);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+/// - pass `vec3u(0u)` from lanes with no data to contribute; they must still call.
+///
+/// Combines each component separately.
+///
+/// Compares integers exactly across the full input range.
+///
+/// The result is workgroup-uniform, so it can control a branch or loop that
+/// calls more collectives.
+///
+/// With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
+/// entry point, which count as 16 bytes each toward the device's workgroup
+/// storage limit.
+///
+/// @family reduce_max
+/// @variant type=vec3u
+/// @scratch 4a
+public fn reduce_max_vec3u(value: vec3u, ctx: WorkgroupContext) -> vec3u {
+    require_workgroup_config();
+    let lane = ctx.index;
+
+    // In large workgroups, every subgroup combines all the partials itself
+    // instead of halving them over several barrier rounds. On Apple M1 Max, with
+    // 32-lane subgroups, this was faster from 256 lanes up and slower up to 128.
+    // `WORKGROUP_SIZE` is fixed at pipeline creation, so each pipeline compiles
+    // only one of the two stages.
+    @if(subgroups) {
+        if WORKGROUP_SIZE > 128u {
+            let partial = subgroupMax(value);
+            // `rank` is this lane's position among its subgroup's active lanes,
+            // and `lanes` their number. Rank `0` writes the partial; this assumes
+            // nothing about how lanes map to subgroups.
+            let rank = subgroupExclusiveAdd(1u);
+            let lanes = subgroupAdd(1u);
+            if rank == 0u {
+                scratch_4a[ctx.subgroup_id] = vec4u(bitcast<vec3u>(partial), 0u);
+            }
+            // Every partial is stored before any lane reads them.
+            workgroupBarrier();
+
+            // Each lane combines every `lanes`-th partial, then its subgroup
+            // combines its lanes, so every subgroup holds the full result.
+            var upper = vec3u(0u);
+            for(var slot = rank; slot < ctx.num_subgroups; slot += lanes) {
+                let lower = bitcast<vec3u>(scratch_4a[slot].xyz);
+                upper = max(lower, upper);
+            }
+            let total = subgroupMax(upper);
+
+            // The result is the same everywhere but not workgroup-uniform to
+            // WGSL's analysis; publish it through a workgroup variable. The
+            // previous call's readers finished before its release barrier.
+            if lane == 0u {
+                subgroup_vector_result = vec4u(bitcast<vec3u>(total), 0u);
+            }
+            let published = bitcast<vec3u>(workgroupUniformLoad(&subgroup_vector_result).xyz);
+            // Let every lane finish reading before another collective overwrites
+            // `scratch_4a` or another reduction overwrites the result.
+            workgroupBarrier();
+            return published;
+        }
+    }
+
+    // Store one contribution per subgroup, or per lane without `subgroups`.
+    @if(subgroups) {
+        let partial = subgroupMax(value);
+        // Choose one writer per subgroup without assuming how lanes map to subgroups.
+        // Naga 30 has no `subgroupElect`, so use the first active lane's index.
+        let leader = subgroupBroadcastFirst(lane);
+        if lane == leader {
+            scratch_4a[ctx.subgroup_id] = vec4u(bitcast<vec3u>(partial), 0u);
+        }
+        // Uniformity analysis treats `ctx.num_subgroups` as non-uniform because
+        // its struct also holds per-lane values. Store it for a uniform read below.
+        if lane == 0u {
+            subgroup_count = ctx.num_subgroups;
+        }
+    }
+    @if(!subgroups) {
+        scratch_4a[lane] = vec4u(bitcast<vec3u>(value), 0u);
+    }
+
+    // Wait for contributions before combining them. `workgroupUniformLoad`
+    // supplies this barrier with `subgroups`; otherwise, only multiple lanes
+    // need a barrier here. A single contribution skips the combining loop.
+    @if(subgroups)
+    var remaining_count = workgroupUniformLoad(&subgroup_count);
+    @if(!subgroups)
+    var remaining_count = WORKGROUP_SIZE;
+    @if(!subgroups) {
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    while remaining_count > 1u {
+        // Combine pairs into the lower slots, leaving any unpaired value there.
+        // Each participating lane reads a separate pair and writes its lower slot.
+        let pairs = remaining_count / 2u;
+        let remaining = remaining_count - pairs;
+        if lane < pairs {
+            let lower = bitcast<vec3u>(scratch_4a[lane].xyz);
+            let upper = bitcast<vec3u>(scratch_4a[lane + remaining].xyz);
+            scratch_4a[lane] = vec4u(bitcast<vec3u>(max(lower, upper)), 0u);
+        }
+        remaining_count = remaining;
+        // Finish these writes before the next round reads them. The final round
+        // relies on the barrier in `workgroupUniformLoad` below.
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    // Wait for the final write and read a workgroup-uniform result.
+    let result = bitcast<vec3u>(workgroupUniformLoad(&scratch_4a[0]).xyz);
+    // Let every lane finish reading before another collective overwrites `scratch_4a`.
+    workgroupBarrier();
+    return result;
+}
+
+/// Returns the maximum of all lanes' `value` contributions to every lane.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+///   size, including one and sizes that are not powers of two);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+/// - pass `vec4f(-bitcast<f32>(0x7f7fffffu))` from lanes with no data to contribute; they must still call.
+///
+/// Combines each component separately.
+///
+/// The result is workgroup-uniform, so it can control a branch or loop that
+/// calls more collectives.
+///
+/// With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
+/// entry point, which count as 16 bytes each toward the device's workgroup
+/// storage limit.
+///
+/// @family reduce_max
+/// @variant type=vec4f
+/// @scratch 4a
+public fn reduce_max_vec4f(value: vec4f, ctx: WorkgroupContext) -> vec4f {
+    require_workgroup_config();
+    let lane = ctx.index;
+
+    // In large workgroups, every subgroup combines all the partials itself
+    // instead of halving them over several barrier rounds. On Apple M1 Max, with
+    // 32-lane subgroups, this was faster from 256 lanes up and slower up to 128.
+    // `WORKGROUP_SIZE` is fixed at pipeline creation, so each pipeline compiles
+    // only one of the two stages.
+    @if(subgroups) {
+        if WORKGROUP_SIZE > 128u {
+            let partial = subgroupMax(value);
+            // `rank` is this lane's position among its subgroup's active lanes,
+            // and `lanes` their number. Rank `0` writes the partial; this assumes
+            // nothing about how lanes map to subgroups.
+            let rank = subgroupExclusiveAdd(1u);
+            let lanes = subgroupAdd(1u);
+            if rank == 0u {
+                scratch_4a[ctx.subgroup_id] = bitcast<vec4u>(partial);
+            }
+            // Every partial is stored before any lane reads them.
+            workgroupBarrier();
+
+            // Each lane combines every `lanes`-th partial, then its subgroup
+            // combines its lanes, so every subgroup holds the full result.
+            var upper = vec4f(-bitcast<f32>(0x7f7fffffu));
+            for(var slot = rank; slot < ctx.num_subgroups; slot += lanes) {
+                let lower = bitcast<vec4f>(scratch_4a[slot]);
+                upper = max(lower, upper);
+            }
+            let total = subgroupMax(upper);
+
+            // The result is the same everywhere but not workgroup-uniform to
+            // WGSL's analysis; publish it through a workgroup variable. The
+            // previous call's readers finished before its release barrier.
+            if lane == 0u {
+                subgroup_vector_result = bitcast<vec4u>(total);
+            }
+            let published = bitcast<vec4f>(workgroupUniformLoad(&subgroup_vector_result));
+            // Let every lane finish reading before another collective overwrites
+            // `scratch_4a` or another reduction overwrites the result.
+            workgroupBarrier();
+            return published;
+        }
+    }
+
+    // Store one contribution per subgroup, or per lane without `subgroups`.
+    @if(subgroups) {
+        let partial = subgroupMax(value);
+        // Choose one writer per subgroup without assuming how lanes map to subgroups.
+        // Naga 30 has no `subgroupElect`, so use the first active lane's index.
+        let leader = subgroupBroadcastFirst(lane);
+        if lane == leader {
+            scratch_4a[ctx.subgroup_id] = bitcast<vec4u>(partial);
+        }
+        // Uniformity analysis treats `ctx.num_subgroups` as non-uniform because
+        // its struct also holds per-lane values. Store it for a uniform read below.
+        if lane == 0u {
+            subgroup_count = ctx.num_subgroups;
+        }
+    }
+    @if(!subgroups) {
+        scratch_4a[lane] = bitcast<vec4u>(value);
+    }
+
+    // Wait for contributions before combining them. `workgroupUniformLoad`
+    // supplies this barrier with `subgroups`; otherwise, only multiple lanes
+    // need a barrier here. A single contribution skips the combining loop.
+    @if(subgroups)
+    var remaining_count = workgroupUniformLoad(&subgroup_count);
+    @if(!subgroups)
+    var remaining_count = WORKGROUP_SIZE;
+    @if(!subgroups) {
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    while remaining_count > 1u {
+        // Combine pairs into the lower slots, leaving any unpaired value there.
+        // Each participating lane reads a separate pair and writes its lower slot.
+        let pairs = remaining_count / 2u;
+        let remaining = remaining_count - pairs;
+        if lane < pairs {
+            let lower = bitcast<vec4f>(scratch_4a[lane]);
+            let upper = bitcast<vec4f>(scratch_4a[lane + remaining]);
+            scratch_4a[lane] = bitcast<vec4u>(max(lower, upper));
+        }
+        remaining_count = remaining;
+        // Finish these writes before the next round reads them. The final round
+        // relies on the barrier in `workgroupUniformLoad` below.
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    // Wait for the final write and read a workgroup-uniform result.
+    let result = bitcast<vec4f>(workgroupUniformLoad(&scratch_4a[0]));
+    // Let every lane finish reading before another collective overwrites `scratch_4a`.
+    workgroupBarrier();
+    return result;
+}
+
+/// Returns the maximum of all lanes' `value` contributions to every lane.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+///   size, including one and sizes that are not powers of two);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+/// - pass `vec4i((-2147483647i - 1i))` from lanes with no data to contribute; they must still call.
+///
+/// Combines each component separately.
+///
+/// Compares integers exactly across the full input range.
+///
+/// The result is workgroup-uniform, so it can control a branch or loop that
+/// calls more collectives.
+///
+/// With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
+/// entry point, which count as 16 bytes each toward the device's workgroup
+/// storage limit.
+///
+/// @family reduce_max
+/// @variant type=vec4i
+/// @scratch 4a
+public fn reduce_max_vec4i(value: vec4i, ctx: WorkgroupContext) -> vec4i {
+    require_workgroup_config();
+    let lane = ctx.index;
+
+    // In large workgroups, every subgroup combines all the partials itself
+    // instead of halving them over several barrier rounds. On Apple M1 Max, with
+    // 32-lane subgroups, this was faster from 256 lanes up and slower up to 128.
+    // `WORKGROUP_SIZE` is fixed at pipeline creation, so each pipeline compiles
+    // only one of the two stages.
+    @if(subgroups) {
+        if WORKGROUP_SIZE > 128u {
+            let partial = subgroupMax(value);
+            // `rank` is this lane's position among its subgroup's active lanes,
+            // and `lanes` their number. Rank `0` writes the partial; this assumes
+            // nothing about how lanes map to subgroups.
+            let rank = subgroupExclusiveAdd(1u);
+            let lanes = subgroupAdd(1u);
+            if rank == 0u {
+                scratch_4a[ctx.subgroup_id] = bitcast<vec4u>(partial);
+            }
+            // Every partial is stored before any lane reads them.
+            workgroupBarrier();
+
+            // Each lane combines every `lanes`-th partial, then its subgroup
+            // combines its lanes, so every subgroup holds the full result.
+            var upper = vec4i((-2147483647i - 1i));
+            for(var slot = rank; slot < ctx.num_subgroups; slot += lanes) {
+                let lower = bitcast<vec4i>(scratch_4a[slot]);
+                upper = max(lower, upper);
+            }
+            let total = subgroupMax(upper);
+
+            // The result is the same everywhere but not workgroup-uniform to
+            // WGSL's analysis; publish it through a workgroup variable. The
+            // previous call's readers finished before its release barrier.
+            if lane == 0u {
+                subgroup_vector_result = bitcast<vec4u>(total);
+            }
+            let published = bitcast<vec4i>(workgroupUniformLoad(&subgroup_vector_result));
+            // Let every lane finish reading before another collective overwrites
+            // `scratch_4a` or another reduction overwrites the result.
+            workgroupBarrier();
+            return published;
+        }
+    }
+
+    // Store one contribution per subgroup, or per lane without `subgroups`.
+    @if(subgroups) {
+        let partial = subgroupMax(value);
+        // Choose one writer per subgroup without assuming how lanes map to subgroups.
+        // Naga 30 has no `subgroupElect`, so use the first active lane's index.
+        let leader = subgroupBroadcastFirst(lane);
+        if lane == leader {
+            scratch_4a[ctx.subgroup_id] = bitcast<vec4u>(partial);
+        }
+        // Uniformity analysis treats `ctx.num_subgroups` as non-uniform because
+        // its struct also holds per-lane values. Store it for a uniform read below.
+        if lane == 0u {
+            subgroup_count = ctx.num_subgroups;
+        }
+    }
+    @if(!subgroups) {
+        scratch_4a[lane] = bitcast<vec4u>(value);
+    }
+
+    // Wait for contributions before combining them. `workgroupUniformLoad`
+    // supplies this barrier with `subgroups`; otherwise, only multiple lanes
+    // need a barrier here. A single contribution skips the combining loop.
+    @if(subgroups)
+    var remaining_count = workgroupUniformLoad(&subgroup_count);
+    @if(!subgroups)
+    var remaining_count = WORKGROUP_SIZE;
+    @if(!subgroups) {
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    while remaining_count > 1u {
+        // Combine pairs into the lower slots, leaving any unpaired value there.
+        // Each participating lane reads a separate pair and writes its lower slot.
+        let pairs = remaining_count / 2u;
+        let remaining = remaining_count - pairs;
+        if lane < pairs {
+            let lower = bitcast<vec4i>(scratch_4a[lane]);
+            let upper = bitcast<vec4i>(scratch_4a[lane + remaining]);
+            scratch_4a[lane] = bitcast<vec4u>(max(lower, upper));
+        }
+        remaining_count = remaining;
+        // Finish these writes before the next round reads them. The final round
+        // relies on the barrier in `workgroupUniformLoad` below.
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    // Wait for the final write and read a workgroup-uniform result.
+    let result = bitcast<vec4i>(workgroupUniformLoad(&scratch_4a[0]));
+    // Let every lane finish reading before another collective overwrites `scratch_4a`.
+    workgroupBarrier();
+    return result;
+}
+
+/// Returns the maximum of all lanes' `value` contributions to every lane.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+///   size, including one and sizes that are not powers of two);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+/// - pass `vec4u(0u)` from lanes with no data to contribute; they must still call.
+///
+/// Combines each component separately.
+///
+/// Compares integers exactly across the full input range.
+///
+/// The result is workgroup-uniform, so it can control a branch or loop that
+/// calls more collectives.
+///
+/// With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
+/// entry point, which count as 16 bytes each toward the device's workgroup
+/// storage limit.
+///
+/// @family reduce_max
+/// @variant type=vec4u
+/// @scratch 4a
+public fn reduce_max_vec4u(value: vec4u, ctx: WorkgroupContext) -> vec4u {
+    require_workgroup_config();
+    let lane = ctx.index;
+
+    // In large workgroups, every subgroup combines all the partials itself
+    // instead of halving them over several barrier rounds. On Apple M1 Max, with
+    // 32-lane subgroups, this was faster from 256 lanes up and slower up to 128.
+    // `WORKGROUP_SIZE` is fixed at pipeline creation, so each pipeline compiles
+    // only one of the two stages.
+    @if(subgroups) {
+        if WORKGROUP_SIZE > 128u {
+            let partial = subgroupMax(value);
+            // `rank` is this lane's position among its subgroup's active lanes,
+            // and `lanes` their number. Rank `0` writes the partial; this assumes
+            // nothing about how lanes map to subgroups.
+            let rank = subgroupExclusiveAdd(1u);
+            let lanes = subgroupAdd(1u);
+            if rank == 0u {
+                scratch_4a[ctx.subgroup_id] = bitcast<vec4u>(partial);
+            }
+            // Every partial is stored before any lane reads them.
+            workgroupBarrier();
+
+            // Each lane combines every `lanes`-th partial, then its subgroup
+            // combines its lanes, so every subgroup holds the full result.
+            var upper = vec4u(0u);
+            for(var slot = rank; slot < ctx.num_subgroups; slot += lanes) {
+                let lower = bitcast<vec4u>(scratch_4a[slot]);
+                upper = max(lower, upper);
+            }
+            let total = subgroupMax(upper);
+
+            // The result is the same everywhere but not workgroup-uniform to
+            // WGSL's analysis; publish it through a workgroup variable. The
+            // previous call's readers finished before its release barrier.
+            if lane == 0u {
+                subgroup_vector_result = bitcast<vec4u>(total);
+            }
+            let published = bitcast<vec4u>(workgroupUniformLoad(&subgroup_vector_result));
+            // Let every lane finish reading before another collective overwrites
+            // `scratch_4a` or another reduction overwrites the result.
+            workgroupBarrier();
+            return published;
+        }
+    }
+
+    // Store one contribution per subgroup, or per lane without `subgroups`.
+    @if(subgroups) {
+        let partial = subgroupMax(value);
+        // Choose one writer per subgroup without assuming how lanes map to subgroups.
+        // Naga 30 has no `subgroupElect`, so use the first active lane's index.
+        let leader = subgroupBroadcastFirst(lane);
+        if lane == leader {
+            scratch_4a[ctx.subgroup_id] = bitcast<vec4u>(partial);
+        }
+        // Uniformity analysis treats `ctx.num_subgroups` as non-uniform because
+        // its struct also holds per-lane values. Store it for a uniform read below.
+        if lane == 0u {
+            subgroup_count = ctx.num_subgroups;
+        }
+    }
+    @if(!subgroups) {
+        scratch_4a[lane] = bitcast<vec4u>(value);
+    }
+
+    // Wait for contributions before combining them. `workgroupUniformLoad`
+    // supplies this barrier with `subgroups`; otherwise, only multiple lanes
+    // need a barrier here. A single contribution skips the combining loop.
+    @if(subgroups)
+    var remaining_count = workgroupUniformLoad(&subgroup_count);
+    @if(!subgroups)
+    var remaining_count = WORKGROUP_SIZE;
+    @if(!subgroups) {
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    while remaining_count > 1u {
+        // Combine pairs into the lower slots, leaving any unpaired value there.
+        // Each participating lane reads a separate pair and writes its lower slot.
+        let pairs = remaining_count / 2u;
+        let remaining = remaining_count - pairs;
+        if lane < pairs {
+            let lower = bitcast<vec4u>(scratch_4a[lane]);
+            let upper = bitcast<vec4u>(scratch_4a[lane + remaining]);
+            scratch_4a[lane] = bitcast<vec4u>(max(lower, upper));
+        }
+        remaining_count = remaining;
+        // Finish these writes before the next round reads them. The final round
+        // relies on the barrier in `workgroupUniformLoad` below.
+        if remaining_count > 1u {
+            workgroupBarrier();
+        }
+    }
+
+    // Wait for the final write and read a workgroup-uniform result.
+    let result = bitcast<vec4u>(workgroupUniformLoad(&scratch_4a[0]));
+    // Let every lane finish reading before another collective overwrites `scratch_4a`.
     workgroupBarrier();
     return result;
 }

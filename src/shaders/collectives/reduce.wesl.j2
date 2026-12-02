@@ -1,7 +1,9 @@
 //! Combine one number from each invocation (lane) in a workgroup into one result.
 //!
 //! Sum, product, minimum, and maximum support `f32`, `i32`, and `u32`; bitwise
-//! AND, OR, and XOR support `i32` and `u32`. Every lane receives the same
+//! AND, OR, and XOR support `i32` and `u32`. Sum, minimum, and maximum also
+//! support vectors of two to four components of these types, combining each
+//! component separately. Every lane receives the same
 //! result, and WGSL's uniformity analysis accepts it as workgroup-uniform. Use it
 //! to control branches or loops that call more collectives, which require all
 //! lanes to participate together.
@@ -10,7 +12,7 @@
 //! lane that holds the result, as a `LaneValue`.
 
 import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
-import nibe::collectives::scratch::scratch_1a;
+import nibe::collectives::scratch::{scratch_1a, scratch_4a};
 import nibe::bits::float::ordered::{decode_ordered_f32, encode_ordered_f32};
 
 // In workgroups of up to 128 lanes, lane `0` stores the subgroup count here for
@@ -23,12 +25,22 @@ var<workgroup> subgroup_count: u32;
 @if(subgroups)
 var<workgroup> subgroup_result: u32;
 
+// The same for vector results, padded to four words.
+@if(subgroups)
+var<workgroup> subgroup_vector_result: vec4<u32>;
+
 {% from "identity.j2" import collective_identity %}
+{% from "collectives/scratch_words.j2" import scratch_bank, pack_words, unpack_words %}
 {% for op in ["sum", "product", "min", "max", "and", "or", "xor"] %}
 {% set bitwise = op in ["and", "or", "xor"] %}
-{% for t in (types(kind="integer", lanes=1) if bitwise else types(lanes=1)) %}
+{% for t in (types(kind="integer", lanes=1) if bitwise else types(lanes=1) if op == "product" else types()) %}
 {# `identity` is the value a lane passes when it has nothing to contribute. #}
+{# The shared identity is scalar for float extrema; splat it for vectors. #}
 {% set identity = collective_identity(op, t) %}
+{% set identity = t.wgsl ~ "(" ~ identity ~ ")" if t.lanes > 1 and t.kind == "float" and op in ["min", "max"] else identity %}
+{# `bank` holds one value per lane; `published` is the workgroup variable for the large-workgroup subgroup result. #}
+{% set bank = scratch_bank(t) %}
+{% set published = "subgroup_result" if t.lanes == 1 else "subgroup_vector_result" %}
 {# `combined` is the expression that combines `lower` and `upper` in one reduction step using `op`. #}
 {% set combined = {
     "sum": "lower + upper",
@@ -50,6 +62,10 @@ var<workgroup> subgroup_result: u32;
 /// - call from every lane, in workgroup-uniform control flow and in the same order;
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
 /// - pass `{{ identity }}` from lanes with no data to contribute; they must still call.
+{% if t.lanes > 1 -%}
+///
+/// Combines each component separately.
+{% endif -%}
 {% if t.kind == "float" and op in ["sum", "product"] -%}
 ///
 /// Requires finite intermediate {{ "sums" if op == "sum" else "products" }}.
@@ -71,11 +87,17 @@ var<workgroup> subgroup_result: u32;
 /// result may differ between settings.
 ///
 {% endif -%}
+{% if t.lanes == 1 -%}
 /// With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 /// which count as 16 bytes each toward the device's workgroup storage limit.
+{% else -%}
+/// With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
+/// entry point, which count as 16 bytes each toward the device's workgroup
+/// storage limit.
+{% endif -%}
 ///
 {{ variant("reduce_" ~ op, type=t) }}
-{{ scratch("1a") }}
+{{ scratch("1a" if t.lanes == 1 else "4a") }}
 public fn reduce_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, ctx: WorkgroupContext) -> {{ t.wgsl }} {
     require_workgroup_config();
     let lane = ctx.index;
@@ -95,7 +117,7 @@ public fn reduce_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, ctx: WorkgroupContex
             let rank = subgroupExclusiveAdd(1u);
             let lanes = subgroupAdd(1u);
             if rank == 0u {
-                scratch_1a[ctx.subgroup_id] = bitcast<u32>(partial);
+                {{ bank }}[ctx.subgroup_id] = {{ pack_words(t, "partial") }};
             }
             // Every partial is stored before any lane reads them.
             workgroupBarrier();
@@ -104,7 +126,7 @@ public fn reduce_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, ctx: WorkgroupContex
             // combines its lanes, so every subgroup holds the full result.
             var upper = {{ identity }};
             for (var slot = rank; slot < ctx.num_subgroups; slot += lanes) {
-                let lower = bitcast<{{ t.wgsl }}>(scratch_1a[slot]);
+                let lower = {{ unpack_words(t, bank ~ "[slot]") }};
                 upper = {{ combined }};
             }
             let total = {{ subgroup_op }}(upper);
@@ -113,11 +135,11 @@ public fn reduce_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, ctx: WorkgroupContex
             // WGSL's analysis; publish it through a workgroup variable. The
             // previous call's readers finished before its release barrier.
             if lane == 0u {
-                subgroup_result = bitcast<u32>(total);
+                {{ published }} = {{ pack_words(t, "total") }};
             }
-            let published = bitcast<{{ t.wgsl }}>(workgroupUniformLoad(&subgroup_result));
+            let published = {{ unpack_words(t, "workgroupUniformLoad(&" ~ published ~ ")") }};
             // Let every lane finish reading before another collective overwrites
-            // `scratch_1a` or another reduction overwrites the result.
+            // `{{ bank }}` or another reduction overwrites the result.
             workgroupBarrier();
             return published;
         }
@@ -130,7 +152,7 @@ public fn reduce_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, ctx: WorkgroupContex
         // Naga 30 has no `subgroupElect`, so use the first active lane's index.
         let leader = subgroupBroadcastFirst(lane);
         if lane == leader {
-            scratch_1a[ctx.subgroup_id] = bitcast<u32>(partial);
+            {{ bank }}[ctx.subgroup_id] = {{ pack_words(t, "partial") }};
         }
         // Uniformity analysis treats `ctx.num_subgroups` as non-uniform because
         // its struct also holds per-lane values. Store it for a uniform read below.
@@ -139,7 +161,7 @@ public fn reduce_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, ctx: WorkgroupContex
         }
     }
     @if(!subgroups) {
-        scratch_1a[lane] = bitcast<u32>(value);
+        {{ bank }}[lane] = {{ pack_words(t, "value") }};
     }
 
     // Wait for contributions before combining them. `workgroupUniformLoad`
@@ -161,9 +183,9 @@ public fn reduce_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, ctx: WorkgroupContex
         let pairs = remaining_count / 2u;
         let remaining = remaining_count - pairs;
         if lane < pairs {
-            let lower = bitcast<{{ t.wgsl }}>(scratch_1a[lane]);
-            let upper = bitcast<{{ t.wgsl }}>(scratch_1a[lane + remaining]);
-            scratch_1a[lane] = bitcast<u32>({{ combined }});
+            let lower = {{ unpack_words(t, bank ~ "[lane]") }};
+            let upper = {{ unpack_words(t, bank ~ "[lane + remaining]") }};
+            {{ bank }}[lane] = {{ pack_words(t, combined) }};
         }
         remaining_count = remaining;
         // Finish these writes before the next round reads them. The final round
@@ -174,8 +196,8 @@ public fn reduce_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, ctx: WorkgroupContex
     }
 
     // Wait for the final write and read a workgroup-uniform result.
-    let result = bitcast<{{ t.wgsl }}>(workgroupUniformLoad(&scratch_1a[0]));
-    // Let every lane finish reading before another collective overwrites `scratch_1a`.
+    let result = {{ unpack_words(t, "workgroupUniformLoad(&" ~ bank ~ "[0])") }};
+    // Let every lane finish reading before another collective overwrites `{{ bank }}`.
     workgroupBarrier();
     return result;
 }

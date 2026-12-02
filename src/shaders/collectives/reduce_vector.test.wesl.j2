@@ -1,0 +1,199 @@
+import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
+import nibe::collectives::scratch::{scratch_4a, scratch_4b};
+import nibe::collectives::reduce::reduce_sum_u32;
+{% for t in types() if t.lanes > 1 %}
+import nibe::collectives::reduce::{reduce_sum_{{ t.name }}, reduce_min_{{ t.name }}, reduce_max_{{ t.name }}};
+{% endfor %}
+
+// Expected values are closed forms in `u32`. Every component total stays below
+// 2^24 at the largest tested size of 1024 lanes, so the same values are exact
+// in `f32`.
+
+{#
+  Component `k` of the sum inputs is `(k + 1) * lane + k`, negated in odd
+  components of signed types, so every component has a different total and a
+  swapped or dropped component changes the result.
+#}
+{% macro sum_input(t, lane) -%}
+{{ t.wgsl }}(
+{%- for k in range(t.lanes) -%}
+{{ "-" if t.signed and k % 2 == 1 }}{{ t.scalar }}({{ k + 1 }}u * {{ lane }} + {{ k }}u){{ ", " if not loop.last }}
+{%- endfor -%}
+)
+{%- endmacro %}
+
+{# The sum of `sum_input` over the first `count` lanes, given `lane_total`, the sum of `0` to `count - 1`. #}
+{% macro sum_expected(t, count, lane_total) -%}
+{{ t.wgsl }}(
+{%- for k in range(t.lanes) -%}
+{{ "-" if t.signed and k % 2 == 1 }}{{ t.scalar }}({{ k + 1 }}u * {{ lane_total }} + {{ k }}u * {{ count }}){{ ", " if not loop.last }}
+{%- endfor -%}
+)
+{%- endmacro %}
+
+{#
+  Component `k` of the extrema inputs is `lane + 10 * k` for even `k` and
+  `WORKGROUP_SIZE - 1 - lane + 10 * k` for odd `k`, so the minimum and maximum
+  of neighbouring components come from opposite ends of the workgroup. Signed
+  types negate the last component.
+#}
+{% macro extrema_input(t, lane) -%}
+{{ t.wgsl }}(
+{%- for k in range(t.lanes) -%}
+{{ "-" if t.signed and loop.last }}{{ t.scalar }}({{ lane if k % 2 == 0 else "WORKGROUP_SIZE - 1u - " ~ lane }} + {{ 10 * k }}u){{ ", " if not loop.last }}
+{%- endfor -%}
+)
+{%- endmacro %}
+
+{# The minimum (`op` is `"min"`) or maximum (`"max"`) of `extrema_input` over every lane. #}
+{% macro extrema_expected(t, op) -%}
+{{ t.wgsl }}(
+{%- for k in range(t.lanes) -%}
+{%- set negated = t.signed and loop.last -%}
+{%- set smallest = (op == "min") != negated -%}
+{{ "-" if negated }}{{ t.scalar }}({{ (10 * k) ~ "u" if smallest else "WORKGROUP_SIZE - 1u + " ~ (10 * k) ~ "u" }}){{ ", " if not loop.last }}
+{%- endfor -%}
+)
+{%- endmacro %}
+{% for t in types() if t.lanes > 1 %}
+{% set low = t.wgsl ~ "(-bitcast<f32>(0x7f7fffffu))" if t.kind == "float" else literal(t, t.min) %}
+{% set high = t.wgsl ~ "(bitcast<f32>(0x7f7fffffu))" if t.kind == "float" else literal(t, t.max) %}
+
+@expects(true)
+fn test_reduce_sum_components_{{ t.name }}(ctx: WorkgroupContext) -> bool {
+    let lane = ctx.index;
+    let lane_total = WORKGROUP_SIZE * (WORKGROUP_SIZE - 1u) / 2u;
+    let sum = reduce_sum_{{ t.name }}({{ sum_input(t, "lane") }}, ctx);
+    return all(sum == {{ sum_expected(t, "WORKGROUP_SIZE", "lane_total") }});
+}
+
+@expects(true)
+fn test_reduce_sum_inactive_lanes_add_zero_{{ t.name }}(ctx: WorkgroupContext) -> bool {
+    // The last three lanes pass the identity.
+    let lane = ctx.index;
+    let live = WORKGROUP_SIZE - min(3u, WORKGROUP_SIZE);
+    let lane_total = live * (live - min(live, 1u)) / 2u;
+    let value = select({{ t.zero }}, {{ sum_input(t, "lane") }}, lane < live);
+    let sum = reduce_sum_{{ t.name }}(value, ctx);
+    return all(sum == {{ sum_expected(t, "live", "lane_total") }});
+}
+
+@expects(true)
+fn test_reduce_sum_sequential_calls_reuse_scratch_{{ t.name }}(ctx: WorkgroupContext) -> bool {
+    // Repeated vector sums, with a scalar sum between them, reuse scratch.
+    let lane = ctx.index;
+    let lane_total = WORKGROUP_SIZE * (WORKGROUP_SIZE - 1u) / 2u;
+    let first = reduce_sum_{{ t.name }}({{ sum_input(t, "lane") }}, ctx);
+    let count = reduce_sum_u32(1u, ctx);
+    let second = reduce_sum_{{ t.name }}({{ sum_input(t, "(WORKGROUP_SIZE - 1u - lane)") }}, ctx);
+    let expected = {{ sum_expected(t, "WORKGROUP_SIZE", "lane_total") }};
+    return all(first == expected) & (count == WORKGROUP_SIZE) & all(second == expected);
+}
+{% if t.kind == "integer" %}
+
+@expects(true)
+fn test_reduce_sum_integer_overflow_wraps_{{ t.name }}(ctx: WorkgroupContext) -> bool {
+    // Component `k` adds `max - k` on every lane. Modulo 2^32, `n * (max - k)`
+    // is `-n * (k + 1)` for `u32`, and `n * 2^31 - n * (k + 1)` for `i32`.
+    let value = {{ literal(t, t.max) }} - {{ literal(t, range(t.lanes) | list) }};
+    {% if t.signed %}
+    let high = (WORKGROUP_SIZE % 2u) * 2147483648u;
+    {% else %}
+    let high = 0u;
+    {% endif %}
+    let expected = bitcast<{{ t.wgsl }}>(vec{{ t.lanes }}u(high) - WORKGROUP_SIZE * {{ literal("vec" ~ t.lanes ~ "u", range(1, t.lanes + 1) | list) }});
+    return all(reduce_sum_{{ t.name }}(value, ctx) == expected);
+}
+{% endif %}
+
+@expects(true)
+fn test_reduce_min_max_components_{{ t.name }}(ctx: WorkgroupContext) -> bool {
+    // Repeat each extremum to check scratch reuse.
+    let lane = ctx.index;
+    let value = {{ extrema_input(t, "lane") }};
+    let minimum = reduce_min_{{ t.name }}(value, ctx);
+    let maximum = reduce_max_{{ t.name }}(value, ctx);
+    let minimum_again = reduce_min_{{ t.name }}(value, ctx);
+    let maximum_again = reduce_max_{{ t.name }}(value, ctx);
+    let expected_min = {{ extrema_expected(t, "min") }};
+    let expected_max = {{ extrema_expected(t, "max") }};
+    return all(minimum == expected_min) & all(maximum == expected_max)
+        & all(minimum_again == expected_min) & all(maximum_again == expected_max);
+}
+
+@expects(true)
+fn test_reduce_min_max_identity_padding_{{ t.name }}(ctx: WorkgroupContext) -> bool {
+    // The last three lanes pass the identity, which must not win any component.
+    // When every lane passes it, the result is the identity.
+    let lane = ctx.index;
+    let live = WORKGROUP_SIZE - min(3u, WORKGROUP_SIZE);
+    let contributes = lane < live;
+    // Inputs are `extrema_input` with `live` in place of `WORKGROUP_SIZE`.
+    let value = {{ extrema_input(t, "lane") | replace("WORKGROUP_SIZE", "live") }};
+    let minimum = reduce_min_{{ t.name }}(select({{ high }}, value, contributes), ctx);
+    let maximum = reduce_max_{{ t.name }}(select({{ low }}, value, contributes), ctx);
+    let empty_min = reduce_min_{{ t.name }}({{ high }}, ctx);
+    let empty_max = reduce_max_{{ t.name }}({{ low }}, ctx);
+    let expected_min = {{ extrema_expected(t, "min") | replace("WORKGROUP_SIZE", "live") }};
+    let expected_max = {{ extrema_expected(t, "max") | replace("WORKGROUP_SIZE", "live") }};
+    // With three or fewer lanes, nobody contributes.
+    let none = live == 0u;
+    return (all(minimum == expected_min) | none) & (all(maximum == expected_max) | none)
+        & all(empty_min == {{ high }}) & all(empty_max == {{ low }});
+}
+{% endfor %}
+
+@expects(vec2<bool>(true))
+fn test_reduce_vector_result_controls_branch_around_collective(ctx: WorkgroupContext) -> vec2<bool> {
+    // Only the first branch's condition holds on every lane.
+    let lane = ctx.index;
+    let bounds = reduce_max_vec2u(vec2u(lane, 7u), ctx);
+    var taken = 0u;
+    if bounds.y == 7u {
+        taken = reduce_sum_vec3u(vec3u(1u, 2u, 3u), ctx).z;
+    }
+    var skipped = 5u;
+    if bounds.x == WORKGROUP_SIZE {
+        skipped = reduce_sum_vec3u(vec3u(1u, 2u, 3u), ctx).z;
+    }
+    return vec2(taken == 3u * WORKGROUP_SIZE, skipped == 5u);
+}
+
+@expects(true)
+fn test_reduce_vector_ignores_poisoned_scratch(ctx: WorkgroupContext) -> bool {
+    // Poison all four words of every slot, including the words that two- and
+    // three-component values leave unused.
+    let lane = ctx.index;
+    var correct = true;
+    for (var repetition = 0u; repetition < 3u; repetition++) {
+        scratch_4a[lane] = vec4u(0xffffffffu);
+        workgroupBarrier();
+        correct &= all(reduce_sum_vec2u(vec2u(1u, 2u), ctx) == vec2u(1u, 2u) * WORKGROUP_SIZE);
+        scratch_4a[lane] = vec4u(0xffffffffu);
+        workgroupBarrier();
+        correct &= all(reduce_sum_vec3u(vec3u(1u, 2u, 3u), ctx) == vec3u(1u, 2u, 3u) * WORKGROUP_SIZE);
+        scratch_4a[lane] = vec4u(0xffffffffu);
+        workgroupBarrier();
+        correct &= all(reduce_min_vec4u(vec4u(lane + 1u, 2u, 3u, 4u), ctx) == vec4u(1u, 2u, 3u, 4u));
+    }
+    return correct;
+}
+
+@expects(true)
+fn test_reduce_vector_preserves_scratch_4b(ctx: WorkgroupContext) -> bool {
+    // A vector reduction must preserve a parent collective's state in
+    // `scratch_4b`. Read the next lane's slot to check shared storage, not a
+    // local copy.
+    let lane = ctx.index;
+    let marker = vec4u(0xa5000000u, 0xb6000000u, 0xc7000000u, 0xd8000000u);
+    scratch_4b[lane] = marker + lane;
+    workgroupBarrier();
+    let sum = reduce_sum_vec4f(vec4f(1.0, 2.0, 3.0, 4.0), ctx);
+    let maximum = reduce_max_vec3i(vec3i(i32(lane), -i32(lane), 9i), ctx);
+    let neighbour = (lane + 1u) % WORKGROUP_SIZE;
+    let kept = all(scratch_4b[neighbour] == marker + neighbour);
+    workgroupBarrier();
+    return all(sum == vec4f(1.0, 2.0, 3.0, 4.0) * f32(WORKGROUP_SIZE))
+        & all(maximum == vec3i(i32(WORKGROUP_SIZE - 1u), 0i, 9i))
+        & kept;
+}

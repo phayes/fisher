@@ -1,0 +1,275 @@
+import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
+import nibe::collectives::scratch::{scratch_4a, scratch_4b};
+import nibe::collectives::reduce::reduce_sum_u32;
+import nibe::collectives::scan::{inclusive_scan_sum_u32, exclusive_scan_sum_i32};
+{% for t in types() if t.lanes > 1 %}
+import nibe::collectives::scan::{inclusive_scan_sum_{{ t.name }}, exclusive_scan_sum_{{ t.name }}, inclusive_scan_min_{{ t.name }}, exclusive_scan_min_{{ t.name }}, inclusive_scan_max_{{ t.name }}, exclusive_scan_max_{{ t.name }}};
+{% endfor %}
+
+// Expected values are closed forms in `u32`. Every component total stays below
+// 2^24 at the largest tested size of 1024 lanes, so the same values are exact
+// in `f32`.
+
+{% from "testing/sums.j2" import define_triangle %}
+{{ define_triangle() }}
+
+{#
+  Component `k` of the sum inputs is `(k + 1) * lane + k`, negated in odd
+  components of signed types, so every component has a different prefix and a
+  swapped or dropped component changes the result.
+#}
+{% macro sum_input(t, lane) -%}
+{{ t.wgsl }}(
+{%- for k in range(t.lanes) -%}
+{{ "-" if t.signed and k % 2 == 1 }}{{ t.scalar }}({{ k + 1 }}u * {{ lane }} + {{ k }}u){{ ", " if not loop.last }}
+{%- endfor -%}
+)
+{%- endmacro %}
+
+{# The sum of `sum_input` over the first `count` lanes. #}
+{% macro sum_expected(t, count) -%}
+{{ t.wgsl }}(
+{%- for k in range(t.lanes) -%}
+{{ "-" if t.signed and k % 2 == 1 }}{{ t.scalar }}({{ k + 1 }}u * triangle({{ count }}) + {{ k }}u * {{ count }}){{ ", " if not loop.last }}
+{%- endfor -%}
+)
+{%- endmacro %}
+
+{#
+  Component `k` of the extrema inputs is `lane + 10 * k` for even `k` and
+  `WORKGROUP_SIZE - 1 - lane + 10 * k` for odd `k`, so neighbouring components
+  take their running minimum and maximum from opposite ends of the prefix.
+  Signed types negate the last component.
+#}
+{% macro extrema_input(t, lane) -%}
+{{ t.wgsl }}(
+{%- for k in range(t.lanes) -%}
+{{ "-" if t.signed and loop.last }}{{ t.scalar }}({{ lane if k % 2 == 0 else "WORKGROUP_SIZE - 1u - " ~ lane }} + {{ 10 * k }}u){{ ", " if not loop.last }}
+{%- endfor -%}
+)
+{%- endmacro %}
+
+{#
+  The minimum (`op` is `"min"`) or maximum (`"max"`) of `extrema_input` over
+  lanes `0` to `last`.
+#}
+{% macro extrema_expected(t, op, last) -%}
+{{ t.wgsl }}(
+{%- for k in range(t.lanes) -%}
+{%- set negated = t.signed and loop.last -%}
+{%- set smallest = (op == "min") != negated -%}
+{%- if k % 2 == 0 -%}
+{%- set magnitude = (10 * k) ~ "u" if smallest else last ~ " + " ~ (10 * k) ~ "u" -%}
+{%- else -%}
+{%- set magnitude = "WORKGROUP_SIZE - 1u - " ~ last ~ " + " ~ (10 * k) ~ "u" if smallest else "WORKGROUP_SIZE - 1u + " ~ (10 * k) ~ "u" -%}
+{%- endif -%}
+{{ "-" if negated }}{{ t.scalar }}({{ magnitude }}){{ ", " if not loop.last }}
+{%- endfor -%}
+)
+{%- endmacro %}
+{% for t in types() if t.lanes > 1 %}
+{% set low = t.wgsl ~ "(-bitcast<f32>(0x7f7fffffu))" if t.kind == "float" else literal(t, t.min) %}
+{% set high = t.wgsl ~ "(bitcast<f32>(0x7f7fffffu))" if t.kind == "float" else literal(t, t.max) %}
+
+// Runs every scan of `{{ t.name }}` with `scan_ctx` and checks each lane
+// against closed forms. Results at most lanes depend on lane `0`, which lies
+// in another subgroup for most lanes of a large workgroup.
+fn every_scan_matches_{{ t.name }}(lane: u32, scan_ctx: WorkgroupContext) -> bool {
+    let first_lane = lane == 0u;
+    let previous = lane - min(lane, 1u);
+    let sum_through = inclusive_scan_sum_{{ t.name }}({{ sum_input(t, "lane") }}, scan_ctx);
+    let sum_before = exclusive_scan_sum_{{ t.name }}({{ sum_input(t, "lane") }}, scan_ctx);
+    let value = {{ extrema_input(t, "lane") }};
+    let min_through = inclusive_scan_min_{{ t.name }}(value, scan_ctx);
+    let min_before = exclusive_scan_min_{{ t.name }}(value, scan_ctx);
+    let max_through = inclusive_scan_max_{{ t.name }}(value, scan_ctx);
+    let max_before = exclusive_scan_max_{{ t.name }}(value, scan_ctx);
+    return all(sum_through == {{ sum_expected(t, "(lane + 1u)") }})
+        & all(sum_before == {{ sum_expected(t, "lane") }})
+        & all(min_through == {{ extrema_expected(t, "min", "lane") }})
+        & all(min_before == select({{ extrema_expected(t, "min", "previous") }}, {{ high }}, first_lane))
+        & all(max_through == {{ extrema_expected(t, "max", "lane") }})
+        & all(max_before == select({{ extrema_expected(t, "max", "previous") }}, {{ low }}, first_lane));
+}
+
+@expects(true)
+fn test_scan_components_{{ t.name }}(ctx: WorkgroupContext) -> bool {
+    // The second call checks scratch reuse.
+    let lane = ctx.index;
+    return every_scan_matches_{{ t.name }}(lane, ctx) & every_scan_matches_{{ t.name }}(lane, ctx);
+}
+
+@expects(true)
+fn test_scan_out_of_order_subgroups_use_workgroup_path_{{ t.name }}(ctx: WorkgroupContext) -> bool {
+    // With `subgroups`, report every lane one subgroup later than it is. The
+    // sums must detect lanes out of `ctx.index` order and take the workgroup
+    // path. Later calls with the true context stay on that path.
+    let lane = ctx.index;
+    var shifted = ctx;
+    @if(subgroups) {
+        shifted.subgroup_id = (ctx.subgroup_id + 1u) % WORKGROUP_SIZE;
+    }
+    // A one-lane workgroup returns before touching scratch.
+    let workgroup_path = vector_scan_rewrites_probe(lane, shifted) | (WORKGROUP_SIZE == 1u);
+    let forced = every_scan_matches_{{ t.name }}(lane, shifted);
+    let after = every_scan_matches_{{ t.name }}(lane, ctx);
+    return workgroup_path & forced & after;
+}
+
+@expects(true)
+fn test_scan_inactive_lanes_pass_identity_{{ t.name }}(ctx: WorkgroupContext) -> bool {
+    // The last three lanes pass the identity, so their results repeat the
+    // result of the last contributing lane.
+    let lane = ctx.index;
+    let live = WORKGROUP_SIZE - min(3u, WORKGROUP_SIZE);
+    let contributes = lane < live;
+    let last = min(lane, live - min(live, 1u));
+    let sum = inclusive_scan_sum_{{ t.name }}(select({{ t.zero }}, {{ sum_input(t, "lane") }}, contributes), ctx);
+    // Inputs are `extrema_input` with `live` in place of `WORKGROUP_SIZE`.
+    let value = {{ extrema_input(t, "lane") | replace("WORKGROUP_SIZE", "live") }};
+    let minimum = inclusive_scan_min_{{ t.name }}(select({{ high }}, value, contributes), ctx);
+    let maximum = inclusive_scan_max_{{ t.name }}(select({{ low }}, value, contributes), ctx);
+    // With three or fewer lanes, nobody contributes.
+    let none = live == 0u;
+    return all(sum == {{ sum_expected(t, "min(lane + 1u, live)") }})
+        & (all(minimum == {{ extrema_expected(t, "min", "last") | replace("WORKGROUP_SIZE", "live") }}) | none)
+        & (all(maximum == {{ extrema_expected(t, "max", "last") | replace("WORKGROUP_SIZE", "live") }}) | none)
+        & (all(minimum == {{ high }}) | !none)
+        & (all(maximum == {{ low }}) | !none);
+}
+{% if t.kind == "integer" %}
+
+@expects(true)
+fn test_scan_sum_integer_overflow_wraps_{{ t.name }}(ctx: WorkgroupContext) -> bool {
+    // Component `k` adds `max - k` on every lane. Modulo 2^32, `n * (max - k)`
+    // is `-n * (k + 1)` for `u32`, and `n * 2^31 - n * (k + 1)` for `i32`.
+    let lane = ctx.index;
+    let value = {{ literal(t, t.max) }} - {{ literal(t, range(t.lanes) | list) }};
+    let steps = {{ literal("vec" ~ t.lanes ~ "u", range(1, t.lanes + 1) | list) }};
+    {% if t.signed %}
+    let high_through = ((lane + 1u) % 2u) * 2147483648u;
+    let high_before = (lane % 2u) * 2147483648u;
+    {% else %}
+    let high_through = 0u;
+    let high_before = 0u;
+    {% endif %}
+    let through = bitcast<{{ t.wgsl }}>(vec{{ t.lanes }}u(high_through) - (lane + 1u) * steps);
+    let before = bitcast<{{ t.wgsl }}>(vec{{ t.lanes }}u(high_before) - lane * steps);
+    let inclusive = inclusive_scan_sum_{{ t.name }}(value, ctx);
+    let exclusive = exclusive_scan_sum_{{ t.name }}(value, ctx);
+    return all(inclusive == through) & all(exclusive == before);
+}
+{% endif %}
+{% endfor %}
+
+// Fills `scratch_4a` with a marker, runs `inclusive_scan_sum_vec2u` with
+// `scan_ctx`, and returns whether its last slot changed.
+//
+// The workgroup path writes every slot. The subgroup path writes one slot per
+// subgroup, from slot `0`. A subgroup has at least 4 lanes, so the last slot
+// keeps its marker on the subgroup path in a workgroup of 2 or more lanes.
+fn vector_scan_rewrites_probe(lane: u32, scan_ctx: WorkgroupContext) -> bool {
+    let marker = vec4u(0xa5a5a5a5u);
+    scratch_4a[lane] = marker;
+    workgroupBarrier();
+    _ = inclusive_scan_sum_vec2u(vec2u(1u, 2u), scan_ctx);
+    let rewritten = any(scratch_4a[WORKGROUP_SIZE - 1u] != marker);
+    workgroupBarrier();
+    return rewritten;
+}
+
+// The builtins of `WorkgroupContext`, plus each lane's ID within its subgroup,
+// which the scans don't read.
+struct LayoutContext {
+    @builtin(local_invocation_index)
+    index: u32,
+    @if(subgroups)
+    @builtin(subgroup_id)
+    subgroup_id: u32,
+    @if(subgroups)
+    @builtin(num_subgroups)
+    num_subgroups: u32,
+    @if(subgroups)
+    @builtin(subgroup_size)
+    subgroup_size: u32,
+    @if(subgroups)
+    @builtin(subgroup_invocation_id)
+    subgroup_invocation_id: u32,
+}
+
+@expects(true)
+fn test_scan_vector_uses_subgroups_when_lanes_are_in_order(ids: LayoutContext) -> bool {
+    // Vector sums must take the subgroup path exactly when every lane's
+    // `subgroup_invocation_id` places it at its `ctx.index`.
+    let lane = ids.index;
+    @if(!subgroups)
+    let ctx = WorkgroupContext(ids.index);
+    @if(subgroups)
+    let ctx = WorkgroupContext(ids.index, ids.subgroup_id, ids.num_subgroups, ids.subgroup_size);
+    var out_of_order = 0u;
+    @if(subgroups) {
+        let position = ids.subgroup_id * ids.subgroup_size + ids.subgroup_invocation_id;
+        out_of_order = select(0u, 1u, position != lane);
+    }
+    var expect_workgroup_path = WORKGROUP_SIZE > 1u;
+    @if(subgroups) {
+        expect_workgroup_path = (WORKGROUP_SIZE > 1u) & (reduce_sum_u32(out_of_order, ctx) > 0u);
+    }
+    let workgroup_path = vector_scan_rewrites_probe(lane, ctx);
+    let correct = every_scan_matches_vec2u(lane, ctx) & every_scan_matches_vec4f(lane, ctx);
+    return (workgroup_path == expect_workgroup_path) & correct;
+}
+
+@expects(true)
+fn test_scan_vector_and_scalar_reuse_scratch(ctx: WorkgroupContext) -> bool {
+    // Alternate scalar and vector scans, which use different banks.
+    let lane = ctx.index;
+    let first = inclusive_scan_sum_vec3i(vec3i(1i, -2i, 3i), ctx);
+    let count = inclusive_scan_sum_u32(1u, ctx);
+    let second = exclusive_scan_sum_vec4u(vec4u(1u, 2u, 3u, 4u), ctx);
+    let signed = exclusive_scan_sum_i32(-1i, ctx);
+    let third = exclusive_scan_max_vec2f(vec2f(f32(lane), -f32(lane)), ctx);
+    let n = i32(lane + 1u);
+    return all(first == vec3i(n, -2i * n, 3i * n))
+        & (count == lane + 1u)
+        & all(second == vec4u(1u, 2u, 3u, 4u) * lane)
+        & (signed == -i32(lane))
+        & all(third == select(vec2f(f32(lane - min(lane, 1u)), 0.0), vec2f(-bitcast<f32>(0x7f7fffffu)), lane == 0u));
+}
+
+@expects(true)
+fn test_scan_vector_preserves_scratch_4b(ctx: WorkgroupContext) -> bool {
+    // A vector scan must preserve a parent collective's state in `scratch_4b`.
+    // Read the next lane's slot to check shared storage, not a local copy.
+    let lane = ctx.index;
+    let marker = vec4u(0xa5000000u, 0xb6000000u, 0xc7000000u, 0xd8000000u);
+    scratch_4b[lane] = marker + lane;
+    workgroupBarrier();
+    let sum = inclusive_scan_sum_vec4u(vec4u(1u, 2u, 3u, 4u), ctx);
+    let minimum = exclusive_scan_min_vec3f(vec3f(f32(lane), 5.0, -f32(lane)), ctx);
+    let neighbour = (lane + 1u) % WORKGROUP_SIZE;
+    let kept = all(scratch_4b[neighbour] == marker + neighbour);
+    workgroupBarrier();
+    let expected_min = select(vec3f(0.0, 5.0, -f32(lane) + 1.0), vec3f(bitcast<f32>(0x7f7fffffu)), lane == 0u);
+    return all(sum == vec4u(1u, 2u, 3u, 4u) * (lane + 1u)) & all(minimum == expected_min) & kept;
+}
+
+@expects(true)
+fn test_scan_vector_ignores_poisoned_scratch(ctx: WorkgroupContext) -> bool {
+    // Poison all four words of every slot, including the words that two- and
+    // three-component values leave unused.
+    let lane = ctx.index;
+    var correct = true;
+    for (var repetition = 0u; repetition < 3u; repetition++) {
+        scratch_4a[lane] = vec4u(0xffffffffu);
+        workgroupBarrier();
+        correct &= all(exclusive_scan_sum_vec2u(vec2u(1u, 2u), ctx) == vec2u(1u, 2u) * lane);
+        scratch_4a[lane] = vec4u(0xffffffffu);
+        workgroupBarrier();
+        correct &= all(inclusive_scan_sum_vec3u(vec3u(1u, 2u, 3u), ctx) == vec3u(1u, 2u, 3u) * (lane + 1u));
+        scratch_4a[lane] = vec4u(0xffffffffu);
+        workgroupBarrier();
+        correct &= all(exclusive_scan_max_vec3u(vec3u(lane, 1u, 2u), ctx) == select(vec3u(lane - min(lane, 1u), 1u, 2u), vec3u(0u), lane == 0u));
+    }
+    return correct;
+}

@@ -1,0 +1,46 @@
+{#
+  Macros for storing one lane's 32-bit scalar or vector value in a collective
+  scratch bank. Import them where a template stores values of type `t`, a
+  numeric record from the registry:
+
+      {% from "collectives/scratch_words.j2" import scratch_bank, pack_words, unpack_words %}
+
+  Scalars use the one-word bank `scratch_1a`. Vectors of two to four components
+  all use the four-word bank `scratch_4a`: `vec3<u32>` has a 16-byte array
+  stride, and lanes must not exchange two-word elements (see the two-word
+  exchange entry in `docs/known_issues.md`).
+#}
+
+{# Emits the name of the bank `A` scratch array that holds values of type `t`. #}
+{% macro scratch_bank(t) -%}
+{{ "scratch_1a" if t.lanes == 1 else "scratch_4a" }}
+{%- endmacro %}
+
+{#
+  Emits an expression that converts `expr`, of type `t`, to the element type of
+  `scratch_bank(t)`. Unused words of a four-word element are zero.
+#}
+{% macro pack_words(t, expr) -%}
+{%- if t.lanes == 1 -%}
+bitcast<u32>({{ expr }})
+{%- elif t.lanes == 2 -%}
+vec4u(bitcast<vec2u>({{ expr }}), 0u, 0u)
+{%- elif t.lanes == 3 -%}
+vec4u(bitcast<vec3u>({{ expr }}), 0u)
+{%- else -%}
+bitcast<vec4u>({{ expr }})
+{%- endif -%}
+{%- endmacro %}
+
+{#
+  Emits an expression that converts `expr`, an element made by
+  `pack_words(t, ...)`, back to type `t`. `expr` must be a variable, index or
+  call expression, so that a component swizzle can follow it.
+#}
+{% macro unpack_words(t, expr) -%}
+{%- if t.lanes == 1 or t.lanes == 4 -%}
+bitcast<{{ t.wgsl }}>({{ expr }})
+{%- else -%}
+bitcast<{{ t.wgsl }}>({{ expr }}.{{ "xy" if t.lanes == 2 else "xyz" }})
+{%- endif -%}
+{%- endmacro %}

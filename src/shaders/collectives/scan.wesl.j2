@@ -1,7 +1,9 @@
 //! [Running sums](https://en.wikipedia.org/wiki/Prefix_sum), minimums and maximums across a workgroup, in `ctx.index` order.
 //! Each invocation (lane) receives the running value at its own position.
 //!
-//! The sum, min and max scans each have `f32`, `i32` and `u32` variants;
+//! The sum, min and max scans each have `f32`, `i32` and `u32` variants, and
+//! variants for vectors of two to four components of these types, which scan
+//! each component separately;
 //! `inclusive_scan_sum_total_u32` also returns the workgroup's total. An inclusive scan includes the lane's
 //! own value; an exclusive scan stops just before it. For inputs `3`, `1`, `4`, `1`,
 //! the inclusive sums are `3`, `4`, `8`, `9` and the exclusive sums are `0`, `3`,
@@ -55,7 +57,7 @@
 //!   maximums cost the same in both modes.
 
 import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
-import nibe::collectives::scratch::scratch_1a;
+import nibe::collectives::scratch::{scratch_1a, scratch_4a};
 
 /// One lane's result from `inclusive_scan_sum_total_u32`.
 public struct ScanTotal {
@@ -71,36 +73,49 @@ public struct ScanTotal {
 // layout is fixed for the whole dispatch, so the flag is never cleared.
 @if(subgroups)
 var<workgroup> subgroup_layout_mismatch: atomic<u32>;
+{#
+  `publish_subgroup_total` stores scalar bits in `scratch_1a`;
+  `publish_subgroup_total_vector` stores vector bits, padded to four words, in
+  `scratch_4a`.
+#}
+{% for suffix, bank, word in [("", "scratch_1a", "u32"), ("_vector", "scratch_4a", "vec4<u32>")] %}
 
 // Checks that this subgroup's lanes follow `ctx.index` order, and stores
-// `through`, the subgroup's combined value, in `scratch_1a[ctx.subgroup_id]`.
+// `through`, the subgroup's combined value, in `{{ bank }}[ctx.subgroup_id]`.
 // `rank` is this lane's position among its subgroup's active lanes, and `lanes`
 // is their number. Returns `true` when every subgroup in the workgroup is in
 // order; the result is workgroup-uniform. All lanes must call together. Ends
 // with the barrier in `workgroupUniformLoad`, so every subgroup's value is
-// visible; the caller must release `scratch_1a` after its last read.
+// visible; the caller must release `{{ bank }}` after its last read.
 @if(subgroups)
-fn publish_subgroup_total(through: u32, rank: u32, lanes: u32, ctx: WorkgroupContext) -> bool {
+fn publish_subgroup_total{{ suffix }}(through: {{ word }}, rank: u32, lanes: u32, ctx: WorkgroupContext) -> bool {
     // In order means subgroups cover consecutive `ctx.index` ranges, one after another.
     let in_order = subgroupAll(ctx.index == ctx.subgroup_id * ctx.subgroup_size + rank);
     // The last lane holds the combined value of its whole subgroup.
     if rank == lanes - 1u {
-        scratch_1a[ctx.subgroup_id] = through;
+        {{ bank }}[ctx.subgroup_id] = through;
         if !in_order {
             atomicStore(&subgroup_layout_mismatch, 1u);
         }
     }
     return workgroupUniformLoad(&subgroup_layout_mismatch) == 0u;
 }
+{% endfor %}
 
 {% from "identity.j2" import collective_identity %}
+{% from "collectives/scratch_words.j2" import scratch_bank, pack_words, unpack_words %}
 {% for op in ["sum", "min", "max"] %}
-{% for t in types(lanes=1) %}
+{% for t in types() %}
 {#
   `identity` is the scan result when there are no preceding values (an empty
-  prefix). `combined` applies the selected operation to `earlier` and `running`.
+  prefix); the shared identity is scalar for float extrema, so splat it for
+  vectors. `combined` applies the selected operation to `earlier` and `running`.
+  `bank` holds one value per lane, and `publish` stores a subgroup's value in it.
 #}
 {% set identity = collective_identity(op, t) %}
+{% set identity = t.wgsl ~ "(" ~ identity ~ ")" if t.lanes > 1 and t.kind == "float" and op in ["min", "max"] else identity %}
+{% set bank = scratch_bank(t) %}
+{% set publish = "publish_subgroup_total" if t.lanes == 1 else "publish_subgroup_total_vector" %}
 {% set combined = {
     "sum": "earlier + running",
     "min": "min(earlier, running)",
@@ -111,16 +126,16 @@ fn publish_subgroup_total(through: u32, rank: u32, lanes: u32, ctx: WorkgroupCon
 // values: each lane covers itself and up to `span - 1` lanes below it. Pass
 // `WORKGROUP_SIZE` to cover every lane. All lanes must call together, with
 // `lane` equal to their local invocation index and the same `span`. Uses
-// `scratch_1a`. When `span` is above one, the last round ends with a workgroup
+// `{{ bank }}`. When `span` is above one, the last round ends with a workgroup
 // barrier after the final scratch read; otherwise no scratch is touched.
 fn scan_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, lane: u32, span: u32) -> {{ t.wgsl }} {
     var running = value;
     // Double the covered range; barriers protect scratch reads and reuse.
     for (var offset = 1u; offset < span; offset *= 2u) {
-        scratch_1a[lane] = bitcast<u32>(running);
+        {{ bank }}[lane] = {{ pack_words(t, "running") }};
         workgroupBarrier();
         if lane >= offset {
-            let earlier = bitcast<{{ t.wgsl }}>(scratch_1a[lane - offset]);
+            let earlier = {{ unpack_words(t, bank ~ "[lane - offset]") }};
             running = {{ combined }};
         }
         workgroupBarrier();
@@ -129,16 +144,16 @@ fn scan_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, lane: u32, span: u32) -> {{ t
 }
 
 {% if op == "sum" %}
-// Returns the sum of the values that earlier subgroups stored in `scratch_1a`
-// through `publish_subgroup_total`, or `{{ identity }}` in subgroup `0`. Call only
+// Returns the sum of the values that earlier subgroups stored in `{{ bank }}`
+// through `{{ publish }}`, or `{{ identity }}` in subgroup `0`. Call only
 // after it returned `true`; `rank` and `lanes` are the values passed to it.
-// Reads `scratch_1a` without releasing it.
+// Reads `{{ bank }}` without releasing it.
 @if(subgroups)
 fn subgroup_prefix_sum_{{ t.name }}(rank: u32, lanes: u32, ctx: WorkgroupContext) -> {{ t.wgsl }} {
     // Each lane adds every `lanes`-th earlier value, then the subgroup adds its lanes.
     var running = {{ identity }};
     for (var slot = rank; slot < ctx.subgroup_id; slot += lanes) {
-        running += bitcast<{{ t.wgsl }}>(scratch_1a[slot]);
+        running += {{ unpack_words(t, bank ~ "[slot]") }};
     }
     return subgroupAdd(running);
 }
@@ -163,6 +178,10 @@ fn subgroup_prefix_sum_{{ t.name }}(rank: u32, lanes: u32, ctx: WorkgroupContext
 /// - pass `{{ identity }}` from lanes with nothing to contribute; they still
 ///   receive their own result.
 ///
+{% if t.lanes > 1 -%}
+/// Scans each component separately.
+///
+{% endif -%}
 {% if t.kind == "float" and op == "sum" -%}
 /// Rounding can lose precision, especially when positive and negative values
 /// nearly cancel.
@@ -189,7 +208,7 @@ fn subgroup_prefix_sum_{{ t.name }}(rank: u32, lanes: u32, ctx: WorkgroupContext
 ///
 {% endif -%}
 {{ variant(kind ~ "_scan_" ~ op, type=t) }}
-{{ scratch("1a") }}
+{{ scratch("1a" if t.lanes == 1 else "4a") }}
 public fn {{ kind }}_scan_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, ctx: WorkgroupContext) -> {{ t.wgsl }} {
     require_workgroup_config();
     let lane = ctx.index;
@@ -211,10 +230,10 @@ public fn {{ kind }}_scan_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, ctx: Workgr
         let running = subgroupExclusiveAdd(value);
         let through = running + value;
 {% endif %}
-        if publish_subgroup_total(bitcast<u32>(through), rank, lanes, ctx) {
+        if {{ publish }}({{ pack_words(t, "through") }}, rank, lanes, ctx) {
             let earlier = subgroup_prefix_sum_{{ t.name }}(rank, lanes, ctx);
             let result = {{ combined }};
-            // Every lane has read the stored values before another collective reuses `scratch_1a`.
+            // Every lane has read the stored values before another collective reuses `{{ bank }}`.
             workgroupBarrier();
             return result;
         }
@@ -228,11 +247,11 @@ public fn {{ kind }}_scan_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, ctx: Workgr
     // Shift inputs by one lane, with the identity in lane `0`, then scan.
     // Only `WORKGROUP_SIZE - 1` shifted values are needed above the identity.
     // Finish scratch reads before the helper reuses the bank, even with no rounds.
-    scratch_1a[lane] = bitcast<u32>(value);
+    {{ bank }}[lane] = {{ pack_words(t, "value") }};
     workgroupBarrier();
     var shifted = {{ identity }};
     if lane > 0u {
-        shifted = bitcast<{{ t.wgsl }}>(scratch_1a[lane - 1u]);
+        shifted = {{ unpack_words(t, bank ~ "[lane - 1u]") }};
     }
     workgroupBarrier();
     return scan_{{ op }}_{{ t.name }}(shifted, lane, WORKGROUP_SIZE - 1u);
