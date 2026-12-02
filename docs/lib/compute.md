@@ -1996,10 +1996,10 @@ Which to use:
 
 - The counting functions take 2 workgroup barriers, and each lane loads all
   `WORKGROUP_SIZE` keys: `WORKGROUP_SIZE * WORKGROUP_SIZE` loads per workgroup.
-- The radix functions take `2 * ceil(log2(WORKGROUP_SIZE)) + 4` barriers per
-  key bit, 2 more for the first few bits of a full `u32` key: 522 for a full
-  `u32` key at 64 lanes. With `subgroups`, on a GPU that numbers subgroup lanes
-  in `ctx.index` order, they take 4 per key bit: 138 for a full `u32` key.
+- The radix functions take `2 * ceil(log2(WORKGROUP_SIZE)) + 6` barriers per
+  key bit, 2 fewer in all: 574 for a full `u32` key at 64 lanes. With
+  `subgroups`, on a GPU that numbers subgroup lanes in `ctx.index` order, they
+  take 6 per key bit, 2 fewer in all: 190 for a full `u32` key.
 - Counting cost grows with the square of `WORKGROUP_SIZE`; radix cost grows with
   the number of key bits.
 
@@ -2126,10 +2126,10 @@ bucket:
 
 Results may differ between lanes and are not workgroup-uniform.
 
-Cost: 5 rounds of `2 * ceil(log2(WORKGROUP_SIZE)) + 4` workgroup barriers each,
-plus 4 for the histogram: 84 in all for 64 lanes. With `subgroups`, on a
-GPU that numbers subgroup lanes in `ctx.index` order, each round takes 4: 24
-in all. One lane also steps through all 16 buckets once while the others
+Cost: 5 rounds of `2 * ceil(log2(WORKGROUP_SIZE)) + 6` workgroup barriers each,
+2 fewer in all, plus 4 for the histogram: 92 in all for 64 lanes. With
+`subgroups`, on a GPU that numbers subgroup lanes in `ctx.index` order, each
+round takes 6: 32 in all. One lane also steps through all 16 buckets once while the others
 wait; with `subgroups`, one subgroup does, a subgroup's width of buckets at a
 time.
 
@@ -2184,10 +2184,10 @@ bucket:
 
 Results may differ between lanes and are not workgroup-uniform.
 
-Cost: 9 rounds of `2 * ceil(log2(WORKGROUP_SIZE)) + 4` workgroup barriers each,
-plus 4 for the histogram: 148 in all for 64 lanes. With `subgroups`, on a
-GPU that numbers subgroup lanes in `ctx.index` order, each round takes 4: 40
-in all. One lane also steps through all 256 buckets once while the others
+Cost: 9 rounds of `2 * ceil(log2(WORKGROUP_SIZE)) + 6` workgroup barriers each,
+2 fewer in all, plus 4 for the histogram: 164 in all for 64 lanes. With
+`subgroups`, on a GPU that numbers subgroup lanes in `ctx.index` order, each
+round takes 6: 56 in all. One lane also steps through all 256 buckets once while the others
 wait; with `subgroups`, one subgroup does, a subgroup's width of buckets at a
 time.
 
@@ -2243,9 +2243,10 @@ bucket:
 Results may differ between lanes and are not workgroup-uniform.
 
 Cost: one round per bit of `WORKGROUP_SIZE` (7 rounds for 64 lanes) of
-`2 * ceil(log2(WORKGROUP_SIZE)) + 4` workgroup barriers each, plus 4 for the
-histogram: 116 in all for 64 lanes. With `subgroups`, on a GPU that numbers
-subgroup lanes in `ctx.index` order, each round takes 4: 32 in all. One lane
+`2 * ceil(log2(WORKGROUP_SIZE)) + 6` workgroup barriers each, 2 fewer in all,
+plus 4 for the histogram: 128 in all for 64 lanes. With `subgroups`, on a GPU
+that numbers subgroup lanes in `ctx.index` order, each round takes 6: 44 in
+all. One lane
 also steps through all `WORKGROUP_SIZE` buckets once while the others wait;
 with `subgroups`, one subgroup does, a subgroup's width of buckets at a time.
 
@@ -2410,11 +2411,10 @@ Every lane gets a different position from `0` to `WORKGROUP_SIZE - 1`.
 Results are not workgroup-uniform.
 
 Cost: `min(bits, 32)` rounds, one per key bit, of
-`2 * ceil(log2(WORKGROUP_SIZE)) + 4` workgroup barriers each: 16 per bit for
-64 lanes. With `subgroups`, on a GPU that numbers subgroup lanes in
-`ctx.index` order, each round takes 4. A round takes 2 barriers more while
-more than `32 - ceil(log2(WORKGROUP_SIZE))` key bits remain to sort after it,
-26 at 64 lanes. A `bits` of `0` takes 2 barriers. For small workgroups,
+`2 * ceil(log2(WORKGROUP_SIZE)) + 6` workgroup barriers each, 2 fewer in all:
+18 per bit for 64 lanes. With `subgroups`, on a GPU that numbers subgroup
+lanes in `ctx.index` order, each round takes 6. A `bits` of `0` takes 2
+barriers. For small workgroups,
 `count_sort_rank_u32` needs only 2 barriers and `WORKGROUP_SIZE` loads per
 lane. It compares all 32 bits, so clear the bits above `bits` first to get the
 same result.
@@ -2458,10 +2458,10 @@ writes; when they follow every active lane, they rank last.
 Every lane gets a different position from `0` to `WORKGROUP_SIZE - 1`.
 Results are not workgroup-uniform.
 
-Cost: 32 rounds, one per key bit, of `2 * ceil(log2(WORKGROUP_SIZE)) + 4`
-workgroup barriers each, 2 more in the first few rounds: 522 in all for 64
-lanes. With `subgroups`, on a GPU that numbers subgroup lanes in `ctx.index`
-order, each round takes 4: 138 in all. For small workgroups,
+Cost: 32 rounds, one per key bit, of `2 * ceil(log2(WORKGROUP_SIZE)) + 6`
+workgroup barriers each, 2 fewer in all: 574 for 64 lanes. With `subgroups`,
+on a GPU that numbers subgroup lanes in `ctx.index` order, each round takes
+6: 190 in all. For small workgroups,
 `count_sort_rank_u32` returns the same position with only 2 barriers and
 `WORKGROUP_SIZE` loads per lane.
 
