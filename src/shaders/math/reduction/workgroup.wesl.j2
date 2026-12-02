@@ -13,11 +13,12 @@
 import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
 import fisher::scratch::scratch_1a;
 
-// Lane `0` stores the subgroup count here for a workgroup-uniform read.
+// In workgroups of up to 128 lanes, lane `0` stores the subgroup count here for
+// a workgroup-uniform read.
 @if(subgroups)
 var<workgroup> subgroup_count: u32;
 
-// With many subgroups, lane `0` stores the result bits here for a
+// In larger workgroups, lane `0` stores the result bits here for a
 // workgroup-uniform read.
 @if(subgroups)
 var<workgroup> subgroup_result: u32;
@@ -79,6 +80,48 @@ public fn reduce_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, ctx: WorkgroupContex
     let lane = ctx.index;
 
 {% set subgroup_op = {"sum": "subgroupAdd", "product": "subgroupMul", "min": "subgroupMin", "max": "subgroupMax"}[op] %}
+    // In large workgroups, every subgroup combines all the partials itself
+    // instead of halving them over several barrier rounds. On Apple M1 Max, with
+    // 32-lane subgroups, this was faster from 256 lanes up and slower up to 128.
+    // `WORKGROUP_SIZE` is fixed at pipeline creation, so each pipeline compiles
+    // only one of the two stages.
+    @if(subgroups) {
+        if WORKGROUP_SIZE > 128u {
+            let partial = {{ subgroup_op }}(value);
+            // `rank` is this lane's position among its subgroup's active lanes,
+            // and `lanes` their number. Rank `0` writes the partial; this assumes
+            // nothing about how lanes map to subgroups.
+            let rank = subgroupExclusiveAdd(1u);
+            let lanes = subgroupAdd(1u);
+            if rank == 0u {
+                scratch_1a[ctx.subgroup_id] = bitcast<u32>(partial);
+            }
+            // Every partial is stored before any lane reads them.
+            workgroupBarrier();
+
+            // Each lane combines every `lanes`-th partial, then its subgroup
+            // combines its lanes, so every subgroup holds the full result.
+            var upper = {{ identity }};
+            for (var slot = rank; slot < ctx.num_subgroups; slot += lanes) {
+                let lower = bitcast<{{ t.wgsl }}>(scratch_1a[slot]);
+                upper = {{ combined }};
+            }
+            let total = {{ subgroup_op }}(upper);
+
+            // The result is the same everywhere but not workgroup-uniform to
+            // WGSL's analysis; publish it through a workgroup variable. The
+            // previous call's readers finished before its release barrier.
+            if lane == 0u {
+                subgroup_result = bitcast<u32>(total);
+            }
+            let published = bitcast<{{ t.wgsl }}>(workgroupUniformLoad(&subgroup_result));
+            // Let every lane finish reading before another collective overwrites
+            // `scratch_1a` or another reduction overwrites the result.
+            workgroupBarrier();
+            return published;
+        }
+    }
+
     // Store one contribution per subgroup, or per lane without `subgroups`.
     @if(subgroups) {
         let partial = {{ subgroup_op }}(value);
@@ -108,38 +151,6 @@ public fn reduce_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, ctx: WorkgroupContex
     @if(!subgroups) {
         if remaining_count > 1u {
             workgroupBarrier();
-        }
-    }
-
-    // With many subgroups, every subgroup combines all the partials itself
-    // instead of halving them over several barrier rounds. On Apple M1 Max with
-    // 32-lane subgroups, this was faster from 8 subgroups (256 lanes) up and
-    // slower up to 4 (128 lanes), so it starts above 4.
-    @if(subgroups) {
-        if remaining_count > 4u {
-            // Each lane combines every `lanes`-th partial, then its subgroup
-            // combines its lanes, so every subgroup holds the full result.
-            let rank = subgroupExclusiveAdd(1u);
-            let lanes = subgroupAdd(1u);
-            var upper = {{ identity }};
-            for (var slot = rank; slot < remaining_count; slot += lanes) {
-                let lower = bitcast<{{ t.wgsl }}>(scratch_1a[slot]);
-                upper = {{ combined }};
-            }
-            let total = {{ subgroup_op }}(upper);
-
-            // The result is the same everywhere but not workgroup-uniform to
-            // WGSL's analysis; publish it through a second workgroup variable,
-            // since slow lanes may still be reading the count. The previous
-            // call's readers finished before its release barrier.
-            if lane == 0u {
-                subgroup_result = bitcast<u32>(total);
-            }
-            let published = bitcast<{{ t.wgsl }}>(workgroupUniformLoad(&subgroup_result));
-            // Let every lane finish reading before another collective overwrites
-            // `scratch_1a` or another reduction overwrites the result.
-            workgroupBarrier();
-            return published;
         }
     }
 

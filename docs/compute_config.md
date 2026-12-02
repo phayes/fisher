@@ -166,8 +166,8 @@ Both modes use `scratch_1a`, still allocated with `WORKGROUP_SIZE` elements.
 A parent collective can retain state in `scratch_1b` across a reduction call.
 The subgroup path writes one partial per subgroup into the prefix indexed by
 `subgroup_id`, then reads only `num_subgroups` partials. Unused capacity is not
-read. A few partials are combined in a tree; with many, each subgroup reads
-every partial, a subgroup's width at a time. Any positive count works, including
+read. Workgroups of up to 128 invocations combine the partials in a tree; larger
+ones have each subgroup read every partial, a subgroup's width at a time. Any positive count works, including
 counts larger than a subgroup. Every scratch read finishes before the final reuse
 barrier. Even a workgroup with one invocation uses scratch storage and barriers.
 Floating-point operations may run in a different order in each mode, so their
