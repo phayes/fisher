@@ -17,38 +17,19 @@ import nibe::rand::sample::{
     triangle_weights_vec3f,
 };
 
-{% from "testing/f32_bits.j2" import define_bits_within %}
+{% from "testing/f32_bits.j2" import define_bits_within, define_within, define_within_for %}
 {{ define_bits_within() }}
+{{ define_within() }}
+{{ define_within_for(named_types.vec2f) }}
+{{ define_within_for(named_types.vec3f) }}
 
 // Results are checked exactly where the arithmetic is exact. Otherwise they are
 // checked against bounds computed independently in Python double precision,
 // widened by the error WGSL allows: 0.001 for results that use `cos` and `sin`
 // (2^-11 absolute each), and 3 ULP for one division (2.5 ULP).
-//
-// Range checks compare order-preserving integer keys from `encode_ordered`, so
-// the comparison itself involves no floating-point arithmetic that a compiler
-// could rewrite.
 
 // The largest `f32` below one.
 const below_one: f32 = 0.99999994;
-
-// Returns whether `value` is between `low` and `high`, inclusive.
-fn within(value: f32, low: f32, high: f32) -> bool {
-    let key = encode_ordered_f32(value);
-    return key >= encode_ordered_f32(low) && key <= encode_ordered_f32(high);
-}
-
-// Returns whether every component of `value` is between the matching components
-// of `low` and `high`, inclusive.
-fn within_vec2f(value: vec2f, low: vec2f, high: vec2f) -> bool {
-    let key = encode_ordered_vec2f(value);
-    return all(key >= encode_ordered_vec2f(low)) && all(key <= encode_ordered_vec2f(high));
-}
-
-fn within_vec3f(value: vec3f, low: vec3f, high: vec3f) -> bool {
-    let key = encode_ordered_vec3f(value);
-    return all(key >= encode_ordered_vec3f(low)) && all(key <= encode_ordered_vec3f(high));
-}
 
 // Returns whether every component of `value` is within 0.001 of `reference`.
 // Callers pass the reference as a literal; the bounds are formed from it here.

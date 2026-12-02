@@ -1,9 +1,9 @@
 // Generated from src/shaders/math/consts.wesl.j2. Do not edit.
 //! Mathematical constants: `pi`, `tau`, `golden_ratio`, `golden_angle`,
 //! `euler_gamma`, `e`, `sqrt_2`, `sqrt_3`, `frac_1_sqrt_2`, `log2_10`, `log2_e`,
-//! `log10_2`, `log10_e`, `ln_2`, and `ln_10`.
+//! `log10_2`, `log10_e`, `ln_2`, and `ln_10`, plus `below_pi_f32`.
 //!
-//! Each constant is an untyped (abstract) float written to more digits than
+//! Each constant except `below_pi_f32`, which is an `f32`, is an untyped (abstract) float written to more digits than
 //! `f32` holds. It takes the type of the expression it is used in, so `2.0 * pi`
 //! is evaluated at full precision when the shader is compiled, and `pi * x`
 //! with an `f32` `x` uses the `f32` nearest to π. Write `f32(pi)` to name that `f32`
@@ -11,6 +11,13 @@
 
 /// Archimedes' constant (π)
 public const pi = 3.14159265358979323846264338327950288;
+
+/// The largest `f32` below π, about 3.14159250 (bits `0x40490fda`).
+///
+/// Unlike `f32(pi)`, which rounds up past π, scaling a value in [-1, 1] by this
+/// constant keeps the angle within [-π, π], the range where WGSL bounds the
+/// error of `cos` and `sin`.
+public const below_pi_f32: f32 = 3.1415925025939941;
 
 /// The full circle constant (τ)
 ///

@@ -48,11 +48,7 @@
 //! ```
 
 import nibe::geom::barycentric::{barycentric_interpolate_vec2f, barycentric_interpolate_vec3f};
-import nibe::math::consts::pi;
-
-// The largest `f32` below pi, about 3.14159250 (bits `0x40490fda`). Scaling by
-// this value keeps angles in [-pi, pi], where WGSL bounds `cos` and `sin` error.
-const below_pi: f32 = 3.1415925025939941;
+import nibe::math::consts::{below_pi_f32, pi};
 
 // The largest `f32` below one.
 const below_one: f32 = 0.99999994;
@@ -183,7 +179,7 @@ const below_one: f32 = 0.99999994;
     // avoids cancellation near the poles.
     let z = 1.0 - 2.0 * u.x;
     let ring = 2.0 * sqrt(max(u.x * (1.0 - u.x), 0.0));
-    let angle = below_pi * (2.0 * u.y - 1.0);
+    let angle = below_pi_f32 * (2.0 * u.y - 1.0);
     return vec3f(ring * cos(angle), ring * sin(angle), z);
 }
 

@@ -32,10 +32,7 @@ import nibe::hash::float::{
     hash_to_unit_vec3f,
     hash_to_unit_vec4f
 };
-
-// The largest `f32` below pi, about 3.14159250 (bits `0x40490fda`). Scaling by
-// this value keeps angles in [-pi, pi], where WGSL bounds `cos` and `sin` error.
-const below_pi: f32 = 3.1415925025939941;
+import nibe::math::consts::below_pi_f32;
 
 /// Returns sample `index` of the base 2 [van der Corput sequence](https://en.wikipedia.org/wiki/Van_der_Corput_sequence): the binary digits of
 /// `index` mirrored after the binary point. For example, `6` (binary `110`) gives
@@ -296,6 +293,6 @@ const below_pi: f32 = 3.1415925025939941;
     // fraction (0x61c88647 / 2^32). Multiplying it by `index` wraps exactly, so
     // large indices lose no precision, though the step itself is not irrational.
     // Reading the fraction as signed gives the same angle, wrapped to [-pi, pi).
-    let angle = below_pi * hash_to_signed_unit_f32(index * 0x61c88647u);
+    let angle = below_pi_f32 * hash_to_signed_unit_f32(index * 0x61c88647u);
     return vec3f(ring * cos(angle), ring * sin(angle), 1.0 - t);
 }

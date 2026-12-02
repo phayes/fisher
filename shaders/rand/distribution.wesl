@@ -15,10 +15,7 @@ import nibe::hash::float::{
     hash_to_unit_vec3f,
     hash_to_unit_vec4f
 };
-
-// The largest `f32` below pi, about 3.14159250 (bits `0x40490fda`). Scaling by
-// this value keeps angles in [-pi, pi], where WGSL bounds `cos` and `sin` error.
-const below_pi: f32 = 3.1415925025939941;
+import nibe::math::consts::below_pi_f32;
 
 /// Returns a value chosen by `bits`, spread evenly from `low` to `high`.
 ///
@@ -170,6 +167,6 @@ const below_pi: f32 = 3.1415925025939941;
 
     // Clamp the square root's input to zero if rounding makes `log(1.0)` positive.
     let distance = sqrt(max(-2.0 * log(u), 0.0));
-    let angle = below_pi * angle_unit;
+    let angle = below_pi_f32 * angle_unit;
     return distance * vec2f(cos(angle), sin(angle));
 }

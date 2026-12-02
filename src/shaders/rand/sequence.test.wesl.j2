@@ -20,8 +20,10 @@ import nibe::rand::sequence::{
 // `((offset + index * step) mod 2^32) >> 8`, multiply by 2^-24, and write the
 // resulting value in full.
 
-{% from "testing/f32_bits.j2" import define_bits_within %}
+{% from "testing/f32_bits.j2" import define_bits_within, define_within, define_within_for %}
 {{ define_bits_within() }}
+{{ define_within() }}
+{{ define_within_for(named_types.vec3f) }}
 
 // Tests for `van_der_corput`: reverse binary digits and place them after the point.
 
@@ -162,23 +164,10 @@ fn test_kronecker_wraps_vec4f() -> vec4f {
 // arithmetic, widened by the error WGSL allows: 0.001 for `x` and `y`, which use
 // `cos` and `sin` (2^-11 absolute each), and 1e-6 for heights, which need one
 // division (2.5 ULP).
-//
-// Range checks compare order-preserving integer keys from `encode_ordered`, so
-// the comparison itself involves no floating-point arithmetic that a compiler
-// could rewrite.
-
-// Returns whether `value` is between `low` and `high`, inclusive.
-fn within(value: f32, low: f32, high: f32) -> bool {
-    let key = encode_ordered_f32(value);
-    return key >= encode_ordered_f32(low) && key <= encode_ordered_f32(high);
-}
 
 // Returns whether `d.xy` is within 0.001 of `xy` and `d.z` within 1e-6 of `z`.
 fn near_direction(d: vec3f, xy: vec2f, z: f32) -> bool {
-    let key = encode_ordered_vec3f(d);
-    let low = encode_ordered_vec3f(vec3f(xy - 0.001, z - 0.000001));
-    let high = encode_ordered_vec3f(vec3f(xy + 0.001, z + 0.000001));
-    return all(key >= low) && all(key <= high);
+    return within_vec3f(d, vec3f(xy - 0.001, z - 0.000001), vec3f(xy + 0.001, z + 0.000001));
 }
 
 // With four directions, the heights are 0.75, 0.25, -0.25 and -0.75. Each index

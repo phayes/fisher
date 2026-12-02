@@ -1,7 +1,7 @@
 {#
-  Build `f32` test inputs from exact bit patterns and check result bits against
-  a range. Import the macros needed by the test file, then call each once at
-  module scope:
+  Build `f32` test inputs from exact bit patterns, and check results against a
+  range of bits (`bits_within`) or of values of any sign (`within`). Import the
+  macros needed by the test file, then call each once at module scope:
 
       {% from "testing/f32_bits.j2" import define_f32_from_bits, define_bits_within %}
       {{ define_f32_from_bits() }}
@@ -27,6 +27,36 @@ fn f32_from_bits(bits: u32) -> f32 {
 fn bits_within(value: f32, lowest: u32, highest: u32) -> bool {
     let bits = bitcast<u32>(value);
     return bits >= lowest && bits <= highest;
+}
+{%- endmacro %}
+
+{#
+  Adds `within(value: f32, low: f32, high: f32) -> bool`, an inclusive range
+  check on values of any sign. The test file must import `encode_ordered_f32`
+  from `nibe::bits::float::ordered`.
+#}
+{% macro define_within() -%}
+// Returns whether `value` is between `low` and `high`, inclusive. It compares
+// order-preserving integer keys from `encode_ordered`, so the comparison itself
+// involves no floating-point arithmetic that a compiler could merge with the
+// expression under test.
+fn within(value: f32, low: f32, high: f32) -> bool {
+    let key = encode_ordered_f32(value);
+    return key >= encode_ordered_f32(low) && key <= encode_ordered_f32(high);
+}
+{%- endmacro %}
+
+{#
+  Adds `within_{{ t.name }}` for the float vector type record `t`: true when
+  every component is in its range. The test file must import the matching
+  `encode_ordered_{{ t.name }}` from `nibe::bits::float::ordered`.
+#}
+{% macro define_within_for(t) -%}
+// Returns whether every component of `value` is between the matching components
+// of `low` and `high`, inclusive, compared as order-preserving integer keys.
+fn within_{{ t.name }}(value: {{ t.wgsl }}, low: {{ t.wgsl }}, high: {{ t.wgsl }}) -> bool {
+    let key = encode_ordered_{{ t.name }}(value);
+    return all(key >= encode_ordered_{{ t.name }}(low)) && all(key <= encode_ordered_{{ t.name }}(high));
 }
 {%- endmacro %}
 
