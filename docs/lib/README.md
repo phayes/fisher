@@ -2,7 +2,7 @@
 
 # Nibe library reference
 
-Every function follows the library-wide [floating-point rules](../floating_point.md) unless its documentation says otherwise.
+Every function follows the library-wide [floating-point rules](../known_issues.md#floating-point-behavior) unless its documentation says otherwise.
 
 - [bits](bits.md)
 - [collections](collections.md)

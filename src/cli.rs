@@ -51,7 +51,8 @@ pub enum Command {
         dir: PathBuf,
     },
     /// Check the library, then build the `nibe` WESL package for Cargo or npm
-    /// under target/nibe-package/. Nothing is published.
+    /// under target/nibe-package/. Nothing is published; the command prints
+    /// how to publish the result.
     Package {
         /// Package manager to build for.
         #[command(subcommand)]

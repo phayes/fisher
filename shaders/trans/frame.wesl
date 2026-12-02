@@ -8,13 +8,6 @@
 //! [right-handed](https://en.wikipedia.org/wiki/Right-hand_rule) rotations, with `cross(m[0], m[1])` equal to `m[2]`, except a
 //! `tangent_frame` with negative handedness, which is mirrored.
 //!
-//! - `orthonormal_basis` completes a single unit direction to a frame.
-//! - `frame_from_tangent` builds a frame along a tangent, turned toward a
-//!   reference direction.
-//! - `tangent_frame` builds a [tangent-space (TBN)](https://en.wikipedia.org/wiki/Normal_mapping) frame from a vertex normal and
-//!   a [glTF](https://en.wikipedia.org/wiki/GlTF)-style tangent.
-//! - `look_at_basis` builds a camera-style frame from forward and up vectors.
-//!
 //! When the second direction is parallel to the first, or shorter than 2^-51
 //! (about 4.4e-16), the frame functions fall back to `orthonormal_basis`, so
 //! the result is always a valid frame. The fallback is not continuous: frames on either side of it can
@@ -38,8 +31,8 @@ const min_sine_squared = 9.5367431640625e-7;
 /// Requires a unit-length `n`, accurate to a few ULP. The columns are then unit
 /// length and perpendicular to within a few ULP.
 ///
-/// Uses the branchless construction of Duff et al., "Building an Orthonormal
-/// Basis, Revisited" (JCGT, 2017).
+/// Uses the branchless construction of Duff et al., ["Building an Orthonormal
+/// Basis, Revisited"](https://jcgt.org/published/0006/01/01/) (JCGT, 2017).
 @must_use public fn orthonormal_basis(n: vec3f) -> mat3x3f {
     // `sign` is +1 or -1, chosen so that `sign + n.z` stays at least 1 in magnitude.
     let sign = select(-1.0, 1.0, n.z >= 0.0);
@@ -111,9 +104,8 @@ fn perpendicular_toward(axis: vec3f, reference: vec3f) -> vec3f {
 ///
 /// `tangent.xyz` is the tangent direction. It need not be unit length or
 /// perpendicular to `normal`; its part perpendicular to `normal` is used.
-/// `tangent.w` gives the handedness: the bitangent is
-/// `cross(normal, tangent) * w`, as in glTF and MikkTSpace. A negative `w`
-/// mirrors the bitangent; zero or positive leaves it.
+/// `tangent.w` gives the handedness: the bitangent is `cross(normal, tangent)`,
+/// negated when `w` is negative, as in glTF and MikkTSpace.
 ///
 /// Multiplying a tangent-space vector, such as a decoded normal-map sample, by
 /// the result gives it in the space of `normal`.

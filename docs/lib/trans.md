@@ -224,9 +224,8 @@ public fn affine_rows_vector(rows: mat3x4f, v: vec3f) -> vec3f
 Returns the inverse of the rigid transform `m`: a rotation followed by a
 translation.
 
-The inverse is the transposed rotation followed by the rotated, negated
-translation, computed without a general matrix inverse. This is the usual way
-to turn a camera's world-from-view matrix into its view matrix.
+This is the usual way to turn a camera's world-from-view matrix into its
+view matrix.
 
 Requires an affine `m` whose top-left 3×3 block is a rotation: orthonormal
 columns, accurate to a few ULP. For any other `m`, such as one with scaling,
@@ -382,11 +381,10 @@ For a nearly singular `m`, rounding of the cofactors and the determinant can
 give the determinant the wrong sign, or zero, and the opposite normal may
 come back.
 
-`n` need not be unit length. Uses the cofactor matrix of `m`, so no inverse
-is needed, and a singular `m` that flattens the surface still gives the
-normal of the flattened surface. Returns the zero vector when the computed
-transformed normal is shorter than 2^-51, about 4.4e-16, as when `m`
-flattens the surface onto a line or a point.
+`n` need not be unit length. A singular `m` that flattens the surface still
+gives the normal of the flattened surface. Returns the zero vector when the
+computed transformed normal is shorter than 2^-51, about 4.4e-16, as when
+`m` flattens the surface onto a line or a point.
 
 To move a normal the other way, from the transformed space back, use
 `transpose(m)` in place of the cofactor matrix: `normalize(transpose(m) * n)`.
@@ -426,13 +424,6 @@ vectors, so `m * v` takes a vector from frame coordinates to the space of
 the inputs, and `transpose(m) * v` goes the other way. The frames are
 [right-handed](https://en.wikipedia.org/wiki/Right-hand_rule) rotations, with `cross(m[0], m[1])` equal to `m[2]`, except a
 `tangent_frame` with negative handedness, which is mirrored.
-
-- `orthonormal_basis` completes a single unit direction to a frame.
-- `frame_from_tangent` builds a frame along a tangent, turned toward a
-  reference direction.
-- `tangent_frame` builds a [tangent-space (TBN)](https://en.wikipedia.org/wiki/Normal_mapping) frame from a vertex normal and
-  a [glTF](https://en.wikipedia.org/wiki/GlTF)-style tangent.
-- `look_at_basis` builds a camera-style frame from forward and up vectors.
 
 When the second direction is parallel to the first, or shorter than 2^-51
 (about 4.4e-16), the frame functions fall back to `orthonormal_basis`, so
@@ -526,8 +517,8 @@ continuously with `n` except where `n.z` changes sign, where they jump. For
 Requires a unit-length `n`, accurate to a few ULP. The columns are then unit
 length and perpendicular to within a few ULP.
 
-Uses the branchless construction of Duff et al., "Building an Orthonormal
-Basis, Revisited" (JCGT, 2017).
+Uses the branchless construction of Duff et al., ["Building an Orthonormal
+Basis, Revisited"](https://jcgt.org/published/0006/01/01/) (JCGT, 2017).
 
 <div class="nibe-variants" data-family="orthonormal_basis" data-axes="">
 
@@ -551,9 +542,8 @@ Returns the tangent-space (TBN) frame for a unit `normal` and a glTF-style
 
 `tangent.xyz` is the tangent direction. It need not be unit length or
 perpendicular to `normal`; its part perpendicular to `normal` is used.
-`tangent.w` gives the handedness: the bitangent is
-`cross(normal, tangent) * w`, as in glTF and MikkTSpace. A negative `w`
-mirrors the bitangent; zero or positive leaves it.
+`tangent.w` gives the handedness: the bitangent is `cross(normal, tangent)`,
+negated when `w` is negative, as in glTF and MikkTSpace.
 
 Multiplying a tangent-space vector, such as a decoded normal-map sample, by
 the result gives it in the space of `normal`.
@@ -597,13 +587,12 @@ Conventions:
   spreads `f32` precision far more evenly over distance; use it with a
   greater-than depth test and a [depth buffer](https://en.wikipedia.org/wiki/Z-buffering) cleared to 0. Each constructor
   comes in standard and reversed form, and the perspective one also with an
-  infinite far plane, as Bevy uses by default.
+  infinite far plane.
 - Screen UVs run from (0, 0) at the top-left of the viewport to (1, 1) at
   the bottom-right: y points down, as for WebGPU texture coordinates.
 
 Matrices are column-major and map view-space points to clip space:
-`clip = clip_from_view * vec4f(view_position, 1.0)`. Every camera value is a
-parameter.
+`clip = clip_from_view * vec4f(view_position, 1.0)`.
 
 ```wesl
 import nibe::trans::projection::world_units_per_pixel;
@@ -648,8 +637,7 @@ direction (`-z` in view space), of a point whose depth after projection is
 `depth`.
 
 `depth` is the value in the depth buffer, or `clip.z / clip.w` for a clip
-position. It solves the matrix's depth and `w` rows for z, so no inverse is
-needed, and works for every projection in this module, standard or reversed,
+position. Works for every projection in this module, standard or reversed,
 perspective or orthographic.
 
 Requires a `clip_from_view` built by one of this module's constructors,
@@ -681,9 +669,8 @@ Returns the screen-space motion of a point from its clip position
 `previous_clip` in the last frame to `clip` in this one, as a UV
 displacement: the difference of `clip_to_uv` of the two, with y down.
 
-This is the form Bevy's motion vector prepass stores. Use unjittered clip
-positions from each frame's own view and projection, so that camera jitter
-for temporal antialiasing does not count as motion.
+Use unjittered clip positions from each frame's own view and projection, so
+that camera jitter for temporal antialiasing does not count as motion.
 
 Requires points in front of the camera in both frames, so each `w` is
 positive.
@@ -808,9 +795,8 @@ public fn perspective_matrix(fov_y: f32, aspect: f32, near: f32, far: f32) -> ma
 Returns a perspective projection with reversed depth and no far plane: depth
 is `near / distance`, 1 at `near` and approaching 0 far away.
 
-This is the default projection in Bevy. `fov_y` is the full vertical field
-of view in radians, and `aspect` is the viewport's width divided by its
-height. `near` is the distance to the near clipping plane.
+`fov_y` is the full vertical field of view in radians, and `aspect` is the
+viewport's width divided by its height. `near` is the distance to the near clipping plane.
 
 Requires `fov_y` from 2^-8 to π - 2^-8 radians, about 0.22° to 179.78°, so
 that `sin` and `cos` of half of it stay above their WGSL error bound and

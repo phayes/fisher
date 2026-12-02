@@ -10,11 +10,6 @@ remove the lowest set bit in unsigned integers.
 A set bit is a bit whose value is `1`. The lowest bit is the rightmost bit in
 binary notation, also called the [least significant bit](https://en.wikipedia.org/wiki/Bit_numbering).
 
-`swap_bytes` reverses [byte order](https://en.wikipedia.org/wiki/Endianness); `reverse_low_bits` reverses a chosen number
-of bits starting at the lowest bit. `parity` reports whether the number of set
-bits is odd or even. `isolate_lowest_set` keeps only the lowest set bit, while
-`clear_lowest_set` removes it, which is useful when processing set bits in turn.
-
 Every function works on `u32` and vectors of `u32`. Vector variants operate
 on each component separately; `reverse_low_bits` takes a matching vector of
 bit counts so each component can use a different count.
@@ -1113,8 +1108,7 @@ sort over the key's bits. `decode_ordered` turns a key back into the original fl
 The key transform itself is exact: it rearranges bit patterns and does no arithmetic.
 Passing values through `f32` is not always exact, though. WGSL lets an implementation
 flush a [subnormal](https://en.wikipedia.org/wiki/Subnormal_number) to zero when `bitcast` reinterprets it, and lets it ignore the sign of
-a zero. Normal values always keep their bits; subnormals and zeros may not. Each
-function's contract spells out what that means for its result.
+a zero. Normal values always keep their bits; subnormals and zeros may not.
 
 ### decode_ordered
 
@@ -2360,8 +2354,7 @@ Works on each component separately, returning a vector of `bool`.
 
 Returns the smallest power of two that is greater than or equal to `value`.
 
-Returns `0` when the result doesn't fit in the type, so check for `0` if
-inputs can be that large.
+Returns `0` when the result doesn't fit in the type.
 
 <div class="nibe-variants" data-family="next_power_of_two" data-axes="type">
 

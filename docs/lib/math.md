@@ -686,9 +686,7 @@ public fn complex_to_real_matrix(z: vec2f) -> mat2x2f
 
 ## Module `math/consts`
 
-Mathematical constants: `pi`, `tau`, `golden_ratio`, `golden_angle`,
-`euler_gamma`, `e`, `sqrt_2`, `sqrt_3`, `frac_1_sqrt_2`, `log2_10`, `log2_e`,
-`log10_2`, `log10_e`, `ln_2`, and `ln_10`, plus `below_pi_f32`.
+Mathematical constants.
 
 Each constant except `below_pi_f32`, which is an `f32`, is an untyped (abstract) float written to more digits than
 `f32` holds. It takes the type of the expression it is used in, so `2.0 * pi`
@@ -862,8 +860,7 @@ give `abs_tol` a small positive value when values can be close to zero.
 
 Requires a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive.
 
-Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-equal.
+Positive and negative zero compare equal.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled. The comparison may report a match for values that would differ if
@@ -1026,8 +1023,7 @@ Equivalent to `approx_eq` with `abs_tol = tol` and `rel_tol = 0`.
 
 Requires a finite nonnegative `tol`.
 
-Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-equal.
+Positive and negative zero compare equal.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled. The comparison may report a match for values that would differ if
@@ -1186,8 +1182,7 @@ public fn approx_eq_abs_mat4x4f(a: mat4x4f, b: mat4x4f, tol: f32) -> bool
 
 Requires a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive.
 
-Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-equal.
+Positive and negative zero compare equal.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled. The comparison may report a match for values that would differ if
@@ -1427,8 +1422,7 @@ zero; use `approx_eq` with a positive `abs_tol` when values can be close to zero
 
 Requires a `tol` from `0` to `1` inclusive.
 
-Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-equal.
+Positive and negative zero compare equal.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled. The comparison may report a match for values that would differ if
@@ -1910,8 +1904,7 @@ exact, and nearest rounding sends halfway values away from zero. This covers
 power-of-two steps and integer steps whose multiples have magnitude below
 2^24. Many multiples of a decimal step such as `0.1` cannot be stored exactly.
 In those cases, results have a bounded error, and inputs close to a multiple
-or a halfway point can round to either neighbour. Each function documents
-these bounds and its supported inputs.
+or a halfway point can round to either neighbour.
 
 ### ceil_to_multiple
 
@@ -2230,8 +2223,8 @@ Floating-point sign manipulation.
 
 `copysign` combines the magnitude of one value with the sign of another,
 reading and writing the [IEEE-754](https://en.wikipedia.org/wiki/IEEE_754) [sign bit](https://en.wikipedia.org/wiki/Sign_bit) directly. Unlike a comparison
-such as `sign_from < 0.0`, it distinguishes [negative zero](https://en.wikipedia.org/wiki/Signed_zero) from positive
-zero.
+such as `sign_from < 0.0`, it reads the sign of a [zero](https://en.wikipedia.org/wiki/Signed_zero) too, but WGSL may
+not keep the sign of a zero.
 
 ### copysign
 
@@ -2240,7 +2233,8 @@ Returns `magnitude` with its sign bit replaced by the sign bit of `sign_from`.
 The result is `|magnitude|` when `sign_from` is positive or positive zero, and
 `-|magnitude|` when `sign_from` is negative or negative zero. A zero magnitude
 gives a zero of `sign_from`'s sign. For normal and zero magnitudes, all other
-bits of `magnitude` are kept exactly.
+bits of `magnitude` are kept exactly. WGSL may not keep the sign of a zero,
+in an input or in the result.
 
 [Subnormal](https://en.wikipedia.org/wiki/Subnormal_number) inputs are accepted, but WGSL may flush subnormals to zero: a
 subnormal input may already be zero when passed, and a subnormal result may
@@ -4112,8 +4106,7 @@ public fn ipow_i32(base: i32, exponent: u32) -> i32
 
 If the power does not fit in `i32`, it wraps modulo 2^32,
 interpreted as a signed two's-complement value in `-2147483648..=2147483647`.
-This value differs from the true power by a multiple of 2^32. For example,
-`2` to the power `31` returns `-2147483648`.
+For example, `2` to the power `31` returns `-2147483648`.
 
 </div>
 
@@ -4144,8 +4137,7 @@ Raises each component of `base` to the matching component of `exponent`.
 
 If the power does not fit in `i32`, it wraps modulo 2^32,
 interpreted as a signed two's-complement value in `-2147483648..=2147483647`.
-This value differs from the true power by a multiple of 2^32. For example,
-`2` to the power `31` returns `-2147483648`.
+For example, `2` to the power `31` returns `-2147483648`.
 
 </div>
 
@@ -4178,8 +4170,7 @@ Raises each component of `base` to the matching component of `exponent`.
 
 If the power does not fit in `i32`, it wraps modulo 2^32,
 interpreted as a signed two's-complement value in `-2147483648..=2147483647`.
-This value differs from the true power by a multiple of 2^32. For example,
-`2` to the power `31` returns `-2147483648`.
+For example, `2` to the power `31` returns `-2147483648`.
 
 </div>
 
@@ -4212,8 +4203,7 @@ Raises each component of `base` to the matching component of `exponent`.
 
 If the power does not fit in `i32`, it wraps modulo 2^32,
 interpreted as a signed two's-complement value in `-2147483648..=2147483647`.
-This value differs from the true power by a multiple of 2^32. For example,
-`2` to the power `31` returns `-2147483648`.
+For example, `2` to the power `31` returns `-2147483648`.
 
 </div>
 
@@ -5834,11 +5824,6 @@ Works on each component separately.
 
 Combine one number from each invocation (lane) in a workgroup into one result.
 
-- `reduce_sum`: the sum of every lane's value.
-- `reduce_product`: the product of every lane's value.
-- `reduce_min`: the smallest value.
-- `reduce_max`: the largest value.
-
 Each function supports `f32`, `i32`, and `u32`. Every lane receives the same
 result, and WGSL's uniformity analysis accepts it as workgroup-uniform. Use it
 to control branches or loops that call more collectives, which require all
@@ -6332,10 +6317,7 @@ short to normalize reliably.
 A vector counts as too short when its computed squared length is below
 2^-102, about 1.97e-31, which is a length below 2^-51, about 4.4e-16. This
 covers exact zero, negative zero, and tiny nonzero vectors whose squares
-underflow or flush to zero. Tiny vectors are not rescaled: one shorter than
-2^-51 is treated as too short even though its direction is defined. Near
-the bound, rounding of the squared length decides which side a vector falls
-on.
+underflow or flush to zero.
 
 A normalized result has length within a few ULP of 1: WGSL computes the
 squared length with correctly rounded steps and `inverseSqrt` within 2 ULP.
@@ -6382,16 +6364,10 @@ public fn normalize_or_vec4f(value: vec4f, fallback: vec4f) -> vec4f
 Returns `value` scaled to unit length, or the zero vector when `value` is too
 short to normalize reliably.
 
-The zero result is positive zero in every component, even for a negative
-zero input.
-
 A vector counts as too short when its computed squared length is below
 2^-102, about 1.97e-31, which is a length below 2^-51, about 4.4e-16. This
 covers exact zero, negative zero, and tiny nonzero vectors whose squares
-underflow or flush to zero. Tiny vectors are not rescaled: one shorter than
-2^-51 is treated as too short even though its direction is defined. Near
-the bound, rounding of the squared length decides which side a vector falls
-on.
+underflow or flush to zero.
 
 A normalized result has length within a few ULP of 1: WGSL computes the
 squared length with correctly rounded steps and `inverseSqrt` within 2 ULP.

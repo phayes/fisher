@@ -26,10 +26,7 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// A vector counts as too short when its computed squared length is below
 /// 2^-102, about 1.97e-31, which is a length below 2^-51, about 4.4e-16. This
 /// covers exact zero, negative zero, and tiny nonzero vectors whose squares
-/// underflow or flush to zero. Tiny vectors are not rescaled: one shorter than
-/// 2^-51 is treated as too short even though its direction is defined. Near
-/// the bound, rounding of the squared length decides which side a vector falls
-/// on.
+/// underflow or flush to zero.
 ///
 /// A normalized result has length within a few ULP of 1: WGSL computes the
 /// squared length with correctly rounded steps and `inverseSqrt` within 2 ULP.
@@ -63,9 +60,6 @@ public fn distance_squared_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}) -> f32
 
 /// Returns `value` scaled to unit length, or the zero vector when `value` is too
 /// short to normalize reliably.
-///
-/// The zero result is positive zero in every component, even for a negative
-/// zero input.
 ///
 {{ normalize_contract() }}
 ///

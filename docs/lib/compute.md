@@ -6,11 +6,6 @@
 
 Size a dispatch for a one-dimensional job and find which item each invocation handles.
 
-- `dispatch_size_1d`: workgroup counts that give each item its own invocation.
-- `linear_invocation_index`: the item index of the calling invocation.
-- `dispatch_invocation_count`: the stride for a grid-stride loop.
-- `grid_stride_next`: the next index in a grid-stride loop.
-
 Size a dispatch on the GPU from an earlier pass's item count, then launch it indirectly:
 
 ```wesl
@@ -223,11 +218,6 @@ public fn linear_invocation_index(workgroup_id: vec3u, num_workgroups: vec3u, lo
 
 Workgroup collectives that give each lane its own range of output slots.
 
-- `allocate_ranges`: reserve `count` slots per lane, in no particular order.
-- `allocate_ranges_ordered`: reserve `count` slots per lane, with ranges in
-  `ctx.index` order.
-- `RangeAllocation`: this lane's `offset` and the workgroup's `total` slots.
-
 This entry point packs the nonzero values of `input` into the start of `output`,
 in an unspecified order, and stores how many it kept:
 
@@ -378,8 +368,7 @@ workgroup-uniform; publish it with `broadcast_u32(result.total, 0u, ctx)` from
 collectives.
 
 For the running sum through each lane instead of before it, use
-`inclusive_scan_sum_total_u32` in `nibe::compute::workgroup::scan`, which
-this function calls.
+`inclusive_scan_sum_total_u32` in `nibe::compute::workgroup::scan`.
 
 Cost: that of `inclusive_scan_sum_total_u32`.
 
@@ -752,9 +741,8 @@ The caller must:
 
 When it returns, every lane's adds are counted.
 
-Cost: 2 workgroup barriers. Between them, one lane steps through all
-16 bins while the others wait; with `subgroups`, one subgroup does,
-a subgroup's width of bins at a time.
+Cost: 2 workgroup barriers, with one lane walking all 16 bins
+between them (one subgroup with `subgroups`).
 
 With `subgroups`, also uses one 4-byte workgroup variable per entry point,
 shared by every histogram size, which counts as 16 bytes toward the device's
@@ -985,9 +973,8 @@ The caller must:
 
 When it returns, every lane's adds are counted.
 
-Cost: 2 workgroup barriers. Between them, one lane steps through all
-256 bins while the others wait; with `subgroups`, one subgroup does,
-a subgroup's width of bins at a time.
+Cost: 2 workgroup barriers, with one lane walking all 256 bins
+between them (one subgroup with `subgroups`).
 
 With `subgroups`, also uses one 4-byte workgroup variable per entry point,
 shared by every histogram size, which counts as 16 bytes toward the device's
@@ -1219,9 +1206,8 @@ The caller must:
 
 When it returns, every lane's adds are counted.
 
-Cost: 2 workgroup barriers. Between them, one lane steps through all
-WORKGROUP_SIZE bins while the others wait; with `subgroups`, one subgroup does,
-a subgroup's width of bins at a time.
+Cost: 2 workgroup barriers, with one lane walking all WORKGROUP_SIZE bins
+between them (one subgroup with `subgroups`).
 
 With `subgroups`, also uses one 4-byte workgroup variable per entry point,
 shared by every histogram size, which counts as 16 bytes toward the device's
@@ -1277,13 +1263,8 @@ public fn histogram_lanes_read(query: u32) -> BinRange
 [Running sums](https://en.wikipedia.org/wiki/Prefix_sum), minimums and maximums across a workgroup, in `ctx.index` order.
 Each invocation (lane) receives the running value at its own position.
 
-- `inclusive_scan_sum`, `exclusive_scan_sum`: running sums.
-- `inclusive_scan_min`, `exclusive_scan_min`: running minimums.
-- `inclusive_scan_max`, `exclusive_scan_max`: running maximums.
-- `inclusive_scan_sum_total_u32`: a `u32` running sum and the workgroup's
-  total from one call, returned as a `ScanTotal`.
-
-Each has `f32`, `i32` and `u32` variants. An inclusive scan includes the lane's
+The sum, min and max scans each have `f32`, `i32` and `u32` variants;
+`inclusive_scan_sum_total_u32` also returns the workgroup's total. An inclusive scan includes the lane's
 own value; an exclusive scan stops just before it. For inputs `3`, `1`, `4`, `1`,
 the inclusive sums are `3`, `4`, `8`, `9` and the exclusive sums are `0`, `3`,
 `4`, `8`.
@@ -1560,10 +1541,6 @@ between `subgroups` settings; no error bound is promised.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `0.0`.
 
-Known issue: on Metal through wgpu, fast math can reorder these additions or
-merge them with your own arithmetic, changing the rounded result. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 </div>
 
 <div class="nibe-variant" data-type="i32" data-qualified-name="nibe::compute::workgroup::scan::exclusive_scan_sum_i32">
@@ -1793,10 +1770,6 @@ nearly cancel.
 Additions are grouped in parallel, so results can differ from a
 left-to-right sum, from other workgroup sizes, from other backends and
 between `subgroups` settings; no error bound is promised.
-
-Known issue: on Metal through wgpu, fast math can reorder these additions or
-merge them with your own arithmetic, changing the rounded result. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 </div>
 
@@ -2045,9 +2018,9 @@ Results may differ between lanes and are not workgroup-uniform.
 Cost: 5 rounds of `2 * ceil(log2(WORKGROUP_SIZE)) + 6` workgroup barriers each,
 2 fewer in all, plus 4 for the histogram: 92 in all for 64 lanes. With
 `subgroups`, on a GPU that numbers subgroup lanes in `ctx.index` order, each
-round takes 7: 37 in all. One lane also steps through all 16 buckets once while the others
-wait; with `subgroups`, one subgroup does, a subgroup's width of buckets at a
-time.
+round takes 7: 37 in all.
+One lane also walks all 16 buckets once (one subgroup with
+`subgroups`).
 
 For small workgroups, `count_bucket_rank_u32` needs only 2 barriers and
 `WORKGROUP_SIZE` loads per lane, and keeps every key in its own bucket.
@@ -2101,9 +2074,9 @@ Results may differ between lanes and are not workgroup-uniform.
 Cost: 9 rounds of `2 * ceil(log2(WORKGROUP_SIZE)) + 6` workgroup barriers each,
 2 fewer in all, plus 4 for the histogram: 164 in all for 64 lanes. With
 `subgroups`, on a GPU that numbers subgroup lanes in `ctx.index` order, each
-round takes 7: 65 in all. One lane also steps through all 256 buckets once while the others
-wait; with `subgroups`, one subgroup does, a subgroup's width of buckets at a
-time.
+round takes 7: 65 in all.
+One lane also walks all 256 buckets once (one subgroup with
+`subgroups`).
 
 For small workgroups, `count_bucket_rank_u32` needs only 2 barriers and
 `WORKGROUP_SIZE` loads per lane, and keeps every key in its own bucket.
@@ -2158,9 +2131,8 @@ Cost: one round per bit of `WORKGROUP_SIZE` (7 rounds for 64 lanes) of
 `2 * ceil(log2(WORKGROUP_SIZE)) + 6` workgroup barriers each, 2 fewer in all,
 plus 4 for the histogram: 128 in all for 64 lanes. With `subgroups`, on a GPU
 that numbers subgroup lanes in `ctx.index` order, each round takes 7: 51 in
-all. One lane
-also steps through all `WORKGROUP_SIZE` buckets once while the others wait;
-with `subgroups`, one subgroup does, a subgroup's width of buckets at a time.
+all. One lane also walks all `WORKGROUP_SIZE` buckets once (one subgroup with
+`subgroups`).
 
 For small workgroups, `count_bucket_rank_u32` needs only 2 barriers and
 `WORKGROUP_SIZE` loads per lane, and keeps every key in its own bucket.
@@ -2207,9 +2179,6 @@ The result's fields:
   equal key.
 - `start + rank` is the position `count_sort_rank_u32` returns with
   `distinct_keys` as `false`.
-
-It has no distinct-keys option: with distinct keys, `rank` is always `0` and
-`start` is the position `count_sort_rank_u32` returns.
 
 Any `u32` key works. `bucket_rank_16`, `bucket_rank_256` and `bucket_rank_lanes`
 return the same result for keys below their bucket count, but pool larger keys
@@ -2391,11 +2360,6 @@ public fn sort_rank_u32(key: u32, ctx: WorkgroupContext) -> u32
 ## Module `compute/workgroup/vote`
 
 Workgroup collectives that share one lane's value or combine a `bool` from every lane.
-
-- `broadcast`: share one lane's value (`f32`, `i32`, `u32` and their vectors).
-- `any_true`: whether any lane's `predicate` is `true`.
-- `all_true`: whether every lane's `predicate` is `true`.
-- `count_true`: how many lanes' `predicate` is `true`.
 
 This example halves every lane's value until all reach zero, then stores the
 number of rounds that took:

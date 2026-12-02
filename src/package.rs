@@ -33,7 +33,8 @@ const MIN_NODE_MAJOR: u32 = 20;
 /// Stages the package under `target/nibe-package/<cargo|npm>/`, replacing any
 /// earlier staging there, then archives it with `cargo package` or `npm pack`.
 /// The Cargo archive lands in the staged crate's `target/package/`; the npm
-/// archive lands in `target/nibe-package/`. Nothing is published.
+/// archive lands in `target/nibe-package/`. Nothing is published; the command
+/// ends by printing the command that publishes the package.
 ///
 /// Fails if the check fails or the archive tool fails. The npm package needs
 /// Node.js 20 or later on `PATH` and network access for `npx`.
@@ -168,22 +169,25 @@ fn cargo(root: &Path, metadata: &Metadata, modules: &[PathBuf], stage: &Path) ->
     fs::create_dir_all(stage.join("src"))?;
     fs::write(stage.join("src/lib.rs"), cargo_lib(modules)?)?;
 
-    // Archive and verify the crate. The staging area sits in an ignored
-    // directory with no commits of its own, hence `--allow-dirty`.
+    // Archive and verify the crate.
     run_command(
         Command::new("cargo")
             .arg("package")
-            .arg("--allow-dirty")
             .arg("--manifest-path")
             .arg(stage.join("Cargo.toml")),
         "cargo package",
     )?;
+    // `cargo publish` takes the staged crate, not the archive.
     println!(
         "Packaged {} WESL module(s) into {}",
         modules.len(),
         stage
             .join(format!("target/package/nibe-{}.crate", metadata.version))
             .display()
+    );
+    println!(
+        "To publish to crates.io, run:\n\n    cargo publish --manifest-path {}\n",
+        shell_quote(&stage.join("Cargo.toml"))
     );
     Ok(())
 }
@@ -395,12 +399,32 @@ fn npm(root: &Path, metadata: &Metadata, modules: &[PathBuf], out: &Path) -> Res
             .current_dir(&stage),
         "npm pack",
     )?;
+    let archive = out.join(format!("nibe-{}.tgz", metadata.version));
     println!(
         "Packaged {} WESL module(s) into {}",
         modules.len(),
-        out.join(format!("nibe-{}.tgz", metadata.version)).display()
+        archive.display()
+    );
+    println!(
+        "To publish to npm, run:\n\n    npm publish {}\n",
+        shell_quote(&archive)
     );
     Ok(())
+}
+
+/// Returns `path` as a POSIX shell word, single-quoted when it contains
+/// anything beyond letters, digits, and `/._-+`.
+fn shell_quote(path: &Path) -> String {
+    let text = path.display().to_string();
+    let plain = !text.is_empty()
+        && text
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '/' | '.' | '_' | '-' | '+'));
+    if plain {
+        text
+    } else {
+        format!("'{}'", text.replace('\'', r"'\''"))
+    }
 }
 
 fn npm_manifest(metadata: &Metadata) -> String {
@@ -543,6 +567,19 @@ mod tests {
         assert!(lib.contains(
             "name: \"geom\",\n            source: include_str!(\"../shaders/geom.wesl\"),\n            submodules: &[&r#aabb::MODULE],"
         ), "{lib}");
+    }
+
+    #[test]
+    fn shell_quote_quotes_only_paths_that_need_it() {
+        assert_eq!(
+            shell_quote(Path::new("/opt/nibe/target/nibe-0.1.0.tgz")),
+            "/opt/nibe/target/nibe-0.1.0.tgz"
+        );
+        assert_eq!(
+            shell_quote(Path::new("/my work/nibe.tgz")),
+            "'/my work/nibe.tgz'"
+        );
+        assert_eq!(shell_quote(Path::new("/it's/x")), r"'/it'\''s/x'");
     }
 
     #[test]

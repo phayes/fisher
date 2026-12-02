@@ -584,8 +584,7 @@ import nibe::math::integer::division::div_floor_vec4u;
 ///
 /// If the power does not fit in `i32`, it wraps modulo 2^32,
 /// interpreted as a signed two's-complement value in `-2147483648..=2147483647`.
-/// This value differs from the true power by a multiple of 2^32. For example,
-/// `2` to the power `31` returns `-2147483648`.
+/// For example, `2` to the power `31` returns `-2147483648`.
 ///
 /// @family ipow
 /// @variant type=i32
@@ -634,8 +633,7 @@ import nibe::math::integer::division::div_floor_vec4u;
 ///
 /// If the power does not fit in `i32`, it wraps modulo 2^32,
 /// interpreted as a signed two's-complement value in `-2147483648..=2147483647`.
-/// This value differs from the true power by a multiple of 2^32. For example,
-/// `2` to the power `31` returns `-2147483648`.
+/// For example, `2` to the power `31` returns `-2147483648`.
 ///
 /// @family ipow
 /// @variant type=vec2i
@@ -672,8 +670,7 @@ import nibe::math::integer::division::div_floor_vec4u;
 ///
 /// If the power does not fit in `i32`, it wraps modulo 2^32,
 /// interpreted as a signed two's-complement value in `-2147483648..=2147483647`.
-/// This value differs from the true power by a multiple of 2^32. For example,
-/// `2` to the power `31` returns `-2147483648`.
+/// For example, `2` to the power `31` returns `-2147483648`.
 ///
 /// @family ipow
 /// @variant type=vec3i
@@ -714,8 +711,7 @@ import nibe::math::integer::division::div_floor_vec4u;
 ///
 /// If the power does not fit in `i32`, it wraps modulo 2^32,
 /// interpreted as a signed two's-complement value in `-2147483648..=2147483647`.
-/// This value differs from the true power by a multiple of 2^32. For example,
-/// `2` to the power `31` returns `-2147483648`.
+/// For example, `2` to the power `31` returns `-2147483648`.
 ///
 /// @family ipow
 /// @variant type=vec4i

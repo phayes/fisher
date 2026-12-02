@@ -490,8 +490,8 @@ public fn cubic_bezier_derivative_vec4f(curve: CubicBezier_vec4f, t: f32) -> vec
 Returns the point of `curve` at parameter `t`.
 
 The result at `t` = 0 is `p0` and at `t` = 1 is `p3`, so curves that share an end point join without a gap. In between,
-each component is within a few ULP of the largest matching control-point
-component.
+each component's error is at most a few ULP of the largest matching
+control-point component.
 
 Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
 with no accuracy bound.
@@ -831,8 +831,8 @@ public fn quadratic_bezier_length_estimate_vec4f(curve: QuadraticBezier_vec4f) -
 Returns the point of `curve` at parameter `t`.
 
 The result at `t` = 0 is `p0` and at `t` = 1 is `p2`, so curves that share an end point join without a gap. In between,
-each component is within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the largest matching control-point
-component.
+each component's error is at most a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the largest matching
+control-point component.
 
 Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
 with no accuracy bound.
@@ -1092,28 +1092,22 @@ The result is a unit vector perpendicular to `t1`. Complete the frame with
 `nibe::trans::frame`.
 
 Uses the double reflection method of Wang, Jüttler, Zheng, and Liu,
-"Computation of Rotation Minimizing Frames" (ACM TOG, 2008): reflect the
-frame across the plane halfway between the samples, then across the plane
-that takes the reflected tangent to `t1`. The frame then turns about the
-tangent no more than the curve requires. The result approximates the exact
-rotation-minimizing frame more closely the smaller the steps; the tangent
-should turn only a little between samples.
+["Computation of Rotation Minimizing Frames"](https://doi.org/10.1145/1330511.1330513)
+(ACM TOG, 2008). The result approximates the exact rotation-minimizing frame
+more closely the smaller the steps; the tangent should turn only a little
+between samples.
 
 Falls back to the part of `r0` perpendicular to `t1`, normalized:
 
 - when `x1` is within 2^-51, about 4.4e-16, of `x0`;
 - when the first reflection takes `t0` to within 2^-10 of `t1`. This happens
-  only when both tangents are nearly perpendicular to the chord `x1 - x0`,
-  which means the curve is sampled too coarsely.
+  only when the curve is sampled too coarsely.
 
 The final step uses `frame_from_tangent` from `nibe::trans::frame`, with
 its fallback: if the reflected or projected reference is within about
 0.056° of `t1` or `-t1` (an angle whose sine is below 2^-10), the result is
 the first column of `orthonormal_basis(t1)` instead. For example, a fallback
 step with `t1 = (0, 1, 2^-12)` and `r0 = (0, 1, 0)` returns `(1, 0, 0)`.
-
-The result is made perpendicular to `t1` again at every step, so rounding
-does not accumulate into a frame that is no longer orthonormal.
 
 Requires unit-length `t0`, `t1`, and `r0`, accurate to a few ULP, `r0`
 perpendicular to `t0` to a few ULP.

@@ -1,11 +1,6 @@
 // Generated from src/shaders/compute/workgroup/vote.wesl.j2. Do not edit.
 //! Workgroup collectives that share one lane's value or combine a `bool` from every lane.
 //!
-//! - `broadcast`: share one lane's value (`f32`, `i32`, `u32` and their vectors).
-//! - `any_true`: whether any lane's `predicate` is `true`.
-//! - `all_true`: whether every lane's `predicate` is `true`.
-//! - `count_true`: how many lanes' `predicate` is `true`.
-//!
 //! This example halves every lane's value until all reach zero, then stores the
 //! number of rounds that took:
 //!

@@ -1,14 +1,6 @@
 // Generated from src/shaders/rand/sample.wesl.j2. Do not edit.
 //! Map uniform random numbers in [0, 1) to points on shapes and to choices.
 //!
-//! - `triangle_weights`, `triangle_point`: a point spread evenly over a triangle.
-//! - `disk_point`: a point spread evenly over the unit disk.
-//! - `sphere_direction`: a direction spread evenly over the unit sphere.
-//! - `stratified`: a value inside one of `count` equal slices of [0, 1), for
-//!   evenly spaced values with jitter.
-//! - `categorical`: a category chosen by weight, from one draw.
-//! - `categorical_conditional`: the first category that accepts its own draw.
-//!
 //! Each function takes its random inputs as `f32` values, so any source works: a
 //! `Pcg32` from `nibe::rand::pcg`, hashes through `nibe::hash::float::hash_to_unit`,
 //! or a low-discrepancy sequence from `nibe::rand::sequence`. For evenly spread
@@ -219,8 +211,7 @@ const below_one: f32 = 0.99999994;
 ///   result is below the vector's length, even when rounding pushes `u * sum`
 ///   past the last boundary.
 ///
-/// This is single-draw inversion of the cumulative distribution. To choose with
-/// one draw per category, use `categorical_conditional`.
+/// To choose with one draw per category, use `categorical_conditional`.
 ///
 /// @family categorical
 /// @variant type=vec2f
@@ -275,8 +266,7 @@ const below_one: f32 = 0.99999994;
 ///   result is below the vector's length, even when rounding pushes `u * sum`
 ///   past the last boundary.
 ///
-/// This is single-draw inversion of the cumulative distribution. To choose with
-/// one draw per category, use `categorical_conditional`.
+/// To choose with one draw per category, use `categorical_conditional`.
 ///
 /// @family categorical
 /// @variant type=vec3f
@@ -341,8 +331,7 @@ const below_one: f32 = 0.99999994;
 ///   result is below the vector's length, even when rounding pushes `u * sum`
 ///   past the last boundary.
 ///
-/// This is single-draw inversion of the cumulative distribution. To choose with
-/// one draw per category, use `categorical_conditional`.
+/// To choose with one draw per category, use `categorical_conditional`.
 ///
 /// @family categorical
 /// @variant type=vec4f

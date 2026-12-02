@@ -12,8 +12,7 @@
 {% macro contract(tolerances) -%}
 /// Requires {{ tolerances }}.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if

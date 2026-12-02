@@ -64,8 +64,8 @@ public struct CubicBezier_f32 {
 /// Returns the point of `curve` at parameter `t`.
 ///
 /// The result at `t` = 0 is `p0` and at `t` = 1 is `p2`, so curves that share an end point join without a gap. In between,
-/// each component is within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the largest matching control-point
-/// component.
+/// each component's error is at most a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the largest matching
+/// control-point component.
 ///
 /// Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
 /// with no accuracy bound.
@@ -80,8 +80,8 @@ public struct CubicBezier_f32 {
 /// Returns the point of `curve` at parameter `t`.
 ///
 /// The result at `t` = 0 is `p0` and at `t` = 1 is `p3`, so curves that share an end point join without a gap. In between,
-/// each component is within a few ULP of the largest matching control-point
-/// component.
+/// each component's error is at most a few ULP of the largest matching
+/// control-point component.
 ///
 /// Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
 /// with no accuracy bound.
@@ -241,8 +241,8 @@ public struct CubicBezier_vec2f {
 /// Returns the point of `curve` at parameter `t`.
 ///
 /// The result at `t` = 0 is `p0` and at `t` = 1 is `p2`, so curves that share an end point join without a gap. In between,
-/// each component is within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the largest matching control-point
-/// component.
+/// each component's error is at most a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the largest matching
+/// control-point component.
 ///
 /// Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
 /// with no accuracy bound.
@@ -257,8 +257,8 @@ public struct CubicBezier_vec2f {
 /// Returns the point of `curve` at parameter `t`.
 ///
 /// The result at `t` = 0 is `p0` and at `t` = 1 is `p3`, so curves that share an end point join without a gap. In between,
-/// each component is within a few ULP of the largest matching control-point
-/// component.
+/// each component's error is at most a few ULP of the largest matching
+/// control-point component.
 ///
 /// Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
 /// with no accuracy bound.
@@ -424,8 +424,8 @@ public struct CubicBezier_vec3f {
 /// Returns the point of `curve` at parameter `t`.
 ///
 /// The result at `t` = 0 is `p0` and at `t` = 1 is `p2`, so curves that share an end point join without a gap. In between,
-/// each component is within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the largest matching control-point
-/// component.
+/// each component's error is at most a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the largest matching
+/// control-point component.
 ///
 /// Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
 /// with no accuracy bound.
@@ -440,8 +440,8 @@ public struct CubicBezier_vec3f {
 /// Returns the point of `curve` at parameter `t`.
 ///
 /// The result at `t` = 0 is `p0` and at `t` = 1 is `p3`, so curves that share an end point join without a gap. In between,
-/// each component is within a few ULP of the largest matching control-point
-/// component.
+/// each component's error is at most a few ULP of the largest matching
+/// control-point component.
 ///
 /// Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
 /// with no accuracy bound.
@@ -607,8 +607,8 @@ public struct CubicBezier_vec4f {
 /// Returns the point of `curve` at parameter `t`.
 ///
 /// The result at `t` = 0 is `p0` and at `t` = 1 is `p2`, so curves that share an end point join without a gap. In between,
-/// each component is within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the largest matching control-point
-/// component.
+/// each component's error is at most a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the largest matching
+/// control-point component.
 ///
 /// Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
 /// with no accuracy bound.
@@ -623,8 +623,8 @@ public struct CubicBezier_vec4f {
 /// Returns the point of `curve` at parameter `t`.
 ///
 /// The result at `t` = 0 is `p0` and at `t` = 1 is `p3`, so curves that share an end point join without a gap. In between,
-/// each component is within a few ULP of the largest matching control-point
-/// component.
+/// each component's error is at most a few ULP of the largest matching
+/// control-point component.
 ///
 /// Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
 /// with no accuracy bound.

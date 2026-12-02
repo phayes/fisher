@@ -8,8 +8,7 @@
 //!
 //! Two points whose difference has a computed squared length below 2^-126, the
 //! smallest normal `f32`, define no line: roughly, points closer than 2^-63,
-//! about 1.1e-19. Every function applies this rule before anything else, and
-//! documents what it returns.
+//! about 1.1e-19. Every function applies this rule before anything else.
 
 import nibe::math::vector::cross_vec2f;
 

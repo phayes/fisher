@@ -1,9 +1,7 @@
 //! Shared pipeline configuration and invocation context for compute shaders.
 //!
 //! Import from `nibe::compute_config` so your entry point and the libraries it
-//! calls agree on one configuration. Libraries can size workgroup scratch arrays
-//! and declare algorithm requirements without knowing your application's entry
-//! point or maintaining their own copies of configuration constants.
+//! calls agree on one configuration.
 //!
 //! Choose one workgroup mode when creating the pipeline:
 //! - Scalar: use `@workgroup_size(WORKGROUP_SIZE)` and supply `WORKGROUP_SIZE`.
@@ -24,7 +22,7 @@
 //! guarantee. A reachable call makes the requirement apply at pipeline creation,
 //! even inside a runtime branch. Unused helpers impose no requirements. Repeated
 //! calls are safe; valid checks have no observable runtime effect and are
-//! expected to be optimized away, though backend code elimination is not proven.
+//! expected to be optimized away.
 //!
 //! Re-export host-configurable values from the entry point with `public import`.
 //! WESL 0.6 still mangles imported override names, so host pipeline constants must
@@ -38,9 +36,7 @@
 //! `subgroup_size`. These values
 //! describe actual execution and require no subgroup-size override. The current
 //! Naga toolchain supports subgroup contexts only for one-dimensional workgroups.
-//! We expect to extract this module into a small standalone `compute_config`
-//! package, shared as a foundation by independent compute libraries. Today its
-//! import path is `nibe::compute_config`. See `docs/compute_config.md` for a guide.
+//! See `docs/compute_config.md` for a guide.
 
 /// Runtime compute inputs shared by entry points and workgroup collectives.
 /// Use as an entry-point parameter so the implementation supplies the builtins,

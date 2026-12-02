@@ -8,13 +8,7 @@ Index math for [bitsets](https://en.wikipedia.org/wiki/Bit_array) stored as `u32
 
 Bit `i` of a bitset lives in word `i / 32`, at bit position `i % 32` of that
 word. A bitset of `n` bits needs `bitset_word_count(n)` words. You declare
-the buffer and do every load, store and atomic yourself:
-
-- `bitset_word_index`: the buffer index of the word holding a bit.
-- `bitset_mask`: that bit's [mask](https://en.wikipedia.org/wiki/Mask_%28computing%29) within its word.
-- `bitset_test`: whether a bit is set in a word you loaded.
-- `bitset_first_clear`: the lowest clear bit in a word you loaded.
-- `bitset_word_count`: how many words a bitset needs.
+the buffer and do every load, store and atomic yourself.
 
 This example sets a bit with `atomicOr` and reports whether this call was
 the one that set it. `atomicAnd(&words[at], ~mask)` clears a bit the same way.
@@ -50,9 +44,6 @@ fn claim_free_bit(at: u32) -> u32 {
     }
 }
 ```
-
-See [storage the caller owns](../contributing/contracts.md#storage-the-caller-owns)
-for what each side is responsible for.
 
 ### bitset_first_clear
 
@@ -178,10 +169,6 @@ says where each row starts: row `i` covers entries `offsets[i]` up to, but
 not including, `offsets[i + 1]`. You declare both buffers and do the loads;
 a `CsrRow` holds one row's range of entry indices.
 
-- `csr_row_from_offsets`: the row between two offsets you loaded.
-- `csr_row_from_count`: the row from a start and an entry count.
-- `csr_row_length`: the number of entries in a row.
-
 This example sums one row's entries:
 
 ```wesl
@@ -199,9 +186,6 @@ fn row_sum(i: u32) -> u32 {
     return sum;
 }
 ```
-
-See [storage the caller owns](../contributing/contracts.md#storage-the-caller-owns)
-for what each side is responsible for.
 
 ### CsrRow
 
@@ -316,13 +300,7 @@ An open-addressing table is an array of `capacity` entries, where
 `u32` words, and its first word holds the key. A key's search starts at
 `probe_first(hash, capacity)` and moves one entry forward with
 `probe_next`, wrapping from the last entry to entry `0` ([linear probing](https://en.wikipedia.org/wiki/Linear_probing)).
-You declare the buffer and do every load, store and atomic yourself:
-
-- `probe_first`: the entry where a key's search starts.
-- `probe_next`: the entry after a given one.
-- `probe_entry_offset`: the buffer index of an entry's first word.
-- `probe_empty_key` and `probe_erased_key`: key values that mark entries
-  that hold no key.
+You declare the buffer and do every load, store and atomic yourself.
 
 Hash keys with `lowbias32_u32` from `nibe::hash::integer` unless you have
 a reason to choose another hash. Only the hash's low bits pick the first
@@ -395,9 +373,6 @@ Storing the value after claiming the key does not make the value visible
 to other invocations: a `find` in the same dispatch can see the key before
 its value. Read values after a `storageBarrier` (same workgroup) or in a
 later dispatch.
-
-See [storage the caller owns](../contributing/contracts.md#storage-the-caller-owns)
-for what each side is responsible for.
 
 ### Constants
 

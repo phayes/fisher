@@ -13,8 +13,7 @@
 //! power-of-two steps and integer steps whose multiples have magnitude below
 //! 2^24. Many multiples of a decimal step such as `0.1` cannot be stored exactly.
 //! In those cases, results have a bounded error, and inputs close to a multiple
-//! or a halfway point can round to either neighbour. Each function documents
-//! these bounds and its supported inputs.
+//! or a halfway point can round to either neighbour.
 
 // The smallest positive normal `f32` is 2^-126. Nonzero values with smaller
 // magnitudes are called subnormals; the multiple-rounding functions treat them

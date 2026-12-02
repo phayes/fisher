@@ -14,8 +14,7 @@
 //! "Compute Shaders and Workgroups" in the WGSL specification
 //! (https://www.w3.org/TR/WGSL/#compute-shader-workgroups).
 //!
-//! Inputs are not checked. Follow each function's requirements; results outside
-//! those requirements are unspecified.
+//! Inputs are not checked.
 //!
 //! For arrays with padding or custom spacing, use WGSL's built-in
 //! `dot(coord, strides)` with strides measured in array elements.
@@ -111,7 +110,7 @@ import nibe::math::integer::division::div_floor_u32;
 ///
 /// Every component of `dims` must be positive. `index` must be less than the
 /// total element count, the product of all components of `dims`. That count
-/// may exceed the `u32` range, though `index` must still fit in `u32`. Each
+/// may exceed the `u32` range. Each
 /// returned coordinate is less than the matching component of `dims`.
 ///
 /// @family unflatten

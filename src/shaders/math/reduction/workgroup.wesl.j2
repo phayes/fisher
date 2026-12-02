@@ -1,10 +1,5 @@
 //! Combine one number from each invocation (lane) in a workgroup into one result.
 //!
-//! - `reduce_sum`: the sum of every lane's value.
-//! - `reduce_product`: the product of every lane's value.
-//! - `reduce_min`: the smallest value.
-//! - `reduce_max`: the largest value.
-//!
 //! Each function supports `f32`, `i32`, and `u32`. Every lane receives the same
 //! result, and WGSL's uniformity analysis accepts it as workgroup-uniform. Use it
 //! to control branches or loops that call more collectives, which require all

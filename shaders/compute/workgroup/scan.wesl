@@ -2,13 +2,8 @@
 //! [Running sums](https://en.wikipedia.org/wiki/Prefix_sum), minimums and maximums across a workgroup, in `ctx.index` order.
 //! Each invocation (lane) receives the running value at its own position.
 //!
-//! - `inclusive_scan_sum`, `exclusive_scan_sum`: running sums.
-//! - `inclusive_scan_min`, `exclusive_scan_min`: running minimums.
-//! - `inclusive_scan_max`, `exclusive_scan_max`: running maximums.
-//! - `inclusive_scan_sum_total_u32`: a `u32` running sum and the workgroup's
-//!   total from one call, returned as a `ScanTotal`.
-//!
-//! Each has `f32`, `i32` and `u32` variants. An inclusive scan includes the lane's
+//! The sum, min and max scans each have `f32`, `i32` and `u32` variants;
+//! `inclusive_scan_sum_total_u32` also returns the workgroup's total. An inclusive scan includes the lane's
 //! own value; an exclusive scan stops just before it. For inputs `3`, `1`, `4`, `1`,
 //! the inclusive sums are `3`, `4`, `8`, `9` and the exclusive sums are `0`, `3`,
 //! `4`, `8`.
@@ -155,10 +150,6 @@ fn subgroup_prefix_sum_f32(rank: u32, lanes: u32, ctx: WorkgroupContext) -> f32 
 ///
 /// With one invocation, returns `value` unchanged.
 ///
-/// Known issue: on Metal through wgpu, fast math can reorder these additions or
-/// merge them with your own arithmetic, changing the rounded result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
 /// which counts as 16 bytes toward the device's workgroup storage limit.
 ///
@@ -215,10 +206,6 @@ public fn inclusive_scan_sum_f32(value: f32, ctx: WorkgroupContext) -> f32 {
 /// between `subgroups` settings; no error bound is promised.
 ///
 /// Lane `0`, and the only lane of a one-invocation workgroup, receive `0.0`.
-///
-/// Known issue: on Metal through wgpu, fast math can reorder these additions or
-/// merge them with your own arithmetic, changing the rounded result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
 /// which counts as 16 bytes toward the device's workgroup storage limit.

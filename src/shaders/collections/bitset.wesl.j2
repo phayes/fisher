@@ -2,13 +2,7 @@
 //!
 //! Bit `i` of a bitset lives in word `i / 32`, at bit position `i % 32` of that
 //! word. A bitset of `n` bits needs `bitset_word_count(n)` words. You declare
-//! the buffer and do every load, store and atomic yourself:
-//!
-//! - `bitset_word_index`: the buffer index of the word holding a bit.
-//! - `bitset_mask`: that bit's [mask](https://en.wikipedia.org/wiki/Mask_%28computing%29) within its word.
-//! - `bitset_test`: whether a bit is set in a word you loaded.
-//! - `bitset_first_clear`: the lowest clear bit in a word you loaded.
-//! - `bitset_word_count`: how many words a bitset needs.
+//! the buffer and do every load, store and atomic yourself.
 //!
 //! This example sets a bit with `atomicOr` and reports whether this call was
 //! the one that set it. `atomicAnd(&words[at], ~mask)` clears a bit the same way.
@@ -44,9 +38,6 @@
 //!     }
 //! }
 //! ```
-//!
-//! See [storage the caller owns](../contributing/contracts.md#storage-the-caller-owns)
-//! for what each side is responsible for.
 
 /// Returns the buffer index of the word that holds bit `bit`, for a bitset
 /// whose first word is at index `first_word`.

@@ -48,28 +48,22 @@ const min_tangent_gap_squared = 9.5367431640625e-7;
 /// `nibe::trans::frame`.
 ///
 /// Uses the double reflection method of Wang, Jüttler, Zheng, and Liu,
-/// "Computation of Rotation Minimizing Frames" (ACM TOG, 2008): reflect the
-/// frame across the plane halfway between the samples, then across the plane
-/// that takes the reflected tangent to `t1`. The frame then turns about the
-/// tangent no more than the curve requires. The result approximates the exact
-/// rotation-minimizing frame more closely the smaller the steps; the tangent
-/// should turn only a little between samples.
+/// ["Computation of Rotation Minimizing Frames"](https://doi.org/10.1145/1330511.1330513)
+/// (ACM TOG, 2008). The result approximates the exact rotation-minimizing frame
+/// more closely the smaller the steps; the tangent should turn only a little
+/// between samples.
 ///
 /// Falls back to the part of `r0` perpendicular to `t1`, normalized:
 ///
 /// - when `x1` is within 2^-51, about 4.4e-16, of `x0`;
 /// - when the first reflection takes `t0` to within 2^-10 of `t1`. This happens
-///   only when both tangents are nearly perpendicular to the chord `x1 - x0`,
-///   which means the curve is sampled too coarsely.
+///   only when the curve is sampled too coarsely.
 ///
 /// The final step uses `frame_from_tangent` from `nibe::trans::frame`, with
 /// its fallback: if the reflected or projected reference is within about
 /// 0.056° of `t1` or `-t1` (an angle whose sine is below 2^-10), the result is
 /// the first column of `orthonormal_basis(t1)` instead. For example, a fallback
 /// step with `t1 = (0, 1, 2^-12)` and `r0 = (0, 1, 0)` returns `(1, 0, 0)`.
-///
-/// The result is made perpendicular to `t1` again at every step, so rounding
-/// does not accumulate into a frame that is no longer orthonormal.
 ///
 /// Requires unit-length `t0`, `t1`, and `r0`, accurate to a few ULP, `r0`
 /// perpendicular to `t0` to a few ULP.

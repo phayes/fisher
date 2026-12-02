@@ -89,7 +89,7 @@ fn scaled_position_2d(point: vec2f, low: vec2f, high: vec2f, cells_per_axis: u32
 /// Requires:
 ///
 /// - `cells_per_axis` from `1` to `1048576` (2^20).
-/// - Finite `point`, `low`, and `high`, with `low <= high` in every component.
+/// - `low <= high` in every component.
 ///
 /// Known issue: on Metal through wgpu, fast math can move a point near a cell
 /// boundary further than one cell, so the one-cell rounding bound is not
@@ -140,7 +140,7 @@ public struct CellRange_vec2u {
 ///
 /// Requires:
 ///
-/// - `query_low <= query_high` in every component, with finite query corners.
+/// - `query_low <= query_high` in every component.
 /// - The `grid_cell_2d` domain for the other parameters.
 ///
 /// Known issue: on Metal through wgpu, fast math can leave out a cell next to
@@ -209,7 +209,7 @@ fn scaled_position_3d(point: vec3f, low: vec3f, high: vec3f, cells_per_axis: u32
 /// Requires:
 ///
 /// - `cells_per_axis` from `1` to `1048576` (2^20).
-/// - Finite `point`, `low`, and `high`, with `low <= high` in every component.
+/// - `low <= high` in every component.
 ///
 /// Known issue: on Metal through wgpu, fast math can move a point near a cell
 /// boundary further than one cell, so the one-cell rounding bound is not
@@ -260,7 +260,7 @@ public struct CellRange_vec3u {
 ///
 /// Requires:
 ///
-/// - `query_low <= query_high` in every component, with finite query corners.
+/// - `query_low <= query_high` in every component.
 /// - The `grid_cell_3d` domain for the other parameters.
 ///
 /// Known issue: on Metal through wgpu, fast math can leave out a cell next to
@@ -311,8 +311,8 @@ public fn grid_cell_range_3d(
 /// cell boundary, including the origin, into the neighbouring cell, but never
 /// further.
 ///
-/// Requires a positive `cell_size` and finite `point`, with `point / cell_size`
-/// from -2^21 to 2^21 (2097152) in every component. The cell is then from
+/// Requires a positive `cell_size`, with `point / cell_size` from -2^21 to
+/// 2^21 (2097152) in every component. The cell is then from
 /// `-2097153` to `2097152`.
 ///
 /// Known issue: on Metal through wgpu, fast math can move a point near a cell
@@ -386,8 +386,8 @@ public fn unbounded_grid_cell_range_2d(
 /// cell boundary, including the origin, into the neighbouring cell, but never
 /// further.
 ///
-/// Requires a positive `cell_size` and finite `point`, with `point / cell_size`
-/// from -2^21 to 2^21 (2097152) in every component. The cell is then from
+/// Requires a positive `cell_size`, with `point / cell_size` from -2^21 to
+/// 2^21 (2097152) in every component. The cell is then from
 /// `-2097153` to `2097152`.
 ///
 /// Known issue: on Metal through wgpu, fast math can move a point near a cell

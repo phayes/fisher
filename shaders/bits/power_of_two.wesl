@@ -122,8 +122,7 @@
 
 /// Returns the smallest power of two that is greater than or equal to `value`.
 ///
-/// Returns `0` when the result doesn't fit in the type, so check for `0` if
-/// inputs can be that large.
+/// Returns `0` when the result doesn't fit in the type.
 ///
 /// Values of `1` or less, including zero and negative values, return `1`.
 /// Values above 2^30 = `1073741824` return `0`, because 2^31 doesn't fit in `i32`.
@@ -146,8 +145,7 @@
 
 /// Returns the smallest power of two that is greater than or equal to `value`.
 ///
-/// Returns `0` when the result doesn't fit in the type, so check for `0` if
-/// inputs can be that large.
+/// Returns `0` when the result doesn't fit in the type.
 ///
 /// Zero returns `1`. Values above 2^31 = `2147483648` return `0`, because 2^32
 /// doesn't fit in `u32`.
@@ -172,8 +170,7 @@
 ///
 /// Works on each component separately.
 ///
-/// Returns `0` when the result doesn't fit in the type, so check for `0` if
-/// inputs can be that large.
+/// Returns `0` when the result doesn't fit in the type.
 ///
 /// Values of `1` or less, including zero and negative values, return `1`.
 /// Values above 2^30 = `1073741824` return `0`, because 2^31 doesn't fit in `i32`.
@@ -198,8 +195,7 @@
 ///
 /// Works on each component separately.
 ///
-/// Returns `0` when the result doesn't fit in the type, so check for `0` if
-/// inputs can be that large.
+/// Returns `0` when the result doesn't fit in the type.
 ///
 /// Zero returns `1`. Values above 2^31 = `2147483648` return `0`, because 2^32
 /// doesn't fit in `u32`.
@@ -224,8 +220,7 @@
 ///
 /// Works on each component separately.
 ///
-/// Returns `0` when the result doesn't fit in the type, so check for `0` if
-/// inputs can be that large.
+/// Returns `0` when the result doesn't fit in the type.
 ///
 /// Values of `1` or less, including zero and negative values, return `1`.
 /// Values above 2^30 = `1073741824` return `0`, because 2^31 doesn't fit in `i32`.
@@ -250,8 +245,7 @@
 ///
 /// Works on each component separately.
 ///
-/// Returns `0` when the result doesn't fit in the type, so check for `0` if
-/// inputs can be that large.
+/// Returns `0` when the result doesn't fit in the type.
 ///
 /// Zero returns `1`. Values above 2^31 = `2147483648` return `0`, because 2^32
 /// doesn't fit in `u32`.
@@ -276,8 +270,7 @@
 ///
 /// Works on each component separately.
 ///
-/// Returns `0` when the result doesn't fit in the type, so check for `0` if
-/// inputs can be that large.
+/// Returns `0` when the result doesn't fit in the type.
 ///
 /// Values of `1` or less, including zero and negative values, return `1`.
 /// Values above 2^30 = `1073741824` return `0`, because 2^31 doesn't fit in `i32`.
@@ -302,8 +295,7 @@
 ///
 /// Works on each component separately.
 ///
-/// Returns `0` when the result doesn't fit in the type, so check for `0` if
-/// inputs can be that large.
+/// Returns `0` when the result doesn't fit in the type.
 ///
 /// Zero returns `1`. Values above 2^31 = `2147483648` return `0`, because 2^32
 /// doesn't fit in `u32`.

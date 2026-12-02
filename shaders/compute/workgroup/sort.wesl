@@ -191,9 +191,9 @@ fn exchange(word: u32, destination: u32, position: u32) -> u32 {
 /// Cost: 5 rounds of `2 * ceil(log2(WORKGROUP_SIZE)) + 6` workgroup barriers each,
 /// 2 fewer in all, plus 4 for the histogram: 92 in all for 64 lanes. With
 /// `subgroups`, on a GPU that numbers subgroup lanes in `ctx.index` order, each
-/// round takes 7: 37 in all. One lane also steps through all 16 buckets once while the others
-/// wait; with `subgroups`, one subgroup does, a subgroup's width of buckets at a
-/// time.
+/// round takes 7: 37 in all.
+/// One lane also walks all 16 buckets once (one subgroup with
+/// `subgroups`).
 ///
 /// For small workgroups, `count_bucket_rank_u32` needs only 2 barriers and
 /// `WORKGROUP_SIZE` loads per lane, and keeps every key in its own bucket.
@@ -242,9 +242,9 @@ public fn bucket_rank_16(key: u32, ctx: WorkgroupContext) -> BucketRank {
 /// Cost: 9 rounds of `2 * ceil(log2(WORKGROUP_SIZE)) + 6` workgroup barriers each,
 /// 2 fewer in all, plus 4 for the histogram: 164 in all for 64 lanes. With
 /// `subgroups`, on a GPU that numbers subgroup lanes in `ctx.index` order, each
-/// round takes 7: 65 in all. One lane also steps through all 256 buckets once while the others
-/// wait; with `subgroups`, one subgroup does, a subgroup's width of buckets at a
-/// time.
+/// round takes 7: 65 in all.
+/// One lane also walks all 256 buckets once (one subgroup with
+/// `subgroups`).
 ///
 /// For small workgroups, `count_bucket_rank_u32` needs only 2 barriers and
 /// `WORKGROUP_SIZE` loads per lane, and keeps every key in its own bucket.
@@ -294,9 +294,8 @@ public fn bucket_rank_256(key: u32, ctx: WorkgroupContext) -> BucketRank {
 /// `2 * ceil(log2(WORKGROUP_SIZE)) + 6` workgroup barriers each, 2 fewer in all,
 /// plus 4 for the histogram: 128 in all for 64 lanes. With `subgroups`, on a GPU
 /// that numbers subgroup lanes in `ctx.index` order, each round takes 7: 51 in
-/// all. One lane
-/// also steps through all `WORKGROUP_SIZE` buckets once while the others wait;
-/// with `subgroups`, one subgroup does, a subgroup's width of buckets at a time.
+/// all. One lane also walks all `WORKGROUP_SIZE` buckets once (one subgroup with
+/// `subgroups`).
 ///
 /// For small workgroups, `count_bucket_rank_u32` needs only 2 barriers and
 /// `WORKGROUP_SIZE` loads per lane, and keeps every key in its own bucket.
@@ -486,9 +485,6 @@ public fn count_sort_rank_u32(key: u32, distinct_keys: bool, ctx: WorkgroupConte
 ///   equal key.
 /// - `start + rank` is the position `count_sort_rank_u32` returns with
 ///   `distinct_keys` as `false`.
-///
-/// It has no distinct-keys option: with distinct keys, `rank` is always `0` and
-/// `start` is the position `count_sort_rank_u32` returns.
 ///
 /// Any `u32` key works. `bucket_rank_16`, `bucket_rank_256` and `bucket_rank_lanes`
 /// return the same result for keys below their bucket count, but pool larger keys

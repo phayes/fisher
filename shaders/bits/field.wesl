@@ -5,11 +5,6 @@
 //! A set bit is a bit whose value is `1`. The lowest bit is the rightmost bit in
 //! binary notation, also called the [least significant bit](https://en.wikipedia.org/wiki/Bit_numbering).
 //!
-//! `swap_bytes` reverses [byte order](https://en.wikipedia.org/wiki/Endianness); `reverse_low_bits` reverses a chosen number
-//! of bits starting at the lowest bit. `parity` reports whether the number of set
-//! bits is odd or even. `isolate_lowest_set` keeps only the lowest set bit, while
-//! `clear_lowest_set` removes it, which is useful when processing set bits in turn.
-//!
 //! Every function works on `u32` and vectors of `u32`. Vector variants operate
 //! on each component separately; `reverse_low_bits` takes a matching vector of
 //! bit counts so each component can use a different count.

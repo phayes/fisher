@@ -2,10 +2,7 @@
 //! [Centroid](https://en.wikipedia.org/wiki/Centroid), area, [normal](https://en.wikipedia.org/wiki/Normal_%28geometry%29), and corner angles of a triangle given by its three
 //! corners.
 //!
-//! `triangle_centroid` takes 2D, 3D, or 4D corners. `triangle_signed_area` takes
-//! 2D corners; `triangle_quality`, `triangle_corner_angle` and
-//! `triangle_corner_cotangent` take 2D or 3D corners; the other functions take
-//! `vec3f` corners. Sum `triangle_area_vector` over the faces around a vertex for
+//! Sum `triangle_area_vector` over the faces around a vertex for
 //! an area-weighted vertex normal. Sum `triangle_signed_area` over a fan of
 //! triangles for the signed [area of a polygon](https://en.wikipedia.org/wiki/Shoelace_formula). `triangle_corner_cotangent` gives
 //! the weights of the [cotangent Laplacian](https://en.wikipedia.org/wiki/Discrete_Laplace_operator#Mesh_Laplacians) without trigonometric functions.
@@ -36,7 +33,7 @@ const min_normal = 1.1754943508222875e-38;
 /// Requires components no larger than 2^127, about 1.7e38, in magnitude. The
 /// result stays finite even when the sum of the corners would overflow.
 ///
-/// Each component is within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the largest matching corner component.
+/// Each component's error is at most a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the largest matching corner component.
 ///
 /// Known issue: on Metal through wgpu, fast math may combine the three divisions
 /// into a single division of the sum. Corners whose sum exceeds the `f32` range
@@ -55,7 +52,7 @@ const min_normal = 1.1754943508222875e-38;
 /// Requires components no larger than 2^127, about 1.7e38, in magnitude. The
 /// result stays finite even when the sum of the corners would overflow.
 ///
-/// Each component is within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the largest matching corner component.
+/// Each component's error is at most a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the largest matching corner component.
 ///
 /// Known issue: on Metal through wgpu, fast math may combine the three divisions
 /// into a single division of the sum. Corners whose sum exceeds the `f32` range
@@ -74,7 +71,7 @@ const min_normal = 1.1754943508222875e-38;
 /// Requires components no larger than 2^127, about 1.7e38, in magnitude. The
 /// result stays finite even when the sum of the corners would overflow.
 ///
-/// Each component is within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the largest matching corner component.
+/// Each component's error is at most a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the largest matching corner component.
 ///
 /// Known issue: on Metal through wgpu, fast math may combine the three divisions
 /// into a single division of the sum. Corners whose sum exceeds the `f32` range

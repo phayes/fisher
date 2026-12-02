@@ -9,8 +9,7 @@
 //! The key transform itself is exact: it rearranges bit patterns and does no arithmetic.
 //! Passing values through `f32` is not always exact, though. WGSL lets an implementation
 //! flush a [subnormal](https://en.wikipedia.org/wiki/Subnormal_number) to zero when `bitcast` reinterprets it, and lets it ignore the sign of
-//! a zero. Normal values always keep their bits; subnormals and zeros may not. Each
-//! function's contract spells out what that means for its result.
+//! a zero. Normal values always keep their bits; subnormals and zeros may not.
 
 {% for t in types(kind="float") %}
 {% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}

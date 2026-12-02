@@ -50,8 +50,7 @@ import nibe::spatial::grid::{grid_cell_2d, grid_cell_3d};
 /// - A small box is not enlarged: every nonzero extent in the supported range
 ///   is used as given.
 ///
-/// Requires finite `point`, `low`, and `high`, with `low <= high` in every
-/// component.
+/// Requires `low <= high` in every component.
 ///
 /// Known issue: on Metal through wgpu, fast math can move a point near a cell
 /// boundary further than one cell, so the one-cell rounding bound is not

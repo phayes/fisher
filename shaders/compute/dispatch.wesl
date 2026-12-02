@@ -1,11 +1,6 @@
 // Generated from src/shaders/compute/dispatch.wesl.j2. Do not edit.
 //! Size a dispatch for a one-dimensional job and find which item each invocation handles.
 //!
-//! - `dispatch_size_1d`: workgroup counts that give each item its own invocation.
-//! - `linear_invocation_index`: the item index of the calling invocation.
-//! - `dispatch_invocation_count`: the stride for a grid-stride loop.
-//! - `grid_stride_next`: the next index in a grid-stride loop.
-//!
 //! Size a dispatch on the GPU from an earlier pass's item count, then launch it indirectly:
 //!
 //! ```wesl

@@ -1,11 +1,6 @@
 // Generated from src/shaders/compute/workgroup/allocate.wesl.j2. Do not edit.
 //! Workgroup collectives that give each lane its own range of output slots.
 //!
-//! - `allocate_ranges`: reserve `count` slots per lane, in no particular order.
-//! - `allocate_ranges_ordered`: reserve `count` slots per lane, with ranges in
-//!   `ctx.index` order.
-//! - `RangeAllocation`: this lane's `offset` and the workgroup's `total` slots.
-//!
 //! This entry point packs the nonzero values of `input` into the start of `output`,
 //! in an unspecified order, and stores how many it kept:
 //!
@@ -155,8 +150,7 @@ public fn allocate_ranges(count: u32, ctx: WorkgroupContext) -> RangeAllocation 
 /// collectives.
 ///
 /// For the running sum through each lane instead of before it, use
-/// `inclusive_scan_sum_total_u32` in `nibe::compute::workgroup::scan`, which
-/// this function calls.
+/// `inclusive_scan_sum_total_u32` in `nibe::compute::workgroup::scan`.
 ///
 /// Cost: that of `inclusive_scan_sum_total_u32`.
 ///

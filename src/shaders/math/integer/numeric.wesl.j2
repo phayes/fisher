@@ -182,8 +182,7 @@ public fn isqrt_{{ t.name }}(n: {{ t.wgsl }}) -> {{ t.wgsl }} {
 {%- if t.signed %}
 /// If the power does not fit in `{{ t.scalar or t.name }}`, it wraps modulo 2^32,
 /// interpreted as a signed two's-complement value in `{{ t.min }}..={{ t.max }}`.
-/// This value differs from the true power by a multiple of 2^32. For example,
-/// `2` to the power `31` returns `{{ t.min }}`.
+/// For example, `2` to the power `31` returns `{{ t.min }}`.
 {%- else %}
 /// If the power exceeds `{{ t.max }}`, returns its remainder after division by
 /// 2^32 (wrapping modulo 2^32). For example, `2` to the power `32` returns `0`.

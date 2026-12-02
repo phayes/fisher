@@ -600,7 +600,7 @@ result is the sum of `gain^i * r * w`, divided by the total amplitude, from
 `octaves` sets how many octaves to sum: `0` gives `0`, and values above 24
 count as 24. `gain` is the amplitude of each octave relative to the one
 before, and `feedback` how strongly each crest is weighted by the one below;
-both from `0` to `1`. procgena's terrain uses `feedback = 0.45`.
+both from `0` to `1`.
 
 Requires every `p.cell` component from `-2^(31 - n)` to `2^(31 - n) - 1`,
 where `n` is the number of octaves summed, so every octave's cells stay in
@@ -642,7 +642,7 @@ function leaves out that octave's slope.
 `octaves` sets how many octaves to sum: `0` gives `0`, and values above 24
 count as 24. `gain` is the amplitude of each octave relative to the one
 before, and `feedback` how strongly each crest is weighted by the one below;
-both from `0` to `1`. procgena's terrain uses `feedback = 0.45`.
+both from `0` to `1`.
 
 Requires every `p.cell` component from `-2^(31 - n)` to `2^(31 - n) - 1`,
 where `n` is the number of octaves summed, so every octave's cells stay in
@@ -1269,9 +1269,6 @@ or cubes, so it shows fewer axis-aligned artefacts than
 `nibe::noise::gradient`, and each sample blends only 3, 4 or 5 lattice
 points. 4D noise suits 3D noise that changes smoothly over time.
 
-- `simplex_noise` returns the noise at a position for `seed`.
-- `simplex_noise_grad` also returns the [gradient](https://en.wikipedia.org/wiki/Gradient).
-
 Different seeds give unrelated noise, and the noise doesn't repeat.
 
 ```wesl
@@ -1479,10 +1476,9 @@ fn next_octave(chunk: vec2i, local: vec2f) -> Split_vec2f {
 }
 ```
 
-Every function returns a fraction at least `0` and below `1` in every
+Every split coordinate holds a fraction at least `0` and below `1` in every
 component, so the cell is the floor of the position it represents. Cells
-are `i32`: each function states how much room it needs before a cell
-component would [overflow](https://en.wikipedia.org/wiki/Integer_overflow).
+are `i32`.
 
 ### Split
 

@@ -174,9 +174,8 @@ public fn affine_rows_compose(a: mat3x4f, b: mat3x4f) -> mat3x4f {
 /// Returns the inverse of the rigid transform `m`: a rotation followed by a
 /// translation.
 ///
-/// The inverse is the transposed rotation followed by the rotated, negated
-/// translation, computed without a general matrix inverse. This is the usual way
-/// to turn a camera's world-from-view matrix into its view matrix.
+/// This is the usual way to turn a camera's world-from-view matrix into its
+/// view matrix.
 ///
 /// Requires an affine `m` whose top-left 3×3 block is a rotation: orthonormal
 /// columns, accurate to a few ULP. For any other `m`, such as one with scaling,
@@ -229,11 +228,10 @@ public fn affine_inverse(m: mat4x4f) -> mat4x4f {
 /// give the determinant the wrong sign, or zero, and the opposite normal may
 /// come back.
 ///
-/// `n` need not be unit length. Uses the cofactor matrix of `m`, so no inverse
-/// is needed, and a singular `m` that flattens the surface still gives the
-/// normal of the flattened surface. Returns the zero vector when the computed
-/// transformed normal is shorter than 2^-51, about 4.4e-16, as when `m`
-/// flattens the surface onto a line or a point.
+/// `n` need not be unit length. A singular `m` that flattens the surface still
+/// gives the normal of the flattened surface. Returns the zero vector when the
+/// computed transformed normal is shorter than 2^-51, about 4.4e-16, as when
+/// `m` flattens the surface onto a line or a point.
 ///
 /// To move a normal the other way, from the transformed space back, use
 /// `transpose(m)` in place of the cofactor matrix: `normalize(transpose(m) * n)`.

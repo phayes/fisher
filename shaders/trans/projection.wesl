@@ -13,13 +13,12 @@
 //!   spreads `f32` precision far more evenly over distance; use it with a
 //!   greater-than depth test and a [depth buffer](https://en.wikipedia.org/wiki/Z-buffering) cleared to 0. Each constructor
 //!   comes in standard and reversed form, and the perspective one also with an
-//!   infinite far plane, as Bevy uses by default.
+//!   infinite far plane.
 //! - Screen UVs run from (0, 0) at the top-left of the viewport to (1, 1) at
 //!   the bottom-right: y points down, as for WebGPU texture coordinates.
 //!
 //! Matrices are column-major and map view-space points to clip space:
-//! `clip = clip_from_view * vec4f(view_position, 1.0)`. Every camera value is a
-//! parameter.
+//! `clip = clip_from_view * vec4f(view_position, 1.0)`.
 //!
 //! ```wesl
 //! import nibe::trans::projection::world_units_per_pixel;
@@ -128,9 +127,8 @@ public fn perspective_matrix_reversed(fov_y: f32, aspect: f32, near: f32, far: f
 /// Returns a perspective projection with reversed depth and no far plane: depth
 /// is `near / distance`, 1 at `near` and approaching 0 far away.
 ///
-/// This is the default projection in Bevy. `fov_y` is the full vertical field
-/// of view in radians, and `aspect` is the viewport's width divided by its
-/// height. `near` is the distance to the near clipping plane.
+/// `fov_y` is the full vertical field of view in radians, and `aspect` is the
+/// viewport's width divided by its height. `near` is the distance to the near clipping plane.
 ///
 /// Requires `fov_y` from 2^-8 to π - 2^-8 radians, about 0.22° to 179.78°, so
 /// that `sin` and `cos` of half of it stay above their WGSL error bound and
@@ -214,8 +212,7 @@ public fn orthographic_matrix_reversed(
 /// `depth`.
 ///
 /// `depth` is the value in the depth buffer, or `clip.z / clip.w` for a clip
-/// position. It solves the matrix's depth and `w` rows for z, so no inverse is
-/// needed, and works for every projection in this module, standard or reversed,
+/// position. Works for every projection in this module, standard or reversed,
 /// perspective or orthographic.
 ///
 /// Requires a `clip_from_view` built by one of this module's constructors,
@@ -264,9 +261,8 @@ public fn world_units_per_pixel(clip_from_view: mat4x4f, clip_w: f32, viewport_w
 /// `previous_clip` in the last frame to `clip` in this one, as a UV
 /// displacement: the difference of `clip_to_uv` of the two, with y down.
 ///
-/// This is the form Bevy's motion vector prepass stores. Use unjittered clip
-/// positions from each frame's own view and projection, so that camera jitter
-/// for temporal antialiasing does not count as motion.
+/// Use unjittered clip positions from each frame's own view and projection, so
+/// that camera jitter for temporal antialiasing does not count as motion.
 ///
 /// Requires points in front of the camera in both frames, so each `w` is
 /// positive.

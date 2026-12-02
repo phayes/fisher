@@ -1,16 +1,4 @@
-//! Running mean, [variance](https://en.wikipedia.org/wiki/Variance) and [covariance](https://en.wikipedia.org/wiki/Covariance) without storing samples. Use these accumulators when
-//! you need variance or covariance, or samples arrive one at a time.
-//!
-//! - `online_stats_init`: create an empty accumulator for single values.
-//! - `online_stats_push`: add one sample.
-//! - `online_stats_merge`: combine two accumulators.
-//! - `online_stats_population_variance`: variance of the samples.
-//! - `online_stats_sample_variance`: estimate the population's variance from samples.
-//! - `online_covariance_init`: create an empty accumulator for pairs.
-//! - `online_covariance_push`: add one pair.
-//! - `online_covariance_merge`: combine two paired accumulators.
-//! - `online_covariance_population`: covariance of the pairs.
-//! - `online_covariance_sample`: estimate the population's covariance from pairs.
+//! Running mean, [variance](https://en.wikipedia.org/wiki/Variance) and [covariance](https://en.wikipedia.org/wiki/Covariance) without storing samples.
 //!
 //! This example merges two accumulators and returns the mean and population variance of all
 //! four samples:
@@ -42,12 +30,14 @@
 //!
 //! - Names end in `_f32`, `_vec2f`, `_vec3f` or `_vec4f`; vector components are separate
 //!   statistics sharing one `count`.
-//! - The fields of `OnlineStats` and `OnlineCovariance` are public; see their struct docs.
 //! - Accuracy drops when the mean is large compared with the spread. No error bound is promised.
 //! - Different push and merge orders can round differently.
 //! - For a plain sum or mean across a workgroup, use `reduce_sum` in
 //!   `nibe::math::reduction::workgroup`.
-//! - Credits: [Welford](https://en.wikipedia.org/wiki/Algorithms_for_calculating_variance#Welford%27s_online_algorithm) for pushes; [Chan, Golub and LeVeque](https://en.wikipedia.org/wiki/Algorithms_for_calculating_variance#Parallel_algorithm) for merges.
+//! - Credits: Welford, [Note on a method for calculating corrected sums of squares and products](https://doi.org/10.1080/00401706.1962.10490022)
+//!   (Technometrics, 1962) for pushes; Chan, Golub and LeVeque,
+//!   [Updating formulae and a pairwise algorithm for computing sample variances](https://doi.org/10.1007/978-3-642-51461-6_3)
+//!   (COMPSTAT, 1982) for merges.
 
 {% macro component_note() -%}
 /// Vector components are separate statistics that share one `count`.

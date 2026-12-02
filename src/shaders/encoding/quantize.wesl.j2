@@ -1,15 +1,6 @@
 //! Store values in [0, 1] or [-1, 1] as small integer codes, optionally packed
 //! into one `u32`.
 //!
-//! - `quantize_unorm`: convert floats in [0, 1] to unsigned codes.
-//! - `quantize_snorm`: convert floats in [-1, 1] to signed codes.
-//! - `dequantize_unorm`: recover floats from unsigned codes.
-//! - `dequantize_snorm`: recover floats from signed codes.
-//! - `pack_unorm`: pack unsigned normalized values into one `u32`.
-//! - `pack_snorm`: pack signed normalized values into one `u32`.
-//! - `unpack_unorm`: recover floats from packed unsigned codes.
-//! - `unpack_snorm`: recover floats from packed signed codes.
-//!
 //! Unorm supports `1..=16` bits per code; snorm supports `2..=16`.
 //! A one-bit snorm code cannot represent one. Each vector component can have its
 //! own width, allowing layouts such as 10-10-10-2 or 5-6-5; fewer bits save space

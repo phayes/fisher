@@ -6,11 +6,6 @@
 
 Store a 3D direction, such as a [surface normal](https://en.wikipedia.org/wiki/Normal_%28geometry%29), as two coordinates or one `u32`.
 
-- `octahedral_encode`: convert a direction to a point in [-1, 1]^2.
-- `octahedral_decode`: recover a unit-length direction from a point.
-- `octahedral_pack`: store a direction in one `u32`.
-- `octahedral_unpack`: recover a unit-length direction from a packed value.
-
 Packed coordinates support `2..=16` bits each; fewer bits save space but add
 angular error. Nearby directions can map to opposite edges of the square.
 
@@ -42,7 +37,8 @@ For the example input, both functions recover approximately
 To store an encoded point without `octahedral_pack`, use `pack2x16snorm` or
 `nibe::encoding::quantize`.
 
-Octahedral mapping: Meyer et al. (2010); Cigolle et al. (2014).
+Octahedral mapping: [Meyer et al. (2010)](https://doi.org/10.1111/j.1467-8659.2010.01737.x);
+[Cigolle et al. (2014)](https://jcgt.org/published/0003/02/01/).
 
 ### octahedral_decode
 
@@ -179,15 +175,6 @@ public fn octahedral_unpack(packed: u32, bits: u32) -> vec3f
 
 Store values in [0, 1] or [-1, 1] as small integer codes, optionally packed
 into one `u32`.
-
-- `quantize_unorm`: convert floats in [0, 1] to unsigned codes.
-- `quantize_snorm`: convert floats in [-1, 1] to signed codes.
-- `dequantize_unorm`: recover floats from unsigned codes.
-- `dequantize_snorm`: recover floats from signed codes.
-- `pack_unorm`: pack unsigned normalized values into one `u32`.
-- `pack_snorm`: pack signed normalized values into one `u32`.
-- `unpack_unorm`: recover floats from packed unsigned codes.
-- `unpack_snorm`: recover floats from packed signed codes.
 
 Unorm supports `1..=16` bits per code; snorm supports `2..=16`.
 A one-bit snorm code cannot represent one. Each vector component can have its

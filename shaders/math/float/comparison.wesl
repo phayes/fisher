@@ -17,8 +17,7 @@
 ///
 /// Requires a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -39,8 +38,7 @@
 ///
 /// Requires a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -62,8 +60,7 @@ public fn approx_eq_each_vec2f(a: vec2f, b: vec2f, abs_tol: f32, rel_tol: f32) -
 ///
 /// Requires a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -85,8 +82,7 @@ public fn approx_eq_each_vec3f(a: vec3f, b: vec3f, abs_tol: f32, rel_tol: f32) -
 ///
 /// Requires a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -109,8 +105,7 @@ public fn approx_eq_each_vec4f(a: vec4f, b: vec4f, abs_tol: f32, rel_tol: f32) -
 ///
 /// Requires a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -136,8 +131,7 @@ public fn approx_eq_each_mat2x2f(a: mat2x2f, b: mat2x2f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -163,8 +157,7 @@ public fn approx_eq_each_mat2x3f(a: mat2x3f, b: mat2x3f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -190,8 +183,7 @@ public fn approx_eq_each_mat2x4f(a: mat2x4f, b: mat2x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -218,8 +210,7 @@ public fn approx_eq_each_mat3x2f(a: mat3x2f, b: mat3x2f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -246,8 +237,7 @@ public fn approx_eq_each_mat3x3f(a: mat3x3f, b: mat3x3f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -274,8 +264,7 @@ public fn approx_eq_each_mat3x4f(a: mat3x4f, b: mat3x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -303,8 +292,7 @@ public fn approx_eq_each_mat4x2f(a: mat4x2f, b: mat4x2f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -332,8 +320,7 @@ public fn approx_eq_each_mat4x3f(a: mat4x3f, b: mat4x3f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -361,8 +348,7 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -384,8 +370,7 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -407,8 +392,7 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -430,8 +414,7 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -453,8 +436,7 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -477,8 +459,7 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -501,8 +482,7 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -525,8 +505,7 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -550,8 +529,7 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -575,8 +553,7 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -600,8 +577,7 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -626,8 +602,7 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -652,8 +627,7 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -676,8 +650,7 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a finite nonnegative `tol`.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -697,8 +670,7 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a finite nonnegative `tol`.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -718,8 +690,7 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a finite nonnegative `tol`.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -739,8 +710,7 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a finite nonnegative `tol`.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -760,8 +730,7 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a finite nonnegative `tol`.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -781,8 +750,7 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a finite nonnegative `tol`.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -802,8 +770,7 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a finite nonnegative `tol`.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -823,8 +790,7 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a finite nonnegative `tol`.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -844,8 +810,7 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a finite nonnegative `tol`.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -865,8 +830,7 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a finite nonnegative `tol`.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -886,8 +850,7 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a finite nonnegative `tol`.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -907,8 +870,7 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a finite nonnegative `tol`.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -928,8 +890,7 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a finite nonnegative `tol`.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -952,8 +913,7 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a `tol` from `0` to `1` inclusive.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -976,8 +936,7 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a `tol` from `0` to `1` inclusive.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -1000,8 +959,7 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a `tol` from `0` to `1` inclusive.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -1024,8 +982,7 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a `tol` from `0` to `1` inclusive.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -1048,8 +1005,7 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a `tol` from `0` to `1` inclusive.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -1072,8 +1028,7 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a `tol` from `0` to `1` inclusive.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -1096,8 +1051,7 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a `tol` from `0` to `1` inclusive.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -1120,8 +1074,7 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a `tol` from `0` to `1` inclusive.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -1144,8 +1097,7 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a `tol` from `0` to `1` inclusive.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -1168,8 +1120,7 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a `tol` from `0` to `1` inclusive.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -1192,8 +1143,7 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a `tol` from `0` to `1` inclusive.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -1216,8 +1166,7 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a `tol` from `0` to `1` inclusive.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if
@@ -1240,8 +1189,7 @@ public fn approx_eq_each_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: 
 ///
 /// Requires a `tol` from `0` to `1` inclusive.
 ///
-/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
-/// equal.
+/// Positive and negative zero compare equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if

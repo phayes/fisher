@@ -208,8 +208,7 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 /// Returns the outer product of `a` and `b`: the 2×2
 /// matrix whose entry at row `i`, column `j` is `a[i] * b[j]`.
 ///
-/// Column `j` of the result is `a * b[j]`. Multiplying the result by a vector
-/// `v` gives `a * dot(b, v)`.
+/// Multiplying the result by a vector `v` gives `a * dot(b, v)`.
 ///
 /// @family outer_product
 /// @variant type=mat2x2f
@@ -223,8 +222,7 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 /// Returns the outer product of `a` and `b`: the 3×2
 /// matrix whose entry at row `i`, column `j` is `a[i] * b[j]`.
 ///
-/// Column `j` of the result is `a * b[j]`. Multiplying the result by a vector
-/// `v` gives `a * dot(b, v)`.
+/// Multiplying the result by a vector `v` gives `a * dot(b, v)`.
 ///
 /// @family outer_product
 /// @variant type=mat2x3f
@@ -235,8 +233,7 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 /// Returns the outer product of `a` and `b`: the 4×2
 /// matrix whose entry at row `i`, column `j` is `a[i] * b[j]`.
 ///
-/// Column `j` of the result is `a * b[j]`. Multiplying the result by a vector
-/// `v` gives `a * dot(b, v)`.
+/// Multiplying the result by a vector `v` gives `a * dot(b, v)`.
 ///
 /// @family outer_product
 /// @variant type=mat2x4f
@@ -247,8 +244,7 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 /// Returns the outer product of `a` and `b`: the 2×3
 /// matrix whose entry at row `i`, column `j` is `a[i] * b[j]`.
 ///
-/// Column `j` of the result is `a * b[j]`. Multiplying the result by a vector
-/// `v` gives `a * dot(b, v)`.
+/// Multiplying the result by a vector `v` gives `a * dot(b, v)`.
 ///
 /// @family outer_product
 /// @variant type=mat3x2f
@@ -259,8 +255,7 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 /// Returns the outer product of `a` and `b`: the 3×3
 /// matrix whose entry at row `i`, column `j` is `a[i] * b[j]`.
 ///
-/// Column `j` of the result is `a * b[j]`. Multiplying the result by a vector
-/// `v` gives `a * dot(b, v)`.
+/// Multiplying the result by a vector `v` gives `a * dot(b, v)`.
 ///
 /// @family outer_product
 /// @variant type=mat3x3f
@@ -275,8 +270,7 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 /// Returns the outer product of `a` and `b`: the 4×3
 /// matrix whose entry at row `i`, column `j` is `a[i] * b[j]`.
 ///
-/// Column `j` of the result is `a * b[j]`. Multiplying the result by a vector
-/// `v` gives `a * dot(b, v)`.
+/// Multiplying the result by a vector `v` gives `a * dot(b, v)`.
 ///
 /// @family outer_product
 /// @variant type=mat3x4f
@@ -287,8 +281,7 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 /// Returns the outer product of `a` and `b`: the 2×4
 /// matrix whose entry at row `i`, column `j` is `a[i] * b[j]`.
 ///
-/// Column `j` of the result is `a * b[j]`. Multiplying the result by a vector
-/// `v` gives `a * dot(b, v)`.
+/// Multiplying the result by a vector `v` gives `a * dot(b, v)`.
 ///
 /// @family outer_product
 /// @variant type=mat4x2f
@@ -299,8 +292,7 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 /// Returns the outer product of `a` and `b`: the 3×4
 /// matrix whose entry at row `i`, column `j` is `a[i] * b[j]`.
 ///
-/// Column `j` of the result is `a * b[j]`. Multiplying the result by a vector
-/// `v` gives `a * dot(b, v)`.
+/// Multiplying the result by a vector `v` gives `a * dot(b, v)`.
 ///
 /// @family outer_product
 /// @variant type=mat4x3f
@@ -311,8 +303,7 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 /// Returns the outer product of `a` and `b`: the 4×4
 /// matrix whose entry at row `i`, column `j` is `a[i] * b[j]`.
 ///
-/// Column `j` of the result is `a * b[j]`. Multiplying the result by a vector
-/// `v` gives `a * dot(b, v)`.
+/// Multiplying the result by a vector `v` gives `a * dot(b, v)`.
 ///
 /// @family outer_product
 /// @variant type=mat4x4f

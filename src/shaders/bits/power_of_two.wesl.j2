@@ -53,8 +53,7 @@ public fn is_power_of_two_{{ t.name }}(value: {{ t.wgsl }}) -> {{ t.mask }} {
 /// Works on each component separately.
 {%- endif %}
 ///
-/// Returns `0` when the result doesn't fit in the type, so check for `0` if
-/// inputs can be that large.
+/// Returns `0` when the result doesn't fit in the type.
 ///
 {%- if t.signed %}
 /// Values of `1` or less, including zero and negative values, return `1`.

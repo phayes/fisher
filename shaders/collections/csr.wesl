@@ -7,10 +7,6 @@
 //! not including, `offsets[i + 1]`. You declare both buffers and do the loads;
 //! a `CsrRow` holds one row's range of entry indices.
 //!
-//! - `csr_row_from_offsets`: the row between two offsets you loaded.
-//! - `csr_row_from_count`: the row from a start and an entry count.
-//! - `csr_row_length`: the number of entries in a row.
-//!
 //! This example sums one row's entries:
 //!
 //! ```wesl
@@ -28,9 +24,6 @@
 //!     return sum;
 //! }
 //! ```
-//!
-//! See [storage the caller owns](../contributing/contracts.md#storage-the-caller-owns)
-//! for what each side is responsible for.
 
 /// One row of a CSR structure: the half-open range of entry indices from
 /// `start` up to, but not including, `end`.

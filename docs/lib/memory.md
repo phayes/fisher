@@ -19,8 +19,7 @@ the flattened `local_invocation_id` when `dims` is the workgroup size. See
 "Compute Shaders and Workgroups" in the WGSL specification
 (https://www.w3.org/TR/WGSL/#compute-shader-workgroups).
 
-Inputs are not checked. Follow each function's requirements; results outside
-those requirements are unspecified.
+Inputs are not checked.
 
 For arrays with padding or custom spacing, use WGSL's built-in
 `dot(coord, strides)` with strides measured in array elements.
@@ -145,7 +144,7 @@ fastest, followed by `y`, `z`, and `w`.
 
 Every component of `dims` must be positive. `index` must be less than the
 total element count, the product of all components of `dims`. That count
-may exceed the `u32` range, though `index` must still fit in `u32`. Each
+may exceed the `u32` range. Each
 returned coordinate is less than the matching component of `dims`.
 
 </div>
@@ -170,8 +169,7 @@ For coordinates outside the grid, `wrap_index` treats opposite edges as
 connected, while `clamp_index` uses the nearest edge coordinate. Both accept
 negative coordinates and handle each axis independently.
 
-Inputs are not checked. Follow each function's requirements; results outside
-those requirements are unspecified unless [overflow](https://en.wikipedia.org/wiki/Integer_overflow) behaviour is stated.
+Inputs are not checked.
 
 ### clamp_index
 

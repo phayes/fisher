@@ -162,7 +162,7 @@ evaluated in `f32`:
 Requires:
 
 - `cells_per_axis` from `1` to `1048576` (2^20).
-- Finite `point`, `low`, and `high`, with `low <= high` in every component.
+- `low <= high` in every component.
 
 Known issue: on Metal through wgpu, fast math can move a point near a cell
 boundary further than one cell, so the one-cell rounding bound is not
@@ -224,7 +224,7 @@ query box from `query_low` to `query_high` touches.
 For every point in the closed query box, `grid_cell_2d` with the
 same `low`, `high`, and `cells_per_axis` returns a cell in the range:
 
-- `query_low <= query_high` in every component, with finite query corners.
+- `query_low <= query_high` in every component.
 - The `grid_cell_2d` domain for the other parameters.
 
 Known issue: on Metal through wgpu, fast math can leave out a cell next to
@@ -249,7 +249,7 @@ query box from `query_low` to `query_high` touches.
 For every point in the closed query box, `grid_cell_3d` with the
 same `low`, `high`, and `cells_per_axis` returns a cell in the range:
 
-- `query_low <= query_high` in every component, with finite query corners.
+- `query_low <= query_high` in every component.
 - The `grid_cell_3d` domain for the other parameters.
 
 Known issue: on Metal through wgpu, fast math can leave out a cell next to
@@ -275,8 +275,8 @@ Each cell includes its lower boundary. Rounding can move a point near a
 cell boundary, including the origin, into the neighbouring cell, but never
 further.
 
-Requires a positive `cell_size` and finite `point`, with `point / cell_size`
-from -2^21 to 2^21 (2097152) in every component. The cell is then from
+Requires a positive `cell_size`, with `point / cell_size` from -2^21 to
+2^21 (2097152) in every component. The cell is then from
 `-2097153` to `2097152`.
 
 Known issue: on Metal through wgpu, fast math can move a point near a cell
@@ -821,8 +821,7 @@ Returns the Morton code of `point` in the box from `low` to `high`.
 - A small box is not enlarged: every nonzero extent in the supported range
   is used as given.
 
-Requires finite `point`, `low`, and `high`, with `low <= high` in every
-component.
+Requires `low <= high` in every component.
 
 Known issue: on Metal through wgpu, fast math can move a point near a cell
 boundary further than one cell, so the one-cell rounding bound is not

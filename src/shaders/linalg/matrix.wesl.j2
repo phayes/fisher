@@ -141,8 +141,7 @@ public fn inverse_{{ m.name }}(m: {{ m.wgsl }}) -> {{ m.wgsl }} {
 /// Returns the outer product of `a` and `b`: the {{ m.rows }}×{{ m.columns }}
 /// matrix whose entry at row `i`, column `j` is `a[i] * b[j]`.
 ///
-/// Column `j` of the result is `a * b[j]`. Multiplying the result by a vector
-/// `v` gives `a * dot(b, v)`.
+/// Multiplying the result by a vector `v` gives `a * dot(b, v)`.
 ///
 {{ variant("outer_product", type=m) }}
 @must_use

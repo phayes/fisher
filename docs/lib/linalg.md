@@ -195,8 +195,7 @@ every product of 4 entries and its sums stay finite.
 
 ### outer_product
 
-Column `j` of the result is `a * b[j]`. Multiplying the result by a vector
-`v` gives `a * dot(b, v)`.
+Multiplying the result by a vector `v` gives `a * dot(b, v)`.
 
 <div class="nibe-variants" data-family="outer_product" data-axes="type">
 

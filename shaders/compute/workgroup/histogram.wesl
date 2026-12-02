@@ -213,9 +213,8 @@ public fn histogram_16_add(bin: u32) {
 ///
 /// When it returns, every lane's adds are counted.
 ///
-/// Cost: 2 workgroup barriers. Between them, one lane steps through all
-/// 16 bins while the others wait; with `subgroups`, one subgroup does,
-/// a subgroup's width of bins at a time.
+/// Cost: 2 workgroup barriers, with one lane walking all 16 bins
+/// between them (one subgroup with `subgroups`).
 ///
 /// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
 /// shared by every histogram size, which counts as 16 bytes toward the device's
@@ -447,9 +446,8 @@ public fn histogram_256_add(bin: u32) {
 ///
 /// When it returns, every lane's adds are counted.
 ///
-/// Cost: 2 workgroup barriers. Between them, one lane steps through all
-/// 256 bins while the others wait; with `subgroups`, one subgroup does,
-/// a subgroup's width of bins at a time.
+/// Cost: 2 workgroup barriers, with one lane walking all 256 bins
+/// between them (one subgroup with `subgroups`).
 ///
 /// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
 /// shared by every histogram size, which counts as 16 bytes toward the device's
@@ -681,9 +679,8 @@ public fn histogram_lanes_add(bin: u32) {
 ///
 /// When it returns, every lane's adds are counted.
 ///
-/// Cost: 2 workgroup barriers. Between them, one lane steps through all
-/// WORKGROUP_SIZE bins while the others wait; with `subgroups`, one subgroup does,
-/// a subgroup's width of bins at a time.
+/// Cost: 2 workgroup barriers, with one lane walking all WORKGROUP_SIZE bins
+/// between them (one subgroup with `subgroups`).
 ///
 /// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
 /// shared by every histogram size, which counts as 16 bytes toward the device's

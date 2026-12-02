@@ -1,7 +1,5 @@
 // Generated from src/shaders/math/consts.wesl.j2. Do not edit.
-//! Mathematical constants: `pi`, `tau`, `golden_ratio`, `golden_angle`,
-//! `euler_gamma`, `e`, `sqrt_2`, `sqrt_3`, `frac_1_sqrt_2`, `log2_10`, `log2_e`,
-//! `log10_2`, `log10_e`, `ln_2`, and `ln_10`, plus `below_pi_f32`.
+//! Mathematical constants.
 //!
 //! Each constant except `below_pi_f32`, which is an `f32`, is an untyped (abstract) float written to more digits than
 //! `f32` holds. It takes the type of the expression it is used in, so `2.0 * pi`

@@ -6,9 +6,6 @@
 
 Turn random bits into random values with a chosen distribution.
 
-- `uniform_range`: a value spread evenly between two endpoints.
-- `normal_pair`: two standard normal ([Gaussian](https://en.wikipedia.org/wiki/Normal_distribution)) values.
-
 Pass well-mixed bits, such as a hash from `nibe::hash::integer`, not raw counters
 or coordinates. To draw from a `Pcg32` generator instead, use
 `pcg32_next_range_f32` and `pcg32_next_normal_pair_vec2f` in `nibe::rand::pcg`.
@@ -125,16 +122,7 @@ Samples each component using the matching components of `bits`, `low`, and `high
 
 [PCG32](https://en.wikipedia.org/wiki/Permuted_congruential_generator) produces a repeatable sequence of values, matching the reference C and C++
 `pcg32` generator, with a period of 2^64 draws. Keep a `Pcg32` in a function-scope
-`var` and pass `&rng` to draw or skip values:
-
-- `pcg32_from_seed`: create a generator from a seed on the default stream.
-- `pcg32_from_seed_stream`: also choose a stream (a separate sequence).
-- `pcg32_next_u32`: any `u32`.
-- `pcg32_next_f32`: an `f32` in [0, 1).
-- `pcg32_next_bounded_u32`: a `u32` from `0` to `bound - 1`.
-- `pcg32_next_range_f32`: an `f32` from `low` to `high`.
-- `pcg32_next_normal_pair_vec2f`: two [normally distributed](https://en.wikipedia.org/wiki/Normal_distribution) values.
-- `pcg32_advance`: skip ahead without drawing.
+`var` and pass `&rng` to draw or skip values.
 
 The same seed and stream always give the same sequence. For one or a few values
 derived from an index, use `pcg_u32` in `nibe::hash::integer`. Neither is
@@ -412,14 +400,6 @@ public fn pcg32_next_u32(rng: ptr<function, Pcg32>) -> u32
 
 Map uniform random numbers in [0, 1) to points on shapes and to choices.
 
-- `triangle_weights`, `triangle_point`: a point spread evenly over a triangle.
-- `disk_point`: a point spread evenly over the unit disk.
-- `sphere_direction`: a direction spread evenly over the unit sphere.
-- `stratified`: a value inside one of `count` equal slices of [0, 1), for
-  evenly spaced values with jitter.
-- `categorical`: a category chosen by weight, from one draw.
-- `categorical_conditional`: the first category that accepts its own draw.
-
 Each function takes its random inputs as `f32` values, so any source works: a
 `Pcg32` from `nibe::rand::pcg`, hashes through `nibe::hash::float::hash_to_unit`,
 or a low-discrepancy sequence from `nibe::rand::sequence`. For evenly spread
@@ -475,8 +455,7 @@ Pass `u` in [0, 1].
   result is below the vector's length, even when rounding pushes `u * sum`
   past the last boundary.
 
-This is single-draw inversion of the cumulative distribution. To choose with
-one draw per category, use `categorical_conditional`.
+To choose with one draw per category, use `categorical_conditional`.
 
 <div class="nibe-variants" data-family="categorical" data-axes="type">
 

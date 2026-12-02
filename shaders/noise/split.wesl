@@ -29,10 +29,9 @@
 //! }
 //! ```
 //!
-//! Every function returns a fraction at least `0` and below `1` in every
+//! Every split coordinate holds a fraction at least `0` and below `1` in every
 //! component, so the cell is the floor of the position it represents. Cells
-//! are `i32`: each function states how much room it needs before a cell
-//! component would [overflow](https://en.wikipedia.org/wiki/Integer_overflow).
+//! are `i32`.
 
 // Provenance: original Nibe code.
 

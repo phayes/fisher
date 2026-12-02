@@ -181,7 +181,9 @@ execution scope, resources, and synchronization across this boundary.
 
 [`src/package.rs`](../../src/package.rs) builds the `nibe` WESL package for
 each package manager. Both commands first run `nibe check`, then package the
-committed `shaders/` tree under `target/nibe-package/`. Neither publishes.
+committed `shaders/` tree under `target/nibe-package/`. Neither publishes;
+each ends by printing the exact `cargo publish` or `npm publish` command to
+run next.
 The packages contain only the shaders, so downstream applications need
 neither the CLI nor the template engine. Both take their version from
 `Cargo.toml` and ship `LICENSE-MIT`, `LICENSE-APACHE`, and the README in

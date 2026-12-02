@@ -181,7 +181,9 @@ fn xxhash32_avalanche(value: u32) -> u32 {
 }
 
 /// Returns the xxHash32 hash of `value` as one `u32`, in the GPU form given by
-/// Jarzynski and Olano.
+/// Jarzynski and Olano in
+/// [Hash Functions for GPU Rendering](https://jcgt.org/published/0009/03/02/)
+/// (JCGT, 2020).
 ///
 /// The result is not the standard xxHash32 of the same bytes, so it won't match
 /// a host `XXH32` call.
@@ -195,7 +197,9 @@ fn xxhash32_avalanche(value: u32) -> u32 {
 }
 
 /// Returns the xxHash32 hash of `value` as one `u32`, in the GPU form given by
-/// Jarzynski and Olano.
+/// Jarzynski and Olano in
+/// [Hash Functions for GPU Rendering](https://jcgt.org/published/0009/03/02/)
+/// (JCGT, 2020).
 ///
 /// The result is not the standard xxHash32 of the same bytes, so it won't match
 /// a host `XXH32` call.
@@ -214,7 +218,9 @@ fn xxhash32_avalanche(value: u32) -> u32 {
 }
 
 /// Returns the xxHash32 hash of `value` as one `u32`, in the GPU form given by
-/// Jarzynski and Olano.
+/// Jarzynski and Olano in
+/// [Hash Functions for GPU Rendering](https://jcgt.org/published/0009/03/02/)
+/// (JCGT, 2020).
 ///
 /// The result is not the standard xxHash32 of the same bytes, so it won't match
 /// a host `XXH32` call.
@@ -233,7 +239,9 @@ fn xxhash32_avalanche(value: u32) -> u32 {
 }
 
 /// Returns the xxHash32 hash of `value` as one `u32`, in the GPU form given by
-/// Jarzynski and Olano.
+/// Jarzynski and Olano in
+/// [Hash Functions for GPU Rendering](https://jcgt.org/published/0009/03/02/)
+/// (JCGT, 2020).
 ///
 /// The result is not the standard xxHash32 of the same bytes, so it won't match
 /// a host `XXH32` call.
@@ -257,8 +265,7 @@ fn xxhash32_avalanche(value: u32) -> u32 {
 /// Every word depends on both cell components and the seed, so take as many
 /// words as you need: for example `.x` for a gradient choice and `.yz` for a
 /// jittered feature point. Neighbouring cells, swapped components, and
-/// different seeds give unrelated results. Every `i32` cell is accepted,
-/// including negative ones.
+/// different seeds give unrelated results.
 ///
 /// Distinct `(cell, seed)` pairs always give distinct results.
 ///
@@ -273,8 +280,7 @@ fn xxhash32_avalanche(value: u32) -> u32 {
 /// Every word depends on all three cell components and the seed, so take as
 /// many words as you need: for example `.x` for a gradient choice and `.yzw` for
 /// a jittered feature point. Neighbouring cells, swapped components, and
-/// different seeds give unrelated results. Every `i32` cell is accepted,
-/// including negative ones.
+/// different seeds give unrelated results.
 ///
 /// Distinct `(cell, seed)` pairs always give distinct results.
 ///
@@ -288,8 +294,7 @@ fn xxhash32_avalanche(value: u32) -> u32 {
 ///
 /// Every word depends on all four cell components and the seed, so take as
 /// many words as you need. Neighbouring cells, swapped components, and
-/// different seeds give unrelated results. Every `i32` cell is accepted,
-/// including negative ones.
+/// different seeds give unrelated results.
 ///
 /// Under one seed, distinct cells always give distinct results. Five words
 /// don't fit in four, so a cell under one seed can, rarely, give the same

@@ -6,13 +6,7 @@
 //! `u32` words, and its first word holds the key. A key's search starts at
 //! `probe_first(hash, capacity)` and moves one entry forward with
 //! `probe_next`, wrapping from the last entry to entry `0` ([linear probing](https://en.wikipedia.org/wiki/Linear_probing)).
-//! You declare the buffer and do every load, store and atomic yourself:
-//!
-//! - `probe_first`: the entry where a key's search starts.
-//! - `probe_next`: the entry after a given one.
-//! - `probe_entry_offset`: the buffer index of an entry's first word.
-//! - `probe_empty_key` and `probe_erased_key`: key values that mark entries
-//!   that hold no key.
+//! You declare the buffer and do every load, store and atomic yourself.
 //!
 //! Hash keys with `lowbias32_u32` from `nibe::hash::integer` unless you have
 //! a reason to choose another hash. Only the hash's low bits pick the first
@@ -85,9 +79,6 @@
 //! to other invocations: a `find` in the same dispatch can see the key before
 //! its value. Read values after a `storageBarrier` (same workgroup) or in a
 //! later dispatch.
-//!
-//! See [storage the caller owns](../contributing/contracts.md#storage-the-caller-owns)
-//! for what each side is responsible for.
 
 /// Key value of an entry that has never held a key. Searches stop at it.
 public const probe_empty_key: u32 = 0xffffffffu;

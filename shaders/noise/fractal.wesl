@@ -361,7 +361,7 @@ public fn fbm_gradient_grad_vec2f(
 /// `octaves` sets how many octaves to sum: `0` gives `0`, and values above 24
 /// count as 24. `gain` is the amplitude of each octave relative to the one
 /// before, and `feedback` how strongly each crest is weighted by the one below;
-/// both from `0` to `1`. procgena's terrain uses `feedback = 0.45`.
+/// both from `0` to `1`.
 ///
 /// Requires every `p.cell` component from `-2^(31 - n)` to `2^(31 - n) - 1`,
 /// where `n` is the number of octaves summed, so every octave's cells stay in
@@ -424,7 +424,7 @@ public fn ridged_gradient_split_vec2f(
 /// `octaves` sets how many octaves to sum: `0` gives `0`, and values above 24
 /// count as 24. `gain` is the amplitude of each octave relative to the one
 /// before, and `feedback` how strongly each crest is weighted by the one below;
-/// both from `0` to `1`. procgena's terrain uses `feedback = 0.45`.
+/// both from `0` to `1`.
 ///
 /// Requires every `p.cell` component from `-2^(31 - n)` to `2^(31 - n) - 1`,
 /// where `n` is the number of octaves summed, so every octave's cells stay in

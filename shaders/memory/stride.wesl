@@ -15,8 +15,7 @@
 //! connected, while `clamp_index` uses the nearest edge coordinate. Both accept
 //! negative coordinates and handle each axis independently.
 //!
-//! Inputs are not checked. Follow each function's requirements; results outside
-//! those requirements are unspecified unless [overflow](https://en.wikipedia.org/wiki/Integer_overflow) behaviour is stated.
+//! Inputs are not checked.
 
 /// Returns the strides for a grid stored in an array without gaps. Each stride
 /// is the distance in array elements for one step along an axis. `dims` gives

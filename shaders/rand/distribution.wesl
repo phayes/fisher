@@ -1,9 +1,6 @@
 // Generated from src/shaders/rand/distribution.wesl.j2. Do not edit.
 //! Turn random bits into random values with a chosen distribution.
 //!
-//! - `uniform_range`: a value spread evenly between two endpoints.
-//! - `normal_pair`: two standard normal ([Gaussian](https://en.wikipedia.org/wiki/Normal_distribution)) values.
-//!
 //! Pass well-mixed bits, such as a hash from `nibe::hash::integer`, not raw counters
 //! or coordinates. To draw from a `Pcg32` generator instead, use
 //! `pcg32_next_range_f32` and `pcg32_next_normal_pair_vec2f` in `nibe::rand::pcg`.
