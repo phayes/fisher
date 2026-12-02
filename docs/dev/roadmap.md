@@ -155,7 +155,20 @@ mesh-specific and stay in MOPMesh.
      Keep optional feature selection in the host; runtime subgroup topology comes
      from WorkgroupContext rather than size assumptions.
 
-4. Implement full lib, including porting shaders from bevy and other compatibly
+4. Oracle testing: check shader functions against established third-party Rust
+   crates on many inputs, beyond the hand-picked literals in the shader tests.
+
+   - Lives in its own Rust test module and runs as part of `cargo test`. The
+     oracle crates are dev-dependencies only.
+   - Use only existing, maintained crates that expose the same function. Where
+     no crate does, don't write a Rust reimplementation as the oracle; rely on
+     the shader tests.
+   - First case: `hash` (xxHash32 and the other integer hashes where a crate
+     provides them).
+   - Later candidates: other modules with an exact or tightly bounded
+     reference, such as the wide-integer arithmetic and `bits`.
+
+5. Implement full lib, including porting shaders from bevy and other compatibly
    licensed sources.
 
     Port from [koole/wgsl-fns](https://github.com/koole/wgsl-fns): the
@@ -170,22 +183,18 @@ mesh-specific and stay in MOPMesh.
 
     ## Phase 1 — Fundamental basics
 
+    Phase 1 is complete.
+
     Done: `math` (consts, float comparison, reciprocal, rounding, sign, stable
-    arithmetic, integer arithmetic, division, numeric and wide integer
+    arithmetic including `sigmoid` and its derivative, integer arithmetic, division, numeric and wide integer
     helpers including signed 64-, 128- and 192-bit arithmetic, `inverse_lerp`,
     `remap`, fade curves with derivatives, `smootherstep`, bilinear blending,
     vector helpers including `project`, `reject`, `perp` and 2D `cross`,
     complex numbers with roots of unity), `bits` (fields, masks,
     alignment, powers of two, interleaving, float classification, ordered
-    floats), `hash` (integer, vector and float hashes, signed-cell hashes) and
+    floats), `hash` (integer, vector and float hashes, signed-cell hashes, the
+    xxHash32 family, with oracle tests against `twox-hash` and `murmur3`) and
     `memory` (multidimensional indexing and strides).
-
-    Remaining:
-
-    - math — A numerically stable `sigmoid` (from wgsl-fns `logisticCurve`, see
-      the porting plan).
-    - hash — The xxHash32 family (`xxhash32_u32` to `xxhash32_vec4u`), ported
-      from the primary sources listed in the porting plan.
 
     Operations WGSL already provides as builtins (`reverseBits`, `extractBits`, `insertBits`, `countOneBits`, `dot` for stride offsets) are not wrapped.
 
@@ -224,7 +233,9 @@ mesh-specific and stay in MOPMesh.
 
     Done: `encoding` (quantization, normalized integers, octahedral encoding;
     ordered floats live in `bits::float::ordered`), `rand` (PCG32 generator,
-    uniform and Gaussian distributions, low-discrepancy sequences), `stats`
+    uniform and Gaussian distributions, low-discrepancy sequences including the
+    Fibonacci sphere, triangle, disk and sphere sampling, stratified values, and
+    categorical choice by weight or by conditional probability), `stats`
     (online mean, variance and covariance with merging) and `linalg` (2×2, 3×3
     and 4×4 inverse, cofactor and adjugate matrices, outer products, the
     cross-product matrix).

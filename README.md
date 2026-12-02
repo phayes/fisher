@@ -32,7 +32,7 @@ Nibe is built around several principles:
 |---|---|:---:|
 | Animation | Easing, spring dynamics, spline interpolation, and skinning. | 🚫 |
 | Atomic | Atomic operations, compare-and-exchange utilities, and synchronization patterns. | 🚫 |
-| [Bits](https://phayes.github.io/nibe/lib/bits.html) | Bit manipulation, masks, packing, alignment, and interleaving. | 🚧 |
+| [Bits](https://phayes.github.io/nibe/lib/bits.html) | Bit manipulation, masks, packing, alignment, and interleaving. | ✅ |
 | [Collections](https://phayes.github.io/nibe/lib/collections.html) | Bitsets, hash maps, hash sets, queues, sparse arrays, and CSR structures. | 🚧 |
 | Colour | Colour spaces, transfer functions, luminance, blending, and tone mapping. | 🚫 |
 | [Compute](https://phayes.github.io/nibe/lib/compute.html) | Dispatch indexing, parallel reductions, scans, sorting, histograms, and compaction. | 🚧 |
@@ -43,14 +43,14 @@ Nibe is built around several principles:
 | [Encoding](https://phayes.github.io/nibe/lib/encoding.html) | Quantization, normalized integers, octahedral encoding, and compact numeric formats. | 🚧 |
 | Filter | Gaussian and bilateral filtering, edge detection, and morphology. | 🚫 |
 | [Geom](https://phayes.github.io/nibe/lib/geom.html) | Geometric primitives, bounding volumes, barycentric coordinates, distances, and intersections. | 🚧 |
-| [Hash](https://phayes.github.io/nibe/lib/hash.html) | Integer, floating-point, and vector hash functions. | 🚧 |
+| [Hash](https://phayes.github.io/nibe/lib/hash.html) | Integer, floating-point, and vector hash functions. | ✅ |
 | Light | BRDFs, Fresnel functions, attenuation, and physically based shading. | 🚫 |
 | [Linalg](https://phayes.github.io/nibe/lib/linalg.html) | Linear algebra, matrix operations, decompositions, linear systems, and eigenvalues. | 🚧 |
-| [Math](https://phayes.github.io/nibe/lib/math.html) | Arithmetic, complex numbers, interpolation, numerical functions, vector operations, and reductions. | 🚧 |
-| [Memory](https://phayes.github.io/nibe/lib/memory.html) | Multidimensional indexing, strides, alignment, and buffer layout utilities. | 🚧 |
+| [Math](https://phayes.github.io/nibe/lib/math.html) | Arithmetic, complex numbers, interpolation, numerical functions, vector operations, and reductions. | ✅ |
+| [Memory](https://phayes.github.io/nibe/lib/memory.html) | Multidimensional indexing, strides, alignment, and buffer layout utilities. | ✅ |
 | [Noise](https://phayes.github.io/nibe/lib/noise.html) | Perlin, simplex, Worley, and fractal noise. | 🚧 |
 | Numerics | Root finding, numerical integration, optimization, and differential equation solvers. | 🚫 |
-| [Rand](https://phayes.github.io/nibe/lib/rand.html) | Pseudorandom generators, probability distributions, and low-discrepancy sequences. | 🚧 |
+| [Rand](https://phayes.github.io/nibe/lib/rand.html) | Pseudorandom generators, probability distributions, shape sampling, and low-discrepancy sequences. | ✅ |
 | Sampling | Texture interpolation, boundary handling, importance sampling, and reconstruction. | 🚫 |
 | SDF | Signed distance functions, geometric primitives, composition, and smooth unions. | 🚫 |
 | Signal | Fourier transforms, convolution, correlation, and window functions. | 🚫 |
