@@ -2670,17 +2670,17 @@ Returns the logistic sigmoid `1 / (1 + exp(-x))`, which rises smoothly
 from `0` toward `1` and passes through `0.5` at zero.
 
 Large inputs of either sign are safe: unlike the direct formula, no
-intermediate value overflows. For a curve with steepness `k` and midpoint
-`m`, pass `k * (x - m)`.
+intermediate value overflows. For a curve with steepness `k` and midpoint `m`, pass
+`k * (x - m)`.
 
-Accuracy, when the implementation evaluates the operations in the order
-written in the source:
+The result is never less than `0`. Accuracy, when the implementation
+evaluates the operations in the order written in the source:
 
 - For `x >= 0`, the absolute error is at most 2^-20 (about one millionth).
-- For `x < 0`, the relative error is at most `(12 + 2 * |x|) * 2^-23` while
-  the result is a normal `f32`.
-- Below about `x = -87.3`, the true result is smaller than the smallest
-  normal `f32` (2^-126), so the result may be a subnormal value or zero.
+- For `-87 <= x < 0`, the relative error is at most
+  `(12 + 2 * |x|) * 2^-23`.
+- For `x < -87`, the result is between `0` and 2^-125 (about 2.4e-38), as
+  is the true result. It may be a normal value, a subnormal value or zero.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled, allowing the compiler to reorder this function's arithmetic or combine
@@ -2754,13 +2754,12 @@ is `k * sigmoid_derivative(k * (x - m))`.
 
 Large inputs of either sign are safe: no intermediate value overflows.
 
-Accuracy, when the implementation evaluates the operations in the order
-written in the source:
+The result is never less than `0`. Accuracy, when the implementation
+evaluates the operations in the order written in the source:
 
-- The relative error is at most `(16 + 2 * |x|) * 2^-23` while the result
-  is a normal `f32`.
-- Beyond about `|x| = 87.3`, the true result is smaller than the smallest
-  normal `f32` (2^-126), so the result may be a subnormal value or zero.
+- For `|x| <= 87`, the relative error is at most `(16 + 2 * |x|) * 2^-23`.
+- For `|x| > 87`, the result is between `0` and 2^-125 (about 2.4e-38), as
+  is the true result. It may be a normal value, a subnormal value or zero.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled, allowing the compiler to reorder this function's arithmetic or combine

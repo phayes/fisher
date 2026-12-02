@@ -40,6 +40,13 @@ const stable_tiny: f32 = 0.000000476837158203125;
 // overflowing `1 + x` at the largest `f32`.
 const log1p_large: f32 = 16777216.0;
 
+// `sigmoid` and `sigmoid_derivative` evaluate `exp(-min(|x|, 87))`. Capping
+// the argument keeps WGSL's `exp` error allowance, `3 + 2 * |x|` ULP, small.
+// It also keeps `exp`'s result normal: `exp(-87)` is about 1.65e-38, well
+// above 2^-126, so it is never flushed to zero and every result stays
+// non-negative. Beyond the cap, both true results are below 2^-125.
+const sigmoid_exp_cap: f32 = 87.0;
+
 /// Returns `sqrt(x * x + y * y)`, the length of a right triangle's hypotenuse
 /// for side lengths `|x|` and `|y|`.
 ///
@@ -778,17 +785,17 @@ const log1p_large: f32 = 16777216.0;
 /// from `0` toward `1` and passes through `0.5` at zero.
 ///
 /// Large inputs of either sign are safe: unlike the direct formula, no
-/// intermediate value overflows. For a curve with steepness `k` and midpoint
-/// `m`, pass `k * (x - m)`.
+/// intermediate value overflows. For a curve with steepness `k` and midpoint `m`, pass
+/// `k * (x - m)`.
 ///
-/// Accuracy, when the implementation evaluates the operations in the order
-/// written in the source:
+/// The result is never less than `0`. Accuracy, when the implementation
+/// evaluates the operations in the order written in the source:
 ///
 /// - For `x >= 0`, the absolute error is at most 2^-20 (about one millionth).
-/// - For `x < 0`, the relative error is at most `(12 + 2 * |x|) * 2^-23` while
-///   the result is a normal `f32`.
-/// - Below about `x = -87.3`, the true result is smaller than the smallest
-///   normal `f32` (2^-126), so the result may be a subnormal value or zero.
+/// - For `-87 <= x < 0`, the relative error is at most
+///   `(12 + 2 * |x|) * 2^-23`.
+/// - For `x < -87`, the result is between `0` and 2^-125 (about 2.4e-38), as
+///   is the true result. It may be a normal value, a subnormal value or zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled, allowing the compiler to reorder this function's arithmetic or combine
@@ -799,16 +806,15 @@ const log1p_large: f32 = 16777216.0;
 /// @family sigmoid
 /// @variant type=f32
 @must_use public fn sigmoid_f32(x: f32) -> f32 {
-    // `decay` is `exp(-|x|)`, in (0, 1], so `exp` never sees a positive
-    // argument and every intermediate stays in [0, 2].
-    let decay = exp(-abs(x));
+    // `decay` is `exp(-min(|x|, 87))`, a normal value in (0, 1], so `exp`
+    // never sees a positive argument and every intermediate stays in (0, 2].
+    let decay = exp(-min(abs(x), f32(sigmoid_exp_cap)));
     let denominator = 1.0 + decay;
 
     // `1 / (1 + exp(-x))` for `x >= 0`, and the equal form
     // `exp(x) / (1 + exp(x))` for `x < 0`.
-    let positive = 1.0 / denominator;
-    let negative = decay / denominator;
-    return select(negative, positive, x >= 0.0);
+    let numerator = select(decay, 1.0, x >= 0.0);
+    return numerator / denominator;
 }
 
 /// Returns the logistic sigmoid `1 / (1 + exp(-x))`, which rises smoothly
@@ -817,17 +823,17 @@ const log1p_large: f32 = 16777216.0;
 /// Works on each component separately.
 ///
 /// Large inputs of either sign are safe: unlike the direct formula, no
-/// intermediate value overflows. For a curve with steepness `k` and midpoint
-/// `m`, pass `k * (x - m)`.
+/// intermediate value overflows. For a curve with steepness `k` and midpoint `m`, pass
+/// `k * (x - m)`.
 ///
-/// Accuracy, when the implementation evaluates the operations in the order
-/// written in the source:
+/// The result is never less than `0`. Accuracy, when the implementation
+/// evaluates the operations in the order written in the source:
 ///
 /// - For `x >= 0`, the absolute error is at most 2^-20 (about one millionth).
-/// - For `x < 0`, the relative error is at most `(12 + 2 * |x|) * 2^-23` while
-///   the result is a normal `f32`.
-/// - Below about `x = -87.3`, the true result is smaller than the smallest
-///   normal `f32` (2^-126), so the result may be a subnormal value or zero.
+/// - For `-87 <= x < 0`, the relative error is at most
+///   `(12 + 2 * |x|) * 2^-23`.
+/// - For `x < -87`, the result is between `0` and 2^-125 (about 2.4e-38), as
+///   is the true result. It may be a normal value, a subnormal value or zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled, allowing the compiler to reorder this function's arithmetic or combine
@@ -838,16 +844,15 @@ const log1p_large: f32 = 16777216.0;
 /// @family sigmoid
 /// @variant type=vec2f
 @must_use public fn sigmoid_vec2f(x: vec2f) -> vec2f {
-    // `decay` is `exp(-|x|)`, in (0, 1], so `exp` never sees a positive
-    // argument and every intermediate stays in [0, 2].
-    let decay = exp(-abs(x));
+    // `decay` is `exp(-min(|x|, 87))`, a normal value in (0, 1], so `exp`
+    // never sees a positive argument and every intermediate stays in (0, 2].
+    let decay = exp(-min(abs(x), vec2f(sigmoid_exp_cap)));
     let denominator = 1.0 + decay;
 
     // `1 / (1 + exp(-x))` for `x >= 0`, and the equal form
     // `exp(x) / (1 + exp(x))` for `x < 0`.
-    let positive = 1.0 / denominator;
-    let negative = decay / denominator;
-    return select(negative, positive, x >= vec2f(0.0));
+    let numerator = select(decay, vec2f(1.0), x >= vec2f(0.0));
+    return numerator / denominator;
 }
 
 /// Returns the logistic sigmoid `1 / (1 + exp(-x))`, which rises smoothly
@@ -856,17 +861,17 @@ const log1p_large: f32 = 16777216.0;
 /// Works on each component separately.
 ///
 /// Large inputs of either sign are safe: unlike the direct formula, no
-/// intermediate value overflows. For a curve with steepness `k` and midpoint
-/// `m`, pass `k * (x - m)`.
+/// intermediate value overflows. For a curve with steepness `k` and midpoint `m`, pass
+/// `k * (x - m)`.
 ///
-/// Accuracy, when the implementation evaluates the operations in the order
-/// written in the source:
+/// The result is never less than `0`. Accuracy, when the implementation
+/// evaluates the operations in the order written in the source:
 ///
 /// - For `x >= 0`, the absolute error is at most 2^-20 (about one millionth).
-/// - For `x < 0`, the relative error is at most `(12 + 2 * |x|) * 2^-23` while
-///   the result is a normal `f32`.
-/// - Below about `x = -87.3`, the true result is smaller than the smallest
-///   normal `f32` (2^-126), so the result may be a subnormal value or zero.
+/// - For `-87 <= x < 0`, the relative error is at most
+///   `(12 + 2 * |x|) * 2^-23`.
+/// - For `x < -87`, the result is between `0` and 2^-125 (about 2.4e-38), as
+///   is the true result. It may be a normal value, a subnormal value or zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled, allowing the compiler to reorder this function's arithmetic or combine
@@ -877,16 +882,15 @@ const log1p_large: f32 = 16777216.0;
 /// @family sigmoid
 /// @variant type=vec3f
 @must_use public fn sigmoid_vec3f(x: vec3f) -> vec3f {
-    // `decay` is `exp(-|x|)`, in (0, 1], so `exp` never sees a positive
-    // argument and every intermediate stays in [0, 2].
-    let decay = exp(-abs(x));
+    // `decay` is `exp(-min(|x|, 87))`, a normal value in (0, 1], so `exp`
+    // never sees a positive argument and every intermediate stays in (0, 2].
+    let decay = exp(-min(abs(x), vec3f(sigmoid_exp_cap)));
     let denominator = 1.0 + decay;
 
     // `1 / (1 + exp(-x))` for `x >= 0`, and the equal form
     // `exp(x) / (1 + exp(x))` for `x < 0`.
-    let positive = 1.0 / denominator;
-    let negative = decay / denominator;
-    return select(negative, positive, x >= vec3f(0.0));
+    let numerator = select(decay, vec3f(1.0), x >= vec3f(0.0));
+    return numerator / denominator;
 }
 
 /// Returns the logistic sigmoid `1 / (1 + exp(-x))`, which rises smoothly
@@ -895,17 +899,17 @@ const log1p_large: f32 = 16777216.0;
 /// Works on each component separately.
 ///
 /// Large inputs of either sign are safe: unlike the direct formula, no
-/// intermediate value overflows. For a curve with steepness `k` and midpoint
-/// `m`, pass `k * (x - m)`.
+/// intermediate value overflows. For a curve with steepness `k` and midpoint `m`, pass
+/// `k * (x - m)`.
 ///
-/// Accuracy, when the implementation evaluates the operations in the order
-/// written in the source:
+/// The result is never less than `0`. Accuracy, when the implementation
+/// evaluates the operations in the order written in the source:
 ///
 /// - For `x >= 0`, the absolute error is at most 2^-20 (about one millionth).
-/// - For `x < 0`, the relative error is at most `(12 + 2 * |x|) * 2^-23` while
-///   the result is a normal `f32`.
-/// - Below about `x = -87.3`, the true result is smaller than the smallest
-///   normal `f32` (2^-126), so the result may be a subnormal value or zero.
+/// - For `-87 <= x < 0`, the relative error is at most
+///   `(12 + 2 * |x|) * 2^-23`.
+/// - For `x < -87`, the result is between `0` and 2^-125 (about 2.4e-38), as
+///   is the true result. It may be a normal value, a subnormal value or zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled, allowing the compiler to reorder this function's arithmetic or combine
@@ -916,16 +920,15 @@ const log1p_large: f32 = 16777216.0;
 /// @family sigmoid
 /// @variant type=vec4f
 @must_use public fn sigmoid_vec4f(x: vec4f) -> vec4f {
-    // `decay` is `exp(-|x|)`, in (0, 1], so `exp` never sees a positive
-    // argument and every intermediate stays in [0, 2].
-    let decay = exp(-abs(x));
+    // `decay` is `exp(-min(|x|, 87))`, a normal value in (0, 1], so `exp`
+    // never sees a positive argument and every intermediate stays in (0, 2].
+    let decay = exp(-min(abs(x), vec4f(sigmoid_exp_cap)));
     let denominator = 1.0 + decay;
 
     // `1 / (1 + exp(-x))` for `x >= 0`, and the equal form
     // `exp(x) / (1 + exp(x))` for `x < 0`.
-    let positive = 1.0 / denominator;
-    let negative = decay / denominator;
-    return select(negative, positive, x >= vec4f(0.0));
+    let numerator = select(decay, vec4f(1.0), x >= vec4f(0.0));
+    return numerator / denominator;
 }
 
 /// Returns the slope of `sigmoid` at `x`, equal to
@@ -938,13 +941,12 @@ const log1p_large: f32 = 16777216.0;
 ///
 /// Large inputs of either sign are safe: no intermediate value overflows.
 ///
-/// Accuracy, when the implementation evaluates the operations in the order
-/// written in the source:
+/// The result is never less than `0`. Accuracy, when the implementation
+/// evaluates the operations in the order written in the source:
 ///
-/// - The relative error is at most `(16 + 2 * |x|) * 2^-23` while the result
-///   is a normal `f32`.
-/// - Beyond about `|x| = 87.3`, the true result is smaller than the smallest
-///   normal `f32` (2^-126), so the result may be a subnormal value or zero.
+/// - For `|x| <= 87`, the relative error is at most `(16 + 2 * |x|) * 2^-23`.
+/// - For `|x| > 87`, the result is between `0` and 2^-125 (about 2.4e-38), as
+///   is the true result. It may be a normal value, a subnormal value or zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled, allowing the compiler to reorder this function's arithmetic or combine
@@ -956,8 +958,9 @@ const log1p_large: f32 = 16777216.0;
 /// @variant type=f32
 @must_use public fn sigmoid_derivative_f32(x: f32) -> f32 {
     // With `decay = exp(-|x|)`, the slope is `decay / (1 + decay)^2` for
-    // either sign of `x`. This keeps relative accuracy in both tails.
-    let decay = exp(-abs(x));
+    // either sign of `x`. This keeps relative accuracy in both tails. The
+    // argument is capped as in `sigmoid`.
+    let decay = exp(-min(abs(x), f32(sigmoid_exp_cap)));
     let denominator = 1.0 + decay;
     return decay / (denominator * denominator);
 }
@@ -974,13 +977,12 @@ const log1p_large: f32 = 16777216.0;
 ///
 /// Large inputs of either sign are safe: no intermediate value overflows.
 ///
-/// Accuracy, when the implementation evaluates the operations in the order
-/// written in the source:
+/// The result is never less than `0`. Accuracy, when the implementation
+/// evaluates the operations in the order written in the source:
 ///
-/// - The relative error is at most `(16 + 2 * |x|) * 2^-23` while the result
-///   is a normal `f32`.
-/// - Beyond about `|x| = 87.3`, the true result is smaller than the smallest
-///   normal `f32` (2^-126), so the result may be a subnormal value or zero.
+/// - For `|x| <= 87`, the relative error is at most `(16 + 2 * |x|) * 2^-23`.
+/// - For `|x| > 87`, the result is between `0` and 2^-125 (about 2.4e-38), as
+///   is the true result. It may be a normal value, a subnormal value or zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled, allowing the compiler to reorder this function's arithmetic or combine
@@ -992,8 +994,9 @@ const log1p_large: f32 = 16777216.0;
 /// @variant type=vec2f
 @must_use public fn sigmoid_derivative_vec2f(x: vec2f) -> vec2f {
     // With `decay = exp(-|x|)`, the slope is `decay / (1 + decay)^2` for
-    // either sign of `x`. This keeps relative accuracy in both tails.
-    let decay = exp(-abs(x));
+    // either sign of `x`. This keeps relative accuracy in both tails. The
+    // argument is capped as in `sigmoid`.
+    let decay = exp(-min(abs(x), vec2f(sigmoid_exp_cap)));
     let denominator = 1.0 + decay;
     return decay / (denominator * denominator);
 }
@@ -1010,13 +1013,12 @@ const log1p_large: f32 = 16777216.0;
 ///
 /// Large inputs of either sign are safe: no intermediate value overflows.
 ///
-/// Accuracy, when the implementation evaluates the operations in the order
-/// written in the source:
+/// The result is never less than `0`. Accuracy, when the implementation
+/// evaluates the operations in the order written in the source:
 ///
-/// - The relative error is at most `(16 + 2 * |x|) * 2^-23` while the result
-///   is a normal `f32`.
-/// - Beyond about `|x| = 87.3`, the true result is smaller than the smallest
-///   normal `f32` (2^-126), so the result may be a subnormal value or zero.
+/// - For `|x| <= 87`, the relative error is at most `(16 + 2 * |x|) * 2^-23`.
+/// - For `|x| > 87`, the result is between `0` and 2^-125 (about 2.4e-38), as
+///   is the true result. It may be a normal value, a subnormal value or zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled, allowing the compiler to reorder this function's arithmetic or combine
@@ -1028,8 +1030,9 @@ const log1p_large: f32 = 16777216.0;
 /// @variant type=vec3f
 @must_use public fn sigmoid_derivative_vec3f(x: vec3f) -> vec3f {
     // With `decay = exp(-|x|)`, the slope is `decay / (1 + decay)^2` for
-    // either sign of `x`. This keeps relative accuracy in both tails.
-    let decay = exp(-abs(x));
+    // either sign of `x`. This keeps relative accuracy in both tails. The
+    // argument is capped as in `sigmoid`.
+    let decay = exp(-min(abs(x), vec3f(sigmoid_exp_cap)));
     let denominator = 1.0 + decay;
     return decay / (denominator * denominator);
 }
@@ -1046,13 +1049,12 @@ const log1p_large: f32 = 16777216.0;
 ///
 /// Large inputs of either sign are safe: no intermediate value overflows.
 ///
-/// Accuracy, when the implementation evaluates the operations in the order
-/// written in the source:
+/// The result is never less than `0`. Accuracy, when the implementation
+/// evaluates the operations in the order written in the source:
 ///
-/// - The relative error is at most `(16 + 2 * |x|) * 2^-23` while the result
-///   is a normal `f32`.
-/// - Beyond about `|x| = 87.3`, the true result is smaller than the smallest
-///   normal `f32` (2^-126), so the result may be a subnormal value or zero.
+/// - For `|x| <= 87`, the relative error is at most `(16 + 2 * |x|) * 2^-23`.
+/// - For `|x| > 87`, the result is between `0` and 2^-125 (about 2.4e-38), as
+///   is the true result. It may be a normal value, a subnormal value or zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled, allowing the compiler to reorder this function's arithmetic or combine
@@ -1064,8 +1066,9 @@ const log1p_large: f32 = 16777216.0;
 /// @variant type=vec4f
 @must_use public fn sigmoid_derivative_vec4f(x: vec4f) -> vec4f {
     // With `decay = exp(-|x|)`, the slope is `decay / (1 + decay)^2` for
-    // either sign of `x`. This keeps relative accuracy in both tails.
-    let decay = exp(-abs(x));
+    // either sign of `x`. This keeps relative accuracy in both tails. The
+    // argument is capped as in `sigmoid`.
+    let decay = exp(-min(abs(x), vec4f(sigmoid_exp_cap)));
     let denominator = 1.0 + decay;
     return decay / (denominator * denominator);
 }

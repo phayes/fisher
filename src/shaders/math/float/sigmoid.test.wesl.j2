@@ -20,19 +20,43 @@ import nibe::math::float::stable::{{ family }}_{{ t.name }};
 // `exp(x)` overflows, so the direct formulas `exp(x) / (1 + exp(x))` and
 // `exp(x) / (1 + exp(x))^2` give NaN or a wrong value there.
 
-{% from "testing/f32_bits.j2" import define_bits_within, define_bits_within_for %}
+{% from "testing/f32_bits.j2" import define_f32_from_bits, define_bits_within, define_bits_within_for %}
+// Use `f32_from_bits` for inputs beside the underflow threshold and for the
+// largest finite `f32`.
+{{ define_f32_from_bits() }}
+
 {{ define_bits_within() }}
 {% for t in types(kind="float") if t.lanes > 1 %}
 
 {{ define_bits_within_for(t) }}
 {% endfor %}
 
-// Returns whether `value` is zero of either sign, or positive and at most 2^-126.
-// Used where the true result is below the smallest normal `f32`, 2^-126, so
-// a subnormal or zero is permitted.
-fn zero_or_below_normal(value: f32) -> bool {
-    return bits_within(value, 0x00000000u, 0x00800000u) || bitcast<u32>(value) == 0x80000000u;
+// Returns whether `value` is in the documented tail range: zero of either
+// sign, or positive and at most 2^-125 (bits `0x01000000u`).
+fn in_tail_range(value: f32) -> bool {
+    return bits_within(value, 0x00000000u, 0x01000000u) || bitcast<u32>(value) == 0x80000000u;
 }
+
+// Inputs beyond `|x| = 87`, where both functions promise a result between `0`
+// and 2^-125. The first four sit beside 87.33654475, where the true results
+// cross the smallest normal `f32`, 2^-126; the next two are above it and the
+// next two below it:
+// - `0x42aeac4eu` = 87.33653259, true result 1.17550864e-38 (normal)
+// - `0x42aeac4fu` = 87.33654022, true result 1.17549967e-38 (normal)
+// - `0x42aeac50u` = 87.33654785, true result 1.17549071e-38 (subnormal)
+// - `0x42aeac51u` = 87.33655548, true result 1.17548174e-38 (subnormal)
+// The rest are far beyond it, up to the largest finite `f32`, where WGSL's
+// `exp` error allowance would be huge without the capped argument.
+{% set tail_inputs = {
+    "threshold_normal_far": "f32_from_bits(0x42aeac4eu)",
+    "threshold_normal_near": "f32_from_bits(0x42aeac4fu)",
+    "threshold_subnormal_near": "f32_from_bits(0x42aeac50u)",
+    "threshold_subnormal_far": "f32_from_bits(0x42aeac51u)",
+    "eighty_nine": "89.0",
+    "hundred": "100.0",
+    "million": "1000000.0",
+    "largest_f32": "f32_from_bits(0x7f7fffffu)",
+} %}
 
 // `sigmoid` cases: (`x`, lowest bits, highest bits, true value).
 // Negative tails check relative accuracy where the result is far below `1`.
@@ -61,14 +85,22 @@ fn test_sigmoid_{{ name }}_f32() -> bool {
 }
 {% endfor %}
 
-// True values 2.2273635618e-39 and 3.72007597602e-44.
+// For large positive `x`, the true result is just below `1`. The accepted
+// bits, `0x3f7ffff0u` to `0x3f800007u`, allow absolute error 2^-20.
 @expects(vec2<bool>(true))
-fn test_sigmoid_below_normal_range_f32() -> vec2<bool> {
+fn test_sigmoid_saturates_million_and_largest_f32() -> vec2<bool> {
     return vec2(
-        zero_or_below_normal(sigmoid_f32(-89.0)),
-        zero_or_below_normal(sigmoid_f32(-100.0)),
+        bits_within(sigmoid_f32(1000000.0), 0x3f7ffff0u, 0x3f800007u),
+        bits_within(sigmoid_f32(f32_from_bits(0x7f7fffffu)), 0x3f7ffff0u, 0x3f800007u),
     );
 }
+{% for name, x in tail_inputs | items %}
+
+@expects(true)
+fn test_sigmoid_tail_{{ name }}_f32() -> bool {
+    return in_tail_range(sigmoid_f32(-{{ x }}));
+}
+{% endfor %}
 
 // `sigmoid(-x) = 1 - sigmoid(x)`. Each side has absolute error at most 2^-20,
 // so their sum is within 2^-19 of `1`: bits `0x3f7fffe0u` to `0x3f800010u`.
@@ -107,16 +139,16 @@ fn test_sigmoid_derivative_{{ name }}_f32() -> bool {
 }
 {% endfor %}
 
-// True values 2.2273635618e-39 at `|x| = 89` and about 3.72e-44 at `|x| = 100`.
-@expects(vec4<bool>(true))
-fn test_sigmoid_derivative_below_normal_range_f32() -> vec4<bool> {
-    return vec4(
-        zero_or_below_normal(sigmoid_derivative_f32(89.0)),
-        zero_or_below_normal(sigmoid_derivative_f32(-89.0)),
-        zero_or_below_normal(sigmoid_derivative_f32(100.0)),
-        zero_or_below_normal(sigmoid_derivative_f32(-100.0)),
+{% for name, x in tail_inputs | items %}
+
+@expects(vec2<bool>(true))
+fn test_sigmoid_derivative_tail_{{ name }}_f32() -> vec2<bool> {
+    return vec2(
+        in_tail_range(sigmoid_derivative_f32({{ x }})),
+        in_tail_range(sigmoid_derivative_f32(-{{ x }})),
     );
 }
+{% endfor %}
 
 // Vector lanes mix both signs and a tail, so a sign branch or formula chosen
 // for the whole vector fails some lane. The `sigmoid` lanes also include an
