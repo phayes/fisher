@@ -280,7 +280,7 @@ public fn {{ kind }}_scan_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, ctx: Workgr
 ///
 /// Cost: the barriers of `inclusive_scan_sum_u32`, plus 2 more on its workgroup
 /// path. With `subgroups`, when the GPU numbers subgroup lanes in `ctx.index`
-/// order, the total costs no extra barrier.
+/// order, the total costs 1 more barrier: 3 in all.
 ///
 /// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
 /// which counts as 16 bytes toward the device's workgroup storage limit.
@@ -294,25 +294,26 @@ public fn inclusive_scan_sum_total_u32(value: u32, ctx: WorkgroupContext) -> Sca
         return ScanTotal(value, value);
     }
 
-    // Scan within each subgroup, then add the totals of earlier subgroups and of
-    // all subgroups.
+    // Scan within each subgroup and add the totals of earlier subgroups; the last
+    // lane's running sum is then the total.
     @if(subgroups) {
         let rank = subgroupExclusiveAdd(1u);
         let lanes = subgroupAdd(1u);
-        let through = subgroupInclusiveAdd(value);
-        if publish_subgroup_total(through, rank, lanes, ctx) {
-            // Each lane adds every `lanes`-th stored total, then the subgroup adds its lanes.
-            var earlier = 0u;
-            var all = 0u;
-            for (var slot = rank; slot < ctx.num_subgroups; slot += lanes) {
-                let stored = scratch_1a[slot];
-                all += stored;
-                earlier += select(0u, stored, slot < ctx.subgroup_id);
+        let within = subgroupInclusiveAdd(value);
+        if publish_subgroup_total(within, rank, lanes, ctx) {
+            let through = subgroup_prefix_sum_u32(rank, lanes, ctx) + within;
+            // The subgroup totals fill only the slots below `num_subgroups`, which
+            // is below `WORKGROUP_SIZE` when lanes are in `ctx.index` order and a
+            // subgroup has at least 4 lanes, so the last slot is free.
+            if lane == WORKGROUP_SIZE - 1u {
+                scratch_1a[WORKGROUP_SIZE - 1u] = through;
             }
-            let result = ScanTotal(subgroupAdd(earlier) + through, subgroupAdd(all));
-            // Every lane has read the stored totals before another collective reuses `scratch_1a`.
+            // Every lane has read the subgroup totals, and the total is visible.
             workgroupBarrier();
-            return result;
+            let last = scratch_1a[WORKGROUP_SIZE - 1u];
+            // Every lane has read the total before another collective reuses `scratch_1a`.
+            workgroupBarrier();
+            return ScanTotal(through, last);
         }
         // Lanes are not in `ctx.index` order; use the workgroup scan below.
     }

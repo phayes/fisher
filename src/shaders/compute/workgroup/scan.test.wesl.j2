@@ -245,7 +245,7 @@ fn test_scan_out_of_order_subgroups_use_workgroup_path_{{ t.name }}(ctx: Workgro
         shifted.subgroup_id = (ctx.subgroup_id + 1u) % WORKGROUP_SIZE;
     }
     // A one-lane workgroup returns before touching scratch.
-    let workgroup_path = scan_rewrites_last_slot(lane, shifted, false) | (WORKGROUP_SIZE == 1u);
+    let workgroup_path = scan_rewrites_probe(lane, shifted, false) | (WORKGROUP_SIZE == 1u);
     let forced = every_scan_matches_{{ t.name }}(lane, shifted);
     let after = every_scan_matches_{{ t.name }}(lane, ctx);
     return workgroup_path & forced & after;
@@ -253,23 +253,28 @@ fn test_scan_out_of_order_subgroups_use_workgroup_path_{{ t.name }}(ctx: Workgro
 {% endfor %}
 
 // Fills `scratch_1a` with a marker, runs an inclusive `u32` sum with `scan_ctx`,
-// and returns whether the last slot changed. With `with_total`, the sum is
-// `inclusive_scan_sum_total_u32`; otherwise `inclusive_scan_sum_u32`. Pass the
-// same `with_total` on every lane. The sums' results are checked elsewhere. The
-// workgroup path writes every slot. The subgroup path writes one slot per
-// subgroup, from slot `0`. Lanes in `ctx.index` order fill every subgroup but
-// the last, and a subgroup has at least 4 lanes, so a workgroup of two or more
-// lanes keeps its last slot.
-fn scan_rewrites_last_slot(lane: u32, scan_ctx: WorkgroupContext, with_total: bool) -> bool {
+// and returns whether a probed slot changed. With `with_total`, the sum is
+// `inclusive_scan_sum_total_u32` and the probe is slot `WORKGROUP_SIZE - 2`;
+// otherwise it is `inclusive_scan_sum_u32` and the last slot. Pass the same
+// `with_total` on every lane. The sums' results are checked elsewhere.
+//
+// The workgroup path writes every slot. The subgroup path writes one slot per
+// subgroup, from slot `0`, and the total function also writes the last slot.
+// Lanes in `ctx.index` order fill every subgroup but the last, and a subgroup
+// has at least 4 lanes, so the probe keeps its marker on the subgroup path in a
+// workgroup of 2 or more lanes, or of 3 or more with `with_total`.
+fn scan_rewrites_probe(lane: u32, scan_ctx: WorkgroupContext, with_total: bool) -> bool {
     let marker = 0xa5a5a5a5u;
     scratch_1a[lane] = marker;
     workgroupBarrier();
+    var probe = WORKGROUP_SIZE - 1u;
     if with_total {
         _ = inclusive_scan_sum_total_u32(1u, scan_ctx);
+        probe = WORKGROUP_SIZE - min(2u, WORKGROUP_SIZE);
     } else {
         _ = inclusive_scan_sum_u32(1u, scan_ctx);
     }
-    let rewritten = scratch_1a[WORKGROUP_SIZE - 1u] != marker;
+    let rewritten = scratch_1a[probe] != marker;
     workgroupBarrier();
     return rewritten;
 }
@@ -321,7 +326,7 @@ fn test_scan_sum_total_out_of_order_subgroups_use_workgroup_path(ctx: WorkgroupC
     @if(subgroups) {
         shifted.subgroup_id = (ctx.subgroup_id + 1u) % WORKGROUP_SIZE;
     }
-    let workgroup_path = scan_rewrites_last_slot(lane, shifted, true) | (WORKGROUP_SIZE == 1u);
+    let workgroup_path = scan_rewrites_probe(lane, shifted, true) | (WORKGROUP_SIZE == 1u);
     return workgroup_path & scan_total_matches(lane, shifted) & scan_total_matches(lane, ctx);
 }
 
@@ -362,11 +367,12 @@ fn test_scan_uses_subgroups_when_lanes_are_in_order(ids: LayoutContext) -> bool 
     @if(subgroups) {
         expect_workgroup_path = (WORKGROUP_SIZE > 1u) & (reduce_sum_u32(out_of_order, ctx) > 0u);
     }
-    let workgroup_path = scan_rewrites_last_slot(lane, ctx, false);
-    let total_workgroup_path = scan_rewrites_last_slot(lane, ctx, true);
+    let workgroup_path = scan_rewrites_probe(lane, ctx, false);
+    let total_workgroup_path = scan_rewrites_probe(lane, ctx, true);
     let correct = every_scan_matches_u32(lane, ctx) & scan_total_matches(lane, ctx);
+    // With two lanes, the total function's probe can't tell the paths apart.
     return (workgroup_path == expect_workgroup_path)
-        & (total_workgroup_path == expect_workgroup_path)
+        & ((total_workgroup_path == expect_workgroup_path) | (WORKGROUP_SIZE == 2u))
         & correct;
 }
 
