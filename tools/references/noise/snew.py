@@ -1,4 +1,4 @@
-# Tadle simplex reference: webgl-noise geometry, hash_cell gradients, r^2 = 0.5.
+# Nibe simplex reference: webgl-noise geometry, hash_cell gradients, r^2 = 0.5.
 import sys, math, random; sys.path.insert(0, sys.argv[1])
 from gnoise import pcg3d, pcg4d, M
 EDGES=[(1,1,0),(-1,1,0),(1,-1,0),(-1,-1,0),(1,0,1),(-1,0,1),(1,0,-1),(-1,0,-1),(0,1,1),(0,-1,1),(0,1,-1),(0,-1,-1)]

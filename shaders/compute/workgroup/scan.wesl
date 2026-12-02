@@ -17,9 +17,9 @@
 //! output buffer:
 //!
 //! ```wesl
-//! public import tadle::compute_config::WORKGROUP_SIZE;
-//! import tadle::compute_config::WorkgroupContext;
-//! import tadle::compute::workgroup::scan::exclusive_scan_sum_u32;
+//! public import nibe::compute_config::WORKGROUP_SIZE;
+//! import nibe::compute_config::WorkgroupContext;
+//! import nibe::compute::workgroup::scan::exclusive_scan_sum_u32;
 //!
 //! @group(0) @binding(0) var<storage, read> counts: array<u32>;
 //! @group(0) @binding(1) var<storage, read_write> offsets: array<u32>;
@@ -49,9 +49,9 @@
 //!   `WORKGROUP_SIZE` counts in one dispatched workgroup, with `offsets` at
 //!   least as long as `counts`.
 //! - For a single total rather than a running value per lane, use the reductions
-//!   in `tadle::math::reduction::workgroup`.
+//!   in `nibe::math::reduction::workgroup`.
 //! - For `u32` offsets and their total from one call, use `allocate_ranges_ordered`
-//!   in `tadle::compute::workgroup::allocate`, or `inclusive_scan_sum_total_u32`.
+//!   in `nibe::compute::workgroup::allocate`, or `inclusive_scan_sum_total_u32`.
 //! - Cost: an inclusive scan takes `2 * ceil(log2(WORKGROUP_SIZE))` workgroup
 //!   barriers, 12 at 64 lanes, and an exclusive scan up to 2 more. A one-lane
 //!   workgroup takes none.
@@ -60,8 +60,8 @@
 //!   cost above plus one barrier and the discarded subgroup work. Minimums and
 //!   maximums cost the same in both modes.
 
-import tadle::compute_config::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
-import tadle::scratch::scratch_1a;
+import nibe::compute_config::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
+import nibe::scratch::scratch_1a;
 
 /// One lane's result from `inclusive_scan_sum_total_u32`.
 public struct ScanTotal {
@@ -1148,11 +1148,11 @@ public fn exclusive_scan_max_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 ///
 /// Sums wrap modulo 2^32. `through` may differ between lanes. `total` is the same
 /// on every lane but not workgroup-uniform; publish it with `broadcast_u32` from
-/// `tadle::compute::workgroup::vote` before branching on it around more
+/// `nibe::compute::workgroup::vote` before branching on it around more
 /// collectives.
 ///
 /// To get each lane's range of slots, use `allocate_ranges_ordered` in
-/// `tadle::compute::workgroup::allocate`, which returns `through - value` as the
+/// `nibe::compute::workgroup::allocate`, which returns `through - value` as the
 /// offset.
 ///
 /// Cost: the barriers of `inclusive_scan_sum_u32`, plus 2 more on its workgroup

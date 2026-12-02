@@ -9,9 +9,9 @@
 //! number of rounds that took:
 //!
 //! ```wesl
-//! public import tadle::compute_config::WORKGROUP_SIZE;
-//! import tadle::compute_config::WorkgroupContext;
-//! import tadle::compute::workgroup::vote::all_true;
+//! public import nibe::compute_config::WORKGROUP_SIZE;
+//! import nibe::compute_config::WorkgroupContext;
+//! import nibe::compute::workgroup::vote::all_true;
 //!
 //! @group(0) @binding(0) var<storage, read_write> values: array<u32>;
 //!
@@ -36,10 +36,10 @@
 //! - Every result is workgroup-uniform, so it can control a branch or loop that
 //!   contains more collectives, as `all_true` does in the example.
 //! - For the sum, product, minimum or maximum of numbers across the workgroup, use
-//!   `tadle::math::reduction::workgroup`.
+//!   `nibe::math::reduction::workgroup`.
 
-import tadle::compute_config::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
-import tadle::math::reduction::workgroup::{reduce_max_u32, reduce_min_u32, reduce_sum_u32};
+import nibe::compute_config::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
+import nibe::math::reduction::workgroup::{reduce_max_u32, reduce_min_u32, reduce_sum_u32};
 
 // All `broadcast` variants share this slot, which holds up to four 32-bit words.
 var<workgroup> broadcast_slot: vec4<u32>;

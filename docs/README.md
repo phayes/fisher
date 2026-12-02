@@ -1,9 +1,9 @@
-# Tadle documentation
+# Nibe documentation
 
-Tadle is a portable WESL library of reusable shader functions, with Rust tools
+Nibe is a portable WESL library of reusable shader functions, with Rust tools
 for generating, validating, testing, and documenting the library.
 
-## Using Tadle
+## Using Nibe
 
 - [Library reference](lib/README.md): function signatures, supported types,
   numerical behavior, and execution requirements.
@@ -27,6 +27,6 @@ the [tooling architecture](contributing/architecture.md).
 ## Development plans
 
 The [roadmap](dev/roadmap.md) tracks planned work. The
-[design review](dev/tadle-review.md) provides background on design decisions
+[design review](dev/nibe-review.md) provides background on design decisions
 and recommendations; consult the current guides and reference for implemented
 behavior.

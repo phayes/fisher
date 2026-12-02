@@ -1,6 +1,6 @@
-public import tadle::compute_config::WORKGROUP_SIZE;
-import tadle::compute_config::WorkgroupContext;
-import tadle::compute::workgroup::histogram::{
+public import nibe::compute_config::WORKGROUP_SIZE;
+import nibe::compute_config::WorkgroupContext;
+import nibe::compute::workgroup::histogram::{
     histogram_256_add,
     histogram_256_begin,
     histogram_256_claim,

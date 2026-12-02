@@ -4,10 +4,10 @@
 ] %}
 {% for t in types(kind="float") %}
 {% for family in families %}
-import tadle::curve::hermite::{{ family }}_{{ t.name }};
+import nibe::curve::hermite::{{ family }}_{{ t.name }};
 {% endfor %}
-import tadle::curve::bezier::cubic_bezier_point_{{ t.name }};
-import tadle::math::float::comparison::approx_eq_abs_{{ t.name }};
+import nibe::curve::bezier::cubic_bezier_point_{{ t.name }};
+import nibe::math::float::comparison::approx_eq_abs_{{ t.name }};
 {% endfor %}
 
 // The values below are small integers or dyadic rationals worked out by hand,

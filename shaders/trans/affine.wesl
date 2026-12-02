@@ -4,7 +4,7 @@
 //! affine matrices, and the normal transform.
 //!
 //! A `Similarity` scales uniformly, then rotates by a quaternion (XYZW, as in
-//! `tadle::trans::quaternion`), then translates. Composing two gives another
+//! `nibe::trans::quaternion`), then translates. Composing two gives another
 //! `Similarity`, and so does inverting one, so instance data can stay in this
 //! 32-byte form all the way to the vertex shader.
 //!
@@ -17,7 +17,7 @@
 //! transform as `m * vec4f(p, 1.0)`.
 //!
 //! ```wesl
-//! import tadle::trans::affine::{Similarity, similarity_compose, similarity_point, transform_normal};
+//! import nibe::trans::affine::{Similarity, similarity_compose, similarity_point, transform_normal};
 //!
 //! // Places a vertex of an attached part: first into its host's space, then into
 //! // the world.
@@ -32,9 +32,9 @@
 //! }
 //! ```
 
-import tadle::linalg::matrix::{cofactor_mat3x3f, inverse_mat3x3f};
-import tadle::math::vector::normalize_or_zero_vec3f;
-import tadle::trans::quaternion::{quat_conjugate, quat_mul, quat_rotate, quat_to_mat3};
+import nibe::linalg::matrix::{cofactor_mat3x3f, inverse_mat3x3f};
+import nibe::math::vector::normalize_or_zero_vec3f;
+import nibe::trans::quaternion::{quat_conjugate, quat_mul, quat_rotate, quat_to_mat3};
 
 /// A uniform scale, then a rotation, then a translation.
 ///
@@ -266,7 +266,7 @@ public struct Similarity {
 /// Returns the inverse of the affine matrix `m`.
 ///
 /// Inverts only the top-left 3×3 block, with `inverse_mat3x3f` from
-/// `tadle::linalg::matrix`, whose contract applies to that block, and then
+/// `nibe::linalg::matrix`, whose contract applies to that block, and then
 /// the translation. The bottom row of `m` is taken as `(0, 0, 0, 1)`.
 ///
 /// Also requires the inverse translation, the inverted block times the

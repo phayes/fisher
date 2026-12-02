@@ -1,4 +1,4 @@
-//! Tadle's shared workgroup scratch banks and their `@scratch` doc tag.
+//! Nibe's shared workgroup scratch banks and their `@scratch` doc tag.
 use anyhow::{Result, ensure};
 use minijinja::{Environment, Error, ErrorKind, value::Rest};
 use wesl::Mangler;
@@ -66,19 +66,19 @@ pub fn sentence(banks: &[String]) -> String {
     let plural = if words == 1 { "word" } else { "words" };
     let arrays: Vec<_> = banks
         .iter()
-        .map(|bank| format!("`tadle::scratch::scratch_{bank}`"))
+        .map(|bank| format!("`nibe::scratch::scratch_{bank}`"))
         .collect();
     format!(
         "**Workgroup scratch:** {words} {plural} ({bytes} bytes) per invocation, \
          {bytes} × `WORKGROUP_SIZE` bytes per workgroup. \
-         Shared with other Tadle collectives ({}).",
+         Shared with other Nibe collectives ({}).",
         arrays.join(", ")
     )
 }
 
-/// Recognizes only exact Tadle scratch globals under the default WESL mangler.
+/// Recognizes only exact Nibe scratch globals under the default WESL mangler.
 pub fn linked_bank(name: &str) -> Option<String> {
-    let module = "tadle::scratch".parse().ok()?;
+    let module = "nibe::scratch".parse().ok()?;
     ARRAYS.iter().find_map(|(bank, _)| {
         (wesl::mangler::EscapeMangler.mangle(&module, &format!("scratch_{bank}")) == name)
             .then(|| (*bank).to_owned())
@@ -137,14 +137,14 @@ mod tests {
         assert_eq!(
             sentence(&["1a".into(), "1b".into(), "4b".into()]),
             "**Workgroup scratch:** 6 words (24 bytes) per invocation, 24 × `WORKGROUP_SIZE` bytes \
-             per workgroup. Shared with other Tadle collectives (`tadle::scratch::scratch_1a`, \
-             `tadle::scratch::scratch_1b`, `tadle::scratch::scratch_4b`)."
+             per workgroup. Shared with other Nibe collectives (`nibe::scratch::scratch_1a`, \
+             `nibe::scratch::scratch_1b`, `nibe::scratch::scratch_4b`)."
         );
     }
 
     #[test]
     fn recognizes_only_linked_scratch_globals() {
-        let module = "tadle::scratch".parse().unwrap();
+        let module = "nibe::scratch".parse().unwrap();
         for bank in ["1a", "1b", "2a", "2b", "4a", "4b"] {
             let mangled = wesl::mangler::EscapeMangler.mangle(&module, &format!("scratch_{bank}"));
             assert_eq!(linked_bank(&mangled).as_deref(), Some(bank));
@@ -153,7 +153,7 @@ mod tests {
             let mangled = wesl::mangler::EscapeMangler.mangle(&module, name);
             assert_eq!(linked_bank(&mangled), None);
         }
-        let other_module = "tadle::other".parse().unwrap();
+        let other_module = "nibe::other".parse().unwrap();
         assert_eq!(
             linked_bank(&wesl::mangler::EscapeMangler.mangle(&other_module, "scratch_1a")),
             None

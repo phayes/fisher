@@ -1,7 +1,7 @@
 {% set families = ["floor_to_multiple", "ceil_to_multiple", "round_to_multiple"] %}
 {% for family in families %}
 {% for t in types(kind="float") %}
-import tadle::math::float::rounding::{{ family }}_{{ t.name }};
+import nibe::math::float::rounding::{{ family }}_{{ t.name }};
 {% endfor %}
 {% endfor %}
 

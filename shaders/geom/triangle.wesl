@@ -18,14 +18,14 @@
 //! corners, rounding can make the computed area vector zero or point the wrong
 //! way.
 
-import tadle::math::vector::{
+import nibe::math::vector::{
     angle_between_vec2f,
     angle_between_vec3f,
     cross_vec2f,
     normalize_or_zero_vec3f
 };
-import tadle::math::float::reciprocal::div_or_zero_f32;
-import tadle::math::consts::sqrt_3;
+import nibe::math::float::reciprocal::div_or_zero_f32;
+import nibe::math::consts::sqrt_3;
 
 // The smallest normal `f32`, 2^-126. Doubled areas and squared normals below
 // it count as zero.
@@ -168,7 +168,7 @@ const min_normal = 1.1754943508222875e-38;
 /// Requires edge vectors `p - corner` and `q - corner` whose components are no
 /// larger than 2^31, about 2.1e9, in magnitude.
 ///
-/// The error is that of `angle_between` in `tadle::math::vector`: at most about
+/// The error is that of `angle_between` in `nibe::math::vector`: at most about
 /// 2.5e-4 radians by the WGSL `atan` bound, and far smaller on most GPUs.
 ///
 /// The accuracy bound holds when every edge component is zero or at least 2^-63,
@@ -237,7 +237,7 @@ const min_normal = 1.1754943508222875e-38;
 ///
 /// An area below 2^-126 in magnitude may be returned as zero, of either sign.
 /// For nearly collinear corners, rounding can also give the wrong sign or zero;
-/// use `orient2d_grid_i32` from `tadle::geom::predicates` when the sign must
+/// use `orient2d_grid_i32` from `nibe::geom::predicates` when the sign must
 /// be exact.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this
@@ -340,7 +340,7 @@ const min_normal = 1.1754943508222875e-38;
 /// Requires each nonzero coordinate difference between `corner`, `p` and `q`
 /// to be from 2^-50 to 2^62 in magnitude, about 8.9e-16 to 4.6e18.
 ///
-/// The error is that of `angle_between` in `tadle::math::vector`: at most about
+/// The error is that of `angle_between` in `nibe::math::vector`: at most about
 /// 2.5e-4 radians by the WGSL `atan` bound, and far smaller on most GPUs.
 ///
 /// Known issue: on Metal through wgpu, fast math may fuse or reorder this

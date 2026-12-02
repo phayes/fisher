@@ -4,18 +4,18 @@
 //! Value noise gives smoothly varying pseudo-random values: every integer
 //! lattice point gets a pseudo-random value from `seed`, from `-1` to just
 //! below `1`, and the noise blends smoothly between them. It's cheaper than
-//! gradient noise from `tadle::noise::gradient`, but its features line up
+//! gradient noise from `nibe::noise::gradient`, but its features line up
 //! more visibly with the lattice. Features are about one cell across, so scale
 //! the position to choose their size.
 //!
 //! - `value_noise` takes an `f32` position. It's convenient near the origin,
 //!   but loses detail as the position grows.
-//! - `value_noise_split` takes a split coordinate from `tadle::noise::split`,
+//! - `value_noise_split` takes a split coordinate from `nibe::noise::split`,
 //!   and keeps full detail at any distance from the origin.
 //! - The `_grad` versions also return the gradient.
 //!
 //! ```wesl
-//! import tadle::noise::value::value_noise_grad_vec3f;
+//! import nibe::noise::value::value_noise_grad_vec3f;
 //!
 //! // Returns a density from 0 to 1 at `position`, varying over about 8 units,
 //! // and the direction in which it increases fastest.
@@ -28,22 +28,22 @@
 //! The same position and seed give the same result on every device, up to
 //! `f32` rounding. Different seeds give unrelated noise.
 
-// Provenance: original Tadle code. The blend and its derivatives follow Inigo
+// Provenance: original Nibe code. The blend and its derivatives follow Inigo
 // Quilez's analytic-derivative formulation of value noise.
 //
 // Lattice values: `hash_to_signed_unit(hash_cell(cell, seed).x)`, blended with
 // the quintic fade. Every blend weight is from 0 to 1 and they sum to 1, so the
 // result lies between the smallest and largest corner value.
 
-import tadle::hash::float::hash_to_signed_unit_f32;
-import tadle::hash::vector::{hash_cell_vec2i, hash_cell_vec3i};
-import tadle::math::interpolation::{
+import nibe::hash::float::hash_to_signed_unit_f32;
+import nibe::hash::vector::{hash_cell_vec2i, hash_cell_vec3i};
+import nibe::math::interpolation::{
     fade_quintic_derivative_vec2f,
     fade_quintic_derivative_vec3f,
     fade_quintic_vec2f,
     fade_quintic_vec3f
 };
-import tadle::noise::split::{Split_vec2f, Split_vec3f, split_from_vec2f, split_from_vec3f};
+import nibe::noise::split::{Split_vec2f, Split_vec3f, split_from_vec2f, split_from_vec3f};
 
 fn lattice_value_vec2f(cell: vec2i, seed: u32) -> f32 {
     return hash_to_signed_unit_f32(hash_cell_vec2i(cell, seed).x);

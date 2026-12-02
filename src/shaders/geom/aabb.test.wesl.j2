@@ -1,11 +1,11 @@
 {% set fns = ["aabb_empty", "aabb_from_point", "aabb_expand", "aabb_union", "aabb_is_empty", "aabb_contains_point", "aabb_overlaps", "aabb_distance_squared", "aabb_ray_interval"] %}
 {% for t in types(kind="float") if t.lanes in [2, 3] %}
-import tadle::geom::aabb::Aabb_{{ t.name }};
+import nibe::geom::aabb::Aabb_{{ t.name }};
 {% for f in fns %}
-import tadle::geom::aabb::{{ f }}_{{ t.name }};
+import nibe::geom::aabb::{{ f }}_{{ t.name }};
 {% endfor %}
 {% endfor %}
-import tadle::math::float::comparison::approx_eq_vec2f;
+import nibe::math::float::comparison::approx_eq_vec2f;
 
 // Every expected value is a literal computed by hand. Box arithmetic uses
 // small integers, so it is exact under any evaluation order. Ray intervals

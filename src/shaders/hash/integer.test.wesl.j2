@@ -9,7 +9,7 @@
 // - `hash_combine`: `pcg(seed + pcg(value))` composed on the host from that `pcg`.
 // Built with `cc -O2` on macOS (Apple clang, arm64).
 
-import tadle::hash::integer::{hash_combine_u32, lowbias32_u32, pcg3d_vec3u, pcg4d_vec4u, pcg_u32};
+import nibe::hash::integer::{hash_combine_u32, lowbias32_u32, pcg3d_vec3u, pcg4d_vec4u, pcg_u32};
 
 @expects(129708002u)
 fn test_pcg_zero() -> u32 {

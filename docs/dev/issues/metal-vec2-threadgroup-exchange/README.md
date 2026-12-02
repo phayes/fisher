@@ -16,7 +16,7 @@ this is a defect in Apple's compiler, not in Naga or wgpu.
 - **Last reproduced:** 2026-12-01, Apple M1 Max, macOS 26.7.3 (25G342).
 - **Fix version:** none known.
 - **Reported:** not yet, to Apple or upstream.
-- **Effect on Tadle:** `bucket_rank_*` and `sort_rank_u32` in
+- **Effect on Nibe:** `bucket_rank_*` and `sort_rank_u32` in
   `compute::workgroup::sort` exchange each lane's key and original lane between
   passes. They exchange them one word at
   a time through a one-word bank instead of one two-word bank, which is not affected (see
@@ -91,8 +91,8 @@ With a third argument, `run` compiles [`hand.metal`](hand.metal) with the macros
 built `run` binary afterwards; it is not part of the repository.
 
 To check through wgpu, copy
-[`tadle_test_probe.test.wesl.j2`](tadle_test_probe.test.wesl.j2) into
-`src/shaders/` and run `cargo run --locked -- test -v tadle_test_probe`. It fails
+[`nibe_test_probe.test.wesl.j2`](nibe_test_probe.test.wesl.j2) into
+`src/shaders/` and run `cargo run --locked -- test -v nibe_test_probe`. It fails
 at 31 invocations on the affected machine, with WESL `subgroups` disabled and
 enabled. Remove the copy afterwards.
 
@@ -113,7 +113,7 @@ Measured on macOS 26.7.3 with `run.swift`, 20 runs each.
 | `hand.metal` with the attribute, variant 3 (`uint4` array) | 17, 18, 24, 31 | correct |
 | `hand.metal` with the attribute, variant 5 (each lane writes its own slot) | 17, 18, 24, 31 | correct |
 | `hand.metal` with the attribute, variant 6 (two `uint` arrays) | 17, 18, 24, 31 | correct |
-| `workaround.wgsl.in` through Naga (the shape Tadle uses) | each of 1 to 40; 63 to 65 | correct |
+| `workaround.wgsl.in` through Naga (the shape Nibe uses) | each of 1 to 40; 63 to 65 | correct |
 
 `hand.metal` variants: 0 is Naga's shape; 1 declares the array inside the kernel;
 2 stores `.x` and `.y` separately; 3 uses a `uint4` array; 4 drops the index
@@ -131,15 +131,15 @@ What the results establish:
 - **Not needed:** the index clamp, zero-initialisation, passing the array as an
   argument, storing the vector in one statement.
 
-Why Tadle's earlier tests missed it: no library function used a two-word bank,
+Why Nibe's earlier tests missed it: no library function used a two-word bank,
 and the one test helper that does (`check_ranges` in
 `src/shaders/compute/workgroup/allocate.test.wesl.j2`) writes each lane's own
-slot. Tadle's baseline sizes include only one size in the affected range, 31.
+slot. Nibe's baseline sizes include only one size in the affected range, 31.
 
 ## Workaround
 
 Exchange two-word values one word at a time through one-word workgroup arrays.
-Tadle's `bucket_rank_*` and `sort_rank_u32` exchange the key, then the original
+Nibe's `bucket_rank_*` and `sort_rank_u32` exchange the key, then the original
 lane, through `scratch_1a`, at the cost of two more barriers per pass. To retire the
 workaround, run both reproductions above on a new macOS release; if they pass,
 `compute::workgroup::sort` can go back to one `scratch_2a` exchange, and the

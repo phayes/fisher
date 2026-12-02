@@ -859,6 +859,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "nibe-cli"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "minijinja",
+ "naga",
+ "parser",
+ "pollster",
+ "serde",
+ "tempfile",
+ "toml",
+ "walkdir",
+ "wesl",
+ "wgpu",
+ "wgsl-formatter",
+]
+
+[[package]]
 name = "num-traits"
 version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1354,25 +1373,6 @@ dependencies = [
  "rowan",
  "smol_str",
  "triomphe",
-]
-
-[[package]]
-name = "tadle-cli"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "clap",
- "minijinja",
- "naga",
- "parser",
- "pollster",
- "serde",
- "tempfile",
- "toml",
- "walkdir",
- "wesl",
- "wgpu",
- "wgsl-formatter",
 ]
 
 [[package]]

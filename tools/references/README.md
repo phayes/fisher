@@ -21,7 +21,7 @@ python3 -I tools/references/noise/fbm.py tools/references/noise
 - `gnoise.py`: 2D gradient noise (value, gradient and Hessian) and 3D gradient
   noise. `g12.py` uses the 12 cube-edge 3D gradients.
 - `vnoise.py`: value noise. `cell.py`: cellular noise and its search limits.
-- `snew.py`: Tadle's seeded simplex noise, with the output-scale derivation.
+- `snew.py`: Nibe's seeded simplex noise, with the output-scale derivation.
   `simplex.py` transcribes upstream webgl-noise to show its tie and kernel
   behaviour; it carries webgl-noise's MIT licence notice.
 - `s4.py`, `s4geom.py`, `s4scale.py` and `s4tie.py`: 4D simplex noise, its

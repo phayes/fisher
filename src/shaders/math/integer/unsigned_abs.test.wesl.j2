@@ -1,5 +1,5 @@
 {% for t in types(kind="integer", signed=true) %}
-import tadle::math::integer::arith::unsigned_abs_{{ t.name }};
+import nibe::math::integer::arith::unsigned_abs_{{ t.name }};
 {% endfor %}
 {% for t in types(kind="integer", signed=true) %}
 {% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}

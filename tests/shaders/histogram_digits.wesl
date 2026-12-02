@@ -1,6 +1,6 @@
-public import tadle::compute_config::WORKGROUP_SIZE;
-import tadle::compute_config::WorkgroupContext;
-import tadle::compute::workgroup::histogram::histogram_16;
+public import nibe::compute_config::WORKGROUP_SIZE;
+import nibe::compute_config::WorkgroupContext;
+import nibe::compute::workgroup::histogram::histogram_16;
 
 @group(0) @binding(0) var<storage, read> keys: array<u32>;
 @group(0) @binding(1) var<storage, read_write> counts: array<u32, 16>;

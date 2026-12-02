@@ -8,7 +8,7 @@
 //! boxes with `aabb_union`:
 //!
 //! ```wesl
-//! import tadle::geom::aabb::{aabb_empty_vec3f, aabb_expand_vec3f, aabb_ray_interval_vec3f};
+//! import nibe::geom::aabb::{aabb_empty_vec3f, aabb_expand_vec3f, aabb_ray_interval_vec3f};
 //!
 //! var bounds = aabb_empty_vec3f();
 //! bounds = aabb_expand_vec3f(bounds, a);
@@ -22,7 +22,7 @@
 //! An empty box has `low` above `high`. `aabb_empty` uses the largest finite
 //! `f32` magnitudes, so building and combining boxes needs no special cases.
 
-// Provenance: original Tadle code. The ray test is the standard slab method.
+// Provenance: original Nibe code. The ray test is the standard slab method.
 
 /// An axis-aligned box covering every point from `low` to `high`, inclusive.
 /// The box is empty when `low` is above `high` in any component.

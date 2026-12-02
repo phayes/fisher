@@ -1,6 +1,6 @@
-import tadle::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
-import tadle::scratch::scratch_1b;
-import tadle::math::reduction::workgroup::reduce_sum_u32;
+import nibe::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
+import nibe::scratch::scratch_1b;
+import nibe::math::reduction::workgroup::reduce_sum_u32;
 
 // A parent owns B while its leaf reduction borrows A. Bank selection is an
 // implementation detail; callers only supply their values and context.

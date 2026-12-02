@@ -1,6 +1,6 @@
-public import tadle::compute_config::{WORKGROUP_SIZE_X, WORKGROUP_SIZE_Y, WORKGROUP_SIZE_Z};
-import tadle::compute_config::WorkgroupContext;
-import tadle::math::reduction::workgroup::reduce_sum_u32;
+public import nibe::compute_config::{WORKGROUP_SIZE_X, WORKGROUP_SIZE_Y, WORKGROUP_SIZE_Z};
+import nibe::compute_config::WorkgroupContext;
+import nibe::math::reduction::workgroup::reduce_sum_u32;
 
 @group(0) @binding(0) var<storage, read_write> sums: array<u32>;
 

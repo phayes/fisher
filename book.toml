@@ -1,5 +1,5 @@
 [book]
-title = "Tadle documentation"
+title = "Nibe documentation"
 src = "docs"
 
 [build]
@@ -7,8 +7,10 @@ build-dir = "target/book"
 create-missing = false
 
 [output.html]
-additional-css = ["docs/assets/tadle-docs.css"]
-additional-js = ["docs/assets/tadle-docs.js"]
+default-theme = "light"
+preferred-dark-theme = "light"
+additional-css = ["docs/assets/machlight.css", "docs/assets/nibe-docs.css"]
+additional-js = ["docs/assets/nibe-docs.js"]
 
 [output.html.redirect]
 "lib/README.html" = "index.html"

@@ -1,13 +1,13 @@
 [package]
-name = "tadle-cli"
+name = "nibe-cli"
 version = "0.1.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
-description = "Offline tooling for the Tadle WESL shader library"
+description = "Offline tooling for the Nibe WESL shader library"
 publish = false
 
 [[bin]]
-name = "tadle"
+name = "nibe"
 path = "src/main.rs"
 
 [dependencies]

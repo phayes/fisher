@@ -1,5 +1,5 @@
 {% for t in types(kind="integer", signed=false) %}
-import tadle::bits::field::reverse_low_bits_{{ t.name }};
+import nibe::bits::field::reverse_low_bits_{{ t.name }};
 {% endfor %}
 
 {#

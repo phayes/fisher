@@ -1,6 +1,6 @@
-import tadle::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
+import nibe::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
 {% for t in types(lanes=1) %}
-import tadle::math::reduction::workgroup::{reduce_min_{{ t.name }}, reduce_max_{{ t.name }}};
+import nibe::math::reduction::workgroup::{reduce_min_{{ t.name }}, reduce_max_{{ t.name }}};
 {% endfor %}
 {% for op in ["min", "max"] %}
 {% for t in types(lanes=1) %}

@@ -2,7 +2,7 @@
 
 [Contributor guide](index.md)
 
-How to write comments and documentation in Tadle.
+How to write comments and documentation in Nibe.
 
 ## Public Comments
 
@@ -69,6 +69,6 @@ Use mathjax for equations:
 
 ## Describe current behavior
 
-Keep documentation about the current behavior. Tadle is in greenfield
+Keep documentation about the current behavior. Nibe is in greenfield
 development: update examples and contracts when behavior changes instead of
 adding migration notes. Planned work belongs in the [roadmap](../dev/roadmap.md).

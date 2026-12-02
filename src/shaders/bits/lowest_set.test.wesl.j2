@@ -1,6 +1,6 @@
 {% for t in types(kind="integer", signed=false) %}
-import tadle::bits::field::isolate_lowest_set_{{ t.name }};
-import tadle::bits::field::clear_lowest_set_{{ t.name }};
+import nibe::bits::field::isolate_lowest_set_{{ t.name }};
+import nibe::bits::field::clear_lowest_set_{{ t.name }};
 {% endfor %}
 
 {#

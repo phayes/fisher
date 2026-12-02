@@ -1,6 +1,6 @@
 // Expected values are worked out by hand. Every case uses small integer or dyadic coordinates, so
 // each product, sum and quotient is exact and the results compare exactly.
-import tadle::geom::barycentric::{
+import nibe::geom::barycentric::{
     barycentric_vec2f,
     barycentric_vec3f,
     point_in_triangle_vec2f,
@@ -8,7 +8,7 @@ import tadle::geom::barycentric::{
     triangle_height_vec2f,
 };
 {% for t in types(kind="float") %}
-import tadle::geom::barycentric::barycentric_interpolate_{{ t.name }};
+import nibe::geom::barycentric::barycentric_interpolate_{{ t.name }};
 {% endfor %}
 
 // A right triangle with legs of 4 along x and y, away from the origin. A point at offset

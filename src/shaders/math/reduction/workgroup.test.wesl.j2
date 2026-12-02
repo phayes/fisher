@@ -1,7 +1,7 @@
-import tadle::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
-import tadle::scratch::scratch_1a;
+import nibe::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
+import nibe::scratch::scratch_1a;
 {% for t in types(lanes=1) %}
-import tadle::math::reduction::workgroup::{reduce_sum_{{ t.name }}, reduce_product_{{ t.name }}, reduce_min_{{ t.name }}, reduce_max_{{ t.name }}};
+import nibe::math::reduction::workgroup::{reduce_sum_{{ t.name }}, reduce_product_{{ t.name }}, reduce_min_{{ t.name }}, reduce_max_{{ t.name }}};
 {% endfor %}
 {% for t in types(lanes=1) %}
 

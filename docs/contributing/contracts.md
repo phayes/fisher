@@ -1,6 +1,6 @@
 # Writing shader contracts
 
-A caller should be able to use a Tadle function correctly without reading its
+A caller should be able to use a Nibe function correctly without reading its
 implementation.
 
 Document supported types, parameter meanings, valid inputs, and result
@@ -11,7 +11,7 @@ unless it actually is.
 
 ## State only what differs from the default
 
-Unless its documentation says otherwise, a Tadle function:
+Unless its documentation says otherwise, a Nibe function:
 
 - is invocation-local,
 - is available in every shader stage,
@@ -110,9 +110,9 @@ how concurrent accesses remain safe. Do not leave overlap behavior implicit.
 ## Storage the caller owns
 
 Some data structures, such as bitsets and hash tables, live in buffers that
-the caller declares. Tadle functions can't take a pointer to storage until
+the caller declares. Nibe functions can't take a pointer to storage until
 Naga supports WGSL's `unrestricted_pointer_parameters` language feature. Until
-then, Tadle offers value-level helpers for these structures:
+then, Nibe offers value-level helpers for these structures:
 
 - Helpers take and return plain values: buffer indices, masks, probe
   positions, row ranges, or the next value to try in a compare-exchange loop.
@@ -138,16 +138,16 @@ share the storage correctly:
   guidance above: a successful exchange doesn't publish other writes.
 
 Give each module a short example of the caller's loop. This one inserts a key
-into an open-addressing hash table with `tadle::collections::hash_probe`:
+into an open-addressing hash table with `nibe::collections::hash_probe`:
 
 ```wesl
-import tadle::collections::hash_probe::{
+import nibe::collections::hash_probe::{
     probe_empty_key,
     probe_entry_offset,
     probe_first,
     probe_next,
 };
-import tadle::hash::integer::lowbias32_u32;
+import nibe::hash::integer::lowbias32_u32;
 
 @group(0) @binding(0) var<storage, read_write> table: array<atomic<u32>>;
 

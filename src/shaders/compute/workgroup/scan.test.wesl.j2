@@ -1,10 +1,10 @@
-import tadle::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
-import tadle::scratch::{scratch_1a, scratch_1b};
-import tadle::math::reduction::workgroup::reduce_sum_u32;
+import nibe::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
+import nibe::scratch::{scratch_1a, scratch_1b};
+import nibe::math::reduction::workgroup::reduce_sum_u32;
 {% for t in types(lanes=1) %}
-import tadle::compute::workgroup::scan::{inclusive_scan_sum_{{ t.name }}, exclusive_scan_sum_{{ t.name }}, inclusive_scan_min_{{ t.name }}, exclusive_scan_min_{{ t.name }}, inclusive_scan_max_{{ t.name }}, exclusive_scan_max_{{ t.name }}};
+import nibe::compute::workgroup::scan::{inclusive_scan_sum_{{ t.name }}, exclusive_scan_sum_{{ t.name }}, inclusive_scan_min_{{ t.name }}, exclusive_scan_min_{{ t.name }}, inclusive_scan_max_{{ t.name }}, exclusive_scan_max_{{ t.name }}};
 {% endfor %}
-import tadle::compute::workgroup::scan::inclusive_scan_sum_total_u32;
+import nibe::compute::workgroup::scan::inclusive_scan_sum_total_u32;
 
 // Expected values are closed forms in `u32`. Every total stays below 2^24 at
 // the largest tested size of 1024 lanes, so the same values are exact in `f32`.

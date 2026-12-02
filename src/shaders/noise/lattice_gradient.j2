@@ -1,13 +1,13 @@
 {#
   Private lattice-gradient helpers shared by the noise modules. Call
   `define_lattice_gradients()` once at module scope, after importing
-  `hash_cell_vec2i` and `hash_cell_vec3i` from `tadle::hash::vector` and
-  `frac_1_sqrt_2` from `tadle::math::consts`.
+  `hash_cell_vec2i` and `hash_cell_vec3i` from `nibe::hash::vector` and
+  `frac_1_sqrt_2` from `nibe::math::consts`.
 #}
 
 {% macro define_lattice_gradients() -%}
-// Lattice gradients, shared by `tadle::noise::gradient` and
-// `tadle::noise::simplex`:
+// Lattice gradients, shared by `nibe::noise::gradient` and
+// `nibe::noise::simplex`:
 // - 2D: one of 16 unit directions at multiples of 22.5 degrees, number
 //   `hash_cell_vec2i(cell, seed).x >> 28`, counting anticlockwise from +x.
 //   This is procgena's terrain table and index.

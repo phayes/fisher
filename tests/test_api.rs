@@ -1,4 +1,4 @@
-// Import the public module as a client, with no sibling Tadle modules. This
+// Import the public module as a client, with no sibling Nibe modules. This
 // guards the extraction boundary without adding a separate library crate yet.
 #[path = "../src/test/mod.rs"]
 pub mod shader_test;
@@ -187,9 +187,9 @@ fn imported_tests_are_not_discovered_and_attributes_survive_linking() {
 
 #[test]
 fn conditional_tests_and_harness_names_do_not_collide() {
-    let source = "fn tadle_test_harness_main_0() -> bool { return true; }
+    let source = "fn nibe_test_harness_main_0() -> bool { return true; }
         @if(extra) @expects(3u) fn test_extra() -> u32 { return 3u; }
-        @expects(true) fn test_base() -> bool { return tadle_test_harness_main_0(); }";
+        @expects(true) fn test_base() -> bool { return nibe_test_harness_main_0(); }";
     assert_eq!(compile(source).unwrap().tests().len(), 1);
     let mut options = CompileOptions::default();
     options.features.insert("extra".into(), true);

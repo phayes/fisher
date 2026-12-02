@@ -23,7 +23,7 @@
 // root of `x^3 = x + 1`. R1 uses the golden ratio. To store these steps as
 // fixed-point integers, multiply by 2^32 and round to the nearest integer.
 
-import tadle::hash::float::{
+import nibe::hash::float::{
     hash_to_unit_f32,
     hash_to_unit_vec2f,
     hash_to_unit_vec3f,

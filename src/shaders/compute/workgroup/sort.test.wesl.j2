@@ -1,10 +1,10 @@
-import tadle::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
-import tadle::scratch::{scratch_1b, scratch_2b};
-import tadle::compute::workgroup::allocate::allocate_ranges_ordered;
-import tadle::compute::workgroup::histogram::histogram_256;
-import tadle::compute::workgroup::scan::exclusive_scan_sum_u32;
-import tadle::compute::workgroup::sort::{bucket_rank_16, bucket_rank_256, bucket_rank_lanes};
-import tadle::math::reduction::workgroup::reduce_sum_u32;
+import nibe::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
+import nibe::scratch::{scratch_1b, scratch_2b};
+import nibe::compute::workgroup::allocate::allocate_ranges_ordered;
+import nibe::compute::workgroup::histogram::histogram_256;
+import nibe::compute::workgroup::scan::exclusive_scan_sum_u32;
+import nibe::compute::workgroup::sort::{bucket_rank_16, bucket_rank_256, bucket_rank_lanes};
+import nibe::math::reduction::workgroup::reduce_sum_u32;
 
 {#
   Each size has a function-name suffix, a WESL expression for its bucket count

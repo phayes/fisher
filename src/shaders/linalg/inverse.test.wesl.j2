@@ -1,7 +1,7 @@
-import tadle::linalg::matrix::{cofactor_mat2x2f, cofactor_mat3x3f, cofactor_mat4x4f};
-import tadle::linalg::matrix::{adjugate_mat2x2f, adjugate_mat3x3f, adjugate_mat4x4f};
-import tadle::linalg::matrix::{inverse_mat2x2f, inverse_mat3x3f, inverse_mat4x4f};
-import tadle::math::float::comparison::{approx_eq_each_mat2x2f, approx_eq_each_mat3x3f};
+import nibe::linalg::matrix::{cofactor_mat2x2f, cofactor_mat3x3f, cofactor_mat4x4f};
+import nibe::linalg::matrix::{adjugate_mat2x2f, adjugate_mat3x3f, adjugate_mat4x4f};
+import nibe::linalg::matrix::{inverse_mat2x2f, inverse_mat3x3f, inverse_mat4x4f};
+import nibe::math::float::comparison::{approx_eq_each_mat2x2f, approx_eq_each_mat3x3f};
 
 // Non-symmetric integer matrices whose determinants (4, 4 and 2) are powers of
 // two other than 1, so their inverses are exact. Expected values were computed

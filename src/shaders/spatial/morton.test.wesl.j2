@@ -1,7 +1,7 @@
-import tadle::spatial::morton::{morton_code_2d, morton_code_3d};
+import nibe::spatial::morton::{morton_code_2d, morton_code_3d};
 
 // Each row gives a test name, `point`, `low`, `high`, and the expected code.
-// Expected codes were computed outside Tadle: the cell from the documented
+// Expected codes were computed outside Nibe: the cell from the documented
 // `f32` formula, then the code one bit at a time from the documented bit
 // positions (bit `i` of x, y, z goes to bit `3i`, `3i + 1`, `3i + 2` in 3D,
 // and bit `i` of x, y goes to bit `2i`, `2i + 1` in 2D). Most test names give

@@ -20,7 +20,7 @@
 //! the result is always a valid frame. The fallback is not continuous: frames on either side of it can
 //! differ by any turn about the first direction.
 
-import tadle::math::vector::normalize_or_zero_vec3f;
+import nibe::math::vector::normalize_or_zero_vec3f;
 
 // A frame direction is usable when the sine of its angle to the axis is at
 // least 2^-10, so that rounding of the cross product turns it by at most about
@@ -102,7 +102,7 @@ fn perpendicular_toward(axis: vec3f, reference: vec3f) -> vec3f {
 /// range, the second column is within about 2^-13 radians of the exact direction.
 ///
 /// For frames along a curve that should not twist from one sample to the next,
-/// see `rotation_minimizing_step` in `tadle::curve::frame`.
+/// see `rotation_minimizing_step` in `nibe::curve::frame`.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The compiler may fuse or reorder the arithmetic, changing the last

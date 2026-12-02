@@ -2,8 +2,8 @@
 // sides. Divisions may become reciprocal multiplies and `sqrt` is not exact, so results are
 // compared within 5e-5, a few ULP of values up to 28. Tests at the edges of the documented
 // domain divide the result by the scale factor, a power of two, first.
-import tadle::geom::circumcircle::{circumcentre_vec2f, circumcentre_vec3f, circumradius_vec2f, circumradius_vec3f};
-import tadle::math::float::comparison::{approx_eq_abs_f32, approx_eq_abs_vec2f, approx_eq_abs_vec3f};
+import nibe::geom::circumcircle::{circumcentre_vec2f, circumcentre_vec3f, circumradius_vec2f, circumradius_vec3f};
+import nibe::math::float::comparison::{approx_eq_abs_f32, approx_eq_abs_vec2f, approx_eq_abs_vec3f};
 
 const tol = 0.00005;
 

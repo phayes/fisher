@@ -10,7 +10,7 @@ below was unchanged on the main branch that day, and 0.6.0 was the latest
 release.
 
 The hexadecimal cases were observed through a scratch linker during the
-investigation. Tadle has no hexadecimal float literals.
+investigation. Nibe has no hexadecimal float literals.
 
 ## Title
 

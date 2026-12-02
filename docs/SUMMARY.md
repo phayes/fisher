@@ -29,4 +29,4 @@
   - [Architecture](contributing/architecture.md)
 - [Known issues](known_issues.md)
 - [Roadmap](dev/roadmap.md)
-  - [Design review](dev/tadle-review.md)
+  - [Design review](dev/nibe-review.md)

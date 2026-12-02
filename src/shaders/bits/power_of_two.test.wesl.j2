@@ -1,5 +1,5 @@
 {% for t in types(kind="integer") %}
-import tadle::bits::power_of_two::{is_power_of_two_{{ t.name }}, next_power_of_two_{{ t.name }}, floor_log2_{{ t.name }}, ceil_log2_{{ t.name }}};
+import nibe::bits::power_of_two::{is_power_of_two_{{ t.name }}, next_power_of_two_{{ t.name }}, floor_log2_{{ t.name }}, ceil_log2_{{ t.name }}};
 {% endfor %}
 
 {#

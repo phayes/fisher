@@ -1,6 +1,14 @@
 (() => {
     "use strict";
 
+    // The book has a single light theme. Forget any theme a reader picked
+    // before the picker was removed, so later pages load in the light theme.
+    try {
+        localStorage.removeItem("mdbook-theme");
+    } catch {
+        // Storage can be unavailable, for example in private browsing.
+    }
+
     async function copyName(name) {
         if (navigator.clipboard?.writeText) {
             try {
@@ -13,7 +21,7 @@
         const previousFocus = document.activeElement;
         const field = document.createElement("textarea");
         field.value = name;
-        field.className = "tadle-copy-field";
+        field.className = "nibe-copy-field";
         field.setAttribute("readonly", "");
         document.body.append(field);
         try {
@@ -26,18 +34,18 @@
     }
 
     function initializeCopyButtons() {
-        document.querySelectorAll(".tadle-variant[data-qualified-name]").forEach(panel => {
+        document.querySelectorAll(".nibe-variant[data-qualified-name]").forEach(panel => {
             const heading = panel.querySelector("h4");
-            if (!heading || heading.querySelector(".tadle-copy-name")) return;
+            if (!heading || heading.querySelector(".nibe-copy-name")) return;
             const name = panel.dataset.qualifiedName;
             const button = document.createElement("button");
             button.type = "button";
-            button.className = "tadle-copy-name";
+            button.className = "nibe-copy-name";
             button.title = `Copy ${name}`;
             button.setAttribute("aria-label", button.title);
             button.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"/></svg>';
             const status = document.createElement("span");
-            status.className = "tadle-copy-status";
+            status.className = "nibe-copy-status";
             status.setAttribute("role", "status");
             let reset;
             button.addEventListener("click", async () => {
@@ -63,21 +71,21 @@
         initializeCopyButtons();
 
         const selectors = [];
-        document.querySelectorAll('.tadle-variants[data-axes="type"]').forEach((family, familyIndex) => {
-            if (family.classList.contains("tadle-tabs-ready")) return;
-            const panels = Array.from(family.children).filter(child => child.classList.contains("tadle-variant"));
+        document.querySelectorAll('.nibe-variants[data-axes="type"]').forEach((family, familyIndex) => {
+            if (family.classList.contains("nibe-tabs-ready")) return;
+            const panels = Array.from(family.children).filter(child => child.classList.contains("nibe-variant"));
             const types = panels.map(panel => panel.dataset.type);
             // Leave malformed or singleton families readable without controls.
             if (panels.length < 2 || types.some(type => !type) || new Set(types).size !== types.length) return;
 
             const row = document.createElement("div");
-            row.className = "tadle-type-controls";
+            row.className = "nibe-type-controls";
             const label = document.createElement("span");
-            label.className = "tadle-type-label";
+            label.className = "nibe-type-label";
             label.textContent = "Type";
             row.append(label);
             const list = document.createElement("div");
-            list.className = "tadle-type-tabs";
+            list.className = "nibe-type-tabs";
             list.setAttribute("role", "tablist");
             list.setAttribute("aria-label", `${family.dataset.family} type`);
             row.append(list);
@@ -86,8 +94,8 @@
                 const tab = document.createElement("button");
                 tab.type = "button";
                 tab.textContent = types[index];
-                tab.id = `tadle-tab-${familyIndex}-${index}`;
-                panel.id ||= `tadle-panel-${familyIndex}-${index}`;
+                tab.id = `nibe-tab-${familyIndex}-${index}`;
+                panel.id ||= `nibe-panel-${familyIndex}-${index}`;
                 tab.setAttribute("role", "tab");
                 tab.setAttribute("aria-controls", panel.id);
                 panel.setAttribute("role", "tabpanel");
@@ -128,7 +136,7 @@
             select(0);
             family.prepend(row);
             // CSS hides variants only after all controls and handlers exist.
-            family.classList.add("tadle-tabs-ready");
+            family.classList.add("nibe-tabs-ready");
             selectors.push({ panels, select });
         });
 

@@ -19,11 +19,11 @@ report has been filed with Apple.
   Apple metal version 32023.883.
 - **First seen:** 2026-11-30, same machine on macOS 26.5.2 (25F84).
 - **Fix version:** none known.
-- **Effect on Tadle:** none now. No library function is affected. Six
+- **Effect on Nibe:** none now. No library function is affected. Six
   `stats::online` tests failed on this adapter because their helpers pushed
   samples from a local array in a loop. Since 2026-12-01 the tests push each
   sample with a constant index instead (see
-  [Workarounds](#workarounds-for-tadles-tests)), and they pass. These were
+  [Workarounds](#workarounds-for-nibes-tests)), and they pass. These were
   the six:
 
   ```text
@@ -126,7 +126,7 @@ Where the array lives also matters. These WGSL forms were converted with Naga
 
 | Array | Result |
 | --- | --- |
-| `var` copied inside the looping function (as in Tadle's tests) | wrong |
+| `var` copied inside the looping function (as in Nibe's tests) | wrong |
 | `let` inside the looping function | wrong |
 | `var` inside a wrapper, passed by `ptr<function>` to the loop | wrong |
 | One `var` in the entry point, passed by `ptr<function>` to all three calls | correct |
@@ -174,7 +174,7 @@ case, so this is not a fast-math effect.
 | [`minimal_f32_32_unclamped.metal`](minimal_f32_32_unclamped.metal) | Index is `local.inner[_e10]`, no clamp | `4.9140625`, wrong |
 | [`minimal_const_weight.metal`](minimal_const_weight.metal) | Merge weight is the constant `0.5` | `5.0`, correct |
 | [`minimal_f32_8.metal`](minimal_f32_8.metal) | Array has 8 floats | `5.0`, correct |
-| [`probe_r.metal`](probe_r.metal) | `vec4f` array of 8, clamped index, the original Tadle test | `4.9140625 -4.9140625 102.45703 6.828125`, wrong |
+| [`probe_r.metal`](probe_r.metal) | `vec4f` array of 8, clamped index, the original Nibe test | `4.9140625 -4.9140625 102.45703 6.828125`, wrong |
 | [`probe_u.metal`](probe_u.metal) | Same, index not clamped | `5.0 -5.0 102.5 7.0`, correct |
 
 What the results establish:
@@ -209,28 +209,28 @@ Every failing case is larger than 64 bytes and at most 128 bytes, whatever the
 element type. That suggests a size threshold in an optimization pass. The cause
 inside the compiler has not been identified.
 
-## Through Tadle's test runner
+## Through Nibe's test runner
 
-The same pattern fails through wgpu 30.0.2 with no Tadle function involved, so
+The same pattern fails through wgpu 30.0.2 with no Nibe function involved, so
 a caller's own shader can hit it.
-[`tadle_test_probe.test.wesl.j2`](tadle_test_probe.test.wesl.j2) is an
-ordinary Tadle test file containing it. On macOS 26.5.2: `f32` ×8 passed,
+[`nibe_test_probe.test.wesl.j2`](nibe_test_probe.test.wesl.j2) is an
+ordinary Nibe test file containing it. On macOS 26.5.2: `f32` ×8 passed,
 `f32` ×32 failed with `4.9140625`, `vec4f` ×8 failed with `4.9140625` in every
 component, and `vec4f` ×16 passed. To run it, copy the file into
 `src/shaders/`, run `cargo run --locked -- test`, and remove the copy.
 
-## Workarounds for Tadle's tests
+## Workarounds for Nibe's tests
 
 Two rewrites of the test helpers were tried in a scratch copy of the
 repository on 2026-12-01, macOS 26.7.3. With either, all six affected tests
-pass, `tadle check` passes, and the full suite reports 6212 passed and 4
+pass, `nibe check` passes, and the full suite reports 6212 passed and 4
 failed. The 4 failures are the `lcm` tests of the
 [unsigned division known issue](../../../known_issues.md#unsigned-division-and-remainder-on-apple-silicon).
 The first, unrolled pushes, is applied in `online_stats.test.wesl.j2` and
 `online_covariance.test.wesl.j2`.
 
-To reproduce the original failure through Tadle, use
-[`tadle_test_probe.test.wesl.j2`](tadle_test_probe.test.wesl.j2) as
+To reproduce the original failure through Nibe, use
+[`nibe_test_probe.test.wesl.j2`](nibe_test_probe.test.wesl.j2) as
 described above, or check out a commit before the workaround.
 
 - **Unrolled pushes (applied).** The `build` macro expands each range into nested
@@ -258,7 +258,7 @@ than once, or keep such data in a module-scope `const`.
 | `minimal_f32_32_unclamped.metal`, `minimal_const_weight.metal`, `minimal_f32_8.metal` | One-line variants of the primary reproduction, edited by hand. |
 | `minimal_vec4f_8.wgsl` | The same source with a `vec4f` array of 8. |
 | `probe.wgsl`, `probe_r.metal`, `probe_u.metal` | The original `stats::online` case, and Naga's Metal output with and without the index clamp. |
-| `tadle_test_probe.test.wesl.j2` | The pattern as a Tadle test file. |
+| `nibe_test_probe.test.wesl.j2` | The pattern as a Nibe test file. |
 
 ## Related reports
 

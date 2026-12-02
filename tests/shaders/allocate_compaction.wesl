@@ -1,6 +1,6 @@
-public import tadle::compute_config::WORKGROUP_SIZE;
-import tadle::compute_config::WorkgroupContext;
-import tadle::compute::workgroup::allocate::allocate_ranges;
+public import nibe::compute_config::WORKGROUP_SIZE;
+import nibe::compute_config::WorkgroupContext;
+import nibe::compute::workgroup::allocate::allocate_ranges;
 
 @group(0) @binding(0) var<storage, read> input: array<u32>;
 @group(0) @binding(1) var<storage, read_write> output: array<u32>;

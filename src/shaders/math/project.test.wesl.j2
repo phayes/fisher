@@ -1,7 +1,7 @@
 {% set vectors = types(kind="float") | selectattr("lanes", "gt", 1) | list %}
 {% for t in vectors %}
-import tadle::math::vector::{project_{{ t.name }}, reject_{{ t.name }}};
-import tadle::math::float::comparison::approx_eq_abs_{{ t.name }};
+import nibe::math::vector::{project_{{ t.name }}, reject_{{ t.name }}};
+import nibe::math::float::comparison::approx_eq_abs_{{ t.name }};
 {% endfor %}
 
 // The cases below have exact dot products and squared lengths. The only

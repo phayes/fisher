@@ -1,6 +1,6 @@
 {% for family in ["hypot", "log1p", "expm1"] %}
 {% for t in types(kind="float") %}
-import tadle::math::float::stable::{{ family }}_{{ t.name }};
+import nibe::math::float::stable::{{ family }}_{{ t.name }};
 {% endfor %}
 {% endfor %}
 

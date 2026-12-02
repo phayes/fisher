@@ -1,7 +1,7 @@
-# Writing Tadle tests
+# Writing Nibe tests
 
 Write shader tests next to the code they exercise, then run them with
-`tadle test`. Every test declares its expected return value with
+`nibe test`. Every test declares its expected return value with
 `@expects(...)`, including tests that return a boolean predicate.
 
 Test files may cover a whole module or individual function families. Keep them
@@ -15,7 +15,7 @@ Create a file ending in `.test.wesl.j2` under `src/shaders/`, such as
 `src/shaders/math/integer/div_ceil.test.wesl.j2`:
 
 ```wesl
-import tadle::math::integer::division::div_ceil_u32;
+import nibe::math::integer::division::div_ceil_u32;
 
 @expects(4u)
 fn test_div_ceil_rounds_up() -> u32 {
@@ -23,7 +23,7 @@ fn test_div_ceil_rounds_up() -> u32 {
 }
 ```
 
-Import library functions through `tadle::...` and name each test function
+Import library functions through `nibe::...` and name each test function
 with a `test_` prefix. Helpers can live in the same file; give them names
 without that prefix. Each test file must contain at least one test.
 
@@ -49,37 +49,37 @@ Import the macros you need, then call each once at module scope:
 To add `bits_within_{type}` for each float type, call
 `{{ define_bits_within_for(t) }}` inside a `{% for t in types(kind="float") %}` loop.
 
-From the Tadle repository, run:
+From the Nibe repository, run:
 
 ```sh
-tadle test
+nibe test
 ```
 
 This runs all shader tests and requires a GPU. It uses the current
-templates, so you do not need to run `tadle generate` first. Tests are not
+templates, so you do not need to run `nibe generate` first. Tests are not
 written into the generated `shaders/` library.
 
 To run only some tests, pass one or more filters, for example:
 
 ```sh
 # Every test in one module
-tadle test stats::online_stats::
+nibe test stats::online_stats::
 
 # One test, listed even when it passes
-tadle test -v stats::online_stats::test_online_stats_two_samples_f32
+nibe test -v stats::online_stats::test_online_stats_two_samples_f32
 
 # Tests from two areas at once
-tadle test hash:: rand::
+nibe test hash:: rand::
 
 # Every test whose function name mentions `overflow`
-tadle test overflow
+nibe test overflow
 ```
 
 To choose the adapter, set `WGPU_BACKEND` to limit the backends searched (for
 example `vulkan`, `metal`, `dx12`, or `gl`) and `WGPU_POWER_PREF` to `low` or
 `high` to prefer an integrated or discrete GPU. 
 
-To check that tests compile without executing them, use `tadle check`.
+To check that tests compile without executing them, use `nibe check`.
 
 ## Expecting a value
 
@@ -87,7 +87,7 @@ Use `@expects` to set the expected return value from a test. Return the actual r
 function so a failure can show both the expected and received values.
 
 ```wesl
-import tadle::math::integer::division::div_ceil_vec2u;
+import nibe::math::integer::division::div_ceil_vec2u;
 
 @expects(vec2u(4u, 3u))
 fn test_div_ceil_components() -> vec2u {
@@ -127,7 +127,7 @@ is a separate comparison, and `@expects(vec2<bool>(true))` requires both
 comparisons to succeed.
 
 ```wesl
-import tadle::math::integer::division::div_ceil_u32;
+import nibe::math::integer::division::div_ceil_u32;
 
 @expects(vec2<bool>(true))
 fn test_div_ceil_rounding() -> vec2<bool> {
@@ -159,10 +159,10 @@ creation errors from non-finite constant expressions.
 negative zero compare equal; NaN never matches.
 
 For calculations that need a tolerance, use the
-`tadle::math::float::comparison` helpers and expect their boolean result to be true:
+`nibe::math::float::comparison` helpers and expect their boolean result to be true:
 
 ```wesl
-import tadle::math::float::comparison::approx_eq_abs_f32;
+import nibe::math::float::comparison::approx_eq_abs_f32;
 
 @expects(true)
 fn test_float_sum() -> bool {
@@ -188,7 +188,7 @@ mask, `1.0` for a match and `0.0` otherwise, so a failure report names each
 mismatched element. Expect an all-ones matrix when using one:
 
 ```wesl
-import tadle::math::float::comparison::approx_eq_each_mat2x2f;
+import nibe::math::float::comparison::approx_eq_each_mat2x2f;
 
 @expects(mat2x2f(vec2f(1.0), vec2f(1.0)))
 fn test_matrix_product() -> mat2x2f {
@@ -201,18 +201,18 @@ fn test_matrix_product() -> mat2x2f {
 ## Testing a workgroup
 
 Tests with no arguments run once. To test a cooperative workgroup operation,
-give the test one `lane: u32` argument. Tadle calls it on every lane at
+give the test one `lane: u32` argument. Nibe calls it on every lane at
 workgroup sizes **1, 2, 3, 7, 8, 31, 32, 64, 127, 128, 255, and 256**.
-Every lane must pass at every baseline size. `tadle check` compiles these
+Every lane must pass at every baseline size. `nibe check` compiles these
 baseline configurations without a GPU, with subgroups both disabled and enabled.
-`tadle test` executes both modes when the adapter supports `SUBGROUP`; otherwise
+`nibe test` executes both modes when the adapter supports `SUBGROUP`; otherwise
 it reports the subgroup mode as `SKIP` and still runs the baseline. Subgroup
 sizes are implementation-selected, not pipeline overrides. The reusable API's
 `CompileOptions.enable_subgroups` enables Naga's subgroup capability and marks
 tests as requiring `SUBGROUP`; WESL feature flags are configured separately in
 `CompileOptions.features`. Caller-owned devices must enable that device feature.
 
-On a capable adapter, `tadle test` also selects **257, 511, 512, 1023, and
+On a capable adapter, `nibe test` also selects **257, 511, 512, 1023, and
 1024** invocations, subject to the device's invocation and X-dimension limits.
 The runner requests the adapter's compute and buffer limits, then checks each
 specialized test's workgroup storage and result-buffer requirements. Optional
@@ -222,8 +222,8 @@ identifies the adapter/backend and the workgroup sizes actually executed.
 Skipped configurations do not establish correctness at those sizes.
 
 ```wesl
-import tadle::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
-import tadle::math::reduction::workgroup::reduce_sum_u32;
+import nibe::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
+import nibe::math::reduction::workgroup::reduce_sum_u32;
 
 @expects(true)
 fn test_reduce_sum_lane_indices(ctx: WorkgroupContext) -> bool {
@@ -236,7 +236,7 @@ A workgroup test can instead take one builtin input struct, such as
 `ctx: WorkgroupContext`. The harness receives the struct directly as an
 entry-point parameter and passes it unchanged to the test. Every member must have a builtin attribute,
 and the struct must contain `local_invocation_index` for result indexing. The
-runner does not depend on Tadle's type name or module path.
+runner does not depend on Nibe's type name or module path.
 
 `lane` (or `ctx.index`) is the local invocation index, starting at zero. The `@expects` value
 applies independently to each lane.
@@ -252,7 +252,7 @@ bindings require an entry point that this test format cannot express.
 Tests start with fresh private and workgroup state. If you want to check that
 an operation can safely reuse scratch storage, call it more than once inside
 the same test, and call it back to back with other collectives that share its
-`tadle::scratch` bank. Do not rely on a previous test having run first.
+`nibe::scratch` bank. Do not rely on a previous test having run first.
 
 For nested algorithms, write distinctive parent state into bank **B**, call a real
 collective using bank **A**, and read the preserved state afterward, preferably
@@ -272,7 +272,7 @@ Test files are Jinja templates, just like library files. Use `types(...)` and
 
 ```jinja
 {% for t in types(kind="integer") %}
-import tadle::math::integer::division::div_ceil_{{ t.name }};
+import nibe::math::integer::division::div_ceil_{{ t.name }};
 {% endfor %}
 
 {% for t in types(kind="integer") %}
@@ -304,6 +304,6 @@ numbered matrix assertions run down each column before moving to the next.
 For workgroup tests, the report also identifies the workgroup size and failing
 lanes. Long failure lists are abbreviated.
 
-`tadle test` exits nonzero for failed tests or errors that prevent execution.
+`nibe test` exits nonzero for failed tests or errors that prevent execution.
 If no GPU is available, it reports `GPU tests NOT RUN`; that is not a passing
 test run. Fix compilation errors before investigating numerical failures.

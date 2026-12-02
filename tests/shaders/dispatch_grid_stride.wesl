@@ -1,5 +1,5 @@
-public import tadle::compute_config::WORKGROUP_SIZE;
-import tadle::compute::dispatch::{
+public import nibe::compute_config::WORKGROUP_SIZE;
+import nibe::compute::dispatch::{
     dispatch_invocation_count,
     grid_stride_next,
     linear_invocation_index

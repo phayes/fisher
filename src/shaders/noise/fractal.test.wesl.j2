@@ -18,8 +18,8 @@
 // 5e-4. Dropping an octave, the `2^i` factor or the transpose is off by more
 // than 0.01.
 
-import tadle::math::float::comparison::{approx_eq_abs_f32, approx_eq_abs_vec2f, approx_eq_abs_vec3f};
-import tadle::noise::fractal::{
+import nibe::math::float::comparison::{approx_eq_abs_f32, approx_eq_abs_vec2f, approx_eq_abs_vec3f};
+import nibe::noise::fractal::{
     fbm_gradient_grad_vec2f,
     fbm_gradient_split_grad_vec2f,
     fbm_gradient_split_vec2f,
@@ -36,7 +36,7 @@ import tadle::noise::fractal::{
     warp_gradient_split_grad_vec2f,
     warp_gradient_split_vec2f,
 };
-import tadle::noise::split::Split_vec2f;
+import nibe::noise::split::Split_vec2f;
 
 // A rotation by atan(3/4), about 36.87 degrees: columns (0.8, 0.6) and
 // (-0.6, 0.8). It isn't symmetric, so using its transpose gives other results.

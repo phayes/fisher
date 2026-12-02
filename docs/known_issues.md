@@ -1,11 +1,11 @@
 # Known issues
 
-This page lists platform behavior that can make a Tadle function miss its
+This page lists platform behavior that can make a Nibe function miss its
 documented contract even though the shader source is correct. Each affected
 function also carries a note in its own documentation in the
 [library reference](lib/README.md).
 
-An issue is listed here when the cause lies outside Tadle: in a shader
+An issue is listed here when the cause lies outside Nibe: in a shader
 compiler, a driver, or a host library. Limits that are part of a function's
 contract, such as an unsupported input range, are documented with the function
 instead.
@@ -13,17 +13,17 @@ instead.
 | Issue | Platforms | Affects |
 | --- | --- | --- |
 | [Fast math on Metal](#fast-math-on-metal) | Metal through wgpu | Accuracy of floating-point functions |
-| [Unsigned division and remainder on Apple Silicon](#unsigned-division-and-remainder-on-apple-silicon) | Metal on Apple Silicon; observed on macOS 26.5.2 and 26.7.3 | `u32` division and remainder in your own shaders; Tadle's functions work around it |
-| [Hexadecimal float literals in WESL](#hexadecimal-float-literals-in-wesl) | Every backend, when shaders are parsed by `wesl` 0.6.0 | Hexadecimal float literals in your own shaders; Tadle uses none |
+| [Unsigned division and remainder on Apple Silicon](#unsigned-division-and-remainder-on-apple-silicon) | Metal on Apple Silicon; observed on macOS 26.5.2 and 26.7.3 | `u32` division and remainder in your own shaders; Nibe's functions work around it |
+| [Hexadecimal float literals in WESL](#hexadecimal-float-literals-in-wesl) | Every backend, when shaders are parsed by `wesl` 0.6.0 | Hexadecimal float literals in your own shaders; Nibe uses none |
 | [Two-word workgroup exchanges on Apple Silicon](#two-word-workgroup-exchanges-on-apple-silicon) | Metal on Apple Silicon; observed on macOS 26.7.3 | `vec2` values passed between lanes through workgroup memory in your own shaders, in workgroups of 17 to 31 invocations |
-| [`select` on an override `let` in Naga](#select-on-an-override-let-in-naga) | Every backend, when Naga specializes overrides; found in Naga 30.0.2 | Pipeline creation for your own shaders that use the pattern; Tadle's library doesn't |
+| [`select` on an override `let` in Naga](#select-on-an-override-let-in-naga) | Every backend, when Naga specializes overrides; found in Naga 30.0.2 | Pipeline creation for your own shaders that use the pattern; Nibe's library doesn't |
 
 ## Fast math on Metal
 
 **Platforms:** Metal, when shaders are compiled through wgpu. Checked against
 wgpu 30.0.2, the version pinned in `Cargo.lock`.
 
-**Status:** open. There is no setting in Tadle that avoids it.
+**Status:** open. There is no setting in Nibe that avoids it.
 
 Metal compiles shaders with fast math enabled unless the host turns it off, and
 wgpu leaves it enabled. Under fast math the compiler may rewrite floating-point
@@ -110,7 +110,7 @@ functions.
 macOS 26.5.2 and macOS 26.7.3 (build 25G342). No macOS version is known to fix
 it. Other Apple GPUs have not been tested.
 
-**Status:** open in Apple's compiler. Tadle works around it in its own
+**Status:** open in Apple's compiler. Nibe works around it in its own
 functions; `u32` division in your own shader code is still affected.
 
 Apple's Metal shader compiler can produce a wrong result for `u32` division
@@ -158,7 +158,7 @@ at run time, which returns `4294967294`.
 A constant reaches a function when the caller passes a literal or a `const`
 and the compiler inlines the call.
 
-**How Tadle works around it.** Tadle's unsigned divisions halve the dividend
+**How Nibe works around it.** Nibe's unsigned divisions halve the dividend
 before dividing, then correct the quotient by at most one. The division then
 never sees a dividend of 2^31 or more, where no failure has been observed. The
 result is exact for every input, on every platform, at the cost of a few extra
@@ -180,7 +180,7 @@ range by run-time divisors pass on the affected adapter.
 | `pcg32_next_bounded_u32` | `rand::pcg` | Not affected, and none observed with a run-time or constant `bound`. Its one remainder is `(0 - bound) % bound`: the dividend is a constant only when `bound` is, and then the divisor is a constant too. |
 | `radical_inverse_base3`, `radical_inverse_base5`, `radical_inverse_base7`, `halton` | `rand::sequence` | Not affected: every division and remainder has a constant divisor. A constant index in the range gave the expected results with fast math off. |
 
-**What callers can do.** Tadle's functions need nothing from callers. In
+**What callers can do.** Nibe's functions need nothing from callers. In
 your own shader code on Apple Silicon, avoid using a constant of `4294967168`
 or more as the dividend of a `u32` `/` or `%`. If the value must be a constant,
 use one of these:
@@ -204,7 +204,7 @@ and the probe results.
 Found in `wesl` 0.6.0, whose parser is `wgsl-parse` 0.6.0, the versions pinned
 in `Cargo.lock`. No fixed version is known.
 
-**Status:** open in `wgsl-parse`. Tadle's library uses no hexadecimal float
+**Status:** open in `wgsl-parse`. Nibe's library uses no hexadecimal float
 literals, so its functions are not affected.
 
 A hexadecimal float literal such as `0x1p-20f` gives the wrong value. WGSL
@@ -220,11 +220,11 @@ power of 16:
 The cause is the hexadecimal float format in `wgsl-parse`'s lexer
 (`src/lexer.rs`), which sets the exponent base to 16. It affects `f32`, `f16`,
 `f64`, and abstract float literals alike. The values in the table were observed
-through Tadle's test runner on an Apple M1 Max; because the literal is wrong
+through Nibe's test runner on an Apple M1 Max; because the literal is wrong
 before any backend sees it, other backends are expected to behave the same.
 
 **What callers can do.** In shaders that `wesl` parses, including your own
-code that imports Tadle, write float constants in decimal. Every power of two
+code that imports Nibe, write float constants in decimal. Every power of two
 in the `f32` range has an exact decimal spelling: 2^-20 is
 `9.5367431640625e-7`.
 
@@ -236,13 +236,13 @@ probe and the details of the cause.
 **Platforms:** Metal on Apple Silicon. Observed on an Apple M1 Max running macOS
 26.7.3 (build 25G342). Other Apple GPUs and macOS versions have not been tested.
 
-**Status:** open in Apple's compiler. Tadle's functions avoid the pattern; your
+**Status:** open in Apple's compiler. Nibe's functions avoid the pattern; your
 own shaders can still hit it.
 
 When lanes pass `vec2<u32>` values to each other through a workgroup array, a lane
 can read the right first word and a wrong second word. Any workgroup array of
 two-word elements can be affected, including arrays your own shaders declare and
-Tadle's two-word scratch banks. The defect is in Apple's compiler, not in wgpu or
+Nibe's two-word scratch banks. The defect is in Apple's compiler, not in wgpu or
 Naga: hand-written Metal fails the same way.
 
 **Trigger, as observed.**
@@ -257,7 +257,7 @@ Naga: hand-written Metal fails the same way.
 The smallest failing shader exchanges values one slot down in a workgroup of 31:
 lane 16 reads `(117, 0)` instead of `(117, 17)`.
 
-**How Tadle works around it.** Tadle exchanges such values one word at a time,
+**How Nibe works around it.** Nibe exchanges such values one word at a time,
 through one-word workgroup arrays.
 
 | Function | Module | Status |
@@ -275,7 +275,7 @@ does when it creates a pipeline. Found in Naga 30.0.2, the version pinned in
 `Cargo.lock`. No fixed version is known.
 
 **Status:** open in Naga, as part of
-[gfx-rs/wgpu#7793](https://github.com/gfx-rs/wgpu/issues/7793). Tadle's library
+[gfx-rs/wgpu#7793](https://github.com/gfx-rs/wgpu/issues/7793). Nibe's library
 doesn't use the pattern, so its functions are not affected.
 
 Pipeline creation fails for a valid shader that binds an override expression to

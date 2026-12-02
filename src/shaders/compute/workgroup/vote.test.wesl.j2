@@ -1,8 +1,8 @@
-import tadle::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
-import tadle::scratch::{scratch_1a, scratch_4a};
-import tadle::compute::workgroup::vote::{any_true, all_true, count_true};
+import nibe::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
+import nibe::scratch::{scratch_1a, scratch_4a};
+import nibe::compute::workgroup::vote::{any_true, all_true, count_true};
 {% for t in types() %}
-import tadle::compute::workgroup::vote::broadcast_{{ t.name }};
+import nibe::compute::workgroup::vote::broadcast_{{ t.name }};
 {% endfor %}
 {% for t in types() %}
 

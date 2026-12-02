@@ -1,7 +1,7 @@
 use anyhow::{Context, Result, bail};
 use std::path::{Path, PathBuf};
 
-/// Finds the nearest Tadle repository at `start` or one of its ancestors.
+/// Finds the nearest Nibe repository at `start` or one of its ancestors.
 /// Returns its canonical path, or an error if the path cannot be resolved or
 /// no ancestor contains the required manifests, type registry, and shader sources.
 pub fn discover(start: &Path) -> Result<PathBuf> {
@@ -17,5 +17,5 @@ pub fn discover(start: &Path) -> Result<PathBuf> {
             return Ok(root.to_owned());
         }
     }
-    bail!("not inside a Tadle repository (expected src/types.toml, src/shaders and wesl.toml)")
+    bail!("not inside a Nibe repository (expected src/types.toml, src/shaders and wesl.toml)")
 }

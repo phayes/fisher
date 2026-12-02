@@ -4,7 +4,7 @@
 //!
 //! The line through `a` and `b` is the set of points `a + t * (b - a)` for every
 //! real `t`, not only `t` in [0, 1]; `t` is the point's parameter. For segments,
-//! which stop at their endpoints, see `tadle::geom::segment`.
+//! which stop at their endpoints, see `nibe::geom::segment`.
 //!
 //! Two points whose difference has a computed squared length below 2^-126, the
 //! smallest normal `f32`, define no line: roughly, points closer than 2^-63,
@@ -12,7 +12,7 @@
 //! documents what it returns. Near that distance, rounding or flushing of
 //! subnormals decides.
 
-import tadle::math::vector::cross_vec2f;
+import nibe::math::vector::cross_vec2f;
 
 // The smallest normal `f32`, 2^-126. Squared lengths and cross products below
 // it count as zero.
@@ -55,7 +55,7 @@ public struct LineIntersection_vec2f {
 /// spacings and the sine of the angle between the lines is that small. Near
 /// that bound, rounding or flushing decides. Parallel lines count as coincident
 /// only when the computed cross product of `q0 - p0` with the first direction
-/// is exactly zero. Use `orient2d_grid_i32` from `tadle::geom::predicates` for
+/// is exactly zero. Use `orient2d_grid_i32` from `nibe::geom::predicates` for
 /// exact decisions on grid coordinates.
 ///
 /// Requires each nonzero coordinate difference between `p0`, `p1`, `q0` and `q1` to be from
@@ -111,7 +111,7 @@ public fn line_intersection_vec2f(
 ///
 /// A point whose distance times the length of `b - a` is below 2^-126 may give
 /// zero, of either sign. For points very close to the line, rounding can also
-/// give the wrong sign; use `orient2d_grid_i32` from `tadle::geom::predicates`
+/// give the wrong sign; use `orient2d_grid_i32` from `nibe::geom::predicates`
 /// when the side must be exact.
 ///
 /// Requires each nonzero coordinate difference between `p`, `a` and `b` to be from

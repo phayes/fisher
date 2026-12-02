@@ -1,12 +1,12 @@
-// Probe for the Metal two-word workgroup exchange defect. It uses no Tadle
+// Probe for the Metal two-word workgroup exchange defect. It uses no Nibe
 // function. To run it, copy this file into `src/shaders/` and run
-// `cargo run --locked -- test -v tadle_test_probe`; remove the copy afterwards.
+// `cargo run --locked -- test -v nibe_test_probe`; remove the copy afterwards.
 //
 // Each lane writes a two-word value to the slot below its own (lane `0` to the
 // last slot), then reads its own slot. On the affected compiler, workgroups of
 // 17 to 31 invocations read a wrong second word at lane `16`.
 
-import tadle::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
+import nibe::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
 
 var<workgroup> pairs: array<vec2<u32>, WORKGROUP_SIZE>;
 

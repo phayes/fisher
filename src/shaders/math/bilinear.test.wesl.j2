@@ -6,7 +6,7 @@
 // intermediate of either `mix` form is exact for these inputs.
 
 {% for t in types(kind="float") %}
-import tadle::math::interpolation::bilinear_{{ t.name }};
+import nibe::math::interpolation::bilinear_{{ t.name }};
 {% endfor %}
 
 @expects(4.0625)

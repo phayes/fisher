@@ -1,4 +1,4 @@
-import tadle::trans::quaternion::{
+import nibe::trans::quaternion::{
     quat_identity,
     quat_from_axis_angle,
     quat_to_axis_angle,
@@ -13,7 +13,7 @@ import tadle::trans::quaternion::{
     quat_slerp,
     quat_from_to,
 };
-import tadle::math::float::comparison::{approx_eq_abs_f32, approx_eq_abs_vec3f, approx_eq_abs_vec4f, approx_eq_each_mat3x3f};
+import nibe::math::float::comparison::{approx_eq_abs_f32, approx_eq_abs_vec3f, approx_eq_abs_vec4f, approx_eq_each_mat3x3f};
 
 // Results without `sin`, `cos` or `atan` are within a few ULP of values no
 // larger than 1; 1e-6 allows about 8 ULP.

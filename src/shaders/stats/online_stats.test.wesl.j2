@@ -1,5 +1,5 @@
 {% for t in types(kind="float") %}
-import tadle::stats::online::{OnlineStats_{{ t.name }}, online_stats_init_{{ t.name }}, online_stats_push_{{ t.name }}, online_stats_merge_{{ t.name }}, online_stats_population_variance_{{ t.name }}, online_stats_sample_variance_{{ t.name }}};
+import nibe::stats::online::{OnlineStats_{{ t.name }}, online_stats_init_{{ t.name }}, online_stats_push_{{ t.name }}, online_stats_merge_{{ t.name }}, online_stats_population_variance_{{ t.name }}, online_stats_sample_variance_{{ t.name }}};
 {% endfor %}
 
 // Compare results with fixed ranges of `f32` bit patterns, calculated from
@@ -139,7 +139,7 @@ fn test_online_stats_{{ build_name }}_{{ case[1] }}_{{ t.name }}() -> vec4<bool>
 {% endfor %}
 {% endfor %}
 
-// Reproduces the example in the `tadle::stats::online` module introduction
+// Reproduces the example in the `nibe::stats::online` module introduction
 // so its results are tested alongside the library.
 fn module_example_summarize() -> vec2f {
     var first = online_stats_init_f32();

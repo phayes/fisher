@@ -1,6 +1,6 @@
 {% for t in types(kind="integer", signed=false) %}
-import tadle::bits::mask::rotate_left_{{ t.name }};
-import tadle::bits::mask::rotate_right_{{ t.name }};
+import nibe::bits::mask::rotate_left_{{ t.name }};
+import nibe::bits::mask::rotate_right_{{ t.name }};
 {% endfor %}
 
 {# (`value`, `amount`, rotated left, rotated right) #}

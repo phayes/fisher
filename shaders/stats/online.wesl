@@ -17,7 +17,7 @@
 //! four samples:
 //!
 //! ```wesl
-//! import tadle::stats::online::{
+//! import nibe::stats::online::{
 //!     online_stats_init_f32,
 //!     online_stats_push_f32,
 //!     online_stats_merge_f32,
@@ -47,7 +47,7 @@
 //! - Accuracy drops when the mean is large compared with the spread. No error bound is promised.
 //! - Different push and merge orders can round differently.
 //! - For a plain sum or mean across a workgroup, use `reduce_sum` in
-//!   `tadle::math::reduction::workgroup`.
+//!   `nibe::math::reduction::workgroup`.
 //! - Credits: Welford for pushes; Chan, Golub and LeVeque for merges.
 
 /// Running mean and variance of a stream of samples.

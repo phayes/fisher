@@ -2,7 +2,7 @@
 // arbitrary-precision integers, reducing each result modulo 2^192; small cases were also checked
 // by hand. Each check compares the low and high parts separately, so a failure shows which part
 // is wrong.
-import tadle::math::integer::wide::{add_i192, Int192, mul_wide_i128_i64, sign_i192};
+import nibe::math::integer::wide::{add_i192, Int192, mul_wide_i128_i64, sign_i192};
 
 fn parts_equal(value: Int192, low: vec4u, high: vec2u) -> vec2<bool> {
     return vec2(all(value.low == low), all(value.high == high));

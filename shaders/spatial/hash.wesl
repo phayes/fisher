@@ -4,10 +4,10 @@
 //!
 //! A spatial hash stores data only for occupied cells of an unbounded grid:
 //! find a point's cell with `unbounded_grid_cell_2d` or `unbounded_grid_cell_3d`
-//! from `tadle::spatial::grid`, then hash the cell to find where its data lives.
+//! from `nibe::spatial::grid`, then hash the cell to find where its data lives.
 //!
 //! - `cell_hash_2d` and `cell_hash_3d` return a `u32` hash of a cell. Use it as
-//!   the key and starting point in a `tadle::collections::hash_probe` table.
+//!   the key and starting point in a `nibe::collections::hash_probe` table.
 //! - `cell_bucket_2d` and `cell_bucket_3d` return one of any number of
 //!   buckets, for example to sort points by bucket.
 //!
@@ -20,14 +20,14 @@
 //! words with `probe_empty_key` and the counts with `0` first.
 //!
 //! ```wesl
-//! import tadle::collections::hash_probe::{
+//! import nibe::collections::hash_probe::{
 //!     probe_empty_key,
 //!     probe_entry_offset,
 //!     probe_first,
 //!     probe_next,
 //! };
-//! import tadle::spatial::grid::unbounded_grid_cell_3d;
-//! import tadle::spatial::hash::cell_hash_3d;
+//! import nibe::spatial::grid::unbounded_grid_cell_3d;
+//! import nibe::spatial::hash::cell_hash_3d;
 //!
 //! @group(0) @binding(0) var<storage, read_write> table: array<atomic<u32>>;
 //!
@@ -57,15 +57,15 @@
 //! }
 //! ```
 
-// Provenance: original Tadle code composing `tadle::hash::vector` and
-// `tadle::math::integer::wide`.
+// Provenance: original Nibe code composing `nibe::hash::vector` and
+// `nibe::math::integer::wide`.
 
-import tadle::hash::vector::{hash_vec2u, hash_vec3u};
-import tadle::math::integer::wide::mul_hi_u32;
+import nibe::hash::vector::{hash_vec2u, hash_vec3u};
+import nibe::math::integer::wide::mul_hi_u32;
 
 /// Returns a `u32` hash of the grid cell `cell`.
 ///
-/// The result is `hash_vec2u` from `tadle::hash::vector` applied to the
+/// The result is `hash_vec2u` from `nibe::hash::vector` applied to the
 /// bits of `cell`, so negative coordinates hash like any others. Every
 /// device gives the same result. Changing one coordinate always changes the
 /// hash, but distinct cells can still share a hash.
@@ -95,7 +95,7 @@ import tadle::math::integer::wide::mul_hi_u32;
 
 /// Returns a `u32` hash of the grid cell `cell`.
 ///
-/// The result is `hash_vec3u` from `tadle::hash::vector` applied to the
+/// The result is `hash_vec3u` from `nibe::hash::vector` applied to the
 /// bits of `cell`, so negative coordinates hash like any others. Every
 /// device gives the same result. Changing one coordinate always changes the
 /// hash, but distinct cells can still share a hash.
