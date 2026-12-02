@@ -28,7 +28,7 @@ page.
   not yet posted.
 - **Effect on Nibe:** none on the library. One test,
   `test_histogram_{16,256,lanes}_counts_in_sequence` in
-  `src/shaders/compute/workgroup/histogram_accumulate.test.wesl.j2`, writes the
+  `src/shaders/collectives/histogram_accumulate.test.wesl.j2`, writes the
   override expression inside each `select` instead of binding it to a `let`.
 
 ## Reduced shader

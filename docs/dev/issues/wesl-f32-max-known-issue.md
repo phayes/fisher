@@ -26,7 +26,7 @@ the linker in the rejected form.
 literal is reprinted as a decimal that is in range and has the same value.
 
 **Impact.** Before Nibe changed its spelling, `exclusive_scan_min_f32` and
-`exclusive_scan_max_f32` from `compute::workgroup::scan` did not compile in
+`exclusive_scan_max_f32` from `collectives::scan` did not compile in
 Chrome. The identities documented for `reduce_min_f32`, `reduce_max_f32` and
 the `f32` minimum and maximum scans had the same problem when copied into
 calling code.

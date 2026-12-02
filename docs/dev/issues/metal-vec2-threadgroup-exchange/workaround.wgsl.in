@@ -1,5 +1,5 @@
 // The workaround's shape: the same exchange as `exchange.wgsl`, one word at a time
-// through one `u32` array, as `compute::workgroup::sort` does. Replace `@N@` with
+// through one `u32` array, as `collectives::sort` does. Replace `@N@` with
 // the workgroup size.
 const N: u32 = @N@u;
 

@@ -17,7 +17,7 @@ this is a defect in Apple's compiler, not in Naga or wgpu.
 - **Fix version:** none known.
 - **Reported:** not yet, to Apple or upstream.
 - **Effect on Nibe:** `bucket_rank_*` and `sort_rank_u32` in
-  `compute::workgroup::sort` exchange each lane's key and original lane between
+  `collectives::sort` exchange each lane's key and original lane between
   passes. They exchange them one word at
   a time through a one-word bank instead of one two-word bank, which is not affected (see
   [Workaround](#workaround)). No public function is affected.
@@ -133,7 +133,7 @@ What the results establish:
 
 Why Nibe's earlier tests missed it: no library function used a two-word bank,
 and the one test helper that does (`check_ranges` in
-`src/shaders/compute/workgroup/allocate.test.wesl.j2`) writes each lane's own
+`src/shaders/collectives/allocate.test.wesl.j2`) writes each lane's own
 slot. Nibe's baseline sizes include only one size in the affected range, 31.
 
 ## Workaround
@@ -142,5 +142,5 @@ Exchange two-word values one word at a time through one-word workgroup arrays.
 Nibe's `bucket_rank_*` and `sort_rank_u32` exchange the key, then the original
 lane, through `scratch_1a`, at the cost of two more barriers per pass. To retire the
 workaround, run both reproductions above on a new macOS release; if they pass,
-`compute::workgroup::sort` can go back to one `scratch_2a` exchange, and the
+`collectives::sort` can go back to one `scratch_2a` exchange, and the
 entry in [known issues](../../../known_issues.md) can go.

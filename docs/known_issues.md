@@ -159,7 +159,7 @@ range by run-time divisors pass on the affected adapter.
 | `align_down`, `align_up` | `bits::mask` | Worked around. Without it, `align_down_u32(4294967291u, 7u)` returned `4294967292`, expected `4294967285`. The `_pow2` variants use masks and were never affected. |
 | `unflatten_2d`, `unflatten_3d`, `unflatten_4d` | `memory::index` | Worked around, for every division. Without it, `unflatten_2d(4294967291u, vec2u(7u, 1u))` returned `(4294967295, 613566756)`, expected `(6, 613566755)`. |
 | `complex_root_of_unity` | `math::complex` | Worked around through `div_floor_u32`, for both the remainder of `k` and the octant division, because a caller can pass a constant `k` in the affected range with a run-time `n`. Not observed: with plain `%` and `/`, a constant `k` of `4294967291` and a run-time `n` of 8, 16, 32 or 64 gave correct results on an Apple M1 Max. A test covers that pattern. |
-| `dispatch_size_1d` | `compute::dispatch` | Worked around through `div_ceil_u32`. Without it, `dispatch_size_1d(4294967168u, 1u, 7u)` returned `(7, 7, 87652394)`, expected `(7, 7, 87652392)`. |
+| `dispatch_size_1d` | `dispatch` | Worked around through `div_ceil_u32`. Without it, `dispatch_size_1d(4294967168u, 1u, 7u)` returned `(7, 7, 87652394)`, expected `(7, 7, 87652392)`. |
 | `gcd` (unsigned variants) | `math::integer::numeric` | Not worked around. Uses `u32` remainder, but no wrong result has been observed, with a run-time or constant second argument, for scalars and `vec4u`. The signed variants work on magnitudes of at most `2147483648` and are not affected. |
 | `lcm` (signed variants) | `math::integer::numeric` | Not affected: they divide magnitudes of at most `2147483648`, outside the range. |
 | `wrap_index_2d`, `wrap_index_3d` | `memory::stride` | Not affected, and none observed: the remainder whose result is returned always has a dividend below 2^31. |
@@ -248,8 +248,8 @@ through one-word workgroup arrays.
 
 | Function | Module | Status |
 | --- | --- | --- |
-| `bucket_rank_16`, `bucket_rank_256`, `bucket_rank_lanes` | `compute::workgroup::sort` | Worked around. With a two-word exchange, `bucket_rank_lanes` gave a wrong rank at 31 invocations. |
-| `sort_rank_u32`, `sort_rank_bits_u32` | `compute::workgroup::sort` | Worked around, with the same exchange as `bucket_rank`. |
+| `bucket_rank_16`, `bucket_rank_256`, `bucket_rank_lanes` | `collectives::sort` | Worked around. With a two-word exchange, `bucket_rank_lanes` gave a wrong rank at 31 invocations. |
+| `sort_rank_u32`, `sort_rank_bits_u32` | `collectives::sort` | Worked around, with the same exchange as `bucket_rank`. |
 
 The [investigation](dev/issues/metal-vec2-threadgroup-exchange/README.md) has the
 reproductions and the probe results.
