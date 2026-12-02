@@ -2,7 +2,7 @@
   <img src="misc/taadle.svg" alt="Taadle logo" width="250">
 </p>
 
-# taadle
+# TAADLE
 
 **A general-purpose GPU compute shader library built with [WESL](https://wesl-lang.dev/).**
 
