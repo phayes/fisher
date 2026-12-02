@@ -112,6 +112,13 @@ Use an ordinary load for everything else.
 - Return the loaded value by itself. In a struct with per-invocation members,
   or replaced by an input parameter, it stops counting as uniform.
 
+## Tune for 32-lane subgroups
+
+When a subgroup path's performance depends on the subgroup size, for example a
+cutoff between two algorithms, tune it for 32-lane subgroups, the size most GPUs
+use. Results must stay correct for every subgroup size from 4 to 128; only the
+speed may suffer at other sizes.
+
 ## Declare scratch banks
 
 At the end of a public function's doc comment, list every bank it uses,
