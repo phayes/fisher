@@ -1,4 +1,4 @@
-import nibe::math::float::comparison::{approx_eq_abs_f32, approx_eq_abs_vec3f};
+import nibe::bits::float::ordered::{encode_ordered_f32, encode_ordered_vec3f};
 import nibe::rand::sequence::{
     fibonacci_sphere_vec3f,
     halton_vec2f,
@@ -159,29 +159,49 @@ fn test_kronecker_wraps_vec4f() -> vec4f {
 }
 
 // Tests for `fibonacci_sphere`. Reference values come from Python double-precision
-// arithmetic. Directions use `cos` and `sin`, which WGSL allows an absolute error
-// of 2^-11 (about 0.00049), so comparisons allow 0.001.
+// arithmetic, widened by the error WGSL allows: 0.001 for `x` and `y`, which use
+// `cos` and `sin` (2^-11 absolute each), and 1e-6 for heights, which need one
+// division (2.5 ULP).
+//
+// Range checks compare order-preserving integer keys from `encode_ordered`, so
+// the comparison itself involves no floating-point arithmetic that a compiler
+// could rewrite.
+
+// Returns whether `value` is between `low` and `high`, inclusive.
+fn within(value: f32, low: f32, high: f32) -> bool {
+    let key = encode_ordered_f32(value);
+    return key >= encode_ordered_f32(low) && key <= encode_ordered_f32(high);
+}
+
+// Returns whether `d.xy` is within 0.001 of `xy` and `d.z` within 1e-6 of `z`.
+fn near_direction(d: vec3f, xy: vec2f, z: f32) -> bool {
+    let key = encode_ordered_vec3f(d);
+    let low = encode_ordered_vec3f(vec3f(xy - 0.001, z - 0.000001));
+    let high = encode_ordered_vec3f(vec3f(xy + 0.001, z + 0.000001));
+    return all(key >= low) && all(key <= high);
+}
 
 // With four directions, the heights are 0.75, 0.25, -0.25 and -0.75. Each index
-// turns 2 - golden ratio turns (about 0.381966) further around `y`, starting
-// from `+x`.
+// turns 2 - golden ratio turns (about 0.381966) further around `z`, starting
+// from `+x` toward `+y`.
 @expects(vec4<bool>(true))
 fn test_fibonacci_sphere_four_directions() -> vec4<bool> {
     return vec4(
-        approx_eq_abs_vec3f(fibonacci_sphere_vec3f(0u, 4u), vec3f(0.66143783, 0.75, 0.0), 0.001),
-        approx_eq_abs_vec3f(fibonacci_sphere_vec3f(1u, 4u), vec3f(-0.71395420, 0.25, 0.65404082), 0.001),
-        approx_eq_abs_vec3f(fibonacci_sphere_vec3f(2u, 4u), vec3f(0.08464946, -0.25, -0.96453847), 0.001),
-        approx_eq_abs_vec3f(fibonacci_sphere_vec3f(3u, 4u), vec3f(0.40244466, -0.75, 0.52491741), 0.001),
+        near_direction(fibonacci_sphere_vec3f(0u, 4u), vec2f(0.661438, 0.0), 0.75),
+        near_direction(fibonacci_sphere_vec3f(1u, 4u), vec2f(-0.713954, 0.654041), 0.25),
+        near_direction(fibonacci_sphere_vec3f(2u, 4u), vec2f(0.084649, -0.964538), -0.25),
+        near_direction(fibonacci_sphere_vec3f(3u, 4u), vec2f(0.402445, 0.524917), -0.75),
     );
 }
 
 // A single direction lies on the equator at `+x`. The last of 2^24 directions is
-// at the `-y` pole, up to a ring radius of about 0.00035.
+// at the `-z` pole, up to a ring radius of about 0.00035; its height is -1 after
+// rounding `2 * index + 1` to 2^25, or within 2^-24 of it.
 @expects(vec2<bool>(true))
 fn test_fibonacci_sphere_single_and_largest() -> vec2<bool> {
     return vec2(
-        approx_eq_abs_vec3f(fibonacci_sphere_vec3f(0u, 1u), vec3f(1.0, 0.0, 0.0), 0.001),
-        approx_eq_abs_vec3f(fibonacci_sphere_vec3f(16777215u, 16777216u), vec3f(0.0, -1.0, 0.0), 0.001),
+        near_direction(fibonacci_sphere_vec3f(0u, 1u), vec2f(1.0, 0.0), 0.0),
+        near_direction(fibonacci_sphere_vec3f(16777215u, 16777216u), vec2f(0.0, 0.0), -1.0),
     );
 }
 
@@ -196,14 +216,14 @@ fn test_fibonacci_sphere_spacing() -> vec3<bool> {
     var closest = 4.0;
     for (var i = 0u; i < 64u; i++) {
         let d = fibonacci_sphere_vec3f(i, 64u);
-        unit = unit && approx_eq_abs_f32(length(d), 1.0, 0.001);
+        unit = unit && within(length(d), 0.999, 1.001);
         if i > 0u {
             let above = fibonacci_sphere_vec3f(i - 1u, 64u);
-            heights = heights && approx_eq_abs_f32(above.y - d.y, 0.03125, 1e-6);
+            heights = heights && within(above.z - d.z, 0.031249, 0.031251);
         }
         for (var j = 0u; j < i; j++) {
             closest = min(closest, distance(d, fibonacci_sphere_vec3f(j, 64u)));
         }
     }
-    return vec3(unit, heights, closest > 0.35 && closest < 0.39);
+    return vec3(unit, heights, within(closest, 0.35, 0.39));
 }

@@ -5,7 +5,8 @@
 //! - `disk_point`: a point spread evenly over the unit disk.
 //! - `sphere_direction`: a direction spread evenly over the unit sphere.
 //! - `stratified`: a value inside one of `count` equal slices of [0, 1), for
-//!   evenly spaced angles or offsets with jitter.
+//!   evenly spaced values with jitter.
+//! - `categorical`: a category chosen by weight, from one draw.
 //! - `categorical_conditional`: the first category that accepts its own draw.
 //!
 //! Each function takes its random inputs as `f32` values, so any source works: a
@@ -13,6 +14,18 @@
 //! or a low-discrepancy sequence from `nibe::rand::sequence`. For evenly spread
 //! directions without random inputs, use `fibonacci_sphere_vec3f` in
 //! `nibe::rand::sequence`.
+//!
+//! Directions use `+z` as the polar axis, so they drop straight into a frame from
+//! `orthonormal_basis` in `nibe::trans::frame`, which puts its normal on `+z`.
+//!
+//! To choose among categories:
+//!
+//! - Use `categorical` when you know each category's relative weight. It needs one
+//!   draw.
+//! - Use `categorical_conditional` when each category has its own chance of being
+//!   taken once the earlier ones were passed over, and its own draw. Each draw can
+//!   then come from a different source, such as one shared by neighbours to make
+//!   clusters.
 //!
 //! This example places a point on a triangle with draws from a generator, then
 //! nudges it in a random direction chosen by a hash of the index and seed:
@@ -53,7 +66,8 @@ const below_one: f32 = 0.99999994;
 ///
 /// - When `u.x < u.y`: `wa = u.x / 2` and `wb = u.y - wa`.
 /// - Otherwise: `wb = u.y / 2` and `wa = u.x - wb`.
-/// - In both cases, `wc = 1 - wa - wb`.
+/// - In both cases, `wc = 1 - max(u.x, u.y)`. In exact arithmetic this equals
+///   `1 - wa - wb`.
 ///
 /// Results:
 ///
@@ -69,18 +83,18 @@ const below_one: f32 = 0.99999994;
 /// @family triangle_weights
 /// @variant type=vec3f
 @must_use public fn triangle_weights_vec3f(u: vec2f) -> vec3f {
-    // Halve the smaller input and subtract it from the larger. `wa + wb` equals
-    // the larger input, so `wc` is computed as `1 - max(u.x, u.y)`, which can't
-    // round below zero.
+    // Halve the smaller input and subtract it from the larger. Multiplying by
+    // 0.5 is exact, where WGSL lets division round.
     var wa: f32;
     var wb: f32;
     if u.x < u.y {
-        wa = u.x / 2.0;
+        wa = u.x * 0.5;
         wb = u.y - wa;
     } else {
-        wb = u.y / 2.0;
+        wb = u.y * 0.5;
         wa = u.x - wb;
     }
+    // `wa + wb` is the larger input, so this form of `wc` can't round below zero.
     return vec3f(wa, wb, 1.0 - max(u.x, u.y));
 }
 
@@ -90,8 +104,9 @@ const below_one: f32 = 0.99999994;
 /// Uses `triangle_weights_vec3f(u)` as barycentric weights, with the same range
 /// for `u` and the same corners. The point lies in the triangle up to rounding.
 ///
-/// Requires corner coordinates whose products with the weights stay within the
-/// finite `f32` range.
+/// Requires corners within the domain of `barycentric_interpolate` in
+/// `nibe::geom::barycentric`: the weighted corners and their sum must stay within
+/// the finite `f32` range.
 ///
 /// @family triangle_point
 /// @variant type=vec2f
@@ -105,8 +120,9 @@ const below_one: f32 = 0.99999994;
 /// Uses `triangle_weights_vec3f(u)` as barycentric weights, with the same range
 /// for `u` and the same corners. The point lies in the triangle up to rounding.
 ///
-/// Requires corner coordinates whose products with the weights stay within the
-/// finite `f32` range.
+/// Requires corners within the domain of `barycentric_interpolate` in
+/// `nibe::geom::barycentric`: the weighted corners and their sum must stay within
+/// the finite `f32` range.
 ///
 /// @family triangle_point
 /// @variant type=vec3f
@@ -152,31 +168,30 @@ const below_one: f32 = 0.99999994;
 ///
 /// Pass `u` with both components in [0, 1].
 ///
-/// - `u.x` sets the height along `y`: `y = 1 - 2 * u.x`, so `u.x = 0` gives the
-///   `+y` pole, `(0, 1, 0)`, up to the length error below, and `u.x` near `1`
-///   gives directions near `(0, -1, 0)`.
-/// - `u.y` sets the angle around `y`, from `-pi` (`u.y = 0`) to `pi`, measured from
-///   `+x` toward `+z`. `u.y = 0.5` gives the `+x` side.
+/// - `u.x` sets the height along `z`: `z = 1 - 2 * u.x`, so `u.x = 0` gives the
+///   `+z` pole, `(0, 0, 1)`, up to the length error below, and `u.x` near `1`
+///   gives directions near `(0, 0, -1)`.
+/// - `u.y` sets the angle around `z`, from `-pi` (`u.y = 0`) to `pi`, measured from
+///   `+x` toward `+y`. `u.y = 0.5` gives the `+x` side.
 /// - The result's length is within 0.001 of 1, the error WGSL allows in `cos` and
 ///   `sin`.
 ///
 /// @family sphere_direction
 /// @variant type=vec3f
 @must_use public fn sphere_direction_vec3f(u: vec2f) -> vec3f {
-    // The ring radius is sqrt(1 - y^2) written as 2 * sqrt(u * (1 - u)), which
+    // The ring radius is sqrt(1 - z^2) written as 2 * sqrt(u * (1 - u)), which
     // avoids cancellation near the poles.
-    let y = 1.0 - 2.0 * u.x;
+    let z = 1.0 - 2.0 * u.x;
     let ring = 2.0 * sqrt(max(u.x * (1.0 - u.x), 0.0));
     let angle = below_pi * (2.0 * u.y - 1.0);
-    return vec3f(ring * cos(angle), y, ring * sin(angle));
+    return vec3f(ring * cos(angle), ring * sin(angle), z);
 }
 
 /// Returns `(index + u) / count`: a value in slice `index` of [0, 1) cut into
 /// `count` equal slices, placed within the slice by `u`.
 ///
-/// Pass `u` in [0, 1]: `0.5` gives the slice's centre, and a random `u` jitters the
-/// value across the slice. Requires `index < count`. A `count` of `0` is treated
-/// as `1`.
+/// Requires `0 < count` and `index < count`. Pass `u` in [0, 1): `0.5` gives the
+/// slice's centre, and a random `u` jitters the value across the slice.
 ///
 /// - The result is in [0, 1). A value that would round to `1.0` is returned as
 ///   `0.99999994`.
@@ -185,22 +200,179 @@ const below_one: f32 = 0.99999994;
 ///   `index * 2^-23`. From `index = 2^23`, the sum rounds to a whole number, so
 ///   the result lands on a slice edge.
 ///
-/// For evenly spaced angles with jitter, use `pi * (2 * result - 1)`, which stays
-/// in [-π, π] where WGSL bounds `cos` and `sin` error. To rotate the whole set,
-/// add an offset in turns and take `fract` first.
+/// To rotate the whole set, add an offset in turns and take `fract`.
 ///
 /// @family stratified
 /// @variant type=f32
 @must_use public fn stratified_f32(index: u32, count: u32, u: f32) -> f32 {
-    let slices = f32(max(count, 1u));
-    return min((f32(index) + u) / slices, below_one);
+    return min((f32(index) + u) / f32(count), below_one);
+}
+
+/// Returns a category chosen by `u` with chance proportional to its weight:
+/// category `k` with chance `weights[k] / sum(weights)`.
+///
+/// Requires every weight non-negative, with a positive sum in the finite `f32`
+/// range. Pass `u` in [0, 1).
+///
+/// - Categories split [0, 1) in order: `u` below `weights[0] / sum` gives `0`, and
+///   so on. The chances match the weights up to rounding.
+/// - Never returns a category of weight `0.0`, and always returns a category: the
+///   result is below the vector's length, even when rounding pushes `u * sum`
+///   past the last boundary.
+///
+/// This is single-draw inversion of the cumulative distribution. To choose with
+/// one draw per category, use `categorical_conditional`.
+///
+/// @family categorical
+/// @variant type=vec2f
+@must_use public fn categorical_vec2f(u: f32, weights: vec2f) -> u32 {
+    let goal = u * dot(weights, vec2f(1.0));
+
+    // Return the first positive-weight category whose running total exceeds the
+    // goal. Rounding in the totals can leave the goal past the last one, so fall
+    // back to the last positive-weight category.
+    var total = 0.0;
+    var last = 0u;
+
+    if weights[0] > 0.0 {
+        total += weights[0];
+        if goal < total {
+            return 0u;
+        }
+        last = 0u;
+    }
+
+    if weights[1] > 0.0 {
+        total += weights[1];
+        if goal < total {
+            return 1u;
+        }
+        last = 1u;
+    }
+
+    return last;
+}
+
+/// Returns a category chosen by `u` with chance proportional to its weight:
+/// category `k` with chance `weights[k] / sum(weights)`.
+///
+/// Requires every weight non-negative, with a positive sum in the finite `f32`
+/// range. Pass `u` in [0, 1).
+///
+/// - Categories split [0, 1) in order: `u` below `weights[0] / sum` gives `0`, and
+///   so on. The chances match the weights up to rounding.
+/// - Never returns a category of weight `0.0`, and always returns a category: the
+///   result is below the vector's length, even when rounding pushes `u * sum`
+///   past the last boundary.
+///
+/// This is single-draw inversion of the cumulative distribution. To choose with
+/// one draw per category, use `categorical_conditional`.
+///
+/// @family categorical
+/// @variant type=vec3f
+@must_use public fn categorical_vec3f(u: f32, weights: vec3f) -> u32 {
+    let goal = u * dot(weights, vec3f(1.0));
+
+    // Return the first positive-weight category whose running total exceeds the
+    // goal. Rounding in the totals can leave the goal past the last one, so fall
+    // back to the last positive-weight category.
+    var total = 0.0;
+    var last = 0u;
+
+    if weights[0] > 0.0 {
+        total += weights[0];
+        if goal < total {
+            return 0u;
+        }
+        last = 0u;
+    }
+
+    if weights[1] > 0.0 {
+        total += weights[1];
+        if goal < total {
+            return 1u;
+        }
+        last = 1u;
+    }
+
+    if weights[2] > 0.0 {
+        total += weights[2];
+        if goal < total {
+            return 2u;
+        }
+        last = 2u;
+    }
+
+    return last;
+}
+
+/// Returns a category chosen by `u` with chance proportional to its weight:
+/// category `k` with chance `weights[k] / sum(weights)`.
+///
+/// Requires every weight non-negative, with a positive sum in the finite `f32`
+/// range. Pass `u` in [0, 1).
+///
+/// - Categories split [0, 1) in order: `u` below `weights[0] / sum` gives `0`, and
+///   so on. The chances match the weights up to rounding.
+/// - Never returns a category of weight `0.0`, and always returns a category: the
+///   result is below the vector's length, even when rounding pushes `u * sum`
+///   past the last boundary.
+///
+/// This is single-draw inversion of the cumulative distribution. To choose with
+/// one draw per category, use `categorical_conditional`.
+///
+/// @family categorical
+/// @variant type=vec4f
+@must_use public fn categorical_vec4f(u: f32, weights: vec4f) -> u32 {
+    let goal = u * dot(weights, vec4f(1.0));
+
+    // Return the first positive-weight category whose running total exceeds the
+    // goal. Rounding in the totals can leave the goal past the last one, so fall
+    // back to the last positive-weight category.
+    var total = 0.0;
+    var last = 0u;
+
+    if weights[0] > 0.0 {
+        total += weights[0];
+        if goal < total {
+            return 0u;
+        }
+        last = 0u;
+    }
+
+    if weights[1] > 0.0 {
+        total += weights[1];
+        if goal < total {
+            return 1u;
+        }
+        last = 1u;
+    }
+
+    if weights[2] > 0.0 {
+        total += weights[2];
+        if goal < total {
+            return 2u;
+        }
+        last = 2u;
+    }
+
+    if weights[3] > 0.0 {
+        total += weights[3];
+        if goal < total {
+            return 3u;
+        }
+        last = 3u;
+    }
+
+    return last;
 }
 
 /// Returns the first category `k` with `u[k] < conditional[k]`, or the number of
 /// categories (the vector's length) if none qualifies.
 ///
 /// `conditional[k]` is the chance of choosing category `k` given that no earlier
-/// category was chosen. Pass each component of `u` in [0, 1), drawn independently.
+/// category was chosen. Requires each component of `conditional` in [0, 1]. Pass
+/// each component of `u` in [0, 1), drawn independently.
 ///
 /// - A probability of `0.0` never chooses its category, and `1.0` always does if
 ///   reached. Set the last probability to `1.0` to always choose a category.
@@ -230,7 +402,8 @@ const below_one: f32 = 0.99999994;
 /// categories (the vector's length) if none qualifies.
 ///
 /// `conditional[k]` is the chance of choosing category `k` given that no earlier
-/// category was chosen. Pass each component of `u` in [0, 1), drawn independently.
+/// category was chosen. Requires each component of `conditional` in [0, 1]. Pass
+/// each component of `u` in [0, 1), drawn independently.
 ///
 /// - A probability of `0.0` never chooses its category, and `1.0` always does if
 ///   reached. Set the last probability to `1.0` to always choose a category.
@@ -264,7 +437,8 @@ const below_one: f32 = 0.99999994;
 /// categories (the vector's length) if none qualifies.
 ///
 /// `conditional[k]` is the chance of choosing category `k` given that no earlier
-/// category was chosen. Pass each component of `u` in [0, 1), drawn independently.
+/// category was chosen. Requires each component of `conditional` in [0, 1]. Pass
+/// each component of `u` in [0, 1), drawn independently.
 ///
 /// - A probability of `0.0` never chooses its category, and `1.0` always does if
 ///   reached. Set the last probability to `1.0` to always choose a category.

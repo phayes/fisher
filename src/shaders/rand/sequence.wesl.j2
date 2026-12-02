@@ -164,28 +164,29 @@ public fn r2_vec2f(index: u32) -> vec2f {
 /// Returns direction `index` of `count` unit directions spread evenly over the
 /// sphere, on a [Fibonacci spiral](https://en.wikipedia.org/wiki/Fibonacci_sphere).
 ///
-/// Requires `index < count`.
+/// Requires `0 < count` and `index < count`.
 ///
-/// - Heights along `y` are evenly spaced: `y = 1 - (2 * index + 1) / count`. Index
-///   `0` is nearest `(0, 1, 0)` and index `count - 1` nearest `(0, -1, 0)`.
-/// - Each index turns a further [golden angle](https://en.wikipedia.org/wiki/Golden_angle) (about 137.5°) around `y`,
-///   measured from `+x` toward `+z`. Index `0` points toward `+x`.
+/// - Heights along `z` are evenly spaced: `z = 1 - (2 * index + 1) / count`. Index
+///   `0` is nearest `(0, 0, 1)` and index `count - 1` nearest `(0, 0, -1)`.
+/// - Each index turns a further [golden angle](https://en.wikipedia.org/wiki/Golden_angle) (about 137.5°) around `z`,
+///   measured from `+x` toward `+y`. Index `0` points toward `+x`.
 /// - The result's length is within 0.001 of 1, the error WGSL allows in `cos` and
 ///   `sin`.
-/// - Counts above 2^24 still give unit directions, but rounding can give
-///   neighbouring indices the same height.
+/// - From `index = 2^23`, `2 * index + 1` is rounded to an `f32`, so neighbouring
+///   indices can share a height. The directions still have unit length.
 ///
 {{ variant("fibonacci_sphere", type=named_types.vec3f) }}
 @must_use
 public fn fibonacci_sphere_vec3f(index: u32, count: u32) -> vec3f {
-    // `t = 1 - y` runs from near 0 to near 2. The ring radius sqrt(1 - y^2) is
+    // `t = 1 - z` runs from near 0 to near 2. The ring radius sqrt(1 - z^2) is
     // written as sqrt(t * (2 - t)), which avoids cancellation near the poles.
-    let t = (2.0 * f32(index) + 1.0) / f32(max(count, 1u));
+    let t = (2.0 * f32(index) + 1.0) / f32(count);
     let ring = sqrt(max(t * (2.0 - t), 0.0));
 
-    // The angle is `index` times 2 - golden ratio turns, kept as a 32-bit fraction
-    // (0x61c88647 is that fraction times 2^32) so it stays exact for every index.
+    // The step is 2 - golden ratio turns, rounded to a 32-bit fixed-point
+    // fraction (0x61c88647 / 2^32). Multiplying it by `index` wraps exactly, so
+    // large indices lose no precision, though the step itself is not irrational.
     // Reading the fraction as signed gives the same angle, wrapped to [-pi, pi).
     let angle = below_pi * hash_to_signed_unit_f32(index * 0x61c88647u);
-    return vec3f(ring * cos(angle), 1.0 - t, ring * sin(angle));
+    return vec3f(ring * cos(angle), ring * sin(angle), 1.0 - t);
 }
