@@ -17,7 +17,7 @@
 //! as rounding accumulates; `quat_normalize` restores it.
 //!
 //! ```wesl
-//! import fisher::trans::quaternion::{quat_from_axis_angle, quat_mul, quat_rotate};
+//! import taadle::trans::quaternion::{quat_from_axis_angle, quat_mul, quat_rotate};
 //!
 //! // Yaw about +y, then pitch about the rotated +x, applied to `v`.
 //! fn turn(v: vec3f, yaw: f32, pitch: f32) -> vec3f {
@@ -29,8 +29,8 @@
 //! }
 //! ```
 
-import fisher::math::vector::{angle_between_vec2f, normalize_or_vec3f, normalize_or_vec4f};
-import fisher::trans::frame::orthonormal_basis;
+import taadle::math::vector::{angle_between_vec2f, normalize_or_vec3f, normalize_or_vec4f};
+import taadle::trans::frame::orthonormal_basis;
 
 /// The identity rotation, `vec4f(0.0, 0.0, 0.0, 1.0)`.
 public const quat_identity = vec4f(0.0, 0.0, 0.0, 1.0);
@@ -67,7 +67,7 @@ public struct AxisAngle {
 /// The axis is +x when the computed length of `q.xyz` is below 2^-51, about
 /// 4.4e-16, as for the identity. The angle is then below about 9e-16 radians.
 ///
-/// The angle is twice an angle from `angle_between` in `fisher::math::vector`,
+/// The angle is twice an angle from `angle_between` in `taadle::math::vector`,
 /// and has twice its error: at most about 5e-4 radians by WGSL's `atan` bound,
 /// and far smaller on most GPUs.
 @must_use public fn quat_to_axis_angle(q: vec4f) -> AxisAngle {
@@ -122,7 +122,7 @@ public struct AxisAngle {
 /// normalize reliably.
 ///
 /// The identity is returned when the computed squared length of `q` is below
-/// 2^-102, as in `normalize_or` from `fisher::math::vector`, whose requirements
+/// 2^-102, as in `normalize_or` from `taadle::math::vector`, whose requirements
 /// and accuracy apply.
 @must_use public fn quat_normalize(q: vec4f) -> vec4f {
     return normalize_or_vec4f(q, quat_identity);
@@ -307,7 +307,7 @@ const min_slerp_sine = 0.000244140625;
 ///
 /// When the vectors are opposite, every half turn about a perpendicular axis is
 /// shortest. The axis used is the second column of `orthonormal_basis(from_dir)`
-/// from `fisher::trans::frame`. This happens when `dot(from_dir, to_dir)` is
+/// from `taadle::trans::frame`. This happens when `dot(from_dir, to_dir)` is
 /// negative and the computed length of `cross(from_dir, from_dir + to_dir)` is
 /// below 2^-51, about 4.4e-16: that is, when the vectors are within about 2^-51
 /// radians of opposite.

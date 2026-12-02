@@ -11,13 +11,13 @@
 //! vector for every argument and treat each component separately, so each lane
 //! can use a different bit count, rotation amount, or alignment.
 
-import fisher::math::integer::division::div_floor_u32;
+import taadle::math::integer::division::div_floor_u32;
 
-import fisher::math::integer::division::div_floor_vec2u;
+import taadle::math::integer::division::div_floor_vec2u;
 
-import fisher::math::integer::division::div_floor_vec3u;
+import taadle::math::integer::division::div_floor_vec3u;
 
-import fisher::math::integer::division::div_floor_vec4u;
+import taadle::math::integer::division::div_floor_vec4u;
 
 /// Returns a mask with the lowest `n` bits set and all other bits clear.
 /// For example, `n = 4` returns `0xF`; `n = 0` returns `0`; `n = 32` returns `0xFFFFFFFF`.

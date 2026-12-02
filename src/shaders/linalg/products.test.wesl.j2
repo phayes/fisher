@@ -1,7 +1,7 @@
 {% for m in matrices %}
-import fisher::linalg::matrix::outer_product_{{ m.name }};
+import taadle::linalg::matrix::outer_product_{{ m.name }};
 {% endfor %}
-import fisher::linalg::matrix::cross_matrix_vec3f;
+import taadle::linalg::matrix::cross_matrix_vec3f;
 
 // `outer_product`: entry (i, j) is a[i] * b[j], so column j is a scaled by
 // b[j]. Distinct factors in `a` and `b` catch swapped arguments and a

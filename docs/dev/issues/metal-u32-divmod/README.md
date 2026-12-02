@@ -17,7 +17,7 @@ is a draft.
 - **First seen:** on the same machine running macOS 26.5.2.
 - **Fix version:** none known. See [Dawn's workaround](#dawns-workaround) for
   the claim that macOS 26.6 fixed it.
-- **Effect on Fisher:** worked around. Fisher's unsigned divisions go through
+- **Effect on Taadle:** worked around. Taadle's unsigned divisions go through
   `floor_quotient` in `math::integer::division`, which halves the dividend
   before dividing so the division never sees a dividend of 2^31 or more. The
   affected functions and the workaround are listed on the known issues page.
@@ -26,7 +26,7 @@ is a draft.
   failures across `div_floor`, `div_ceil`, `lcm`, `align_down`/`align_up`,
   `unflatten_*` and `dispatch_size_1d`.
 - **Removing the workaround:** once a macOS release passes
-  [`fisher_test_probe.test.wesl.j2`](#through-fishers-test-runner) and
+  [`taadle_test_probe.test.wesl.j2`](#through-taadles-test-runner) and
   `U32DivModRepro.swift`, follow the `TODO` on `floor_quotient`.
 
 ## The pattern
@@ -124,10 +124,10 @@ its front end:
 - Adding a zero read from a buffer to the dividend gives correct results
   ([`workaround.metal`](workaround.metal)).
 
-## Through Fisher's test runner
+## Through Taadle's test runner
 
-[`fisher_test_probe.test.wesl.j2`](fisher_test_probe.test.wesl.j2) is an
-ordinary Fisher test file that uses no Fisher function. Each lane divides a
+[`taadle_test_probe.test.wesl.j2`](taadle_test_probe.test.wesl.j2) is an
+ordinary Taadle test file that uses no Taadle function. Each lane divides a
 constant by `lane + 1u` and compares the result with binary long division,
 which uses no `/` or `%`. To run it, copy the file into `src/shaders/`, run
 `cargo run --locked -- test`, and remove the copy.
@@ -202,7 +202,7 @@ has no existing input for.
 | `run.swift` | The runner described above. |
 | `U32DivModRepro.swift` | Self-contained reproduction for an Apple report. |
 | `apple_feedback.md` | Draft Feedback Assistant report. Not filed. |
-| `fisher_test_probe.test.wesl.j2` | The pattern as a Fisher test file. |
+| `taadle_test_probe.test.wesl.j2` | The pattern as a Taadle test file. |
 
 ## Related reports
 

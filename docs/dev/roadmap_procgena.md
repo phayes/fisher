@@ -1,16 +1,16 @@
 # Porting plan: procgena
 
 This page lists the general-purpose shader functions in procgena
-(`/opt/procgena`) that Fisher doesn't ship yet, and groups them into task
+(`/opt/procgena`) that Taadle doesn't ship yet, and groups them into task
 areas. procgena is a set of procedural content generators (stones, trees,
 plants, clumps, terrain, placement) built on WESL and wgpu. Asset-specific
 code, Bevy bindings and buffer passes stay in procgena. Only reusable,
-value-level functions come to Fisher.
+value-level functions come to Taadle.
 
 - **Surveyed:** procgena at `ef9ddbd`, about 16,600 lines of WESL in 89 files,
   plus the CPU references that procgena's GPU code must agree with.
 - **Licence:** procgena declares `MIT` in its workspace `Cargo.toml`, which is
-  compatible with Fisher's `MIT OR Apache-2.0`. Code that procgena took from
+  compatible with Taadle's `MIT OR Apache-2.0`. Code that procgena took from
   elsewhere keeps its own provenance. For example, `simplex3` in tree's wind
   shader is Ashima Arts / webgl-noise (MIT). Port it from webgl-noise with
   attribution, as the [wgsl-fns plan](roadmap_wgsl-fns.md#phase-5-noise)
@@ -39,17 +39,17 @@ Candidates in bins 1 and 2 were ranked by:
 - whether a CPU twin exists that the shader has to match;
 - whether procgena's current plans need it: the MopMesh terrain plan
   (`docs/procgena-mopmesh-terrain-plan.md`) and GPU placement (`docs/decisions/D2.md`);
-- whether it's already on Fisher's roadmap.
+- whether it's already on Taadle's roadmap.
 
 ## Parity with procgena's CPU code
 
 Matching procgena's CPU results is a nice-to-have, not a requirement. Where a
 more idiomatic or faster design gives different results, choose that design
 and record the difference, so procgena can update its CPU twin or keep its
-own copy. Fisher's existing functions already match procgena exactly for
+own copy. Taadle's existing functions already match procgena exactly for
 these:
 
-| procgena | Fisher |
+| procgena | Taadle |
 | --- | --- |
 | `core/.../hash.rs:15` `pcg`, `pcg3d` (and the shader copies in stone, clump, plant, mushroom, deadwood) | `hash::integer::pcg_u32`, `pcg3d_vec3u` |
 | `hash.rs:53` `unit_float` (top 24 bits times 2^-24) | `hash::float::hash_to_unit_f32` |
@@ -58,10 +58,10 @@ these:
 These don't match yet:
 
 - **`pcg2(a, b) = pcg(a ^ pcg(b))`** (`core/.../hash.rs`, plant
-  `common.wesl:255`). Fisher's `hash_combine_u32` adds instead of XORs, so it
+  `common.wesl:255`). Taadle's `hash_combine_u32` adds instead of XORs, so it
   isn't a replacement.
 - **Counter stream:** `Rng::next_u32` is `pcg3d(counter, seed, 0x5eed).x`
-  (`core/.../rng.rs:20`, clump `hash.wesl:35`). It isn't Fisher's PCG32 stream.
+  (`core/.../rng.rs:20`, clump `hash.wesl:35`). It isn't Taadle's PCG32 stream.
 - **Placement integer operations.** See [area 5](#5-sampling-and-placement).
   Their rounding, tie and boundary rules are exact.
 - **Terrain noise** (`terrain/crates/procgena_terrain/src/noise.rs`). It uses
@@ -84,7 +84,7 @@ template files.
 
 ### 1. Noise
 
-New domain `noise`. Already on Fisher's roadmap (phase 5); the wgsl-fns plan
+New domain `noise`. Already on Taadle's roadmap (phase 5); the wgsl-fns plan
 covers the webgl-noise sources. This is procgena's highest-priority upcoming
 GPU need: terrain construction (terrain plan, "Port sequence", and ROADMAP
 GPU1) starts with derivative-aware gradient noise.
@@ -101,7 +101,7 @@ GPU1) starts with derivative-aware gradient noise.
 ### 2. Planar geometry
 
 Adds modules to the `geom` domain. This is what MopMesh TIN construction and
-point location need (terrain plan, "Numeric requirements"). Fisher's
+point location need (terrain plan, "Numeric requirements"). Taadle's
 `delaunay_flip_needed` has a documented rounding margin; it isn't an exact
 incircle test.
 
@@ -112,7 +112,7 @@ incircle test.
 | Point–segment closest point and distance 2D and 3D | clump `collapse.wesl:70` `near_segment` | Clamped projection. |
 | Segment–segment intersection 2D | Terrain plan (feature constraints, clipping) | Report the parameter along each segment, and state how touching and collinear segments are handled. |
 | Triangle quality `4√3·area / Σedge²` | clump `geometry.wesl:9` | Added to `geom::triangle`. |
-| `vec2f` corner angle and cotangent | Fisher roadmap phase 4 | Added to `geom::triangle`. |
+| `vec2f` corner angle and cotangent | Taadle roadmap phase 4 | Added to `geom::triangle`. |
 
 ### 3. 3D queries and BVH traversal
 
@@ -128,7 +128,7 @@ Adds modules to the `geom` domain, plus `spatial::bvh`.
 
 ### 4. Transforms and curves
 
-New domains `trans` and `curve`, both on Fisher's roadmap. This area owns the
+New domains `trans` and `curve`, both on Taadle's roadmap. This area owns the
 shared frame and rotation primitives. Other areas use them rather than writing
 their own.
 
@@ -164,11 +164,11 @@ otherwise document the difference.
 | Rendezvous slot choice | `core/.../slot.rs:25` | Maximizes `pcg(key ^ pcg(slot))` over slots clamped to [1, 256]. Ties go to the lowest slot. |
 | XOR hash combine | `core/.../hash.rs` `pcg2` | `pcg(a ^ pcg(b))`. |
 | Counter stream | `core/.../rng.rs:20` | `pcg3d(counter, seed, salt).x`. |
-| Float bilinear; `smootherstep` | plant `generate.wesl:284,336`; Fisher roadmap phase 1 | Moved to area 1, which owns `math::interpolation`. |
+| Float bilinear; `smootherstep` | plant `generate.wesl:284,336`; Taadle roadmap phase 1 | Moved to area 1, which owns `math::interpolation`. |
 | Byte bilinear | `core/.../scatter/mask.rs:121`; spike `place.wgsl:92`; plant `generate.wesl:303` | Weights `floor(256·frac)` per axis. Result `floor((top·(256−wz) + bottom·wz) / 65536)` with no intermediate rounding. Plant's variant adds 32768 to round instead. |
 | Normalized byte multiply | `mask.rs:107` | `floor(a·b / 255)`. |
 | Integer disc overlap and coverage | `core/.../scatter/footprint.rs:31,37`; spike `place.wgsl:300` | Strict `<`: tangent discs don't overlap, and a zero radius covers nothing. State the coordinate bounds for 32-bit products. |
-| Rank-ratio comparison | `core/.../scatter/lattice.rs:285`; spike `place.wgsl:170` | `a.rank·b.local` against `b.rank·a.local` with 64-bit products (Fisher's wide multiply), then ties broken by cell. |
+| Rank-ratio comparison | `core/.../scatter/lattice.rs:285`; spike `place.wgsl:170` | `a.rank·b.local` against `b.rank·a.local` with 64-bit products (Taadle's wide multiply), then ties broken by cell. |
 | Lattice jitter and cell ownership | `lattice.rs:176–218` | Floor division for negative coordinates. A cell belongs to whoever owns its corner. |
 
 ### 6. Shading
@@ -191,7 +191,7 @@ New modules `sampling::triplanar`, `sampling::normal_map`, `draw::dither` and
 **Enablers** are general functions the ports need underneath. **Close
 relatives** finish an obvious set alongside a port. A relative is admitted
 only if it lives in the same module file, shares the test scaffolding, and is
-an inverse, a 2D or 3D sibling, a derivative, or already on Fisher's
+an inverse, a 2D or 3D sibling, a derivative, or already on Taadle's
 roadmap. Everything else goes to [Later candidates](#later-candidates).
 "Must" means it ships with the area; "optional" means it ships if time
 allows.
@@ -223,7 +223,7 @@ Enablers, all must:
 - Fade curves in `math::interpolation`: cubic `3t²−2t³` and quintic
   `6t⁵−15t⁴+10t³`, each with first and second derivatives. The second
   derivative is needed for the Hessian.
-- `smootherstep(edge0, edge1, x)`. Already on Fisher's phase 1 list.
+- `smootherstep(edge0, edge1, x)`. Already on Taadle's phase 1 list.
 - A hash of signed cells (`vec2i`, `vec3i`, plus a seed), built on
   `pcg3d_vec3u`, and hash-to-signed-unit `[-1, 1)` next to `hash_to_unit`.
 - Gradient selection: a hash to one of 16 directions in 2D, or the 12 cube
@@ -274,7 +274,7 @@ Enablers:
 - Must: a fixed-capacity traversal stack in function memory, value-level, in
   `collections::stack`.
 
-Relatives: ray–sphere, ray–plane and ray–AABB slab tests (Fisher already has
+Relatives: ray–sphere, ray–plane and ray–AABB slab tests (Taadle already has
 the AABB interval); sphere–AABB overlap.
 
 ### Area 4: transforms and curves
@@ -290,7 +290,7 @@ Close relatives:
   A look-at basis built from forward and up vectors.
 - Must, curves: a cubic version of every quadratic Bézier function; second
   derivative; de Casteljau split; Hermite and Catmull–Rom (already on
-  Fisher's roadmap); arc length by fixed Gauss–Legendre quadrature; a
+  Taadle's roadmap); arc length by fixed Gauss–Legendre quadrature; a
   rotation-minimizing frame step (double reflection, Wang et al. 2008). The
   last is the general form of plant's `frame_at` and what GPU tree and
   deadwood limbs will need.
@@ -329,7 +329,7 @@ matrix and interleaved gradient noise next to Bayer 4×4.
 - Analytic derivatives are checked against central finite differences of the
   value function, with a documented tolerance.
 - Where procgena has a CPU reference, a worker may run it once in a scratch
-  program to produce literals. Those literals are only checked where Fisher
+  program to produce literals. Those literals are only checked where Taadle
   keeps procgena's algorithm.
 - Workers run only the tests they write. The coordinator runs the full suite
   after merging.
@@ -357,7 +357,7 @@ matrix and interleaved gradient noise next to Bayer 4×4.
 - **Fractal sums:** `noise::fractal` has per-octave seed and offset helpers that work with any base noise. Complete fBm, ridged, turbulence and eroded functions exist only for 2D gradient noise, procgena's terrain base. Eroded fBm has an exact gradient, computed from the 2D Hessian.
 - **Polygon signed area:** there is no separate function. The docs say to sum `triangle_signed_area` over a fan of triangles, which is the shoelace sum.
 - **`trans::projection`:** the standard-depth perspective constructors require far/near ≤ 2^16, which rules out settings like near 0.1 m with far 10 km. Reversed-Z, or infinite reversed-Z, is the documented choice for larger ratios.
-- **Names:** the 2D vector helpers are `perp_vec2f` and `cross_vec2f`, not `perp_2d`/`cross_2d`. The matrix module is `fisher::linalg::matrix`.
+- **Names:** the 2D vector helpers are `perp_vec2f` and `cross_vec2f`, not `perp_2d`/`cross_2d`. The matrix module is `taadle::linalg::matrix`.
 - **`incircle_grid_i32`:** keeps the full 2^31 − 1 span, backed by a written proof that `|det| ≤ L^4 < 2^124`.
 - **Segment and circumcircle:**
   - They use the direct formulas with bounded domains, after a rescaling attempt was dropped.

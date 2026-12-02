@@ -10,9 +10,9 @@
 //! in an unspecified order, and stores how many it kept:
 //!
 //! ```wesl
-//! public import fisher::compute_config::WORKGROUP_SIZE;
-//! import fisher::compute_config::WorkgroupContext;
-//! import fisher::compute::workgroup::allocate::allocate_ranges;
+//! public import taadle::compute_config::WORKGROUP_SIZE;
+//! import taadle::compute_config::WorkgroupContext;
+//! import taadle::compute::workgroup::allocate::allocate_ranges;
 //!
 //! @group(0) @binding(0) var<storage, read> input: array<u32>;
 //! @group(0) @binding(1) var<storage, read_write> output: array<u32>;
@@ -43,14 +43,14 @@
 //!   way; it is slower.
 //! - `total` is the same on every lane but not workgroup-uniform. Before branching
 //!   on it around more collectives, publish it with `broadcast_u32` from
-//!   `fisher::compute::workgroup::vote`:
+//!   `taadle::compute::workgroup::vote`:
 //!
 //! ```wesl
 //! let total = broadcast_u32(range.total, 0u, ctx);
 //! ```
 
-import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
-import fisher::compute::workgroup::scan::inclusive_scan_sum_total_u32;
+import taadle::compute_config::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
+import taadle::compute::workgroup::scan::inclusive_scan_sum_total_u32;
 
 // The next free slot. Zero between calls: workgroup memory starts zeroed, and
 // every call resets it before returning.
@@ -88,7 +88,7 @@ public struct RangeAllocation {
 ///
 /// `offset` may differ between lanes. `total` is the same on every lane but not
 /// workgroup-uniform; publish it with `broadcast_u32(result.total, 0u, ctx)` from
-/// `fisher::compute::workgroup::vote` before branching on it around more
+/// `taadle::compute::workgroup::vote` before branching on it around more
 /// collectives.
 ///
 /// Uses one 4-byte workgroup variable per entry point, which counts as 16 bytes
@@ -151,11 +151,11 @@ public fn allocate_ranges(count: u32, ctx: WorkgroupContext) -> RangeAllocation 
 ///
 /// `offset` may differ between lanes. `total` is the same on every lane but not
 /// workgroup-uniform; publish it with `broadcast_u32(result.total, 0u, ctx)` from
-/// `fisher::compute::workgroup::vote` before branching on it around more
+/// `taadle::compute::workgroup::vote` before branching on it around more
 /// collectives.
 ///
 /// For the running sum through each lane instead of before it, use
-/// `inclusive_scan_sum_total_u32` in `fisher::compute::workgroup::scan`, which
+/// `inclusive_scan_sum_total_u32` in `taadle::compute::workgroup::scan`, which
 /// this function calls.
 ///
 /// Cost: that of `inclusive_scan_sum_total_u32`.

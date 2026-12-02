@@ -3,14 +3,14 @@
     "cubic_bezier_point", "cubic_bezier_derivative", "cubic_bezier_second_derivative", "cubic_bezier_split",
 ] %}
 {% for t in types(kind="float") %}
-import fisher::curve::bezier::{QuadraticBezier_{{ t.name }}, CubicBezier_{{ t.name }}};
+import taadle::curve::bezier::{QuadraticBezier_{{ t.name }}, CubicBezier_{{ t.name }}};
 {% for family in families %}
-import fisher::curve::bezier::{{ family }}_{{ t.name }};
+import taadle::curve::bezier::{{ family }}_{{ t.name }};
 {% endfor %}
-import fisher::math::float::comparison::approx_eq_abs_{{ t.name }};
+import taadle::math::float::comparison::approx_eq_abs_{{ t.name }};
 {% endfor %}
 {% for t in types(kind="float") if t.lanes > 1 %}
-import fisher::curve::bezier::{quadratic_bezier_tangent_{{ t.name }}, cubic_bezier_tangent_{{ t.name }}, quadratic_bezier_length_estimate_{{ t.name }}};
+import taadle::curve::bezier::{quadratic_bezier_tangent_{{ t.name }}, cubic_bezier_tangent_{{ t.name }}, quadratic_bezier_length_estimate_{{ t.name }}};
 {% endfor %}
 
 // The 1D control points below are small integers and t = 0.25, so every step is

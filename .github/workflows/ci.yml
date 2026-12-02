@@ -22,8 +22,8 @@ jobs:
       - run: cargo run --locked -- check
       - name: Run cargo run --locked -- test
         run: |
-          cargo run --locked -- test | tee fisher-test.log
-          grep -E '^GPU: llvmpipe.*\(Vulkan\)$' fisher-test.log
+          cargo run --locked -- test | tee taadle-test.log
+          grep -E '^GPU: llvmpipe.*\(Vulkan\)$' taadle-test.log
   tint:
     # Check every exported shader with Tint, Chrome's WGSL compiler, for errors
     # that Naga (used by the tooling job) may miss. Use the runner's preinstalled

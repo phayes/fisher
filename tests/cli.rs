@@ -35,7 +35,7 @@ fn fixture() -> TempDir {
 }
 
 fn run(root: &Path, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_fisher"))
+    Command::new(env!("CARGO_BIN_EXE_taadle"))
         .current_dir(root)
         .args(args)
         .output()
@@ -145,7 +145,7 @@ fn test_runs_every_assertion_on_the_gpu() {
     success(run(repo.path(), &["test"]));
     fs::write(
         repo.path().join("src/shaders/math/mixed.test.wesl.j2"),
-        "import fisher::compute_config::WORKGROUP_SIZE;
+        "import taadle::compute_config::WORKGROUP_SIZE;
          @expects(mat2x2f(vec2f(1.0), vec2f(1.0)))
          fn test_pass_matrix() -> mat2x2f { return mat2x2f(vec2f(1.0), vec2f(1.0)); }
          @expects(vec3<bool>(true)) fn test_fail_mask() -> vec3<bool> { return vec3(true, false, true); }
@@ -386,7 +386,7 @@ fn emit_wgsl_fails_when_a_shader_does_not_link() {
     let repo = fixture();
     fs::write(
         repo.path().join("tests/shaders/missing_import.wesl"),
-        "import fisher::no_such_module::nothing;\n@compute @workgroup_size(1) fn main() { nothing(); }",
+        "import taadle::no_such_module::nothing;\n@compute @workgroup_size(1) fn main() { nothing(); }",
     )
     .unwrap();
     let output = run(repo.path(), &["emit-wgsl", "out"]);
@@ -400,7 +400,7 @@ fn help_works_outside_repository_and_commands_fail_clearly() {
     success(run(outside.path(), &["--help"]));
     let output = run(outside.path(), &["generate"]);
     assert!(!output.status.success());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("not inside a Fisher repository"));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("not inside a Taadle repository"));
 }
 
 #[cfg(unix)]

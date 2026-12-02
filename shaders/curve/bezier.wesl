@@ -7,10 +7,10 @@
 //! `t` runs from 0 at the first control point to 1 at the last. Derivatives are
 //! with respect to `t`.
 //!
-//! For an accurate length, see `fisher::curve::arc_length`.
+//! For an accurate length, see `taadle::curve::arc_length`.
 //!
 //! ```wesl
-//! import fisher::curve::bezier::{CubicBezier_vec3f, cubic_bezier_point_vec3f, cubic_bezier_tangent_vec3f};
+//! import taadle::curve::bezier::{CubicBezier_vec3f, cubic_bezier_point_vec3f, cubic_bezier_tangent_vec3f};
 //!
 //! // Moves a point `along` units forward from where `curve` is at `t`.
 //! fn ahead(p0: vec3f, p1: vec3f, p2: vec3f, p3: vec3f, t: f32, along: f32) -> vec3f {
@@ -19,7 +19,7 @@
 //! }
 //! ```
 
-import fisher::math::vector::{
+import taadle::math::vector::{
     normalize_or_vec2f,
     normalize_or_vec3f,
     normalize_or_vec4f,
@@ -968,7 +968,7 @@ public fn cubic_bezier_split_vec4f(
 ///
 /// Requires `t` from 0 to 1, and control-point components no larger than about
 /// 1e18 in magnitude so that the derivative can be normalized. The result has
-/// the accuracy of `normalize_or` in `fisher::math::vector`.
+/// the accuracy of `normalize_or` in `taadle::math::vector`.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The compiler may fuse or reorder the arithmetic, changing the last
@@ -992,7 +992,7 @@ public fn cubic_bezier_split_vec4f(
 ///
 /// Requires `t` from 0 to 1, and control-point components no larger than about
 /// 1e18 in magnitude so that the derivative can be normalized. The result has
-/// the accuracy of `normalize_or` in `fisher::math::vector`.
+/// the accuracy of `normalize_or` in `taadle::math::vector`.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The compiler may fuse or reorder the arithmetic, changing the last
@@ -1021,7 +1021,7 @@ public fn cubic_bezier_split_vec4f(
 ///
 /// These are measured, not proven, bounds. Sharper turns, where the curve
 /// doubles back, can be off by a third. For an
-/// accurate length use `quadratic_bezier_arc_length` in `fisher::curve::arc_length`.
+/// accurate length use `quadratic_bezier_arc_length` in `taadle::curve::arc_length`.
 ///
 /// Requires control-point components no larger than about 1e18 in magnitude,
 /// so that squared distances stay finite.
@@ -1049,7 +1049,7 @@ public fn cubic_bezier_split_vec4f(
 ///
 /// Requires `t` from 0 to 1, and control-point components no larger than about
 /// 1e18 in magnitude so that the derivative can be normalized. The result has
-/// the accuracy of `normalize_or` in `fisher::math::vector`.
+/// the accuracy of `normalize_or` in `taadle::math::vector`.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The compiler may fuse or reorder the arithmetic, changing the last
@@ -1073,7 +1073,7 @@ public fn cubic_bezier_split_vec4f(
 ///
 /// Requires `t` from 0 to 1, and control-point components no larger than about
 /// 1e18 in magnitude so that the derivative can be normalized. The result has
-/// the accuracy of `normalize_or` in `fisher::math::vector`.
+/// the accuracy of `normalize_or` in `taadle::math::vector`.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The compiler may fuse or reorder the arithmetic, changing the last
@@ -1102,7 +1102,7 @@ public fn cubic_bezier_split_vec4f(
 ///
 /// These are measured, not proven, bounds. Sharper turns, where the curve
 /// doubles back, can be off by a third. For an
-/// accurate length use `quadratic_bezier_arc_length` in `fisher::curve::arc_length`.
+/// accurate length use `quadratic_bezier_arc_length` in `taadle::curve::arc_length`.
 ///
 /// Requires control-point components no larger than about 1e18 in magnitude,
 /// so that squared distances stay finite.
@@ -1130,7 +1130,7 @@ public fn cubic_bezier_split_vec4f(
 ///
 /// Requires `t` from 0 to 1, and control-point components no larger than about
 /// 1e18 in magnitude so that the derivative can be normalized. The result has
-/// the accuracy of `normalize_or` in `fisher::math::vector`.
+/// the accuracy of `normalize_or` in `taadle::math::vector`.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The compiler may fuse or reorder the arithmetic, changing the last
@@ -1154,7 +1154,7 @@ public fn cubic_bezier_split_vec4f(
 ///
 /// Requires `t` from 0 to 1, and control-point components no larger than about
 /// 1e18 in magnitude so that the derivative can be normalized. The result has
-/// the accuracy of `normalize_or` in `fisher::math::vector`.
+/// the accuracy of `normalize_or` in `taadle::math::vector`.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The compiler may fuse or reorder the arithmetic, changing the last
@@ -1183,7 +1183,7 @@ public fn cubic_bezier_split_vec4f(
 ///
 /// These are measured, not proven, bounds. Sharper turns, where the curve
 /// doubles back, can be off by a third. For an
-/// accurate length use `quadratic_bezier_arc_length` in `fisher::curve::arc_length`.
+/// accurate length use `quadratic_bezier_arc_length` in `taadle::curve::arc_length`.
 ///
 /// Requires control-point components no larger than about 1e18 in magnitude,
 /// so that squared distances stay finite.

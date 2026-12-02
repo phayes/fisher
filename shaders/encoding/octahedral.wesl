@@ -13,7 +13,7 @@
 //! packed coordinate:
 //!
 //! ```wesl
-//! import fisher::encoding::octahedral::{
+//! import taadle::encoding::octahedral::{
 //!     octahedral_decode, octahedral_encode, octahedral_pack, octahedral_unpack,
 //! };
 //!
@@ -35,12 +35,12 @@
 //! `vec3f(0.0, 0.6, -0.8)`; storing and recovering a direction can add rounding error.
 //!
 //! To store an encoded point without `octahedral_pack`, use `pack2x16snorm` or
-//! `fisher::encoding::quantize`.
+//! `taadle::encoding::quantize`.
 //!
 //! Octahedral mapping: Meyer et al. (2010); Cigolle et al. (2014).
 
-import fisher::encoding::quantize::unpack_snorm_vec2f;
-import fisher::encoding::quantize::dequantize_snorm_vec2f;
+import taadle::encoding::quantize::unpack_snorm_vec2f;
+import taadle::encoding::quantize::dequantize_snorm_vec2f;
 
 // Return `1.0` for nonnegative components (including both zeros), else `-1.0`.
 fn sign_not_zero(value: vec2f) -> vec2f {

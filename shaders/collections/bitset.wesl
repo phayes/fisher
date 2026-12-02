@@ -17,7 +17,7 @@
 //! takes the same bit first.
 //!
 //! ```wesl
-//! import fisher::collections::bitset::{
+//! import taadle::collections::bitset::{
 //!     bitset_first_clear, bitset_mask, bitset_test, bitset_word_index,
 //! };
 //!

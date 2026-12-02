@@ -1,13 +1,13 @@
 [package]
-name = "fisher-cli"
+name = "taadle-cli"
 version = "0.1.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
-description = "Offline tooling for the Fisher WESL shader library"
+description = "Offline tooling for the Taadle WESL shader library"
 publish = false
 
 [[bin]]
-name = "fisher"
+name = "taadle"
 path = "src/main.rs"
 
 [dependencies]

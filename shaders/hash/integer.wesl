@@ -31,7 +31,7 @@
 // https://github.com/skeeto/hash-prospector, released into the public domain
 // under the Unlicense. It uses the README's `lowbias32` constants.
 //
-// `hash_combine_u32` is Fisher's own composition of `pcg_u32`.
+// `hash_combine_u32` is Taadle's own composition of `pcg_u32`.
 //
 // `pcg3d_vec3u` and `pcg4d_vec4u` reproduce the `pcg3d` and `pcg4d` listings in
 // section 6.1 of Mark Jarzynski and Marc Olano, "Hash Functions for GPU

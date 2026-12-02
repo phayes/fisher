@@ -16,7 +16,7 @@
 //! four samples:
 //!
 //! ```wesl
-//! import fisher::stats::online::{
+//! import taadle::stats::online::{
 //!     online_stats_init_f32,
 //!     online_stats_push_f32,
 //!     online_stats_merge_f32,
@@ -46,7 +46,7 @@
 //! - Accuracy drops when the mean is large compared with the spread. No error bound is promised.
 //! - Different push and merge orders can round differently.
 //! - For a plain sum or mean across a workgroup, use `reduce_sum` in
-//!   `fisher::math::reduction::workgroup`.
+//!   `taadle::math::reduction::workgroup`.
 //! - Credits: Welford for pushes; Chan, Golub and LeVeque for merges.
 
 {% macro component_note() -%}

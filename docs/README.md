@@ -1,9 +1,9 @@
-# Fisher documentation
+# Taadle documentation
 
-Fisher is a portable WESL library of reusable shader functions, with Rust tools
+Taadle is a portable WESL library of reusable shader functions, with Rust tools
 for generating, validating, testing, and documenting the library.
 
-## Using Fisher
+## Using Taadle
 
 - [Library reference](lib/README.md): function signatures, supported types,
   numerical behavior, and execution requirements.
@@ -27,6 +27,6 @@ the [tooling architecture](contributing/architecture.md).
 ## Development plans
 
 The [roadmap](dev/roadmap.md) tracks planned work. The
-[design review](dev/fisher-review.md) provides background on design decisions
+[design review](dev/taadle-review.md) provides background on design decisions
 and recommendations; consult the current guides and reference for implemented
 behavior.

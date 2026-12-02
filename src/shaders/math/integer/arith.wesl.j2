@@ -13,7 +13,7 @@
 //! returns `vec3u`.
 
 {% for t in types(kind="integer") %}
-import fisher::math::integer::wide::mul_hi_{{ t.name }};
+import taadle::math::integer::wide::mul_hi_{{ t.name }};
 {% endfor %}
 
 {% for t in types(kind="integer") %}

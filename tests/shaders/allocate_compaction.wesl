@@ -1,6 +1,6 @@
-public import fisher::compute_config::WORKGROUP_SIZE;
-import fisher::compute_config::WorkgroupContext;
-import fisher::compute::workgroup::allocate::allocate_ranges;
+public import taadle::compute_config::WORKGROUP_SIZE;
+import taadle::compute_config::WorkgroupContext;
+import taadle::compute::workgroup::allocate::allocate_ranges;
 
 @group(0) @binding(0) var<storage, read> input: array<u32>;
 @group(0) @binding(1) var<storage, read_write> output: array<u32>;

@@ -12,10 +12,10 @@
 // so distances and offsets below 2 are within 1e-6. A feature from the wrong
 // cell or hash word is off by more than 0.01.
 
-import fisher::hash::float::{hash_to_unit_vec2f, hash_to_unit_vec3f};
-import fisher::hash::vector::{hash_cell_vec2i, hash_cell_vec3i};
-import fisher::math::float::comparison::{approx_eq_abs_f32, approx_eq_abs_vec2f, approx_eq_abs_vec3f};
-import fisher::noise::cellular::{
+import taadle::hash::float::{hash_to_unit_vec2f, hash_to_unit_vec3f};
+import taadle::hash::vector::{hash_cell_vec2i, hash_cell_vec3i};
+import taadle::math::float::comparison::{approx_eq_abs_f32, approx_eq_abs_vec2f, approx_eq_abs_vec3f};
+import taadle::noise::cellular::{
     Cellular_vec2f,
     Cellular_vec3f,
     cellular_noise_split_vec2f,
@@ -23,7 +23,7 @@ import fisher::noise::cellular::{
     cellular_noise_vec2f,
     cellular_noise_vec3f,
 };
-import fisher::noise::split::{Split_vec2f, Split_vec3f};
+import taadle::noise::split::{Split_vec2f, Split_vec3f};
 
 const tol = 0.000001;
 

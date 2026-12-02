@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Compile Fisher's WGSL shaders with Tint, Chrome's shader compiler.
+"""Compile Taadle's WGSL shaders with Tint, Chrome's shader compiler.
 
-Use this check alongside Fisher's Rust checks, which use the Naga compiler.
+Use this check alongside Taadle's Rust checks, which use the Naga compiler.
 Tint can catch errors those checks miss, including uniformity errors. For
 example, every invocation (parallel shader call) in a workgroup must reach a
 workgroup barrier, which waits for those calls to synchronize.
@@ -297,7 +297,7 @@ def run_chrome(chrome, shaders, extra_flags, timeout):
             raise CheckError("could not start the local server: %s" % error)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
-            profile = tempfile.mkdtemp(prefix="fisher-tint-check-")
+            profile = tempfile.mkdtemp(prefix="taadle-tint-check-")
             log = tempfile.TemporaryFile()
         except OSError as error:
             raise CheckError("could not create temporary files: %s" % error)

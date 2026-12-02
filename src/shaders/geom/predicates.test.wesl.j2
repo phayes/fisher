@@ -2,7 +2,7 @@
 // determinant formulas, and small cases were also checked by hand. Large cases sit at the edge of
 // the documented span, 2^31 - 1 grid steps, and use negative coordinates; their products are
 // near 2^62 (orient2d), 2^124 (incircle) or 2^93 (orient3d) and cancel to small results.
-import fisher::geom::predicates::{
+import taadle::geom::predicates::{
     incircle_estimate_vec2f,
     incircle_grid_i32,
     orient2d_estimate_vec2f,

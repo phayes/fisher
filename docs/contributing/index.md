@@ -1,6 +1,6 @@
-# Contributing to Fisher
+# Contributing to Taadle
 
-Fisher is a portable WESL library of reusable shader functions. A contribution
+Taadle is a portable WESL library of reusable shader functions. A contribution
 should give callers a useful operation, a clear account of when it is safe to
 use, and tests that exercise its promises. The library is independent of any
 engine or host GPU API.
@@ -29,13 +29,13 @@ substitutions belongs in a template. Never edit generated files directly.
 
 For example, `src/shaders/math/integer/division.wesl.j2` produces
 `shaders/math/integer/division.wesl`. Its functions are imported as
-`fisher::math::integer::division::div_ceil_u32`, with other suffixes for other types.
+`taadle::math::integer::division::div_ceil_u32`, with other suffixes for other types.
 The module also contains floor and Euclidean division. Tests live beside the
 template in family-specific files such as `div_ceil.test.wesl.j2` and are excluded
 from the generated library.
 
 Use Rust and Cargo to build the tooling. Run commands from the repository root
-or a directory beneath it; Fisher discovers the root automatically. Dependencies
+or a directory beneath it; Taadle discovers the root automatically. Dependencies
 are pinned in `Cargo.lock`, and generation does not require Python.
 
 ```sh
@@ -97,7 +97,7 @@ cargo run --locked -- check
 cargo run --locked -- test
 ```
 
-`cargo test` and `fisher test` both need a GPU adapter. CI runs them on Mesa's
+`cargo test` and `taadle test` both need a GPU adapter. CI runs them on Mesa's
 lavapipe software Vulkan driver; on Linux, install `mesa-vulkan-drivers` and
 set `WGPU_BACKEND=vulkan` to reproduce that run. Compilation checks do not
 replace GPU correctness tests. Report which checks ran
@@ -111,7 +111,7 @@ describes, including keeping them about current behavior.
 
 ## Reuse code with its provenance intact
 
-Original Fisher code, templates, and generated shaders use `MIT OR Apache-2.0`.
+Original Taadle code, templates, and generated shaders use `MIT OR Apache-2.0`.
 Before porting an implementation, check its license and any upstream notices,
 confirm that its terms permit the contribution, and preserve required
 attribution. A compatible algorithm still needs a general API: remove

@@ -1,7 +1,7 @@
 // Generated from src/shaders/compute_config.wesl.j2. Do not edit.
 //! Shared pipeline configuration and invocation context for compute shaders.
 //!
-//! Import from `fisher::compute_config` so your entry point and the libraries it
+//! Import from `taadle::compute_config` so your entry point and the libraries it
 //! calls agree on one configuration. Libraries can size workgroup scratch arrays
 //! and declare algorithm requirements without knowing your application's entry
 //! point or maintaining their own copies of configuration constants.
@@ -41,7 +41,7 @@
 //! Naga toolchain supports subgroup contexts only for one-dimensional workgroups.
 //! We expect to extract this module into a small standalone `compute_config`
 //! package, shared as a foundation by independent compute libraries. Today its
-//! import path is `fisher::compute_config`. See `docs/compute_config.md` for a guide.
+//! import path is `taadle::compute_config`. See `docs/compute_config.md` for a guide.
 
 /// Runtime compute inputs shared by entry points and workgroup collectives.
 /// Use as an entry-point parameter so the implementation supplies the builtins,

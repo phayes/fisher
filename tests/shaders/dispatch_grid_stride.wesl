@@ -1,5 +1,5 @@
-public import fisher::compute_config::WORKGROUP_SIZE;
-import fisher::compute::dispatch::{
+public import taadle::compute_config::WORKGROUP_SIZE;
+import taadle::compute::dispatch::{
     dispatch_invocation_count,
     grid_stride_next,
     linear_invocation_index

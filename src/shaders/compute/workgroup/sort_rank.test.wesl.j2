@@ -1,10 +1,10 @@
-import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
-import fisher::scratch::{scratch_1b, scratch_2b};
-import fisher::compute::workgroup::allocate::allocate_ranges_ordered;
-import fisher::compute::workgroup::histogram::histogram_16;
-import fisher::compute::workgroup::scan::exclusive_scan_sum_u32;
-import fisher::compute::workgroup::sort::{bucket_rank_16, sort_rank_bits_u32, sort_rank_u32};
-import fisher::math::reduction::workgroup::reduce_sum_u32;
+import taadle::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
+import taadle::scratch::{scratch_1b, scratch_2b};
+import taadle::compute::workgroup::allocate::allocate_ranges_ordered;
+import taadle::compute::workgroup::histogram::histogram_16;
+import taadle::compute::workgroup::scan::exclusive_scan_sum_u32;
+import taadle::compute::workgroup::sort::{bucket_rank_16, sort_rank_bits_u32, sort_rank_u32};
+import taadle::math::reduction::workgroup::reduce_sum_u32;
 
 // A scrambled key for `lane` with few distinct values, set in both the high and
 // the low bits, so that many lanes share a key.

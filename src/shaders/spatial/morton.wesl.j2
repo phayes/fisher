@@ -10,8 +10,8 @@
 //! `bits::interleave`. `deinterleave_2d` and `deinterleave_3d` recover the cell.
 //!
 //! ```wesl
-//! import fisher::bits::interleave::deinterleave_3d;
-//! import fisher::spatial::morton::morton_code_3d;
+//! import taadle::bits::interleave::deinterleave_3d;
+//! import taadle::spatial::morton::morton_code_3d;
 //!
 //! // `low` and `high` bound every point, for example from a min/max reduction.
 //! let code = morton_code_3d(point, low, high);
@@ -20,11 +20,11 @@
 //! let cell = deinterleave_3d(code);
 //! ```
 
-// Provenance: original Fisher code replacing MOPMesh's `morton_cell` and
+// Provenance: original Taadle code replacing MOPMesh's `morton_cell` and
 // `morton_code_30`, built on `grid_cell` and `bits::interleave`.
 
-import fisher::bits::interleave::{interleave_2d, interleave_3d};
-import fisher::spatial::grid::{grid_cell_2d, grid_cell_3d};
+import taadle::bits::interleave::{interleave_2d, interleave_3d};
+import taadle::spatial::grid::{grid_cell_2d, grid_cell_3d};
 {% set grids = [
     {"lanes": 2, "cells": 65536, "bits": 16, "code_bits": "all 32 bits"},
     {"lanes": 3, "cells": 1024, "bits": 10, "code_bits": "bits `0` to `29`; bits `30` and `31` are always zero"},

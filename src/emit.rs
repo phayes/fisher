@@ -1,9 +1,9 @@
 //! Export the repository's shaders as WGSL for checks with other compilers.
 //!
-//! [`run`] implements `fisher emit-wgsl`, resolving shader imports into files
+//! [`run`] implements `taadle emit-wgsl`, resolving shader imports into files
 //! that can be checked independently. `tools/tint-check` checks these files
 //! with Tint, Chrome's WGSL compiler, without opening a browser window. This
-//! complements checks with Naga, the shader compiler used by Fisher's Rust tools.
+//! complements checks with Naga, the shader compiler used by Taadle's Rust tools.
 
 use crate::{
     generate::{self, Templates},
@@ -21,7 +21,7 @@ use std::{
 /// workgroup tests. Tests without a workgroup argument use size 1 instead.
 ///
 /// Emission uses one size for compiler checks; it does not check behavior
-/// across the range of sizes used by `fisher test`.
+/// across the range of sizes used by `taadle test`.
 pub const TEST_WORKGROUP_SIZE: u32 = 64;
 
 // Output directory names and WESL features for each emitted version.
@@ -74,7 +74,7 @@ pub fn run(root: &Path, out: &Path) -> Result<usize> {
             written += 1;
         }
 
-        // Resolve fixture imports as for an application using Fisher.
+        // Resolve fixture imports as for an application using Taadle.
         let linker = Linker::with_features(library.path(), &fixtures, features)?;
         for path in wesl_files(&fixtures)? {
             let target = mode_dir.join("fixtures").join(path.with_extension("wgsl"));

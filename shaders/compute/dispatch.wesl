@@ -9,8 +9,8 @@
 //! Size a dispatch on the GPU from an earlier pass's item count, then launch it indirectly:
 //!
 //! ```wesl
-//! public import fisher::compute_config::WORKGROUP_SIZE;
-//! import fisher::compute::dispatch::{dispatch_size_1d, linear_invocation_index};
+//! public import taadle::compute_config::WORKGROUP_SIZE;
+//! import taadle::compute::dispatch::{dispatch_size_1d, linear_invocation_index};
 //!
 //! @group(0) @binding(0) var<storage, read_write> items: array<u32>;
 //! @group(0) @binding(1) var<storage, read> item_count: u32;
@@ -42,8 +42,8 @@
 //! Cover the job with any nonzero dispatch size using a grid-stride loop:
 //!
 //! ```wesl
-//! public import fisher::compute_config::WORKGROUP_SIZE;
-//! import fisher::compute::dispatch::{
+//! public import taadle::compute_config::WORKGROUP_SIZE;
+//! import taadle::compute::dispatch::{
 //!     dispatch_invocation_count,
 //!     grid_stride_next,
 //!     linear_invocation_index
@@ -75,17 +75,17 @@
 //! For a 2D or 3D grid of items, use these instead:
 //!
 //! - Workgroup counts per axis: `div_ceil_vec2u(item_dims, workgroup_dims)` or
-//!   `div_ceil_vec3u` in `fisher::math::integer::division`.
+//!   `div_ceil_vec3u` in `taadle::math::integer::division`.
 //! - Grid coordinate: the `global_invocation_id` builtin.
 //! - Bounds check: `all(global_invocation_id.xy < item_dims)`, or
 //!   `all(global_invocation_id < item_dims)` in 3D, before using an item. A
 //!   linear `index < count` check is not enough: rounding up pads every row, so
 //!   a padding coordinate can flatten onto a real item's index.
 //! - Linear index of a coordinate inside the grid: `flatten_2d` or `flatten_3d`
-//!   in `fisher::memory::index`.
+//!   in `taadle::memory::index`.
 
-import fisher::math::integer::arith::{saturating_add_u32, saturating_mul_u32};
-import fisher::math::integer::division::div_ceil_u32;
+import taadle::math::integer::arith::{saturating_add_u32, saturating_mul_u32};
+import taadle::math::integer::division::div_ceil_u32;
 
 /// Returns workgroup counts `vec3u(x, y, z)` that give each of `item_count`
 /// items its own invocation.

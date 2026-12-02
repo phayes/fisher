@@ -1,8 +1,8 @@
-# Fisher architecture
+# Taadle architecture
 
 [Contributor guide](index.md)
 
-Fisher separates shader authoring from shader consumption. Contributors write
+Taadle separates shader authoring from shader consumption. Contributors write
 MiniJinja templates; the Rust CLI generates concrete WESL modules. Applications
 import those modules without depending on the CLI, its template engine, or its
 GPU test runner.
@@ -18,7 +18,7 @@ The four main paths are:
 
 `wesl.toml` names `shaders/` as the WESL root. Specialization happens offline
 by type; workgroup sizes are supplied at pipeline creation through the shared
-`fisher::compute_config` module. See [writing templates](writing_shaders.md) for
+`taadle::compute_config` module. See [writing templates](writing_shaders.md) for
 module organization and helpers, and [compute configuration](../compute_config.md)
 for the pipeline contract.
 
@@ -54,7 +54,7 @@ or concurrent generators. Template and output trees cannot contain symlinks.
 
 ## Library documentation
 
-`fisher doc` renders the current library templates and parses the WESL to
+`taadle doc` renders the current library templates and parses the WESL to
 extract public constants, struct declarations, and function signatures. It
 combines source `///` and `//!` comments with family/type metadata emitted by
 the `variant()` template helper, then writes a deterministic Markdown reference
@@ -91,25 +91,25 @@ both subgroup modes, and GPU runs report unsupported subgroup coverage as skippe
 It remains a module in the binary target.
 
 [`src/test_command.rs`](../../src/test_command.rs) is the API's repository-specific
-client: it renders Fisher's templates, supplies test configurations, and formats
+client: it renders Taadle's templates, supplies test configurations, and formats
 terminal output. [`tests/test_api.rs`](../../tests/test_api.rs) contains Rust
 client examples. For shader authors, [writing tests](testing.md) describes the
 supported test format and execution behavior.
 
 [CI](../../.github/workflows/ci.yml) runs formatting, Clippy, Rust tests,
-`fisher check`, and `fisher test`. The GPU Rust tests and the shader suite run
+`taadle check`, and `taadle test`. The GPU Rust tests and the shader suite run
 on Mesa's lavapipe, a software Vulkan driver that executes on the CPU, selected
 with `WGPU_BACKEND=vulkan`. Passing CI establishes correctness on that one
 adapter only, not on GPU hardware or other backends.
 
 ### Checking with Tint
 
-Naga, which `fisher check` and `fisher test` use, accepts some shaders that
+Naga, which `taadle check` and `taadle test` use, accepts some shaders that
 Tint, the WGSL compiler in Chrome and Dawn, rejects. The main case is a barrier
 that not every invocation reaches. A second CI job, `tint`, compiles every
 shader with Tint to catch these. It only compiles; it does not run shaders.
 
-- `fisher emit-wgsl <dir>` ([`src/emit.rs`](../../src/emit.rs)) writes linked
+- `taadle emit-wgsl <dir>` ([`src/emit.rs`](../../src/emit.rs)) writes linked
   WGSL for every library module, consumer fixture, and shader test. It writes
   each once without the `subgroups` feature, under `plain/`, and once with it,
   under `subgroups/`. Test modules are written for one workgroup size.
@@ -149,12 +149,12 @@ execution scope, resources, and synchronization across this boundary.
 
 ## Distribution boundary
 
-`fisher package cargo` and `fisher package npm` are reserved commands. They
+`taadle package cargo` and `taadle package npm` are reserved commands. They
 currently run validation and then report that packaging is unimplemented;
 they do not produce distribution artifacts.
 
 The intended packages consume the same generated WESL tree and preserve the
-`fisher` shader namespace. Neither should require the CLI or template engine
+`taadle` shader namespace. Neither should require the CLI or template engine
 in a downstream application. Packaging work must verify imports in clean
 consumers, keep versions and license metadata consistent, and include the
 required license files and third-party notices. See the

@@ -14,8 +14,8 @@
 // 2^-24 relative stay below 4e-6 for values, 2e-5 for gradients and 2e-4 for
 // the Hessian. A wrong gradient choice or formula is off by more than 0.01.
 
-import fisher::math::float::comparison::{approx_eq_abs_f32, approx_eq_abs_vec2f, approx_eq_abs_vec3f, approx_eq_abs_vec4f};
-import fisher::noise::gradient::{
+import taadle::math::float::comparison::{approx_eq_abs_f32, approx_eq_abs_vec2f, approx_eq_abs_vec3f, approx_eq_abs_vec4f};
+import taadle::noise::gradient::{
     gradient_noise_grad_vec2f,
     gradient_noise_grad_vec3f,
     gradient_noise_hessian_vec2f,
@@ -27,7 +27,7 @@ import fisher::noise::gradient::{
     gradient_noise_vec2f,
     gradient_noise_vec3f,
 };
-import fisher::noise::split::{Split_vec2f, Split_vec3f};
+import taadle::noise::split::{Split_vec2f, Split_vec3f};
 
 const value_tol = 0.000004;
 const grad_tol = 0.00002;

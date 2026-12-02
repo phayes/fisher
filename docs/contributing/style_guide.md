@@ -2,7 +2,7 @@
 
 [Contributor guide](index.md)
 
-How to write comments and documentation in Fisher.
+How to write comments and documentation in Taadle.
 
 ## Public Comments
 
@@ -69,6 +69,6 @@ Use mathjax for equations:
 
 ## Describe current behavior
 
-Keep documentation about the current behavior. Fisher is in greenfield
+Keep documentation about the current behavior. Taadle is in greenfield
 development: update examples and contracts when behavior changes instead of
 adding migration notes. Planned work belongs in the [roadmap](../dev/roadmap.md).

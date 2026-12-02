@@ -1,8 +1,8 @@
-import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
-import fisher::scratch::{scratch_1a, scratch_4a};
-import fisher::compute::workgroup::vote::{any_true, all_true, count_true};
+import taadle::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
+import taadle::scratch::{scratch_1a, scratch_4a};
+import taadle::compute::workgroup::vote::{any_true, all_true, count_true};
 {% for t in types() %}
-import fisher::compute::workgroup::vote::broadcast_{{ t.name }};
+import taadle::compute::workgroup::vote::broadcast_{{ t.name }};
 {% endfor %}
 {% for t in types() %}
 

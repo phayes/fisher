@@ -1,4 +1,4 @@
-import fisher::math::complex::{
+import taadle::math::complex::{
     complex_conj_vec2f,
     complex_exp,
     complex_log,
@@ -7,8 +7,8 @@ import fisher::math::complex::{
     complex_root_of_unity,
     complex_sqrt,
 };
-import fisher::math::consts::pi;
-import fisher::math::float::comparison::{approx_eq_abs_f32, approx_eq_abs_vec2f};
+import taadle::math::consts::pi;
+import taadle::math::float::comparison::{approx_eq_abs_f32, approx_eq_abs_vec2f};
 
 // `complex_exp` is within about 2^-10, about 9.8e-4, times `exp(z.x)`.
 const exp_tol = 0.001;

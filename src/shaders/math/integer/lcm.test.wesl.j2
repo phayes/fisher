@@ -1,6 +1,6 @@
 {% from "testing/long_division.j2" import lane_divisors %}
 {% for t in types(kind="integer") %}
-import fisher::math::integer::numeric::lcm_{{ t.name }};
+import taadle::math::integer::numeric::lcm_{{ t.name }};
 {% endfor %}
 {% for t in types(kind="integer") %}
 {% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}

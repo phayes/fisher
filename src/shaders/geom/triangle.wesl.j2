@@ -17,9 +17,9 @@
 //! corners, rounding can make the computed area vector zero or point the wrong
 //! way.
 
-import fisher::math::vector::{normalize_or_zero_vec3f, angle_between_vec2f, angle_between_vec3f, cross_vec2f};
-import fisher::math::float::reciprocal::div_or_zero_f32;
-import fisher::math::consts::sqrt_3;
+import taadle::math::vector::{normalize_or_zero_vec3f, angle_between_vec2f, angle_between_vec3f, cross_vec2f};
+import taadle::math::float::reciprocal::div_or_zero_f32;
+import taadle::math::consts::sqrt_3;
 
 // The smallest normal `f32`, 2^-126. Doubled areas and squared normals below
 // it count as zero.
@@ -130,7 +130,7 @@ public fn triangle_area_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}, c: {{ t.w
 ///
 {{ corner_domain() }}
 ///
-/// The error is that of `angle_between` in `fisher::math::vector`: at most about
+/// The error is that of `angle_between` in `taadle::math::vector`: at most about
 /// 2.5e-4 radians by the WGSL `atan` bound, and far smaller on most GPUs.
 ///
 {{ corner_accuracy_domain() }}
@@ -200,7 +200,7 @@ public fn triangle_corner_cotangent_{{ t.name }}(corner: {{ t.wgsl }}, p: {{ t.w
 ///
 /// An area below 2^-126 in magnitude may be returned as zero, of either sign.
 /// For nearly collinear corners, rounding can also give the wrong sign or zero;
-/// use `orient2d_grid_i32` from `fisher::geom::predicates` when the sign must
+/// use `orient2d_grid_i32` from `taadle::geom::predicates` when the sign must
 /// be exact.
 ///
 {{ fast_math_issue() }}
@@ -280,7 +280,7 @@ public fn triangle_quality_{{ q.name }}(a: {{ q.wgsl }}, b: {{ q.wgsl }}, c: {{ 
 /// Requires each nonzero coordinate difference between `corner`, `p` and `q`
 /// to be from 2^-50 to 2^62 in magnitude, about 8.9e-16 to 4.6e18.
 ///
-/// The error is that of `angle_between` in `fisher::math::vector`: at most about
+/// The error is that of `angle_between` in `taadle::math::vector`: at most about
 /// 2.5e-4 radians by the WGSL `atan` bound, and far smaller on most GPUs.
 ///
 {{ fast_math_issue() }}

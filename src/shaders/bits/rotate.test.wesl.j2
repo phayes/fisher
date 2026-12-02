@@ -1,6 +1,6 @@
 {% for t in types(kind="integer", signed=false) %}
-import fisher::bits::mask::rotate_left_{{ t.name }};
-import fisher::bits::mask::rotate_right_{{ t.name }};
+import taadle::bits::mask::rotate_left_{{ t.name }};
+import taadle::bits::mask::rotate_right_{{ t.name }};
 {% endfor %}
 
 {# (`value`, `amount`, rotated left, rotated right) #}

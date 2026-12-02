@@ -1,6 +1,6 @@
-public import fisher::compute_config::WORKGROUP_SIZE;
-import fisher::compute_config::WorkgroupContext;
-import fisher::math::reduction::workgroup::{reduce_max_u32, reduce_sum_u32};
+public import taadle::compute_config::WORKGROUP_SIZE;
+import taadle::compute_config::WorkgroupContext;
+import taadle::math::reduction::workgroup::{reduce_max_u32, reduce_sum_u32};
 
 @group(0) @binding(0) var<storage, read_write> values: array<u32>;
 

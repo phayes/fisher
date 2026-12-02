@@ -19,7 +19,7 @@
 // literal and the call is inlined. The defect is in Apple's GPU compiler, not
 // in wgpu or Naga, and fast math does not affect it. It was observed on an
 // Apple M1 Max with macOS 26.5.2 and 26.7.3. Every public unsigned division
-// and remainder in Fisher whose dividend may be such a constant goes through
+// and remainder in Taadle whose dividend may be such a constant goes through
 // this function, directly or through `div_floor`.
 //
 // Halving the dividend keeps the division away from the affected range:
@@ -38,7 +38,7 @@
 //
 // TODO: Replace the body with `return value / divisor;` once Apple fixes the
 // compiler. To check a macOS release, run
-// docs/dev/issues/metal-u32-divmod/fisher_test_probe.test.wesl.j2 as that file
+// docs/dev/issues/metal-u32-divmod/taadle_test_probe.test.wesl.j2 as that file
 // describes, or `U32DivModRepro.swift` in the same directory; both must pass.
 // Then remove the workaround notes from docs/known_issues.md.
 fn floor_quotient_u32(value: u32, divisor: u32) -> u32 {
@@ -58,7 +58,7 @@ fn floor_quotient_u32(value: u32, divisor: u32) -> u32 {
 // literal and the call is inlined. The defect is in Apple's GPU compiler, not
 // in wgpu or Naga, and fast math does not affect it. It was observed on an
 // Apple M1 Max with macOS 26.5.2 and 26.7.3. Every public unsigned division
-// and remainder in Fisher whose dividend may be such a constant goes through
+// and remainder in Taadle whose dividend may be such a constant goes through
 // this function, directly or through `div_floor`.
 //
 // Halving the dividend keeps the division away from the affected range:
@@ -77,7 +77,7 @@ fn floor_quotient_u32(value: u32, divisor: u32) -> u32 {
 //
 // TODO: Replace the body with `return value / divisor;` once Apple fixes the
 // compiler. To check a macOS release, run
-// docs/dev/issues/metal-u32-divmod/fisher_test_probe.test.wesl.j2 as that file
+// docs/dev/issues/metal-u32-divmod/taadle_test_probe.test.wesl.j2 as that file
 // describes, or `U32DivModRepro.swift` in the same directory; both must pass.
 // Then remove the workaround notes from docs/known_issues.md.
 fn floor_quotient_vec2u(value: vec2u, divisor: vec2u) -> vec2u {
@@ -97,7 +97,7 @@ fn floor_quotient_vec2u(value: vec2u, divisor: vec2u) -> vec2u {
 // literal and the call is inlined. The defect is in Apple's GPU compiler, not
 // in wgpu or Naga, and fast math does not affect it. It was observed on an
 // Apple M1 Max with macOS 26.5.2 and 26.7.3. Every public unsigned division
-// and remainder in Fisher whose dividend may be such a constant goes through
+// and remainder in Taadle whose dividend may be such a constant goes through
 // this function, directly or through `div_floor`.
 //
 // Halving the dividend keeps the division away from the affected range:
@@ -116,7 +116,7 @@ fn floor_quotient_vec2u(value: vec2u, divisor: vec2u) -> vec2u {
 //
 // TODO: Replace the body with `return value / divisor;` once Apple fixes the
 // compiler. To check a macOS release, run
-// docs/dev/issues/metal-u32-divmod/fisher_test_probe.test.wesl.j2 as that file
+// docs/dev/issues/metal-u32-divmod/taadle_test_probe.test.wesl.j2 as that file
 // describes, or `U32DivModRepro.swift` in the same directory; both must pass.
 // Then remove the workaround notes from docs/known_issues.md.
 fn floor_quotient_vec3u(value: vec3u, divisor: vec3u) -> vec3u {
@@ -136,7 +136,7 @@ fn floor_quotient_vec3u(value: vec3u, divisor: vec3u) -> vec3u {
 // literal and the call is inlined. The defect is in Apple's GPU compiler, not
 // in wgpu or Naga, and fast math does not affect it. It was observed on an
 // Apple M1 Max with macOS 26.5.2 and 26.7.3. Every public unsigned division
-// and remainder in Fisher whose dividend may be such a constant goes through
+// and remainder in Taadle whose dividend may be such a constant goes through
 // this function, directly or through `div_floor`.
 //
 // Halving the dividend keeps the division away from the affected range:
@@ -155,7 +155,7 @@ fn floor_quotient_vec3u(value: vec3u, divisor: vec3u) -> vec3u {
 //
 // TODO: Replace the body with `return value / divisor;` once Apple fixes the
 // compiler. To check a macOS release, run
-// docs/dev/issues/metal-u32-divmod/fisher_test_probe.test.wesl.j2 as that file
+// docs/dev/issues/metal-u32-divmod/taadle_test_probe.test.wesl.j2 as that file
 // describes, or `U32DivModRepro.swift` in the same directory; both must pass.
 // Then remove the workaround notes from docs/known_issues.md.
 fn floor_quotient_vec4u(value: vec4u, divisor: vec4u) -> vec4u {

@@ -58,9 +58,9 @@
 //! begin in `sorted`:
 //!
 //! ```wesl
-//! public import fisher::compute_config::WORKGROUP_SIZE;
-//! import fisher::compute_config::WorkgroupContext;
-//! import fisher::compute::workgroup::sort::bucket_rank_16;
+//! public import taadle::compute_config::WORKGROUP_SIZE;
+//! import taadle::compute_config::WorkgroupContext;
+//! import taadle::compute::workgroup::sort::bucket_rank_16;
 //!
 //! @group(0) @binding(0) var<storage, read> keys: array<u32>;
 //! @group(0) @binding(1) var<storage, read> digit_offsets: array<u32, 16>;
@@ -93,10 +93,10 @@
 //!   `4294967295u` and skip the write. When they come after every lane with a
 //!   key, as at the end of the input, they rank last.
 
-import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
-import fisher::compute::workgroup::allocate::allocate_ranges_ordered;
-import fisher::compute::workgroup::histogram::{histogram_16, histogram_256, histogram_lanes};
-import fisher::scratch::scratch_1a;
+import taadle::compute_config::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
+import taadle::compute::workgroup::allocate::allocate_ranges_ordered;
+import taadle::compute::workgroup::histogram::{histogram_16, histogram_256, histogram_lanes};
+import taadle::scratch::scratch_1a;
 
 /// Where a lane's key falls among the workgroup's keys sorted by bucket.
 public struct BucketRank {

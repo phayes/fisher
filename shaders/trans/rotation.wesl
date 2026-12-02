@@ -7,21 +7,21 @@
 //! Each `rotate_*` function rotates a vector; the matching `rotation_matrix_*`
 //! returns the matrix that does the same, so that `m * v` rotates `v`.
 //!
-//! For quaternions, see `fisher::trans::quaternion`.
+//! For quaternions, see `taadle::trans::quaternion`.
 //!
 //! The `sin` and `cos` that these functions use are accurate to about 2^-11 by
 //! WGSL's bound for angles from -π to π, and have no bound outside that range.
 //! Most GPUs are far more accurate.
 
-import fisher::trans::quaternion::{quat_from_to, quat_to_mat3};
+import taadle::trans::quaternion::{quat_from_to, quat_to_mat3};
 
 /// Returns `v` rotated counter-clockwise by `angle` radians.
 ///
 /// A quarter turn, `angle` = π/2, matches `perp_vec2f` from
-/// `fisher::math::vector` up to rounding of `sin` and `cos`. Treating `v` as a
+/// `taadle::math::vector` up to rounding of `sin` and `cos`. Treating `v` as a
 /// complex number, this matches
 /// `complex_mul_vec2f(complex_from_angle(angle), v)` from
-/// `fisher::math::complex`.
+/// `taadle::math::complex`.
 ///
 /// Requires an `angle` from -π to π for the accuracy bound above, and
 /// components of `v` no larger than about 1e19 in magnitude. Each component of
@@ -96,7 +96,7 @@ import fisher::trans::quaternion::{quat_from_to, quat_to_mat3};
 /// Returns the matrix of the shortest rotation that takes the unit vector
 /// `from_dir` to the unit vector `to_dir`.
 ///
-/// This is the matrix of `quat_from_to` from `fisher::trans::quaternion`, whose
+/// This is the matrix of `quat_from_to` from `taadle::trans::quaternion`, whose
 /// contract applies, including the half turn used when `to_dir` is `-from_dir`. It uses
 /// no `sin` or `cos`, so the bound above does not apply: entries are within a
 /// few ULP of 1 of the exact rotation.

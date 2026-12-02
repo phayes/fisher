@@ -16,7 +16,7 @@
 //! which is exact for small enough jitter; each function gives the limit.
 //!
 //! ```wesl
-//! import fisher::noise::cellular::cellular_noise_vec2f;
+//! import taadle::noise::cellular::cellular_noise_vec2f;
 //!
 //! // Returns a cobblestone pattern at `position`, in metres, with stones about
 //! // 0.4 metres across: 1 inside each stone, falling to 0 in the joints, and a
@@ -32,7 +32,7 @@
 //! The same position and seed give the same result on every device, up to
 //! `f32` rounding.
 
-// Provenance: original Fisher code, after Steven Worley, "A Cellular Texture
+// Provenance: original Taadle code, after Steven Worley, "A Cellular Texture
 // Basis Function", SIGGRAPH 1996.
 //
 // Feature points: cell `c` holds `c + 0.5 + jitter * (hash_to_unit(h) - 0.5)`
@@ -50,9 +50,9 @@
 //   `(3 - a) / 2` gives `a <= sqrt(40) - 6` in 2D and
 //   `a <= (sqrt(220) - 14) / 4` in 3D.
 
-import fisher::hash::float::{hash_to_unit_vec2f, hash_to_unit_vec3f};
-import fisher::hash::vector::{hash_cell_vec2i, hash_cell_vec3i};
-import fisher::noise::split::{Split_vec2f, Split_vec3f, split_from_vec2f, split_from_vec3f};
+import taadle::hash::float::{hash_to_unit_vec2f, hash_to_unit_vec3f};
+import taadle::hash::vector::{hash_cell_vec2i, hash_cell_vec3i};
+import taadle::noise::split::{Split_vec2f, Split_vec3f, split_from_vec2f, split_from_vec3f};
 
 {% for t in [named_types.vec2f, named_types.vec3f] %}
 {% set i = types(kind="integer", signed=true, lanes=t.lanes)[0] %}

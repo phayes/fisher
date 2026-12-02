@@ -5,8 +5,8 @@
 //! An `f32` position loses detail as it grows: at 2^20 its spacing is already
 //! 1/8. A split coordinate keeps the fraction at full precision however far the
 //! cell is from the origin, so noise sampled from it looks the same everywhere.
-//! `fisher::noise::gradient`, `fisher::noise::value`,
-//! `fisher::noise::cellular` and `fisher::noise::fractal` accept split
+//! `taadle::noise::gradient`, `taadle::noise::value`,
+//! `taadle::noise::cellular` and `taadle::noise::fractal` accept split
 //! coordinates directly.
 //!
 //! - Build one from a small position with `split_from`, or from a cell you
@@ -16,7 +16,7 @@
 //! - Convert back with `split_to`, which rounds to `f32`.
 //!
 //! ```wesl
-//! import fisher::noise::split::{Split_vec2f, split_double_vec2f, split_from_parts_vec2f, split_translate_vec2f};
+//! import taadle::noise::split::{Split_vec2f, split_double_vec2f, split_from_parts_vec2f, split_translate_vec2f};
 //!
 //! // World chunks are 256 cells square.
 //! const cells_per_chunk = 256i;
@@ -34,7 +34,7 @@
 //! are `i32`: each function states how much room it needs before a cell
 //! component would overflow.
 
-// Provenance: original Fisher code.
+// Provenance: original Taadle code.
 
 /// A position split into the integer lattice cell holding it and the fraction
 /// of the way through that cell. The position is `cell + fraction`.

@@ -1,7 +1,7 @@
 //! Fractal sums of noise (fBm): several octaves of noise at doubling
 //! frequencies and shrinking amplitudes, for detail at many scales.
 //!
-//! - `fbm_gradient_split` sums 2D gradient noise from `fisher::noise::gradient`
+//! - `fbm_gradient_split` sums 2D gradient noise from `taadle::noise::gradient`
 //!   at a split coordinate, doubling the frequency exactly each octave, so
 //!   detail doesn't fade far from the origin.
 //! - `fbm_gradient` sums 2D gradient noise at an `f32` position, with any
@@ -19,9 +19,9 @@
 //!   them to sum any other noise the same way:
 //!
 //! ```wesl
-//! import fisher::noise::fractal::{fractal_octave_offset_vec2f, fractal_octave_seed};
-//! import fisher::noise::split::{Split_vec2f, split_double_vec2f, split_translate_vec2f};
-//! import fisher::noise::value::value_noise_split_vec2f;
+//! import taadle::noise::fractal::{fractal_octave_offset_vec2f, fractal_octave_seed};
+//! import taadle::noise::split::{Split_vec2f, split_double_vec2f, split_translate_vec2f};
+//! import taadle::noise::value::value_noise_split_vec2f;
 //!
 //! // Returns five octaves of value noise at `p`, each half the amplitude of the
 //! // one before, scaled back to the range of a single octave.
@@ -47,7 +47,7 @@
 //! noise then stay within the range of one octave of 2D gradient noise: at most
 //! `sqrt(2) / 2`, about `0.7071`, in magnitude. Ridged noise is from `0` to `1`.
 
-// Provenance: original Fisher code. `fractal_octave_seed` is procgena's
+// Provenance: original Taadle code. `fractal_octave_seed` is procgena's
 // `derive_seed` (`procgena_terrain::hash`, MIT): the first word of
 // `pcg3d(seed, octave, 0x7e44a1d5)`. Ridged noise follows procgena's `ridged`,
 // with its weighting by the octave below (after Game-Heightmap-Generator, MIT)
@@ -63,17 +63,17 @@
 // any association, then stays below 2^124 for `erosion` up to 2^90, and
 // `erosion * |S|^2` below 2^102.
 
-import fisher::hash::float::{hash_to_unit_vec2f, hash_to_unit_vec3f};
-import fisher::hash::integer::pcg3d_vec3u;
-import fisher::math::consts::sqrt_2;
-import fisher::noise::gradient::{
+import taadle::hash::float::{hash_to_unit_vec2f, hash_to_unit_vec3f};
+import taadle::hash::integer::pcg3d_vec3u;
+import taadle::math::consts::sqrt_2;
+import taadle::noise::gradient::{
     gradient_noise_grad_vec2f,
     gradient_noise_split_grad_vec2f,
     gradient_noise_split_hessian_vec2f,
     gradient_noise_split_vec2f,
     gradient_noise_vec2f,
 };
-import fisher::noise::split::{Split_vec2f, split_double_vec2f, split_translate_vec2f};
+import taadle::noise::split::{Split_vec2f, split_double_vec2f, split_translate_vec2f};
 
 // The most octaves a sum takes. With lacunarity 2, the 24th octave's frequency
 // is 2^23, where a split fraction's 24 bits are used up.

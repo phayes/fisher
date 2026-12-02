@@ -1,5 +1,5 @@
 {% for t in types(kind="float") %}
-import fisher::math::float::sign::copysign_{{ t.name }};
+import taadle::math::float::sign::copysign_{{ t.name }};
 {% endfor %}
 
 // Each case is a lane: (`magnitude` bits, `sign_from` bits, expected result bits).

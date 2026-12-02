@@ -1,6 +1,6 @@
-public import fisher::compute_config::WORKGROUP_SIZE;
-import fisher::compute_config::WorkgroupContext;
-import fisher::compute::workgroup::vote::all_true;
+public import taadle::compute_config::WORKGROUP_SIZE;
+import taadle::compute_config::WorkgroupContext;
+import taadle::compute::workgroup::vote::all_true;
 
 @group(0) @binding(0) var<storage, read_write> values: array<u32>;
 

@@ -15,7 +15,7 @@
 //! - `probe_empty_key` and `probe_erased_key`: key values that mark entries
 //!   that hold no key.
 //!
-//! Hash keys with `lowbias32_u32` from `fisher::hash::integer` unless you have
+//! Hash keys with `lowbias32_u32` from `taadle::hash::integer` unless you have
 //! a reason to choose another hash. Only the hash's low bits pick the first
 //! entry. Every search and insert on one table must use the same hash.
 //!
@@ -30,13 +30,13 @@
 //! entries.
 //!
 //! ```wesl
-//! import fisher::collections::hash_probe::{
+//! import taadle::collections::hash_probe::{
 //!     probe_empty_key,
 //!     probe_entry_offset,
 //!     probe_first,
 //!     probe_next,
 //! };
-//! import fisher::hash::integer::lowbias32_u32;
+//! import taadle::hash::integer::lowbias32_u32;
 //!
 //! @group(0) @binding(0) var<storage, read_write> table: array<atomic<u32>>;
 //!

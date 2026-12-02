@@ -1,7 +1,7 @@
 // Tests for 64x64-bit products and 128-bit numbers stored as `vec4u`, least significant word
 // first. Expected words were computed on the host with Python's arbitrary-precision integers,
 // reducing each result modulo 2^128; small cases were also checked by hand.
-import fisher::math::integer::wide::{
+import taadle::math::integer::wide::{
     add_i128,
     i128_from_i64,
     mul_wide_i64,

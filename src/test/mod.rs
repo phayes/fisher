@@ -3,7 +3,7 @@
 //! Supply test modules through a WESL resolver, call [`compile()`] without a GPU,
 //! then execute the resulting [`TestPlan`] with a [`Runner`]. The API accepts
 //! ordinary WESL sources; it does not require templates or a repository layout.
-//! It currently lives in the Fisher binary, so the Rust examples below use
+//! It currently lives in the Taadle binary, so the Rust examples below use
 //! `crate::test` from within that crate.
 //!
 //! # Writing shader tests

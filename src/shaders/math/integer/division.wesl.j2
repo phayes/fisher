@@ -20,7 +20,7 @@
 // literal and the call is inlined. The defect is in Apple's GPU compiler, not
 // in wgpu or Naga, and fast math does not affect it. It was observed on an
 // Apple M1 Max with macOS 26.5.2 and 26.7.3. Every public unsigned division
-// and remainder in Fisher whose dividend may be such a constant goes through
+// and remainder in Taadle whose dividend may be such a constant goes through
 // this function, directly or through `div_floor`.
 //
 // Halving the dividend keeps the division away from the affected range:
@@ -39,7 +39,7 @@
 //
 // TODO: Replace the body with `return value / divisor;` once Apple fixes the
 // compiler. To check a macOS release, run
-// docs/dev/issues/metal-u32-divmod/fisher_test_probe.test.wesl.j2 as that file
+// docs/dev/issues/metal-u32-divmod/taadle_test_probe.test.wesl.j2 as that file
 // describes, or `U32DivModRepro.swift` in the same directory; both must pass.
 // Then remove the workaround notes from docs/known_issues.md.
 fn floor_quotient_{{ t.name }}(value: {{ t.wgsl }}, divisor: {{ t.wgsl }}) -> {{ t.wgsl }} {

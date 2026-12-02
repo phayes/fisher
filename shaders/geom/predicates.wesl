@@ -38,7 +38,7 @@
 //! Every coordinate difference then fits in an `i32`. Points that span more
 //! give unspecified results.
 
-import fisher::math::integer::wide::{
+import taadle::math::integer::wide::{
     add_i128,
     add_i64,
     i64_from_i32,
@@ -48,7 +48,7 @@ import fisher::math::integer::wide::{
     sign_i64,
     sub_i64
 };
-import fisher::math::integer::wide::{Int192, add_i192, mul_wide_i128_i64, neg_i128, sign_i192};
+import taadle::math::integer::wide::{Int192, add_i192, mul_wide_i128_i64, neg_i128, sign_i192};
 
 // Returns `p.x * q.y - p.y * q.x` exactly as a signed 64-bit number. Requires
 // components no larger than 2^31 - 1 in magnitude, so the result fits.
@@ -134,7 +134,7 @@ fn triple_product_i128(u: vec3i, v: vec3i, w: vec3i) -> vec4u {
 /// `b` and `c` are collinear.
 ///
 /// This is the sign of `dot(cross(b - a, c - a), d - a)`: `1` when `d` is on the
-/// side that `triangle_area_vector` from `fisher::geom::triangle` points to.
+/// side that `triangle_area_vector` from `taadle::geom::triangle` points to.
 /// Note that some libraries, including Shewchuk's predicates, use the opposite
 /// sign.
 ///

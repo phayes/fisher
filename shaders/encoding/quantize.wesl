@@ -19,7 +19,7 @@
 //! These examples store and recover an 8-bit roughness and a 10-10-10-2 RGBA colour:
 //!
 //! ```wesl
-//! import fisher::encoding::quantize::{
+//! import taadle::encoding::quantize::{
 //!     dequantize_unorm_f32, pack_unorm_vec4f, quantize_unorm_f32, unpack_unorm_vec4f,
 //! };
 //!

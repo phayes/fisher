@@ -10,9 +10,9 @@
 //! number of rounds that took:
 //!
 //! ```wesl
-//! public import fisher::compute_config::WORKGROUP_SIZE;
-//! import fisher::compute_config::WorkgroupContext;
-//! import fisher::compute::workgroup::vote::all_true;
+//! public import taadle::compute_config::WORKGROUP_SIZE;
+//! import taadle::compute_config::WorkgroupContext;
+//! import taadle::compute::workgroup::vote::all_true;
 //!
 //! @group(0) @binding(0) var<storage, read_write> values: array<u32>;
 //!
@@ -37,10 +37,10 @@
 //! - Every result is workgroup-uniform, so it can control a branch or loop that
 //!   contains more collectives, as `all_true` does in the example.
 //! - For the sum, product, minimum or maximum of numbers across the workgroup, use
-//!   `fisher::math::reduction::workgroup`.
+//!   `taadle::math::reduction::workgroup`.
 
-import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
-import fisher::math::reduction::workgroup::{reduce_max_u32, reduce_min_u32, reduce_sum_u32};
+import taadle::compute_config::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
+import taadle::math::reduction::workgroup::{reduce_max_u32, reduce_min_u32, reduce_sum_u32};
 
 // All `broadcast` variants share this slot, which holds up to four 32-bit words.
 var<workgroup> broadcast_slot: vec4<u32>;

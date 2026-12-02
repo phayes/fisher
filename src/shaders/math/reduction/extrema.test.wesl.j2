@@ -1,6 +1,6 @@
-import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
+import taadle::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
 {% for t in types(lanes=1) %}
-import fisher::math::reduction::workgroup::{reduce_min_{{ t.name }}, reduce_max_{{ t.name }}};
+import taadle::math::reduction::workgroup::{reduce_min_{{ t.name }}, reduce_max_{{ t.name }}};
 {% endfor %}
 {% for op in ["min", "max"] %}
 {% for t in types(lanes=1) %}

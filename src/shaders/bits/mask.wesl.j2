@@ -11,7 +11,7 @@
 //! can use a different bit count, rotation amount, or alignment.
 
 {% for t in types(kind="integer", signed=false) %}
-import fisher::math::integer::division::div_floor_{{ t.name }};
+import taadle::math::integer::division::div_floor_{{ t.name }};
 {% endfor %}
 
 {% for t in types(kind="integer", signed=false) %}

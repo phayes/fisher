@@ -1,5 +1,5 @@
-public import fisher::compute_config::{WORKGROUP_SIZE_X, WORKGROUP_SIZE_Y, WORKGROUP_SIZE_Z};
-import fisher::compute_config::{WORKGROUP_SIZE, require_dimensional_config};
+public import taadle::compute_config::{WORKGROUP_SIZE_X, WORKGROUP_SIZE_Y, WORKGROUP_SIZE_Z};
+import taadle::compute_config::{WORKGROUP_SIZE, require_dimensional_config};
 
 var<workgroup> scratch: array<u32, WORKGROUP_SIZE>;
 

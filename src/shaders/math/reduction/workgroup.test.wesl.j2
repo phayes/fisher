@@ -1,7 +1,7 @@
-import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
-import fisher::scratch::scratch_1a;
+import taadle::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
+import taadle::scratch::scratch_1a;
 {% for t in types(lanes=1) %}
-import fisher::math::reduction::workgroup::{reduce_sum_{{ t.name }}, reduce_product_{{ t.name }}, reduce_min_{{ t.name }}, reduce_max_{{ t.name }}};
+import taadle::math::reduction::workgroup::{reduce_sum_{{ t.name }}, reduce_product_{{ t.name }}, reduce_min_{{ t.name }}, reduce_max_{{ t.name }}};
 {% endfor %}
 {% for t in types(lanes=1) %}
 

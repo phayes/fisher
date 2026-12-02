@@ -1,5 +1,5 @@
 {% for t in types(kind="integer") %}
-import fisher::math::integer::numeric::gcd_{{ t.name }};
+import taadle::math::integer::numeric::gcd_{{ t.name }};
 {% endfor %}
 {% for t in types(kind="integer") %}
 {% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}

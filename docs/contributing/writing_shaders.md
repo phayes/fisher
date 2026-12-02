@@ -2,7 +2,7 @@
 
 [Contributor guide](index.md)
 
-Write shaders as MiniJinja templates in `src/shaders/`. Fisher generates
+Write shaders as MiniJinja templates in `src/shaders/`. Taadle generates
 ordinary WESL under `shaders/`; edit the templates and commit both.
 
 ## Choose a module
@@ -13,7 +13,7 @@ would add no useful grouping. Shared infrastructure such as
 
 For example, `math/integer/division.wesl.j2` groups ceiling, floor, and
 Euclidean division. Callers import its functions as
-`fisher::math::integer::division::div_ceil_u32`.
+`taadle::math::integer::division::div_ceil_u32`.
 
 - Group related operations by purpose. They can have separate implementations,
   supported types, and test files.
@@ -51,7 +51,7 @@ Use `@must_use` on pure functions to catch discarded results. Write the
 details in ordinary `//` comments.
 
 For workgroup operations, use the shared [compute configuration](../compute_config.md).
-Follow [writing collectives](collectives.md) when using Fisher's scratch banks.
+Follow [writing collectives](collectives.md) when using Taadle's scratch banks.
 
 ## Use types and literals
 
@@ -115,7 +115,7 @@ The helper preserves signed zero in the literal spelling and writes the
 
 ## Document families and structs
 
-`fisher doc` combines public comments, parsed declarations, and template
+`taadle doc` combines public comments, parsed declarations, and template
 metadata into the reference under `docs/lib/`. Follow the
 [style guide](style_guide.md) for wording and the [contract guide](contracts.md)
 for what to document.
@@ -165,7 +165,7 @@ to functions.
 ## Format and generate
 
 Write templates for people reading the algorithm and Jinja control flow.
-Fisher formats every rendered library and test module with wgslfmt.
+Taadle formats every rendered library and test module with wgslfmt.
 
 - Put Jinja block tags on their own lines, indented to match the surrounding
   code. The formatter removes leftover blank lines and fixes indentation.

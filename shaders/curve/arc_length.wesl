@@ -8,9 +8,9 @@
 //! split the parameter range and add the lengths of the pieces.
 //!
 //! To convert Hermite and Catmull–Rom segments to cubic Bézier curves, see
-//! `fisher::curve::hermite`.
+//! `taadle::curve::hermite`.
 
-import fisher::curve::bezier::{
+import taadle::curve::bezier::{
     CubicBezier_vec2f,
     CubicBezier_vec3f,
     CubicBezier_vec4f,

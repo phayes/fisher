@@ -1,8 +1,8 @@
-import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
-import fisher::scratch::scratch_1a;
-import fisher::compute::workgroup::allocate::allocate_ranges_ordered;
-import fisher::compute::workgroup::histogram::{histogram_16, histogram_256, histogram_lanes};
-import fisher::math::reduction::workgroup::reduce_sum_u32;
+import taadle::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
+import taadle::scratch::scratch_1a;
+import taadle::compute::workgroup::allocate::allocate_ranges_ordered;
+import taadle::compute::workgroup::histogram::{histogram_16, histogram_256, histogram_lanes};
+import taadle::math::reduction::workgroup::reduce_sum_u32;
 
 {#
   Each size has a function-name suffix, a WESL expression for its bin count (`n`)

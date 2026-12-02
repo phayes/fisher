@@ -1,6 +1,6 @@
-public import fisher::compute_config::WORKGROUP_SIZE;
-import fisher::compute_config::WorkgroupContext;
-import fisher::compute::workgroup::histogram::{
+public import taadle::compute_config::WORKGROUP_SIZE;
+import taadle::compute_config::WorkgroupContext;
+import taadle::compute::workgroup::histogram::{
     histogram_256_add,
     histogram_256_begin,
     histogram_256_claim,

@@ -166,12 +166,12 @@ pub fn check(root: &Path) -> Result<()> {
     let expected = files(stage.path())?;
     ensure!(
         expected == files(&output)?,
-        "generated file set is stale; run fisher generate"
+        "generated file set is stale; run taadle generate"
     );
     for path in expected {
         ensure!(
             fs::read(stage.path().join(&path))? == fs::read(output.join(&path))?,
-            "{} is stale; run fisher generate",
+            "{} is stale; run taadle generate",
             path.display()
         );
     }
@@ -210,7 +210,7 @@ mod tests {
 
     #[test]
     fn formatting_keeps_wesl_syntax_and_is_idempotent() {
-        let source = "//! Module docs.\nimport fisher::compute_config::WORKGROUP_SIZE;\n\n\n\n\
+        let source = "//! Module docs.\nimport taadle::compute_config::WORKGROUP_SIZE;\n\n\n\n\
             /// Doc line.\n/// @family square\n/// @variant type=f32\n@must_use\n\
             public fn square_f32(value: f32) -> f32 {\n        return value*value;\n}\n\n\
             @if(subgroups)\npublic override EXAMPLE_SIZE: u32;\n";
@@ -218,7 +218,7 @@ mod tests {
         assert_eq!(format_wesl(&once).unwrap(), once);
         for kept in [
             "//! Module docs.\n",
-            "import fisher::compute_config::WORKGROUP_SIZE;\n\n///",
+            "import taadle::compute_config::WORKGROUP_SIZE;\n\n///",
             "/// Doc line.\n/// @family square\n/// @variant type=f32\n",
             "@must_use public fn square_f32(value: f32) -> f32 {\n    return value * value;\n}",
             "@if(subgroups)\npublic override EXAMPLE_SIZE: u32;",

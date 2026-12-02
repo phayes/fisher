@@ -1,6 +1,6 @@
-import fisher::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
-import fisher::scratch::scratch_1b;
-import fisher::math::reduction::workgroup::reduce_sum_u32;
+import taadle::compute_config::{WORKGROUP_SIZE, WorkgroupContext};
+import taadle::scratch::scratch_1b;
+import taadle::math::reduction::workgroup::reduce_sum_u32;
 
 // A parent owns B while its leaf reduction borrows A. Bank selection is an
 // implementation detail; callers only supply their values and context.

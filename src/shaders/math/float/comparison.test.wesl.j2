@@ -1,7 +1,7 @@
 {% set families = ["approx_eq", "approx_eq_abs", "approx_eq_rel", "approx_eq_each"] %}
 {% for family in families %}
 {% for t in types(kind="float") + matrices %}
-import fisher::math::float::comparison::{{ family }}_{{ t.name }};
+import taadle::math::float::comparison::{{ family }}_{{ t.name }};
 {% endfor %}
 {% endfor %}
 

@@ -1,6 +1,6 @@
 {% for t in types(kind="integer", signed=false) %}
-import fisher::bits::field::isolate_lowest_set_{{ t.name }};
-import fisher::bits::field::clear_lowest_set_{{ t.name }};
+import taadle::bits::field::isolate_lowest_set_{{ t.name }};
+import taadle::bits::field::clear_lowest_set_{{ t.name }};
 {% endfor %}
 
 {#

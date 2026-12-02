@@ -14,7 +14,7 @@
 //! Functions take `f32` or 2D, 3D, or 4D vectors.
 //!
 //! ```wesl
-//! import fisher::curve::hermite::cubic_hermite_point_vec3f;
+//! import taadle::curve::hermite::cubic_hermite_point_vec3f;
 //!
 //! // The position at `time` between two keyframes: `p0` with velocity `v0` at
 //! // time `t0`, and `p1` with velocity `v1` at time `t1`. Velocities are per
@@ -26,7 +26,7 @@
 //! }
 //! ```
 
-import fisher::curve::bezier::{
+import taadle::curve::bezier::{
 {% for t in types(kind="float") %}
     CubicBezier_{{ t.name }},
 {% endfor %}
