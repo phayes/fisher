@@ -1,9 +1,11 @@
-//! Hash coordinates into integer values with `pcg2d`, `hash` and `hash_cell`,
-//! or scramble a single integer with `fmix32`.
+//! Hash coordinates into integer values with `pcg2d`, `hash`, `xxhash32` and
+//! `hash_cell`, or scramble a single integer with `fmix32`.
 //!
 //! - Use `pcg2d` when a 2D coordinate should produce two [pseudo-random](https://en.wikipedia.org/wiki/Pseudorandom_number_generator) values.
 //! - Use `hash` when a two-, three-, or four-component vector should produce
 //!   one `u32`, for example one value per grid cell.
+//! - Use `xxhash32` to hash one to four `u32` words into one `u32` with a GPU
+//!   form of [xxHash32](https://github.com/Cyan4973/xxHash).
 //! - Use `hash_cell` for signed lattice cells and a seed, as in noise: one call
 //!   gives several independent words for the cell.
 //! - `fmix32` is the final mixing step from [MurmurHash3](https://en.wikipedia.org/wiki/MurmurHash), available here to
@@ -46,6 +48,49 @@
 // whose header reads: "MurmurHash3 was written by Austin Appleby, and is placed
 // in the public domain. The author hereby disclaims copyright to this source
 // code."
+//
+// `xxhash32_u32`, `xxhash32_vec2u`, `xxhash32_vec3u` and `xxhash32_vec4u`
+// reproduce the "xxHash32 (1 → 1)" and "(multibyte)" listings, sections 34 and
+// 34.4-34.6 of the supplement to Mark Jarzynski and Marc Olano, "Hash Functions
+// for GPU Rendering", Journal of Computer Graphics Techniques 9(3), 21-38,
+// 2020, https://jcgt.org/published/0009/03/02/. The supplement states no
+// licence for its listings. Those listings are built from xxHash32's
+// PRIME32_2..PRIME32_5, its 4-byte round and its avalanche; the constants and
+// steps were checked against `xxhash.h` in https://github.com/Cyan4973/xxHash:
+//
+//   xxHash - Extremely Fast Hash algorithm
+//   Copyright (C) 2012-2023 Yann Collet
+//
+//   BSD 2-Clause License (https://www.opensource.org/licenses/bsd-license.php)
+//
+//   Redistribution and use in source and binary forms, with or without
+//   modification, are permitted provided that the following conditions are
+//   met:
+//
+//      * Redistributions of source code must retain the above copyright
+//        notice, this list of conditions and the following disclaimer.
+//      * Redistributions in binary form must reproduce the above
+//        copyright notice, this list of conditions and the following disclaimer
+//        in the documentation and/or other materials provided with the
+//        distribution.
+//
+//   THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+//   "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+//   LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+//   A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+//   OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+//   SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+//   LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+//   DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+//   THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+//   (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+//   OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+//
+// In xxHash terms, the last component plays the seed and the other components
+// are the 4-byte words, but the length term is left out. So
+// `xxhash32_vecNu(v)` equals the reference `XXH32` of the first N-1 components
+// (little-endian) with seed `v[N-1] - 4 * (N-1)`, and `xxhash32_u32(p)` equals
+// `XXH32` of one zero word with seed `p - 4`.
 //
 // `hash_vec2u`, `hash_vec3u` and `hash_vec4u` are Nibe's own composition of
 // `nibe::hash::integer::pcg_u32`. `hash_cell_vec2i`, `hash_cell_vec3i` and
@@ -112,6 +157,98 @@ public fn hash_vec3u(value: vec3u) -> u32 {
 @must_use
 public fn hash_vec4u(value: vec4u) -> u32 {
     return pcg_u32(value.x + hash_vec3u(value.yzw));
+}
+
+// xxHash32's PRIME32_2 to PRIME32_5. The listings don't use PRIME32_1.
+const xxhash32_prime_2 = 0x85ebca77u;
+const xxhash32_prime_3 = 0xc2b2ae3du;
+const xxhash32_prime_4 = 0x27d4eb2fu;
+const xxhash32_prime_5 = 0x165667b1u;
+
+// Finishes xxHash32's 4-byte round on `h`, after the word has been added:
+// rotate left by 17, then multiply by PRIME32_4.
+fn xxhash32_round(h: u32) -> u32 {
+    return xxhash32_prime_4 * ((h << 17u) | (h >> 15u));
+}
+
+// Returns xxHash32's final avalanche of `value`.
+fn xxhash32_avalanche(value: u32) -> u32 {
+    var h = value;
+    h = xxhash32_prime_2 * (h ^ (h >> 15u));
+    h = xxhash32_prime_3 * (h ^ (h >> 13u));
+    return h ^ (h >> 16u);
+}
+
+/// Returns the xxHash32 hash of `value` as one `u32`, in the GPU form given by
+/// Jarzynski and Olano.
+///
+/// The result is not the standard xxHash32 of the same bytes, so it won't match
+/// a host `XXH32` call.
+///
+/// Distinct values always give distinct results.
+///
+{{ variant("xxhash32", type=named_types.u32) }}
+@must_use
+public fn xxhash32_u32(value: u32) -> u32 {
+    return xxhash32_avalanche(xxhash32_round(value + xxhash32_prime_5));
+}
+
+/// Returns the xxHash32 hash of `value` as one `u32`, in the GPU form given by
+/// Jarzynski and Olano.
+///
+/// The result is not the standard xxHash32 of the same bytes, so it won't match
+/// a host `XXH32` call.
+///
+/// Component order matters. Changing just one component always changes the
+/// result. Different vectors can still produce the same hash, so the result
+/// is not a unique identifier for a vector.
+///
+/// When `value.x` is `0`, the result equals `xxhash32_u32(value.y)`.
+///
+{{ variant("xxhash32", type=named_types.vec2u) }}
+@must_use
+public fn xxhash32_vec2u(value: vec2u) -> u32 {
+    let h = value.y + xxhash32_prime_5 + value.x * xxhash32_prime_3;
+    return xxhash32_avalanche(xxhash32_round(h));
+}
+
+/// Returns the xxHash32 hash of `value` as one `u32`, in the GPU form given by
+/// Jarzynski and Olano.
+///
+/// The result is not the standard xxHash32 of the same bytes, so it won't match
+/// a host `XXH32` call.
+///
+/// Component order matters. Changing just one component always changes the
+/// result. Different vectors can still produce the same hash, so the result
+/// is not a unique identifier for a vector.
+///
+{{ variant("xxhash32", type=named_types.vec3u) }}
+@must_use
+public fn xxhash32_vec3u(value: vec3u) -> u32 {
+    // `z` seeds the hash; `x` and `y` are the words, one round each.
+    var h = xxhash32_round(value.z + xxhash32_prime_5 + value.x * xxhash32_prime_3);
+    h = xxhash32_round(h + value.y * xxhash32_prime_3);
+    return xxhash32_avalanche(h);
+}
+
+/// Returns the xxHash32 hash of `value` as one `u32`, in the GPU form given by
+/// Jarzynski and Olano.
+///
+/// The result is not the standard xxHash32 of the same bytes, so it won't match
+/// a host `XXH32` call.
+///
+/// Component order matters. Changing just one component always changes the
+/// result. Different vectors can still produce the same hash, so the result
+/// is not a unique identifier for a vector.
+///
+{{ variant("xxhash32", type=named_types.vec4u) }}
+@must_use
+public fn xxhash32_vec4u(value: vec4u) -> u32 {
+    // `w` seeds the hash; `x`, `y` and `z` are the words, one round each.
+    var h = xxhash32_round(value.w + xxhash32_prime_5 + value.x * xxhash32_prime_3);
+    h = xxhash32_round(h + value.y * xxhash32_prime_3);
+    h = xxhash32_round(h + value.z * xxhash32_prime_3);
+    return xxhash32_avalanche(h);
 }
 
 /// Returns three hash words for the signed lattice cell `cell` under `seed`.

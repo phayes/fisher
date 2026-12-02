@@ -7,9 +7,26 @@
 // - `hash`: nested calls of a host C `pcg` (the RXS-M-XS step with pcg-cpp's
 //   32-bit constants), composed as `pcg(x + pcg(y + ...))`. That host `pcg`
 //   reproduces the `hash_combine` reference values in `integer.test.wesl.j2`.
+// - `xxhash32`: a transcription of the "xxHash32 (1 → 1)" and "(multibyte)"
+//   listings in the supplement to Jarzynski and Olano, "Hash Functions for GPU
+//   Rendering", JCGT 9(3), 2020. Every value below was also reproduced by the
+//   reference `XXH32` from Cyan4973/xxHash's `xxhash.h`, called on the leading
+//   components with the last component, minus the byte length, as the seed.
+//   The two agreed on these inputs and on a million pseudo-random ones per
+//   variant.
 // Built with `cc -O2` on macOS (Apple clang 21, arm64).
 
-import nibe::hash::vector::{fmix32_u32, hash_vec2u, hash_vec3u, hash_vec4u, pcg2d_vec2u};
+import nibe::hash::vector::{
+    fmix32_u32,
+    hash_vec2u,
+    hash_vec3u,
+    hash_vec4u,
+    pcg2d_vec2u,
+    xxhash32_u32,
+    xxhash32_vec2u,
+    xxhash32_vec3u,
+    xxhash32_vec4u,
+};
 
 @expects(vec2u(417608103u, 90043601u))
 fn test_pcg2d_zero() -> vec2u {
@@ -170,4 +187,101 @@ fn test_fmix32_inverse_round_trip(lane: u32) -> bool {
         ok &= fmix32_inverse(fmix32_u32(input)) == input;
     }
     return ok;
+}
+
+@expects(878055299u)
+fn test_xxhash32_u32_zero() -> u32 {
+    return xxhash32_u32(0u);
+}
+
+@expects(975606439u)
+fn test_xxhash32_u32_max() -> u32 {
+    return xxhash32_u32(4294967295u);
+}
+
+@expects(vec4u(2491795611u, 2725137873u, 1464930406u, 1108257898u))
+fn test_xxhash32_u32_small_and_high_bit() -> vec4u {
+    return vec4u(xxhash32_u32(1u), xxhash32_u32(2u), xxhash32_u32(2147483648u), xxhash32_u32(12345u));
+}
+
+@expects(2885598944u)
+fn test_xxhash32_u32_arbitrary() -> u32 {
+    return xxhash32_u32(3735928559u);
+}
+
+@expects(878055299u)
+fn test_xxhash32_vec2u_zero() -> u32 {
+    return xxhash32_vec2u(vec2u(0u));
+}
+
+@expects(488456161u)
+fn test_xxhash32_vec2u_max() -> u32 {
+    return xxhash32_vec2u(vec2u(4294967295u));
+}
+
+// Swapping the components gives a different hash.
+@expects(vec2u(1290628674u, 2562845260u))
+fn test_xxhash32_vec2u_order_matters() -> vec2u {
+    return vec2u(xxhash32_vec2u(vec2u(1u, 2u)), xxhash32_vec2u(vec2u(2u, 1u)));
+}
+
+// A zero `x` gives the same hash as `xxhash32_u32(y)`, here for `y = 12345`.
+@expects(1108257898u)
+fn test_xxhash32_vec2u_zero_x() -> u32 {
+    return xxhash32_vec2u(vec2u(0u, 12345u));
+}
+
+@expects(3809811525u)
+fn test_xxhash32_vec2u_arbitrary() -> u32 {
+    return xxhash32_vec2u(vec2u(12345u, 3735928559u));
+}
+
+@expects(2783098233u)
+fn test_xxhash32_vec3u_zero() -> u32 {
+    return xxhash32_vec3u(vec3u(0u));
+}
+
+@expects(1710465541u)
+fn test_xxhash32_vec3u_max() -> u32 {
+    return xxhash32_vec3u(vec3u(4294967295u));
+}
+
+// Reversing the components or swapping the last two gives a different hash.
+@expects(vec3u(243197822u, 1684885227u, 3460872971u))
+fn test_xxhash32_vec3u_order_matters() -> vec3u {
+    return vec3u(
+        xxhash32_vec3u(vec3u(1u, 2u, 3u)),
+        xxhash32_vec3u(vec3u(3u, 2u, 1u)),
+        xxhash32_vec3u(vec3u(1u, 3u, 2u)),
+    );
+}
+
+@expects(3462695799u)
+fn test_xxhash32_vec3u_arbitrary() -> u32 {
+    return xxhash32_vec3u(vec3u(12345u, 3735928559u, 7u));
+}
+
+@expects(2200658740u)
+fn test_xxhash32_vec4u_zero() -> u32 {
+    return xxhash32_vec4u(vec4u(0u));
+}
+
+@expects(2357557276u)
+fn test_xxhash32_vec4u_max() -> u32 {
+    return xxhash32_vec4u(vec4u(4294967295u));
+}
+
+// Reversing the components or swapping the middle two gives a different hash.
+@expects(vec3u(2694834884u, 1544562034u, 1624929273u))
+fn test_xxhash32_vec4u_order_matters() -> vec3u {
+    return vec3u(
+        xxhash32_vec4u(vec4u(1u, 2u, 3u, 4u)),
+        xxhash32_vec4u(vec4u(4u, 3u, 2u, 1u)),
+        xxhash32_vec4u(vec4u(1u, 3u, 2u, 4u)),
+    );
+}
+
+@expects(2224691553u)
+fn test_xxhash32_vec4u_arbitrary() -> u32 {
+    return xxhash32_vec4u(vec4u(12345u, 3735928559u, 7u, 42u));
 }

@@ -286,12 +286,14 @@ public fn pcg4d_vec4u(value: vec4u) -> vec4u
 
 ## Module `hash/vector`
 
-Hash coordinates into integer values with `pcg2d`, `hash` and `hash_cell`,
-or scramble a single integer with `fmix32`.
+Hash coordinates into integer values with `pcg2d`, `hash`, `xxhash32` and
+`hash_cell`, or scramble a single integer with `fmix32`.
 
 - Use `pcg2d` when a 2D coordinate should produce two [pseudo-random](https://en.wikipedia.org/wiki/Pseudorandom_number_generator) values.
 - Use `hash` when a two-, three-, or four-component vector should produce
   one `u32`, for example one value per grid cell.
+- Use `xxhash32` to hash one to four `u32` words into one `u32` with a GPU
+  form of [xxHash32](https://github.com/Cyan4973/xxHash).
 - Use `hash_cell` for signed lattice cells and a seed, as in noise: one call
   gives several independent words for the cell.
 - `fmix32` is the final mixing step from [MurmurHash3](https://en.wikipedia.org/wiki/MurmurHash), available here to
@@ -464,6 +466,78 @@ Distinct input vectors always give distinct output vectors.
 @must_use
 public fn pcg2d_vec2u(value: vec2u) -> vec2u
 ```
+
+</div>
+
+</div>
+
+### xxhash32
+
+Returns the xxHash32 hash of `value` as one `u32`, in the GPU form given by
+Jarzynski and Olano.
+
+The result is not the standard xxHash32 of the same bytes, so it won't match
+a host `XXH32` call.
+
+<div class="nibe-variants" data-family="xxhash32" data-axes="type">
+
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::hash::vector::xxhash32_u32">
+
+#### `nibe::hash::vector::xxhash32_u32`
+
+```wgsl
+@must_use
+public fn xxhash32_u32(value: u32) -> u32
+```
+
+Distinct values always give distinct results.
+
+</div>
+
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::hash::vector::xxhash32_vec2u">
+
+#### `nibe::hash::vector::xxhash32_vec2u`
+
+```wgsl
+@must_use
+public fn xxhash32_vec2u(value: vec2u) -> u32
+```
+
+Component order matters. Changing just one component always changes the
+result. Different vectors can still produce the same hash, so the result
+is not a unique identifier for a vector.
+
+When `value.x` is `0`, the result equals `xxhash32_u32(value.y)`.
+
+</div>
+
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::hash::vector::xxhash32_vec3u">
+
+#### `nibe::hash::vector::xxhash32_vec3u`
+
+```wgsl
+@must_use
+public fn xxhash32_vec3u(value: vec3u) -> u32
+```
+
+Component order matters. Changing just one component always changes the
+result. Different vectors can still produce the same hash, so the result
+is not a unique identifier for a vector.
+
+</div>
+
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::hash::vector::xxhash32_vec4u">
+
+#### `nibe::hash::vector::xxhash32_vec4u`
+
+```wgsl
+@must_use
+public fn xxhash32_vec4u(value: vec4u) -> u32
+```
+
+Component order matters. Changing just one component always changes the
+result. Different vectors can still produce the same hash, so the result
+is not a unique identifier for a vector.
 
 </div>
 
