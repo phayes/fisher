@@ -4,7 +4,7 @@
 
 **A general-purpose GPU compute shader library built with [WESL](https://wesl-lang.dev/).**
 
-Tadle is a toolkit providing reusable algorithms, data structures, and computational primitives for general-purpose GPU computing.
+Tadle (/tʰɑː.dle/ from dene-zaa) is a toolkit providing reusable algorithms, data structures, and computational primitives for general-purpose GPU computing.
 
 Tadle aims to make GPU programming more modular, composable, and portable through a comprehensive collection of shader modules that can be imported directly into WESL kernels.
 
