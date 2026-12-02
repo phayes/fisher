@@ -4660,6 +4660,868 @@ Each retained bank costs `4 * words * WORKGROUP_SIZE` bytes. An entry point pays
 only for banks it statically uses, regardless of the number of functions or
 value types sharing them. Two live banks of the same class cost two arrays.
 
+## Module `collectives/segmented`
+
+Running sums, minimums and maximums that restart at each segment of a
+workgroup, and each segment's total.
+
+A segment is a run of consecutive lanes in `ctx.index` order, such as the
+entries of one row of a [compressed sparse row](https://en.wikipedia.org/wiki/Sparse_matrix#Compressed_sparse_row_%28CSR,_CRS_or_Yale_format%29)
+(CSR) structure. Each lane passes its value and `starts_segment`, which is
+`true` on the first lane of its segment. Lane `0` always starts a segment,
+whatever it passes.
+
+For values `3`, `1`, `4`, `1`, `5` with segment starts at lanes `0` and `2`:
+
+- `segmented_inclusive_scan_sum` gives `3`, `4`, `4`, `5`, `10`;
+- `segmented_exclusive_scan_sum` gives `0`, `3`, `0`, `4`, `5`;
+- `segmented_reduce_sum` gives `4`, `4`, `10`, `10`, `10`.
+
+The sum, min and max functions each have `f32`, `i32` and `u32` variants.
+`segmented_inclusive_scan_sum_total_u32` returns both the running sum and
+the segment's total.
+
+This example sums each row of entries stored row by row, where
+`entry_rows[e]` is the row of entry `e`:
+
+```wesl
+public import nibe::workgroup::WORKGROUP_SIZE;
+import nibe::workgroup::WorkgroupContext;
+import nibe::collectives::segmented::segmented_reduce_sum_f32;
+
+@group(0) @binding(0) var<storage, read> entry_rows: array<u32>;
+@group(0) @binding(1) var<storage, read> entries: array<f32>;
+@group(0) @binding(2) var<storage, read_write> row_sums: array<f32>;
+
+@compute @workgroup_size(WORKGROUP_SIZE)
+fn main(ctx: WorkgroupContext) {
+    let e = ctx.index;
+    let in_range = e < arrayLength(&entries);
+    // Lanes past the end pass zero and start their own segments.
+    var value = 0.0;
+    var starts_row = true;
+    if in_range {
+        value = entries[e];
+        starts_row = e == 0u || entry_rows[e] != entry_rows[e - 1u];
+    }
+    // All lanes must call, including those past the end.
+    let row_sum = segmented_reduce_sum_f32(value, starts_row, ctx);
+    if in_range && starts_row {
+        row_sums[entry_rows[e]] = row_sum;
+    }
+}
+```
+
+Usage notes:
+
+- Every lane must reach each call. Lanes with nothing to contribute pass the
+  identity, such as zero for a sum.
+- Segments end at the workgroup's edge. The example handles at most
+  `WORKGROUP_SIZE` entries in one dispatched workgroup; a row that spans two
+  workgroups gets one partial result from each.
+- An empty row owns no lanes, so it gets no result.
+- Results differ between segments, so they are not workgroup-uniform. For a
+  single value over the whole workgroup, use `nibe::collectives::reduce` or
+  `nibe::collectives::scan`.
+- Cost: a scan takes `4 * ceil(log2(WORKGROUP_SIZE))` workgroup barriers, 24 at
+  64 lanes. An exclusive scan takes up to 2 more, and a reduction or
+  `segmented_inclusive_scan_sum_total_u32` 4 more. A one-lane workgroup takes
+  none. The `subgroups` feature doesn't change the cost.
+
+### SegmentScanTotal
+
+One lane's result from `segmented_inclusive_scan_sum_total_u32`.
+
+<div class="nibe-variants" data-family="SegmentScanTotal" data-axes="">
+
+<div class="nibe-variant" data-qualified-name="nibe::collectives::segmented::SegmentScanTotal">
+
+#### `nibe::collectives::segmented::SegmentScanTotal`
+
+```wgsl
+public struct SegmentScanTotal {
+    through: u32,
+    total: u32,
+}
+```
+
+Fields:
+
+- `through: u32`
+
+  The sum over this lane and every earlier lane of its segment, modulo 2^32.
+
+- `total: u32`
+
+  The sum over every lane of this lane's segment, modulo 2^32.
+
+</div>
+
+</div>
+
+### segmented_exclusive_scan_max
+
+Returns the max of `value` over every earlier lane of its segment.
+
+Workgroup collective; compute stage only.
+
+`starts_segment` is `true` on the first lane of each segment. A segment
+runs from such a lane up to the next one in `ctx.index` order, or to the
+last lane. Lane `0` always starts a segment.
+
+The caller must:
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+
+<div class="nibe-variants" data-family="segmented_exclusive_scan_max" data-axes="type">
+
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::collectives::segmented::segmented_exclusive_scan_max_f32">
+
+#### `nibe::collectives::segmented::segmented_exclusive_scan_max_f32`
+
+```wgsl
+public fn segmented_exclusive_scan_max_f32(value: f32, starts_segment: bool, ctx: WorkgroupContext) -> f32
+```
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `-bitcast<f32>(0x7f7fffffu)` from lanes with nothing to contribute; they still
+  receive their own result.
+
+Float comparisons are exact.
+
+The first lane of each segment receives `-bitcast<f32>(0x7f7fffffu)`.
+
+</div>
+
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::segmented::segmented_exclusive_scan_max_i32">
+
+#### `nibe::collectives::segmented::segmented_exclusive_scan_max_i32`
+
+```wgsl
+public fn segmented_exclusive_scan_max_i32(value: i32, starts_segment: bool, ctx: WorkgroupContext) -> i32
+```
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `(-2147483647i - 1i)` from lanes with nothing to contribute; they still
+  receive their own result.
+
+Integer comparisons are exact across the full input range.
+
+The first lane of each segment receives `(-2147483647i - 1i)`.
+
+</div>
+
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::segmented::segmented_exclusive_scan_max_u32">
+
+#### `nibe::collectives::segmented::segmented_exclusive_scan_max_u32`
+
+```wgsl
+public fn segmented_exclusive_scan_max_u32(value: u32, starts_segment: bool, ctx: WorkgroupContext) -> u32
+```
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `0u` from lanes with nothing to contribute; they still
+  receive their own result.
+
+Integer comparisons are exact across the full input range.
+
+The first lane of each segment receives `0u`.
+
+</div>
+
+</div>
+
+### segmented_exclusive_scan_min
+
+Returns the min of `value` over every earlier lane of its segment.
+
+Workgroup collective; compute stage only.
+
+`starts_segment` is `true` on the first lane of each segment. A segment
+runs from such a lane up to the next one in `ctx.index` order, or to the
+last lane. Lane `0` always starts a segment.
+
+The caller must:
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+
+<div class="nibe-variants" data-family="segmented_exclusive_scan_min" data-axes="type">
+
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::collectives::segmented::segmented_exclusive_scan_min_f32">
+
+#### `nibe::collectives::segmented::segmented_exclusive_scan_min_f32`
+
+```wgsl
+public fn segmented_exclusive_scan_min_f32(value: f32, starts_segment: bool, ctx: WorkgroupContext) -> f32
+```
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `bitcast<f32>(0x7f7fffffu)` from lanes with nothing to contribute; they still
+  receive their own result.
+
+Float comparisons are exact.
+
+The first lane of each segment receives `bitcast<f32>(0x7f7fffffu)`.
+
+</div>
+
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::segmented::segmented_exclusive_scan_min_i32">
+
+#### `nibe::collectives::segmented::segmented_exclusive_scan_min_i32`
+
+```wgsl
+public fn segmented_exclusive_scan_min_i32(value: i32, starts_segment: bool, ctx: WorkgroupContext) -> i32
+```
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `2147483647i` from lanes with nothing to contribute; they still
+  receive their own result.
+
+Integer comparisons are exact across the full input range.
+
+The first lane of each segment receives `2147483647i`.
+
+</div>
+
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::segmented::segmented_exclusive_scan_min_u32">
+
+#### `nibe::collectives::segmented::segmented_exclusive_scan_min_u32`
+
+```wgsl
+public fn segmented_exclusive_scan_min_u32(value: u32, starts_segment: bool, ctx: WorkgroupContext) -> u32
+```
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `4294967295u` from lanes with nothing to contribute; they still
+  receive their own result.
+
+Integer comparisons are exact across the full input range.
+
+The first lane of each segment receives `4294967295u`.
+
+</div>
+
+</div>
+
+### segmented_exclusive_scan_sum
+
+Returns the sum of `value` over every earlier lane of its segment.
+
+Workgroup collective; compute stage only.
+
+`starts_segment` is `true` on the first lane of each segment. A segment
+runs from such a lane up to the next one in `ctx.index` order, or to the
+last lane. Lane `0` always starts a segment.
+
+The caller must:
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+
+<div class="nibe-variants" data-family="segmented_exclusive_scan_sum" data-axes="type">
+
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::collectives::segmented::segmented_exclusive_scan_sum_f32">
+
+#### `nibe::collectives::segmented::segmented_exclusive_scan_sum_f32`
+
+```wgsl
+public fn segmented_exclusive_scan_sum_f32(value: f32, starts_segment: bool, ctx: WorkgroupContext) -> f32
+```
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `0.0` from lanes with nothing to contribute; they still
+  receive their own result.
+
+Rounding can lose precision, especially when positive and negative values
+nearly cancel.
+Additions are grouped in parallel, so results can differ from a
+left-to-right sum and from other workgroup sizes; no error bound is promised.
+
+The first lane of each segment receives `0.0`.
+
+</div>
+
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::segmented::segmented_exclusive_scan_sum_i32">
+
+#### `nibe::collectives::segmented::segmented_exclusive_scan_sum_i32`
+
+```wgsl
+public fn segmented_exclusive_scan_sum_i32(value: i32, starts_segment: bool, ctx: WorkgroupContext) -> i32
+```
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `0i` from lanes with nothing to contribute; they still
+  receive their own result.
+
+Integer sums wrap modulo 2^32.
+
+The first lane of each segment receives `0i`.
+
+</div>
+
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::segmented::segmented_exclusive_scan_sum_u32">
+
+#### `nibe::collectives::segmented::segmented_exclusive_scan_sum_u32`
+
+```wgsl
+public fn segmented_exclusive_scan_sum_u32(value: u32, starts_segment: bool, ctx: WorkgroupContext) -> u32
+```
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `0u` from lanes with nothing to contribute; they still
+  receive their own result.
+
+Integer sums wrap modulo 2^32.
+
+The first lane of each segment receives `0u`.
+
+</div>
+
+</div>
+
+### segmented_inclusive_scan_max
+
+Returns the max of `value` over this lane and every earlier lane of its segment.
+
+Workgroup collective; compute stage only.
+
+`starts_segment` is `true` on the first lane of each segment. A segment
+runs from such a lane up to the next one in `ctx.index` order, or to the
+last lane. Lane `0` always starts a segment.
+
+The caller must:
+
+A lane that is its own segment receives its `value` unchanged.
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+
+<div class="nibe-variants" data-family="segmented_inclusive_scan_max" data-axes="type">
+
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::collectives::segmented::segmented_inclusive_scan_max_f32">
+
+#### `nibe::collectives::segmented::segmented_inclusive_scan_max_f32`
+
+```wgsl
+public fn segmented_inclusive_scan_max_f32(value: f32, starts_segment: bool, ctx: WorkgroupContext) -> f32
+```
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `-bitcast<f32>(0x7f7fffffu)` from lanes with nothing to contribute; they still
+  receive their own result.
+
+Float comparisons are exact.
+
+</div>
+
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::segmented::segmented_inclusive_scan_max_i32">
+
+#### `nibe::collectives::segmented::segmented_inclusive_scan_max_i32`
+
+```wgsl
+public fn segmented_inclusive_scan_max_i32(value: i32, starts_segment: bool, ctx: WorkgroupContext) -> i32
+```
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `(-2147483647i - 1i)` from lanes with nothing to contribute; they still
+  receive their own result.
+
+Integer comparisons are exact across the full input range.
+
+</div>
+
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::segmented::segmented_inclusive_scan_max_u32">
+
+#### `nibe::collectives::segmented::segmented_inclusive_scan_max_u32`
+
+```wgsl
+public fn segmented_inclusive_scan_max_u32(value: u32, starts_segment: bool, ctx: WorkgroupContext) -> u32
+```
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `0u` from lanes with nothing to contribute; they still
+  receive their own result.
+
+Integer comparisons are exact across the full input range.
+
+</div>
+
+</div>
+
+### segmented_inclusive_scan_min
+
+Returns the min of `value` over this lane and every earlier lane of its segment.
+
+Workgroup collective; compute stage only.
+
+`starts_segment` is `true` on the first lane of each segment. A segment
+runs from such a lane up to the next one in `ctx.index` order, or to the
+last lane. Lane `0` always starts a segment.
+
+The caller must:
+
+A lane that is its own segment receives its `value` unchanged.
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+
+<div class="nibe-variants" data-family="segmented_inclusive_scan_min" data-axes="type">
+
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::collectives::segmented::segmented_inclusive_scan_min_f32">
+
+#### `nibe::collectives::segmented::segmented_inclusive_scan_min_f32`
+
+```wgsl
+public fn segmented_inclusive_scan_min_f32(value: f32, starts_segment: bool, ctx: WorkgroupContext) -> f32
+```
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `bitcast<f32>(0x7f7fffffu)` from lanes with nothing to contribute; they still
+  receive their own result.
+
+Float comparisons are exact.
+
+</div>
+
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::segmented::segmented_inclusive_scan_min_i32">
+
+#### `nibe::collectives::segmented::segmented_inclusive_scan_min_i32`
+
+```wgsl
+public fn segmented_inclusive_scan_min_i32(value: i32, starts_segment: bool, ctx: WorkgroupContext) -> i32
+```
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `2147483647i` from lanes with nothing to contribute; they still
+  receive their own result.
+
+Integer comparisons are exact across the full input range.
+
+</div>
+
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::segmented::segmented_inclusive_scan_min_u32">
+
+#### `nibe::collectives::segmented::segmented_inclusive_scan_min_u32`
+
+```wgsl
+public fn segmented_inclusive_scan_min_u32(value: u32, starts_segment: bool, ctx: WorkgroupContext) -> u32
+```
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `4294967295u` from lanes with nothing to contribute; they still
+  receive their own result.
+
+Integer comparisons are exact across the full input range.
+
+</div>
+
+</div>
+
+### segmented_inclusive_scan_sum
+
+Returns the sum of `value` over this lane and every earlier lane of its segment.
+
+Workgroup collective; compute stage only.
+
+`starts_segment` is `true` on the first lane of each segment. A segment
+runs from such a lane up to the next one in `ctx.index` order, or to the
+last lane. Lane `0` always starts a segment.
+
+The caller must:
+
+A lane that is its own segment receives its `value` unchanged.
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+
+<div class="nibe-variants" data-family="segmented_inclusive_scan_sum" data-axes="type">
+
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::collectives::segmented::segmented_inclusive_scan_sum_f32">
+
+#### `nibe::collectives::segmented::segmented_inclusive_scan_sum_f32`
+
+```wgsl
+public fn segmented_inclusive_scan_sum_f32(value: f32, starts_segment: bool, ctx: WorkgroupContext) -> f32
+```
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `0.0` from lanes with nothing to contribute; they still
+  receive their own result.
+
+Rounding can lose precision, especially when positive and negative values
+nearly cancel.
+Additions are grouped in parallel, so results can differ from a
+left-to-right sum and from other workgroup sizes; no error bound is promised.
+
+</div>
+
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::segmented::segmented_inclusive_scan_sum_i32">
+
+#### `nibe::collectives::segmented::segmented_inclusive_scan_sum_i32`
+
+```wgsl
+public fn segmented_inclusive_scan_sum_i32(value: i32, starts_segment: bool, ctx: WorkgroupContext) -> i32
+```
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `0i` from lanes with nothing to contribute; they still
+  receive their own result.
+
+Integer sums wrap modulo 2^32.
+
+</div>
+
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::segmented::segmented_inclusive_scan_sum_u32">
+
+#### `nibe::collectives::segmented::segmented_inclusive_scan_sum_u32`
+
+```wgsl
+public fn segmented_inclusive_scan_sum_u32(value: u32, starts_segment: bool, ctx: WorkgroupContext) -> u32
+```
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `0u` from lanes with nothing to contribute; they still
+  receive their own result.
+
+Integer sums wrap modulo 2^32.
+
+</div>
+
+</div>
+
+### segmented_inclusive_scan_sum_total_u32
+
+Returns the sum of `value` over this lane and every earlier lane of its
+segment, and the sum over every lane of its segment.
+
+Workgroup collective; compute stage only.
+
+`starts_segment` is `true` on the first lane of each segment. A segment
+runs from such a lane up to the next one in `ctx.index` order, or to the
+last lane. Lane `0` always starts a segment.
+
+The caller must:
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `0u` from lanes with nothing to contribute; they still receive their
+  own result.
+
+Sums wrap modulo 2^32. `through - value` is the sum before this lane, such
+as its offset within a row. `total` is the same on every lane of a segment
+but not workgroup-uniform.
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+
+<div class="nibe-variants" data-family="segmented_inclusive_scan_sum_total_u32" data-axes="">
+
+<div class="nibe-variant" data-qualified-name="nibe::collectives::segmented::segmented_inclusive_scan_sum_total_u32">
+
+#### `nibe::collectives::segmented::segmented_inclusive_scan_sum_total_u32`
+
+```wgsl
+public fn segmented_inclusive_scan_sum_total_u32(value: u32, starts_segment: bool, ctx: WorkgroupContext) -> SegmentScanTotal
+```
+
+</div>
+
+</div>
+
+### segmented_reduce_max
+
+Returns the max of `value` over every lane of this lane's segment.
+
+Workgroup collective; compute stage only.
+
+`starts_segment` is `true` on the first lane of each segment. A segment
+runs from such a lane up to the next one in `ctx.index` order, or to the
+last lane. Lane `0` always starts a segment.
+
+The caller must:
+
+A lane that is its own segment receives its `value` unchanged.
+
+Every lane of a segment receives the same result, but the result is not
+workgroup-uniform.
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+
+<div class="nibe-variants" data-family="segmented_reduce_max" data-axes="type">
+
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::collectives::segmented::segmented_reduce_max_f32">
+
+#### `nibe::collectives::segmented::segmented_reduce_max_f32`
+
+```wgsl
+public fn segmented_reduce_max_f32(value: f32, starts_segment: bool, ctx: WorkgroupContext) -> f32
+```
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `-bitcast<f32>(0x7f7fffffu)` from lanes with nothing to contribute; they still
+  receive their own result.
+
+Float comparisons are exact.
+
+</div>
+
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::segmented::segmented_reduce_max_i32">
+
+#### `nibe::collectives::segmented::segmented_reduce_max_i32`
+
+```wgsl
+public fn segmented_reduce_max_i32(value: i32, starts_segment: bool, ctx: WorkgroupContext) -> i32
+```
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `(-2147483647i - 1i)` from lanes with nothing to contribute; they still
+  receive their own result.
+
+Integer comparisons are exact across the full input range.
+
+</div>
+
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::segmented::segmented_reduce_max_u32">
+
+#### `nibe::collectives::segmented::segmented_reduce_max_u32`
+
+```wgsl
+public fn segmented_reduce_max_u32(value: u32, starts_segment: bool, ctx: WorkgroupContext) -> u32
+```
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `0u` from lanes with nothing to contribute; they still
+  receive their own result.
+
+Integer comparisons are exact across the full input range.
+
+</div>
+
+</div>
+
+### segmented_reduce_min
+
+Returns the min of `value` over every lane of this lane's segment.
+
+Workgroup collective; compute stage only.
+
+`starts_segment` is `true` on the first lane of each segment. A segment
+runs from such a lane up to the next one in `ctx.index` order, or to the
+last lane. Lane `0` always starts a segment.
+
+The caller must:
+
+A lane that is its own segment receives its `value` unchanged.
+
+Every lane of a segment receives the same result, but the result is not
+workgroup-uniform.
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+
+<div class="nibe-variants" data-family="segmented_reduce_min" data-axes="type">
+
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::collectives::segmented::segmented_reduce_min_f32">
+
+#### `nibe::collectives::segmented::segmented_reduce_min_f32`
+
+```wgsl
+public fn segmented_reduce_min_f32(value: f32, starts_segment: bool, ctx: WorkgroupContext) -> f32
+```
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `bitcast<f32>(0x7f7fffffu)` from lanes with nothing to contribute; they still
+  receive their own result.
+
+Float comparisons are exact.
+
+</div>
+
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::segmented::segmented_reduce_min_i32">
+
+#### `nibe::collectives::segmented::segmented_reduce_min_i32`
+
+```wgsl
+public fn segmented_reduce_min_i32(value: i32, starts_segment: bool, ctx: WorkgroupContext) -> i32
+```
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `2147483647i` from lanes with nothing to contribute; they still
+  receive their own result.
+
+Integer comparisons are exact across the full input range.
+
+</div>
+
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::segmented::segmented_reduce_min_u32">
+
+#### `nibe::collectives::segmented::segmented_reduce_min_u32`
+
+```wgsl
+public fn segmented_reduce_min_u32(value: u32, starts_segment: bool, ctx: WorkgroupContext) -> u32
+```
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `4294967295u` from lanes with nothing to contribute; they still
+  receive their own result.
+
+Integer comparisons are exact across the full input range.
+
+</div>
+
+</div>
+
+### segmented_reduce_sum
+
+Returns the sum of `value` over every lane of this lane's segment.
+
+Workgroup collective; compute stage only.
+
+`starts_segment` is `true` on the first lane of each segment. A segment
+runs from such a lane up to the next one in `ctx.index` order, or to the
+last lane. Lane `0` always starts a segment.
+
+The caller must:
+
+A lane that is its own segment receives its `value` unchanged.
+
+Every lane of a segment receives the same result, but the result is not
+workgroup-uniform.
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+
+<div class="nibe-variants" data-family="segmented_reduce_sum" data-axes="type">
+
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::collectives::segmented::segmented_reduce_sum_f32">
+
+#### `nibe::collectives::segmented::segmented_reduce_sum_f32`
+
+```wgsl
+public fn segmented_reduce_sum_f32(value: f32, starts_segment: bool, ctx: WorkgroupContext) -> f32
+```
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `0.0` from lanes with nothing to contribute; they still
+  receive their own result.
+
+Rounding can lose precision, especially when positive and negative values
+nearly cancel.
+Additions are grouped in parallel, so results can differ from a
+left-to-right sum and from other workgroup sizes; no error bound is promised.
+
+</div>
+
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::segmented::segmented_reduce_sum_i32">
+
+#### `nibe::collectives::segmented::segmented_reduce_sum_i32`
+
+```wgsl
+public fn segmented_reduce_sum_i32(value: i32, starts_segment: bool, ctx: WorkgroupContext) -> i32
+```
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `0i` from lanes with nothing to contribute; they still
+  receive their own result.
+
+Integer sums wrap modulo 2^32.
+
+</div>
+
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::segmented::segmented_reduce_sum_u32">
+
+#### `nibe::collectives::segmented::segmented_reduce_sum_u32`
+
+```wgsl
+public fn segmented_reduce_sum_u32(value: u32, starts_segment: bool, ctx: WorkgroupContext) -> u32
+```
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive size);
+- call from every lane, in the same order and in workgroup-uniform control
+  flow, without returning early or leaving a surrounding loop early;
+- pass the entry-point `WorkgroupContext` unchanged as `ctx`;
+- pass `0u` from lanes with nothing to contribute; they still
+  receive their own result.
+
+Integer sums wrap modulo 2^32.
+
+</div>
+
+</div>
+
 ## Module `collectives/sort`
 
 Workgroup collectives that place each lane's key in [stable](https://en.wikipedia.org/wiki/Sorting_algorithm#Stability) sorted order.

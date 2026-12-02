@@ -1,0 +1,217 @@
+import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
+import nibe::collectives::reduce::reduce_sum_u32;
+import nibe::collectives::scan::inclusive_scan_sum_u32;
+import nibe::collectives::segmented::segmented_inclusive_scan_sum_total_u32;
+{% for t in types(lanes=1) %}
+{% for op in ["sum", "min", "max"] %}
+import nibe::collectives::segmented::{segmented_inclusive_scan_{{ op }}_{{ t.name }}, segmented_exclusive_scan_{{ op }}_{{ t.name }}, segmented_reduce_{{ op }}_{{ t.name }}};
+{% endfor %}
+{% endfor %}
+
+// Expected values come from loops over the segment arrangements below, not from
+// library calls. Inputs are integers of at most 1024 in magnitude, so every sum
+// at up to 1024 lanes stays below 2^24 and is exact in `f32`.
+
+// Segment arrangements:
+const ONE_SEGMENT = 0u;
+const EVERY_LANE = 1u;
+const GROWING = 2u;
+const LONG_AND_SINGLE = 3u;
+
+// Returns the flag that `lane` passes for `arrangement`:
+//
+// - `ONE_SEGMENT`: no lane, not even lane `0`, passes `true`.
+// - `EVERY_LANE`: every lane starts its own segment.
+// - `GROWING`: segments of 1, 2, 3, ... lanes, starting at `0`, `1`, `3`, `6`,
+//   `10`, ...; lane `0` passes `false`. Long segments cross subgroup boundaries.
+// - `LONG_AND_SINGLE`: per 37 lanes, a one-lane segment then a 36-lane segment.
+fn starts(arrangement: u32, lane: u32) -> bool {
+    switch arrangement {
+        case 0u: {
+            return false;
+        }
+        case 1u: {
+            return true;
+        }
+        case 2u: {
+            // Lane `0` passes `false`; it still starts the first segment.
+            var first = 1u;
+            var length = 2u;
+            while first < lane {
+                first += length;
+                length += 1u;
+            }
+            return lane != 0u && first == lane;
+        }
+        default: {
+            return lane % 37u <= 1u;
+        }
+    }
+}
+
+// Returns the first lane of `lane`'s segment for `arrangement`.
+fn first_lane(arrangement: u32, lane: u32) -> u32 {
+    var j = lane;
+    while j > 0u && !starts(arrangement, j) {
+        j -= 1u;
+    }
+    return j;
+}
+
+// Returns one past the last lane of `lane`'s segment for `arrangement`.
+fn end_lane(arrangement: u32, lane: u32) -> u32 {
+    var j = lane + 1u;
+    while j < WORKGROUP_SIZE && !starts(arrangement, j) {
+        j += 1u;
+    }
+    return j;
+}
+
+// Returns true for lanes that pass the identity: three lanes in every seven.
+// With `GROWING`, lanes `3` to `5` form a whole segment of them.
+fn passes_identity(lane: u32) -> bool {
+    let phase = lane % 7u;
+    return phase >= 3u && phase <= 5u;
+}
+{% from "identity.j2" import collective_identity %}
+{% for t in types(lanes=1) %}
+
+// Returns the input of `lane` for `pattern`, before identity lanes are applied:
+// `0` ascending, `1` descending{{ ", `2` negated ascending" if t.signed }}.
+// Ascending values let a minimum leak in from an earlier segment, and
+// descending values a maximum.
+fn input_{{ t.name }}(pattern: u32, lane: u32) -> {{ t.wgsl }} {
+    switch pattern {
+        case 0u: {
+            return {{ t.wgsl }}(lane + 1u);
+        }
+{% if t.signed %}
+        case 2u: {
+            return -{{ t.wgsl }}(lane + 1u);
+        }
+{% endif %}
+        default: {
+            return {{ t.wgsl }}(WORKGROUP_SIZE - lane);
+        }
+    }
+}
+{% for op in ["sum", "min", "max"] %}
+{% set identity = collective_identity(op, t) %}
+
+// Returns the value `lane` passes to the {{ op }} functions for `pattern`.
+fn value_{{ op }}_{{ t.name }}(pattern: u32, lane: u32) -> {{ t.wgsl }} {
+    return select(input_{{ t.name }}(pattern, lane), {{ identity }}, passes_identity(lane));
+}
+
+// Returns the {{ op }} of the values of lanes `low` up to, but not including,
+// `high`, or the identity when the range is empty.
+fn expected_{{ op }}_{{ t.name }}(pattern: u32, low: u32, high: u32) -> {{ t.wgsl }} {
+    var result = {{ identity }};
+    for (var j = low; j < high; j += 1u) {
+        let value = value_{{ op }}_{{ t.name }}(pattern, j);
+{% if op == "sum" %}
+        result += value;
+{% else %}
+        result = {{ op }}(result, value);
+{% endif %}
+    }
+    return result;
+}
+
+// Runs the inclusive scan, exclusive scan and reduction for `arrangement` and
+// `pattern`, and checks each lane against the loops above. All lanes must call.
+fn segmented_{{ op }}_matches_{{ t.name }}(arrangement: u32, pattern: u32, ctx: WorkgroupContext) -> vec3<bool> {
+    let lane = ctx.index;
+    let value = value_{{ op }}_{{ t.name }}(pattern, lane);
+    let flag = starts(arrangement, lane);
+    let inclusive = segmented_inclusive_scan_{{ op }}_{{ t.name }}(value, flag, ctx);
+    let exclusive = segmented_exclusive_scan_{{ op }}_{{ t.name }}(value, flag, ctx);
+    let total = segmented_reduce_{{ op }}_{{ t.name }}(value, flag, ctx);
+    let first = first_lane(arrangement, lane);
+    return vec3(
+        inclusive == expected_{{ op }}_{{ t.name }}(pattern, first, lane + 1u),
+        exclusive == expected_{{ op }}_{{ t.name }}(pattern, first, lane),
+        total == expected_{{ op }}_{{ t.name }}(pattern, first, end_lane(arrangement, lane)),
+    );
+}
+{% endfor %}
+
+// Checks sums, minimums and maximums for `arrangement` with every input pattern.
+// Each row is one operation; each column is the inclusive scan, exclusive scan
+// and reduction. Every call is made from every lane.
+fn segmented_all_match_{{ t.name }}(arrangement: u32, ctx: WorkgroupContext) -> mat3x3f {
+    var sums = segmented_sum_matches_{{ t.name }}(arrangement, 0u, ctx);
+    var mins = segmented_min_matches_{{ t.name }}(arrangement, 0u, ctx);
+    var maxes = segmented_max_matches_{{ t.name }}(arrangement, 1u, ctx);
+    // The opposite directions put each segment's extreme on its last lane.
+    mins &= segmented_min_matches_{{ t.name }}(arrangement, 1u, ctx);
+    maxes &= segmented_max_matches_{{ t.name }}(arrangement, 0u, ctx);
+{% if t.signed %}
+    sums &= segmented_sum_matches_{{ t.name }}(arrangement, 2u, ctx);
+    mins &= segmented_min_matches_{{ t.name }}(arrangement, 2u, ctx);
+    maxes &= segmented_max_matches_{{ t.name }}(arrangement, 2u, ctx);
+{% endif %}
+    return mat3x3f(vec3f(sums), vec3f(mins), vec3f(maxes));
+}
+
+@expects(mat3x3f(vec3f(1.0), vec3f(1.0), vec3f(1.0)))
+fn test_segmented_one_segment_{{ t.name }}(ctx: WorkgroupContext) -> mat3x3f {
+    // No lane passes `true`, so lane `0` alone starts the only segment and the
+    // results match the unsegmented scans and reductions.
+    return segmented_all_match_{{ t.name }}(ONE_SEGMENT, ctx);
+}
+
+@expects(mat3x3f(vec3f(1.0), vec3f(1.0), vec3f(1.0)))
+fn test_segmented_every_lane_own_segment_{{ t.name }}(ctx: WorkgroupContext) -> mat3x3f {
+    // Inclusive scans and reductions return each value unchanged, and
+    // exclusive scans return the identity on every lane.
+    return segmented_all_match_{{ t.name }}(EVERY_LANE, ctx);
+}
+
+@expects(mat3x3f(vec3f(1.0), vec3f(1.0), vec3f(1.0)))
+fn test_segmented_growing_lengths_{{ t.name }}(ctx: WorkgroupContext) -> mat3x3f {
+    // Uneven segments, including one made only of identity values.
+    return segmented_all_match_{{ t.name }}(GROWING, ctx);
+}
+
+@expects(mat3x3f(vec3f(1.0), vec3f(1.0), vec3f(1.0)))
+fn test_segmented_long_and_single_lane_{{ t.name }}(ctx: WorkgroupContext) -> mat3x3f {
+    // 36-lane segments cross 32-lane subgroup boundaries next to one-lane
+    // segments; a reduction must carry the total back to each first lane.
+    return segmented_all_match_{{ t.name }}(LONG_AND_SINGLE, ctx);
+}
+{% endfor %}
+
+@expects(vec2<bool>(true))
+fn test_segmented_sum_total_u32(ctx: WorkgroupContext) -> vec2<bool> {
+    // Segments of 1, 2, 3, ... lanes give each lane its own expected values.
+    let lane = ctx.index;
+    let value = value_sum_u32(0u, lane);
+    let result = segmented_inclusive_scan_sum_total_u32(value, starts(GROWING, lane), ctx);
+    let first = first_lane(GROWING, lane);
+    return vec2(
+        result.through == expected_sum_u32(0u, first, lane + 1u),
+        result.total == expected_sum_u32(0u, first, end_lane(GROWING, lane)),
+    );
+}
+
+@expects(vec4<bool>(true))
+fn test_segmented_sequential_calls_reuse_scratch(ctx: WorkgroupContext) -> vec4<bool> {
+    // Segmented calls share `scratch_1a` with other collectives. The second
+    // segmented call scans the first call's results.
+    let lane = ctx.index;
+    let flag = starts(LONG_AND_SINGLE, lane);
+    let first = first_lane(LONG_AND_SINGLE, lane);
+    let rank = segmented_exclusive_scan_sum_u32(1u, flag, ctx);
+    let count = reduce_sum_u32(1u, ctx);
+    let lengths = segmented_reduce_sum_u32(rank + 1u, flag, ctx);
+    let counted = inclusive_scan_sum_u32(1u, ctx);
+    // `lengths` sums `1`, `2`, ... up to the segment's length `n`.
+    let n = end_lane(LONG_AND_SINGLE, lane) - first;
+    return vec4(
+        rank == lane - first,
+        count == WORKGROUP_SIZE,
+        lengths == n * (n + 1u) / 2u,
+        counted == lane + 1u,
+    );
+}
