@@ -57,8 +57,6 @@ Notes:
 
 ### OnlineCovariance
 
-Module: `nibe::stats::online`
-
 Running covariance of a stream of paired samples `x` and `y`.
 
 Create one with `online_covariance_init`, or build one from your own summary values: the
@@ -68,7 +66,7 @@ fields are public and can be read or set directly.
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::online::OnlineCovariance_f32">
 
-#### `OnlineCovariance_f32`
+#### `nibe::stats::online::OnlineCovariance_f32`
 
 ```wgsl
 public struct OnlineCovariance_f32 {
@@ -102,7 +100,7 @@ Fields:
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::online::OnlineCovariance_vec2f">
 
-#### `OnlineCovariance_vec2f`
+#### `nibe::stats::online::OnlineCovariance_vec2f`
 
 ```wgsl
 public struct OnlineCovariance_vec2f {
@@ -138,7 +136,7 @@ Fields:
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::online::OnlineCovariance_vec3f">
 
-#### `OnlineCovariance_vec3f`
+#### `nibe::stats::online::OnlineCovariance_vec3f`
 
 ```wgsl
 public struct OnlineCovariance_vec3f {
@@ -174,7 +172,7 @@ Fields:
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::online::OnlineCovariance_vec4f">
 
-#### `OnlineCovariance_vec4f`
+#### `nibe::stats::online::OnlineCovariance_vec4f`
 
 ```wgsl
 public struct OnlineCovariance_vec4f {
@@ -212,8 +210,6 @@ Fields:
 
 ### OnlineStats
 
-Module: `nibe::stats::online`
-
 Running mean and variance of a stream of samples.
 
 Create one with `online_stats_init`, or build one from your own summary values: the fields
@@ -223,7 +219,7 @@ are public and can be read or set directly.
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::online::OnlineStats_f32">
 
-#### `OnlineStats_f32`
+#### `nibe::stats::online::OnlineStats_f32`
 
 ```wgsl
 public struct OnlineStats_f32 {
@@ -252,7 +248,7 @@ Fields:
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::online::OnlineStats_vec2f">
 
-#### `OnlineStats_vec2f`
+#### `nibe::stats::online::OnlineStats_vec2f`
 
 ```wgsl
 public struct OnlineStats_vec2f {
@@ -283,7 +279,7 @@ Fields:
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::online::OnlineStats_vec3f">
 
-#### `OnlineStats_vec3f`
+#### `nibe::stats::online::OnlineStats_vec3f`
 
 ```wgsl
 public struct OnlineStats_vec3f {
@@ -314,7 +310,7 @@ Fields:
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::online::OnlineStats_vec4f">
 
-#### `OnlineStats_vec4f`
+#### `nibe::stats::online::OnlineStats_vec4f`
 
 ```wgsl
 public struct OnlineStats_vec4f {
@@ -347,15 +343,13 @@ Fields:
 
 ### online_covariance_init
 
-Module: `nibe::stats::online`
-
 Returns an empty accumulator, with every field zero.
 
 <div class="nibe-variants" data-family="online_covariance_init" data-axes="type">
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::online::online_covariance_init_f32">
 
-#### `online_covariance_init_f32`
+#### `nibe::stats::online::online_covariance_init_f32`
 
 ```wgsl
 @must_use
@@ -366,7 +360,7 @@ public fn online_covariance_init_f32() -> OnlineCovariance_f32
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::online::online_covariance_init_vec2f">
 
-#### `online_covariance_init_vec2f`
+#### `nibe::stats::online::online_covariance_init_vec2f`
 
 ```wgsl
 @must_use
@@ -377,7 +371,7 @@ public fn online_covariance_init_vec2f() -> OnlineCovariance_vec2f
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::online::online_covariance_init_vec3f">
 
-#### `online_covariance_init_vec3f`
+#### `nibe::stats::online::online_covariance_init_vec3f`
 
 ```wgsl
 @must_use
@@ -388,7 +382,7 @@ public fn online_covariance_init_vec3f() -> OnlineCovariance_vec3f
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::online::online_covariance_init_vec4f">
 
-#### `online_covariance_init_vec4f`
+#### `nibe::stats::online::online_covariance_init_vec4f`
 
 ```wgsl
 @must_use
@@ -400,8 +394,6 @@ public fn online_covariance_init_vec4f() -> OnlineCovariance_vec4f
 </div>
 
 ### online_covariance_merge
-
-Module: `nibe::stats::online`
 
 Returns one accumulator holding the pairs of both `a` and `b`.
 
@@ -426,7 +418,7 @@ The exact results described above are unaffected. See
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::online::online_covariance_merge_f32">
 
-#### `online_covariance_merge_f32`
+#### `nibe::stats::online::online_covariance_merge_f32`
 
 ```wgsl
 @must_use
@@ -437,7 +429,7 @@ public fn online_covariance_merge_f32(a: OnlineCovariance_f32, b: OnlineCovarian
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::online::online_covariance_merge_vec2f">
 
-#### `online_covariance_merge_vec2f`
+#### `nibe::stats::online::online_covariance_merge_vec2f`
 
 ```wgsl
 @must_use
@@ -450,7 +442,7 @@ Vector components are separate statistics that share one `count`.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::online::online_covariance_merge_vec3f">
 
-#### `online_covariance_merge_vec3f`
+#### `nibe::stats::online::online_covariance_merge_vec3f`
 
 ```wgsl
 @must_use
@@ -463,7 +455,7 @@ Vector components are separate statistics that share one `count`.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::online::online_covariance_merge_vec4f">
 
-#### `online_covariance_merge_vec4f`
+#### `nibe::stats::online::online_covariance_merge_vec4f`
 
 ```wgsl
 @must_use
@@ -477,8 +469,6 @@ Vector components are separate statistics that share one `count`.
 </div>
 
 ### online_covariance_population
-
-Module: `nibe::stats::online`
 
 Returns the population covariance, `comoment / count`.
 Positive means `x` and `y` tend to rise together; negative means they move oppositely.
@@ -494,7 +484,7 @@ The exact results described above are unaffected. See
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::online::online_covariance_population_f32">
 
-#### `online_covariance_population_f32`
+#### `nibe::stats::online::online_covariance_population_f32`
 
 ```wgsl
 @must_use
@@ -505,7 +495,7 @@ public fn online_covariance_population_f32(cov: OnlineCovariance_f32) -> f32
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::online::online_covariance_population_vec2f">
 
-#### `online_covariance_population_vec2f`
+#### `nibe::stats::online::online_covariance_population_vec2f`
 
 ```wgsl
 @must_use
@@ -518,7 +508,7 @@ Vector components are separate statistics that share one `count`.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::online::online_covariance_population_vec3f">
 
-#### `online_covariance_population_vec3f`
+#### `nibe::stats::online::online_covariance_population_vec3f`
 
 ```wgsl
 @must_use
@@ -531,7 +521,7 @@ Vector components are separate statistics that share one `count`.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::online::online_covariance_population_vec4f">
 
-#### `online_covariance_population_vec4f`
+#### `nibe::stats::online::online_covariance_population_vec4f`
 
 ```wgsl
 @must_use
@@ -545,8 +535,6 @@ Vector components are separate statistics that share one `count`.
 </div>
 
 ### online_covariance_push
-
-Module: `nibe::stats::online`
 
 Returns `cov` with the pair `x`, `y` added.
 
@@ -570,7 +558,7 @@ The exact results described above are unaffected. See
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::online::online_covariance_push_f32">
 
-#### `online_covariance_push_f32`
+#### `nibe::stats::online::online_covariance_push_f32`
 
 ```wgsl
 @must_use
@@ -581,7 +569,7 @@ public fn online_covariance_push_f32(cov: OnlineCovariance_f32, x: f32, y: f32) 
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::online::online_covariance_push_vec2f">
 
-#### `online_covariance_push_vec2f`
+#### `nibe::stats::online::online_covariance_push_vec2f`
 
 ```wgsl
 @must_use
@@ -594,7 +582,7 @@ Vector components are separate statistics that share one `count`.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::online::online_covariance_push_vec3f">
 
-#### `online_covariance_push_vec3f`
+#### `nibe::stats::online::online_covariance_push_vec3f`
 
 ```wgsl
 @must_use
@@ -607,7 +595,7 @@ Vector components are separate statistics that share one `count`.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::online::online_covariance_push_vec4f">
 
-#### `online_covariance_push_vec4f`
+#### `nibe::stats::online::online_covariance_push_vec4f`
 
 ```wgsl
 @must_use
@@ -621,8 +609,6 @@ Vector components are separate statistics that share one `count`.
 </div>
 
 ### online_covariance_sample
-
-Module: `nibe::stats::online`
 
 Returns the sample covariance, `comoment / (count - 1)`: an estimate of the population
 covariance from independent pairs drawn from it.
@@ -638,7 +624,7 @@ The exact results described above are unaffected. See
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::online::online_covariance_sample_f32">
 
-#### `online_covariance_sample_f32`
+#### `nibe::stats::online::online_covariance_sample_f32`
 
 ```wgsl
 @must_use
@@ -649,7 +635,7 @@ public fn online_covariance_sample_f32(cov: OnlineCovariance_f32) -> f32
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::online::online_covariance_sample_vec2f">
 
-#### `online_covariance_sample_vec2f`
+#### `nibe::stats::online::online_covariance_sample_vec2f`
 
 ```wgsl
 @must_use
@@ -662,7 +648,7 @@ Vector components are separate statistics that share one `count`.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::online::online_covariance_sample_vec3f">
 
-#### `online_covariance_sample_vec3f`
+#### `nibe::stats::online::online_covariance_sample_vec3f`
 
 ```wgsl
 @must_use
@@ -675,7 +661,7 @@ Vector components are separate statistics that share one `count`.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::online::online_covariance_sample_vec4f">
 
-#### `online_covariance_sample_vec4f`
+#### `nibe::stats::online::online_covariance_sample_vec4f`
 
 ```wgsl
 @must_use
@@ -690,15 +676,13 @@ Vector components are separate statistics that share one `count`.
 
 ### online_stats_init
 
-Module: `nibe::stats::online`
-
 Returns an empty accumulator, with every field zero.
 
 <div class="nibe-variants" data-family="online_stats_init" data-axes="type">
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::online::online_stats_init_f32">
 
-#### `online_stats_init_f32`
+#### `nibe::stats::online::online_stats_init_f32`
 
 ```wgsl
 @must_use
@@ -709,7 +693,7 @@ public fn online_stats_init_f32() -> OnlineStats_f32
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::online::online_stats_init_vec2f">
 
-#### `online_stats_init_vec2f`
+#### `nibe::stats::online::online_stats_init_vec2f`
 
 ```wgsl
 @must_use
@@ -720,7 +704,7 @@ public fn online_stats_init_vec2f() -> OnlineStats_vec2f
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::online::online_stats_init_vec3f">
 
-#### `online_stats_init_vec3f`
+#### `nibe::stats::online::online_stats_init_vec3f`
 
 ```wgsl
 @must_use
@@ -731,7 +715,7 @@ public fn online_stats_init_vec3f() -> OnlineStats_vec3f
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::online::online_stats_init_vec4f">
 
-#### `online_stats_init_vec4f`
+#### `nibe::stats::online::online_stats_init_vec4f`
 
 ```wgsl
 @must_use
@@ -743,8 +727,6 @@ public fn online_stats_init_vec4f() -> OnlineStats_vec4f
 </div>
 
 ### online_stats_merge
-
-Module: `nibe::stats::online`
 
 Returns one accumulator holding the samples of both `a` and `b`.
 
@@ -769,7 +751,7 @@ The exact results described above are unaffected. See
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::online::online_stats_merge_f32">
 
-#### `online_stats_merge_f32`
+#### `nibe::stats::online::online_stats_merge_f32`
 
 ```wgsl
 @must_use
@@ -780,7 +762,7 @@ public fn online_stats_merge_f32(a: OnlineStats_f32, b: OnlineStats_f32) -> Onli
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::online::online_stats_merge_vec2f">
 
-#### `online_stats_merge_vec2f`
+#### `nibe::stats::online::online_stats_merge_vec2f`
 
 ```wgsl
 @must_use
@@ -793,7 +775,7 @@ Vector components are separate statistics that share one `count`.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::online::online_stats_merge_vec3f">
 
-#### `online_stats_merge_vec3f`
+#### `nibe::stats::online::online_stats_merge_vec3f`
 
 ```wgsl
 @must_use
@@ -806,7 +788,7 @@ Vector components are separate statistics that share one `count`.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::online::online_stats_merge_vec4f">
 
-#### `online_stats_merge_vec4f`
+#### `nibe::stats::online::online_stats_merge_vec4f`
 
 ```wgsl
 @must_use
@@ -821,8 +803,6 @@ Vector components are separate statistics that share one `count`.
 
 ### online_stats_population_variance
 
-Module: `nibe::stats::online`
-
 Returns the population variance, `m2 / count`.
 
 Returns exactly zero for fewer than two samples.
@@ -836,7 +816,7 @@ The exact results described above are unaffected. See
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::online::online_stats_population_variance_f32">
 
-#### `online_stats_population_variance_f32`
+#### `nibe::stats::online::online_stats_population_variance_f32`
 
 ```wgsl
 @must_use
@@ -847,7 +827,7 @@ public fn online_stats_population_variance_f32(stats: OnlineStats_f32) -> f32
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::online::online_stats_population_variance_vec2f">
 
-#### `online_stats_population_variance_vec2f`
+#### `nibe::stats::online::online_stats_population_variance_vec2f`
 
 ```wgsl
 @must_use
@@ -860,7 +840,7 @@ Vector components are separate statistics that share one `count`.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::online::online_stats_population_variance_vec3f">
 
-#### `online_stats_population_variance_vec3f`
+#### `nibe::stats::online::online_stats_population_variance_vec3f`
 
 ```wgsl
 @must_use
@@ -873,7 +853,7 @@ Vector components are separate statistics that share one `count`.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::online::online_stats_population_variance_vec4f">
 
-#### `online_stats_population_variance_vec4f`
+#### `nibe::stats::online::online_stats_population_variance_vec4f`
 
 ```wgsl
 @must_use
@@ -887,8 +867,6 @@ Vector components are separate statistics that share one `count`.
 </div>
 
 ### online_stats_push
-
-Module: `nibe::stats::online`
 
 Returns `stats` with `value` added.
 
@@ -912,7 +890,7 @@ The exact results described above are unaffected. See
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::online::online_stats_push_f32">
 
-#### `online_stats_push_f32`
+#### `nibe::stats::online::online_stats_push_f32`
 
 ```wgsl
 @must_use
@@ -923,7 +901,7 @@ public fn online_stats_push_f32(stats: OnlineStats_f32, value: f32) -> OnlineSta
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::online::online_stats_push_vec2f">
 
-#### `online_stats_push_vec2f`
+#### `nibe::stats::online::online_stats_push_vec2f`
 
 ```wgsl
 @must_use
@@ -936,7 +914,7 @@ Vector components are separate statistics that share one `count`.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::online::online_stats_push_vec3f">
 
-#### `online_stats_push_vec3f`
+#### `nibe::stats::online::online_stats_push_vec3f`
 
 ```wgsl
 @must_use
@@ -949,7 +927,7 @@ Vector components are separate statistics that share one `count`.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::online::online_stats_push_vec4f">
 
-#### `online_stats_push_vec4f`
+#### `nibe::stats::online::online_stats_push_vec4f`
 
 ```wgsl
 @must_use
@@ -963,8 +941,6 @@ Vector components are separate statistics that share one `count`.
 </div>
 
 ### online_stats_sample_variance
-
-Module: `nibe::stats::online`
 
 Returns the sample variance, `m2 / (count - 1)`: an estimate of the population variance
 from independent samples drawn from it.
@@ -980,7 +956,7 @@ The exact results described above are unaffected. See
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::online::online_stats_sample_variance_f32">
 
-#### `online_stats_sample_variance_f32`
+#### `nibe::stats::online::online_stats_sample_variance_f32`
 
 ```wgsl
 @must_use
@@ -991,7 +967,7 @@ public fn online_stats_sample_variance_f32(stats: OnlineStats_f32) -> f32
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::online::online_stats_sample_variance_vec2f">
 
-#### `online_stats_sample_variance_vec2f`
+#### `nibe::stats::online::online_stats_sample_variance_vec2f`
 
 ```wgsl
 @must_use
@@ -1004,7 +980,7 @@ Vector components are separate statistics that share one `count`.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::online::online_stats_sample_variance_vec3f">
 
-#### `online_stats_sample_variance_vec3f`
+#### `nibe::stats::online::online_stats_sample_variance_vec3f`
 
 ```wgsl
 @must_use
@@ -1017,7 +993,7 @@ Vector components are separate statistics that share one `count`.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::online::online_stats_sample_variance_vec4f">
 
-#### `online_stats_sample_variance_vec4f`
+#### `nibe::stats::online::online_stats_sample_variance_vec4f`
 
 ```wgsl
 @must_use

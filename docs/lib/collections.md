@@ -56,8 +56,6 @@ for what each side is responsible for.
 
 ### bitset_first_clear
 
-Module: `nibe::collections::bitset`
-
 Returns the position (`0` to `31`) of the lowest clear bit in `word`, or
 `32` when every bit is set.
 
@@ -71,7 +69,7 @@ word had that bit clear.
 
 <div class="nibe-variant" data-qualified-name="nibe::collections::bitset::bitset_first_clear">
 
-#### `bitset_first_clear`
+#### `nibe::collections::bitset::bitset_first_clear`
 
 ```wgsl
 @must_use
@@ -84,8 +82,6 @@ public fn bitset_first_clear(word: u32) -> u32
 
 ### bitset_mask
 
-Module: `nibe::collections::bitset`
-
 Returns the mask of bit `bit` within its word: `1u << (bit % 32)`.
 
 Use it with `atomicOr` to set the bit, or `atomicAnd` with its complement
@@ -95,7 +91,7 @@ to clear it.
 
 <div class="nibe-variant" data-qualified-name="nibe::collections::bitset::bitset_mask">
 
-#### `bitset_mask`
+#### `nibe::collections::bitset::bitset_mask`
 
 ```wgsl
 @must_use
@@ -108,8 +104,6 @@ public fn bitset_mask(bit: u32) -> u32
 
 ### bitset_test
 
-Module: `nibe::collections::bitset`
-
 Returns whether bit `bit` is set in `word`, the word you loaded from
 `bitset_word_index(first_word, bit)`.
 
@@ -119,7 +113,7 @@ Only `bit % 32` is used to pick the bit; the bitset's length is not checked.
 
 <div class="nibe-variant" data-qualified-name="nibe::collections::bitset::bitset_test">
 
-#### `bitset_test`
+#### `nibe::collections::bitset::bitset_test`
 
 ```wgsl
 @must_use
@@ -132,8 +126,6 @@ public fn bitset_test(word: u32, bit: u32) -> bool
 
 ### bitset_word_count
 
-Module: `nibe::collections::bitset`
-
 Returns the number of words a bitset of `bits` bits needs: `bits / 32`,
 rounded up.
 
@@ -143,7 +135,7 @@ Doesn't overflow: `bits = 4294967295` returns `134217728`.
 
 <div class="nibe-variant" data-qualified-name="nibe::collections::bitset::bitset_word_count">
 
-#### `bitset_word_count`
+#### `nibe::collections::bitset::bitset_word_count`
 
 ```wgsl
 @must_use
@@ -156,8 +148,6 @@ public fn bitset_word_count(bits: u32) -> u32
 
 ### bitset_word_index
 
-Module: `nibe::collections::bitset`
-
 Returns the buffer index of the word that holds bit `bit`, for a bitset
 whose first word is at index `first_word`.
 
@@ -167,7 +157,7 @@ Requires `first_word + bit / 32` to fit in `u32`.
 
 <div class="nibe-variant" data-qualified-name="nibe::collections::bitset::bitset_word_index">
 
-#### `bitset_word_index`
+#### `nibe::collections::bitset::bitset_word_index`
 
 ```wgsl
 @must_use
@@ -215,8 +205,6 @@ for what each side is responsible for.
 
 ### CsrRow
 
-Module: `nibe::collections::csr`
-
 One row of a CSR structure: the half-open range of entry indices from
 `start` up to, but not including, `end`.
 
@@ -226,7 +214,7 @@ Requires `start <= end`. An empty row has `start == end`.
 
 <div class="nibe-variant" data-qualified-name="nibe::collections::csr::CsrRow">
 
-#### `CsrRow`
+#### `nibe::collections::csr::CsrRow`
 
 ```wgsl
 public struct CsrRow {
@@ -251,8 +239,6 @@ Fields:
 
 ### csr_row_from_count
 
-Module: `nibe::collections::csr`
-
 Returns the row of `count` entries beginning at entry index `start`.
 
 Requires `start + count` to fit in `u32`.
@@ -261,7 +247,7 @@ Requires `start + count` to fit in `u32`.
 
 <div class="nibe-variant" data-qualified-name="nibe::collections::csr::csr_row_from_count">
 
-#### `csr_row_from_count`
+#### `nibe::collections::csr::csr_row_from_count`
 
 ```wgsl
 @must_use
@@ -273,8 +259,6 @@ public fn csr_row_from_count(start: u32, count: u32) -> CsrRow
 </div>
 
 ### csr_row_from_offsets
-
-Module: `nibe::collections::csr`
 
 Returns the row between two row offsets you loaded, such as
 `vec2u(offsets[i], offsets[i + 1])`.
@@ -290,7 +274,7 @@ Requires `offsets.x <= offsets.y` and `first_entry + offsets.y` to fit in
 
 <div class="nibe-variant" data-qualified-name="nibe::collections::csr::csr_row_from_offsets">
 
-#### `csr_row_from_offsets`
+#### `nibe::collections::csr::csr_row_from_offsets`
 
 ```wgsl
 @must_use
@@ -303,8 +287,6 @@ public fn csr_row_from_offsets(first_entry: u32, offsets: vec2u) -> CsrRow
 
 ### csr_row_length
 
-Module: `nibe::collections::csr`
-
 Returns the number of entries in `row`.
 
 Requires `row.start <= row.end`.
@@ -313,7 +295,7 @@ Requires `row.start <= row.end`.
 
 <div class="nibe-variant" data-qualified-name="nibe::collections::csr::csr_row_length">
 
-#### `csr_row_length`
+#### `nibe::collections::csr::csr_row_length`
 
 ```wgsl
 @must_use
@@ -442,8 +424,6 @@ use until you rebuild the table.
 
 ### probe_entry_offset
 
-Module: `nibe::collections::hash_probe`
-
 Returns the buffer index of the first word of entry `slot`, in a table
 whose entry `0` starts at buffer index `table_offset` and whose entries
 take `words_per_entry` words each.
@@ -454,7 +434,7 @@ Requires `table_offset + slot * words_per_entry` to fit in `u32`.
 
 <div class="nibe-variant" data-qualified-name="nibe::collections::hash_probe::probe_entry_offset">
 
-#### `probe_entry_offset`
+#### `nibe::collections::hash_probe::probe_entry_offset`
 
 ```wgsl
 @must_use
@@ -467,8 +447,6 @@ public fn probe_entry_offset(table_offset: u32, slot: u32, words_per_entry: u32)
 
 ### probe_first
 
-Module: `nibe::collections::hash_probe`
-
 Returns the entry where the search for a key with hash `hash` starts:
 the low bits of `hash`, `hash % capacity`.
 
@@ -479,7 +457,7 @@ Requires `capacity`, the table's entry count, to be a power of two from
 
 <div class="nibe-variant" data-qualified-name="nibe::collections::hash_probe::probe_first">
 
-#### `probe_first`
+#### `nibe::collections::hash_probe::probe_first`
 
 ```wgsl
 @must_use
@@ -492,8 +470,6 @@ public fn probe_first(hash: u32, capacity: u32) -> u32
 
 ### probe_next
 
-Module: `nibe::collections::hash_probe`
-
 Returns the entry after `slot`: `slot + 1`, or `0` after the last entry.
 
 Requires `capacity` to be a power of two from `1` to `2147483648`, and
@@ -504,7 +480,7 @@ every other entry once.
 
 <div class="nibe-variant" data-qualified-name="nibe::collections::hash_probe::probe_next">
 
-#### `probe_next`
+#### `nibe::collections::hash_probe::probe_next`
 
 ```wgsl
 @must_use

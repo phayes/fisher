@@ -50,8 +50,6 @@ import path is `nibe::compute_config`. See `docs/compute_config.md` for a guide.
 
 ### WorkgroupContext
 
-Module: `nibe::compute_config`
-
 Runtime compute inputs shared by entry points and workgroup collectives.
 Use as an entry-point parameter so the implementation supplies the builtins,
 then pass it unchanged to collectives. All callers must use the same WESL
@@ -62,7 +60,7 @@ requires a one-dimensional workgroup. No subgroup-size override is needed.
 
 <div class="nibe-variant" data-qualified-name="nibe::compute_config::WorkgroupContext">
 
-#### `WorkgroupContext`
+#### `nibe::compute_config::WorkgroupContext`
 
 ```wgsl
 public struct WorkgroupContext {
@@ -101,8 +99,6 @@ Fields:
 
 ### require_dimensional_config
 
-Module: `nibe::compute_config`
-
 Require dimensional configuration: `WORKGROUP_SIZE_X` must be positive.
 Call in any function that needs `X`/`Y`/`Z` metadata, including internal helpers.
 A reachable call rejects scalar-only configuration at pipeline creation.
@@ -111,7 +107,7 @@ A reachable call rejects scalar-only configuration at pipeline creation.
 
 <div class="nibe-variant" data-qualified-name="nibe::compute_config::require_dimensional_config">
 
-#### `require_dimensional_config`
+#### `nibe::compute_config::require_dimensional_config`
 
 ```wgsl
 public fn require_dimensional_config()
@@ -123,8 +119,6 @@ public fn require_dimensional_config()
 
 ### require_power_of_two_workgroup
 
-Module: `nibe::compute_config`
-
 Require a positive power-of-two `WORKGROUP_SIZE`, in either configuration mode.
 A reachable call rejects an incompatible total at pipeline creation.
 
@@ -132,7 +126,7 @@ A reachable call rejects an incompatible total at pipeline creation.
 
 <div class="nibe-variant" data-qualified-name="nibe::compute_config::require_power_of_two_workgroup">
 
-#### `require_power_of_two_workgroup`
+#### `nibe::compute_config::require_power_of_two_workgroup`
 
 ```wgsl
 public fn require_power_of_two_workgroup()
@@ -144,8 +138,6 @@ public fn require_power_of_two_workgroup()
 
 ### require_workgroup_config
 
-Module: `nibe::compute_config`
-
 Require a positive `WORKGROUP_SIZE`, in either configuration mode.
 A reachable call rejects missing or zero configuration at pipeline creation,
 even when the entry point does not use `WORKGROUP_SIZE` in its attributes.
@@ -154,7 +146,7 @@ even when the entry point does not use `WORKGROUP_SIZE` in its attributes.
 
 <div class="nibe-variant" data-qualified-name="nibe::compute_config::require_workgroup_config">
 
-#### `require_workgroup_config`
+#### `nibe::compute_config::require_workgroup_config`
 
 ```wgsl
 public fn require_workgroup_config()

@@ -34,13 +34,11 @@ builds such lists. This fits grids of up to 256 cells, or up to
 
 ### CellRange
 
-Module: `nibe::spatial::grid`
-
 <div class="nibe-variants" data-family="CellRange" data-axes="type">
 
 <div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::spatial::grid::CellRange_vec2i">
 
-#### `CellRange_vec2i`
+#### `nibe::spatial::grid::CellRange_vec2i`
 
 ```wgsl
 public struct CellRange_vec2i {
@@ -66,7 +64,7 @@ Fields:
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::spatial::grid::CellRange_vec2u">
 
-#### `CellRange_vec2u`
+#### `nibe::spatial::grid::CellRange_vec2u`
 
 ```wgsl
 public struct CellRange_vec2u {
@@ -92,7 +90,7 @@ Fields:
 
 <div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::spatial::grid::CellRange_vec3i">
 
-#### `CellRange_vec3i`
+#### `nibe::spatial::grid::CellRange_vec3i`
 
 ```wgsl
 public struct CellRange_vec3i {
@@ -118,7 +116,7 @@ Fields:
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::spatial::grid::CellRange_vec3u">
 
-#### `CellRange_vec3u`
+#### `nibe::spatial::grid::CellRange_vec3u`
 
 ```wgsl
 public struct CellRange_vec3u {
@@ -145,8 +143,6 @@ Fields:
 </div>
 
 ### grid_cell
-
-Module: `nibe::spatial::grid`
 
 Returns the cell containing `point` in a grid over the box from `low` to
 `high`, with `cells_per_axis` cells along each axis.
@@ -180,7 +176,7 @@ axes, are not affected. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::spatial::grid::grid_cell_2d">
 
-#### `grid_cell_2d`
+#### `nibe::spatial::grid::grid_cell_2d`
 
 ```wgsl
 @must_use
@@ -191,7 +187,7 @@ public fn grid_cell_2d(point: vec2f, low: vec2f, high: vec2f, cells_per_axis: u3
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::spatial::grid::grid_cell_3d">
 
-#### `grid_cell_3d`
+#### `nibe::spatial::grid::grid_cell_3d`
 
 ```wgsl
 @must_use
@@ -203,8 +199,6 @@ public fn grid_cell_3d(point: vec3f, low: vec3f, high: vec3f, cells_per_axis: u3
 </div>
 
 ### grid_cell_range
-
-Module: `nibe::spatial::grid`
 
 - The range can have one extra cell on a side where a query edge lies
   within rounding error of a cell boundary, or up to three when that edge
@@ -224,7 +218,7 @@ guaranteed to include every cell near its edges. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::spatial::grid::grid_cell_range_2d">
 
-#### `grid_cell_range_2d`
+#### `nibe::spatial::grid::grid_cell_range_2d`
 
 ```wgsl
 @must_use
@@ -246,7 +240,7 @@ same `low`, `high`, and `cells_per_axis` returns a cell in the range:
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::spatial::grid::grid_cell_range_3d">
 
-#### `grid_cell_range_3d`
+#### `nibe::spatial::grid::grid_cell_range_3d`
 
 ```wgsl
 @must_use
@@ -269,8 +263,6 @@ same `low`, `high`, and `cells_per_axis` returns a cell in the range:
 </div>
 
 ### unbounded_grid_cell
-
-Module: `nibe::spatial::grid`
 
 Returns the cell containing `point` in an unbounded grid of cells of size
 `cell_size`, where cell `0` starts at the origin on every axis.
@@ -299,7 +291,7 @@ a reciprocal. The one-cell rounding bound is not guaranteed there. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::spatial::grid::unbounded_grid_cell_2d">
 
-#### `unbounded_grid_cell_2d`
+#### `nibe::spatial::grid::unbounded_grid_cell_2d`
 
 ```wgsl
 @must_use
@@ -310,7 +302,7 @@ public fn unbounded_grid_cell_2d(point: vec2f, cell_size: vec2f) -> vec2i
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::spatial::grid::unbounded_grid_cell_3d">
 
-#### `unbounded_grid_cell_3d`
+#### `nibe::spatial::grid::unbounded_grid_cell_3d`
 
 ```wgsl
 @must_use
@@ -323,8 +315,6 @@ public fn unbounded_grid_cell_3d(point: vec3f, cell_size: vec3f) -> vec3i
 
 ### unbounded_grid_cell_range
 
-Module: `nibe::spatial::grid`
-
 Requires:
 
 Known issue: on Metal through wgpu, fast math may compute the division
@@ -336,7 +326,7 @@ cell near its edges. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::spatial::grid::unbounded_grid_cell_range_2d">
 
-#### `unbounded_grid_cell_range_2d`
+#### `nibe::spatial::grid::unbounded_grid_cell_range_2d`
 
 ```wgsl
 @must_use
@@ -361,7 +351,7 @@ origin.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::spatial::grid::unbounded_grid_cell_range_3d">
 
-#### `unbounded_grid_cell_range_3d`
+#### `nibe::spatial::grid::unbounded_grid_cell_range_3d`
 
 ```wgsl
 @must_use
@@ -448,8 +438,6 @@ fn count_point(capacity: u32, point: vec3f, cell_size: f32) -> bool {
 
 ### cell_bucket
 
-Module: `nibe::spatial::hash`
-
 Returns which of `bucket_count` buckets the grid cell `cell` falls in,
 from `0` to `bucket_count - 1`.
 
@@ -459,7 +447,7 @@ Requires `bucket_count` of at least `1`.
 
 <div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::spatial::hash::cell_bucket_2d">
 
-#### `cell_bucket_2d`
+#### `nibe::spatial::hash::cell_bucket_2d`
 
 ```wgsl
 @must_use
@@ -475,7 +463,7 @@ don't mix the two: pass `cell_hash_2d(cell)` to `probe_first`.
 
 <div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::spatial::hash::cell_bucket_3d">
 
-#### `cell_bucket_3d`
+#### `nibe::spatial::hash::cell_bucket_3d`
 
 ```wgsl
 @must_use
@@ -493,15 +481,13 @@ don't mix the two: pass `cell_hash_3d(cell)` to `probe_first`.
 
 ### cell_hash
 
-Module: `nibe::spatial::hash`
-
 Returns a `u32` hash of the grid cell `cell`.
 
 <div class="nibe-variants" data-family="cell_hash" data-axes="type">
 
 <div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::spatial::hash::cell_hash_2d">
 
-#### `cell_hash_2d`
+#### `nibe::spatial::hash::cell_hash_2d`
 
 ```wgsl
 @must_use
@@ -517,7 +503,7 @@ hash, but distinct cells can still share a hash.
 
 <div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::spatial::hash::cell_hash_3d">
 
-#### `cell_hash_3d`
+#### `nibe::spatial::hash::cell_hash_3d`
 
 ```wgsl
 @must_use
@@ -596,8 +582,6 @@ boxes are a separate pass, for example bottom-up with `nibe::geom::aabb`.
 
 ### LbvhNodeRange
 
-Module: `nibe::spatial::lbvh`
-
 An internal node's keys and split: the node covers keys `first` to
 `last`, its left child `first` to `split`, and its right child
 `split + 1` to `last`.
@@ -606,7 +590,7 @@ An internal node's keys and split: the node covers keys `first` to
 
 <div class="nibe-variant" data-qualified-name="nibe::spatial::lbvh::LbvhNodeRange">
 
-#### `LbvhNodeRange`
+#### `nibe::spatial::lbvh::LbvhNodeRange`
 
 ```wgsl
 public struct LbvhNodeRange {
@@ -636,8 +620,6 @@ Fields:
 
 ### LbvhSearch
 
-Module: `nibe::spatial::lbvh`
-
 The state of one internal node's search, held by the caller. Create it
 with `lbvh_search_begin`, advance it with `lbvh_search_step`, and read the
 outcome with `lbvh_search_result`. Don't read or change its fields.
@@ -646,7 +628,7 @@ outcome with `lbvh_search_result`. Don't read or change its fields.
 
 <div class="nibe-variant" data-qualified-name="nibe::spatial::lbvh::LbvhSearch">
 
-#### `LbvhSearch`
+#### `nibe::spatial::lbvh::LbvhSearch`
 
 ```wgsl
 public struct LbvhSearch {
@@ -668,8 +650,6 @@ public struct LbvhSearch {
 
 ### lbvh_common_prefix
 
-Module: `nibe::spatial::lbvh`
-
 Returns the length of the common prefix of two sorted keys, from `0` to
 `63`, the measure that orders the tree.
 
@@ -684,7 +664,7 @@ the sorted order.
 
 <div class="nibe-variant" data-qualified-name="nibe::spatial::lbvh::lbvh_common_prefix">
 
-#### `lbvh_common_prefix`
+#### `nibe::spatial::lbvh::lbvh_common_prefix`
 
 ```wgsl
 @must_use
@@ -697,8 +677,6 @@ public fn lbvh_common_prefix(code_a: u32, index_a: u32, code_b: u32, index_b: u3
 
 ### lbvh_search_begin
 
-Module: `nibe::spatial::lbvh`
-
 Starts the search for internal node `node` of a tree over `count` keys.
 
 Requires `count` from `2` to `2^31`, `node` below `count - 1`, and codes
@@ -708,7 +686,7 @@ sorted in non-decreasing order; duplicate codes are allowed.
 
 <div class="nibe-variant" data-qualified-name="nibe::spatial::lbvh::lbvh_search_begin">
 
-#### `lbvh_search_begin`
+#### `nibe::spatial::lbvh::lbvh_search_begin`
 
 ```wgsl
 @must_use
@@ -721,15 +699,13 @@ public fn lbvh_search_begin(node: u32, count: u32) -> LbvhSearch
 
 ### lbvh_search_done
 
-Module: `nibe::spatial::lbvh`
-
 Returns whether `search` has finished, so `lbvh_search_result` is ready.
 
 <div class="nibe-variants" data-family="lbvh_search_done" data-axes="">
 
 <div class="nibe-variant" data-qualified-name="nibe::spatial::lbvh::lbvh_search_done">
 
-#### `lbvh_search_done`
+#### `nibe::spatial::lbvh::lbvh_search_done`
 
 ```wgsl
 @must_use
@@ -742,8 +718,6 @@ public fn lbvh_search_done(search: LbvhSearch) -> bool
 
 ### lbvh_search_probe
 
-Module: `nibe::spatial::lbvh`
-
 Returns the key whose code the next `lbvh_search_step` needs: always
 below `count` and never the node's own key.
 
@@ -753,7 +727,7 @@ Requires a search that is not done.
 
 <div class="nibe-variant" data-qualified-name="nibe::spatial::lbvh::lbvh_search_probe">
 
-#### `lbvh_search_probe`
+#### `nibe::spatial::lbvh::lbvh_search_probe`
 
 ```wgsl
 @must_use
@@ -766,8 +740,6 @@ public fn lbvh_search_probe(search: LbvhSearch) -> u32
 
 ### lbvh_search_result
 
-Module: `nibe::spatial::lbvh`
-
 Returns the keys covered by the searched node and where they split
 between its children.
 
@@ -777,7 +749,7 @@ Requires a finished search.
 
 <div class="nibe-variant" data-qualified-name="nibe::spatial::lbvh::lbvh_search_result">
 
-#### `lbvh_search_result`
+#### `nibe::spatial::lbvh::lbvh_search_result`
 
 ```wgsl
 @must_use
@@ -790,8 +762,6 @@ public fn lbvh_search_result(search: LbvhSearch) -> LbvhNodeRange
 
 ### lbvh_search_step
 
-Module: `nibe::spatial::lbvh`
-
 Returns `search` advanced by one probe. `prefix` must be
 `lbvh_common_prefix(code, node, probe_code, probe)`, where `probe` is
 `lbvh_search_probe(search)` and `code` and `probe_code` are the codes of
@@ -803,7 +773,7 @@ Requires a search that is not done.
 
 <div class="nibe-variant" data-qualified-name="nibe::spatial::lbvh::lbvh_search_step">
 
-#### `lbvh_search_step`
+#### `nibe::spatial::lbvh::lbvh_search_step`
 
 ```wgsl
 @must_use
@@ -840,8 +810,6 @@ let cell = deinterleave_3d(code);
 
 ### morton_code
 
-Module: `nibe::spatial::morton`
-
 Returns the Morton code of `point` in the box from `low` to `high`.
 
 - Rounding can move a point near a cell boundary into the neighbouring
@@ -869,7 +837,7 @@ axes, are not affected. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::spatial::morton::morton_code_2d">
 
-#### `morton_code_2d`
+#### `nibe::spatial::morton::morton_code_2d`
 
 ```wgsl
 @must_use
@@ -887,7 +855,7 @@ The cell follows `grid_cell_2d`:
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::spatial::morton::morton_code_3d">
 
-#### `morton_code_3d`
+#### `nibe::spatial::morton::morton_code_3d`
 
 ```wgsl
 @must_use
@@ -966,8 +934,6 @@ not guaranteed there. See
 
 ### neighbour_offset_2d
 
-Module: `nibe::spatial::neighbourhood`
-
 Returns the `k`-th cell offset of a 3x3 block, each component from `-1` to
 `1`, with `x` changing fastest: `k = 0` is `(-1, -1)`, `k = 4` is `(0, 0)`,
 and `k = 8` is `(1, 1)`.
@@ -978,7 +944,7 @@ Requires `k` below `9`.
 
 <div class="nibe-variant" data-qualified-name="nibe::spatial::neighbourhood::neighbour_offset_2d">
 
-#### `neighbour_offset_2d`
+#### `nibe::spatial::neighbourhood::neighbour_offset_2d`
 
 ```wgsl
 @must_use
@@ -991,8 +957,6 @@ public fn neighbour_offset_2d(k: u32) -> vec2i
 
 ### neighbour_offset_3d
 
-Module: `nibe::spatial::neighbourhood`
-
 Returns the `k`-th cell offset of a 3x3x3 block, each component from `-1`
 to `1`, with `x` changing fastest, then `y`: `k = 0` is `(-1, -1, -1)`,
 `k = 13` is `(0, 0, 0)`, and `k = 26` is `(1, 1, 1)`.
@@ -1003,7 +967,7 @@ Requires `k` below `27`.
 
 <div class="nibe-variant" data-qualified-name="nibe::spatial::neighbourhood::neighbour_offset_3d">
 
-#### `neighbour_offset_3d`
+#### `nibe::spatial::neighbourhood::neighbour_offset_3d`
 
 ```wgsl
 @must_use

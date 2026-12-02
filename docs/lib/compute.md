@@ -91,8 +91,6 @@ For a 2D or 3D grid of items, use these instead:
 
 ### dispatch_invocation_count
 
-Module: `nibe::compute::dispatch`
-
 Returns the total number of invocations in the dispatch, for use as the
 `stride` of `grid_stride_next`.
 
@@ -107,7 +105,7 @@ Returns `0` if any count is zero. A total above
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::dispatch::dispatch_invocation_count">
 
-#### `dispatch_invocation_count`
+#### `nibe::compute::dispatch::dispatch_invocation_count`
 
 ```wgsl
 @must_use
@@ -119,8 +117,6 @@ public fn dispatch_invocation_count(num_workgroups: vec3u, workgroup_size: u32) 
 </div>
 
 ### dispatch_size_1d
-
-Module: `nibe::compute::dispatch`
 
 Returns workgroup counts `vec3u(x, y, z)` that give each of `item_count`
 items its own invocation.
@@ -147,7 +143,7 @@ Results:
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::dispatch::dispatch_size_1d">
 
-#### `dispatch_size_1d`
+#### `nibe::compute::dispatch::dispatch_size_1d`
 
 ```wgsl
 @must_use
@@ -159,8 +155,6 @@ public fn dispatch_size_1d(item_count: u32, workgroup_size: u32, max_per_dimensi
 </div>
 
 ### grid_stride_next
-
-Module: `nibe::compute::dispatch`
 
 Returns the next index of a grid-stride loop over `count` items:
 `index + stride` if that is below `count`, otherwise `count`.
@@ -179,7 +173,7 @@ Edge cases:
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::dispatch::grid_stride_next">
 
-#### `grid_stride_next`
+#### `nibe::compute::dispatch::grid_stride_next`
 
 ```wgsl
 @must_use
@@ -191,8 +185,6 @@ public fn grid_stride_next(index: u32, stride: u32, count: u32) -> u32
 </div>
 
 ### linear_invocation_index
-
-Module: `nibe::compute::dispatch`
 
 Returns the item index of the calling invocation. Each workgroup takes the
 next `workgroup_size` items, with workgroups ordered `x` fastest, then `y`,
@@ -216,7 +208,7 @@ extra invocations never land on a real item.
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::dispatch::linear_invocation_index">
 
-#### `linear_invocation_index`
+#### `nibe::compute::dispatch::linear_invocation_index`
 
 ```wgsl
 @must_use
@@ -281,8 +273,6 @@ let total = broadcast_u32(range.total, 0u, ctx);
 
 ### RangeAllocation
 
-Module: `nibe::compute::workgroup::allocate`
-
 One lane's share of an allocation made by `allocate_ranges` or
 `allocate_ranges_ordered`.
 
@@ -290,7 +280,7 @@ One lane's share of an allocation made by `allocate_ranges` or
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::workgroup::allocate::RangeAllocation">
 
-#### `RangeAllocation`
+#### `nibe::compute::workgroup::allocate::RangeAllocation`
 
 ```wgsl
 public struct RangeAllocation {
@@ -316,8 +306,6 @@ Fields:
 </div>
 
 ### allocate_ranges
-
-Module: `nibe::compute::workgroup::allocate`
 
 Every lane receives its own range of `count` slots and the workgroup's total.
 Workgroup collective; compute stage only.
@@ -350,7 +338,7 @@ toward the device's workgroup storage limit.
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::workgroup::allocate::allocate_ranges">
 
-#### `allocate_ranges`
+#### `nibe::compute::workgroup::allocate::allocate_ranges`
 
 ```wgsl
 public fn allocate_ranges(count: u32, ctx: WorkgroupContext) -> RangeAllocation
@@ -361,8 +349,6 @@ public fn allocate_ranges(count: u32, ctx: WorkgroupContext) -> RangeAllocation
 </div>
 
 ### allocate_ranges_ordered
-
-Module: `nibe::compute::workgroup::allocate`
 
 Every lane receives its own range of `count` slots, in `ctx.index` order, and
 the workgroup's total.
@@ -406,7 +392,7 @@ which counts as 16 bytes toward the device's workgroup storage limit.
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::workgroup::allocate::allocate_ranges_ordered">
 
-#### `allocate_ranges_ordered`
+#### `nibe::compute::workgroup::allocate::allocate_ranges_ordered`
 
 ```wgsl
 public fn allocate_ranges_ordered(count: u32, ctx: WorkgroupContext) -> RangeAllocation
@@ -556,15 +542,13 @@ An accumulation of one size runs these steps in order:
 
 ### BinRange
 
-Module: `nibe::compute::workgroup::histogram`
-
 The result of a histogram query for one bin.
 
 <div class="nibe-variants" data-family="BinRange" data-axes="">
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::workgroup::histogram::BinRange">
 
-#### `BinRange`
+#### `nibe::compute::workgroup::histogram::BinRange`
 
 ```wgsl
 public struct BinRange {
@@ -589,8 +573,6 @@ Fields:
 </div>
 
 ### histogram_16
-
-Module: `nibe::compute::workgroup::histogram`
 
 Counts how many lanes pass each `bin` from `0` to `15`, and
 returns the range of bin `query`.
@@ -628,7 +610,7 @@ With `subgroups`, also uses the 4-byte workgroup variable of
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::workgroup::histogram::histogram_16">
 
-#### `histogram_16`
+#### `nibe::compute::workgroup::histogram::histogram_16`
 
 ```wgsl
 public fn histogram_16(bin: u32, query: u32, ctx: WorkgroupContext) -> BinRange
@@ -639,8 +621,6 @@ public fn histogram_16(bin: u32, query: u32, ctx: WorkgroupContext) -> BinRange
 </div>
 
 ### histogram_16_add
-
-Module: `nibe::compute::workgroup::histogram`
 
 Adds one to `bin` of the count started by `histogram_16_begin`.
 Invocation-local; compute stage only.
@@ -654,7 +634,7 @@ Invocation-local; compute stage only.
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::workgroup::histogram::histogram_16_add">
 
-#### `histogram_16_add`
+#### `nibe::compute::workgroup::histogram::histogram_16_add`
 
 ```wgsl
 public fn histogram_16_add(bin: u32)
@@ -665,8 +645,6 @@ public fn histogram_16_add(bin: u32)
 </div>
 
 ### histogram_16_begin
-
-Module: `nibe::compute::workgroup::histogram`
 
 Starts a count over bins `0` to `15`, with every bin at zero.
 Workgroup collective; compute stage only.
@@ -687,7 +665,7 @@ Uses the 64-byte workgroup variable of `histogram_16`.
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::workgroup::histogram::histogram_16_begin">
 
-#### `histogram_16_begin`
+#### `nibe::compute::workgroup::histogram::histogram_16_begin`
 
 ```wgsl
 public fn histogram_16_begin(ctx: WorkgroupContext)
@@ -698,8 +676,6 @@ public fn histogram_16_begin(ctx: WorkgroupContext)
 </div>
 
 ### histogram_16_claim
-
-Module: `nibe::compute::workgroup::histogram`
 
 Returns the next unclaimed slot of bin `bin`'s range in the count ended by
 `histogram_16_finish`: `start` for the first claim, then `start + 1`, and so on.
@@ -721,7 +697,7 @@ Invocation-local; compute stage only.
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::workgroup::histogram::histogram_16_claim">
 
-#### `histogram_16_claim`
+#### `nibe::compute::workgroup::histogram::histogram_16_claim`
 
 ```wgsl
 public fn histogram_16_claim(bin: u32) -> u32
@@ -732,8 +708,6 @@ public fn histogram_16_claim(bin: u32) -> u32
 </div>
 
 ### histogram_16_claim_start
-
-Module: `nibe::compute::workgroup::histogram`
 
 Prepares to hand out the slots of each bin's range with `histogram_16_claim`,
 with no slot claimed yet.
@@ -754,7 +728,7 @@ Uses a second 64-byte workgroup variable, shared with
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::workgroup::histogram::histogram_16_claim_start">
 
-#### `histogram_16_claim_start`
+#### `nibe::compute::workgroup::histogram::histogram_16_claim_start`
 
 ```wgsl
 public fn histogram_16_claim_start(ctx: WorkgroupContext)
@@ -765,8 +739,6 @@ public fn histogram_16_claim_start(ctx: WorkgroupContext)
 </div>
 
 ### histogram_16_finish
-
-Module: `nibe::compute::workgroup::histogram`
 
 Ends the adds of the count started by `histogram_16_begin`, so that
 `histogram_16_read` can return each bin's range.
@@ -792,7 +764,7 @@ workgroup storage limit.
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::workgroup::histogram::histogram_16_finish">
 
-#### `histogram_16_finish`
+#### `nibe::compute::workgroup::histogram::histogram_16_finish`
 
 ```wgsl
 public fn histogram_16_finish(ctx: WorkgroupContext)
@@ -803,8 +775,6 @@ public fn histogram_16_finish(ctx: WorkgroupContext)
 </div>
 
 ### histogram_16_read
-
-Module: `nibe::compute::workgroup::histogram`
 
 Returns the range of bin `query` in the count ended by `histogram_16_finish`.
 Invocation-local; compute stage only.
@@ -825,7 +795,7 @@ than 2^32 adds; `start` is exact while the bins it covers receive fewer than
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::workgroup::histogram::histogram_16_read">
 
-#### `histogram_16_read`
+#### `nibe::compute::workgroup::histogram::histogram_16_read`
 
 ```wgsl
 public fn histogram_16_read(query: u32) -> BinRange
@@ -836,8 +806,6 @@ public fn histogram_16_read(query: u32) -> BinRange
 </div>
 
 ### histogram_256
-
-Module: `nibe::compute::workgroup::histogram`
 
 Counts how many lanes pass each `bin` from `0` to `255`, and
 returns the range of bin `query`.
@@ -875,7 +843,7 @@ With `subgroups`, also uses the 4-byte workgroup variable of
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::workgroup::histogram::histogram_256">
 
-#### `histogram_256`
+#### `nibe::compute::workgroup::histogram::histogram_256`
 
 ```wgsl
 public fn histogram_256(bin: u32, query: u32, ctx: WorkgroupContext) -> BinRange
@@ -886,8 +854,6 @@ public fn histogram_256(bin: u32, query: u32, ctx: WorkgroupContext) -> BinRange
 </div>
 
 ### histogram_256_add
-
-Module: `nibe::compute::workgroup::histogram`
 
 Adds one to `bin` of the count started by `histogram_256_begin`.
 Invocation-local; compute stage only.
@@ -901,7 +867,7 @@ Invocation-local; compute stage only.
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::workgroup::histogram::histogram_256_add">
 
-#### `histogram_256_add`
+#### `nibe::compute::workgroup::histogram::histogram_256_add`
 
 ```wgsl
 public fn histogram_256_add(bin: u32)
@@ -912,8 +878,6 @@ public fn histogram_256_add(bin: u32)
 </div>
 
 ### histogram_256_begin
-
-Module: `nibe::compute::workgroup::histogram`
 
 Starts a count over bins `0` to `255`, with every bin at zero.
 Workgroup collective; compute stage only.
@@ -934,7 +898,7 @@ Uses the 1024-byte workgroup variable of `histogram_256`.
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::workgroup::histogram::histogram_256_begin">
 
-#### `histogram_256_begin`
+#### `nibe::compute::workgroup::histogram::histogram_256_begin`
 
 ```wgsl
 public fn histogram_256_begin(ctx: WorkgroupContext)
@@ -945,8 +909,6 @@ public fn histogram_256_begin(ctx: WorkgroupContext)
 </div>
 
 ### histogram_256_claim
-
-Module: `nibe::compute::workgroup::histogram`
 
 Returns the next unclaimed slot of bin `bin`'s range in the count ended by
 `histogram_256_finish`: `start` for the first claim, then `start + 1`, and so on.
@@ -968,7 +930,7 @@ Invocation-local; compute stage only.
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::workgroup::histogram::histogram_256_claim">
 
-#### `histogram_256_claim`
+#### `nibe::compute::workgroup::histogram::histogram_256_claim`
 
 ```wgsl
 public fn histogram_256_claim(bin: u32) -> u32
@@ -979,8 +941,6 @@ public fn histogram_256_claim(bin: u32) -> u32
 </div>
 
 ### histogram_256_claim_start
-
-Module: `nibe::compute::workgroup::histogram`
 
 Prepares to hand out the slots of each bin's range with `histogram_256_claim`,
 with no slot claimed yet.
@@ -1001,7 +961,7 @@ Uses a second 1024-byte workgroup variable, shared with
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::workgroup::histogram::histogram_256_claim_start">
 
-#### `histogram_256_claim_start`
+#### `nibe::compute::workgroup::histogram::histogram_256_claim_start`
 
 ```wgsl
 public fn histogram_256_claim_start(ctx: WorkgroupContext)
@@ -1012,8 +972,6 @@ public fn histogram_256_claim_start(ctx: WorkgroupContext)
 </div>
 
 ### histogram_256_finish
-
-Module: `nibe::compute::workgroup::histogram`
 
 Ends the adds of the count started by `histogram_256_begin`, so that
 `histogram_256_read` can return each bin's range.
@@ -1039,7 +997,7 @@ workgroup storage limit.
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::workgroup::histogram::histogram_256_finish">
 
-#### `histogram_256_finish`
+#### `nibe::compute::workgroup::histogram::histogram_256_finish`
 
 ```wgsl
 public fn histogram_256_finish(ctx: WorkgroupContext)
@@ -1050,8 +1008,6 @@ public fn histogram_256_finish(ctx: WorkgroupContext)
 </div>
 
 ### histogram_256_read
-
-Module: `nibe::compute::workgroup::histogram`
 
 Returns the range of bin `query` in the count ended by `histogram_256_finish`.
 Invocation-local; compute stage only.
@@ -1072,7 +1028,7 @@ than 2^32 adds; `start` is exact while the bins it covers receive fewer than
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::workgroup::histogram::histogram_256_read">
 
-#### `histogram_256_read`
+#### `nibe::compute::workgroup::histogram::histogram_256_read`
 
 ```wgsl
 public fn histogram_256_read(query: u32) -> BinRange
@@ -1083,8 +1039,6 @@ public fn histogram_256_read(query: u32) -> BinRange
 </div>
 
 ### histogram_lanes
-
-Module: `nibe::compute::workgroup::histogram`
 
 Counts how many lanes pass each `bin` from `0` to `WORKGROUP_SIZE - 1`, and
 returns the range of bin `query`.
@@ -1123,7 +1077,7 @@ With `subgroups`, also uses the 4-byte workgroup variable of
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::workgroup::histogram::histogram_lanes">
 
-#### `histogram_lanes`
+#### `nibe::compute::workgroup::histogram::histogram_lanes`
 
 ```wgsl
 public fn histogram_lanes(bin: u32, query: u32, ctx: WorkgroupContext) -> BinRange
@@ -1134,8 +1088,6 @@ public fn histogram_lanes(bin: u32, query: u32, ctx: WorkgroupContext) -> BinRan
 </div>
 
 ### histogram_lanes_add
-
-Module: `nibe::compute::workgroup::histogram`
 
 Adds one to `bin` of the count started by `histogram_lanes_begin`.
 Invocation-local; compute stage only.
@@ -1149,7 +1101,7 @@ Invocation-local; compute stage only.
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::workgroup::histogram::histogram_lanes_add">
 
-#### `histogram_lanes_add`
+#### `nibe::compute::workgroup::histogram::histogram_lanes_add`
 
 ```wgsl
 public fn histogram_lanes_add(bin: u32)
@@ -1160,8 +1112,6 @@ public fn histogram_lanes_add(bin: u32)
 </div>
 
 ### histogram_lanes_begin
-
-Module: `nibe::compute::workgroup::histogram`
 
 Starts a count over bins `0` to `WORKGROUP_SIZE - 1`, with every bin at zero.
 Workgroup collective; compute stage only.
@@ -1182,7 +1132,7 @@ Uses the `4 * WORKGROUP_SIZE`-byte workgroup variable of `histogram_lanes`.
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::workgroup::histogram::histogram_lanes_begin">
 
-#### `histogram_lanes_begin`
+#### `nibe::compute::workgroup::histogram::histogram_lanes_begin`
 
 ```wgsl
 public fn histogram_lanes_begin(ctx: WorkgroupContext)
@@ -1193,8 +1143,6 @@ public fn histogram_lanes_begin(ctx: WorkgroupContext)
 </div>
 
 ### histogram_lanes_claim
-
-Module: `nibe::compute::workgroup::histogram`
 
 Returns the next unclaimed slot of bin `bin`'s range in the count ended by
 `histogram_lanes_finish`: `start` for the first claim, then `start + 1`, and so on.
@@ -1216,7 +1164,7 @@ Invocation-local; compute stage only.
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::workgroup::histogram::histogram_lanes_claim">
 
-#### `histogram_lanes_claim`
+#### `nibe::compute::workgroup::histogram::histogram_lanes_claim`
 
 ```wgsl
 public fn histogram_lanes_claim(bin: u32) -> u32
@@ -1227,8 +1175,6 @@ public fn histogram_lanes_claim(bin: u32) -> u32
 </div>
 
 ### histogram_lanes_claim_start
-
-Module: `nibe::compute::workgroup::histogram`
 
 Prepares to hand out the slots of each bin's range with `histogram_lanes_claim`,
 with no slot claimed yet.
@@ -1249,7 +1195,7 @@ Uses a second workgroup variable of `4 * WORKGROUP_SIZE` bytes, shared with
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::workgroup::histogram::histogram_lanes_claim_start">
 
-#### `histogram_lanes_claim_start`
+#### `nibe::compute::workgroup::histogram::histogram_lanes_claim_start`
 
 ```wgsl
 public fn histogram_lanes_claim_start(ctx: WorkgroupContext)
@@ -1260,8 +1206,6 @@ public fn histogram_lanes_claim_start(ctx: WorkgroupContext)
 </div>
 
 ### histogram_lanes_finish
-
-Module: `nibe::compute::workgroup::histogram`
 
 Ends the adds of the count started by `histogram_lanes_begin`, so that
 `histogram_lanes_read` can return each bin's range.
@@ -1287,7 +1231,7 @@ workgroup storage limit.
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::workgroup::histogram::histogram_lanes_finish">
 
-#### `histogram_lanes_finish`
+#### `nibe::compute::workgroup::histogram::histogram_lanes_finish`
 
 ```wgsl
 public fn histogram_lanes_finish(ctx: WorkgroupContext)
@@ -1298,8 +1242,6 @@ public fn histogram_lanes_finish(ctx: WorkgroupContext)
 </div>
 
 ### histogram_lanes_read
-
-Module: `nibe::compute::workgroup::histogram`
 
 Returns the range of bin `query` in the count ended by `histogram_lanes_finish`.
 Invocation-local; compute stage only.
@@ -1320,7 +1262,7 @@ than 2^32 adds; `start` is exact while the bins it covers receive fewer than
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::workgroup::histogram::histogram_lanes_read">
 
-#### `histogram_lanes_read`
+#### `nibe::compute::workgroup::histogram::histogram_lanes_read`
 
 ```wgsl
 public fn histogram_lanes_read(query: u32) -> BinRange
@@ -1395,15 +1337,13 @@ Usage notes:
 
 ### ScanTotal
 
-Module: `nibe::compute::workgroup::scan`
-
 One lane's result from `inclusive_scan_sum_total_u32`.
 
 <div class="nibe-variants" data-family="ScanTotal" data-axes="">
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::workgroup::scan::ScanTotal">
 
-#### `ScanTotal`
+#### `nibe::compute::workgroup::scan::ScanTotal`
 
 ```wgsl
 public struct ScanTotal {
@@ -1430,8 +1370,6 @@ Fields:
 
 ### exclusive_scan_max
 
-Module: `nibe::compute::workgroup::scan`
-
 Returns the max of `value` over every lane before this one in `ctx.index` order.
 
 Workgroup collective; compute stage only.
@@ -1444,7 +1382,7 @@ The caller must:
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::compute::workgroup::scan::exclusive_scan_max_f32">
 
-#### `exclusive_scan_max_f32`
+#### `nibe::compute::workgroup::scan::exclusive_scan_max_f32`
 
 ```wgsl
 public fn exclusive_scan_max_f32(value: f32, ctx: WorkgroupContext) -> f32
@@ -1466,7 +1404,7 @@ Lane `0`, and the only lane of a one-invocation workgroup, receive `-bitcast<f32
 
 <div class="nibe-variant" data-type="i32" data-qualified-name="nibe::compute::workgroup::scan::exclusive_scan_max_i32">
 
-#### `exclusive_scan_max_i32`
+#### `nibe::compute::workgroup::scan::exclusive_scan_max_i32`
 
 ```wgsl
 public fn exclusive_scan_max_i32(value: i32, ctx: WorkgroupContext) -> i32
@@ -1487,7 +1425,7 @@ Lane `0`, and the only lane of a one-invocation workgroup, receive `(-2147483647
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::compute::workgroup::scan::exclusive_scan_max_u32">
 
-#### `exclusive_scan_max_u32`
+#### `nibe::compute::workgroup::scan::exclusive_scan_max_u32`
 
 ```wgsl
 public fn exclusive_scan_max_u32(value: u32, ctx: WorkgroupContext) -> u32
@@ -1510,8 +1448,6 @@ Lane `0`, and the only lane of a one-invocation workgroup, receive `0u`.
 
 ### exclusive_scan_min
 
-Module: `nibe::compute::workgroup::scan`
-
 Returns the min of `value` over every lane before this one in `ctx.index` order.
 
 Workgroup collective; compute stage only.
@@ -1524,7 +1460,7 @@ The caller must:
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::compute::workgroup::scan::exclusive_scan_min_f32">
 
-#### `exclusive_scan_min_f32`
+#### `nibe::compute::workgroup::scan::exclusive_scan_min_f32`
 
 ```wgsl
 public fn exclusive_scan_min_f32(value: f32, ctx: WorkgroupContext) -> f32
@@ -1546,7 +1482,7 @@ Lane `0`, and the only lane of a one-invocation workgroup, receive `bitcast<f32>
 
 <div class="nibe-variant" data-type="i32" data-qualified-name="nibe::compute::workgroup::scan::exclusive_scan_min_i32">
 
-#### `exclusive_scan_min_i32`
+#### `nibe::compute::workgroup::scan::exclusive_scan_min_i32`
 
 ```wgsl
 public fn exclusive_scan_min_i32(value: i32, ctx: WorkgroupContext) -> i32
@@ -1567,7 +1503,7 @@ Lane `0`, and the only lane of a one-invocation workgroup, receive `2147483647i`
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::compute::workgroup::scan::exclusive_scan_min_u32">
 
-#### `exclusive_scan_min_u32`
+#### `nibe::compute::workgroup::scan::exclusive_scan_min_u32`
 
 ```wgsl
 public fn exclusive_scan_min_u32(value: u32, ctx: WorkgroupContext) -> u32
@@ -1590,8 +1526,6 @@ Lane `0`, and the only lane of a one-invocation workgroup, receive `4294967295u`
 
 ### exclusive_scan_sum
 
-Module: `nibe::compute::workgroup::scan`
-
 Returns the sum of `value` over every lane before this one in `ctx.index` order.
 
 Workgroup collective; compute stage only.
@@ -1607,7 +1541,7 @@ which counts as 16 bytes toward the device's workgroup storage limit.
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::compute::workgroup::scan::exclusive_scan_sum_f32">
 
-#### `exclusive_scan_sum_f32`
+#### `nibe::compute::workgroup::scan::exclusive_scan_sum_f32`
 
 ```wgsl
 public fn exclusive_scan_sum_f32(value: f32, ctx: WorkgroupContext) -> f32
@@ -1637,7 +1571,7 @@ merge them with your own arithmetic, changing the rounded result. See
 
 <div class="nibe-variant" data-type="i32" data-qualified-name="nibe::compute::workgroup::scan::exclusive_scan_sum_i32">
 
-#### `exclusive_scan_sum_i32`
+#### `nibe::compute::workgroup::scan::exclusive_scan_sum_i32`
 
 ```wgsl
 public fn exclusive_scan_sum_i32(value: i32, ctx: WorkgroupContext) -> i32
@@ -1658,7 +1592,7 @@ Lane `0`, and the only lane of a one-invocation workgroup, receive `0i`.
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::compute::workgroup::scan::exclusive_scan_sum_u32">
 
-#### `exclusive_scan_sum_u32`
+#### `nibe::compute::workgroup::scan::exclusive_scan_sum_u32`
 
 ```wgsl
 public fn exclusive_scan_sum_u32(value: u32, ctx: WorkgroupContext) -> u32
@@ -1681,8 +1615,6 @@ Lane `0`, and the only lane of a one-invocation workgroup, receive `0u`.
 
 ### inclusive_scan_max
 
-Module: `nibe::compute::workgroup::scan`
-
 Returns the max of `value` over this lane and every lane before it in `ctx.index` order.
 
 Workgroup collective; compute stage only.
@@ -1697,7 +1629,7 @@ With one invocation, returns `value` unchanged.
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::compute::workgroup::scan::inclusive_scan_max_f32">
 
-#### `inclusive_scan_max_f32`
+#### `nibe::compute::workgroup::scan::inclusive_scan_max_f32`
 
 ```wgsl
 public fn inclusive_scan_max_f32(value: f32, ctx: WorkgroupContext) -> f32
@@ -1717,7 +1649,7 @@ zero result is unspecified.
 
 <div class="nibe-variant" data-type="i32" data-qualified-name="nibe::compute::workgroup::scan::inclusive_scan_max_i32">
 
-#### `inclusive_scan_max_i32`
+#### `nibe::compute::workgroup::scan::inclusive_scan_max_i32`
 
 ```wgsl
 public fn inclusive_scan_max_i32(value: i32, ctx: WorkgroupContext) -> i32
@@ -1736,7 +1668,7 @@ Integer comparisons are exact across the full input range.
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::compute::workgroup::scan::inclusive_scan_max_u32">
 
-#### `inclusive_scan_max_u32`
+#### `nibe::compute::workgroup::scan::inclusive_scan_max_u32`
 
 ```wgsl
 public fn inclusive_scan_max_u32(value: u32, ctx: WorkgroupContext) -> u32
@@ -1757,8 +1689,6 @@ Integer comparisons are exact across the full input range.
 
 ### inclusive_scan_min
 
-Module: `nibe::compute::workgroup::scan`
-
 Returns the min of `value` over this lane and every lane before it in `ctx.index` order.
 
 Workgroup collective; compute stage only.
@@ -1773,7 +1703,7 @@ With one invocation, returns `value` unchanged.
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::compute::workgroup::scan::inclusive_scan_min_f32">
 
-#### `inclusive_scan_min_f32`
+#### `nibe::compute::workgroup::scan::inclusive_scan_min_f32`
 
 ```wgsl
 public fn inclusive_scan_min_f32(value: f32, ctx: WorkgroupContext) -> f32
@@ -1793,7 +1723,7 @@ zero result is unspecified.
 
 <div class="nibe-variant" data-type="i32" data-qualified-name="nibe::compute::workgroup::scan::inclusive_scan_min_i32">
 
-#### `inclusive_scan_min_i32`
+#### `nibe::compute::workgroup::scan::inclusive_scan_min_i32`
 
 ```wgsl
 public fn inclusive_scan_min_i32(value: i32, ctx: WorkgroupContext) -> i32
@@ -1812,7 +1742,7 @@ Integer comparisons are exact across the full input range.
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::compute::workgroup::scan::inclusive_scan_min_u32">
 
-#### `inclusive_scan_min_u32`
+#### `nibe::compute::workgroup::scan::inclusive_scan_min_u32`
 
 ```wgsl
 public fn inclusive_scan_min_u32(value: u32, ctx: WorkgroupContext) -> u32
@@ -1833,8 +1763,6 @@ Integer comparisons are exact across the full input range.
 
 ### inclusive_scan_sum
 
-Module: `nibe::compute::workgroup::scan`
-
 Returns the sum of `value` over this lane and every lane before it in `ctx.index` order.
 
 Workgroup collective; compute stage only.
@@ -1852,7 +1780,7 @@ which counts as 16 bytes toward the device's workgroup storage limit.
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::compute::workgroup::scan::inclusive_scan_sum_f32">
 
-#### `inclusive_scan_sum_f32`
+#### `nibe::compute::workgroup::scan::inclusive_scan_sum_f32`
 
 ```wgsl
 public fn inclusive_scan_sum_f32(value: f32, ctx: WorkgroupContext) -> f32
@@ -1880,7 +1808,7 @@ merge them with your own arithmetic, changing the rounded result. See
 
 <div class="nibe-variant" data-type="i32" data-qualified-name="nibe::compute::workgroup::scan::inclusive_scan_sum_i32">
 
-#### `inclusive_scan_sum_i32`
+#### `nibe::compute::workgroup::scan::inclusive_scan_sum_i32`
 
 ```wgsl
 public fn inclusive_scan_sum_i32(value: i32, ctx: WorkgroupContext) -> i32
@@ -1899,7 +1827,7 @@ Integer sums wrap modulo 2^32.
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::compute::workgroup::scan::inclusive_scan_sum_u32">
 
-#### `inclusive_scan_sum_u32`
+#### `nibe::compute::workgroup::scan::inclusive_scan_sum_u32`
 
 ```wgsl
 public fn inclusive_scan_sum_u32(value: u32, ctx: WorkgroupContext) -> u32
@@ -1919,8 +1847,6 @@ Integer sums wrap modulo 2^32.
 </div>
 
 ### inclusive_scan_sum_total_u32
-
-Module: `nibe::compute::workgroup::scan`
 
 Returns the sum of `value` over this lane and every lane before it in
 `ctx.index` order, and the sum over every lane.
@@ -1958,7 +1884,7 @@ which counts as 16 bytes toward the device's workgroup storage limit.
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::workgroup::scan::inclusive_scan_sum_total_u32">
 
-#### `inclusive_scan_sum_total_u32`
+#### `nibe::compute::workgroup::scan::inclusive_scan_sum_total_u32`
 
 ```wgsl
 public fn inclusive_scan_sum_total_u32(value: u32, ctx: WorkgroupContext) -> ScanTotal
@@ -2066,15 +1992,13 @@ fn main(ctx: WorkgroupContext) {
 
 ### BucketRank
 
-Module: `nibe::compute::workgroup::sort`
-
 Where a lane's key falls among the workgroup's keys sorted by bucket.
 
 <div class="nibe-variants" data-family="BucketRank" data-axes="">
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::workgroup::sort::BucketRank">
 
-#### `BucketRank`
+#### `nibe::compute::workgroup::sort::BucketRank`
 
 ```wgsl
 public struct BucketRank {
@@ -2100,8 +2024,6 @@ Fields:
 </div>
 
 ### bucket_rank_16
-
-Module: `nibe::compute::workgroup::sort`
 
 Returns where this lane's `key` falls when the workgroup's keys are sorted
 into buckets `0` to `15`, keeping lanes with equal keys in
@@ -2147,7 +2069,7 @@ workgroup storage limit.
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::workgroup::sort::bucket_rank_16">
 
-#### `bucket_rank_16`
+#### `nibe::compute::workgroup::sort::bucket_rank_16`
 
 ```wgsl
 public fn bucket_rank_16(key: u32, ctx: WorkgroupContext) -> BucketRank
@@ -2158,8 +2080,6 @@ public fn bucket_rank_16(key: u32, ctx: WorkgroupContext) -> BucketRank
 </div>
 
 ### bucket_rank_256
-
-Module: `nibe::compute::workgroup::sort`
 
 Returns where this lane's `key` falls when the workgroup's keys are sorted
 into buckets `0` to `255`, keeping lanes with equal keys in
@@ -2205,7 +2125,7 @@ workgroup storage limit.
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::workgroup::sort::bucket_rank_256">
 
-#### `bucket_rank_256`
+#### `nibe::compute::workgroup::sort::bucket_rank_256`
 
 ```wgsl
 public fn bucket_rank_256(key: u32, ctx: WorkgroupContext) -> BucketRank
@@ -2216,8 +2136,6 @@ public fn bucket_rank_256(key: u32, ctx: WorkgroupContext) -> BucketRank
 </div>
 
 ### bucket_rank_lanes
-
-Module: `nibe::compute::workgroup::sort`
 
 Returns where this lane's `key` falls when the workgroup's keys are sorted
 into buckets `0` to `WORKGROUP_SIZE - 1`, keeping lanes with equal keys in
@@ -2265,7 +2183,7 @@ scans and of `histogram_lanes_finish` add 16 bytes each.
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::workgroup::sort::bucket_rank_lanes">
 
-#### `bucket_rank_lanes`
+#### `nibe::compute::workgroup::sort::bucket_rank_lanes`
 
 ```wgsl
 public fn bucket_rank_lanes(key: u32, ctx: WorkgroupContext) -> BucketRank
@@ -2276,8 +2194,6 @@ public fn bucket_rank_lanes(key: u32, ctx: WorkgroupContext) -> BucketRank
 </div>
 
 ### count_bucket_rank_u32
-
-Module: `nibe::compute::workgroup::sort`
 
 Returns where this lane's `key` falls when the workgroup's keys are sorted,
 with every distinct key as its own bucket and lanes with equal keys in
@@ -2322,7 +2238,7 @@ may cost less; see the module introduction.
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::workgroup::sort::count_bucket_rank_u32">
 
-#### `count_bucket_rank_u32`
+#### `nibe::compute::workgroup::sort::count_bucket_rank_u32`
 
 ```wgsl
 public fn count_bucket_rank_u32(key: u32, ctx: WorkgroupContext) -> BucketRank
@@ -2333,8 +2249,6 @@ public fn count_bucket_rank_u32(key: u32, ctx: WorkgroupContext) -> BucketRank
 </div>
 
 ### count_sort_rank_u32
-
-Module: `nibe::compute::workgroup::sort`
 
 Returns this lane's position when every lane's `key` is sorted in ascending
 order, keeping lanes with equal keys in `ctx.index` order. Gives the same
@@ -2371,7 +2285,7 @@ one Apple M1 Max, at 32 to 256 lanes.
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::workgroup::sort::count_sort_rank_u32">
 
-#### `count_sort_rank_u32`
+#### `nibe::compute::workgroup::sort::count_sort_rank_u32`
 
 ```wgsl
 public fn count_sort_rank_u32(key: u32, distinct_keys: bool, ctx: WorkgroupContext) -> u32
@@ -2382,8 +2296,6 @@ public fn count_sort_rank_u32(key: u32, distinct_keys: bool, ctx: WorkgroupConte
 </div>
 
 ### sort_rank_bits_u32
-
-Module: `nibe::compute::workgroup::sort`
 
 Returns this lane's position when every lane's `key` is sorted in ascending
 order of its low `bits` bits, keeping lanes with equal low bits in `ctx.index`
@@ -2428,7 +2340,7 @@ which counts as 16 bytes toward the device's workgroup storage limit.
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::workgroup::sort::sort_rank_bits_u32">
 
-#### `sort_rank_bits_u32`
+#### `nibe::compute::workgroup::sort::sort_rank_bits_u32`
 
 ```wgsl
 public fn sort_rank_bits_u32(key: u32, bits: u32, ctx: WorkgroupContext) -> u32
@@ -2439,8 +2351,6 @@ public fn sort_rank_bits_u32(key: u32, bits: u32, ctx: WorkgroupContext) -> u32
 </div>
 
 ### sort_rank_u32
-
-Module: `nibe::compute::workgroup::sort`
 
 Returns this lane's position when every lane's `key` is sorted in ascending
 order, keeping lanes with equal keys in `ctx.index` order.
@@ -2474,7 +2384,7 @@ which counts as 16 bytes toward the device's workgroup storage limit.
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::workgroup::sort::sort_rank_u32">
 
-#### `sort_rank_u32`
+#### `nibe::compute::workgroup::sort::sort_rank_u32`
 
 ```wgsl
 public fn sort_rank_u32(key: u32, ctx: WorkgroupContext) -> u32
@@ -2528,8 +2438,6 @@ fn main(ctx: WorkgroupContext) {
 
 ### all_true
 
-Module: `nibe::compute::workgroup::vote`
-
 Every lane receives `true` if every lane passes `true` as `predicate`.
 Workgroup collective; compute stage only.
 
@@ -2552,7 +2460,7 @@ which count as 16 bytes each toward the device's workgroup storage limit.
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::workgroup::vote::all_true">
 
-#### `all_true`
+#### `nibe::compute::workgroup::vote::all_true`
 
 ```wgsl
 public fn all_true(predicate: bool, ctx: WorkgroupContext) -> bool
@@ -2563,8 +2471,6 @@ public fn all_true(predicate: bool, ctx: WorkgroupContext) -> bool
 </div>
 
 ### any_true
-
-Module: `nibe::compute::workgroup::vote`
 
 Every lane receives `true` if at least one lane passes `true` as `predicate`.
 Workgroup collective; compute stage only.
@@ -2588,7 +2494,7 @@ which count as 16 bytes each toward the device's workgroup storage limit.
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::workgroup::vote::any_true">
 
-#### `any_true`
+#### `nibe::compute::workgroup::vote::any_true`
 
 ```wgsl
 public fn any_true(predicate: bool, ctx: WorkgroupContext) -> bool
@@ -2599,8 +2505,6 @@ public fn any_true(predicate: bool, ctx: WorkgroupContext) -> bool
 </div>
 
 ### broadcast
-
-Module: `nibe::compute::workgroup::vote`
 
 Every lane receives the `value` passed by lane `source_lane`.
 Workgroup collective; compute stage only.
@@ -2624,7 +2528,7 @@ Uses one 16-byte workgroup variable per entry point.
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::compute::workgroup::vote::broadcast_f32">
 
-#### `broadcast_f32`
+#### `nibe::compute::workgroup::vote::broadcast_f32`
 
 ```wgsl
 public fn broadcast_f32(value: f32, source_lane: u32, ctx: WorkgroupContext) -> f32
@@ -2637,7 +2541,7 @@ or as zero; zeros may have either sign.
 
 <div class="nibe-variant" data-type="i32" data-qualified-name="nibe::compute::workgroup::vote::broadcast_i32">
 
-#### `broadcast_i32`
+#### `nibe::compute::workgroup::vote::broadcast_i32`
 
 ```wgsl
 public fn broadcast_i32(value: i32, source_lane: u32, ctx: WorkgroupContext) -> i32
@@ -2649,7 +2553,7 @@ Every bit of `value` arrives unchanged.
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::compute::workgroup::vote::broadcast_u32">
 
-#### `broadcast_u32`
+#### `nibe::compute::workgroup::vote::broadcast_u32`
 
 ```wgsl
 public fn broadcast_u32(value: u32, source_lane: u32, ctx: WorkgroupContext) -> u32
@@ -2661,7 +2565,7 @@ Every bit of `value` arrives unchanged.
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::compute::workgroup::vote::broadcast_vec2f">
 
-#### `broadcast_vec2f`
+#### `nibe::compute::workgroup::vote::broadcast_vec2f`
 
 ```wgsl
 public fn broadcast_vec2f(value: vec2f, source_lane: u32, ctx: WorkgroupContext) -> vec2f
@@ -2674,7 +2578,7 @@ or as zero; zeros may have either sign.
 
 <div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::compute::workgroup::vote::broadcast_vec2i">
 
-#### `broadcast_vec2i`
+#### `nibe::compute::workgroup::vote::broadcast_vec2i`
 
 ```wgsl
 public fn broadcast_vec2i(value: vec2i, source_lane: u32, ctx: WorkgroupContext) -> vec2i
@@ -2686,7 +2590,7 @@ Every bit of `value` arrives unchanged.
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::compute::workgroup::vote::broadcast_vec2u">
 
-#### `broadcast_vec2u`
+#### `nibe::compute::workgroup::vote::broadcast_vec2u`
 
 ```wgsl
 public fn broadcast_vec2u(value: vec2u, source_lane: u32, ctx: WorkgroupContext) -> vec2u
@@ -2698,7 +2602,7 @@ Every bit of `value` arrives unchanged.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::compute::workgroup::vote::broadcast_vec3f">
 
-#### `broadcast_vec3f`
+#### `nibe::compute::workgroup::vote::broadcast_vec3f`
 
 ```wgsl
 public fn broadcast_vec3f(value: vec3f, source_lane: u32, ctx: WorkgroupContext) -> vec3f
@@ -2711,7 +2615,7 @@ or as zero; zeros may have either sign.
 
 <div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::compute::workgroup::vote::broadcast_vec3i">
 
-#### `broadcast_vec3i`
+#### `nibe::compute::workgroup::vote::broadcast_vec3i`
 
 ```wgsl
 public fn broadcast_vec3i(value: vec3i, source_lane: u32, ctx: WorkgroupContext) -> vec3i
@@ -2723,7 +2627,7 @@ Every bit of `value` arrives unchanged.
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::compute::workgroup::vote::broadcast_vec3u">
 
-#### `broadcast_vec3u`
+#### `nibe::compute::workgroup::vote::broadcast_vec3u`
 
 ```wgsl
 public fn broadcast_vec3u(value: vec3u, source_lane: u32, ctx: WorkgroupContext) -> vec3u
@@ -2735,7 +2639,7 @@ Every bit of `value` arrives unchanged.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::compute::workgroup::vote::broadcast_vec4f">
 
-#### `broadcast_vec4f`
+#### `nibe::compute::workgroup::vote::broadcast_vec4f`
 
 ```wgsl
 public fn broadcast_vec4f(value: vec4f, source_lane: u32, ctx: WorkgroupContext) -> vec4f
@@ -2748,7 +2652,7 @@ or as zero; zeros may have either sign.
 
 <div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::compute::workgroup::vote::broadcast_vec4i">
 
-#### `broadcast_vec4i`
+#### `nibe::compute::workgroup::vote::broadcast_vec4i`
 
 ```wgsl
 public fn broadcast_vec4i(value: vec4i, source_lane: u32, ctx: WorkgroupContext) -> vec4i
@@ -2760,7 +2664,7 @@ Every bit of `value` arrives unchanged.
 
 <div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::compute::workgroup::vote::broadcast_vec4u">
 
-#### `broadcast_vec4u`
+#### `nibe::compute::workgroup::vote::broadcast_vec4u`
 
 ```wgsl
 public fn broadcast_vec4u(value: vec4u, source_lane: u32, ctx: WorkgroupContext) -> vec4u
@@ -2773,8 +2677,6 @@ Every bit of `value` arrives unchanged.
 </div>
 
 ### count_true
-
-Module: `nibe::compute::workgroup::vote`
 
 Every lane receives the number of lanes that pass `true` as `predicate`, at most
 `WORKGROUP_SIZE`.
@@ -2799,7 +2701,7 @@ which count as 16 bytes each toward the device's workgroup storage limit.
 
 <div class="nibe-variant" data-qualified-name="nibe::compute::workgroup::vote::count_true">
 
-#### `count_true`
+#### `nibe::compute::workgroup::vote::count_true`
 
 ```wgsl
 public fn count_true(predicate: bool, ctx: WorkgroupContext) -> u32

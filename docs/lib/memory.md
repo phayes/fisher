@@ -27,13 +27,11 @@ For arrays with padding or custom spacing, use WGSL's built-in
 
 ### flatten
 
-Module: `nibe::memory::index`
-
 <div class="nibe-variants" data-family="flatten" data-axes="type">
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::memory::index::flatten_2d">
 
-#### `flatten_2d`
+#### `nibe::memory::index::flatten_2d`
 
 ```wgsl
 @must_use
@@ -52,7 +50,7 @@ of `dims` to fit in `u32`. The result is then less than that product.
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::memory::index::flatten_3d">
 
-#### `flatten_3d`
+#### `nibe::memory::index::flatten_3d`
 
 ```wgsl
 @must_use
@@ -71,7 +69,7 @@ of `dims` to fit in `u32`. The result is then less than that product.
 
 <div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::memory::index::flatten_4d">
 
-#### `flatten_4d`
+#### `nibe::memory::index::flatten_4d`
 
 ```wgsl
 @must_use
@@ -94,13 +92,11 @@ must fit in `u32`. The returned index is less than that count.
 
 ### unflatten
 
-Module: `nibe::memory::index`
-
 <div class="nibe-variants" data-family="unflatten" data-axes="type">
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::memory::index::unflatten_2d">
 
-#### `unflatten_2d`
+#### `nibe::memory::index::unflatten_2d`
 
 ```wgsl
 @must_use
@@ -118,7 +114,7 @@ range. The result is then less than `dims` in every component.
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::memory::index::unflatten_3d">
 
-#### `unflatten_3d`
+#### `nibe::memory::index::unflatten_3d`
 
 ```wgsl
 @must_use
@@ -136,7 +132,7 @@ range. The result is then less than `dims` in every component.
 
 <div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::memory::index::unflatten_4d">
 
-#### `unflatten_4d`
+#### `nibe::memory::index::unflatten_4d`
 
 ```wgsl
 @must_use
@@ -179,8 +175,6 @@ those requirements are unspecified unless overflow behaviour is stated.
 
 ### clamp_index
 
-Module: `nibe::memory::stride`
-
 Returns `coord` with each component limited to the grid of size `dims`.
 Negative components become zero, components at or beyond `dims` become
 `dims - 1`, and components already inside the grid stay unchanged.
@@ -193,7 +187,7 @@ Every component of `dims` must be positive. Supports every `i32` value in
 
 <div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::memory::stride::clamp_index_2d">
 
-#### `clamp_index_2d`
+#### `nibe::memory::stride::clamp_index_2d`
 
 ```wgsl
 @must_use
@@ -204,7 +198,7 @@ public fn clamp_index_2d(coord: vec2i, dims: vec2u) -> vec2u
 
 <div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::memory::stride::clamp_index_3d">
 
-#### `clamp_index_3d`
+#### `nibe::memory::stride::clamp_index_3d`
 
 ```wgsl
 @must_use
@@ -216,8 +210,6 @@ public fn clamp_index_3d(coord: vec3i, dims: vec3u) -> vec3u
 </div>
 
 ### strides
-
-Module: `nibe::memory::stride`
 
 Returns the strides for a grid stored in an array without gaps. Each stride
 is the distance in array elements for one step along an axis. `dims` gives
@@ -235,7 +227,7 @@ of every later axis zero.
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::memory::stride::strides_2d">
 
-#### `strides_2d`
+#### `nibe::memory::stride::strides_2d`
 
 ```wgsl
 @must_use
@@ -246,7 +238,7 @@ public fn strides_2d(dims: vec2u) -> vec2u
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::memory::stride::strides_3d">
 
-#### `strides_3d`
+#### `nibe::memory::stride::strides_3d`
 
 ```wgsl
 @must_use
@@ -257,7 +249,7 @@ public fn strides_3d(dims: vec3u) -> vec3u
 
 <div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::memory::stride::strides_4d">
 
-#### `strides_4d`
+#### `nibe::memory::stride::strides_4d`
 
 ```wgsl
 @must_use
@@ -269,8 +261,6 @@ public fn strides_4d(dims: vec4u) -> vec4u
 </div>
 
 ### wrap_index
-
-Module: `nibe::memory::stride`
 
 Returns `coord` wrapped into a grid of size `dims`, treating each edge as
 connected to the opposite edge. On each axis, `-1` wraps to `dims - 1`, and
@@ -285,7 +275,7 @@ Every component of `dims` must be positive. Supports every `i32` value in
 
 <div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::memory::stride::wrap_index_2d">
 
-#### `wrap_index_2d`
+#### `nibe::memory::stride::wrap_index_2d`
 
 ```wgsl
 @must_use
@@ -296,7 +286,7 @@ public fn wrap_index_2d(coord: vec2i, dims: vec2u) -> vec2u
 
 <div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::memory::stride::wrap_index_3d">
 
-#### `wrap_index_3d`
+#### `nibe::memory::stride::wrap_index_3d`
 
 ```wgsl
 @must_use

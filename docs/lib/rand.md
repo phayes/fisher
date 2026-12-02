@@ -16,8 +16,6 @@ For a value in [0, 1), use `nibe::hash::float::hash_to_unit`.
 
 ### normal_pair
 
-Module: `nibe::rand::distribution`
-
 Returns two independent standard normal values (mean `0.0`, standard deviation
 `1.0`) chosen by the two words of `bits`.
 
@@ -41,7 +39,7 @@ that backend, but the error bound above is not guaranteed there. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::rand::distribution::normal_pair_vec2f">
 
-#### `normal_pair_vec2f`
+#### `nibe::rand::distribution::normal_pair_vec2f`
 
 ```wgsl
 @must_use
@@ -53,8 +51,6 @@ public fn normal_pair_vec2f(bits: vec2u) -> vec2f
 </div>
 
 ### uniform_range
-
-Module: `nibe::rand::distribution`
 
 Returns a value chosen by `bits`, spread evenly from `low` to `high`.
 
@@ -81,7 +77,7 @@ Results:
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::rand::distribution::uniform_range_f32">
 
-#### `uniform_range_f32`
+#### `nibe::rand::distribution::uniform_range_f32`
 
 ```wgsl
 @must_use
@@ -92,7 +88,7 @@ public fn uniform_range_f32(bits: u32, low: f32, high: f32) -> f32
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::rand::distribution::uniform_range_vec2f">
 
-#### `uniform_range_vec2f`
+#### `nibe::rand::distribution::uniform_range_vec2f`
 
 ```wgsl
 @must_use
@@ -105,7 +101,7 @@ Samples each component using the matching components of `bits`, `low`, and `high
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::rand::distribution::uniform_range_vec3f">
 
-#### `uniform_range_vec3f`
+#### `nibe::rand::distribution::uniform_range_vec3f`
 
 ```wgsl
 @must_use
@@ -118,7 +114,7 @@ Samples each component using the matching components of `bits`, `low`, and `high
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::rand::distribution::uniform_range_vec4f">
 
-#### `uniform_range_vec4f`
+#### `nibe::rand::distribution::uniform_range_vec4f`
 
 ```wgsl
 @must_use
@@ -175,8 +171,6 @@ fn sample(index: u32, user_seed: u32) -> vec4f {
 
 ### Pcg32
 
-Module: `nibe::rand::pcg`
-
 A PCG32 generator. Create it with `pcg32_from_seed` or `pcg32_from_seed_stream`,
 keep it in a function-scope `var`, and pass `&rng` to the `pcg32_*` functions.
 Change it only through those functions; editing its members by hand can break
@@ -186,7 +180,7 @@ the sequence.
 
 <div class="nibe-variant" data-qualified-name="nibe::rand::pcg::Pcg32">
 
-#### `Pcg32`
+#### `nibe::rand::pcg::Pcg32`
 
 ```wgsl
 public struct Pcg32 {
@@ -211,8 +205,6 @@ Fields:
 
 ### pcg32_advance
 
-Module: `nibe::rand::pcg`
-
 Moves `rng` forward by `steps` steps, as if `pcg32_next_u32` had been called that
 many times, without computing the skipped values.
 
@@ -229,7 +221,7 @@ generator in each and advance it by `index * count`, keeping that product below
 
 <div class="nibe-variant" data-qualified-name="nibe::rand::pcg::pcg32_advance">
 
-#### `pcg32_advance`
+#### `nibe::rand::pcg::pcg32_advance`
 
 ```wgsl
 public fn pcg32_advance(rng: ptr<function, Pcg32>, steps: u32)
@@ -240,8 +232,6 @@ public fn pcg32_advance(rng: ptr<function, Pcg32>, steps: u32)
 </div>
 
 ### pcg32_from_seed
-
-Module: `nibe::rand::pcg`
 
 Returns a generator for `seed` on the default stream, matching the reference C++
 `pcg32(seed)`.
@@ -256,7 +246,7 @@ independent generators, use `pcg32_from_seed_stream`.
 
 <div class="nibe-variant" data-qualified-name="nibe::rand::pcg::pcg32_from_seed">
 
-#### `pcg32_from_seed`
+#### `nibe::rand::pcg::pcg32_from_seed`
 
 ```wgsl
 @must_use
@@ -268,8 +258,6 @@ public fn pcg32_from_seed(seed: vec2u) -> Pcg32
 </div>
 
 ### pcg32_from_seed_stream
-
-Module: `nibe::rand::pcg`
 
 Returns a generator for `seed` on stream `stream`.
 
@@ -287,7 +275,7 @@ the reference `pcg32` demonstration program does.
 
 <div class="nibe-variant" data-qualified-name="nibe::rand::pcg::pcg32_from_seed_stream">
 
-#### `pcg32_from_seed_stream`
+#### `nibe::rand::pcg::pcg32_from_seed_stream`
 
 ```wgsl
 @must_use
@@ -299,8 +287,6 @@ public fn pcg32_from_seed_stream(seed: vec2u, stream: vec2u) -> Pcg32
 </div>
 
 ### pcg32_next_bounded_u32
-
-Module: `nibe::rand::pcg`
 
 Returns a `u32` from `0` to `bound - 1` from `rng`, each value equally likely.
 
@@ -319,7 +305,7 @@ therefore end up at different points in their sequences.
 
 <div class="nibe-variant" data-qualified-name="nibe::rand::pcg::pcg32_next_bounded_u32">
 
-#### `pcg32_next_bounded_u32`
+#### `nibe::rand::pcg::pcg32_next_bounded_u32`
 
 ```wgsl
 @must_use
@@ -332,8 +318,6 @@ public fn pcg32_next_bounded_u32(rng: ptr<function, Pcg32>, bound: u32) -> u32
 
 ### pcg32_next_f32
 
-Module: `nibe::rand::pcg`
-
 Returns an `f32` in [0, 1) from `rng`, using one step.
 
 `rng` must point to a generator created by `pcg32_from_seed` or `pcg32_from_seed_stream`.
@@ -345,7 +329,7 @@ likely. The largest is `0.99999994`.
 
 <div class="nibe-variant" data-qualified-name="nibe::rand::pcg::pcg32_next_f32">
 
-#### `pcg32_next_f32`
+#### `nibe::rand::pcg::pcg32_next_f32`
 
 ```wgsl
 @must_use
@@ -357,8 +341,6 @@ public fn pcg32_next_f32(rng: ptr<function, Pcg32>) -> f32
 </div>
 
 ### pcg32_next_normal_pair_vec2f
-
-Module: `nibe::rand::pcg`
 
 Returns two independent standard normal values (mean `0.0`, standard deviation
 `1.0`) from `rng`, using two steps.
@@ -379,7 +361,7 @@ that backend, but the error bound above is not guaranteed there. See
 
 <div class="nibe-variant" data-qualified-name="nibe::rand::pcg::pcg32_next_normal_pair_vec2f">
 
-#### `pcg32_next_normal_pair_vec2f`
+#### `nibe::rand::pcg::pcg32_next_normal_pair_vec2f`
 
 ```wgsl
 @must_use
@@ -391,8 +373,6 @@ public fn pcg32_next_normal_pair_vec2f(rng: ptr<function, Pcg32>) -> vec2f
 </div>
 
 ### pcg32_next_range_f32
-
-Module: `nibe::rand::pcg`
 
 Returns an `f32` between `low` and `high`, drawing one step from `rng`.
 
@@ -407,7 +387,7 @@ treats subnormal endpoints.
 
 <div class="nibe-variant" data-qualified-name="nibe::rand::pcg::pcg32_next_range_f32">
 
-#### `pcg32_next_range_f32`
+#### `nibe::rand::pcg::pcg32_next_range_f32`
 
 ```wgsl
 @must_use
@@ -420,8 +400,6 @@ public fn pcg32_next_range_f32(rng: ptr<function, Pcg32>, low: f32, high: f32) -
 
 ### pcg32_next_u32
 
-Module: `nibe::rand::pcg`
-
 Returns the next `u32` from `rng`, using one step. Over the generator's full period,
 every `u32` occurs equally often.
 
@@ -431,7 +409,7 @@ every `u32` occurs equally often.
 
 <div class="nibe-variant" data-qualified-name="nibe::rand::pcg::pcg32_next_u32">
 
-#### `pcg32_next_u32`
+#### `nibe::rand::pcg::pcg32_next_u32`
 
 ```wgsl
 @must_use
@@ -461,8 +439,6 @@ To use one sequence for several independent purposes, give each a different
 
 ### halton
 
-Module: `nibe::rand::sequence`
-
 Component `x` is `van_der_corput_f32(index)` and the others are the matching
 `radical_inverse_base*` results, with the same ranges, accuracy and periods.
 Component `x` repeats soonest, every 2^24 indices.
@@ -477,7 +453,7 @@ that backend, but the error bound above is not guaranteed there. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::rand::sequence::halton_vec2f">
 
-#### `halton_vec2f`
+#### `nibe::rand::sequence::halton_vec2f`
 
 ```wgsl
 @must_use
@@ -491,7 +467,7 @@ Returns sample `index` of the 2-dimensional Halton sequence, using bases
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::rand::sequence::halton_vec3f">
 
-#### `halton_vec3f`
+#### `nibe::rand::sequence::halton_vec3f`
 
 ```wgsl
 @must_use
@@ -505,7 +481,7 @@ Returns sample `index` of the 3-dimensional Halton sequence, using bases
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::rand::sequence::halton_vec4f">
 
-#### `halton_vec4f`
+#### `nibe::rand::sequence::halton_vec4f`
 
 ```wgsl
 @must_use
@@ -520,8 +496,6 @@ Returns sample `index` of the 4-dimensional Halton sequence, using bases
 </div>
 
 ### kronecker
-
-Module: `nibe::rand::sequence`
 
 Returns the fractional part of `offset + index * step`: sample `index` of the
 Kronecker sequence that starts at `offset` and moves by `step` per index.
@@ -539,7 +513,7 @@ Kronecker sequence that starts at `offset` and moves by `step` per index.
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::rand::sequence::kronecker_f32">
 
-#### `kronecker_f32`
+#### `nibe::rand::sequence::kronecker_f32`
 
 ```wgsl
 @must_use
@@ -550,7 +524,7 @@ public fn kronecker_f32(index: u32, step: u32, offset: u32) -> f32
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::rand::sequence::kronecker_vec2f">
 
-#### `kronecker_vec2f`
+#### `nibe::rand::sequence::kronecker_vec2f`
 
 ```wgsl
 @must_use
@@ -563,7 +537,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::rand::sequence::kronecker_vec3f">
 
-#### `kronecker_vec3f`
+#### `nibe::rand::sequence::kronecker_vec3f`
 
 ```wgsl
 @must_use
@@ -576,7 +550,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::rand::sequence::kronecker_vec4f">
 
-#### `kronecker_vec4f`
+#### `nibe::rand::sequence::kronecker_vec4f`
 
 ```wgsl
 @must_use
@@ -591,8 +565,6 @@ Works on each component separately.
 
 ### r1
 
-Module: `nibe::rand::sequence`
-
 Returns sample `index` of the R1 sequence: `kronecker_f32(index, 0x9e3779b9u, 0u)`,
 whose step is the golden ratio's fractional part, about 0.618034.
 
@@ -600,7 +572,7 @@ whose step is the golden ratio's fractional part, about 0.618034.
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::rand::sequence::r1_f32">
 
-#### `r1_f32`
+#### `nibe::rand::sequence::r1_f32`
 
 ```wgsl
 @must_use
@@ -613,8 +585,6 @@ public fn r1_f32(index: u32) -> f32
 
 ### r2
 
-Module: `nibe::rand::sequence`
-
 Returns sample `index` of Martin Roberts' R2 sequence:
 `kronecker_vec2f(index, vec2u(0xc13fa9a9u, 0x91e10da6u), vec2u(0u))`.
 
@@ -625,7 +595,7 @@ choose a sample count in advance. Its steps are about 0.754878 and 0.569840.
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::rand::sequence::r2_vec2f">
 
-#### `r2_vec2f`
+#### `nibe::rand::sequence::r2_vec2f`
 
 ```wgsl
 @must_use
@@ -637,8 +607,6 @@ public fn r2_vec2f(index: u32) -> vec2f
 </div>
 
 ### radical_inverse_base3_f32
-
-Module: `nibe::rand::sequence`
 
 Returns sample `index` of the base 3 van der Corput sequence: the base
 3 digits of `index` mirrored after the point. For example, `index = 1`
@@ -660,7 +628,7 @@ that backend, but the error bound above is not guaranteed there. See
 
 <div class="nibe-variant" data-qualified-name="nibe::rand::sequence::radical_inverse_base3_f32">
 
-#### `radical_inverse_base3_f32`
+#### `nibe::rand::sequence::radical_inverse_base3_f32`
 
 ```wgsl
 @must_use
@@ -672,8 +640,6 @@ public fn radical_inverse_base3_f32(index: u32) -> f32
 </div>
 
 ### radical_inverse_base5_f32
-
-Module: `nibe::rand::sequence`
 
 Returns sample `index` of the base 5 van der Corput sequence: the base
 5 digits of `index` mirrored after the point. For example, `index = 1`
@@ -695,7 +661,7 @@ that backend, but the error bound above is not guaranteed there. See
 
 <div class="nibe-variant" data-qualified-name="nibe::rand::sequence::radical_inverse_base5_f32">
 
-#### `radical_inverse_base5_f32`
+#### `nibe::rand::sequence::radical_inverse_base5_f32`
 
 ```wgsl
 @must_use
@@ -707,8 +673,6 @@ public fn radical_inverse_base5_f32(index: u32) -> f32
 </div>
 
 ### radical_inverse_base7_f32
-
-Module: `nibe::rand::sequence`
 
 Returns sample `index` of the base 7 van der Corput sequence: the base
 7 digits of `index` mirrored after the point. For example, `index = 1`
@@ -730,7 +694,7 @@ that backend, but the error bound above is not guaranteed there. See
 
 <div class="nibe-variant" data-qualified-name="nibe::rand::sequence::radical_inverse_base7_f32">
 
-#### `radical_inverse_base7_f32`
+#### `nibe::rand::sequence::radical_inverse_base7_f32`
 
 ```wgsl
 @must_use
@@ -742,8 +706,6 @@ public fn radical_inverse_base7_f32(index: u32) -> f32
 </div>
 
 ### van_der_corput
-
-Module: `nibe::rand::sequence`
 
 Returns sample `index` of the base 2 van der Corput sequence: the binary digits of
 `index` mirrored after the binary point. For example, `6` (binary `110`) gives
@@ -757,7 +719,7 @@ binary `0.011`, which is `0.375`.
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::rand::sequence::van_der_corput_f32">
 
-#### `van_der_corput_f32`
+#### `nibe::rand::sequence::van_der_corput_f32`
 
 ```wgsl
 @must_use

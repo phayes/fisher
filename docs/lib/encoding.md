@@ -46,8 +46,6 @@ Octahedral mapping: Meyer et al. (2010); Cigolle et al. (2014).
 
 ### octahedral_decode
 
-Module: `nibe::encoding::octahedral`
-
 Returns the unit-length direction represented by the octahedral `point`.
 
 Clamps to [-1, 1], so every finite input gives a direction. `(0, 0)` maps to
@@ -66,7 +64,7 @@ the last bits; exact zeros are unaffected. See
 
 <div class="nibe-variant" data-qualified-name="nibe::encoding::octahedral::octahedral_decode">
 
-#### `octahedral_decode`
+#### `nibe::encoding::octahedral::octahedral_decode`
 
 ```wgsl
 @must_use
@@ -78,8 +76,6 @@ public fn octahedral_decode(point: vec2f) -> vec3f
 </div>
 
 ### octahedral_encode
-
-Module: `nibe::encoding::octahedral`
 
 Returns a point in [-1, 1]^2 representing the orientation of `direction`.
 
@@ -109,7 +105,7 @@ coordinate range are unaffected. See
 
 <div class="nibe-variant" data-qualified-name="nibe::encoding::octahedral::octahedral_encode">
 
-#### `octahedral_encode`
+#### `nibe::encoding::octahedral::octahedral_encode`
 
 ```wgsl
 @must_use
@@ -121,8 +117,6 @@ public fn octahedral_encode(direction: vec3f) -> vec2f
 </div>
 
 ### octahedral_pack
-
-Module: `nibe::encoding::octahedral`
 
 Returns one `u32` storing the orientation of `direction` as two coordinates.
 
@@ -155,7 +149,7 @@ enabled. See [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variant" data-qualified-name="nibe::encoding::octahedral::octahedral_pack">
 
-#### `octahedral_pack`
+#### `nibe::encoding::octahedral::octahedral_pack`
 
 ```wgsl
 @must_use
@@ -167,8 +161,6 @@ public fn octahedral_pack(direction: vec3f, bits: u32) -> u32
 </div>
 
 ### octahedral_unpack
-
-Module: `nibe::encoding::octahedral`
 
 Returns the unit-length direction stored in `packed`.
 
@@ -188,7 +180,7 @@ the last bits of the result. See
 
 <div class="nibe-variant" data-qualified-name="nibe::encoding::octahedral::octahedral_unpack">
 
-#### `octahedral_unpack`
+#### `nibe::encoding::octahedral::octahedral_unpack`
 
 ```wgsl
 @must_use
@@ -247,8 +239,6 @@ or `pack2x16snorm` and their matching unpack builtins.
 
 ### dequantize_snorm
 
-Module: `nibe::encoding::quantize`
-
 Returns the floating-point value `code / (2^(bits - 1) - 1)`, clamped to [-1, 1].
 
 Each component of `bits` must be in `2..=16`; other counts give unspecified
@@ -275,7 +265,7 @@ guaranteed. Exact zero and clamped endpoint results are unaffected. See
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::encoding::quantize::dequantize_snorm_f32">
 
-#### `dequantize_snorm_f32`
+#### `nibe::encoding::quantize::dequantize_snorm_f32`
 
 ```wgsl
 @must_use
@@ -286,7 +276,7 @@ public fn dequantize_snorm_f32(code: i32, bits: u32) -> f32
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::encoding::quantize::dequantize_snorm_vec2f">
 
-#### `dequantize_snorm_vec2f`
+#### `nibe::encoding::quantize::dequantize_snorm_vec2f`
 
 ```wgsl
 @must_use
@@ -299,7 +289,7 @@ Converts each component using the matching component of `bits`.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::encoding::quantize::dequantize_snorm_vec3f">
 
-#### `dequantize_snorm_vec3f`
+#### `nibe::encoding::quantize::dequantize_snorm_vec3f`
 
 ```wgsl
 @must_use
@@ -312,7 +302,7 @@ Converts each component using the matching component of `bits`.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::encoding::quantize::dequantize_snorm_vec4f">
 
-#### `dequantize_snorm_vec4f`
+#### `nibe::encoding::quantize::dequantize_snorm_vec4f`
 
 ```wgsl
 @must_use
@@ -326,8 +316,6 @@ Converts each component using the matching component of `bits`.
 </div>
 
 ### dequantize_unorm
-
-Module: `nibe::encoding::quantize`
 
 Returns the floating-point value `code / (2^bits - 1)`, clamped to [0, 1].
 
@@ -352,7 +340,7 @@ guaranteed. Exact zero and clamped endpoint results are unaffected. See
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::encoding::quantize::dequantize_unorm_f32">
 
-#### `dequantize_unorm_f32`
+#### `nibe::encoding::quantize::dequantize_unorm_f32`
 
 ```wgsl
 @must_use
@@ -363,7 +351,7 @@ public fn dequantize_unorm_f32(code: u32, bits: u32) -> f32
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::encoding::quantize::dequantize_unorm_vec2f">
 
-#### `dequantize_unorm_vec2f`
+#### `nibe::encoding::quantize::dequantize_unorm_vec2f`
 
 ```wgsl
 @must_use
@@ -376,7 +364,7 @@ Converts each component using the matching component of `bits`.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::encoding::quantize::dequantize_unorm_vec3f">
 
-#### `dequantize_unorm_vec3f`
+#### `nibe::encoding::quantize::dequantize_unorm_vec3f`
 
 ```wgsl
 @must_use
@@ -389,7 +377,7 @@ Converts each component using the matching component of `bits`.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::encoding::quantize::dequantize_unorm_vec4f">
 
-#### `dequantize_unorm_vec4f`
+#### `nibe::encoding::quantize::dequantize_unorm_vec4f`
 
 ```wgsl
 @must_use
@@ -403,8 +391,6 @@ Converts each component using the matching component of `bits`.
 </div>
 
 ### pack_snorm
-
-Module: `nibe::encoding::quantize`
 
 Returns one `u32` containing signed normalized codes for `value`.
 
@@ -423,7 +409,7 @@ last field; unpacking ignores them.
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::encoding::quantize::pack_snorm_vec2f">
 
-#### `pack_snorm_vec2f`
+#### `nibe::encoding::quantize::pack_snorm_vec2f`
 
 ```wgsl
 @must_use
@@ -438,7 +424,7 @@ For example, with `bits` of
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::encoding::quantize::pack_snorm_vec3f">
 
-#### `pack_snorm_vec3f`
+#### `nibe::encoding::quantize::pack_snorm_vec3f`
 
 ```wgsl
 @must_use
@@ -453,7 +439,7 @@ For example, with `bits` of
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::encoding::quantize::pack_snorm_vec4f">
 
-#### `pack_snorm_vec4f`
+#### `nibe::encoding::quantize::pack_snorm_vec4f`
 
 ```wgsl
 @must_use
@@ -469,8 +455,6 @@ For example, with `bits` of
 </div>
 
 ### pack_unorm
-
-Module: `nibe::encoding::quantize`
 
 Returns one `u32` containing unsigned normalized codes for `value`.
 
@@ -488,7 +472,7 @@ last field; unpacking ignores them.
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::encoding::quantize::pack_unorm_vec2f">
 
-#### `pack_unorm_vec2f`
+#### `nibe::encoding::quantize::pack_unorm_vec2f`
 
 ```wgsl
 @must_use
@@ -503,7 +487,7 @@ For example, with `bits` of
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::encoding::quantize::pack_unorm_vec3f">
 
-#### `pack_unorm_vec3f`
+#### `nibe::encoding::quantize::pack_unorm_vec3f`
 
 ```wgsl
 @must_use
@@ -518,7 +502,7 @@ For example, with `bits` of
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::encoding::quantize::pack_unorm_vec4f">
 
-#### `pack_unorm_vec4f`
+#### `nibe::encoding::quantize::pack_unorm_vec4f`
 
 ```wgsl
 @must_use
@@ -534,8 +518,6 @@ For example, with `bits` of
 </div>
 
 ### quantize_snorm
-
-Module: `nibe::encoding::quantize`
 
 Returns the nearest signed normalized code for `value` in [-1, 1].
 
@@ -557,7 +539,7 @@ Values below `-1.0` give `-(2^(bits - 1) - 1)`; values above `1.0` give
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::encoding::quantize::quantize_snorm_f32">
 
-#### `quantize_snorm_f32`
+#### `nibe::encoding::quantize::quantize_snorm_f32`
 
 ```wgsl
 @must_use
@@ -568,7 +550,7 @@ public fn quantize_snorm_f32(value: f32, bits: u32) -> i32
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::encoding::quantize::quantize_snorm_vec2f">
 
-#### `quantize_snorm_vec2f`
+#### `nibe::encoding::quantize::quantize_snorm_vec2f`
 
 ```wgsl
 @must_use
@@ -581,7 +563,7 @@ Encodes each component using the matching component of `bits`.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::encoding::quantize::quantize_snorm_vec3f">
 
-#### `quantize_snorm_vec3f`
+#### `nibe::encoding::quantize::quantize_snorm_vec3f`
 
 ```wgsl
 @must_use
@@ -594,7 +576,7 @@ Encodes each component using the matching component of `bits`.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::encoding::quantize::quantize_snorm_vec4f">
 
-#### `quantize_snorm_vec4f`
+#### `nibe::encoding::quantize::quantize_snorm_vec4f`
 
 ```wgsl
 @must_use
@@ -608,8 +590,6 @@ Encodes each component using the matching component of `bits`.
 </div>
 
 ### quantize_unorm
-
-Module: `nibe::encoding::quantize`
 
 Returns the nearest unsigned normalized code for `value` in [0, 1].
 
@@ -628,7 +608,7 @@ fixes clamping and the endpoint codes.
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::encoding::quantize::quantize_unorm_f32">
 
-#### `quantize_unorm_f32`
+#### `nibe::encoding::quantize::quantize_unorm_f32`
 
 ```wgsl
 @must_use
@@ -639,7 +619,7 @@ public fn quantize_unorm_f32(value: f32, bits: u32) -> u32
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::encoding::quantize::quantize_unorm_vec2f">
 
-#### `quantize_unorm_vec2f`
+#### `nibe::encoding::quantize::quantize_unorm_vec2f`
 
 ```wgsl
 @must_use
@@ -652,7 +632,7 @@ Encodes each component using the matching component of `bits`.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::encoding::quantize::quantize_unorm_vec3f">
 
-#### `quantize_unorm_vec3f`
+#### `nibe::encoding::quantize::quantize_unorm_vec3f`
 
 ```wgsl
 @must_use
@@ -665,7 +645,7 @@ Encodes each component using the matching component of `bits`.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::encoding::quantize::quantize_unorm_vec4f">
 
-#### `quantize_unorm_vec4f`
+#### `nibe::encoding::quantize::quantize_unorm_vec4f`
 
 ```wgsl
 @must_use
@@ -679,8 +659,6 @@ Encodes each component using the matching component of `bits`.
 </div>
 
 ### unpack_snorm
-
-Module: `nibe::encoding::quantize`
 
 Returns the floating-point values of the signed normalized codes in `packed`.
 
@@ -706,7 +684,7 @@ guaranteed. Exact zero and clamped endpoint results are unaffected. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::encoding::quantize::unpack_snorm_vec2f">
 
-#### `unpack_snorm_vec2f`
+#### `nibe::encoding::quantize::unpack_snorm_vec2f`
 
 ```wgsl
 @must_use
@@ -721,7 +699,7 @@ For example, with `bits` of
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::encoding::quantize::unpack_snorm_vec3f">
 
-#### `unpack_snorm_vec3f`
+#### `nibe::encoding::quantize::unpack_snorm_vec3f`
 
 ```wgsl
 @must_use
@@ -736,7 +714,7 @@ For example, with `bits` of
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::encoding::quantize::unpack_snorm_vec4f">
 
-#### `unpack_snorm_vec4f`
+#### `nibe::encoding::quantize::unpack_snorm_vec4f`
 
 ```wgsl
 @must_use
@@ -752,8 +730,6 @@ For example, with `bits` of
 </div>
 
 ### unpack_unorm
-
-Module: `nibe::encoding::quantize`
 
 Returns the floating-point values of the unsigned normalized codes in `packed`.
 
@@ -777,7 +753,7 @@ guaranteed. Exact zero and clamped endpoint results are unaffected. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::encoding::quantize::unpack_unorm_vec2f">
 
-#### `unpack_unorm_vec2f`
+#### `nibe::encoding::quantize::unpack_unorm_vec2f`
 
 ```wgsl
 @must_use
@@ -792,7 +768,7 @@ For example, with `bits` of
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::encoding::quantize::unpack_unorm_vec3f">
 
-#### `unpack_unorm_vec3f`
+#### `nibe::encoding::quantize::unpack_unorm_vec3f`
 
 ```wgsl
 @must_use
@@ -807,7 +783,7 @@ For example, with `bits` of
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::encoding::quantize::unpack_unorm_vec4f">
 
-#### `unpack_unorm_vec4f`
+#### `nibe::encoding::quantize::unpack_unorm_vec4f`
 
 ```wgsl
 @must_use

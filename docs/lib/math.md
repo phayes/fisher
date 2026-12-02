@@ -44,8 +44,6 @@ fn dft_term(x: vec2f, j: u32, k: u32, n: u32) -> vec2f {
 
 ### complex_abs
 
-Module: `nibe::math::complex`
-
 Unlike `length`, avoids overflow and underflow from squaring very large or
 very small components. This is `hypot` from `nibe::math::float::stable`
 applied to the real and imaginary parts; its requirements, accuracy and
@@ -55,7 +53,7 @@ known issue apply.
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::complex::complex_abs_vec2f">
 
-#### `complex_abs_vec2f`
+#### `nibe::math::complex::complex_abs_vec2f`
 
 ```wgsl
 @must_use
@@ -68,7 +66,7 @@ Returns |z|, the distance of `z` from zero.
 
 <div class="nibe-variant" data-type="mat2x2f" data-qualified-name="nibe::math::complex::complex_abs_mat2x2f">
 
-#### `complex_abs_mat2x2f`
+#### `nibe::math::complex::complex_abs_mat2x2f`
 
 ```wgsl
 @must_use
@@ -81,7 +79,7 @@ Returns |z|, the distance of `z` from zero, for each column.
 
 <div class="nibe-variant" data-type="mat3x2f" data-qualified-name="nibe::math::complex::complex_abs_mat3x2f">
 
-#### `complex_abs_mat3x2f`
+#### `nibe::math::complex::complex_abs_mat3x2f`
 
 ```wgsl
 @must_use
@@ -94,7 +92,7 @@ Returns |z|, the distance of `z` from zero, for each column.
 
 <div class="nibe-variant" data-type="mat4x2f" data-qualified-name="nibe::math::complex::complex_abs_mat4x2f">
 
-#### `complex_abs_mat4x2f`
+#### `nibe::math::complex::complex_abs_mat4x2f`
 
 ```wgsl
 @must_use
@@ -108,8 +106,6 @@ Returns |z|, the distance of `z` from zero, for each column.
 </div>
 
 ### complex_arg
-
-Module: `nibe::math::complex`
 
 Returns the argument of `z`, its angle from the positive real axis, in
 radians from -π to π. Returns 0 for zero.
@@ -135,7 +131,7 @@ accuracy is not guaranteed. See
 
 <div class="nibe-variant" data-qualified-name="nibe::math::complex::complex_arg">
 
-#### `complex_arg`
+#### `nibe::math::complex::complex_arg`
 
 ```wgsl
 @must_use
@@ -148,15 +144,13 @@ public fn complex_arg(z: vec2f) -> f32
 
 ### complex_conj
 
-Module: `nibe::math::complex`
-
 Returns the complex conjugate: the imaginary part negated.
 
 <div class="nibe-variants" data-family="complex_conj" data-axes="type">
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::complex::complex_conj_vec2f">
 
-#### `complex_conj_vec2f`
+#### `nibe::math::complex::complex_conj_vec2f`
 
 ```wgsl
 @must_use
@@ -167,7 +161,7 @@ public fn complex_conj_vec2f(z: vec2f) -> vec2f
 
 <div class="nibe-variant" data-type="mat2x2f" data-qualified-name="nibe::math::complex::complex_conj_mat2x2f">
 
-#### `complex_conj_mat2x2f`
+#### `nibe::math::complex::complex_conj_mat2x2f`
 
 ```wgsl
 @must_use
@@ -181,7 +175,7 @@ each column.
 
 <div class="nibe-variant" data-type="mat3x2f" data-qualified-name="nibe::math::complex::complex_conj_mat3x2f">
 
-#### `complex_conj_mat3x2f`
+#### `nibe::math::complex::complex_conj_mat3x2f`
 
 ```wgsl
 @must_use
@@ -195,7 +189,7 @@ each column.
 
 <div class="nibe-variant" data-type="mat4x2f" data-qualified-name="nibe::math::complex::complex_conj_mat4x2f">
 
-#### `complex_conj_mat4x2f`
+#### `nibe::math::complex::complex_conj_mat4x2f`
 
 ```wgsl
 @must_use
@@ -210,8 +204,6 @@ each column.
 </div>
 
 ### complex_div
-
-Module: `nibe::math::complex`
 
 Returns the complex quotient `a / b`.
 
@@ -238,7 +230,7 @@ See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::complex::complex_div_vec2f">
 
-#### `complex_div_vec2f`
+#### `nibe::math::complex::complex_div_vec2f`
 
 ```wgsl
 @must_use
@@ -249,7 +241,7 @@ public fn complex_div_vec2f(a: vec2f, b: vec2f) -> vec2f
 
 <div class="nibe-variant" data-type="mat2x2f" data-qualified-name="nibe::math::complex::complex_div_mat2x2f">
 
-#### `complex_div_mat2x2f`
+#### `nibe::math::complex::complex_div_mat2x2f`
 
 ```wgsl
 @must_use
@@ -263,7 +255,7 @@ each column.
 
 <div class="nibe-variant" data-type="mat3x2f" data-qualified-name="nibe::math::complex::complex_div_mat3x2f">
 
-#### `complex_div_mat3x2f`
+#### `nibe::math::complex::complex_div_mat3x2f`
 
 ```wgsl
 @must_use
@@ -277,7 +269,7 @@ each column.
 
 <div class="nibe-variant" data-type="mat4x2f" data-qualified-name="nibe::math::complex::complex_div_mat4x2f">
 
-#### `complex_div_mat4x2f`
+#### `nibe::math::complex::complex_div_mat4x2f`
 
 ```wgsl
 @must_use
@@ -292,8 +284,6 @@ each column.
 </div>
 
 ### complex_dot
-
-Module: `nibe::math::complex`
 
 Returns the Hermitian inner product of `a` and `b`: the sum over columns of
 `complex_conj_vec2f(a[i])` times `b[i]`.
@@ -319,7 +309,7 @@ the last bits of the result. See
 
 <div class="nibe-variant" data-type="mat2x2f" data-qualified-name="nibe::math::complex::complex_dot_mat2x2f">
 
-#### `complex_dot_mat2x2f`
+#### `nibe::math::complex::complex_dot_mat2x2f`
 
 ```wgsl
 @must_use
@@ -330,7 +320,7 @@ public fn complex_dot_mat2x2f(a: mat2x2f, b: mat2x2f) -> vec2f
 
 <div class="nibe-variant" data-type="mat3x2f" data-qualified-name="nibe::math::complex::complex_dot_mat3x2f">
 
-#### `complex_dot_mat3x2f`
+#### `nibe::math::complex::complex_dot_mat3x2f`
 
 ```wgsl
 @must_use
@@ -341,7 +331,7 @@ public fn complex_dot_mat3x2f(a: mat3x2f, b: mat3x2f) -> vec2f
 
 <div class="nibe-variant" data-type="mat4x2f" data-qualified-name="nibe::math::complex::complex_dot_mat4x2f">
 
-#### `complex_dot_mat4x2f`
+#### `nibe::math::complex::complex_dot_mat4x2f`
 
 ```wgsl
 @must_use
@@ -353,8 +343,6 @@ public fn complex_dot_mat4x2f(a: mat4x2f, b: mat4x2f) -> vec2f
 </div>
 
 ### complex_exp
-
-Module: `nibe::math::complex`
 
 Returns `e` raised to the complex power `z`: `exp(z.x)` times the unit
 complex number at `z.y` radians.
@@ -374,7 +362,7 @@ the last bits of the result. See
 
 <div class="nibe-variant" data-qualified-name="nibe::math::complex::complex_exp">
 
-#### `complex_exp`
+#### `nibe::math::complex::complex_exp`
 
 ```wgsl
 @must_use
@@ -386,8 +374,6 @@ public fn complex_exp(z: vec2f) -> vec2f
 </div>
 
 ### complex_from_angle
-
-Module: `nibe::math::complex`
 
 Returns the unit complex number at `angle` radians, `vec2f(cos(angle),
 sin(angle))`.
@@ -401,7 +387,7 @@ stays inside the bounded range for every input.
 
 <div class="nibe-variant" data-qualified-name="nibe::math::complex::complex_from_angle">
 
-#### `complex_from_angle`
+#### `nibe::math::complex::complex_from_angle`
 
 ```wgsl
 @must_use
@@ -413,8 +399,6 @@ public fn complex_from_angle(angle: f32) -> vec2f
 </div>
 
 ### complex_from_polar
-
-Module: `nibe::math::complex`
 
 Returns the complex number with magnitude `r` at `angle` radians,
 `r * vec2f(cos(angle), sin(angle))`.
@@ -431,7 +415,7 @@ magnitude may be flushed to zero.
 
 <div class="nibe-variant" data-qualified-name="nibe::math::complex::complex_from_polar">
 
-#### `complex_from_polar`
+#### `nibe::math::complex::complex_from_polar`
 
 ```wgsl
 @must_use
@@ -443,8 +427,6 @@ public fn complex_from_polar(r: f32, angle: f32) -> vec2f
 </div>
 
 ### complex_log
-
-Module: `nibe::math::complex`
 
 Returns the principal natural logarithm of `z`: `log(|z|)` as the real part
 and `complex_arg(z)` as the imaginary part.
@@ -469,7 +451,7 @@ accuracy is not guaranteed. See
 
 <div class="nibe-variant" data-qualified-name="nibe::math::complex::complex_log">
 
-#### `complex_log`
+#### `nibe::math::complex::complex_log`
 
 ```wgsl
 @must_use
@@ -481,8 +463,6 @@ public fn complex_log(z: vec2f) -> vec2f
 </div>
 
 ### complex_mul
-
-Module: `nibe::math::complex`
 
 Returns the complex product `a * b`.
 
@@ -503,7 +483,7 @@ the last bits of the result. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::complex::complex_mul_vec2f">
 
-#### `complex_mul_vec2f`
+#### `nibe::math::complex::complex_mul_vec2f`
 
 ```wgsl
 @must_use
@@ -514,7 +494,7 @@ public fn complex_mul_vec2f(a: vec2f, b: vec2f) -> vec2f
 
 <div class="nibe-variant" data-type="mat2x2f" data-qualified-name="nibe::math::complex::complex_mul_mat2x2f">
 
-#### `complex_mul_mat2x2f`
+#### `nibe::math::complex::complex_mul_mat2x2f`
 
 ```wgsl
 @must_use
@@ -528,7 +508,7 @@ each column.
 
 <div class="nibe-variant" data-type="mat3x2f" data-qualified-name="nibe::math::complex::complex_mul_mat3x2f">
 
-#### `complex_mul_mat3x2f`
+#### `nibe::math::complex::complex_mul_mat3x2f`
 
 ```wgsl
 @must_use
@@ -542,7 +522,7 @@ each column.
 
 <div class="nibe-variant" data-type="mat4x2f" data-qualified-name="nibe::math::complex::complex_mul_mat4x2f">
 
-#### `complex_mul_mat4x2f`
+#### `nibe::math::complex::complex_mul_mat4x2f`
 
 ```wgsl
 @must_use
@@ -557,8 +537,6 @@ each column.
 </div>
 
 ### complex_pow
-
-Module: `nibe::math::complex`
 
 Returns the principal value of `z` raised to the real power `p`,
 `complex_exp(p * complex_log(z))`.
@@ -582,7 +560,7 @@ accuracy is not guaranteed. See
 
 <div class="nibe-variant" data-qualified-name="nibe::math::complex::complex_pow">
 
-#### `complex_pow`
+#### `nibe::math::complex::complex_pow`
 
 ```wgsl
 @must_use
@@ -594,8 +572,6 @@ public fn complex_pow(z: vec2f, p: f32) -> vec2f
 </div>
 
 ### complex_recip
-
-Module: `nibe::math::complex`
 
 Returns the complex reciprocal `1 / z`.
 
@@ -614,7 +590,7 @@ See
 
 <div class="nibe-variant" data-qualified-name="nibe::math::complex::complex_recip">
 
-#### `complex_recip`
+#### `nibe::math::complex::complex_recip`
 
 ```wgsl
 @must_use
@@ -626,8 +602,6 @@ public fn complex_recip(z: vec2f) -> vec2f
 </div>
 
 ### complex_root_of_unity
-
-Module: `nibe::math::complex`
 
 Returns the `n`th root of unity raised to the power `k`: the unit complex
 number at angle 2π·k/n radians.
@@ -646,7 +620,7 @@ them never exceeds π/4. Most GPUs are far more accurate.
 
 <div class="nibe-variant" data-qualified-name="nibe::math::complex::complex_root_of_unity">
 
-#### `complex_root_of_unity`
+#### `nibe::math::complex::complex_root_of_unity`
 
 ```wgsl
 @must_use
@@ -658,8 +632,6 @@ public fn complex_root_of_unity(k: u32, n: u32) -> vec2f
 </div>
 
 ### complex_scale
-
-Module: `nibe::math::complex`
 
 Returns every column of `m` multiplied by the complex number `w`.
 
@@ -680,7 +652,7 @@ the last bits of the result. See
 
 <div class="nibe-variant" data-type="mat2x2f" data-qualified-name="nibe::math::complex::complex_scale_mat2x2f">
 
-#### `complex_scale_mat2x2f`
+#### `nibe::math::complex::complex_scale_mat2x2f`
 
 ```wgsl
 @must_use
@@ -691,7 +663,7 @@ public fn complex_scale_mat2x2f(m: mat2x2f, w: vec2f) -> mat2x2f
 
 <div class="nibe-variant" data-type="mat3x2f" data-qualified-name="nibe::math::complex::complex_scale_mat3x2f">
 
-#### `complex_scale_mat3x2f`
+#### `nibe::math::complex::complex_scale_mat3x2f`
 
 ```wgsl
 @must_use
@@ -702,7 +674,7 @@ public fn complex_scale_mat3x2f(m: mat3x2f, w: vec2f) -> mat3x2f
 
 <div class="nibe-variant" data-type="mat4x2f" data-qualified-name="nibe::math::complex::complex_scale_mat4x2f">
 
-#### `complex_scale_mat4x2f`
+#### `nibe::math::complex::complex_scale_mat4x2f`
 
 ```wgsl
 @must_use
@@ -714,8 +686,6 @@ public fn complex_scale_mat4x2f(m: mat4x2f, w: vec2f) -> mat4x2f
 </div>
 
 ### complex_sqrt
-
-Module: `nibe::math::complex`
 
 Returns the principal square root of `z`, the root whose real part is not
 negative. Returns zero for zero.
@@ -737,7 +707,7 @@ accuracy is not guaranteed. See
 
 <div class="nibe-variant" data-qualified-name="nibe::math::complex::complex_sqrt">
 
-#### `complex_sqrt`
+#### `nibe::math::complex::complex_sqrt`
 
 ```wgsl
 @must_use
@@ -750,8 +720,6 @@ public fn complex_sqrt(z: vec2f) -> vec2f
 
 ### complex_to_real_matrix
 
-Module: `nibe::math::complex`
-
 Returns `z` as a 2×2 real matrix, with columns `(z.x, z.y)` and
 `(-z.y, z.x)`.
 
@@ -763,7 +731,7 @@ For a unit `z` it is the rotation matrix for the angle `complex_arg(z)`.
 
 <div class="nibe-variant" data-qualified-name="nibe::math::complex::complex_to_real_matrix">
 
-#### `complex_to_real_matrix`
+#### `nibe::math::complex::complex_to_real_matrix`
 
 ```wgsl
 @must_use
@@ -932,8 +900,6 @@ the result.
 
 ### approx_eq
 
-Module: `nibe::math::float::comparison`
-
 Returns `true` when every component of `a` and `b` satisfies
 `|a - b| <= max(abs_tol, rel_tol * max(|a|, |b|))`.
 
@@ -956,7 +922,7 @@ the comparison's arithmetic. See
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::float::comparison::approx_eq_f32">
 
-#### `approx_eq_f32`
+#### `nibe::math::float::comparison::approx_eq_f32`
 
 ```wgsl
 @must_use
@@ -967,7 +933,7 @@ public fn approx_eq_f32(a: f32, b: f32, abs_tol: f32, rel_tol: f32) -> bool
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::float::comparison::approx_eq_vec2f">
 
-#### `approx_eq_vec2f`
+#### `nibe::math::float::comparison::approx_eq_vec2f`
 
 ```wgsl
 @must_use
@@ -978,7 +944,7 @@ public fn approx_eq_vec2f(a: vec2f, b: vec2f, abs_tol: f32, rel_tol: f32) -> boo
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::float::comparison::approx_eq_vec3f">
 
-#### `approx_eq_vec3f`
+#### `nibe::math::float::comparison::approx_eq_vec3f`
 
 ```wgsl
 @must_use
@@ -989,7 +955,7 @@ public fn approx_eq_vec3f(a: vec3f, b: vec3f, abs_tol: f32, rel_tol: f32) -> boo
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::float::comparison::approx_eq_vec4f">
 
-#### `approx_eq_vec4f`
+#### `nibe::math::float::comparison::approx_eq_vec4f`
 
 ```wgsl
 @must_use
@@ -1000,7 +966,7 @@ public fn approx_eq_vec4f(a: vec4f, b: vec4f, abs_tol: f32, rel_tol: f32) -> boo
 
 <div class="nibe-variant" data-type="mat2x2f" data-qualified-name="nibe::math::float::comparison::approx_eq_mat2x2f">
 
-#### `approx_eq_mat2x2f`
+#### `nibe::math::float::comparison::approx_eq_mat2x2f`
 
 ```wgsl
 @must_use
@@ -1011,7 +977,7 @@ public fn approx_eq_mat2x2f(a: mat2x2f, b: mat2x2f, abs_tol: f32, rel_tol: f32) 
 
 <div class="nibe-variant" data-type="mat2x3f" data-qualified-name="nibe::math::float::comparison::approx_eq_mat2x3f">
 
-#### `approx_eq_mat2x3f`
+#### `nibe::math::float::comparison::approx_eq_mat2x3f`
 
 ```wgsl
 @must_use
@@ -1022,7 +988,7 @@ public fn approx_eq_mat2x3f(a: mat2x3f, b: mat2x3f, abs_tol: f32, rel_tol: f32) 
 
 <div class="nibe-variant" data-type="mat2x4f" data-qualified-name="nibe::math::float::comparison::approx_eq_mat2x4f">
 
-#### `approx_eq_mat2x4f`
+#### `nibe::math::float::comparison::approx_eq_mat2x4f`
 
 ```wgsl
 @must_use
@@ -1033,7 +999,7 @@ public fn approx_eq_mat2x4f(a: mat2x4f, b: mat2x4f, abs_tol: f32, rel_tol: f32) 
 
 <div class="nibe-variant" data-type="mat3x2f" data-qualified-name="nibe::math::float::comparison::approx_eq_mat3x2f">
 
-#### `approx_eq_mat3x2f`
+#### `nibe::math::float::comparison::approx_eq_mat3x2f`
 
 ```wgsl
 @must_use
@@ -1044,7 +1010,7 @@ public fn approx_eq_mat3x2f(a: mat3x2f, b: mat3x2f, abs_tol: f32, rel_tol: f32) 
 
 <div class="nibe-variant" data-type="mat3x3f" data-qualified-name="nibe::math::float::comparison::approx_eq_mat3x3f">
 
-#### `approx_eq_mat3x3f`
+#### `nibe::math::float::comparison::approx_eq_mat3x3f`
 
 ```wgsl
 @must_use
@@ -1055,7 +1021,7 @@ public fn approx_eq_mat3x3f(a: mat3x3f, b: mat3x3f, abs_tol: f32, rel_tol: f32) 
 
 <div class="nibe-variant" data-type="mat3x4f" data-qualified-name="nibe::math::float::comparison::approx_eq_mat3x4f">
 
-#### `approx_eq_mat3x4f`
+#### `nibe::math::float::comparison::approx_eq_mat3x4f`
 
 ```wgsl
 @must_use
@@ -1066,7 +1032,7 @@ public fn approx_eq_mat3x4f(a: mat3x4f, b: mat3x4f, abs_tol: f32, rel_tol: f32) 
 
 <div class="nibe-variant" data-type="mat4x2f" data-qualified-name="nibe::math::float::comparison::approx_eq_mat4x2f">
 
-#### `approx_eq_mat4x2f`
+#### `nibe::math::float::comparison::approx_eq_mat4x2f`
 
 ```wgsl
 @must_use
@@ -1077,7 +1043,7 @@ public fn approx_eq_mat4x2f(a: mat4x2f, b: mat4x2f, abs_tol: f32, rel_tol: f32) 
 
 <div class="nibe-variant" data-type="mat4x3f" data-qualified-name="nibe::math::float::comparison::approx_eq_mat4x3f">
 
-#### `approx_eq_mat4x3f`
+#### `nibe::math::float::comparison::approx_eq_mat4x3f`
 
 ```wgsl
 @must_use
@@ -1088,7 +1054,7 @@ public fn approx_eq_mat4x3f(a: mat4x3f, b: mat4x3f, abs_tol: f32, rel_tol: f32) 
 
 <div class="nibe-variant" data-type="mat4x4f" data-qualified-name="nibe::math::float::comparison::approx_eq_mat4x4f">
 
-#### `approx_eq_mat4x4f`
+#### `nibe::math::float::comparison::approx_eq_mat4x4f`
 
 ```wgsl
 @must_use
@@ -1100,8 +1066,6 @@ public fn approx_eq_mat4x4f(a: mat4x4f, b: mat4x4f, abs_tol: f32, rel_tol: f32) 
 </div>
 
 ### approx_eq_abs
-
-Module: `nibe::math::float::comparison`
 
 Returns `true` when every component of `a` and `b` satisfies `|a - b| <= tol`.
 
@@ -1123,7 +1087,7 @@ the comparison's arithmetic. See
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::float::comparison::approx_eq_abs_f32">
 
-#### `approx_eq_abs_f32`
+#### `nibe::math::float::comparison::approx_eq_abs_f32`
 
 ```wgsl
 @must_use
@@ -1134,7 +1098,7 @@ public fn approx_eq_abs_f32(a: f32, b: f32, tol: f32) -> bool
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::float::comparison::approx_eq_abs_vec2f">
 
-#### `approx_eq_abs_vec2f`
+#### `nibe::math::float::comparison::approx_eq_abs_vec2f`
 
 ```wgsl
 @must_use
@@ -1145,7 +1109,7 @@ public fn approx_eq_abs_vec2f(a: vec2f, b: vec2f, tol: f32) -> bool
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::float::comparison::approx_eq_abs_vec3f">
 
-#### `approx_eq_abs_vec3f`
+#### `nibe::math::float::comparison::approx_eq_abs_vec3f`
 
 ```wgsl
 @must_use
@@ -1156,7 +1120,7 @@ public fn approx_eq_abs_vec3f(a: vec3f, b: vec3f, tol: f32) -> bool
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::float::comparison::approx_eq_abs_vec4f">
 
-#### `approx_eq_abs_vec4f`
+#### `nibe::math::float::comparison::approx_eq_abs_vec4f`
 
 ```wgsl
 @must_use
@@ -1167,7 +1131,7 @@ public fn approx_eq_abs_vec4f(a: vec4f, b: vec4f, tol: f32) -> bool
 
 <div class="nibe-variant" data-type="mat2x2f" data-qualified-name="nibe::math::float::comparison::approx_eq_abs_mat2x2f">
 
-#### `approx_eq_abs_mat2x2f`
+#### `nibe::math::float::comparison::approx_eq_abs_mat2x2f`
 
 ```wgsl
 @must_use
@@ -1178,7 +1142,7 @@ public fn approx_eq_abs_mat2x2f(a: mat2x2f, b: mat2x2f, tol: f32) -> bool
 
 <div class="nibe-variant" data-type="mat2x3f" data-qualified-name="nibe::math::float::comparison::approx_eq_abs_mat2x3f">
 
-#### `approx_eq_abs_mat2x3f`
+#### `nibe::math::float::comparison::approx_eq_abs_mat2x3f`
 
 ```wgsl
 @must_use
@@ -1189,7 +1153,7 @@ public fn approx_eq_abs_mat2x3f(a: mat2x3f, b: mat2x3f, tol: f32) -> bool
 
 <div class="nibe-variant" data-type="mat2x4f" data-qualified-name="nibe::math::float::comparison::approx_eq_abs_mat2x4f">
 
-#### `approx_eq_abs_mat2x4f`
+#### `nibe::math::float::comparison::approx_eq_abs_mat2x4f`
 
 ```wgsl
 @must_use
@@ -1200,7 +1164,7 @@ public fn approx_eq_abs_mat2x4f(a: mat2x4f, b: mat2x4f, tol: f32) -> bool
 
 <div class="nibe-variant" data-type="mat3x2f" data-qualified-name="nibe::math::float::comparison::approx_eq_abs_mat3x2f">
 
-#### `approx_eq_abs_mat3x2f`
+#### `nibe::math::float::comparison::approx_eq_abs_mat3x2f`
 
 ```wgsl
 @must_use
@@ -1211,7 +1175,7 @@ public fn approx_eq_abs_mat3x2f(a: mat3x2f, b: mat3x2f, tol: f32) -> bool
 
 <div class="nibe-variant" data-type="mat3x3f" data-qualified-name="nibe::math::float::comparison::approx_eq_abs_mat3x3f">
 
-#### `approx_eq_abs_mat3x3f`
+#### `nibe::math::float::comparison::approx_eq_abs_mat3x3f`
 
 ```wgsl
 @must_use
@@ -1222,7 +1186,7 @@ public fn approx_eq_abs_mat3x3f(a: mat3x3f, b: mat3x3f, tol: f32) -> bool
 
 <div class="nibe-variant" data-type="mat3x4f" data-qualified-name="nibe::math::float::comparison::approx_eq_abs_mat3x4f">
 
-#### `approx_eq_abs_mat3x4f`
+#### `nibe::math::float::comparison::approx_eq_abs_mat3x4f`
 
 ```wgsl
 @must_use
@@ -1233,7 +1197,7 @@ public fn approx_eq_abs_mat3x4f(a: mat3x4f, b: mat3x4f, tol: f32) -> bool
 
 <div class="nibe-variant" data-type="mat4x2f" data-qualified-name="nibe::math::float::comparison::approx_eq_abs_mat4x2f">
 
-#### `approx_eq_abs_mat4x2f`
+#### `nibe::math::float::comparison::approx_eq_abs_mat4x2f`
 
 ```wgsl
 @must_use
@@ -1244,7 +1208,7 @@ public fn approx_eq_abs_mat4x2f(a: mat4x2f, b: mat4x2f, tol: f32) -> bool
 
 <div class="nibe-variant" data-type="mat4x3f" data-qualified-name="nibe::math::float::comparison::approx_eq_abs_mat4x3f">
 
-#### `approx_eq_abs_mat4x3f`
+#### `nibe::math::float::comparison::approx_eq_abs_mat4x3f`
 
 ```wgsl
 @must_use
@@ -1255,7 +1219,7 @@ public fn approx_eq_abs_mat4x3f(a: mat4x3f, b: mat4x3f, tol: f32) -> bool
 
 <div class="nibe-variant" data-type="mat4x4f" data-qualified-name="nibe::math::float::comparison::approx_eq_abs_mat4x4f">
 
-#### `approx_eq_abs_mat4x4f`
+#### `nibe::math::float::comparison::approx_eq_abs_mat4x4f`
 
 ```wgsl
 @must_use
@@ -1267,8 +1231,6 @@ public fn approx_eq_abs_mat4x4f(a: mat4x4f, b: mat4x4f, tol: f32) -> bool
 </div>
 
 ### approx_eq_each
-
-Module: `nibe::math::float::comparison`
 
 Requires finite `a` and `b` and finite `a - b` in every component.
 Also requires a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive.
@@ -1286,7 +1248,7 @@ the comparison's arithmetic. See
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::float::comparison::approx_eq_each_f32">
 
-#### `approx_eq_each_f32`
+#### `nibe::math::float::comparison::approx_eq_each_f32`
 
 ```wgsl
 @must_use
@@ -1302,7 +1264,7 @@ Returns `true` when `a` and `b` match.
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::float::comparison::approx_eq_each_vec2f">
 
-#### `approx_eq_each_vec2f`
+#### `nibe::math::float::comparison::approx_eq_each_vec2f`
 
 ```wgsl
 @must_use
@@ -1318,7 +1280,7 @@ Returns a mask that is `true` in each component where `a` and `b` match.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::float::comparison::approx_eq_each_vec3f">
 
-#### `approx_eq_each_vec3f`
+#### `nibe::math::float::comparison::approx_eq_each_vec3f`
 
 ```wgsl
 @must_use
@@ -1334,7 +1296,7 @@ Returns a mask that is `true` in each component where `a` and `b` match.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::float::comparison::approx_eq_each_vec4f">
 
-#### `approx_eq_each_vec4f`
+#### `nibe::math::float::comparison::approx_eq_each_vec4f`
 
 ```wgsl
 @must_use
@@ -1350,7 +1312,7 @@ Returns a mask that is `true` in each component where `a` and `b` match.
 
 <div class="nibe-variant" data-type="mat2x2f" data-qualified-name="nibe::math::float::comparison::approx_eq_each_mat2x2f">
 
-#### `approx_eq_each_mat2x2f`
+#### `nibe::math::float::comparison::approx_eq_each_mat2x2f`
 
 ```wgsl
 @must_use
@@ -1367,7 +1329,7 @@ element where `a` and `b` match and `0.0` elsewhere.
 
 <div class="nibe-variant" data-type="mat2x3f" data-qualified-name="nibe::math::float::comparison::approx_eq_each_mat2x3f">
 
-#### `approx_eq_each_mat2x3f`
+#### `nibe::math::float::comparison::approx_eq_each_mat2x3f`
 
 ```wgsl
 @must_use
@@ -1384,7 +1346,7 @@ element where `a` and `b` match and `0.0` elsewhere.
 
 <div class="nibe-variant" data-type="mat2x4f" data-qualified-name="nibe::math::float::comparison::approx_eq_each_mat2x4f">
 
-#### `approx_eq_each_mat2x4f`
+#### `nibe::math::float::comparison::approx_eq_each_mat2x4f`
 
 ```wgsl
 @must_use
@@ -1401,7 +1363,7 @@ element where `a` and `b` match and `0.0` elsewhere.
 
 <div class="nibe-variant" data-type="mat3x2f" data-qualified-name="nibe::math::float::comparison::approx_eq_each_mat3x2f">
 
-#### `approx_eq_each_mat3x2f`
+#### `nibe::math::float::comparison::approx_eq_each_mat3x2f`
 
 ```wgsl
 @must_use
@@ -1418,7 +1380,7 @@ element where `a` and `b` match and `0.0` elsewhere.
 
 <div class="nibe-variant" data-type="mat3x3f" data-qualified-name="nibe::math::float::comparison::approx_eq_each_mat3x3f">
 
-#### `approx_eq_each_mat3x3f`
+#### `nibe::math::float::comparison::approx_eq_each_mat3x3f`
 
 ```wgsl
 @must_use
@@ -1435,7 +1397,7 @@ element where `a` and `b` match and `0.0` elsewhere.
 
 <div class="nibe-variant" data-type="mat3x4f" data-qualified-name="nibe::math::float::comparison::approx_eq_each_mat3x4f">
 
-#### `approx_eq_each_mat3x4f`
+#### `nibe::math::float::comparison::approx_eq_each_mat3x4f`
 
 ```wgsl
 @must_use
@@ -1452,7 +1414,7 @@ element where `a` and `b` match and `0.0` elsewhere.
 
 <div class="nibe-variant" data-type="mat4x2f" data-qualified-name="nibe::math::float::comparison::approx_eq_each_mat4x2f">
 
-#### `approx_eq_each_mat4x2f`
+#### `nibe::math::float::comparison::approx_eq_each_mat4x2f`
 
 ```wgsl
 @must_use
@@ -1469,7 +1431,7 @@ element where `a` and `b` match and `0.0` elsewhere.
 
 <div class="nibe-variant" data-type="mat4x3f" data-qualified-name="nibe::math::float::comparison::approx_eq_each_mat4x3f">
 
-#### `approx_eq_each_mat4x3f`
+#### `nibe::math::float::comparison::approx_eq_each_mat4x3f`
 
 ```wgsl
 @must_use
@@ -1486,7 +1448,7 @@ element where `a` and `b` match and `0.0` elsewhere.
 
 <div class="nibe-variant" data-type="mat4x4f" data-qualified-name="nibe::math::float::comparison::approx_eq_each_mat4x4f">
 
-#### `approx_eq_each_mat4x4f`
+#### `nibe::math::float::comparison::approx_eq_each_mat4x4f`
 
 ```wgsl
 @must_use
@@ -1504,8 +1466,6 @@ element where `a` and `b` match and `0.0` elsewhere.
 </div>
 
 ### approx_eq_rel
-
-Module: `nibe::math::float::comparison`
 
 Returns `true` when every component of `a` and `b` satisfies
 `|a - b| <= tol * max(|a|, |b|)`.
@@ -1530,7 +1490,7 @@ the comparison's arithmetic. See
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::float::comparison::approx_eq_rel_f32">
 
-#### `approx_eq_rel_f32`
+#### `nibe::math::float::comparison::approx_eq_rel_f32`
 
 ```wgsl
 @must_use
@@ -1541,7 +1501,7 @@ public fn approx_eq_rel_f32(a: f32, b: f32, tol: f32) -> bool
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::float::comparison::approx_eq_rel_vec2f">
 
-#### `approx_eq_rel_vec2f`
+#### `nibe::math::float::comparison::approx_eq_rel_vec2f`
 
 ```wgsl
 @must_use
@@ -1552,7 +1512,7 @@ public fn approx_eq_rel_vec2f(a: vec2f, b: vec2f, tol: f32) -> bool
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::float::comparison::approx_eq_rel_vec3f">
 
-#### `approx_eq_rel_vec3f`
+#### `nibe::math::float::comparison::approx_eq_rel_vec3f`
 
 ```wgsl
 @must_use
@@ -1563,7 +1523,7 @@ public fn approx_eq_rel_vec3f(a: vec3f, b: vec3f, tol: f32) -> bool
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::float::comparison::approx_eq_rel_vec4f">
 
-#### `approx_eq_rel_vec4f`
+#### `nibe::math::float::comparison::approx_eq_rel_vec4f`
 
 ```wgsl
 @must_use
@@ -1574,7 +1534,7 @@ public fn approx_eq_rel_vec4f(a: vec4f, b: vec4f, tol: f32) -> bool
 
 <div class="nibe-variant" data-type="mat2x2f" data-qualified-name="nibe::math::float::comparison::approx_eq_rel_mat2x2f">
 
-#### `approx_eq_rel_mat2x2f`
+#### `nibe::math::float::comparison::approx_eq_rel_mat2x2f`
 
 ```wgsl
 @must_use
@@ -1585,7 +1545,7 @@ public fn approx_eq_rel_mat2x2f(a: mat2x2f, b: mat2x2f, tol: f32) -> bool
 
 <div class="nibe-variant" data-type="mat2x3f" data-qualified-name="nibe::math::float::comparison::approx_eq_rel_mat2x3f">
 
-#### `approx_eq_rel_mat2x3f`
+#### `nibe::math::float::comparison::approx_eq_rel_mat2x3f`
 
 ```wgsl
 @must_use
@@ -1596,7 +1556,7 @@ public fn approx_eq_rel_mat2x3f(a: mat2x3f, b: mat2x3f, tol: f32) -> bool
 
 <div class="nibe-variant" data-type="mat2x4f" data-qualified-name="nibe::math::float::comparison::approx_eq_rel_mat2x4f">
 
-#### `approx_eq_rel_mat2x4f`
+#### `nibe::math::float::comparison::approx_eq_rel_mat2x4f`
 
 ```wgsl
 @must_use
@@ -1607,7 +1567,7 @@ public fn approx_eq_rel_mat2x4f(a: mat2x4f, b: mat2x4f, tol: f32) -> bool
 
 <div class="nibe-variant" data-type="mat3x2f" data-qualified-name="nibe::math::float::comparison::approx_eq_rel_mat3x2f">
 
-#### `approx_eq_rel_mat3x2f`
+#### `nibe::math::float::comparison::approx_eq_rel_mat3x2f`
 
 ```wgsl
 @must_use
@@ -1618,7 +1578,7 @@ public fn approx_eq_rel_mat3x2f(a: mat3x2f, b: mat3x2f, tol: f32) -> bool
 
 <div class="nibe-variant" data-type="mat3x3f" data-qualified-name="nibe::math::float::comparison::approx_eq_rel_mat3x3f">
 
-#### `approx_eq_rel_mat3x3f`
+#### `nibe::math::float::comparison::approx_eq_rel_mat3x3f`
 
 ```wgsl
 @must_use
@@ -1629,7 +1589,7 @@ public fn approx_eq_rel_mat3x3f(a: mat3x3f, b: mat3x3f, tol: f32) -> bool
 
 <div class="nibe-variant" data-type="mat3x4f" data-qualified-name="nibe::math::float::comparison::approx_eq_rel_mat3x4f">
 
-#### `approx_eq_rel_mat3x4f`
+#### `nibe::math::float::comparison::approx_eq_rel_mat3x4f`
 
 ```wgsl
 @must_use
@@ -1640,7 +1600,7 @@ public fn approx_eq_rel_mat3x4f(a: mat3x4f, b: mat3x4f, tol: f32) -> bool
 
 <div class="nibe-variant" data-type="mat4x2f" data-qualified-name="nibe::math::float::comparison::approx_eq_rel_mat4x2f">
 
-#### `approx_eq_rel_mat4x2f`
+#### `nibe::math::float::comparison::approx_eq_rel_mat4x2f`
 
 ```wgsl
 @must_use
@@ -1651,7 +1611,7 @@ public fn approx_eq_rel_mat4x2f(a: mat4x2f, b: mat4x2f, tol: f32) -> bool
 
 <div class="nibe-variant" data-type="mat4x3f" data-qualified-name="nibe::math::float::comparison::approx_eq_rel_mat4x3f">
 
-#### `approx_eq_rel_mat4x3f`
+#### `nibe::math::float::comparison::approx_eq_rel_mat4x3f`
 
 ```wgsl
 @must_use
@@ -1662,7 +1622,7 @@ public fn approx_eq_rel_mat4x3f(a: mat4x3f, b: mat4x3f, tol: f32) -> bool
 
 <div class="nibe-variant" data-type="mat4x4f" data-qualified-name="nibe::math::float::comparison::approx_eq_rel_mat4x4f">
 
-#### `approx_eq_rel_mat4x4f`
+#### `nibe::math::float::comparison::approx_eq_rel_mat4x4f`
 
 ```wgsl
 @must_use
@@ -1685,8 +1645,6 @@ These functions support `f32` scalars and vectors, handling each vector
 component independently.
 
 ### div_or
-
-Module: `nibe::math::float::reciprocal`
 
 Returns `numerator / denominator`, using `fallback` wherever the
 denominator is too small.
@@ -1729,7 +1687,7 @@ choice between dividing and using the fallback is not affected. See
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::float::reciprocal::div_or_f32">
 
-#### `div_or_f32`
+#### `nibe::math::float::reciprocal::div_or_f32`
 
 ```wgsl
 @must_use
@@ -1740,7 +1698,7 @@ public fn div_or_f32(numerator: f32, denominator: f32, fallback: f32) -> f32
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::float::reciprocal::div_or_vec2f">
 
-#### `div_or_vec2f`
+#### `nibe::math::float::reciprocal::div_or_vec2f`
 
 ```wgsl
 @must_use
@@ -1754,7 +1712,7 @@ or returns the matching component of `fallback`.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::float::reciprocal::div_or_vec3f">
 
-#### `div_or_vec3f`
+#### `nibe::math::float::reciprocal::div_or_vec3f`
 
 ```wgsl
 @must_use
@@ -1768,7 +1726,7 @@ or returns the matching component of `fallback`.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::float::reciprocal::div_or_vec4f">
 
-#### `div_or_vec4f`
+#### `nibe::math::float::reciprocal::div_or_vec4f`
 
 ```wgsl
 @must_use
@@ -1783,8 +1741,6 @@ or returns the matching component of `fallback`.
 </div>
 
 ### div_or_zero
-
-Module: `nibe::math::float::reciprocal`
 
 Returns `numerator / denominator`, using zero wherever the denominator
 is too small.
@@ -1824,7 +1780,7 @@ choice between dividing and using the fallback is not affected. See
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::float::reciprocal::div_or_zero_f32">
 
-#### `div_or_zero_f32`
+#### `nibe::math::float::reciprocal::div_or_zero_f32`
 
 ```wgsl
 @must_use
@@ -1835,7 +1791,7 @@ public fn div_or_zero_f32(numerator: f32, denominator: f32) -> f32
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::float::reciprocal::div_or_zero_vec2f">
 
-#### `div_or_zero_vec2f`
+#### `nibe::math::float::reciprocal::div_or_zero_vec2f`
 
 ```wgsl
 @must_use
@@ -1848,7 +1804,7 @@ Divides each component using the matching component of `denominator`.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::float::reciprocal::div_or_zero_vec3f">
 
-#### `div_or_zero_vec3f`
+#### `nibe::math::float::reciprocal::div_or_zero_vec3f`
 
 ```wgsl
 @must_use
@@ -1861,7 +1817,7 @@ Divides each component using the matching component of `denominator`.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::float::reciprocal::div_or_zero_vec4f">
 
-#### `div_or_zero_vec4f`
+#### `nibe::math::float::reciprocal::div_or_zero_vec4f`
 
 ```wgsl
 @must_use
@@ -1875,8 +1831,6 @@ Divides each component using the matching component of `denominator`.
 </div>
 
 ### recip_or
-
-Module: `nibe::math::float::reciprocal`
 
 Returns `1 / value`, using `fallback` wherever `value` is too small.
 
@@ -1909,7 +1863,7 @@ choice between dividing and using the fallback is not affected. See
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::float::reciprocal::recip_or_f32">
 
-#### `recip_or_f32`
+#### `nibe::math::float::reciprocal::recip_or_f32`
 
 ```wgsl
 @must_use
@@ -1920,7 +1874,7 @@ public fn recip_or_f32(value: f32, fallback: f32) -> f32
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::float::reciprocal::recip_or_vec2f">
 
-#### `recip_or_vec2f`
+#### `nibe::math::float::reciprocal::recip_or_vec2f`
 
 ```wgsl
 @must_use
@@ -1933,7 +1887,7 @@ Works on each component separately, using the matching component of `fallback`.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::float::reciprocal::recip_or_vec3f">
 
-#### `recip_or_vec3f`
+#### `nibe::math::float::reciprocal::recip_or_vec3f`
 
 ```wgsl
 @must_use
@@ -1946,7 +1900,7 @@ Works on each component separately, using the matching component of `fallback`.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::float::reciprocal::recip_or_vec4f">
 
-#### `recip_or_vec4f`
+#### `nibe::math::float::reciprocal::recip_or_vec4f`
 
 ```wgsl
 @must_use
@@ -1960,8 +1914,6 @@ Works on each component separately, using the matching component of `fallback`.
 </div>
 
 ### recip_or_zero
-
-Module: `nibe::math::float::reciprocal`
 
 Returns `1 / value`, using zero wherever `value` is too small.
 
@@ -1991,7 +1943,7 @@ choice between dividing and using the fallback is not affected. See
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::float::reciprocal::recip_or_zero_f32">
 
-#### `recip_or_zero_f32`
+#### `nibe::math::float::reciprocal::recip_or_zero_f32`
 
 ```wgsl
 @must_use
@@ -2002,7 +1954,7 @@ public fn recip_or_zero_f32(value: f32) -> f32
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::float::reciprocal::recip_or_zero_vec2f">
 
-#### `recip_or_zero_vec2f`
+#### `nibe::math::float::reciprocal::recip_or_zero_vec2f`
 
 ```wgsl
 @must_use
@@ -2015,7 +1967,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::float::reciprocal::recip_or_zero_vec3f">
 
-#### `recip_or_zero_vec3f`
+#### `nibe::math::float::reciprocal::recip_or_zero_vec3f`
 
 ```wgsl
 @must_use
@@ -2028,7 +1980,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::float::reciprocal::recip_or_zero_vec4f">
 
-#### `recip_or_zero_vec4f`
+#### `nibe::math::float::reciprocal::recip_or_zero_vec4f`
 
 ```wgsl
 @must_use
@@ -2063,8 +2015,6 @@ these bounds and its supported inputs.
 
 ### ceil_to_multiple
 
-Module: `nibe::math::float::rounding`
-
 Rounds `value` up to a multiple of `step`.
 
 Requires a finite `value` and a positive `step` from 2^-126 to 2^126
@@ -2096,7 +2046,7 @@ See [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::float::rounding::ceil_to_multiple_f32">
 
-#### `ceil_to_multiple_f32`
+#### `nibe::math::float::rounding::ceil_to_multiple_f32`
 
 ```wgsl
 @must_use
@@ -2107,7 +2057,7 @@ public fn ceil_to_multiple_f32(value: f32, step: f32) -> f32
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::float::rounding::ceil_to_multiple_vec2f">
 
-#### `ceil_to_multiple_vec2f`
+#### `nibe::math::float::rounding::ceil_to_multiple_vec2f`
 
 ```wgsl
 @must_use
@@ -2120,7 +2070,7 @@ Rounds each component using the matching component of `step`.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::float::rounding::ceil_to_multiple_vec3f">
 
-#### `ceil_to_multiple_vec3f`
+#### `nibe::math::float::rounding::ceil_to_multiple_vec3f`
 
 ```wgsl
 @must_use
@@ -2133,7 +2083,7 @@ Rounds each component using the matching component of `step`.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::float::rounding::ceil_to_multiple_vec4f">
 
-#### `ceil_to_multiple_vec4f`
+#### `nibe::math::float::rounding::ceil_to_multiple_vec4f`
 
 ```wgsl
 @must_use
@@ -2147,8 +2097,6 @@ Rounds each component using the matching component of `step`.
 </div>
 
 ### floor_to_multiple
-
-Module: `nibe::math::float::rounding`
 
 Rounds `value` down to a multiple of `step`.
 
@@ -2181,7 +2129,7 @@ See [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::float::rounding::floor_to_multiple_f32">
 
-#### `floor_to_multiple_f32`
+#### `nibe::math::float::rounding::floor_to_multiple_f32`
 
 ```wgsl
 @must_use
@@ -2192,7 +2140,7 @@ public fn floor_to_multiple_f32(value: f32, step: f32) -> f32
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::float::rounding::floor_to_multiple_vec2f">
 
-#### `floor_to_multiple_vec2f`
+#### `nibe::math::float::rounding::floor_to_multiple_vec2f`
 
 ```wgsl
 @must_use
@@ -2205,7 +2153,7 @@ Rounds each component using the matching component of `step`.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::float::rounding::floor_to_multiple_vec3f">
 
-#### `floor_to_multiple_vec3f`
+#### `nibe::math::float::rounding::floor_to_multiple_vec3f`
 
 ```wgsl
 @must_use
@@ -2218,7 +2166,7 @@ Rounds each component using the matching component of `step`.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::float::rounding::floor_to_multiple_vec4f">
 
-#### `floor_to_multiple_vec4f`
+#### `nibe::math::float::rounding::floor_to_multiple_vec4f`
 
 ```wgsl
 @must_use
@@ -2233,8 +2181,6 @@ Rounds each component using the matching component of `step`.
 
 ### round_half_away
 
-Module: `nibe::math::float::rounding`
-
 Returns the nearest integer to `value`. Exact halfway values round away from
 zero: `2.5` becomes `3`, and `-2.5` becomes `-3`. WGSL's `round` instead
 chooses the even integer at a tie.
@@ -2247,7 +2193,7 @@ result may have either sign.
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::float::rounding::round_half_away_f32">
 
-#### `round_half_away_f32`
+#### `nibe::math::float::rounding::round_half_away_f32`
 
 ```wgsl
 @must_use
@@ -2258,7 +2204,7 @@ public fn round_half_away_f32(value: f32) -> f32
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::float::rounding::round_half_away_vec2f">
 
-#### `round_half_away_vec2f`
+#### `nibe::math::float::rounding::round_half_away_vec2f`
 
 ```wgsl
 @must_use
@@ -2271,7 +2217,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::float::rounding::round_half_away_vec3f">
 
-#### `round_half_away_vec3f`
+#### `nibe::math::float::rounding::round_half_away_vec3f`
 
 ```wgsl
 @must_use
@@ -2284,7 +2230,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::float::rounding::round_half_away_vec4f">
 
-#### `round_half_away_vec4f`
+#### `nibe::math::float::rounding::round_half_away_vec4f`
 
 ```wgsl
 @must_use
@@ -2298,8 +2244,6 @@ Works on each component separately.
 </div>
 
 ### round_to_multiple
-
-Module: `nibe::math::float::rounding`
 
 Rounds `value` to the nearest multiple of `step`.
 
@@ -2334,7 +2278,7 @@ See [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::float::rounding::round_to_multiple_f32">
 
-#### `round_to_multiple_f32`
+#### `nibe::math::float::rounding::round_to_multiple_f32`
 
 ```wgsl
 @must_use
@@ -2345,7 +2289,7 @@ public fn round_to_multiple_f32(value: f32, step: f32) -> f32
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::float::rounding::round_to_multiple_vec2f">
 
-#### `round_to_multiple_vec2f`
+#### `nibe::math::float::rounding::round_to_multiple_vec2f`
 
 ```wgsl
 @must_use
@@ -2358,7 +2302,7 @@ Rounds each component using the matching component of `step`.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::float::rounding::round_to_multiple_vec3f">
 
-#### `round_to_multiple_vec3f`
+#### `nibe::math::float::rounding::round_to_multiple_vec3f`
 
 ```wgsl
 @must_use
@@ -2371,7 +2315,7 @@ Rounds each component using the matching component of `step`.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::float::rounding::round_to_multiple_vec4f">
 
-#### `round_to_multiple_vec4f`
+#### `nibe::math::float::rounding::round_to_multiple_vec4f`
 
 ```wgsl
 @must_use
@@ -2395,8 +2339,6 @@ zero.
 
 ### copysign
 
-Module: `nibe::math::float::sign`
-
 Returns `magnitude` with its sign bit replaced by the sign bit of `sign_from`.
 
 The result is `|magnitude|` when `sign_from` is positive or positive zero, and
@@ -2412,7 +2354,7 @@ itself be returned as zero.
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::float::sign::copysign_f32">
 
-#### `copysign_f32`
+#### `nibe::math::float::sign::copysign_f32`
 
 ```wgsl
 @must_use
@@ -2423,7 +2365,7 @@ public fn copysign_f32(magnitude: f32, sign_from: f32) -> f32
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::float::sign::copysign_vec2f">
 
-#### `copysign_vec2f`
+#### `nibe::math::float::sign::copysign_vec2f`
 
 ```wgsl
 @must_use
@@ -2436,7 +2378,7 @@ Copies the sign to each component using the matching component of `sign_from`.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::float::sign::copysign_vec3f">
 
-#### `copysign_vec3f`
+#### `nibe::math::float::sign::copysign_vec3f`
 
 ```wgsl
 @must_use
@@ -2449,7 +2391,7 @@ Copies the sign to each component using the matching component of `sign_from`.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::float::sign::copysign_vec4f">
 
-#### `copysign_vec4f`
+#### `nibe::math::float::sign::copysign_vec4f`
 
 ```wgsl
 @must_use
@@ -2481,8 +2423,6 @@ optimizations may not meet these bounds. Metal through wgpu is a known case; see
 
 ### expm1
 
-Module: `nibe::math::float::stable`
-
 Returns `exp(x) - 1`, where `exp(x)` means `e` raised to the power `x`.
 
 Preserves accuracy near zero, where `exp(x)` is close to `1` and subtracting
@@ -2510,7 +2450,7 @@ that backend, but the error bound above is not guaranteed there. See
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::float::stable::expm1_f32">
 
-#### `expm1_f32`
+#### `nibe::math::float::stable::expm1_f32`
 
 ```wgsl
 @must_use
@@ -2521,7 +2461,7 @@ public fn expm1_f32(x: f32) -> f32
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::float::stable::expm1_vec2f">
 
-#### `expm1_vec2f`
+#### `nibe::math::float::stable::expm1_vec2f`
 
 ```wgsl
 @must_use
@@ -2534,7 +2474,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::float::stable::expm1_vec3f">
 
-#### `expm1_vec3f`
+#### `nibe::math::float::stable::expm1_vec3f`
 
 ```wgsl
 @must_use
@@ -2547,7 +2487,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::float::stable::expm1_vec4f">
 
-#### `expm1_vec4f`
+#### `nibe::math::float::stable::expm1_vec4f`
 
 ```wgsl
 @must_use
@@ -2561,8 +2501,6 @@ Works on each component separately.
 </div>
 
 ### hypot
-
-Module: `nibe::math::float::stable`
 
 Returns `sqrt(x * x + y * y)`, the length of a right triangle's hypotenuse
 for side lengths `|x|` and `|y|`.
@@ -2595,7 +2533,7 @@ that backend, but the error bound above is not guaranteed there. See
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::float::stable::hypot_f32">
 
-#### `hypot_f32`
+#### `nibe::math::float::stable::hypot_f32`
 
 ```wgsl
 @must_use
@@ -2606,7 +2544,7 @@ public fn hypot_f32(x: f32, y: f32) -> f32
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::float::stable::hypot_vec2f">
 
-#### `hypot_vec2f`
+#### `nibe::math::float::stable::hypot_vec2f`
 
 ```wgsl
 @must_use
@@ -2619,7 +2557,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::float::stable::hypot_vec3f">
 
-#### `hypot_vec3f`
+#### `nibe::math::float::stable::hypot_vec3f`
 
 ```wgsl
 @must_use
@@ -2632,7 +2570,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::float::stable::hypot_vec4f">
 
-#### `hypot_vec4f`
+#### `nibe::math::float::stable::hypot_vec4f`
 
 ```wgsl
 @must_use
@@ -2646,8 +2584,6 @@ Works on each component separately.
 </div>
 
 ### log1p
-
-Module: `nibe::math::float::stable`
 
 Returns the natural logarithm (base `e`) of `1 + x`.
 
@@ -2672,7 +2608,7 @@ that backend, but the error bound above is not guaranteed there. See
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::float::stable::log1p_f32">
 
-#### `log1p_f32`
+#### `nibe::math::float::stable::log1p_f32`
 
 ```wgsl
 @must_use
@@ -2683,7 +2619,7 @@ public fn log1p_f32(x: f32) -> f32
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::float::stable::log1p_vec2f">
 
-#### `log1p_vec2f`
+#### `nibe::math::float::stable::log1p_vec2f`
 
 ```wgsl
 @must_use
@@ -2696,7 +2632,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::float::stable::log1p_vec3f">
 
-#### `log1p_vec3f`
+#### `nibe::math::float::stable::log1p_vec3f`
 
 ```wgsl
 @must_use
@@ -2709,7 +2645,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::float::stable::log1p_vec4f">
 
-#### `log1p_vec4f`
+#### `nibe::math::float::stable::log1p_vec4f`
 
 ```wgsl
 @must_use
@@ -2740,15 +2676,13 @@ returns `vec3u`.
 
 ### abs_diff
 
-Module: `nibe::math::integer::arith`
-
 Returns the distance between `a` and `b`, `|a - b|`, without overflow.
 
 <div class="nibe-variants" data-family="abs_diff" data-axes="type">
 
 <div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::integer::arith::abs_diff_i32">
 
-#### `abs_diff_i32`
+#### `nibe::math::integer::arith::abs_diff_i32`
 
 ```wgsl
 @must_use
@@ -2762,7 +2696,7 @@ Returns `u32`, because the distance can exceed `2147483647`: the distance from
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::math::integer::arith::abs_diff_u32">
 
-#### `abs_diff_u32`
+#### `nibe::math::integer::arith::abs_diff_u32`
 
 ```wgsl
 @must_use
@@ -2773,7 +2707,7 @@ public fn abs_diff_u32(a: u32, b: u32) -> u32
 
 <div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::math::integer::arith::abs_diff_vec2i">
 
-#### `abs_diff_vec2i`
+#### `nibe::math::integer::arith::abs_diff_vec2i`
 
 ```wgsl
 @must_use
@@ -2789,7 +2723,7 @@ Returns `vec2u`, because the distance can exceed `2147483647`: the distance from
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::math::integer::arith::abs_diff_vec2u">
 
-#### `abs_diff_vec2u`
+#### `nibe::math::integer::arith::abs_diff_vec2u`
 
 ```wgsl
 @must_use
@@ -2802,7 +2736,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::math::integer::arith::abs_diff_vec3i">
 
-#### `abs_diff_vec3i`
+#### `nibe::math::integer::arith::abs_diff_vec3i`
 
 ```wgsl
 @must_use
@@ -2818,7 +2752,7 @@ Returns `vec3u`, because the distance can exceed `2147483647`: the distance from
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::math::integer::arith::abs_diff_vec3u">
 
-#### `abs_diff_vec3u`
+#### `nibe::math::integer::arith::abs_diff_vec3u`
 
 ```wgsl
 @must_use
@@ -2831,7 +2765,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::math::integer::arith::abs_diff_vec4i">
 
-#### `abs_diff_vec4i`
+#### `nibe::math::integer::arith::abs_diff_vec4i`
 
 ```wgsl
 @must_use
@@ -2847,7 +2781,7 @@ Returns `vec4u`, because the distance can exceed `2147483647`: the distance from
 
 <div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::math::integer::arith::abs_diff_vec4u">
 
-#### `abs_diff_vec4u`
+#### `nibe::math::integer::arith::abs_diff_vec4u`
 
 ```wgsl
 @must_use
@@ -2862,8 +2796,6 @@ Works on each component separately.
 
 ### midpoint
 
-Module: `nibe::math::integer::arith`
-
 Returns the average of `a` and `b`, rounded down toward negative infinity,
 without overflowing for any inputs. Signed and unsigned types round the same
 way, so a midpoint of `-1` and `0` is `-1`.
@@ -2872,7 +2804,7 @@ way, so a midpoint of `-1` and `0` is `-1`.
 
 <div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::integer::arith::midpoint_i32">
 
-#### `midpoint_i32`
+#### `nibe::math::integer::arith::midpoint_i32`
 
 ```wgsl
 @must_use
@@ -2883,7 +2815,7 @@ public fn midpoint_i32(a: i32, b: i32) -> i32
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::math::integer::arith::midpoint_u32">
 
-#### `midpoint_u32`
+#### `nibe::math::integer::arith::midpoint_u32`
 
 ```wgsl
 @must_use
@@ -2894,7 +2826,7 @@ public fn midpoint_u32(a: u32, b: u32) -> u32
 
 <div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::math::integer::arith::midpoint_vec2i">
 
-#### `midpoint_vec2i`
+#### `nibe::math::integer::arith::midpoint_vec2i`
 
 ```wgsl
 @must_use
@@ -2907,7 +2839,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::math::integer::arith::midpoint_vec2u">
 
-#### `midpoint_vec2u`
+#### `nibe::math::integer::arith::midpoint_vec2u`
 
 ```wgsl
 @must_use
@@ -2920,7 +2852,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::math::integer::arith::midpoint_vec3i">
 
-#### `midpoint_vec3i`
+#### `nibe::math::integer::arith::midpoint_vec3i`
 
 ```wgsl
 @must_use
@@ -2933,7 +2865,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::math::integer::arith::midpoint_vec3u">
 
-#### `midpoint_vec3u`
+#### `nibe::math::integer::arith::midpoint_vec3u`
 
 ```wgsl
 @must_use
@@ -2946,7 +2878,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::math::integer::arith::midpoint_vec4i">
 
-#### `midpoint_vec4i`
+#### `nibe::math::integer::arith::midpoint_vec4i`
 
 ```wgsl
 @must_use
@@ -2959,7 +2891,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::math::integer::arith::midpoint_vec4u">
 
-#### `midpoint_vec4u`
+#### `nibe::math::integer::arith::midpoint_vec4u`
 
 ```wgsl
 @must_use
@@ -2974,15 +2906,13 @@ Works on each component separately.
 
 ### saturating_add
 
-Module: `nibe::math::integer::arith`
-
 Returns `a + b`, clamped to the type's range instead of wrapping around.
 
 <div class="nibe-variants" data-family="saturating_add" data-axes="type">
 
 <div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::integer::arith::saturating_add_i32">
 
-#### `saturating_add_i32`
+#### `nibe::math::integer::arith::saturating_add_i32`
 
 ```wgsl
 @must_use
@@ -2996,7 +2926,7 @@ below `-2147483648` return `-2147483648`.
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::math::integer::arith::saturating_add_u32">
 
-#### `saturating_add_u32`
+#### `nibe::math::integer::arith::saturating_add_u32`
 
 ```wgsl
 @must_use
@@ -3009,7 +2939,7 @@ Sums above `4294967295` return `4294967295`.
 
 <div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::math::integer::arith::saturating_add_vec2i">
 
-#### `saturating_add_vec2i`
+#### `nibe::math::integer::arith::saturating_add_vec2i`
 
 ```wgsl
 @must_use
@@ -3025,7 +2955,7 @@ below `-2147483648` return `-2147483648`.
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::math::integer::arith::saturating_add_vec2u">
 
-#### `saturating_add_vec2u`
+#### `nibe::math::integer::arith::saturating_add_vec2u`
 
 ```wgsl
 @must_use
@@ -3040,7 +2970,7 @@ Sums above `4294967295` return `4294967295`.
 
 <div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::math::integer::arith::saturating_add_vec3i">
 
-#### `saturating_add_vec3i`
+#### `nibe::math::integer::arith::saturating_add_vec3i`
 
 ```wgsl
 @must_use
@@ -3056,7 +2986,7 @@ below `-2147483648` return `-2147483648`.
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::math::integer::arith::saturating_add_vec3u">
 
-#### `saturating_add_vec3u`
+#### `nibe::math::integer::arith::saturating_add_vec3u`
 
 ```wgsl
 @must_use
@@ -3071,7 +3001,7 @@ Sums above `4294967295` return `4294967295`.
 
 <div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::math::integer::arith::saturating_add_vec4i">
 
-#### `saturating_add_vec4i`
+#### `nibe::math::integer::arith::saturating_add_vec4i`
 
 ```wgsl
 @must_use
@@ -3087,7 +3017,7 @@ below `-2147483648` return `-2147483648`.
 
 <div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::math::integer::arith::saturating_add_vec4u">
 
-#### `saturating_add_vec4u`
+#### `nibe::math::integer::arith::saturating_add_vec4u`
 
 ```wgsl
 @must_use
@@ -3104,15 +3034,13 @@ Sums above `4294967295` return `4294967295`.
 
 ### saturating_mul
 
-Module: `nibe::math::integer::arith`
-
 Returns `a * b`, clamped to the type's range instead of wrapping around.
 
 <div class="nibe-variants" data-family="saturating_mul" data-axes="type">
 
 <div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::integer::arith::saturating_mul_i32">
 
-#### `saturating_mul_i32`
+#### `nibe::math::integer::arith::saturating_mul_i32`
 
 ```wgsl
 @must_use
@@ -3126,7 +3054,7 @@ below `-2147483648` return `-2147483648`.
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::math::integer::arith::saturating_mul_u32">
 
-#### `saturating_mul_u32`
+#### `nibe::math::integer::arith::saturating_mul_u32`
 
 ```wgsl
 @must_use
@@ -3139,7 +3067,7 @@ Products above `4294967295` return `4294967295`.
 
 <div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::math::integer::arith::saturating_mul_vec2i">
 
-#### `saturating_mul_vec2i`
+#### `nibe::math::integer::arith::saturating_mul_vec2i`
 
 ```wgsl
 @must_use
@@ -3155,7 +3083,7 @@ below `-2147483648` return `-2147483648`.
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::math::integer::arith::saturating_mul_vec2u">
 
-#### `saturating_mul_vec2u`
+#### `nibe::math::integer::arith::saturating_mul_vec2u`
 
 ```wgsl
 @must_use
@@ -3170,7 +3098,7 @@ Products above `4294967295` return `4294967295`.
 
 <div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::math::integer::arith::saturating_mul_vec3i">
 
-#### `saturating_mul_vec3i`
+#### `nibe::math::integer::arith::saturating_mul_vec3i`
 
 ```wgsl
 @must_use
@@ -3186,7 +3114,7 @@ below `-2147483648` return `-2147483648`.
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::math::integer::arith::saturating_mul_vec3u">
 
-#### `saturating_mul_vec3u`
+#### `nibe::math::integer::arith::saturating_mul_vec3u`
 
 ```wgsl
 @must_use
@@ -3201,7 +3129,7 @@ Products above `4294967295` return `4294967295`.
 
 <div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::math::integer::arith::saturating_mul_vec4i">
 
-#### `saturating_mul_vec4i`
+#### `nibe::math::integer::arith::saturating_mul_vec4i`
 
 ```wgsl
 @must_use
@@ -3217,7 +3145,7 @@ below `-2147483648` return `-2147483648`.
 
 <div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::math::integer::arith::saturating_mul_vec4u">
 
-#### `saturating_mul_vec4u`
+#### `nibe::math::integer::arith::saturating_mul_vec4u`
 
 ```wgsl
 @must_use
@@ -3234,15 +3162,13 @@ Products above `4294967295` return `4294967295`.
 
 ### saturating_sub
 
-Module: `nibe::math::integer::arith`
-
 Returns `a - b`, clamped to the type's range instead of wrapping around.
 
 <div class="nibe-variants" data-family="saturating_sub" data-axes="type">
 
 <div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::integer::arith::saturating_sub_i32">
 
-#### `saturating_sub_i32`
+#### `nibe::math::integer::arith::saturating_sub_i32`
 
 ```wgsl
 @must_use
@@ -3256,7 +3182,7 @@ below `-2147483648` return `-2147483648`.
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::math::integer::arith::saturating_sub_u32">
 
-#### `saturating_sub_u32`
+#### `nibe::math::integer::arith::saturating_sub_u32`
 
 ```wgsl
 @must_use
@@ -3269,7 +3195,7 @@ Differences below `0` return `0`.
 
 <div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::math::integer::arith::saturating_sub_vec2i">
 
-#### `saturating_sub_vec2i`
+#### `nibe::math::integer::arith::saturating_sub_vec2i`
 
 ```wgsl
 @must_use
@@ -3285,7 +3211,7 @@ below `-2147483648` return `-2147483648`.
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::math::integer::arith::saturating_sub_vec2u">
 
-#### `saturating_sub_vec2u`
+#### `nibe::math::integer::arith::saturating_sub_vec2u`
 
 ```wgsl
 @must_use
@@ -3300,7 +3226,7 @@ Differences below `0` return `0`.
 
 <div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::math::integer::arith::saturating_sub_vec3i">
 
-#### `saturating_sub_vec3i`
+#### `nibe::math::integer::arith::saturating_sub_vec3i`
 
 ```wgsl
 @must_use
@@ -3316,7 +3242,7 @@ below `-2147483648` return `-2147483648`.
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::math::integer::arith::saturating_sub_vec3u">
 
-#### `saturating_sub_vec3u`
+#### `nibe::math::integer::arith::saturating_sub_vec3u`
 
 ```wgsl
 @must_use
@@ -3331,7 +3257,7 @@ Differences below `0` return `0`.
 
 <div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::math::integer::arith::saturating_sub_vec4i">
 
-#### `saturating_sub_vec4i`
+#### `nibe::math::integer::arith::saturating_sub_vec4i`
 
 ```wgsl
 @must_use
@@ -3347,7 +3273,7 @@ below `-2147483648` return `-2147483648`.
 
 <div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::math::integer::arith::saturating_sub_vec4u">
 
-#### `saturating_sub_vec4u`
+#### `nibe::math::integer::arith::saturating_sub_vec4u`
 
 ```wgsl
 @must_use
@@ -3364,8 +3290,6 @@ Differences below `0` return `0`.
 
 ### unsigned_abs
 
-Module: `nibe::math::integer::arith`
-
 Returns the magnitude of `value`, `|value|`, as the unsigned type of the same shape.
 Unlike `abs`, it is correct for the most negative value.
 
@@ -3373,7 +3297,7 @@ Unlike `abs`, it is correct for the most negative value.
 
 <div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::integer::arith::unsigned_abs_i32">
 
-#### `unsigned_abs_i32`
+#### `nibe::math::integer::arith::unsigned_abs_i32`
 
 ```wgsl
 @must_use
@@ -3387,7 +3311,7 @@ doesn't fit in `i32`.
 
 <div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::math::integer::arith::unsigned_abs_vec2i">
 
-#### `unsigned_abs_vec2i`
+#### `nibe::math::integer::arith::unsigned_abs_vec2i`
 
 ```wgsl
 @must_use
@@ -3403,7 +3327,7 @@ doesn't fit in `i32`.
 
 <div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::math::integer::arith::unsigned_abs_vec3i">
 
-#### `unsigned_abs_vec3i`
+#### `nibe::math::integer::arith::unsigned_abs_vec3i`
 
 ```wgsl
 @must_use
@@ -3419,7 +3343,7 @@ doesn't fit in `i32`.
 
 <div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::math::integer::arith::unsigned_abs_vec4i">
 
-#### `unsigned_abs_vec4i`
+#### `nibe::math::integer::arith::unsigned_abs_vec4i`
 
 ```wgsl
 @must_use
@@ -3448,8 +3372,6 @@ For unsigned integers, `/` and `%` already give Euclidean division.
 
 ### div_ceil
 
-Module: `nibe::math::integer::division`
-
 Ceiling division: `value / divisor`, rounded up toward positive infinity,
 without the overflow of the usual `(value + divisor - 1) / divisor` trick.
 
@@ -3459,7 +3381,7 @@ Preconditions: every component of `divisor` must be nonzero.
 
 <div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::integer::division::div_ceil_i32">
 
-#### `div_ceil_i32`
+#### `nibe::math::integer::division::div_ceil_i32`
 
 ```wgsl
 @must_use
@@ -3473,7 +3395,7 @@ The one quotient that doesn't fit in `i32`, `-2147483648 / -1`, returns
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::math::integer::division::div_ceil_u32">
 
-#### `div_ceil_u32`
+#### `nibe::math::integer::division::div_ceil_u32`
 
 ```wgsl
 @must_use
@@ -3484,7 +3406,7 @@ public fn div_ceil_u32(value: u32, divisor: u32) -> u32
 
 <div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::math::integer::division::div_ceil_vec2i">
 
-#### `div_ceil_vec2i`
+#### `nibe::math::integer::division::div_ceil_vec2i`
 
 ```wgsl
 @must_use
@@ -3500,7 +3422,7 @@ The one quotient that doesn't fit in `i32`, `-2147483648 / -1`, returns
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::math::integer::division::div_ceil_vec2u">
 
-#### `div_ceil_vec2u`
+#### `nibe::math::integer::division::div_ceil_vec2u`
 
 ```wgsl
 @must_use
@@ -3513,7 +3435,7 @@ Divides each component using the matching component of `divisor`.
 
 <div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::math::integer::division::div_ceil_vec3i">
 
-#### `div_ceil_vec3i`
+#### `nibe::math::integer::division::div_ceil_vec3i`
 
 ```wgsl
 @must_use
@@ -3529,7 +3451,7 @@ The one quotient that doesn't fit in `i32`, `-2147483648 / -1`, returns
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::math::integer::division::div_ceil_vec3u">
 
-#### `div_ceil_vec3u`
+#### `nibe::math::integer::division::div_ceil_vec3u`
 
 ```wgsl
 @must_use
@@ -3542,7 +3464,7 @@ Divides each component using the matching component of `divisor`.
 
 <div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::math::integer::division::div_ceil_vec4i">
 
-#### `div_ceil_vec4i`
+#### `nibe::math::integer::division::div_ceil_vec4i`
 
 ```wgsl
 @must_use
@@ -3558,7 +3480,7 @@ The one quotient that doesn't fit in `i32`, `-2147483648 / -1`, returns
 
 <div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::math::integer::division::div_ceil_vec4u">
 
-#### `div_ceil_vec4u`
+#### `nibe::math::integer::division::div_ceil_vec4u`
 
 ```wgsl
 @must_use
@@ -3573,8 +3495,6 @@ Divides each component using the matching component of `divisor`.
 
 ### div_euclid
 
-Module: `nibe::math::integer::division`
-
 Euclidean quotient: `value / divisor`, rounded so that the matching
 `rem_euclid` is never negative. For a positive divisor this rounds down.
 
@@ -3587,7 +3507,7 @@ The one quotient that doesn't fit in `i32`, `-2147483648 / -1`, returns
 
 <div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::integer::division::div_euclid_i32">
 
-#### `div_euclid_i32`
+#### `nibe::math::integer::division::div_euclid_i32`
 
 ```wgsl
 @must_use
@@ -3598,7 +3518,7 @@ public fn div_euclid_i32(value: i32, divisor: i32) -> i32
 
 <div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::math::integer::division::div_euclid_vec2i">
 
-#### `div_euclid_vec2i`
+#### `nibe::math::integer::division::div_euclid_vec2i`
 
 ```wgsl
 @must_use
@@ -3611,7 +3531,7 @@ Divides each component using the matching component of `divisor`.
 
 <div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::math::integer::division::div_euclid_vec3i">
 
-#### `div_euclid_vec3i`
+#### `nibe::math::integer::division::div_euclid_vec3i`
 
 ```wgsl
 @must_use
@@ -3624,7 +3544,7 @@ Divides each component using the matching component of `divisor`.
 
 <div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::math::integer::division::div_euclid_vec4i">
 
-#### `div_euclid_vec4i`
+#### `nibe::math::integer::division::div_euclid_vec4i`
 
 ```wgsl
 @must_use
@@ -3639,8 +3559,6 @@ Divides each component using the matching component of `divisor`.
 
 ### div_floor
 
-Module: `nibe::math::integer::division`
-
 Returns `value / divisor` rounded down toward negative infinity.
 
 Requires every component of `divisor` to be nonzero.
@@ -3649,7 +3567,7 @@ Requires every component of `divisor` to be nonzero.
 
 <div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::integer::division::div_floor_i32">
 
-#### `div_floor_i32`
+#### `nibe::math::integer::division::div_floor_i32`
 
 ```wgsl
 @must_use
@@ -3663,7 +3581,7 @@ WGSL's signed division rule. All other quotients are representable.
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::math::integer::division::div_floor_u32">
 
-#### `div_floor_u32`
+#### `nibe::math::integer::division::div_floor_u32`
 
 ```wgsl
 @must_use
@@ -3674,7 +3592,7 @@ public fn div_floor_u32(value: u32, divisor: u32) -> u32
 
 <div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::math::integer::division::div_floor_vec2i">
 
-#### `div_floor_vec2i`
+#### `nibe::math::integer::division::div_floor_vec2i`
 
 ```wgsl
 @must_use
@@ -3690,7 +3608,7 @@ WGSL's signed division rule. All other quotients are representable.
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::math::integer::division::div_floor_vec2u">
 
-#### `div_floor_vec2u`
+#### `nibe::math::integer::division::div_floor_vec2u`
 
 ```wgsl
 @must_use
@@ -3703,7 +3621,7 @@ Divides each component using the matching component of `divisor`.
 
 <div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::math::integer::division::div_floor_vec3i">
 
-#### `div_floor_vec3i`
+#### `nibe::math::integer::division::div_floor_vec3i`
 
 ```wgsl
 @must_use
@@ -3719,7 +3637,7 @@ WGSL's signed division rule. All other quotients are representable.
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::math::integer::division::div_floor_vec3u">
 
-#### `div_floor_vec3u`
+#### `nibe::math::integer::division::div_floor_vec3u`
 
 ```wgsl
 @must_use
@@ -3732,7 +3650,7 @@ Divides each component using the matching component of `divisor`.
 
 <div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::math::integer::division::div_floor_vec4i">
 
-#### `div_floor_vec4i`
+#### `nibe::math::integer::division::div_floor_vec4i`
 
 ```wgsl
 @must_use
@@ -3748,7 +3666,7 @@ WGSL's signed division rule. All other quotients are representable.
 
 <div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::math::integer::division::div_floor_vec4u">
 
-#### `div_floor_vec4u`
+#### `nibe::math::integer::division::div_floor_vec4u`
 
 ```wgsl
 @must_use
@@ -3763,8 +3681,6 @@ Divides each component using the matching component of `divisor`.
 
 ### rem_euclid
 
-Module: `nibe::math::integer::division`
-
 Euclidean remainder: the part of `value` left after `div_euclid`, always in
 `0 <= result <` the mathematical magnitude of `divisor`, including a minimum
 signed divisor.
@@ -3775,7 +3691,7 @@ Preconditions: every component of `divisor` must be nonzero.
 
 <div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::integer::division::rem_euclid_i32">
 
-#### `rem_euclid_i32`
+#### `nibe::math::integer::division::rem_euclid_i32`
 
 ```wgsl
 @must_use
@@ -3786,7 +3702,7 @@ public fn rem_euclid_i32(value: i32, divisor: i32) -> i32
 
 <div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::math::integer::division::rem_euclid_vec2i">
 
-#### `rem_euclid_vec2i`
+#### `nibe::math::integer::division::rem_euclid_vec2i`
 
 ```wgsl
 @must_use
@@ -3799,7 +3715,7 @@ Computes each remainder using the matching component of `divisor`.
 
 <div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::math::integer::division::rem_euclid_vec3i">
 
-#### `rem_euclid_vec3i`
+#### `nibe::math::integer::division::rem_euclid_vec3i`
 
 ```wgsl
 @must_use
@@ -3812,7 +3728,7 @@ Computes each remainder using the matching component of `divisor`.
 
 <div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::math::integer::division::rem_euclid_vec4i">
 
-#### `rem_euclid_vec4i`
+#### `nibe::math::integer::division::rem_euclid_vec4i`
 
 ```wgsl
 @must_use
@@ -3843,8 +3759,6 @@ The function suffix names the input type, so `gcd_i32` returns `u32` and
 
 ### gcd
 
-Module: `nibe::math::integer::numeric`
-
 Returns the greatest common divisor of `a` and `b`: the largest positive
 integer that divides both without a remainder, with zero handled as below.
 
@@ -3857,7 +3771,7 @@ Runs a loop of at most 46 steps per component.
 
 <div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::integer::numeric::gcd_i32">
 
-#### `gcd_i32`
+#### `nibe::math::integer::numeric::gcd_i32`
 
 ```wgsl
 @must_use
@@ -3873,7 +3787,7 @@ the greatest common divisor of `-2147483648` and `0` is `2147483648`.
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::math::integer::numeric::gcd_u32">
 
-#### `gcd_u32`
+#### `nibe::math::integer::numeric::gcd_u32`
 
 ```wgsl
 @must_use
@@ -3892,7 +3806,7 @@ See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-s
 
 <div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::math::integer::numeric::gcd_vec2i">
 
-#### `gcd_vec2i`
+#### `nibe::math::integer::numeric::gcd_vec2i`
 
 ```wgsl
 @must_use
@@ -3910,7 +3824,7 @@ the greatest common divisor of `-2147483648` and `0` is `2147483648`.
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::math::integer::numeric::gcd_vec2u">
 
-#### `gcd_vec2u`
+#### `nibe::math::integer::numeric::gcd_vec2u`
 
 ```wgsl
 @must_use
@@ -3931,7 +3845,7 @@ See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-s
 
 <div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::math::integer::numeric::gcd_vec3i">
 
-#### `gcd_vec3i`
+#### `nibe::math::integer::numeric::gcd_vec3i`
 
 ```wgsl
 @must_use
@@ -3949,7 +3863,7 @@ the greatest common divisor of `-2147483648` and `0` is `2147483648`.
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::math::integer::numeric::gcd_vec3u">
 
-#### `gcd_vec3u`
+#### `nibe::math::integer::numeric::gcd_vec3u`
 
 ```wgsl
 @must_use
@@ -3970,7 +3884,7 @@ See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-s
 
 <div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::math::integer::numeric::gcd_vec4i">
 
-#### `gcd_vec4i`
+#### `nibe::math::integer::numeric::gcd_vec4i`
 
 ```wgsl
 @must_use
@@ -3988,7 +3902,7 @@ the greatest common divisor of `-2147483648` and `0` is `2147483648`.
 
 <div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::math::integer::numeric::gcd_vec4u">
 
-#### `gcd_vec4u`
+#### `nibe::math::integer::numeric::gcd_vec4u`
 
 ```wgsl
 @must_use
@@ -4011,8 +3925,6 @@ See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-s
 
 ### ilog10
 
-Module: `nibe::math::integer::numeric`
-
 For positive `n`, returns its base-10 logarithm rounded down: one less than
 its number of decimal digits. For example, `999` returns `2` and `1000` returns `3`.
 
@@ -4022,7 +3934,7 @@ Uses no loop.
 
 <div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::integer::numeric::ilog10_i32">
 
-#### `ilog10_i32`
+#### `nibe::math::integer::numeric::ilog10_i32`
 
 ```wgsl
 @must_use
@@ -4035,7 +3947,7 @@ Returns `0` for zero and negative inputs, whose real logarithms are undefined.
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::math::integer::numeric::ilog10_u32">
 
-#### `ilog10_u32`
+#### `nibe::math::integer::numeric::ilog10_u32`
 
 ```wgsl
 @must_use
@@ -4048,7 +3960,7 @@ Returns `0` for zero, whose logarithm is undefined.
 
 <div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::math::integer::numeric::ilog10_vec2i">
 
-#### `ilog10_vec2i`
+#### `nibe::math::integer::numeric::ilog10_vec2i`
 
 ```wgsl
 @must_use
@@ -4063,7 +3975,7 @@ Returns `0` for zero and negative inputs, whose real logarithms are undefined.
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::math::integer::numeric::ilog10_vec2u">
 
-#### `ilog10_vec2u`
+#### `nibe::math::integer::numeric::ilog10_vec2u`
 
 ```wgsl
 @must_use
@@ -4078,7 +3990,7 @@ Returns `0` for zero, whose logarithm is undefined.
 
 <div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::math::integer::numeric::ilog10_vec3i">
 
-#### `ilog10_vec3i`
+#### `nibe::math::integer::numeric::ilog10_vec3i`
 
 ```wgsl
 @must_use
@@ -4093,7 +4005,7 @@ Returns `0` for zero and negative inputs, whose real logarithms are undefined.
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::math::integer::numeric::ilog10_vec3u">
 
-#### `ilog10_vec3u`
+#### `nibe::math::integer::numeric::ilog10_vec3u`
 
 ```wgsl
 @must_use
@@ -4108,7 +4020,7 @@ Returns `0` for zero, whose logarithm is undefined.
 
 <div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::math::integer::numeric::ilog10_vec4i">
 
-#### `ilog10_vec4i`
+#### `nibe::math::integer::numeric::ilog10_vec4i`
 
 ```wgsl
 @must_use
@@ -4123,7 +4035,7 @@ Returns `0` for zero and negative inputs, whose real logarithms are undefined.
 
 <div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::math::integer::numeric::ilog10_vec4u">
 
-#### `ilog10_vec4u`
+#### `nibe::math::integer::numeric::ilog10_vec4u`
 
 ```wgsl
 @must_use
@@ -4140,8 +4052,6 @@ Returns `0` for zero, whose logarithm is undefined.
 
 ### ipow
 
-Module: `nibe::math::integer::numeric`
-
 Returns `base` raised to the unsigned whole-number power `exponent`.
 
 Returns `1` when `exponent` is `0`, including when `base` is also `0`.
@@ -4152,7 +4062,7 @@ Runs a loop of at most 32 steps per component.
 
 <div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::integer::numeric::ipow_i32">
 
-#### `ipow_i32`
+#### `nibe::math::integer::numeric::ipow_i32`
 
 ```wgsl
 @must_use
@@ -4168,7 +4078,7 @@ This value differs from the true power by a multiple of 2^32. For example,
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::math::integer::numeric::ipow_u32">
 
-#### `ipow_u32`
+#### `nibe::math::integer::numeric::ipow_u32`
 
 ```wgsl
 @must_use
@@ -4182,7 +4092,7 @@ If the power exceeds `4294967295`, returns its remainder after division by
 
 <div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::math::integer::numeric::ipow_vec2i">
 
-#### `ipow_vec2i`
+#### `nibe::math::integer::numeric::ipow_vec2i`
 
 ```wgsl
 @must_use
@@ -4200,7 +4110,7 @@ This value differs from the true power by a multiple of 2^32. For example,
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::math::integer::numeric::ipow_vec2u">
 
-#### `ipow_vec2u`
+#### `nibe::math::integer::numeric::ipow_vec2u`
 
 ```wgsl
 @must_use
@@ -4216,7 +4126,7 @@ If the power exceeds `4294967295`, returns its remainder after division by
 
 <div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::math::integer::numeric::ipow_vec3i">
 
-#### `ipow_vec3i`
+#### `nibe::math::integer::numeric::ipow_vec3i`
 
 ```wgsl
 @must_use
@@ -4234,7 +4144,7 @@ This value differs from the true power by a multiple of 2^32. For example,
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::math::integer::numeric::ipow_vec3u">
 
-#### `ipow_vec3u`
+#### `nibe::math::integer::numeric::ipow_vec3u`
 
 ```wgsl
 @must_use
@@ -4250,7 +4160,7 @@ If the power exceeds `4294967295`, returns its remainder after division by
 
 <div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::math::integer::numeric::ipow_vec4i">
 
-#### `ipow_vec4i`
+#### `nibe::math::integer::numeric::ipow_vec4i`
 
 ```wgsl
 @must_use
@@ -4268,7 +4178,7 @@ This value differs from the true power by a multiple of 2^32. For example,
 
 <div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::math::integer::numeric::ipow_vec4u">
 
-#### `ipow_vec4u`
+#### `nibe::math::integer::numeric::ipow_vec4u`
 
 ```wgsl
 @must_use
@@ -4286,8 +4196,6 @@ If the power exceeds `4294967295`, returns its remainder after division by
 
 ### isqrt
 
-Module: `nibe::math::integer::numeric`
-
 Returns the square root of `n` rounded down to an integer: the largest
 integer whose square is at most `n`. The result is exact.
 
@@ -4297,7 +4205,7 @@ Runs a loop of exactly 16 steps.
 
 <div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::integer::numeric::isqrt_i32">
 
-#### `isqrt_i32`
+#### `nibe::math::integer::numeric::isqrt_i32`
 
 ```wgsl
 @must_use
@@ -4310,7 +4218,7 @@ Requires `n` to be zero or positive in every component.
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::math::integer::numeric::isqrt_u32">
 
-#### `isqrt_u32`
+#### `nibe::math::integer::numeric::isqrt_u32`
 
 ```wgsl
 @must_use
@@ -4321,7 +4229,7 @@ public fn isqrt_u32(n: u32) -> u32
 
 <div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::math::integer::numeric::isqrt_vec2i">
 
-#### `isqrt_vec2i`
+#### `nibe::math::integer::numeric::isqrt_vec2i`
 
 ```wgsl
 @must_use
@@ -4336,7 +4244,7 @@ Requires `n` to be zero or positive in every component.
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::math::integer::numeric::isqrt_vec2u">
 
-#### `isqrt_vec2u`
+#### `nibe::math::integer::numeric::isqrt_vec2u`
 
 ```wgsl
 @must_use
@@ -4349,7 +4257,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::math::integer::numeric::isqrt_vec3i">
 
-#### `isqrt_vec3i`
+#### `nibe::math::integer::numeric::isqrt_vec3i`
 
 ```wgsl
 @must_use
@@ -4364,7 +4272,7 @@ Requires `n` to be zero or positive in every component.
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::math::integer::numeric::isqrt_vec3u">
 
-#### `isqrt_vec3u`
+#### `nibe::math::integer::numeric::isqrt_vec3u`
 
 ```wgsl
 @must_use
@@ -4377,7 +4285,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::math::integer::numeric::isqrt_vec4i">
 
-#### `isqrt_vec4i`
+#### `nibe::math::integer::numeric::isqrt_vec4i`
 
 ```wgsl
 @must_use
@@ -4392,7 +4300,7 @@ Requires `n` to be zero or positive in every component.
 
 <div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::math::integer::numeric::isqrt_vec4u">
 
-#### `isqrt_vec4u`
+#### `nibe::math::integer::numeric::isqrt_vec4u`
 
 ```wgsl
 @must_use
@@ -4406,8 +4314,6 @@ Works on each component separately.
 </div>
 
 ### lcm
-
-Module: `nibe::math::integer::numeric`
 
 Returns the least common multiple of `a` and `b`: the smallest positive
 integer divisible by both, with zero and overflow handled as below.
@@ -4424,7 +4330,7 @@ Runs a loop of at most 46 steps per component.
 
 <div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::integer::numeric::lcm_i32">
 
-#### `lcm_i32`
+#### `nibe::math::integer::numeric::lcm_i32`
 
 ```wgsl
 @must_use
@@ -4440,7 +4346,7 @@ the least common multiple of `-2147483648` and `1` is `2147483648`.
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::math::integer::numeric::lcm_u32">
 
-#### `lcm_u32`
+#### `nibe::math::integer::numeric::lcm_u32`
 
 ```wgsl
 @must_use
@@ -4451,7 +4357,7 @@ public fn lcm_u32(a: u32, b: u32) -> u32
 
 <div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::math::integer::numeric::lcm_vec2i">
 
-#### `lcm_vec2i`
+#### `nibe::math::integer::numeric::lcm_vec2i`
 
 ```wgsl
 @must_use
@@ -4469,7 +4375,7 @@ the least common multiple of `-2147483648` and `1` is `2147483648`.
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::math::integer::numeric::lcm_vec2u">
 
-#### `lcm_vec2u`
+#### `nibe::math::integer::numeric::lcm_vec2u`
 
 ```wgsl
 @must_use
@@ -4482,7 +4388,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::math::integer::numeric::lcm_vec3i">
 
-#### `lcm_vec3i`
+#### `nibe::math::integer::numeric::lcm_vec3i`
 
 ```wgsl
 @must_use
@@ -4500,7 +4406,7 @@ the least common multiple of `-2147483648` and `1` is `2147483648`.
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::math::integer::numeric::lcm_vec3u">
 
-#### `lcm_vec3u`
+#### `nibe::math::integer::numeric::lcm_vec3u`
 
 ```wgsl
 @must_use
@@ -4513,7 +4419,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::math::integer::numeric::lcm_vec4i">
 
-#### `lcm_vec4i`
+#### `nibe::math::integer::numeric::lcm_vec4i`
 
 ```wgsl
 @must_use
@@ -4531,7 +4437,7 @@ the least common multiple of `-2147483648` and `1` is `2147483648`.
 
 <div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::math::integer::numeric::lcm_vec4u">
 
-#### `lcm_vec4u`
+#### `nibe::math::integer::numeric::lcm_vec4u`
 
 ```wgsl
 @must_use
@@ -4593,15 +4499,13 @@ fn sign_of_difference(a: i32, b: i32, c: i32, d: i32) -> i32 {
 
 ### Int192
 
-Module: `nibe::math::integer::wide`
-
 A signed 192-bit two's-complement number.
 
 <div class="nibe-variants" data-family="Int192" data-axes="">
 
 <div class="nibe-variant" data-qualified-name="nibe::math::integer::wide::Int192">
 
-#### `Int192`
+#### `nibe::math::integer::wide::Int192`
 
 ```wgsl
 public struct Int192 {
@@ -4626,8 +4530,6 @@ Fields:
 
 ### add_carry
 
-Module: `nibe::math::integer::wide`
-
 Returns `a + b + carry_in` as `vec2u(sum, carry_out)`, where `sum` is the low 32 bits of the
 total and `carry_out` is the number of times it wrapped past 2^32.
 
@@ -4641,7 +4543,7 @@ each call's `carry_out` as the next call's `carry_in`, and `0` for the first wor
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::math::integer::wide::add_carry_u32">
 
-#### `add_carry_u32`
+#### `nibe::math::integer::wide::add_carry_u32`
 
 ```wgsl
 @must_use
@@ -4654,8 +4556,6 @@ public fn add_carry_u32(a: u32, b: u32, carry_in: u32) -> vec2u
 
 ### add_i128
 
-Module: `nibe::math::integer::wide`
-
 Returns `a + b` for 128-bit numbers, wrapping modulo 2^128.
 
 Gives the same bits for signed and unsigned operands. A signed sum outside
@@ -4665,7 +4565,7 @@ Gives the same bits for signed and unsigned operands. A signed sum outside
 
 <div class="nibe-variant" data-qualified-name="nibe::math::integer::wide::add_i128">
 
-#### `add_i128`
+#### `nibe::math::integer::wide::add_i128`
 
 ```wgsl
 @must_use
@@ -4678,8 +4578,6 @@ public fn add_i128(a: vec4u, b: vec4u) -> vec4u
 
 ### add_i192
 
-Module: `nibe::math::integer::wide`
-
 Returns `a + b` for 192-bit numbers, wrapping modulo 2^192.
 
 Gives the same bits for signed and unsigned operands. A signed sum outside
@@ -4689,7 +4587,7 @@ Gives the same bits for signed and unsigned operands. A signed sum outside
 
 <div class="nibe-variant" data-qualified-name="nibe::math::integer::wide::add_i192">
 
-#### `add_i192`
+#### `nibe::math::integer::wide::add_i192`
 
 ```wgsl
 @must_use
@@ -4702,8 +4600,6 @@ public fn add_i192(a: Int192, b: Int192) -> Int192
 
 ### add_i64
 
-Module: `nibe::math::integer::wide`
-
 Returns `a + b` for 64-bit numbers, wrapping modulo 2^64.
 
 Gives the same bits for signed and unsigned operands. A signed sum outside
@@ -4713,7 +4609,7 @@ Gives the same bits for signed and unsigned operands. A signed sum outside
 
 <div class="nibe-variant" data-qualified-name="nibe::math::integer::wide::add_i64">
 
-#### `add_i64`
+#### `nibe::math::integer::wide::add_i64`
 
 ```wgsl
 @must_use
@@ -4726,8 +4622,6 @@ public fn add_i64(a: vec2u, b: vec2u) -> vec2u
 
 ### cmp_i64
 
-Module: `nibe::math::integer::wide`
-
 Returns `-1`, `0`, or `1` as the signed 64-bit `a` is less than, equal to,
 or greater than `b`.
 
@@ -4737,7 +4631,7 @@ Use `cmp_u64` for unsigned numbers.
 
 <div class="nibe-variant" data-qualified-name="nibe::math::integer::wide::cmp_i64">
 
-#### `cmp_i64`
+#### `nibe::math::integer::wide::cmp_i64`
 
 ```wgsl
 @must_use
@@ -4750,8 +4644,6 @@ public fn cmp_i64(a: vec2u, b: vec2u) -> i32
 
 ### cmp_u64
 
-Module: `nibe::math::integer::wide`
-
 Returns `-1`, `0`, or `1` as the unsigned 64-bit `a` is less than, equal to,
 or greater than `b`.
 
@@ -4761,7 +4653,7 @@ Use `cmp_i64` for signed numbers.
 
 <div class="nibe-variant" data-qualified-name="nibe::math::integer::wide::cmp_u64">
 
-#### `cmp_u64`
+#### `nibe::math::integer::wide::cmp_u64`
 
 ```wgsl
 @must_use
@@ -4774,15 +4666,13 @@ public fn cmp_u64(a: vec2u, b: vec2u) -> i32
 
 ### i128_from_i64
 
-Module: `nibe::math::integer::wide`
-
 Returns the signed 64-bit `value` sign-extended to a signed 128-bit `vec4u`.
 
 <div class="nibe-variants" data-family="i128_from_i64" data-axes="">
 
 <div class="nibe-variant" data-qualified-name="nibe::math::integer::wide::i128_from_i64">
 
-#### `i128_from_i64`
+#### `nibe::math::integer::wide::i128_from_i64`
 
 ```wgsl
 @must_use
@@ -4795,15 +4685,13 @@ public fn i128_from_i64(value: vec2u) -> vec4u
 
 ### i64_from_i32
 
-Module: `nibe::math::integer::wide`
-
 Returns the signed 64-bit value of `value`, sign-extended to `vec2u(lo, hi)`.
 
 <div class="nibe-variants" data-family="i64_from_i32" data-axes="">
 
 <div class="nibe-variant" data-qualified-name="nibe::math::integer::wide::i64_from_i32">
 
-#### `i64_from_i32`
+#### `nibe::math::integer::wide::i64_from_i32`
 
 ```wgsl
 @must_use
@@ -4816,15 +4704,13 @@ public fn i64_from_i32(value: i32) -> vec2u
 
 ### mul_hi
 
-Module: `nibe::math::integer::wide`
-
 Returns the high 32 bits of the full 64-bit product `a * b`, the part that `a * b` discards.
 
 <div class="nibe-variants" data-family="mul_hi" data-axes="type">
 
 <div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::integer::wide::mul_hi_i32">
 
-#### `mul_hi_i32`
+#### `nibe::math::integer::wide::mul_hi_i32`
 
 ```wgsl
 @must_use
@@ -4838,7 +4724,7 @@ for example, `-1 * 1` returns `-1` and `-2147483648 * -1` returns `0`.
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::math::integer::wide::mul_hi_u32">
 
-#### `mul_hi_u32`
+#### `nibe::math::integer::wide::mul_hi_u32`
 
 ```wgsl
 @must_use
@@ -4849,7 +4735,7 @@ public fn mul_hi_u32(a: u32, b: u32) -> u32
 
 <div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::math::integer::wide::mul_hi_vec2i">
 
-#### `mul_hi_vec2i`
+#### `nibe::math::integer::wide::mul_hi_vec2i`
 
 ```wgsl
 @must_use
@@ -4865,7 +4751,7 @@ for example, `-1 * 1` returns `-1` and `-2147483648 * -1` returns `0`.
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::math::integer::wide::mul_hi_vec2u">
 
-#### `mul_hi_vec2u`
+#### `nibe::math::integer::wide::mul_hi_vec2u`
 
 ```wgsl
 @must_use
@@ -4878,7 +4764,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::math::integer::wide::mul_hi_vec3i">
 
-#### `mul_hi_vec3i`
+#### `nibe::math::integer::wide::mul_hi_vec3i`
 
 ```wgsl
 @must_use
@@ -4894,7 +4780,7 @@ for example, `-1 * 1` returns `-1` and `-2147483648 * -1` returns `0`.
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::math::integer::wide::mul_hi_vec3u">
 
-#### `mul_hi_vec3u`
+#### `nibe::math::integer::wide::mul_hi_vec3u`
 
 ```wgsl
 @must_use
@@ -4907,7 +4793,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::math::integer::wide::mul_hi_vec4i">
 
-#### `mul_hi_vec4i`
+#### `nibe::math::integer::wide::mul_hi_vec4i`
 
 ```wgsl
 @must_use
@@ -4923,7 +4809,7 @@ for example, `-1 * 1` returns `-1` and `-2147483648 * -1` returns `0`.
 
 <div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::math::integer::wide::mul_hi_vec4u">
 
-#### `mul_hi_vec4u`
+#### `nibe::math::integer::wide::mul_hi_vec4u`
 
 ```wgsl
 @must_use
@@ -4938,13 +4824,11 @@ Works on each component separately.
 
 ### mul_wide
 
-Module: `nibe::math::integer::wide`
-
 <div class="nibe-variants" data-family="mul_wide" data-axes="type">
 
 <div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::integer::wide::mul_wide_i32">
 
-#### `mul_wide_i32`
+#### `nibe::math::integer::wide::mul_wide_i32`
 
 ```wgsl
 @must_use
@@ -4962,7 +4846,7 @@ signed high word, which is negative exactly when the product is negative. For ex
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::math::integer::wide::mul_wide_u32">
 
-#### `mul_wide_u32`
+#### `nibe::math::integer::wide::mul_wide_u32`
 
 ```wgsl
 @must_use
@@ -4978,8 +4862,6 @@ Returns the full 64-bit product `a * b` as `vec2u(lo, hi)`, where `lo` is the lo
 
 ### mul_wide_i128_i64
 
-Module: `nibe::math::integer::wide`
-
 Returns the full 192-bit two's-complement product of the signed 128-bit `a`
 and the signed 64-bit `b`.
 
@@ -4989,7 +4871,7 @@ The product is exact for every input: it lies within [-2^190, 2^190].
 
 <div class="nibe-variant" data-qualified-name="nibe::math::integer::wide::mul_wide_i128_i64">
 
-#### `mul_wide_i128_i64`
+#### `nibe::math::integer::wide::mul_wide_i128_i64`
 
 ```wgsl
 @must_use
@@ -5002,8 +4884,6 @@ public fn mul_wide_i128_i64(a: vec4u, b: vec2u) -> Int192
 
 ### mul_wide_i64
 
-Module: `nibe::math::integer::wide`
-
 Returns the full 128-bit two's-complement product of the signed 64-bit `a`
 and `b`.
 
@@ -5013,7 +4893,7 @@ The product is exact for every input: it lies in [-2^126 + 2^63, 2^126].
 
 <div class="nibe-variant" data-qualified-name="nibe::math::integer::wide::mul_wide_i64">
 
-#### `mul_wide_i64`
+#### `nibe::math::integer::wide::mul_wide_i64`
 
 ```wgsl
 @must_use
@@ -5026,15 +4906,13 @@ public fn mul_wide_i64(a: vec2u, b: vec2u) -> vec4u
 
 ### mul_wide_u64
 
-Module: `nibe::math::integer::wide`
-
 Returns the full 128-bit product of the unsigned 64-bit `a` and `b`.
 
 <div class="nibe-variants" data-family="mul_wide_u64" data-axes="">
 
 <div class="nibe-variant" data-qualified-name="nibe::math::integer::wide::mul_wide_u64">
 
-#### `mul_wide_u64`
+#### `nibe::math::integer::wide::mul_wide_u64`
 
 ```wgsl
 @must_use
@@ -5047,8 +4925,6 @@ public fn mul_wide_u64(a: vec2u, b: vec2u) -> vec4u
 
 ### neg_i128
 
-Module: `nibe::math::integer::wide`
-
 Returns `-value` for a signed 128-bit number, wrapping modulo 2^128.
 
 The minimum, -2^127, has no positive counterpart and is returned unchanged.
@@ -5057,7 +4933,7 @@ The minimum, -2^127, has no positive counterpart and is returned unchanged.
 
 <div class="nibe-variant" data-qualified-name="nibe::math::integer::wide::neg_i128">
 
-#### `neg_i128`
+#### `nibe::math::integer::wide::neg_i128`
 
 ```wgsl
 @must_use
@@ -5070,8 +4946,6 @@ public fn neg_i128(value: vec4u) -> vec4u
 
 ### neg_i64
 
-Module: `nibe::math::integer::wide`
-
 Returns `-value` for a signed 64-bit number, wrapping modulo 2^64.
 
 The minimum, -2^63, has no positive counterpart and is returned unchanged.
@@ -5080,7 +4954,7 @@ The minimum, -2^63, has no positive counterpart and is returned unchanged.
 
 <div class="nibe-variant" data-qualified-name="nibe::math::integer::wide::neg_i64">
 
-#### `neg_i64`
+#### `nibe::math::integer::wide::neg_i64`
 
 ```wgsl
 @must_use
@@ -5093,8 +4967,6 @@ public fn neg_i64(value: vec2u) -> vec2u
 
 ### sign_i128
 
-Module: `nibe::math::integer::wide`
-
 Returns `-1`, `0`, or `1` as the signed 128-bit `value` is negative, zero,
 or positive.
 
@@ -5102,7 +4974,7 @@ or positive.
 
 <div class="nibe-variant" data-qualified-name="nibe::math::integer::wide::sign_i128">
 
-#### `sign_i128`
+#### `nibe::math::integer::wide::sign_i128`
 
 ```wgsl
 @must_use
@@ -5115,8 +4987,6 @@ public fn sign_i128(value: vec4u) -> i32
 
 ### sign_i192
 
-Module: `nibe::math::integer::wide`
-
 Returns `-1`, `0`, or `1` as the signed 192-bit `value` is negative, zero,
 or positive.
 
@@ -5124,7 +4994,7 @@ or positive.
 
 <div class="nibe-variant" data-qualified-name="nibe::math::integer::wide::sign_i192">
 
-#### `sign_i192`
+#### `nibe::math::integer::wide::sign_i192`
 
 ```wgsl
 @must_use
@@ -5137,8 +5007,6 @@ public fn sign_i192(value: Int192) -> i32
 
 ### sign_i64
 
-Module: `nibe::math::integer::wide`
-
 Returns `-1`, `0`, or `1` as the signed 64-bit `value` is negative, zero,
 or positive.
 
@@ -5146,7 +5014,7 @@ or positive.
 
 <div class="nibe-variant" data-qualified-name="nibe::math::integer::wide::sign_i64">
 
-#### `sign_i64`
+#### `nibe::math::integer::wide::sign_i64`
 
 ```wgsl
 @must_use
@@ -5158,8 +5026,6 @@ public fn sign_i64(value: vec2u) -> i32
 </div>
 
 ### sub_borrow
-
-Module: `nibe::math::integer::wide`
 
 Returns `a - b - borrow_in` as `vec2u(difference, borrow_out)`, where `difference` is the low
 32 bits of the result and `borrow_out` is the number of times 2^32 had to be borrowed to
@@ -5175,7 +5041,7 @@ passing each call's `borrow_out` as the next call's `borrow_in`, and `0` for the
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::math::integer::wide::sub_borrow_u32">
 
-#### `sub_borrow_u32`
+#### `nibe::math::integer::wide::sub_borrow_u32`
 
 ```wgsl
 @must_use
@@ -5188,8 +5054,6 @@ public fn sub_borrow_u32(a: u32, b: u32, borrow_in: u32) -> vec2u
 
 ### sub_i128
 
-Module: `nibe::math::integer::wide`
-
 Returns `a - b` for 128-bit numbers, wrapping modulo 2^128.
 
 Gives the same bits for signed and unsigned operands. A signed difference
@@ -5199,7 +5063,7 @@ outside [-2^127, 2^127) wraps to the other end of the range.
 
 <div class="nibe-variant" data-qualified-name="nibe::math::integer::wide::sub_i128">
 
-#### `sub_i128`
+#### `nibe::math::integer::wide::sub_i128`
 
 ```wgsl
 @must_use
@@ -5212,8 +5076,6 @@ public fn sub_i128(a: vec4u, b: vec4u) -> vec4u
 
 ### sub_i64
 
-Module: `nibe::math::integer::wide`
-
 Returns `a - b` for 64-bit numbers, wrapping modulo 2^64.
 
 Gives the same bits for signed and unsigned operands. A signed difference
@@ -5223,7 +5085,7 @@ outside [-2^63, 2^63) wraps to the other end of the range.
 
 <div class="nibe-variant" data-qualified-name="nibe::math::integer::wide::sub_i64">
 
-#### `sub_i64`
+#### `nibe::math::integer::wide::sub_i64`
 
 ```wgsl
 @must_use
@@ -5255,8 +5117,6 @@ work component by component with vector endpoints.
 
 ### bilinear
 
-Module: `nibe::math::interpolation`
-
 Returns the bilinear blend of four corner values at `t` in the unit square.
 
 The corners sit at `c00` = (0, 0), `c10` = (1, 0), `c01` = (0, 1) and
@@ -5277,7 +5137,7 @@ greatly in magnitude, `a + (b - a) * s` can lose the smaller one.
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::interpolation::bilinear_f32">
 
-#### `bilinear_f32`
+#### `nibe::math::interpolation::bilinear_f32`
 
 ```wgsl
 @must_use
@@ -5288,7 +5148,7 @@ public fn bilinear_f32(c00: f32, c10: f32, c01: f32, c11: f32, t: vec2f) -> f32
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::interpolation::bilinear_vec2f">
 
-#### `bilinear_vec2f`
+#### `nibe::math::interpolation::bilinear_vec2f`
 
 ```wgsl
 @must_use
@@ -5302,7 +5162,7 @@ Each component blends the matching components of the corners, with the same
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::interpolation::bilinear_vec3f">
 
-#### `bilinear_vec3f`
+#### `nibe::math::interpolation::bilinear_vec3f`
 
 ```wgsl
 @must_use
@@ -5316,7 +5176,7 @@ Each component blends the matching components of the corners, with the same
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::interpolation::bilinear_vec4f">
 
-#### `bilinear_vec4f`
+#### `nibe::math::interpolation::bilinear_vec4f`
 
 ```wgsl
 @must_use
@@ -5331,8 +5191,6 @@ Each component blends the matching components of the corners, with the same
 </div>
 
 ### fade_cubic
-
-Module: `nibe::math::interpolation`
 
 Returns the cubic fade `3t^2 - 2t^3` of `t`: `0` at `0`, `1` at `1`, with
 zero slope at both ends.
@@ -5354,7 +5212,7 @@ example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::interpolation::fade_cubic_f32">
 
-#### `fade_cubic_f32`
+#### `nibe::math::interpolation::fade_cubic_f32`
 
 ```wgsl
 @must_use
@@ -5365,7 +5223,7 @@ public fn fade_cubic_f32(t: f32) -> f32
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::interpolation::fade_cubic_vec2f">
 
-#### `fade_cubic_vec2f`
+#### `nibe::math::interpolation::fade_cubic_vec2f`
 
 ```wgsl
 @must_use
@@ -5378,7 +5236,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::interpolation::fade_cubic_vec3f">
 
-#### `fade_cubic_vec3f`
+#### `nibe::math::interpolation::fade_cubic_vec3f`
 
 ```wgsl
 @must_use
@@ -5391,7 +5249,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::interpolation::fade_cubic_vec4f">
 
-#### `fade_cubic_vec4f`
+#### `nibe::math::interpolation::fade_cubic_vec4f`
 
 ```wgsl
 @must_use
@@ -5405,8 +5263,6 @@ Works on each component separately.
 </div>
 
 ### fade_cubic_derivative
-
-Module: `nibe::math::interpolation`
 
 Returns the first derivative of `fade_cubic` at `t`: `6t(1 - t)`.
 
@@ -5425,7 +5281,7 @@ example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::interpolation::fade_cubic_derivative_f32">
 
-#### `fade_cubic_derivative_f32`
+#### `nibe::math::interpolation::fade_cubic_derivative_f32`
 
 ```wgsl
 @must_use
@@ -5436,7 +5292,7 @@ public fn fade_cubic_derivative_f32(t: f32) -> f32
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::interpolation::fade_cubic_derivative_vec2f">
 
-#### `fade_cubic_derivative_vec2f`
+#### `nibe::math::interpolation::fade_cubic_derivative_vec2f`
 
 ```wgsl
 @must_use
@@ -5449,7 +5305,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::interpolation::fade_cubic_derivative_vec3f">
 
-#### `fade_cubic_derivative_vec3f`
+#### `nibe::math::interpolation::fade_cubic_derivative_vec3f`
 
 ```wgsl
 @must_use
@@ -5462,7 +5318,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::interpolation::fade_cubic_derivative_vec4f">
 
-#### `fade_cubic_derivative_vec4f`
+#### `nibe::math::interpolation::fade_cubic_derivative_vec4f`
 
 ```wgsl
 @must_use
@@ -5476,8 +5332,6 @@ Works on each component separately.
 </div>
 
 ### fade_cubic_second_derivative
-
-Module: `nibe::math::interpolation`
 
 Returns the second derivative of `fade_cubic` at `t`: `6 - 12t`.
 It is `6` at `0` and `-6` at `1`, so `fade_cubic` is not smooth to the second
@@ -5498,7 +5352,7 @@ example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::interpolation::fade_cubic_second_derivative_f32">
 
-#### `fade_cubic_second_derivative_f32`
+#### `nibe::math::interpolation::fade_cubic_second_derivative_f32`
 
 ```wgsl
 @must_use
@@ -5509,7 +5363,7 @@ public fn fade_cubic_second_derivative_f32(t: f32) -> f32
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::interpolation::fade_cubic_second_derivative_vec2f">
 
-#### `fade_cubic_second_derivative_vec2f`
+#### `nibe::math::interpolation::fade_cubic_second_derivative_vec2f`
 
 ```wgsl
 @must_use
@@ -5522,7 +5376,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::interpolation::fade_cubic_second_derivative_vec3f">
 
-#### `fade_cubic_second_derivative_vec3f`
+#### `nibe::math::interpolation::fade_cubic_second_derivative_vec3f`
 
 ```wgsl
 @must_use
@@ -5535,7 +5389,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::interpolation::fade_cubic_second_derivative_vec4f">
 
-#### `fade_cubic_second_derivative_vec4f`
+#### `nibe::math::interpolation::fade_cubic_second_derivative_vec4f`
 
 ```wgsl
 @must_use
@@ -5549,8 +5403,6 @@ Works on each component separately.
 </div>
 
 ### fade_quintic
-
-Module: `nibe::math::interpolation`
 
 Returns the quintic fade `6t^5 - 15t^4 + 10t^3` of `t`: `0` at `0`, `1` at
 `1`, with zero first and second derivatives at both ends.
@@ -5572,7 +5424,7 @@ example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::interpolation::fade_quintic_f32">
 
-#### `fade_quintic_f32`
+#### `nibe::math::interpolation::fade_quintic_f32`
 
 ```wgsl
 @must_use
@@ -5583,7 +5435,7 @@ public fn fade_quintic_f32(t: f32) -> f32
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::interpolation::fade_quintic_vec2f">
 
-#### `fade_quintic_vec2f`
+#### `nibe::math::interpolation::fade_quintic_vec2f`
 
 ```wgsl
 @must_use
@@ -5596,7 +5448,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::interpolation::fade_quintic_vec3f">
 
-#### `fade_quintic_vec3f`
+#### `nibe::math::interpolation::fade_quintic_vec3f`
 
 ```wgsl
 @must_use
@@ -5609,7 +5461,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::interpolation::fade_quintic_vec4f">
 
-#### `fade_quintic_vec4f`
+#### `nibe::math::interpolation::fade_quintic_vec4f`
 
 ```wgsl
 @must_use
@@ -5623,8 +5475,6 @@ Works on each component separately.
 </div>
 
 ### fade_quintic_derivative
-
-Module: `nibe::math::interpolation`
 
 Returns the first derivative of `fade_quintic` at `t`: `30t^2(t - 1)^2`.
 
@@ -5643,7 +5493,7 @@ example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::interpolation::fade_quintic_derivative_f32">
 
-#### `fade_quintic_derivative_f32`
+#### `nibe::math::interpolation::fade_quintic_derivative_f32`
 
 ```wgsl
 @must_use
@@ -5654,7 +5504,7 @@ public fn fade_quintic_derivative_f32(t: f32) -> f32
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::interpolation::fade_quintic_derivative_vec2f">
 
-#### `fade_quintic_derivative_vec2f`
+#### `nibe::math::interpolation::fade_quintic_derivative_vec2f`
 
 ```wgsl
 @must_use
@@ -5667,7 +5517,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::interpolation::fade_quintic_derivative_vec3f">
 
-#### `fade_quintic_derivative_vec3f`
+#### `nibe::math::interpolation::fade_quintic_derivative_vec3f`
 
 ```wgsl
 @must_use
@@ -5680,7 +5530,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::interpolation::fade_quintic_derivative_vec4f">
 
-#### `fade_quintic_derivative_vec4f`
+#### `nibe::math::interpolation::fade_quintic_derivative_vec4f`
 
 ```wgsl
 @must_use
@@ -5694,8 +5544,6 @@ Works on each component separately.
 </div>
 
 ### fade_quintic_second_derivative
-
-Module: `nibe::math::interpolation`
 
 Returns the second derivative of `fade_quintic` at `t`:
 `60t(t - 1)(2t - 1)`. It is `0` at `0` and at `1`.
@@ -5715,7 +5563,7 @@ example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::interpolation::fade_quintic_second_derivative_f32">
 
-#### `fade_quintic_second_derivative_f32`
+#### `nibe::math::interpolation::fade_quintic_second_derivative_f32`
 
 ```wgsl
 @must_use
@@ -5726,7 +5574,7 @@ public fn fade_quintic_second_derivative_f32(t: f32) -> f32
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::interpolation::fade_quintic_second_derivative_vec2f">
 
-#### `fade_quintic_second_derivative_vec2f`
+#### `nibe::math::interpolation::fade_quintic_second_derivative_vec2f`
 
 ```wgsl
 @must_use
@@ -5739,7 +5587,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::interpolation::fade_quintic_second_derivative_vec3f">
 
-#### `fade_quintic_second_derivative_vec3f`
+#### `nibe::math::interpolation::fade_quintic_second_derivative_vec3f`
 
 ```wgsl
 @must_use
@@ -5752,7 +5600,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::interpolation::fade_quintic_second_derivative_vec4f">
 
-#### `fade_quintic_second_derivative_vec4f`
+#### `nibe::math::interpolation::fade_quintic_second_derivative_vec4f`
 
 ```wgsl
 @must_use
@@ -5766,8 +5614,6 @@ Works on each component separately.
 </div>
 
 ### inverse_lerp
-
-Module: `nibe::math::interpolation`
 
 Returns `(value - a) / (b - a)`: `0` at `a`, `1` at `b`, and a proportional
 value elsewhere, including outside the range from `a` to `b`.
@@ -5790,7 +5636,7 @@ result with later arithmetic. See
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::interpolation::inverse_lerp_f32">
 
-#### `inverse_lerp_f32`
+#### `nibe::math::interpolation::inverse_lerp_f32`
 
 ```wgsl
 @must_use
@@ -5801,7 +5647,7 @@ public fn inverse_lerp_f32(a: f32, b: f32, value: f32) -> f32
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::interpolation::inverse_lerp_vec2f">
 
-#### `inverse_lerp_vec2f`
+#### `nibe::math::interpolation::inverse_lerp_vec2f`
 
 ```wgsl
 @must_use
@@ -5814,7 +5660,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::interpolation::inverse_lerp_vec3f">
 
-#### `inverse_lerp_vec3f`
+#### `nibe::math::interpolation::inverse_lerp_vec3f`
 
 ```wgsl
 @must_use
@@ -5827,7 +5673,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::interpolation::inverse_lerp_vec4f">
 
-#### `inverse_lerp_vec4f`
+#### `nibe::math::interpolation::inverse_lerp_vec4f`
 
 ```wgsl
 @must_use
@@ -5841,8 +5687,6 @@ Works on each component separately.
 </div>
 
 ### remap
-
-Module: `nibe::math::interpolation`
 
 Maps `value` from the range `in_a` to `in_b` onto the range `out_a` to `out_b`,
 so `in_a` maps to `out_a` and `in_b` maps to `out_b`.
@@ -5873,7 +5717,7 @@ result with later arithmetic. See
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::interpolation::remap_f32">
 
-#### `remap_f32`
+#### `nibe::math::interpolation::remap_f32`
 
 ```wgsl
 @must_use
@@ -5884,7 +5728,7 @@ public fn remap_f32(value: f32, in_a: f32, in_b: f32, out_a: f32, out_b: f32) ->
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::interpolation::remap_vec2f">
 
-#### `remap_vec2f`
+#### `nibe::math::interpolation::remap_vec2f`
 
 ```wgsl
 @must_use
@@ -5897,7 +5741,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::interpolation::remap_vec3f">
 
-#### `remap_vec3f`
+#### `nibe::math::interpolation::remap_vec3f`
 
 ```wgsl
 @must_use
@@ -5910,7 +5754,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::interpolation::remap_vec4f">
 
-#### `remap_vec4f`
+#### `nibe::math::interpolation::remap_vec4f`
 
 ```wgsl
 @must_use
@@ -5924,8 +5768,6 @@ Works on each component separately.
 </div>
 
 ### smootherstep
-
-Module: `nibe::math::interpolation`
 
 Returns a smooth step from `0` at `edge0` to `1` at `edge1`, following
 `fade_quintic`. Values at or beyond either edge give exactly `0` or `1`.
@@ -5951,7 +5793,7 @@ result with later arithmetic. See
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::interpolation::smootherstep_f32">
 
-#### `smootherstep_f32`
+#### `nibe::math::interpolation::smootherstep_f32`
 
 ```wgsl
 @must_use
@@ -5962,7 +5804,7 @@ public fn smootherstep_f32(edge0: f32, edge1: f32, x: f32) -> f32
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::interpolation::smootherstep_vec2f">
 
-#### `smootherstep_vec2f`
+#### `nibe::math::interpolation::smootherstep_vec2f`
 
 ```wgsl
 @must_use
@@ -5975,7 +5817,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::interpolation::smootherstep_vec3f">
 
-#### `smootherstep_vec3f`
+#### `nibe::math::interpolation::smootherstep_vec3f`
 
 ```wgsl
 @must_use
@@ -5988,7 +5830,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::interpolation::smootherstep_vec4f">
 
-#### `smootherstep_vec4f`
+#### `nibe::math::interpolation::smootherstep_vec4f`
 
 ```wgsl
 @must_use
@@ -6017,8 +5859,6 @@ lanes to participate together.
 
 ### reduce_max
 
-Module: `nibe::math::reduction::workgroup`
-
 Returns the maximum of all lanes' `value` contributions to every lane.
 Workgroup collective; compute stage only.
 
@@ -6036,7 +5876,7 @@ which count as 16 bytes each toward the device's workgroup storage limit.
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::reduction::workgroup::reduce_max_f32">
 
-#### `reduce_max_f32`
+#### `nibe::math::reduction::workgroup::reduce_max_f32`
 
 ```wgsl
 public fn reduce_max_f32(value: f32, ctx: WorkgroupContext) -> f32
@@ -6054,7 +5894,7 @@ Subnormal values may be flushed to zero. The sign of a zero result is unspecifie
 
 <div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::reduction::workgroup::reduce_max_i32">
 
-#### `reduce_max_i32`
+#### `nibe::math::reduction::workgroup::reduce_max_i32`
 
 ```wgsl
 public fn reduce_max_i32(value: i32, ctx: WorkgroupContext) -> i32
@@ -6072,7 +5912,7 @@ Compares integers exactly across the full input range.
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::math::reduction::workgroup::reduce_max_u32">
 
-#### `reduce_max_u32`
+#### `nibe::math::reduction::workgroup::reduce_max_u32`
 
 ```wgsl
 public fn reduce_max_u32(value: u32, ctx: WorkgroupContext) -> u32
@@ -6092,8 +5932,6 @@ Compares integers exactly across the full input range.
 
 ### reduce_min
 
-Module: `nibe::math::reduction::workgroup`
-
 Returns the minimum of all lanes' `value` contributions to every lane.
 Workgroup collective; compute stage only.
 
@@ -6111,7 +5949,7 @@ which count as 16 bytes each toward the device's workgroup storage limit.
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::reduction::workgroup::reduce_min_f32">
 
-#### `reduce_min_f32`
+#### `nibe::math::reduction::workgroup::reduce_min_f32`
 
 ```wgsl
 public fn reduce_min_f32(value: f32, ctx: WorkgroupContext) -> f32
@@ -6129,7 +5967,7 @@ Subnormal values may be flushed to zero. The sign of a zero result is unspecifie
 
 <div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::reduction::workgroup::reduce_min_i32">
 
-#### `reduce_min_i32`
+#### `nibe::math::reduction::workgroup::reduce_min_i32`
 
 ```wgsl
 public fn reduce_min_i32(value: i32, ctx: WorkgroupContext) -> i32
@@ -6147,7 +5985,7 @@ Compares integers exactly across the full input range.
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::math::reduction::workgroup::reduce_min_u32">
 
-#### `reduce_min_u32`
+#### `nibe::math::reduction::workgroup::reduce_min_u32`
 
 ```wgsl
 public fn reduce_min_u32(value: u32, ctx: WorkgroupContext) -> u32
@@ -6167,8 +6005,6 @@ Compares integers exactly across the full input range.
 
 ### reduce_product
 
-Module: `nibe::math::reduction::workgroup`
-
 Returns the product of all lanes' `value` contributions to every lane.
 Workgroup collective; compute stage only.
 
@@ -6186,7 +6022,7 @@ which count as 16 bytes each toward the device's workgroup storage limit.
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::reduction::workgroup::reduce_product_f32">
 
-#### `reduce_product_f32`
+#### `nibe::math::reduction::workgroup::reduce_product_f32`
 
 ```wgsl
 public fn reduce_product_f32(value: f32, ctx: WorkgroupContext) -> f32
@@ -6210,7 +6046,7 @@ result may differ between settings.
 
 <div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::reduction::workgroup::reduce_product_i32">
 
-#### `reduce_product_i32`
+#### `nibe::math::reduction::workgroup::reduce_product_i32`
 
 ```wgsl
 public fn reduce_product_i32(value: i32, ctx: WorkgroupContext) -> i32
@@ -6228,7 +6064,7 @@ Integer products wrap modulo 2^32.
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::math::reduction::workgroup::reduce_product_u32">
 
-#### `reduce_product_u32`
+#### `nibe::math::reduction::workgroup::reduce_product_u32`
 
 ```wgsl
 public fn reduce_product_u32(value: u32, ctx: WorkgroupContext) -> u32
@@ -6248,8 +6084,6 @@ Integer products wrap modulo 2^32.
 
 ### reduce_sum
 
-Module: `nibe::math::reduction::workgroup`
-
 Returns the sum of all lanes' `value` contributions to every lane.
 Workgroup collective; compute stage only.
 
@@ -6267,7 +6101,7 @@ which count as 16 bytes each toward the device's workgroup storage limit.
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::reduction::workgroup::reduce_sum_f32">
 
-#### `reduce_sum_f32`
+#### `nibe::math::reduction::workgroup::reduce_sum_f32`
 
 ```wgsl
 public fn reduce_sum_f32(value: f32, ctx: WorkgroupContext) -> f32
@@ -6291,7 +6125,7 @@ result may differ between settings.
 
 <div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::reduction::workgroup::reduce_sum_i32">
 
-#### `reduce_sum_i32`
+#### `nibe::math::reduction::workgroup::reduce_sum_i32`
 
 ```wgsl
 public fn reduce_sum_i32(value: i32, ctx: WorkgroupContext) -> i32
@@ -6309,7 +6143,7 @@ Integer sums wrap modulo 2^32.
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::math::reduction::workgroup::reduce_sum_u32">
 
-#### `reduce_sum_u32`
+#### `nibe::math::reduction::workgroup::reduce_sum_u32`
 
 ```wgsl
 public fn reduce_sum_u32(value: u32, ctx: WorkgroupContext) -> u32
@@ -6343,8 +6177,6 @@ counter-clockwise, and `cross` returns the signed area spanned by two vectors.
 
 ### angle_between
 
-Module: `nibe::math::vector`
-
 Returns the angle between `u` and `v` in radians, from 0 to π.
 
 Stays accurate near 0 and π, where `acos` of a dot product loses precision.
@@ -6363,7 +6195,7 @@ bits of the result. See [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::vector::angle_between_vec2f">
 
-#### `angle_between_vec2f`
+#### `nibe::math::vector::angle_between_vec2f`
 
 ```wgsl
 @must_use
@@ -6382,7 +6214,7 @@ products both compute below 2^-126.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::vector::angle_between_vec3f">
 
-#### `angle_between_vec3f`
+#### `nibe::math::vector::angle_between_vec3f`
 
 ```wgsl
 @must_use
@@ -6402,8 +6234,6 @@ products both compute below 2^-126.
 </div>
 
 ### cross
-
-Module: `nibe::math::vector`
 
 Returns the 2D cross product `a.x * b.y - a.y * b.x`.
 
@@ -6431,7 +6261,7 @@ last bits of the result. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::vector::cross_vec2f">
 
-#### `cross_vec2f`
+#### `nibe::math::vector::cross_vec2f`
 
 ```wgsl
 @must_use
@@ -6443,8 +6273,6 @@ public fn cross_vec2f(a: vec2f, b: vec2f) -> f32
 </div>
 
 ### distance_squared
-
-Module: `nibe::math::vector`
 
 Returns the squared Euclidean distance between `a` and `b` as an `f32`.
 
@@ -6467,7 +6295,7 @@ squares, changing the last bits of the result. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::vector::distance_squared_vec2f">
 
-#### `distance_squared_vec2f`
+#### `nibe::math::vector::distance_squared_vec2f`
 
 ```wgsl
 @must_use
@@ -6478,7 +6306,7 @@ public fn distance_squared_vec2f(a: vec2f, b: vec2f) -> f32
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::vector::distance_squared_vec3f">
 
-#### `distance_squared_vec3f`
+#### `nibe::math::vector::distance_squared_vec3f`
 
 ```wgsl
 @must_use
@@ -6489,7 +6317,7 @@ public fn distance_squared_vec3f(a: vec3f, b: vec3f) -> f32
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::vector::distance_squared_vec4f">
 
-#### `distance_squared_vec4f`
+#### `nibe::math::vector::distance_squared_vec4f`
 
 ```wgsl
 @must_use
@@ -6501,8 +6329,6 @@ public fn distance_squared_vec4f(a: vec4f, b: vec4f) -> f32
 </div>
 
 ### length_squared
-
-Module: `nibe::math::vector`
 
 Returns the squared Euclidean length of `value`, `dot(value, value)`, as an `f32`.
 
@@ -6522,7 +6348,7 @@ squares, changing the last bits of the result. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::vector::length_squared_vec2f">
 
-#### `length_squared_vec2f`
+#### `nibe::math::vector::length_squared_vec2f`
 
 ```wgsl
 @must_use
@@ -6533,7 +6359,7 @@ public fn length_squared_vec2f(value: vec2f) -> f32
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::vector::length_squared_vec3f">
 
-#### `length_squared_vec3f`
+#### `nibe::math::vector::length_squared_vec3f`
 
 ```wgsl
 @must_use
@@ -6544,7 +6370,7 @@ public fn length_squared_vec3f(value: vec3f) -> f32
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::vector::length_squared_vec4f">
 
-#### `length_squared_vec4f`
+#### `nibe::math::vector::length_squared_vec4f`
 
 ```wgsl
 @must_use
@@ -6556,8 +6382,6 @@ public fn length_squared_vec4f(value: vec4f) -> f32
 </div>
 
 ### normalize_or
-
-Module: `nibe::math::vector`
 
 Returns `value` scaled to unit length, or `fallback` unchanged when `value` is too
 short to normalize reliably.
@@ -6590,7 +6414,7 @@ fallback is not affected. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::vector::normalize_or_vec2f">
 
-#### `normalize_or_vec2f`
+#### `nibe::math::vector::normalize_or_vec2f`
 
 ```wgsl
 @must_use
@@ -6601,7 +6425,7 @@ public fn normalize_or_vec2f(value: vec2f, fallback: vec2f) -> vec2f
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::vector::normalize_or_vec3f">
 
-#### `normalize_or_vec3f`
+#### `nibe::math::vector::normalize_or_vec3f`
 
 ```wgsl
 @must_use
@@ -6612,7 +6436,7 @@ public fn normalize_or_vec3f(value: vec3f, fallback: vec3f) -> vec3f
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::vector::normalize_or_vec4f">
 
-#### `normalize_or_vec4f`
+#### `nibe::math::vector::normalize_or_vec4f`
 
 ```wgsl
 @must_use
@@ -6624,8 +6448,6 @@ public fn normalize_or_vec4f(value: vec4f, fallback: vec4f) -> vec4f
 </div>
 
 ### normalize_or_zero
-
-Module: `nibe::math::vector`
 
 Returns `value` scaled to unit length, or the zero vector when `value` is too
 short to normalize reliably.
@@ -6659,7 +6481,7 @@ fallback is not affected. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::vector::normalize_or_zero_vec2f">
 
-#### `normalize_or_zero_vec2f`
+#### `nibe::math::vector::normalize_or_zero_vec2f`
 
 ```wgsl
 @must_use
@@ -6670,7 +6492,7 @@ public fn normalize_or_zero_vec2f(value: vec2f) -> vec2f
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::vector::normalize_or_zero_vec3f">
 
-#### `normalize_or_zero_vec3f`
+#### `nibe::math::vector::normalize_or_zero_vec3f`
 
 ```wgsl
 @must_use
@@ -6681,7 +6503,7 @@ public fn normalize_or_zero_vec3f(value: vec3f) -> vec3f
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::vector::normalize_or_zero_vec4f">
 
-#### `normalize_or_zero_vec4f`
+#### `nibe::math::vector::normalize_or_zero_vec4f`
 
 ```wgsl
 @must_use
@@ -6694,8 +6516,6 @@ public fn normalize_or_zero_vec4f(value: vec4f) -> vec4f
 
 ### perp
 
-Module: `nibe::math::vector`
-
 Returns `v` turned a quarter turn counter-clockwise: `vec2f(-v.y, v.x)`.
 
 Counter-clockwise means from the +x axis toward the +y axis. The result has
@@ -6706,7 +6526,7 @@ the same length as `v`. Treating `v` as a complex number, as
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::vector::perp_vec2f">
 
-#### `perp_vec2f`
+#### `nibe::math::vector::perp_vec2f`
 
 ```wgsl
 @must_use
@@ -6718,8 +6538,6 @@ public fn perp_vec2f(v: vec2f) -> vec2f
 </div>
 
 ### project
-
-Module: `nibe::math::vector`
 
 Returns the projection of `v` onto `onto`: the part of `v` parallel to `onto`.
 
@@ -6751,7 +6569,7 @@ The zero-length threshold is not affected. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::vector::project_vec2f">
 
-#### `project_vec2f`
+#### `nibe::math::vector::project_vec2f`
 
 ```wgsl
 @must_use
@@ -6762,7 +6580,7 @@ public fn project_vec2f(v: vec2f, onto: vec2f) -> vec2f
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::vector::project_vec3f">
 
-#### `project_vec3f`
+#### `nibe::math::vector::project_vec3f`
 
 ```wgsl
 @must_use
@@ -6773,7 +6591,7 @@ public fn project_vec3f(v: vec3f, onto: vec3f) -> vec3f
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::vector::project_vec4f">
 
-#### `project_vec4f`
+#### `nibe::math::vector::project_vec4f`
 
 ```wgsl
 @must_use
@@ -6785,8 +6603,6 @@ public fn project_vec4f(v: vec4f, onto: vec4f) -> vec4f
 </div>
 
 ### reject
-
-Module: `nibe::math::vector`
 
 Returns the rejection of `v` from `onto`: the part of `v` perpendicular to
 `onto`, `v - project(v, onto)`.
@@ -6819,7 +6635,7 @@ The zero-length threshold is not affected. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::vector::reject_vec2f">
 
-#### `reject_vec2f`
+#### `nibe::math::vector::reject_vec2f`
 
 ```wgsl
 @must_use
@@ -6830,7 +6646,7 @@ public fn reject_vec2f(v: vec2f, onto: vec2f) -> vec2f
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::vector::reject_vec3f">
 
-#### `reject_vec3f`
+#### `nibe::math::vector::reject_vec3f`
 
 ```wgsl
 @must_use
@@ -6841,7 +6657,7 @@ public fn reject_vec3f(v: vec3f, onto: vec3f) -> vec3f
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::vector::reject_vec4f">
 
-#### `reject_vec4f`
+#### `nibe::math::vector::reject_vec4f`
 
 ```wgsl
 @must_use

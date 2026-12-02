@@ -21,8 +21,6 @@ bit counts so each component can use a different count.
 
 ### clear_lowest_set
 
-Module: `nibe::bits::field`
-
 Returns `value` with its rightmost `1` bit changed to `0`, leaving all other
 bits unchanged. For example, `0x58` (binary `0101_1000`) returns `0x50`
 (binary `0101_0000`). Returns `0` when `value` is `0` or has only one `1` bit.
@@ -31,7 +29,7 @@ bits unchanged. For example, `0x58` (binary `0101_1000`) returns `0x50`
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::field::clear_lowest_set_u32">
 
-#### `clear_lowest_set_u32`
+#### `nibe::bits::field::clear_lowest_set_u32`
 
 ```wgsl
 @must_use
@@ -42,7 +40,7 @@ public fn clear_lowest_set_u32(value: u32) -> u32
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::field::clear_lowest_set_vec2u">
 
-#### `clear_lowest_set_vec2u`
+#### `nibe::bits::field::clear_lowest_set_vec2u`
 
 ```wgsl
 @must_use
@@ -55,7 +53,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::field::clear_lowest_set_vec3u">
 
-#### `clear_lowest_set_vec3u`
+#### `nibe::bits::field::clear_lowest_set_vec3u`
 
 ```wgsl
 @must_use
@@ -68,7 +66,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::field::clear_lowest_set_vec4u">
 
-#### `clear_lowest_set_vec4u`
+#### `nibe::bits::field::clear_lowest_set_vec4u`
 
 ```wgsl
 @must_use
@@ -83,8 +81,6 @@ Works on each component separately.
 
 ### isolate_lowest_set
 
-Module: `nibe::bits::field`
-
 Returns `value` with only its rightmost `1` bit kept; all other bits become
 `0`. For example, `0x58` (binary `0101_1000`) returns `0x08` (binary `0000_1000`).
 Returns `0` when `value` is `0`.
@@ -93,7 +89,7 @@ Returns `0` when `value` is `0`.
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::field::isolate_lowest_set_u32">
 
-#### `isolate_lowest_set_u32`
+#### `nibe::bits::field::isolate_lowest_set_u32`
 
 ```wgsl
 @must_use
@@ -104,7 +100,7 @@ public fn isolate_lowest_set_u32(value: u32) -> u32
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::field::isolate_lowest_set_vec2u">
 
-#### `isolate_lowest_set_vec2u`
+#### `nibe::bits::field::isolate_lowest_set_vec2u`
 
 ```wgsl
 @must_use
@@ -117,7 +113,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::field::isolate_lowest_set_vec3u">
 
-#### `isolate_lowest_set_vec3u`
+#### `nibe::bits::field::isolate_lowest_set_vec3u`
 
 ```wgsl
 @must_use
@@ -130,7 +126,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::field::isolate_lowest_set_vec4u">
 
-#### `isolate_lowest_set_vec4u`
+#### `nibe::bits::field::isolate_lowest_set_vec4u`
 
 ```wgsl
 @must_use
@@ -145,8 +141,6 @@ Works on each component separately.
 
 ### parity
 
-Module: `nibe::bits::field`
-
 Returns `1` if `value` contains an odd number of `1` bits, or `0` if it contains
 an even number. This odd-or-even result is called parity. For example, `0x7`
 (binary `111`) returns `1`, while `0x3` (binary `11`) and `0` both return `0`.
@@ -155,7 +149,7 @@ an even number. This odd-or-even result is called parity. For example, `0x7`
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::field::parity_u32">
 
-#### `parity_u32`
+#### `nibe::bits::field::parity_u32`
 
 ```wgsl
 @must_use
@@ -166,7 +160,7 @@ public fn parity_u32(value: u32) -> u32
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::field::parity_vec2u">
 
-#### `parity_vec2u`
+#### `nibe::bits::field::parity_vec2u`
 
 ```wgsl
 @must_use
@@ -179,7 +173,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::field::parity_vec3u">
 
-#### `parity_vec3u`
+#### `nibe::bits::field::parity_vec3u`
 
 ```wgsl
 @must_use
@@ -192,7 +186,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::field::parity_vec4u">
 
-#### `parity_vec4u`
+#### `nibe::bits::field::parity_vec4u`
 
 ```wgsl
 @must_use
@@ -206,8 +200,6 @@ Works on each component separately.
 </div>
 
 ### reverse_low_bits
-
-Module: `nibe::bits::field`
 
 Returns `value` with its lowest `count` bits in reverse order. Bit positions
 start at `0` for the rightmost bit. Bits at position `count` and above are
@@ -226,7 +218,7 @@ reverses all 32 bits.
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::field::reverse_low_bits_u32">
 
-#### `reverse_low_bits_u32`
+#### `nibe::bits::field::reverse_low_bits_u32`
 
 ```wgsl
 @must_use
@@ -237,7 +229,7 @@ public fn reverse_low_bits_u32(value: u32, count: u32) -> u32
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::field::reverse_low_bits_vec2u">
 
-#### `reverse_low_bits_vec2u`
+#### `nibe::bits::field::reverse_low_bits_vec2u`
 
 ```wgsl
 @must_use
@@ -250,7 +242,7 @@ Reverses each component using the matching component of `count`.
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::field::reverse_low_bits_vec3u">
 
-#### `reverse_low_bits_vec3u`
+#### `nibe::bits::field::reverse_low_bits_vec3u`
 
 ```wgsl
 @must_use
@@ -263,7 +255,7 @@ Reverses each component using the matching component of `count`.
 
 <div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::field::reverse_low_bits_vec4u">
 
-#### `reverse_low_bits_vec4u`
+#### `nibe::bits::field::reverse_low_bits_vec4u`
 
 ```wgsl
 @must_use
@@ -278,8 +270,6 @@ Reverses each component using the matching component of `count`.
 
 ### swap_bytes
 
-Module: `nibe::bits::field`
-
 Returns `value` with its four bytes in reverse order. Each byte is a group of
 eight bits; the order of bits within each byte stays the same. For example,
 `0x12345678` returns `0x78563412`. Use this to swap between little-endian and
@@ -289,7 +279,7 @@ big-endian byte order when reading or writing data.
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::field::swap_bytes_u32">
 
-#### `swap_bytes_u32`
+#### `nibe::bits::field::swap_bytes_u32`
 
 ```wgsl
 @must_use
@@ -300,7 +290,7 @@ public fn swap_bytes_u32(value: u32) -> u32
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::field::swap_bytes_vec2u">
 
-#### `swap_bytes_vec2u`
+#### `nibe::bits::field::swap_bytes_vec2u`
 
 ```wgsl
 @must_use
@@ -313,7 +303,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::field::swap_bytes_vec3u">
 
-#### `swap_bytes_vec3u`
+#### `nibe::bits::field::swap_bytes_vec3u`
 
 ```wgsl
 @must_use
@@ -326,7 +316,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::field::swap_bytes_vec4u">
 
-#### `swap_bytes_vec4u`
+#### `nibe::bits::field::swap_bytes_vec4u`
 
 ```wgsl
 @must_use
@@ -361,8 +351,6 @@ bits through arithmetic, or that subnormals are not flushed to zero.
 
 ### is_finite_bits
 
-Module: `nibe::bits::float::classify`
-
 A finite encoding has at least one exponent bit clear: zero, subnormal, or
 normal, with either sign. NaNs and infinities do not match.
 
@@ -372,7 +360,7 @@ Uses only integer operations.
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::bits::float::classify::is_finite_bits_f32">
 
-#### `is_finite_bits_f32`
+#### `nibe::bits::float::classify::is_finite_bits_f32`
 
 ```wgsl
 @must_use
@@ -396,7 +384,7 @@ use the `u32` variant. See
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::float::classify::is_finite_bits_u32">
 
-#### `is_finite_bits_u32`
+#### `nibe::bits::float::classify::is_finite_bits_u32`
 
 ```wgsl
 @must_use
@@ -412,7 +400,7 @@ bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::bits::float::classify::is_finite_bits_vec2f">
 
-#### `is_finite_bits_vec2f`
+#### `nibe::bits::float::classify::is_finite_bits_vec2f`
 
 ```wgsl
 @must_use
@@ -436,7 +424,7 @@ use the `vec2u` variant. See
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::float::classify::is_finite_bits_vec2u">
 
-#### `is_finite_bits_vec2u`
+#### `nibe::bits::float::classify::is_finite_bits_vec2u`
 
 ```wgsl
 @must_use
@@ -452,7 +440,7 @@ bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::bits::float::classify::is_finite_bits_vec3f">
 
-#### `is_finite_bits_vec3f`
+#### `nibe::bits::float::classify::is_finite_bits_vec3f`
 
 ```wgsl
 @must_use
@@ -476,7 +464,7 @@ use the `vec3u` variant. See
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::float::classify::is_finite_bits_vec3u">
 
-#### `is_finite_bits_vec3u`
+#### `nibe::bits::float::classify::is_finite_bits_vec3u`
 
 ```wgsl
 @must_use
@@ -492,7 +480,7 @@ bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::bits::float::classify::is_finite_bits_vec4f">
 
-#### `is_finite_bits_vec4f`
+#### `nibe::bits::float::classify::is_finite_bits_vec4f`
 
 ```wgsl
 @must_use
@@ -516,7 +504,7 @@ use the `vec4u` variant. See
 
 <div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::float::classify::is_finite_bits_vec4u">
 
-#### `is_finite_bits_vec4u`
+#### `nibe::bits::float::classify::is_finite_bits_vec4u`
 
 ```wgsl
 @must_use
@@ -534,8 +522,6 @@ bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern
 
 ### is_inf_bits
 
-Module: `nibe::bits::float::classify`
-
 An infinity encoding has every exponent bit set and a zero mantissa.
 Positive and negative infinity both match.
 
@@ -545,7 +531,7 @@ Uses only integer operations.
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::bits::float::classify::is_inf_bits_f32">
 
-#### `is_inf_bits_f32`
+#### `nibe::bits::float::classify::is_inf_bits_f32`
 
 ```wgsl
 @must_use
@@ -569,7 +555,7 @@ use the `u32` variant. See
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::float::classify::is_inf_bits_u32">
 
-#### `is_inf_bits_u32`
+#### `nibe::bits::float::classify::is_inf_bits_u32`
 
 ```wgsl
 @must_use
@@ -585,7 +571,7 @@ bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::bits::float::classify::is_inf_bits_vec2f">
 
-#### `is_inf_bits_vec2f`
+#### `nibe::bits::float::classify::is_inf_bits_vec2f`
 
 ```wgsl
 @must_use
@@ -609,7 +595,7 @@ use the `vec2u` variant. See
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::float::classify::is_inf_bits_vec2u">
 
-#### `is_inf_bits_vec2u`
+#### `nibe::bits::float::classify::is_inf_bits_vec2u`
 
 ```wgsl
 @must_use
@@ -625,7 +611,7 @@ bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::bits::float::classify::is_inf_bits_vec3f">
 
-#### `is_inf_bits_vec3f`
+#### `nibe::bits::float::classify::is_inf_bits_vec3f`
 
 ```wgsl
 @must_use
@@ -649,7 +635,7 @@ use the `vec3u` variant. See
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::float::classify::is_inf_bits_vec3u">
 
-#### `is_inf_bits_vec3u`
+#### `nibe::bits::float::classify::is_inf_bits_vec3u`
 
 ```wgsl
 @must_use
@@ -665,7 +651,7 @@ bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::bits::float::classify::is_inf_bits_vec4f">
 
-#### `is_inf_bits_vec4f`
+#### `nibe::bits::float::classify::is_inf_bits_vec4f`
 
 ```wgsl
 @must_use
@@ -689,7 +675,7 @@ use the `vec4u` variant. See
 
 <div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::float::classify::is_inf_bits_vec4u">
 
-#### `is_inf_bits_vec4u`
+#### `nibe::bits::float::classify::is_inf_bits_vec4u`
 
 ```wgsl
 @must_use
@@ -707,8 +693,6 @@ bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern
 
 ### is_nan_bits
 
-Module: `nibe::bits::float::classify`
-
 A NaN encoding has every exponent bit set and a nonzero mantissa. Either
 sign matches, and quiet and signalling NaNs both match.
 
@@ -718,7 +702,7 @@ Uses only integer operations.
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::bits::float::classify::is_nan_bits_f32">
 
-#### `is_nan_bits_f32`
+#### `nibe::bits::float::classify::is_nan_bits_f32`
 
 ```wgsl
 @must_use
@@ -742,7 +726,7 @@ use the `u32` variant. See
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::float::classify::is_nan_bits_u32">
 
-#### `is_nan_bits_u32`
+#### `nibe::bits::float::classify::is_nan_bits_u32`
 
 ```wgsl
 @must_use
@@ -758,7 +742,7 @@ bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::bits::float::classify::is_nan_bits_vec2f">
 
-#### `is_nan_bits_vec2f`
+#### `nibe::bits::float::classify::is_nan_bits_vec2f`
 
 ```wgsl
 @must_use
@@ -782,7 +766,7 @@ use the `vec2u` variant. See
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::float::classify::is_nan_bits_vec2u">
 
-#### `is_nan_bits_vec2u`
+#### `nibe::bits::float::classify::is_nan_bits_vec2u`
 
 ```wgsl
 @must_use
@@ -798,7 +782,7 @@ bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::bits::float::classify::is_nan_bits_vec3f">
 
-#### `is_nan_bits_vec3f`
+#### `nibe::bits::float::classify::is_nan_bits_vec3f`
 
 ```wgsl
 @must_use
@@ -822,7 +806,7 @@ use the `vec3u` variant. See
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::float::classify::is_nan_bits_vec3u">
 
-#### `is_nan_bits_vec3u`
+#### `nibe::bits::float::classify::is_nan_bits_vec3u`
 
 ```wgsl
 @must_use
@@ -838,7 +822,7 @@ bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::bits::float::classify::is_nan_bits_vec4f">
 
-#### `is_nan_bits_vec4f`
+#### `nibe::bits::float::classify::is_nan_bits_vec4f`
 
 ```wgsl
 @must_use
@@ -862,7 +846,7 @@ use the `vec4u` variant. See
 
 <div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::float::classify::is_nan_bits_vec4u">
 
-#### `is_nan_bits_vec4u`
+#### `nibe::bits::float::classify::is_nan_bits_vec4u`
 
 ```wgsl
 @must_use
@@ -880,8 +864,6 @@ bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern
 
 ### is_subnormal_bits
 
-Module: `nibe::bits::float::classify`
-
 A subnormal encoding has every exponent bit clear and a nonzero mantissa,
 with either sign. Zero is not subnormal.
 
@@ -891,7 +873,7 @@ Uses only integer operations.
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::bits::float::classify::is_subnormal_bits_f32">
 
-#### `is_subnormal_bits_f32`
+#### `nibe::bits::float::classify::is_subnormal_bits_f32`
 
 ```wgsl
 @must_use
@@ -909,7 +891,7 @@ subnormals survive arithmetic without being flushed to zero.
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::float::classify::is_subnormal_bits_u32">
 
-#### `is_subnormal_bits_u32`
+#### `nibe::bits::float::classify::is_subnormal_bits_u32`
 
 ```wgsl
 @must_use
@@ -925,7 +907,7 @@ bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::bits::float::classify::is_subnormal_bits_vec2f">
 
-#### `is_subnormal_bits_vec2f`
+#### `nibe::bits::float::classify::is_subnormal_bits_vec2f`
 
 ```wgsl
 @must_use
@@ -943,7 +925,7 @@ subnormals survive arithmetic without being flushed to zero.
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::float::classify::is_subnormal_bits_vec2u">
 
-#### `is_subnormal_bits_vec2u`
+#### `nibe::bits::float::classify::is_subnormal_bits_vec2u`
 
 ```wgsl
 @must_use
@@ -959,7 +941,7 @@ bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::bits::float::classify::is_subnormal_bits_vec3f">
 
-#### `is_subnormal_bits_vec3f`
+#### `nibe::bits::float::classify::is_subnormal_bits_vec3f`
 
 ```wgsl
 @must_use
@@ -977,7 +959,7 @@ subnormals survive arithmetic without being flushed to zero.
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::float::classify::is_subnormal_bits_vec3u">
 
-#### `is_subnormal_bits_vec3u`
+#### `nibe::bits::float::classify::is_subnormal_bits_vec3u`
 
 ```wgsl
 @must_use
@@ -993,7 +975,7 @@ bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::bits::float::classify::is_subnormal_bits_vec4f">
 
-#### `is_subnormal_bits_vec4f`
+#### `nibe::bits::float::classify::is_subnormal_bits_vec4f`
 
 ```wgsl
 @must_use
@@ -1011,7 +993,7 @@ subnormals survive arithmetic without being flushed to zero.
 
 <div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::float::classify::is_subnormal_bits_vec4u">
 
-#### `is_subnormal_bits_vec4u`
+#### `nibe::bits::float::classify::is_subnormal_bits_vec4u`
 
 ```wgsl
 @must_use
@@ -1039,8 +1021,6 @@ use `==`.
 
 ### same_value_bits
 
-Module: `nibe::bits::float::compare`
-
 Two encodings match when their bits are identical, or when both are zeros:
 `0x00000000` (`+0.0`) matches `0x80000000` (`-0.0`). Every other pair is unequal.
 
@@ -1059,7 +1039,7 @@ Uses only integer operations.
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::float::compare::same_value_bits_u32">
 
-#### `same_value_bits_u32`
+#### `nibe::bits::float::compare::same_value_bits_u32`
 
 ```wgsl
 @must_use
@@ -1072,7 +1052,7 @@ Returns `true` when `a` and `b` encode the same `f32` value.
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::float::compare::same_value_bits_vec2u">
 
-#### `same_value_bits_vec2u`
+#### `nibe::bits::float::compare::same_value_bits_vec2u`
 
 ```wgsl
 @must_use
@@ -1088,7 +1068,7 @@ are equal.
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::float::compare::same_value_bits_vec3u">
 
-#### `same_value_bits_vec3u`
+#### `nibe::bits::float::compare::same_value_bits_vec3u`
 
 ```wgsl
 @must_use
@@ -1104,7 +1084,7 @@ are equal.
 
 <div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::float::compare::same_value_bits_vec4u">
 
-#### `same_value_bits_vec4u`
+#### `nibe::bits::float::compare::same_value_bits_vec4u`
 
 ```wgsl
 @must_use
@@ -1138,8 +1118,6 @@ function's contract spells out what that means for its result.
 
 ### decode_ordered
 
-Module: `nibe::bits::float::ordered`
-
 Decodes a key from `encode_ordered` back into its float value.
 
 For a normal value, `decode_ordered(encode_ordered(value))` returns the exact bits of
@@ -1158,7 +1136,7 @@ guarantee that such an `f32` result keeps its bits.
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::bits::float::ordered::decode_ordered_f32">
 
-#### `decode_ordered_f32`
+#### `nibe::bits::float::ordered::decode_ordered_f32`
 
 ```wgsl
 @must_use
@@ -1169,7 +1147,7 @@ public fn decode_ordered_f32(key: u32) -> f32
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::bits::float::ordered::decode_ordered_vec2f">
 
-#### `decode_ordered_vec2f`
+#### `nibe::bits::float::ordered::decode_ordered_vec2f`
 
 ```wgsl
 @must_use
@@ -1182,7 +1160,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::bits::float::ordered::decode_ordered_vec3f">
 
-#### `decode_ordered_vec3f`
+#### `nibe::bits::float::ordered::decode_ordered_vec3f`
 
 ```wgsl
 @must_use
@@ -1195,7 +1173,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::bits::float::ordered::decode_ordered_vec4f">
 
-#### `decode_ordered_vec4f`
+#### `nibe::bits::float::ordered::decode_ordered_vec4f`
 
 ```wgsl
 @must_use
@@ -1209,8 +1187,6 @@ Works on each component separately.
 </div>
 
 ### encode_ordered
-
-Module: `nibe::bits::float::ordered`
 
 Encodes `value` as an unsigned key whose integer order follows numeric order.
 
@@ -1238,7 +1214,7 @@ sentinels: `0x00000000` sorts below every finite key and `0xffffffff` above.
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::bits::float::ordered::encode_ordered_f32">
 
-#### `encode_ordered_f32`
+#### `nibe::bits::float::ordered::encode_ordered_f32`
 
 ```wgsl
 @must_use
@@ -1249,7 +1225,7 @@ public fn encode_ordered_f32(value: f32) -> u32
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::bits::float::ordered::encode_ordered_vec2f">
 
-#### `encode_ordered_vec2f`
+#### `nibe::bits::float::ordered::encode_ordered_vec2f`
 
 ```wgsl
 @must_use
@@ -1262,7 +1238,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::bits::float::ordered::encode_ordered_vec3f">
 
-#### `encode_ordered_vec3f`
+#### `nibe::bits::float::ordered::encode_ordered_vec3f`
 
 ```wgsl
 @must_use
@@ -1275,7 +1251,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::bits::float::ordered::encode_ordered_vec4f">
 
-#### `encode_ordered_vec4f`
+#### `nibe::bits::float::ordered::encode_ordered_vec4f`
 
 ```wgsl
 @must_use
@@ -1304,8 +1280,6 @@ callers do not need to clear them first.
 
 ### compact_bits_2d
 
-Module: `nibe::bits::interleave`
-
 Returns the even bits of `value` packed into the low 16 bits.
 Bit `2 * i` moves to bit `i`: for example, `0x5` becomes `0x3`.
 
@@ -1321,7 +1295,7 @@ Compacting a value returned by `spread_bits_2d` recovers the original low
 
 <div class="nibe-variant" data-qualified-name="nibe::bits::interleave::compact_bits_2d">
 
-#### `compact_bits_2d`
+#### `nibe::bits::interleave::compact_bits_2d`
 
 ```wgsl
 @must_use
@@ -1333,8 +1307,6 @@ public fn compact_bits_2d(value: u32) -> u32
 </div>
 
 ### compact_bits_3d
-
-Module: `nibe::bits::interleave`
 
 Returns bits `0`, `3`, ..., `27` of `value` packed into the low 10 bits.
 Bit `3 * i` moves to bit `i`: for example, `0x9` becomes `0x3`.
@@ -1352,7 +1324,7 @@ Compacting a value returned by `spread_bits_3d` recovers the original low
 
 <div class="nibe-variant" data-qualified-name="nibe::bits::interleave::compact_bits_3d">
 
-#### `compact_bits_3d`
+#### `nibe::bits::interleave::compact_bits_3d`
 
 ```wgsl
 @must_use
@@ -1365,13 +1337,11 @@ public fn compact_bits_3d(value: u32) -> u32
 
 ### deinterleave
 
-Module: `nibe::bits::interleave`
-
 <div class="nibe-variants" data-family="deinterleave" data-axes="type">
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::interleave::deinterleave_2d">
 
-#### `deinterleave_2d`
+#### `nibe::bits::interleave::deinterleave_2d`
 
 ```wgsl
 @must_use
@@ -1394,7 +1364,7 @@ of each original component. Interleaving this function's result recovers
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::interleave::deinterleave_3d">
 
-#### `deinterleave_3d`
+#### `nibe::bits::interleave::deinterleave_3d`
 
 ```wgsl
 @must_use
@@ -1419,13 +1389,11 @@ only bits `0` to `29` of `value`.
 
 ### interleave
 
-Module: `nibe::bits::interleave`
-
 <div class="nibe-variants" data-family="interleave" data-axes="type">
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::interleave::interleave_2d">
 
-#### `interleave_2d`
+#### `nibe::bits::interleave::interleave_2d`
 
 ```wgsl
 @must_use
@@ -1444,7 +1412,7 @@ need not be zero. Any of the 32 output bits can be set.
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::interleave::interleave_3d">
 
-#### `interleave_3d`
+#### `nibe::bits::interleave::interleave_3d`
 
 ```wgsl
 @must_use
@@ -1466,8 +1434,6 @@ are always zero.
 
 ### spread_bits_2d
 
-Module: `nibe::bits::interleave`
-
 Returns the low 16 bits of `value` with a zero between each pair of bits.
 Bit `i` moves to bit `2 * i`: for example, `0x3` becomes `0x5`.
 
@@ -1480,7 +1446,7 @@ where `x` owns the least significant bit and `y` owns the next bit.
 
 <div class="nibe-variant" data-qualified-name="nibe::bits::interleave::spread_bits_2d">
 
-#### `spread_bits_2d`
+#### `nibe::bits::interleave::spread_bits_2d`
 
 ```wgsl
 @must_use
@@ -1492,8 +1458,6 @@ public fn spread_bits_2d(value: u32) -> u32
 </div>
 
 ### spread_bits_3d
-
-Module: `nibe::bits::interleave`
 
 Returns the low 10 bits of `value` with two zeros between each pair of bits.
 Bit `i` moves to bit `3 * i`: for example, `0x3` becomes `0x9`.
@@ -1507,7 +1471,7 @@ where `x` owns the least significant bit, followed by `y`, then `z`.
 
 <div class="nibe-variant" data-qualified-name="nibe::bits::interleave::spread_bits_3d">
 
-#### `spread_bits_3d`
+#### `nibe::bits::interleave::spread_bits_3d`
 
 ```wgsl
 @must_use
@@ -1534,8 +1498,6 @@ can use a different bit count, rotation amount, or alignment.
 
 ### align_down
 
-Module: `nibe::bits::mask`
-
 Rounds `value` down to the nearest multiple of `alignment`. For example, `value`
 `13` with `alignment` `5` returns `10`. Values that are already multiples are
 returned unchanged.
@@ -1547,7 +1509,7 @@ division; `align_down_pow2` is cheaper when the alignment is a power of two.
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::mask::align_down_u32">
 
-#### `align_down_u32`
+#### `nibe::bits::mask::align_down_u32`
 
 ```wgsl
 @must_use
@@ -1558,7 +1520,7 @@ public fn align_down_u32(value: u32, alignment: u32) -> u32
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::mask::align_down_vec2u">
 
-#### `align_down_vec2u`
+#### `nibe::bits::mask::align_down_vec2u`
 
 ```wgsl
 @must_use
@@ -1571,7 +1533,7 @@ Rounds each component to the matching component of `alignment`.
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::mask::align_down_vec3u">
 
-#### `align_down_vec3u`
+#### `nibe::bits::mask::align_down_vec3u`
 
 ```wgsl
 @must_use
@@ -1584,7 +1546,7 @@ Rounds each component to the matching component of `alignment`.
 
 <div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::mask::align_down_vec4u">
 
-#### `align_down_vec4u`
+#### `nibe::bits::mask::align_down_vec4u`
 
 ```wgsl
 @must_use
@@ -1599,8 +1561,6 @@ Rounds each component to the matching component of `alignment`.
 
 ### align_down_pow2
 
-Module: `nibe::bits::mask`
-
 Rounds `value` down to the nearest multiple of `alignment`, which must be a
 power of two. For example, `value` `13` with `alignment` `4` returns `12`.
 Values that are already multiples are returned unchanged.
@@ -1613,7 +1573,7 @@ is not checked. Use `align_down` for alignments that are not powers of two.
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::mask::align_down_pow2_u32">
 
-#### `align_down_pow2_u32`
+#### `nibe::bits::mask::align_down_pow2_u32`
 
 ```wgsl
 @must_use
@@ -1624,7 +1584,7 @@ public fn align_down_pow2_u32(value: u32, alignment: u32) -> u32
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::mask::align_down_pow2_vec2u">
 
-#### `align_down_pow2_vec2u`
+#### `nibe::bits::mask::align_down_pow2_vec2u`
 
 ```wgsl
 @must_use
@@ -1637,7 +1597,7 @@ Rounds each component to the matching component of `alignment`.
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::mask::align_down_pow2_vec3u">
 
-#### `align_down_pow2_vec3u`
+#### `nibe::bits::mask::align_down_pow2_vec3u`
 
 ```wgsl
 @must_use
@@ -1650,7 +1610,7 @@ Rounds each component to the matching component of `alignment`.
 
 <div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::mask::align_down_pow2_vec4u">
 
-#### `align_down_pow2_vec4u`
+#### `nibe::bits::mask::align_down_pow2_vec4u`
 
 ```wgsl
 @must_use
@@ -1664,8 +1624,6 @@ Rounds each component to the matching component of `alignment`.
 </div>
 
 ### align_up
-
-Module: `nibe::bits::mask`
 
 Rounds `value` up to the nearest multiple of `alignment`. For example, `value` `13`
 with `alignment` `5` returns `15`. Values that are already multiples are returned
@@ -1683,7 +1641,7 @@ than `value` signals this overflow.
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::mask::align_up_u32">
 
-#### `align_up_u32`
+#### `nibe::bits::mask::align_up_u32`
 
 ```wgsl
 @must_use
@@ -1694,7 +1652,7 @@ public fn align_up_u32(value: u32, alignment: u32) -> u32
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::mask::align_up_vec2u">
 
-#### `align_up_vec2u`
+#### `nibe::bits::mask::align_up_vec2u`
 
 ```wgsl
 @must_use
@@ -1707,7 +1665,7 @@ Rounds each component to the matching component of `alignment`.
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::mask::align_up_vec3u">
 
-#### `align_up_vec3u`
+#### `nibe::bits::mask::align_up_vec3u`
 
 ```wgsl
 @must_use
@@ -1720,7 +1678,7 @@ Rounds each component to the matching component of `alignment`.
 
 <div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::mask::align_up_vec4u">
 
-#### `align_up_vec4u`
+#### `nibe::bits::mask::align_up_vec4u`
 
 ```wgsl
 @must_use
@@ -1734,8 +1692,6 @@ Rounds each component to the matching component of `alignment`.
 </div>
 
 ### align_up_pow2
-
-Module: `nibe::bits::mask`
 
 Rounds `value` up to the nearest multiple of `alignment`, which must be a
 power of two. For example, `value` `13` with `alignment` `4` returns `16`.
@@ -1753,7 +1709,7 @@ When the rounded value would exceed `4294967295`, the result wraps around to
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::mask::align_up_pow2_u32">
 
-#### `align_up_pow2_u32`
+#### `nibe::bits::mask::align_up_pow2_u32`
 
 ```wgsl
 @must_use
@@ -1764,7 +1720,7 @@ public fn align_up_pow2_u32(value: u32, alignment: u32) -> u32
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::mask::align_up_pow2_vec2u">
 
-#### `align_up_pow2_vec2u`
+#### `nibe::bits::mask::align_up_pow2_vec2u`
 
 ```wgsl
 @must_use
@@ -1777,7 +1733,7 @@ Rounds each component to the matching component of `alignment`.
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::mask::align_up_pow2_vec3u">
 
-#### `align_up_pow2_vec3u`
+#### `nibe::bits::mask::align_up_pow2_vec3u`
 
 ```wgsl
 @must_use
@@ -1790,7 +1746,7 @@ Rounds each component to the matching component of `alignment`.
 
 <div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::mask::align_up_pow2_vec4u">
 
-#### `align_up_pow2_vec4u`
+#### `nibe::bits::mask::align_up_pow2_vec4u`
 
 ```wgsl
 @must_use
@@ -1805,8 +1761,6 @@ Rounds each component to the matching component of `alignment`.
 
 ### low_mask
 
-Module: `nibe::bits::mask`
-
 Returns a mask with the lowest `n` bits set and all other bits clear.
 For example, `n = 4` returns `0xF`; `n = 0` returns `0`; `n = 32` returns `0xFFFFFFFF`.
 
@@ -1816,7 +1770,7 @@ Values of `n` above 32 also return `0xFFFFFFFF`.
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::mask::low_mask_u32">
 
-#### `low_mask_u32`
+#### `nibe::bits::mask::low_mask_u32`
 
 ```wgsl
 @must_use
@@ -1827,7 +1781,7 @@ public fn low_mask_u32(n: u32) -> u32
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::mask::low_mask_vec2u">
 
-#### `low_mask_vec2u`
+#### `nibe::bits::mask::low_mask_vec2u`
 
 ```wgsl
 @must_use
@@ -1840,7 +1794,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::mask::low_mask_vec3u">
 
-#### `low_mask_vec3u`
+#### `nibe::bits::mask::low_mask_vec3u`
 
 ```wgsl
 @must_use
@@ -1853,7 +1807,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::mask::low_mask_vec4u">
 
-#### `low_mask_vec4u`
+#### `nibe::bits::mask::low_mask_vec4u`
 
 ```wgsl
 @must_use
@@ -1868,8 +1822,6 @@ Works on each component separately.
 
 ### rotate_left
 
-Module: `nibe::bits::mask`
-
 Rotates the bits of `value` left (toward the most significant bit) by `amount`.
 Bits shifted out at the top reappear at the bottom. For example, rotating
 `0x80000001` left by `1` returns `0x00000003`.
@@ -1881,7 +1833,7 @@ Rotation repeats every 32 bits, so an amount of `32` or more rotates by
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::mask::rotate_left_u32">
 
-#### `rotate_left_u32`
+#### `nibe::bits::mask::rotate_left_u32`
 
 ```wgsl
 @must_use
@@ -1892,7 +1844,7 @@ public fn rotate_left_u32(value: u32, amount: u32) -> u32
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::mask::rotate_left_vec2u">
 
-#### `rotate_left_vec2u`
+#### `nibe::bits::mask::rotate_left_vec2u`
 
 ```wgsl
 @must_use
@@ -1905,7 +1857,7 @@ Rotates each component using the matching component of `amount`.
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::mask::rotate_left_vec3u">
 
-#### `rotate_left_vec3u`
+#### `nibe::bits::mask::rotate_left_vec3u`
 
 ```wgsl
 @must_use
@@ -1918,7 +1870,7 @@ Rotates each component using the matching component of `amount`.
 
 <div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::mask::rotate_left_vec4u">
 
-#### `rotate_left_vec4u`
+#### `nibe::bits::mask::rotate_left_vec4u`
 
 ```wgsl
 @must_use
@@ -1933,8 +1885,6 @@ Rotates each component using the matching component of `amount`.
 
 ### rotate_right
 
-Module: `nibe::bits::mask`
-
 Rotates the bits of `value` right (toward the least significant bit) by `amount`.
 Bits shifted out at the bottom reappear at the top. For example, rotating
 `0x80000001` right by `1` returns `0xC0000000`.
@@ -1946,7 +1896,7 @@ Rotation repeats every 32 bits, so an amount of `32` or more rotates by
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::mask::rotate_right_u32">
 
-#### `rotate_right_u32`
+#### `nibe::bits::mask::rotate_right_u32`
 
 ```wgsl
 @must_use
@@ -1957,7 +1907,7 @@ public fn rotate_right_u32(value: u32, amount: u32) -> u32
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::mask::rotate_right_vec2u">
 
-#### `rotate_right_vec2u`
+#### `nibe::bits::mask::rotate_right_vec2u`
 
 ```wgsl
 @must_use
@@ -1970,7 +1920,7 @@ Rotates each component using the matching component of `amount`.
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::mask::rotate_right_vec3u">
 
-#### `rotate_right_vec3u`
+#### `nibe::bits::mask::rotate_right_vec3u`
 
 ```wgsl
 @must_use
@@ -1983,7 +1933,7 @@ Rotates each component using the matching component of `amount`.
 
 <div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::mask::rotate_right_vec4u">
 
-#### `rotate_right_vec4u`
+#### `nibe::bits::mask::rotate_right_vec4u`
 
 ```wgsl
 @must_use
@@ -2021,8 +1971,6 @@ logarithms require a positive value.
 
 ### ceil_log2
 
-Module: `nibe::bits::power_of_two`
-
 Returns `ceil(log2(value))`: the exponent of the smallest power of two that is
 greater than or equal to `value`.
 
@@ -2030,7 +1978,7 @@ greater than or equal to `value`.
 
 <div class="nibe-variant" data-type="i32" data-qualified-name="nibe::bits::power_of_two::ceil_log2_i32">
 
-#### `ceil_log2_i32`
+#### `nibe::bits::power_of_two::ceil_log2_i32`
 
 ```wgsl
 @must_use
@@ -2044,7 +1992,7 @@ The result for zero or a negative value is unspecified.
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::power_of_two::ceil_log2_u32">
 
-#### `ceil_log2_u32`
+#### `nibe::bits::power_of_two::ceil_log2_u32`
 
 ```wgsl
 @must_use
@@ -2059,7 +2007,7 @@ The result for zero is unspecified.
 
 <div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::bits::power_of_two::ceil_log2_vec2i">
 
-#### `ceil_log2_vec2i`
+#### `nibe::bits::power_of_two::ceil_log2_vec2i`
 
 ```wgsl
 @must_use
@@ -2075,7 +2023,7 @@ The result for zero or a negative value is unspecified.
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::power_of_two::ceil_log2_vec2u">
 
-#### `ceil_log2_vec2u`
+#### `nibe::bits::power_of_two::ceil_log2_vec2u`
 
 ```wgsl
 @must_use
@@ -2092,7 +2040,7 @@ The result for zero is unspecified.
 
 <div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::bits::power_of_two::ceil_log2_vec3i">
 
-#### `ceil_log2_vec3i`
+#### `nibe::bits::power_of_two::ceil_log2_vec3i`
 
 ```wgsl
 @must_use
@@ -2108,7 +2056,7 @@ The result for zero or a negative value is unspecified.
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::power_of_two::ceil_log2_vec3u">
 
-#### `ceil_log2_vec3u`
+#### `nibe::bits::power_of_two::ceil_log2_vec3u`
 
 ```wgsl
 @must_use
@@ -2125,7 +2073,7 @@ The result for zero is unspecified.
 
 <div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::bits::power_of_two::ceil_log2_vec4i">
 
-#### `ceil_log2_vec4i`
+#### `nibe::bits::power_of_two::ceil_log2_vec4i`
 
 ```wgsl
 @must_use
@@ -2141,7 +2089,7 @@ The result for zero or a negative value is unspecified.
 
 <div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::power_of_two::ceil_log2_vec4u">
 
-#### `ceil_log2_vec4u`
+#### `nibe::bits::power_of_two::ceil_log2_vec4u`
 
 ```wgsl
 @must_use
@@ -2160,8 +2108,6 @@ The result for zero is unspecified.
 
 ### floor_log2
 
-Module: `nibe::bits::power_of_two`
-
 Returns `floor(log2(value))`: the position of the highest set bit, counting
 from `0` for the lowest bit.
 
@@ -2169,7 +2115,7 @@ from `0` for the lowest bit.
 
 <div class="nibe-variant" data-type="i32" data-qualified-name="nibe::bits::power_of_two::floor_log2_i32">
 
-#### `floor_log2_i32`
+#### `nibe::bits::power_of_two::floor_log2_i32`
 
 ```wgsl
 @must_use
@@ -2183,7 +2129,7 @@ The result for zero or a negative value is unspecified.
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::power_of_two::floor_log2_u32">
 
-#### `floor_log2_u32`
+#### `nibe::bits::power_of_two::floor_log2_u32`
 
 ```wgsl
 @must_use
@@ -2197,7 +2143,7 @@ The result for zero is unspecified.
 
 <div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::bits::power_of_two::floor_log2_vec2i">
 
-#### `floor_log2_vec2i`
+#### `nibe::bits::power_of_two::floor_log2_vec2i`
 
 ```wgsl
 @must_use
@@ -2213,7 +2159,7 @@ The result for zero or a negative value is unspecified.
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::power_of_two::floor_log2_vec2u">
 
-#### `floor_log2_vec2u`
+#### `nibe::bits::power_of_two::floor_log2_vec2u`
 
 ```wgsl
 @must_use
@@ -2229,7 +2175,7 @@ The result for zero is unspecified.
 
 <div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::bits::power_of_two::floor_log2_vec3i">
 
-#### `floor_log2_vec3i`
+#### `nibe::bits::power_of_two::floor_log2_vec3i`
 
 ```wgsl
 @must_use
@@ -2245,7 +2191,7 @@ The result for zero or a negative value is unspecified.
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::power_of_two::floor_log2_vec3u">
 
-#### `floor_log2_vec3u`
+#### `nibe::bits::power_of_two::floor_log2_vec3u`
 
 ```wgsl
 @must_use
@@ -2261,7 +2207,7 @@ The result for zero is unspecified.
 
 <div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::bits::power_of_two::floor_log2_vec4i">
 
-#### `floor_log2_vec4i`
+#### `nibe::bits::power_of_two::floor_log2_vec4i`
 
 ```wgsl
 @must_use
@@ -2277,7 +2223,7 @@ The result for zero or a negative value is unspecified.
 
 <div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::power_of_two::floor_log2_vec4u">
 
-#### `floor_log2_vec4u`
+#### `nibe::bits::power_of_two::floor_log2_vec4u`
 
 ```wgsl
 @must_use
@@ -2295,8 +2241,6 @@ The result for zero is unspecified.
 
 ### is_power_of_two
 
-Module: `nibe::bits::power_of_two`
-
 Returns `true` when `value` is a power of two (`1`, `2`, `4`, and so on): a positive
 value with exactly one bit set. Zero is not a power of two.
 
@@ -2304,7 +2248,7 @@ value with exactly one bit set. Zero is not a power of two.
 
 <div class="nibe-variant" data-type="i32" data-qualified-name="nibe::bits::power_of_two::is_power_of_two_i32">
 
-#### `is_power_of_two_i32`
+#### `nibe::bits::power_of_two::is_power_of_two_i32`
 
 ```wgsl
 @must_use
@@ -2317,7 +2261,7 @@ Zero and negative values, including `-2147483648`, return `false`.
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::power_of_two::is_power_of_two_u32">
 
-#### `is_power_of_two_u32`
+#### `nibe::bits::power_of_two::is_power_of_two_u32`
 
 ```wgsl
 @must_use
@@ -2328,7 +2272,7 @@ public fn is_power_of_two_u32(value: u32) -> bool
 
 <div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::bits::power_of_two::is_power_of_two_vec2i">
 
-#### `is_power_of_two_vec2i`
+#### `nibe::bits::power_of_two::is_power_of_two_vec2i`
 
 ```wgsl
 @must_use
@@ -2343,7 +2287,7 @@ Zero and negative values, including `-2147483648`, return `false`.
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::power_of_two::is_power_of_two_vec2u">
 
-#### `is_power_of_two_vec2u`
+#### `nibe::bits::power_of_two::is_power_of_two_vec2u`
 
 ```wgsl
 @must_use
@@ -2356,7 +2300,7 @@ Works on each component separately, returning a vector of `bool`.
 
 <div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::bits::power_of_two::is_power_of_two_vec3i">
 
-#### `is_power_of_two_vec3i`
+#### `nibe::bits::power_of_two::is_power_of_two_vec3i`
 
 ```wgsl
 @must_use
@@ -2371,7 +2315,7 @@ Zero and negative values, including `-2147483648`, return `false`.
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::power_of_two::is_power_of_two_vec3u">
 
-#### `is_power_of_two_vec3u`
+#### `nibe::bits::power_of_two::is_power_of_two_vec3u`
 
 ```wgsl
 @must_use
@@ -2384,7 +2328,7 @@ Works on each component separately, returning a vector of `bool`.
 
 <div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::bits::power_of_two::is_power_of_two_vec4i">
 
-#### `is_power_of_two_vec4i`
+#### `nibe::bits::power_of_two::is_power_of_two_vec4i`
 
 ```wgsl
 @must_use
@@ -2399,7 +2343,7 @@ Zero and negative values, including `-2147483648`, return `false`.
 
 <div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::power_of_two::is_power_of_two_vec4u">
 
-#### `is_power_of_two_vec4u`
+#### `nibe::bits::power_of_two::is_power_of_two_vec4u`
 
 ```wgsl
 @must_use
@@ -2414,8 +2358,6 @@ Works on each component separately, returning a vector of `bool`.
 
 ### next_power_of_two
 
-Module: `nibe::bits::power_of_two`
-
 Returns the smallest power of two that is greater than or equal to `value`.
 
 Returns `0` when the result doesn't fit in the type, so check for `0` if
@@ -2425,7 +2367,7 @@ inputs can be that large.
 
 <div class="nibe-variant" data-type="i32" data-qualified-name="nibe::bits::power_of_two::next_power_of_two_i32">
 
-#### `next_power_of_two_i32`
+#### `nibe::bits::power_of_two::next_power_of_two_i32`
 
 ```wgsl
 @must_use
@@ -2439,7 +2381,7 @@ Values above 2^30 = `1073741824` return `0`, because 2^31 doesn't fit in `i32`.
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::power_of_two::next_power_of_two_u32">
 
-#### `next_power_of_two_u32`
+#### `nibe::bits::power_of_two::next_power_of_two_u32`
 
 ```wgsl
 @must_use
@@ -2453,7 +2395,7 @@ doesn't fit in `u32`.
 
 <div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::bits::power_of_two::next_power_of_two_vec2i">
 
-#### `next_power_of_two_vec2i`
+#### `nibe::bits::power_of_two::next_power_of_two_vec2i`
 
 ```wgsl
 @must_use
@@ -2469,7 +2411,7 @@ Values above 2^30 = `1073741824` return `0`, because 2^31 doesn't fit in `i32`.
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::power_of_two::next_power_of_two_vec2u">
 
-#### `next_power_of_two_vec2u`
+#### `nibe::bits::power_of_two::next_power_of_two_vec2u`
 
 ```wgsl
 @must_use
@@ -2485,7 +2427,7 @@ doesn't fit in `u32`.
 
 <div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::bits::power_of_two::next_power_of_two_vec3i">
 
-#### `next_power_of_two_vec3i`
+#### `nibe::bits::power_of_two::next_power_of_two_vec3i`
 
 ```wgsl
 @must_use
@@ -2501,7 +2443,7 @@ Values above 2^30 = `1073741824` return `0`, because 2^31 doesn't fit in `i32`.
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::power_of_two::next_power_of_two_vec3u">
 
-#### `next_power_of_two_vec3u`
+#### `nibe::bits::power_of_two::next_power_of_two_vec3u`
 
 ```wgsl
 @must_use
@@ -2517,7 +2459,7 @@ doesn't fit in `u32`.
 
 <div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::bits::power_of_two::next_power_of_two_vec4i">
 
-#### `next_power_of_two_vec4i`
+#### `nibe::bits::power_of_two::next_power_of_two_vec4i`
 
 ```wgsl
 @must_use
@@ -2533,7 +2475,7 @@ Values above 2^30 = `1073741824` return `0`, because 2^31 doesn't fit in `i32`.
 
 <div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::power_of_two::next_power_of_two_vec4u">
 
-#### `next_power_of_two_vec4u`
+#### `nibe::bits::power_of_two::next_power_of_two_vec4u`
 
 ```wgsl
 @must_use

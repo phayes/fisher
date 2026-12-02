@@ -40,8 +40,6 @@ The same position and seed give the same result on every device, up to
 
 ### Cellular
 
-Module: `nibe::noise::cellular`
-
 Cellular noise at one position: the distances to the nearest and second
 nearest feature points, and which feature is nearest.
 
@@ -49,7 +47,7 @@ nearest feature points, and which feature is nearest.
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::cellular::Cellular_vec2f">
 
-#### `Cellular_vec2f`
+#### `nibe::noise::cellular::Cellular_vec2f`
 
 ```wgsl
 public struct Cellular_vec2f {
@@ -94,7 +92,7 @@ Fields:
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::noise::cellular::Cellular_vec3f">
 
-#### `Cellular_vec3f`
+#### `nibe::noise::cellular::Cellular_vec3f`
 
 ```wgsl
 public struct Cellular_vec3f {
@@ -141,8 +139,6 @@ Fields:
 
 ### cellular_noise
 
-Module: `nibe::noise::cellular`
-
 The same as `cellular_noise_split` at `split_from(position)`, with the same
 limits on `jitter`.
 
@@ -161,7 +157,7 @@ reported as nearest. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::cellular::cellular_noise_vec2f">
 
-#### `cellular_noise_vec2f`
+#### `nibe::noise::cellular::cellular_noise_vec2f`
 
 ```wgsl
 @must_use
@@ -175,7 +171,7 @@ points `jitter` of the way from their cell centres to anywhere in the cell.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::noise::cellular::cellular_noise_vec3f">
 
-#### `cellular_noise_vec3f`
+#### `nibe::noise::cellular::cellular_noise_vec3f`
 
 ```wgsl
 @must_use
@@ -190,8 +186,6 @@ points `jitter` of the way from their cell centres to anywhere in the cell.
 </div>
 
 ### cellular_noise_split
-
-Module: `nibe::noise::cellular`
 
 Where two features are equally near, the one found first in the search is
 reported as nearest. Requires every `p.cell` component above the `i32`
@@ -208,7 +202,7 @@ reported as nearest. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::cellular::cellular_noise_split_vec2f">
 
-#### `cellular_noise_split_vec2f`
+#### `nibe::noise::cellular::cellular_noise_split_vec2f`
 
 ```wgsl
 @must_use
@@ -229,7 +223,7 @@ missed, giving a slightly larger result.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::noise::cellular::cellular_noise_split_vec3f">
 
-#### `cellular_noise_split_vec3f`
+#### `nibe::noise::cellular::cellular_noise_split_vec3f`
 
 ```wgsl
 @must_use
@@ -303,8 +297,6 @@ noise then stay within the range of one octave of 2D gradient noise: at most
 
 ### eroded_gradient_split
 
-Module: `nibe::noise::fractal`
-
 Returns derivative-damped ("eroded") fractal 2D gradient noise at split
 coordinate `p` for `seed`.
 
@@ -334,7 +326,7 @@ function's arithmetic, changing the last bits of the result. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::fractal::eroded_gradient_split_vec2f">
 
-#### `eroded_gradient_split_vec2f`
+#### `nibe::noise::fractal::eroded_gradient_split_vec2f`
 
 ```wgsl
 @must_use
@@ -346,8 +338,6 @@ public fn eroded_gradient_split_vec2f(p: Split_vec2f, seed: u32, octaves: u32, g
 </div>
 
 ### eroded_gradient_split_grad
-
-Module: `nibe::noise::fractal`
 
 Returns derivative-damped ("eroded") fractal 2D gradient noise at split
 coordinate `p` for `seed`, with its gradient: `(value, d/dx, d/dy)`.
@@ -382,7 +372,7 @@ function's arithmetic, changing the last bits of the result. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::fractal::eroded_gradient_split_grad_vec2f">
 
-#### `eroded_gradient_split_grad_vec2f`
+#### `nibe::noise::fractal::eroded_gradient_split_grad_vec2f`
 
 ```wgsl
 @must_use
@@ -394,8 +384,6 @@ public fn eroded_gradient_split_grad_vec2f(p: Split_vec2f, seed: u32, octaves: u
 </div>
 
 ### fbm_gradient
-
-Module: `nibe::noise::fractal`
 
 Returns fractal 2D gradient noise at `position` for `seed`.
 
@@ -432,7 +420,7 @@ function's arithmetic, changing the last bits of the result. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::fractal::fbm_gradient_vec2f">
 
-#### `fbm_gradient_vec2f`
+#### `nibe::noise::fractal::fbm_gradient_vec2f`
 
 ```wgsl
 @must_use
@@ -444,8 +432,6 @@ public fn fbm_gradient_vec2f(position: vec2f, seed: u32, octaves: u32, lacunarit
 </div>
 
 ### fbm_gradient_grad
-
-Module: `nibe::noise::fractal`
 
 Returns fractal 2D gradient noise at `position` for `seed`, with its
 gradient: `(value, d/dx, d/dy)`.
@@ -481,7 +467,7 @@ function's arithmetic, changing the last bits of the result. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::fractal::fbm_gradient_grad_vec2f">
 
-#### `fbm_gradient_grad_vec2f`
+#### `nibe::noise::fractal::fbm_gradient_grad_vec2f`
 
 ```wgsl
 @must_use
@@ -493,8 +479,6 @@ public fn fbm_gradient_grad_vec2f(position: vec2f, seed: u32, octaves: u32, lacu
 </div>
 
 ### fbm_gradient_split
-
-Module: `nibe::noise::fractal`
 
 Returns fractal 2D gradient noise at split coordinate `p` for `seed`.
 
@@ -520,7 +504,7 @@ function's arithmetic, changing the last bits of the result. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::fractal::fbm_gradient_split_vec2f">
 
-#### `fbm_gradient_split_vec2f`
+#### `nibe::noise::fractal::fbm_gradient_split_vec2f`
 
 ```wgsl
 @must_use
@@ -532,8 +516,6 @@ public fn fbm_gradient_split_vec2f(p: Split_vec2f, seed: u32, octaves: u32, gain
 </div>
 
 ### fbm_gradient_split_grad
-
-Module: `nibe::noise::fractal`
 
 Returns fractal 2D gradient noise at split coordinate `p` for `seed`, with
 its gradient: `(value, d/dx, d/dy)`.
@@ -558,7 +540,7 @@ function's arithmetic, changing the last bits of the result. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::fractal::fbm_gradient_split_grad_vec2f">
 
-#### `fbm_gradient_split_grad_vec2f`
+#### `nibe::noise::fractal::fbm_gradient_split_grad_vec2f`
 
 ```wgsl
 @must_use
@@ -571,8 +553,6 @@ public fn fbm_gradient_split_grad_vec2f(p: Split_vec2f, seed: u32, octaves: u32,
 
 ### fractal_octave_offset
 
-Module: `nibe::noise::fractal`
-
 Returns a pseudo-random shift for octave `octave` of a fractal sum with seed
 `seed`, at least `0` and below `1` in every component.
 
@@ -580,7 +560,7 @@ Returns a pseudo-random shift for octave `octave` of a fractal sum with seed
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::fractal::fractal_octave_offset_vec2f">
 
-#### `fractal_octave_offset_vec2f`
+#### `nibe::noise::fractal::fractal_octave_offset_vec2f`
 
 ```wgsl
 @must_use
@@ -595,7 +575,7 @@ of the 3D one.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::noise::fractal::fractal_octave_offset_vec3f">
 
-#### `fractal_octave_offset_vec3f`
+#### `nibe::noise::fractal::fractal_octave_offset_vec3f`
 
 ```wgsl
 @must_use
@@ -611,8 +591,6 @@ different octaves don't line up.
 
 ### fractal_octave_seed
 
-Module: `nibe::noise::fractal`
-
 Returns the seed for octave `octave` of a fractal sum with seed `seed`.
 
 Different octaves, and different seeds, give unrelated octave seeds.
@@ -621,7 +599,7 @@ Different octaves, and different seeds, give unrelated octave seeds.
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::noise::fractal::fractal_octave_seed_u32">
 
-#### `fractal_octave_seed_u32`
+#### `nibe::noise::fractal::fractal_octave_seed_u32`
 
 ```wgsl
 @must_use
@@ -633,8 +611,6 @@ public fn fractal_octave_seed_u32(seed: u32, octave: u32) -> u32
 </div>
 
 ### ridged_gradient_split
-
-Module: `nibe::noise::fractal`
 
 Returns ridged fractal 2D gradient noise at split coordinate `p` for
 `seed`.
@@ -664,7 +640,7 @@ function's arithmetic, changing the last bits of the result. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::fractal::ridged_gradient_split_vec2f">
 
-#### `ridged_gradient_split_vec2f`
+#### `nibe::noise::fractal::ridged_gradient_split_vec2f`
 
 ```wgsl
 @must_use
@@ -676,8 +652,6 @@ public fn ridged_gradient_split_vec2f(p: Split_vec2f, seed: u32, octaves: u32, g
 </div>
 
 ### ridged_gradient_split_grad
-
-Module: `nibe::noise::fractal`
 
 Returns ridged fractal 2D gradient noise at split coordinate `p` for
 `seed`, with its gradient: `(value, d/dx, d/dy)`.
@@ -712,7 +686,7 @@ function's arithmetic, changing the last bits of the result. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::fractal::ridged_gradient_split_grad_vec2f">
 
-#### `ridged_gradient_split_grad_vec2f`
+#### `nibe::noise::fractal::ridged_gradient_split_grad_vec2f`
 
 ```wgsl
 @must_use
@@ -724,8 +698,6 @@ public fn ridged_gradient_split_grad_vec2f(p: Split_vec2f, seed: u32, octaves: u
 </div>
 
 ### turbulence_gradient_split
-
-Module: `nibe::noise::fractal`
 
 Returns turbulence from 2D gradient noise at split coordinate `p` for
 `seed`.
@@ -751,7 +723,7 @@ function's arithmetic, changing the last bits of the result. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::fractal::turbulence_gradient_split_vec2f">
 
-#### `turbulence_gradient_split_vec2f`
+#### `nibe::noise::fractal::turbulence_gradient_split_vec2f`
 
 ```wgsl
 @must_use
@@ -763,8 +735,6 @@ public fn turbulence_gradient_split_vec2f(p: Split_vec2f, seed: u32, octaves: u3
 </div>
 
 ### turbulence_gradient_split_grad
-
-Module: `nibe::noise::fractal`
 
 Returns turbulence from 2D gradient noise at split coordinate `p` for
 `seed`, with its gradient: `(value, d/dx, d/dy)`.
@@ -795,7 +765,7 @@ function's arithmetic, changing the last bits of the result. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::fractal::turbulence_gradient_split_grad_vec2f">
 
-#### `turbulence_gradient_split_grad_vec2f`
+#### `nibe::noise::fractal::turbulence_gradient_split_grad_vec2f`
 
 ```wgsl
 @must_use
@@ -807,8 +777,6 @@ public fn turbulence_gradient_split_grad_vec2f(p: Split_vec2f, seed: u32, octave
 </div>
 
 ### warp_gradient_split
-
-Module: `nibe::noise::fractal`
 
 Returns domain-warped fractal 2D gradient noise at split coordinate `p` for
 `seed`: fBm sampled at a position moved by more fBm, for swirling, folded
@@ -843,7 +811,7 @@ function's arithmetic, changing the last bits of the result. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::fractal::warp_gradient_split_vec2f">
 
-#### `warp_gradient_split_vec2f`
+#### `nibe::noise::fractal::warp_gradient_split_vec2f`
 
 ```wgsl
 @must_use
@@ -855,8 +823,6 @@ public fn warp_gradient_split_vec2f(p: Split_vec2f, seed: u32, octaves: u32, gai
 </div>
 
 ### warp_gradient_split_grad
-
-Module: `nibe::noise::fractal`
 
 Returns domain-warped fractal 2D gradient noise at split coordinate `p` for
 `seed`, with its gradient: `(value, d/dx, d/dy)`.
@@ -894,7 +860,7 @@ function's arithmetic, changing the last bits of the result. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::fractal::warp_gradient_split_grad_vec2f">
 
-#### `warp_gradient_split_grad_vec2f`
+#### `nibe::noise::fractal::warp_gradient_split_grad_vec2f`
 
 ```wgsl
 @must_use
@@ -950,8 +916,6 @@ The same position and seed give the same result on every device, up to
 
 ### gradient_noise
 
-Module: `nibe::noise::gradient`
-
 The same as `gradient_noise_split` at `split_from(position)`.
 
 Requires finite `position` with every component above the `i32` minimum and
@@ -967,7 +931,7 @@ function's arithmetic, changing the last bits of the result. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::gradient::gradient_noise_vec2f">
 
-#### `gradient_noise_vec2f`
+#### `nibe::noise::gradient::gradient_noise_vec2f`
 
 ```wgsl
 @must_use
@@ -980,7 +944,7 @@ Returns 2D gradient noise at `position` for `seed`.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::noise::gradient::gradient_noise_vec3f">
 
-#### `gradient_noise_vec3f`
+#### `nibe::noise::gradient::gradient_noise_vec3f`
 
 ```wgsl
 @must_use
@@ -994,8 +958,6 @@ Returns 3D gradient noise at `position` for `seed`.
 </div>
 
 ### gradient_noise_grad
-
-Module: `nibe::noise::gradient`
 
 The same as `gradient_noise_split_grad` at `split_from(position)`.
 
@@ -1012,7 +974,7 @@ function's arithmetic, changing the last bits of the result. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::gradient::gradient_noise_grad_vec2f">
 
-#### `gradient_noise_grad_vec2f`
+#### `nibe::noise::gradient::gradient_noise_grad_vec2f`
 
 ```wgsl
 @must_use
@@ -1026,7 +988,7 @@ Returns 2D gradient noise at `position` for `seed`, with its gradient:
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::noise::gradient::gradient_noise_grad_vec3f">
 
-#### `gradient_noise_grad_vec3f`
+#### `nibe::noise::gradient::gradient_noise_grad_vec3f`
 
 ```wgsl
 @must_use
@@ -1041,8 +1003,6 @@ Returns 3D gradient noise at `position` for `seed`, with its gradient:
 </div>
 
 ### gradient_noise_hessian
-
-Module: `nibe::noise::gradient`
 
 Returns the second derivatives of 2D gradient noise at `position` for
 `seed`: `(d2/dx2, d2/dxdy, d2/dy2)`.
@@ -1062,7 +1022,7 @@ function's arithmetic, changing the last bits of the result. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::gradient::gradient_noise_hessian_vec2f">
 
-#### `gradient_noise_hessian_vec2f`
+#### `nibe::noise::gradient::gradient_noise_hessian_vec2f`
 
 ```wgsl
 @must_use
@@ -1074,8 +1034,6 @@ public fn gradient_noise_hessian_vec2f(position: vec2f, seed: u32) -> vec3f
 </div>
 
 ### gradient_noise_periodic
-
-Module: `nibe::noise::gradient`
 
 The same as `gradient_noise_periodic_split` at `split_from(position)`.
 Requires every `period` component to be at least `1`.
@@ -1093,7 +1051,7 @@ function's arithmetic, changing the last bits of the result. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::gradient::gradient_noise_periodic_vec2f">
 
-#### `gradient_noise_periodic_vec2f`
+#### `nibe::noise::gradient::gradient_noise_periodic_vec2f`
 
 ```wgsl
 @must_use
@@ -1107,7 +1065,7 @@ every `period` units along each axis.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::noise::gradient::gradient_noise_periodic_vec3f">
 
-#### `gradient_noise_periodic_vec3f`
+#### `nibe::noise::gradient::gradient_noise_periodic_vec3f`
 
 ```wgsl
 @must_use
@@ -1122,8 +1080,6 @@ every `period` units along each axis.
 </div>
 
 ### gradient_noise_periodic_grad
-
-Module: `nibe::noise::gradient`
 
 The same as `gradient_noise_periodic_split_grad` at `split_from(position)`.
 Requires every `period` component to be at least `1`.
@@ -1141,7 +1097,7 @@ function's arithmetic, changing the last bits of the result. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::gradient::gradient_noise_periodic_grad_vec2f">
 
-#### `gradient_noise_periodic_grad_vec2f`
+#### `nibe::noise::gradient::gradient_noise_periodic_grad_vec2f`
 
 ```wgsl
 @must_use
@@ -1155,7 +1111,7 @@ every `period` units along each axis, with its gradient: `(value, d/dx, d/dy)`.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::noise::gradient::gradient_noise_periodic_grad_vec3f">
 
-#### `gradient_noise_periodic_grad_vec3f`
+#### `nibe::noise::gradient::gradient_noise_periodic_grad_vec3f`
 
 ```wgsl
 @must_use
@@ -1170,8 +1126,6 @@ every `period` units along each axis, with its gradient: `(value, d/dx, d/dy, d/
 </div>
 
 ### gradient_noise_periodic_split
-
-Module: `nibe::noise::gradient`
 
 The noise repeats every `period` cells along each axis: it takes the same
 value at `p` and at `p` moved by any whole number of periods, so it tiles
@@ -1190,7 +1144,7 @@ function's arithmetic, changing the last bits of the result. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::gradient::gradient_noise_periodic_split_vec2f">
 
-#### `gradient_noise_periodic_split_vec2f`
+#### `nibe::noise::gradient::gradient_noise_periodic_split_vec2f`
 
 ```wgsl
 @must_use
@@ -1204,7 +1158,7 @@ repeating every `period` cells.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::noise::gradient::gradient_noise_periodic_split_vec3f">
 
-#### `gradient_noise_periodic_split_vec3f`
+#### `nibe::noise::gradient::gradient_noise_periodic_split_vec3f`
 
 ```wgsl
 @must_use
@@ -1219,8 +1173,6 @@ repeating every `period` cells.
 </div>
 
 ### gradient_noise_periodic_split_grad
-
-Module: `nibe::noise::gradient`
 
 The value is the same as `gradient_noise_periodic_split` gives, up to
 rounding. The gradient is the rate of change per cell, along each axis.
@@ -1242,7 +1194,7 @@ function's arithmetic, changing the last bits of the result. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::gradient::gradient_noise_periodic_split_grad_vec2f">
 
-#### `gradient_noise_periodic_split_grad_vec2f`
+#### `nibe::noise::gradient::gradient_noise_periodic_split_grad_vec2f`
 
 ```wgsl
 @must_use
@@ -1256,7 +1208,7 @@ repeating every `period` cells, with its gradient: `(value, d/dx, d/dy)`.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::noise::gradient::gradient_noise_periodic_split_grad_vec3f">
 
-#### `gradient_noise_periodic_split_grad_vec3f`
+#### `nibe::noise::gradient::gradient_noise_periodic_split_grad_vec3f`
 
 ```wgsl
 @must_use
@@ -1272,8 +1224,6 @@ repeating every `period` cells, with its gradient: `(value, d/dx, d/dy, d/dz)`.
 
 ### gradient_noise_split
 
-Module: `nibe::noise::gradient`
-
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
 function's arithmetic, changing the last bits of the result. See
 [known issues](../known_issues.md#fast-math-on-metal).
@@ -1282,7 +1232,7 @@ function's arithmetic, changing the last bits of the result. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::gradient::gradient_noise_split_vec2f">
 
-#### `gradient_noise_split_vec2f`
+#### `nibe::noise::gradient::gradient_noise_split_vec2f`
 
 ```wgsl
 @must_use
@@ -1302,7 +1252,7 @@ far corner can be addressed.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::noise::gradient::gradient_noise_split_vec3f">
 
-#### `gradient_noise_split_vec3f`
+#### `nibe::noise::gradient::gradient_noise_split_vec3f`
 
 ```wgsl
 @must_use
@@ -1324,8 +1274,6 @@ far corners can be addressed.
 
 ### gradient_noise_split_grad
 
-Module: `nibe::noise::gradient`
-
 The value is the same as `gradient_noise_split` gives, up to rounding. The
 gradient is the rate of change per cell, along each axis.
 
@@ -1337,7 +1285,7 @@ function's arithmetic, changing the last bits of the result. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::gradient::gradient_noise_split_grad_vec2f">
 
-#### `gradient_noise_split_grad_vec2f`
+#### `nibe::noise::gradient::gradient_noise_split_grad_vec2f`
 
 ```wgsl
 @must_use
@@ -1354,7 +1302,7 @@ far corner can be addressed.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::noise::gradient::gradient_noise_split_grad_vec3f">
 
-#### `gradient_noise_split_grad_vec3f`
+#### `nibe::noise::gradient::gradient_noise_split_grad_vec3f`
 
 ```wgsl
 @must_use
@@ -1373,8 +1321,6 @@ far corners can be addressed.
 
 ### gradient_noise_split_hessian
 
-Module: `nibe::noise::gradient`
-
 Returns the second derivatives of 2D gradient noise at split coordinate `p`
 for `seed`: `(d2/dx2, d2/dxdy, d2/dy2)`, per cell squared.
 
@@ -1391,7 +1337,7 @@ function's arithmetic, changing the last bits of the result. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::gradient::gradient_noise_split_hessian_vec2f">
 
-#### `gradient_noise_split_hessian_vec2f`
+#### `nibe::noise::gradient::gradient_noise_split_hessian_vec2f`
 
 ```wgsl
 @must_use
@@ -1434,15 +1380,13 @@ The same position and seed give the same result on every device, up to
 
 ### SimplexGrad
 
-Module: `nibe::noise::simplex`
-
 4D simplex noise at one position: its value and gradient.
 
 <div class="nibe-variants" data-family="SimplexGrad" data-axes="type">
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::noise::simplex::SimplexGrad_vec4f">
 
-#### `SimplexGrad_vec4f`
+#### `nibe::noise::simplex::SimplexGrad_vec4f`
 
 ```wgsl
 public struct SimplexGrad_vec4f {
@@ -1467,8 +1411,6 @@ Fields:
 
 ### simplex_noise
 
-Module: `nibe::noise::simplex`
-
 The result is roughly from `-1` to `1`, and has continuous first and second
 derivatives. It is `0` at the origin, and close to `0` at the other lattice
 points, up to the rounding of the position.
@@ -1481,7 +1423,7 @@ function's arithmetic, changing the last bits of the result. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::simplex::simplex_noise_vec2f">
 
-#### `simplex_noise_vec2f`
+#### `nibe::noise::simplex::simplex_noise_vec2f`
 
 ```wgsl
 @must_use
@@ -1498,7 +1440,7 @@ position is already rounded to 2^-7 of a cell.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::noise::simplex::simplex_noise_vec3f">
 
-#### `simplex_noise_vec3f`
+#### `nibe::noise::simplex::simplex_noise_vec3f`
 
 ```wgsl
 @must_use
@@ -1515,7 +1457,7 @@ position is already rounded to 2^-7 of a cell.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::noise::simplex::simplex_noise_vec4f">
 
-#### `simplex_noise_vec4f`
+#### `nibe::noise::simplex::simplex_noise_vec4f`
 
 ```wgsl
 @must_use
@@ -1534,8 +1476,6 @@ position is already rounded to 2^-7 of a cell.
 
 ### simplex_noise_grad
 
-Module: `nibe::noise::simplex`
-
 Known issue: on Metal through wgpu, fast math may fuse or reorder this
 function's arithmetic, changing the last bits of the result. See
 [known issues](../known_issues.md#fast-math-on-metal).
@@ -1544,7 +1484,7 @@ function's arithmetic, changing the last bits of the result. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::simplex::simplex_noise_grad_vec2f">
 
-#### `simplex_noise_grad_vec2f`
+#### `nibe::noise::simplex::simplex_noise_grad_vec2f`
 
 ```wgsl
 @must_use
@@ -1565,7 +1505,7 @@ position is already rounded to 2^-7 of a cell.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::noise::simplex::simplex_noise_grad_vec3f">
 
-#### `simplex_noise_grad_vec3f`
+#### `nibe::noise::simplex::simplex_noise_grad_vec3f`
 
 ```wgsl
 @must_use
@@ -1586,7 +1526,7 @@ position is already rounded to 2^-7 of a cell.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::noise::simplex::simplex_noise_grad_vec4f">
 
-#### `simplex_noise_grad_vec4f`
+#### `nibe::noise::simplex::simplex_noise_grad_vec4f`
 
 ```wgsl
 @must_use
@@ -1644,8 +1584,6 @@ component would overflow.
 
 ### Split
 
-Module: `nibe::noise::split`
-
 A position split into the integer lattice cell holding it and the fraction
 of the way through that cell. The position is `cell + fraction`.
 
@@ -1653,7 +1591,7 @@ of the way through that cell. The position is `cell + fraction`.
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::split::Split_vec2f">
 
-#### `Split_vec2f`
+#### `nibe::noise::split::Split_vec2f`
 
 ```wgsl
 public struct Split_vec2f {
@@ -1676,7 +1614,7 @@ Fields:
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::noise::split::Split_vec3f">
 
-#### `Split_vec3f`
+#### `nibe::noise::split::Split_vec3f`
 
 ```wgsl
 public struct Split_vec3f {
@@ -1701,8 +1639,6 @@ Fields:
 
 ### split_double
 
-Module: `nibe::noise::split`
-
 Returns `split` doubled.
 
 Doubling moves the fraction's carry into the cell, so the result's cell is
@@ -1718,7 +1654,7 @@ require cells within `-2^(31 - n)` to `2^(31 - n) - 1`.
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::split::split_double_vec2f">
 
-#### `split_double_vec2f`
+#### `nibe::noise::split::split_double_vec2f`
 
 ```wgsl
 @must_use
@@ -1729,7 +1665,7 @@ public fn split_double_vec2f(split: Split_vec2f) -> Split_vec2f
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::noise::split::split_double_vec3f">
 
-#### `split_double_vec3f`
+#### `nibe::noise::split::split_double_vec3f`
 
 ```wgsl
 @must_use
@@ -1741,8 +1677,6 @@ public fn split_double_vec3f(split: Split_vec3f) -> Split_vec3f
 </div>
 
 ### split_from
-
-Module: `nibe::noise::split`
 
 Returns `position` as a split coordinate.
 
@@ -1758,7 +1692,7 @@ To keep it, build the coordinate from a cell and a local offset with
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::split::split_from_vec2f">
 
-#### `split_from_vec2f`
+#### `nibe::noise::split::split_from_vec2f`
 
 ```wgsl
 @must_use
@@ -1769,7 +1703,7 @@ public fn split_from_vec2f(position: vec2f) -> Split_vec2f
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::noise::split::split_from_vec3f">
 
-#### `split_from_vec3f`
+#### `nibe::noise::split::split_from_vec3f`
 
 ```wgsl
 @must_use
@@ -1781,8 +1715,6 @@ public fn split_from_vec3f(position: vec3f) -> Split_vec3f
 </div>
 
 ### split_from_parts
-
-Module: `nibe::noise::split`
 
 Returns the split coordinate `cell + offset`, with `offset` of any size or
 sign: its whole part moves to the cell and the rest becomes the fraction.
@@ -1801,7 +1733,7 @@ fraction of `0`.
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::split::split_from_parts_vec2f">
 
-#### `split_from_parts_vec2f`
+#### `nibe::noise::split::split_from_parts_vec2f`
 
 ```wgsl
 @must_use
@@ -1812,7 +1744,7 @@ public fn split_from_parts_vec2f(cell: vec2i, offset: vec2f) -> Split_vec2f
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::noise::split::split_from_parts_vec3f">
 
-#### `split_from_parts_vec3f`
+#### `nibe::noise::split::split_from_parts_vec3f`
 
 ```wgsl
 @must_use
@@ -1824,8 +1756,6 @@ public fn split_from_parts_vec3f(cell: vec3i, offset: vec3f) -> Split_vec3f
 </div>
 
 ### split_negate
-
-Module: `nibe::noise::split`
 
 Returns the split coordinate of `-(cell + fraction)`.
 
@@ -1841,7 +1771,7 @@ Requires every cell component above the `i32` minimum.
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::split::split_negate_vec2f">
 
-#### `split_negate_vec2f`
+#### `nibe::noise::split::split_negate_vec2f`
 
 ```wgsl
 @must_use
@@ -1852,7 +1782,7 @@ public fn split_negate_vec2f(split: Split_vec2f) -> Split_vec2f
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::noise::split::split_negate_vec3f">
 
-#### `split_negate_vec3f`
+#### `nibe::noise::split::split_negate_vec3f`
 
 ```wgsl
 @must_use
@@ -1865,8 +1795,6 @@ public fn split_negate_vec3f(split: Split_vec3f) -> Split_vec3f
 
 ### split_to
 
-Module: `nibe::noise::split`
-
 Returns `split` as an `f32` position, `cell + fraction`, rounded to `f32`.
 
 The result loses detail as the cell grows: beyond 2^24 it can't hold the
@@ -1876,7 +1804,7 @@ fraction at all.
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::split::split_to_vec2f">
 
-#### `split_to_vec2f`
+#### `nibe::noise::split::split_to_vec2f`
 
 ```wgsl
 @must_use
@@ -1887,7 +1815,7 @@ public fn split_to_vec2f(split: Split_vec2f) -> vec2f
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::noise::split::split_to_vec3f">
 
-#### `split_to_vec3f`
+#### `nibe::noise::split::split_to_vec3f`
 
 ```wgsl
 @must_use
@@ -1899,8 +1827,6 @@ public fn split_to_vec3f(split: Split_vec3f) -> vec3f
 </div>
 
 ### split_translate
-
-Module: `nibe::noise::split`
 
 Returns `split` moved by `offset`.
 
@@ -1916,7 +1842,7 @@ the cell is from the origin.
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::split::split_translate_vec2f">
 
-#### `split_translate_vec2f`
+#### `nibe::noise::split::split_translate_vec2f`
 
 ```wgsl
 @must_use
@@ -1927,7 +1853,7 @@ public fn split_translate_vec2f(split: Split_vec2f, offset: vec2f) -> Split_vec2
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::noise::split::split_translate_vec3f">
 
-#### `split_translate_vec3f`
+#### `nibe::noise::split::split_translate_vec3f`
 
 ```wgsl
 @must_use
@@ -1971,8 +1897,6 @@ The same position and seed give the same result on every device, up to
 
 ### value_noise
 
-Module: `nibe::noise::value`
-
 The same as `value_noise_split` at `split_from(position)`.
 
 Requires finite `position` with every component above the `i32` minimum and
@@ -1988,7 +1912,7 @@ function's arithmetic, changing the last bits of the result. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::value::value_noise_vec2f">
 
-#### `value_noise_vec2f`
+#### `nibe::noise::value::value_noise_vec2f`
 
 ```wgsl
 @must_use
@@ -2001,7 +1925,7 @@ Returns 2D value noise at `position` for `seed`.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::noise::value::value_noise_vec3f">
 
-#### `value_noise_vec3f`
+#### `nibe::noise::value::value_noise_vec3f`
 
 ```wgsl
 @must_use
@@ -2015,8 +1939,6 @@ Returns 3D value noise at `position` for `seed`.
 </div>
 
 ### value_noise_grad
-
-Module: `nibe::noise::value`
 
 The same as `value_noise_split_grad` at `split_from(position)`.
 
@@ -2033,7 +1955,7 @@ function's arithmetic, changing the last bits of the result. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::value::value_noise_grad_vec2f">
 
-#### `value_noise_grad_vec2f`
+#### `nibe::noise::value::value_noise_grad_vec2f`
 
 ```wgsl
 @must_use
@@ -2047,7 +1969,7 @@ Returns 2D value noise at `position` for `seed`, with its gradient:
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::noise::value::value_noise_grad_vec3f">
 
-#### `value_noise_grad_vec3f`
+#### `nibe::noise::value::value_noise_grad_vec3f`
 
 ```wgsl
 @must_use
@@ -2063,8 +1985,6 @@ Returns 3D value noise at `position` for `seed`, with its gradient:
 
 ### value_noise_split
 
-Module: `nibe::noise::value`
-
 The result is from `-1` to below `1`, up to rounding, and equals the lattice
 value at each lattice point. It has continuous first and second derivatives.
 
@@ -2076,7 +1996,7 @@ function's arithmetic, changing the last bits of the result. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::value::value_noise_split_vec2f">
 
-#### `value_noise_split_vec2f`
+#### `nibe::noise::value::value_noise_split_vec2f`
 
 ```wgsl
 @must_use
@@ -2092,7 +2012,7 @@ far corner can be addressed.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::noise::value::value_noise_split_vec3f">
 
-#### `value_noise_split_vec3f`
+#### `nibe::noise::value::value_noise_split_vec3f`
 
 ```wgsl
 @must_use
@@ -2110,8 +2030,6 @@ far corners can be addressed.
 
 ### value_noise_split_grad
 
-Module: `nibe::noise::value`
-
 The value is the same as `value_noise_split` gives, up to rounding. The
 gradient is the rate of change per cell, along each axis, and is zero at
 lattice points.
@@ -2124,7 +2042,7 @@ function's arithmetic, changing the last bits of the result. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::value::value_noise_split_grad_vec2f">
 
-#### `value_noise_split_grad_vec2f`
+#### `nibe::noise::value::value_noise_split_grad_vec2f`
 
 ```wgsl
 @must_use
@@ -2141,7 +2059,7 @@ far corner can be addressed.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::noise::value::value_noise_split_grad_vec3f">
 
-#### `value_noise_split_grad_vec3f`
+#### `nibe::noise::value::value_noise_split_grad_vec3f`
 
 ```wgsl
 @must_use

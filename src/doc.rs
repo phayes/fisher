@@ -596,11 +596,7 @@ fn render_section(section: &str, modules: Vec<Module>, names: &[String]) -> Resu
                 v.ty.as_ref()
                     .and_then(|ty| names.iter().position(|name| name == ty))
             });
-            writeln!(
-                output,
-                "### {family}\n\nModule: `nibe::{}`\n",
-                module.path.replace('/', "::")
-            )?;
+            writeln!(output, "### {family}\n")?;
             let shared: Vec<_> = variants[0]
                 .paragraphs
                 .iter()
@@ -620,12 +616,11 @@ fn render_section(section: &str, modules: Vec<Module>, names: &[String]) -> Resu
                     .ty
                     .map(|ty| format!(" data-type=\"{ty}\""))
                     .unwrap_or_default();
+                let qualified_name =
+                    format!("nibe::{}::{}", module.path.replace('/', "::"), entry.name);
                 writeln!(
                     output,
-                    "<div class=\"nibe-variant\"{attr} data-qualified-name=\"nibe::{}::{}\">\n\n#### `{}`\n\n```wgsl\n{}\n```\n",
-                    module.path.replace('/', "::"),
-                    entry.name,
-                    entry.name,
+                    "<div class=\"nibe-variant\"{attr} data-qualified-name=\"{qualified_name}\">\n\n#### `{qualified_name}`\n\n```wgsl\n{}\n```\n",
                     entry.declaration
                 )?;
                 for paragraph in &entry.paragraphs {

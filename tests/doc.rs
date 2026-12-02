@@ -266,12 +266,12 @@ fn families_stay_under_their_module_even_without_module_comments() {
             "# math",
             "## Module `math/example`",
             "### alpha",
-            "#### `alpha`",
+            "#### `nibe::math::example::alpha`",
             "### zebra",
-            "#### `zebra`",
+            "#### `nibe::math::example::zebra`",
             "## Module `math/other`",
             "### beta",
-            "#### `beta`",
+            "#### `nibe::math::other::beta`",
         ]
     );
     // Duplicate family names across modules still fail instead of creating ambiguous anchors.
@@ -303,15 +303,13 @@ public struct Plain { a: u32, b: vec3f }
 
 ### Plain
 
-Module: `nibe::math::example`
-
 A plain struct.
 
 <div class="nibe-variants" data-family="Plain" data-axes="">
 
 <div class="nibe-variant" data-qualified-name="nibe::math::example::Plain">
 
-#### `Plain`
+#### `nibe::math::example::Plain`
 
 ```wgsl
 public struct Plain {
@@ -352,7 +350,7 @@ public struct Mixed {
     );
     success(run(repo.path(), "doc"));
     let page = fs::read_to_string(repo.path().join("docs/lib/math.md")).unwrap();
-    let expected = r#"#### `Mixed`
+    let expected = r#"#### `nibe::math::example::Mixed`
 
 ```wgsl
 @if(subgroups)
@@ -411,15 +409,13 @@ public struct Pair_{{ t.name }} {
     // `src/types.toml`, even though the template declares the `u32` version first.
     let expected = r#"### Pair
 
-Module: `nibe::math::example`
-
 Shared description.
 
 <div class="nibe-variants" data-family="Pair" data-axes="type">
 
 <div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::example::Pair_i32">
 
-#### `Pair_i32`
+#### `nibe::math::example::Pair_i32`
 
 ```wgsl
 public struct Pair_i32 {
@@ -442,7 +438,7 @@ Fields:
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::math::example::Pair_u32">
 
-#### `Pair_u32`
+#### `nibe::math::example::Pair_u32`
 
 ```wgsl
 public struct Pair_u32 {
@@ -499,11 +495,11 @@ public const first = 1u;
             "### Constants",
             "#### `first`",
             "### Beta",
-            "#### `Beta`",
+            "#### `nibe::math::example::Beta`",
             "### Zeta",
-            "#### `Zeta`",
+            "#### `nibe::math::example::Zeta`",
             "### alpha",
-            "#### `alpha`",
+            "#### `nibe::math::example::alpha`",
         ]
     );
     assert!(!page.contains("Hidden"));
@@ -590,15 +586,13 @@ public struct Layout {
     let page = fs::read_to_string(repo.path().join("docs/lib/math.md")).unwrap();
     let expected = r#"### Layout
 
-Module: `nibe::math::example`
-
 Struct documentation.
 
 <div class="nibe-variants" data-family="Layout" data-axes="">
 
 <div class="nibe-variant" data-qualified-name="nibe::math::example::Layout">
 
-#### `Layout`
+#### `nibe::math::example::Layout`
 
 ```wgsl
 public struct Layout {

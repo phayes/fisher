@@ -39,8 +39,6 @@ fn world_normal(world_from_local: mat4x4f, n: vec3f) -> vec3f {
 
 ### Similarity
 
-Module: `nibe::trans::affine`
-
 A uniform scale, then a rotation, then a translation.
 
 In storage and uniform buffers the struct is 32 bytes with 16-byte
@@ -51,7 +49,7 @@ byte 28.
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::affine::Similarity">
 
-#### `Similarity`
+#### `nibe::trans::affine::Similarity`
 
 ```wgsl
 public struct Similarity {
@@ -82,8 +80,6 @@ Fields:
 
 ### affine_inverse
 
-Module: `nibe::trans::affine`
-
 Returns the inverse of the affine matrix `m`.
 
 Inverts only the top-left 3×3 block, with `inverse_mat3x3f` from
@@ -107,7 +103,7 @@ bits of the result. See
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::affine::affine_inverse">
 
-#### `affine_inverse`
+#### `nibe::trans::affine::affine_inverse`
 
 ```wgsl
 @must_use
@@ -119,8 +115,6 @@ public fn affine_inverse(m: mat4x4f) -> mat4x4f
 </div>
 
 ### affine_rows_compose
-
-Module: `nibe::trans::affine`
 
 Returns the packed rows of the transform that applies `b` first and then
 `a`, both given as packed rows.
@@ -140,7 +134,7 @@ bits of the result. See
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::affine::affine_rows_compose">
 
-#### `affine_rows_compose`
+#### `nibe::trans::affine::affine_rows_compose`
 
 ```wgsl
 @must_use
@@ -153,8 +147,6 @@ public fn affine_rows_compose(a: mat3x4f, b: mat3x4f) -> mat3x4f
 
 ### affine_rows_from_mat4
 
-Module: `nibe::trans::affine`
-
 Returns the packed rows of the affine matrix `m`: its top three rows, as the
 columns of a `mat3x4f`.
 
@@ -164,7 +156,7 @@ The bottom row of `m` is ignored.
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::affine::affine_rows_from_mat4">
 
-#### `affine_rows_from_mat4`
+#### `nibe::trans::affine::affine_rows_from_mat4`
 
 ```wgsl
 @must_use
@@ -176,8 +168,6 @@ public fn affine_rows_from_mat4(m: mat4x4f) -> mat3x4f
 </div>
 
 ### affine_rows_point
-
-Module: `nibe::trans::affine`
 
 Returns the point `p` transformed by the packed affine `rows`, including the
 translation.
@@ -196,7 +186,7 @@ bits of the result. See
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::affine::affine_rows_point">
 
-#### `affine_rows_point`
+#### `nibe::trans::affine::affine_rows_point`
 
 ```wgsl
 @must_use
@@ -209,8 +199,6 @@ public fn affine_rows_point(rows: mat3x4f, p: vec3f) -> vec3f
 
 ### affine_rows_to_mat4
 
-Module: `nibe::trans::affine`
-
 Returns the 4×4 affine matrix whose top three rows are the packed `rows`,
 with `(0, 0, 0, 1)` as its bottom row.
 
@@ -218,7 +206,7 @@ with `(0, 0, 0, 1)` as its bottom row.
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::affine::affine_rows_to_mat4">
 
-#### `affine_rows_to_mat4`
+#### `nibe::trans::affine::affine_rows_to_mat4`
 
 ```wgsl
 @must_use
@@ -230,8 +218,6 @@ public fn affine_rows_to_mat4(rows: mat3x4f) -> mat4x4f
 </div>
 
 ### affine_rows_vector
-
-Module: `nibe::trans::affine`
 
 Returns the direction or offset `v` transformed by the packed affine `rows`,
 without the translation.
@@ -251,7 +237,7 @@ bits of the result. See
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::affine::affine_rows_vector">
 
-#### `affine_rows_vector`
+#### `nibe::trans::affine::affine_rows_vector`
 
 ```wgsl
 @must_use
@@ -263,8 +249,6 @@ public fn affine_rows_vector(rows: mat3x4f, v: vec3f) -> vec3f
 </div>
 
 ### rigid_inverse
-
-Module: `nibe::trans::affine`
 
 Returns the inverse of the rigid transform `m`: a rotation followed by a
 translation.
@@ -290,7 +274,7 @@ bits of the result. See
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::affine::rigid_inverse">
 
-#### `rigid_inverse`
+#### `nibe::trans::affine::rigid_inverse`
 
 ```wgsl
 @must_use
@@ -302,8 +286,6 @@ public fn rigid_inverse(m: mat4x4f) -> mat4x4f
 </div>
 
 ### similarity_compose
-
-Module: `nibe::trans::affine`
 
 Returns the transform that applies `b` first and then `a`.
 
@@ -327,7 +309,7 @@ bits of the result. See
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::affine::similarity_compose">
 
-#### `similarity_compose`
+#### `nibe::trans::affine::similarity_compose`
 
 ```wgsl
 @must_use
@@ -339,8 +321,6 @@ public fn similarity_compose(a: Similarity, b: Similarity) -> Similarity
 </div>
 
 ### similarity_inverse
-
-Module: `nibe::trans::affine`
 
 Returns the inverse of `s`, so that composing the two in either order gives
 the identity transform.
@@ -359,7 +339,7 @@ bits of the result. See
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::affine::similarity_inverse">
 
-#### `similarity_inverse`
+#### `nibe::trans::affine::similarity_inverse`
 
 ```wgsl
 @must_use
@@ -371,8 +351,6 @@ public fn similarity_inverse(s: Similarity) -> Similarity
 </div>
 
 ### similarity_point
-
-Module: `nibe::trans::affine`
 
 Returns the point `p` transformed by `s`:
 `s.translation + quat_rotate(s.rotation, p * s.scale)`.
@@ -389,7 +367,7 @@ bits of the result. See
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::affine::similarity_point">
 
-#### `similarity_point`
+#### `nibe::trans::affine::similarity_point`
 
 ```wgsl
 @must_use
@@ -401,8 +379,6 @@ public fn similarity_point(s: Similarity, p: vec3f) -> vec3f
 </div>
 
 ### similarity_to_mat4
-
-Module: `nibe::trans::affine`
 
 Returns the 4×4 affine matrix of `s`: `m * vec4f(p, 1.0)` equals
 `vec4f(similarity_point(s, p), 1.0)` up to rounding.
@@ -419,7 +395,7 @@ bits of the result. See
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::affine::similarity_to_mat4">
 
-#### `similarity_to_mat4`
+#### `nibe::trans::affine::similarity_to_mat4`
 
 ```wgsl
 @must_use
@@ -431,8 +407,6 @@ public fn similarity_to_mat4(s: Similarity) -> mat4x4f
 </div>
 
 ### similarity_vector
-
-Module: `nibe::trans::affine`
 
 Returns the direction or offset `v` transformed by `s`, without the
 translation: `quat_rotate(s.rotation, v * s.scale)`.
@@ -453,7 +427,7 @@ bits of the result. See
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::affine::similarity_vector">
 
-#### `similarity_vector`
+#### `nibe::trans::affine::similarity_vector`
 
 ```wgsl
 @must_use
@@ -465,8 +439,6 @@ public fn similarity_vector(s: Similarity, v: vec3f) -> vec3f
 </div>
 
 ### transform_normal
-
-Module: `nibe::trans::affine`
 
 Returns the unit normal of a surface after the linear transform `m`, given
 its normal `n` before it.
@@ -508,7 +480,7 @@ a mirroring determinant. See
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::affine::transform_normal">
 
-#### `transform_normal`
+#### `nibe::trans::affine::transform_normal`
 
 ```wgsl
 @must_use
@@ -544,8 +516,6 @@ differ by any turn about the first direction.
 
 ### frame_from_tangent
 
-Module: `nibe::trans::frame`
-
 Returns a right-handed orthonormal frame whose first column is the unit
 vector `tangent` and whose second column points toward `reference`.
 
@@ -577,7 +547,7 @@ bits of the result. See
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::frame::frame_from_tangent">
 
-#### `frame_from_tangent`
+#### `nibe::trans::frame::frame_from_tangent`
 
 ```wgsl
 @must_use
@@ -589,8 +559,6 @@ public fn frame_from_tangent(tangent: vec3f, reference: vec3f) -> mat3x3f
 </div>
 
 ### look_at_basis
-
-Module: `nibe::trans::frame`
 
 Returns the frame of a viewer looking along `forward` with `up` as the
 approximate up direction: columns right, up, and back.
@@ -621,7 +589,7 @@ bits of the result. See
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::frame::look_at_basis">
 
-#### `look_at_basis`
+#### `nibe::trans::frame::look_at_basis`
 
 ```wgsl
 @must_use
@@ -633,8 +601,6 @@ public fn look_at_basis(forward: vec3f, up: vec3f) -> mat3x3f
 </div>
 
 ### orthonormal_basis
-
-Module: `nibe::trans::frame`
 
 Returns a right-handed orthonormal frame whose third column is the unit
 vector `n`.
@@ -659,7 +625,7 @@ bits of the result. See
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::frame::orthonormal_basis">
 
-#### `orthonormal_basis`
+#### `nibe::trans::frame::orthonormal_basis`
 
 ```wgsl
 @must_use
@@ -671,8 +637,6 @@ public fn orthonormal_basis(n: vec3f) -> mat3x3f
 </div>
 
 ### tangent_frame
-
-Module: `nibe::trans::frame`
 
 Returns the tangent-space (TBN) frame for a unit `normal` and a glTF-style
 `tangent`: columns tangent, bitangent, and normal.
@@ -704,7 +668,7 @@ bits of the result. See
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::frame::tangent_frame">
 
-#### `tangent_frame`
+#### `nibe::trans::frame::tangent_frame`
 
 ```wgsl
 @must_use
@@ -754,8 +718,6 @@ fn widened(clip_from_view: mat4x4f, view_position: vec3f, width: f32, strip_widt
 
 ### clip_to_uv
 
-Module: `nibe::trans::projection`
-
 Returns the screen UV of the clip position `clip`: (0, 0) at the top-left
 of the viewport and (1, 1) at the bottom-right.
 
@@ -772,7 +734,7 @@ See [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::projection::clip_to_uv">
 
-#### `clip_to_uv`
+#### `nibe::trans::projection::clip_to_uv`
 
 ```wgsl
 @must_use
@@ -784,8 +746,6 @@ public fn clip_to_uv(clip: vec4f) -> vec2f
 </div>
 
 ### linear_depth
-
-Module: `nibe::trans::projection`
 
 Returns the view depth, the distance in front of the camera along its view
 direction (`-z` in view space), of a point whose depth after projection is
@@ -813,7 +773,7 @@ See [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::projection::linear_depth">
 
-#### `linear_depth`
+#### `nibe::trans::projection::linear_depth`
 
 ```wgsl
 @must_use
@@ -825,8 +785,6 @@ public fn linear_depth(clip_from_view: mat4x4f, depth: f32) -> f32
 </div>
 
 ### motion_vector
-
-Module: `nibe::trans::projection`
 
 Returns the screen-space motion of a point from its clip position
 `previous_clip` in the last frame to `clip` in this one, as a UV
@@ -849,7 +807,7 @@ See [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::projection::motion_vector">
 
-#### `motion_vector`
+#### `nibe::trans::projection::motion_vector`
 
 ```wgsl
 @must_use
@@ -861,8 +819,6 @@ public fn motion_vector(clip: vec4f, previous_clip: vec4f) -> vec2f
 </div>
 
 ### orthographic_matrix
-
-Module: `nibe::trans::projection`
 
 Returns an orthographic projection of the view-space box from `left` to
 `right`, `bottom` to `top`, and `near` to `far` in front of the camera, with
@@ -881,7 +837,7 @@ See [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::projection::orthographic_matrix">
 
-#### `orthographic_matrix`
+#### `nibe::trans::projection::orthographic_matrix`
 
 ```wgsl
 @must_use
@@ -893,8 +849,6 @@ public fn orthographic_matrix(left: f32, right: f32, bottom: f32, top: f32, near
 </div>
 
 ### orthographic_matrix_reversed
-
-Module: `nibe::trans::projection`
 
 Returns an orthographic projection of the view-space box from `left` to
 `right`, `bottom` to `top`, and `near` to `far` in front of the camera, with
@@ -913,7 +867,7 @@ See [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::projection::orthographic_matrix_reversed">
 
-#### `orthographic_matrix_reversed`
+#### `nibe::trans::projection::orthographic_matrix_reversed`
 
 ```wgsl
 @must_use
@@ -925,8 +879,6 @@ public fn orthographic_matrix_reversed(left: f32, right: f32, bottom: f32, top: 
 </div>
 
 ### perspective_matrix
-
-Module: `nibe::trans::projection`
 
 Returns a perspective projection with standard depth: 0 at `near` and 1 at
 `far`.
@@ -970,7 +922,7 @@ See [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::projection::perspective_matrix">
 
-#### `perspective_matrix`
+#### `nibe::trans::projection::perspective_matrix`
 
 ```wgsl
 @must_use
@@ -982,8 +934,6 @@ public fn perspective_matrix(fov_y: f32, aspect: f32, near: f32, far: f32) -> ma
 </div>
 
 ### perspective_matrix_infinite_reversed
-
-Module: `nibe::trans::projection`
 
 Returns a perspective projection with reversed depth and no far plane: depth
 is `near / distance`, 1 at `near` and approaching 0 far away.
@@ -1014,7 +964,7 @@ See [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::projection::perspective_matrix_infinite_reversed">
 
-#### `perspective_matrix_infinite_reversed`
+#### `nibe::trans::projection::perspective_matrix_infinite_reversed`
 
 ```wgsl
 @must_use
@@ -1026,8 +976,6 @@ public fn perspective_matrix_infinite_reversed(fov_y: f32, aspect: f32, near: f3
 </div>
 
 ### perspective_matrix_reversed
-
-Module: `nibe::trans::projection`
 
 Returns a perspective projection with reversed depth: 1 at `near` and 0 at
 `far`.
@@ -1060,7 +1008,7 @@ See [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::projection::perspective_matrix_reversed">
 
-#### `perspective_matrix_reversed`
+#### `nibe::trans::projection::perspective_matrix_reversed`
 
 ```wgsl
 @must_use
@@ -1072,8 +1020,6 @@ public fn perspective_matrix_reversed(fov_y: f32, aspect: f32, near: f32, far: f
 </div>
 
 ### world_units_per_pixel
-
-Module: `nibe::trans::projection`
 
 Returns the size, in world units, that one pixel covers at a point drawn with
 `clip_from_view`, where `clip_w` is the `w` of the point's clip position and
@@ -1097,7 +1043,7 @@ See [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::projection::world_units_per_pixel">
 
-#### `world_units_per_pixel`
+#### `nibe::trans::projection::world_units_per_pixel`
 
 ```wgsl
 @must_use
@@ -1154,15 +1100,13 @@ The identity rotation, `vec4f(0.0, 0.0, 0.0, 1.0)`.
 
 ### AxisAngle
 
-Module: `nibe::trans::quaternion`
-
 A rotation given as a unit axis and an angle in radians.
 
 <div class="nibe-variants" data-family="AxisAngle" data-axes="">
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::quaternion::AxisAngle">
 
-#### `AxisAngle`
+#### `nibe::trans::quaternion::AxisAngle`
 
 ```wgsl
 public struct AxisAngle {
@@ -1187,8 +1131,6 @@ Fields:
 
 ### quat_conjugate
 
-Module: `nibe::trans::quaternion`
-
 Returns the conjugate of `q`, `vec4f(-q.xyz, q.w)`.
 
 For a unit `q` this is the inverse rotation.
@@ -1197,7 +1139,7 @@ For a unit `q` this is the inverse rotation.
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::quaternion::quat_conjugate">
 
-#### `quat_conjugate`
+#### `nibe::trans::quaternion::quat_conjugate`
 
 ```wgsl
 @must_use
@@ -1209,8 +1151,6 @@ public fn quat_conjugate(q: vec4f) -> vec4f
 </div>
 
 ### quat_from_axis_angle
-
-Module: `nibe::trans::quaternion`
 
 Returns the unit quaternion that rotates by `angle` radians about the unit
 vector `axis`.
@@ -1224,7 +1164,7 @@ bound for `sin` and `cos`; most GPUs are far more accurate.
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::quaternion::quat_from_axis_angle">
 
-#### `quat_from_axis_angle`
+#### `nibe::trans::quaternion::quat_from_axis_angle`
 
 ```wgsl
 @must_use
@@ -1236,8 +1176,6 @@ public fn quat_from_axis_angle(axis: vec3f, angle: f32) -> vec4f
 </div>
 
 ### quat_from_mat3
-
-Module: `nibe::trans::quaternion`
 
 Returns the unit quaternion of the rotation matrix `m`, with `w` at least 0.
 
@@ -1258,7 +1196,7 @@ bits of the result. See
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::quaternion::quat_from_mat3">
 
-#### `quat_from_mat3`
+#### `nibe::trans::quaternion::quat_from_mat3`
 
 ```wgsl
 @must_use
@@ -1270,8 +1208,6 @@ public fn quat_from_mat3(m: mat3x3f) -> vec4f
 </div>
 
 ### quat_from_to
-
-Module: `nibe::trans::quaternion`
 
 Returns the unit quaternion of the shortest rotation that takes the unit
 vector `from_dir` to the unit vector `to_dir`.
@@ -1300,7 +1236,7 @@ bits of the result. See
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::quaternion::quat_from_to">
 
-#### `quat_from_to`
+#### `nibe::trans::quaternion::quat_from_to`
 
 ```wgsl
 @must_use
@@ -1312,8 +1248,6 @@ public fn quat_from_to(from_dir: vec3f, to_dir: vec3f) -> vec4f
 </div>
 
 ### quat_inverse
-
-Module: `nibe::trans::quaternion`
 
 Returns the inverse of `q`, its conjugate divided by its squared length, so
 that `quat_mul(q, quat_inverse(q))` is the identity.
@@ -1332,7 +1266,7 @@ See [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::quaternion::quat_inverse">
 
-#### `quat_inverse`
+#### `nibe::trans::quaternion::quat_inverse`
 
 ```wgsl
 @must_use
@@ -1344,8 +1278,6 @@ public fn quat_inverse(q: vec4f) -> vec4f
 </div>
 
 ### quat_mul
-
-Module: `nibe::trans::quaternion`
 
 Returns the Hamilton product `a * b`: the rotation by `b` followed by the
 rotation by `a`.
@@ -1365,7 +1297,7 @@ last bits of the result. See
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::quaternion::quat_mul">
 
-#### `quat_mul`
+#### `nibe::trans::quaternion::quat_mul`
 
 ```wgsl
 @must_use
@@ -1377,8 +1309,6 @@ public fn quat_mul(a: vec4f, b: vec4f) -> vec4f
 </div>
 
 ### quat_nlerp
-
-Module: `nibe::trans::quaternion`
 
 Returns the normalized linear interpolation from `a` (at `t` = 0) to `b`
 (at `t` = 1).
@@ -1395,7 +1325,7 @@ The result is unit length, as for `quat_normalize`.
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::quaternion::quat_nlerp">
 
-#### `quat_nlerp`
+#### `nibe::trans::quaternion::quat_nlerp`
 
 ```wgsl
 @must_use
@@ -1408,8 +1338,6 @@ public fn quat_nlerp(a: vec4f, b: vec4f, t: f32) -> vec4f
 
 ### quat_normalize
 
-Module: `nibe::trans::quaternion`
-
 Returns `q` scaled to unit length, or the identity when `q` is too short to
 normalize reliably.
 
@@ -1421,7 +1349,7 @@ and accuracy apply.
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::quaternion::quat_normalize">
 
-#### `quat_normalize`
+#### `nibe::trans::quaternion::quat_normalize`
 
 ```wgsl
 @must_use
@@ -1433,8 +1361,6 @@ public fn quat_normalize(q: vec4f) -> vec4f
 </div>
 
 ### quat_rotate
-
-Module: `nibe::trans::quaternion`
 
 Returns `v` rotated by the unit quaternion `q`.
 
@@ -1454,7 +1380,7 @@ last bits of the result. See
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::quaternion::quat_rotate">
 
-#### `quat_rotate`
+#### `nibe::trans::quaternion::quat_rotate`
 
 ```wgsl
 @must_use
@@ -1466,8 +1392,6 @@ public fn quat_rotate(q: vec4f, v: vec3f) -> vec3f
 </div>
 
 ### quat_slerp
-
-Module: `nibe::trans::quaternion`
 
 Returns the spherical linear interpolation from `a` (at `t` = 0) to `b`
 (at `t` = 1): the rotation a fraction `t` of the way along the shortest
@@ -1495,7 +1419,7 @@ bits of the result. See
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::quaternion::quat_slerp">
 
-#### `quat_slerp`
+#### `nibe::trans::quaternion::quat_slerp`
 
 ```wgsl
 @must_use
@@ -1507,8 +1431,6 @@ public fn quat_slerp(a: vec4f, b: vec4f, t: f32) -> vec4f
 </div>
 
 ### quat_to_axis_angle
-
-Module: `nibe::trans::quaternion`
 
 Returns the axis and angle of the rotation `q`, with the angle from 0 to π.
 
@@ -1529,7 +1451,7 @@ and far smaller on most GPUs.
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::quaternion::quat_to_axis_angle">
 
-#### `quat_to_axis_angle`
+#### `nibe::trans::quaternion::quat_to_axis_angle`
 
 ```wgsl
 @must_use
@@ -1541,8 +1463,6 @@ public fn quat_to_axis_angle(q: vec4f) -> AxisAngle
 </div>
 
 ### quat_to_mat3
-
-Module: `nibe::trans::quaternion`
 
 Returns the rotation matrix of the unit quaternion `q`.
 
@@ -1561,7 +1481,7 @@ last bits of the result. See
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::quaternion::quat_to_mat3">
 
-#### `quat_to_mat3`
+#### `nibe::trans::quaternion::quat_to_mat3`
 
 ```wgsl
 @must_use
@@ -1590,8 +1510,6 @@ Most GPUs are far more accurate.
 
 ### rotate_2d
 
-Module: `nibe::trans::rotation`
-
 Returns `v` rotated counter-clockwise by `angle` radians.
 
 A quarter turn, `angle` = π/2, matches `perp_vec2f` from
@@ -1613,7 +1531,7 @@ bits of the result. See
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::rotation::rotate_2d">
 
-#### `rotate_2d`
+#### `nibe::trans::rotation::rotate_2d`
 
 ```wgsl
 @must_use
@@ -1625,8 +1543,6 @@ public fn rotate_2d(v: vec2f, angle: f32) -> vec2f
 </div>
 
 ### rotate_axis_angle
-
-Module: `nibe::trans::rotation`
 
 Returns `v` rotated by `angle` radians about the unit vector `axis`, by
 Rodrigues' formula.
@@ -1646,7 +1562,7 @@ bits of the result. See
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::rotation::rotate_axis_angle">
 
-#### `rotate_axis_angle`
+#### `nibe::trans::rotation::rotate_axis_angle`
 
 ```wgsl
 @must_use
@@ -1659,8 +1575,6 @@ public fn rotate_axis_angle(v: vec3f, axis: vec3f, angle: f32) -> vec3f
 
 ### rotation_matrix_2d
 
-Module: `nibe::trans::rotation`
-
 Returns the matrix that rotates 2D vectors counter-clockwise by `angle`
 radians: columns `(cos, sin)` and `(-sin, cos)`.
 
@@ -1671,7 +1585,7 @@ is within about 2^-11 of the exact value.
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::rotation::rotation_matrix_2d">
 
-#### `rotation_matrix_2d`
+#### `nibe::trans::rotation::rotation_matrix_2d`
 
 ```wgsl
 @must_use
@@ -1683,8 +1597,6 @@ public fn rotation_matrix_2d(angle: f32) -> mat2x2f
 </div>
 
 ### rotation_matrix_axis_angle
-
-Module: `nibe::trans::rotation`
 
 Returns the matrix that rotates by `angle` radians about the unit vector
 `axis`.
@@ -1702,7 +1614,7 @@ bits of the result. See
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::rotation::rotation_matrix_axis_angle">
 
-#### `rotation_matrix_axis_angle`
+#### `nibe::trans::rotation::rotation_matrix_axis_angle`
 
 ```wgsl
 @must_use
@@ -1714,8 +1626,6 @@ public fn rotation_matrix_axis_angle(axis: vec3f, angle: f32) -> mat3x3f
 </div>
 
 ### rotation_matrix_from_to
-
-Module: `nibe::trans::rotation`
 
 Returns the matrix of the shortest rotation that takes the unit vector
 `from_dir` to the unit vector `to_dir`.
@@ -1734,7 +1644,7 @@ bits of the result. See
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::rotation::rotation_matrix_from_to">
 
-#### `rotation_matrix_from_to`
+#### `nibe::trans::rotation::rotation_matrix_from_to`
 
 ```wgsl
 @must_use

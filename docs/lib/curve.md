@@ -17,8 +17,6 @@ To convert Hermite and Catmull–Rom segments to cubic Bézier curves, see
 
 ### cubic_bezier_arc_length
 
-Module: `nibe::curve::arc_length`
-
 Returns the length of `curve` from parameter `t0` to `t1`.
 
 The result is signed: negative when `t1` is less than `t0`.
@@ -55,7 +53,7 @@ bits of the result. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::curve::arc_length::cubic_bezier_arc_length_vec2f">
 
-#### `cubic_bezier_arc_length_vec2f`
+#### `nibe::curve::arc_length::cubic_bezier_arc_length_vec2f`
 
 ```wgsl
 @must_use
@@ -66,7 +64,7 @@ public fn cubic_bezier_arc_length_vec2f(curve: CubicBezier_vec2f, t0: f32, t1: f
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::curve::arc_length::cubic_bezier_arc_length_vec3f">
 
-#### `cubic_bezier_arc_length_vec3f`
+#### `nibe::curve::arc_length::cubic_bezier_arc_length_vec3f`
 
 ```wgsl
 @must_use
@@ -77,7 +75,7 @@ public fn cubic_bezier_arc_length_vec3f(curve: CubicBezier_vec3f, t0: f32, t1: f
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::curve::arc_length::cubic_bezier_arc_length_vec4f">
 
-#### `cubic_bezier_arc_length_vec4f`
+#### `nibe::curve::arc_length::cubic_bezier_arc_length_vec4f`
 
 ```wgsl
 @must_use
@@ -89,8 +87,6 @@ public fn cubic_bezier_arc_length_vec4f(curve: CubicBezier_vec4f, t0: f32, t1: f
 </div>
 
 ### quadratic_bezier_arc_length
-
-Module: `nibe::curve::arc_length`
 
 Returns the length of `curve` from parameter `t0` to `t1`.
 
@@ -127,7 +123,7 @@ bits of the result. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::curve::arc_length::quadratic_bezier_arc_length_vec2f">
 
-#### `quadratic_bezier_arc_length_vec2f`
+#### `nibe::curve::arc_length::quadratic_bezier_arc_length_vec2f`
 
 ```wgsl
 @must_use
@@ -138,7 +134,7 @@ public fn quadratic_bezier_arc_length_vec2f(curve: QuadraticBezier_vec2f, t0: f3
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::curve::arc_length::quadratic_bezier_arc_length_vec3f">
 
-#### `quadratic_bezier_arc_length_vec3f`
+#### `nibe::curve::arc_length::quadratic_bezier_arc_length_vec3f`
 
 ```wgsl
 @must_use
@@ -149,7 +145,7 @@ public fn quadratic_bezier_arc_length_vec3f(curve: QuadraticBezier_vec3f, t0: f3
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::curve::arc_length::quadratic_bezier_arc_length_vec4f">
 
-#### `quadratic_bezier_arc_length_vec4f`
+#### `nibe::curve::arc_length::quadratic_bezier_arc_length_vec4f`
 
 ```wgsl
 @must_use
@@ -184,8 +180,6 @@ fn ahead(p0: vec3f, p1: vec3f, p2: vec3f, p3: vec3f, t: f32, along: f32) -> vec3
 
 ### CubicBezier
 
-Module: `nibe::curve::bezier`
-
 A cubic Bézier curve: it starts at `p0`, ends at `p3`, and is pulled toward
 `p1` and then `p2`.
 
@@ -193,7 +187,7 @@ A cubic Bézier curve: it starts at `p0`, ends at `p3`, and is pulled toward
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::curve::bezier::CubicBezier_f32">
 
-#### `CubicBezier_f32`
+#### `nibe::curve::bezier::CubicBezier_f32`
 
 ```wgsl
 public struct CubicBezier_f32 {
@@ -226,7 +220,7 @@ Fields:
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::curve::bezier::CubicBezier_vec2f">
 
-#### `CubicBezier_vec2f`
+#### `nibe::curve::bezier::CubicBezier_vec2f`
 
 ```wgsl
 public struct CubicBezier_vec2f {
@@ -259,7 +253,7 @@ Fields:
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::curve::bezier::CubicBezier_vec3f">
 
-#### `CubicBezier_vec3f`
+#### `nibe::curve::bezier::CubicBezier_vec3f`
 
 ```wgsl
 public struct CubicBezier_vec3f {
@@ -292,7 +286,7 @@ Fields:
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::curve::bezier::CubicBezier_vec4f">
 
-#### `CubicBezier_vec4f`
+#### `nibe::curve::bezier::CubicBezier_vec4f`
 
 ```wgsl
 public struct CubicBezier_vec4f {
@@ -327,8 +321,6 @@ Fields:
 
 ### QuadraticBezier
 
-Module: `nibe::curve::bezier`
-
 A quadratic Bézier curve: it starts at `p0`, ends at `p2`, and is pulled
 toward `p1`.
 
@@ -336,7 +328,7 @@ toward `p1`.
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::curve::bezier::QuadraticBezier_f32">
 
-#### `QuadraticBezier_f32`
+#### `nibe::curve::bezier::QuadraticBezier_f32`
 
 ```wgsl
 public struct QuadraticBezier_f32 {
@@ -364,7 +356,7 @@ Fields:
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::curve::bezier::QuadraticBezier_vec2f">
 
-#### `QuadraticBezier_vec2f`
+#### `nibe::curve::bezier::QuadraticBezier_vec2f`
 
 ```wgsl
 public struct QuadraticBezier_vec2f {
@@ -392,7 +384,7 @@ Fields:
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::curve::bezier::QuadraticBezier_vec3f">
 
-#### `QuadraticBezier_vec3f`
+#### `nibe::curve::bezier::QuadraticBezier_vec3f`
 
 ```wgsl
 public struct QuadraticBezier_vec3f {
@@ -420,7 +412,7 @@ Fields:
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::curve::bezier::QuadraticBezier_vec4f">
 
-#### `QuadraticBezier_vec4f`
+#### `nibe::curve::bezier::QuadraticBezier_vec4f`
 
 ```wgsl
 public struct QuadraticBezier_vec4f {
@@ -450,8 +442,6 @@ Fields:
 
 ### cubic_bezier_derivative
 
-Module: `nibe::curve::bezier`
-
 Returns the derivative of `curve` with respect to `t`: the velocity at `t`.
 
 At `t` = 0 it is `3 * (p1 - p0)`, and at `t` = 1 it is `3 * (p3 - p2)`.
@@ -469,7 +459,7 @@ bits of the result. See
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::curve::bezier::cubic_bezier_derivative_f32">
 
-#### `cubic_bezier_derivative_f32`
+#### `nibe::curve::bezier::cubic_bezier_derivative_f32`
 
 ```wgsl
 @must_use
@@ -480,7 +470,7 @@ public fn cubic_bezier_derivative_f32(curve: CubicBezier_f32, t: f32) -> f32
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::curve::bezier::cubic_bezier_derivative_vec2f">
 
-#### `cubic_bezier_derivative_vec2f`
+#### `nibe::curve::bezier::cubic_bezier_derivative_vec2f`
 
 ```wgsl
 @must_use
@@ -491,7 +481,7 @@ public fn cubic_bezier_derivative_vec2f(curve: CubicBezier_vec2f, t: f32) -> vec
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::curve::bezier::cubic_bezier_derivative_vec3f">
 
-#### `cubic_bezier_derivative_vec3f`
+#### `nibe::curve::bezier::cubic_bezier_derivative_vec3f`
 
 ```wgsl
 @must_use
@@ -502,7 +492,7 @@ public fn cubic_bezier_derivative_vec3f(curve: CubicBezier_vec3f, t: f32) -> vec
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::curve::bezier::cubic_bezier_derivative_vec4f">
 
-#### `cubic_bezier_derivative_vec4f`
+#### `nibe::curve::bezier::cubic_bezier_derivative_vec4f`
 
 ```wgsl
 @must_use
@@ -514,8 +504,6 @@ public fn cubic_bezier_derivative_vec4f(curve: CubicBezier_vec4f, t: f32) -> vec
 </div>
 
 ### cubic_bezier_point
-
-Module: `nibe::curve::bezier`
 
 Returns the point of `curve` at parameter `t`.
 
@@ -537,7 +525,7 @@ bits of the result. See
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::curve::bezier::cubic_bezier_point_f32">
 
-#### `cubic_bezier_point_f32`
+#### `nibe::curve::bezier::cubic_bezier_point_f32`
 
 ```wgsl
 @must_use
@@ -548,7 +536,7 @@ public fn cubic_bezier_point_f32(curve: CubicBezier_f32, t: f32) -> f32
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::curve::bezier::cubic_bezier_point_vec2f">
 
-#### `cubic_bezier_point_vec2f`
+#### `nibe::curve::bezier::cubic_bezier_point_vec2f`
 
 ```wgsl
 @must_use
@@ -559,7 +547,7 @@ public fn cubic_bezier_point_vec2f(curve: CubicBezier_vec2f, t: f32) -> vec2f
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::curve::bezier::cubic_bezier_point_vec3f">
 
-#### `cubic_bezier_point_vec3f`
+#### `nibe::curve::bezier::cubic_bezier_point_vec3f`
 
 ```wgsl
 @must_use
@@ -570,7 +558,7 @@ public fn cubic_bezier_point_vec3f(curve: CubicBezier_vec3f, t: f32) -> vec3f
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::curve::bezier::cubic_bezier_point_vec4f">
 
-#### `cubic_bezier_point_vec4f`
+#### `nibe::curve::bezier::cubic_bezier_point_vec4f`
 
 ```wgsl
 @must_use
@@ -582,8 +570,6 @@ public fn cubic_bezier_point_vec4f(curve: CubicBezier_vec4f, t: f32) -> vec4f
 </div>
 
 ### cubic_bezier_second_derivative
-
-Module: `nibe::curve::bezier`
 
 Returns the second derivative of `curve` with respect to `t`: the
 acceleration at `t`.
@@ -604,7 +590,7 @@ bits of the result. See
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::curve::bezier::cubic_bezier_second_derivative_f32">
 
-#### `cubic_bezier_second_derivative_f32`
+#### `nibe::curve::bezier::cubic_bezier_second_derivative_f32`
 
 ```wgsl
 @must_use
@@ -615,7 +601,7 @@ public fn cubic_bezier_second_derivative_f32(curve: CubicBezier_f32, t: f32) -> 
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::curve::bezier::cubic_bezier_second_derivative_vec2f">
 
-#### `cubic_bezier_second_derivative_vec2f`
+#### `nibe::curve::bezier::cubic_bezier_second_derivative_vec2f`
 
 ```wgsl
 @must_use
@@ -626,7 +612,7 @@ public fn cubic_bezier_second_derivative_vec2f(curve: CubicBezier_vec2f, t: f32)
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::curve::bezier::cubic_bezier_second_derivative_vec3f">
 
-#### `cubic_bezier_second_derivative_vec3f`
+#### `nibe::curve::bezier::cubic_bezier_second_derivative_vec3f`
 
 ```wgsl
 @must_use
@@ -637,7 +623,7 @@ public fn cubic_bezier_second_derivative_vec3f(curve: CubicBezier_vec3f, t: f32)
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::curve::bezier::cubic_bezier_second_derivative_vec4f">
 
-#### `cubic_bezier_second_derivative_vec4f`
+#### `nibe::curve::bezier::cubic_bezier_second_derivative_vec4f`
 
 ```wgsl
 @must_use
@@ -649,8 +635,6 @@ public fn cubic_bezier_second_derivative_vec4f(curve: CubicBezier_vec4f, t: f32)
 </div>
 
 ### cubic_bezier_split
-
-Module: `nibe::curve::bezier`
 
 Returns the two halves of `curve` split at parameter `t`, by de Casteljau's
 algorithm: element 0 covers [0, `t`] and element 1 covers [`t`, 1], each
@@ -672,7 +656,7 @@ bits of the result. See
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::curve::bezier::cubic_bezier_split_f32">
 
-#### `cubic_bezier_split_f32`
+#### `nibe::curve::bezier::cubic_bezier_split_f32`
 
 ```wgsl
 @must_use
@@ -683,7 +667,7 @@ public fn cubic_bezier_split_f32(curve: CubicBezier_f32, t: f32) -> array<CubicB
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::curve::bezier::cubic_bezier_split_vec2f">
 
-#### `cubic_bezier_split_vec2f`
+#### `nibe::curve::bezier::cubic_bezier_split_vec2f`
 
 ```wgsl
 @must_use
@@ -694,7 +678,7 @@ public fn cubic_bezier_split_vec2f(curve: CubicBezier_vec2f, t: f32) -> array<Cu
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::curve::bezier::cubic_bezier_split_vec3f">
 
-#### `cubic_bezier_split_vec3f`
+#### `nibe::curve::bezier::cubic_bezier_split_vec3f`
 
 ```wgsl
 @must_use
@@ -705,7 +689,7 @@ public fn cubic_bezier_split_vec3f(curve: CubicBezier_vec3f, t: f32) -> array<Cu
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::curve::bezier::cubic_bezier_split_vec4f">
 
-#### `cubic_bezier_split_vec4f`
+#### `nibe::curve::bezier::cubic_bezier_split_vec4f`
 
 ```wgsl
 @must_use
@@ -717,8 +701,6 @@ public fn cubic_bezier_split_vec4f(curve: CubicBezier_vec4f, t: f32) -> array<Cu
 </div>
 
 ### cubic_bezier_tangent
-
-Module: `nibe::curve::bezier`
 
 Returns the unit tangent of `curve` at `t`: the direction of its derivative.
 
@@ -741,7 +723,7 @@ bits of the result. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::curve::bezier::cubic_bezier_tangent_vec2f">
 
-#### `cubic_bezier_tangent_vec2f`
+#### `nibe::curve::bezier::cubic_bezier_tangent_vec2f`
 
 ```wgsl
 @must_use
@@ -752,7 +734,7 @@ public fn cubic_bezier_tangent_vec2f(curve: CubicBezier_vec2f, t: f32) -> vec2f
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::curve::bezier::cubic_bezier_tangent_vec3f">
 
-#### `cubic_bezier_tangent_vec3f`
+#### `nibe::curve::bezier::cubic_bezier_tangent_vec3f`
 
 ```wgsl
 @must_use
@@ -763,7 +745,7 @@ public fn cubic_bezier_tangent_vec3f(curve: CubicBezier_vec3f, t: f32) -> vec3f
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::curve::bezier::cubic_bezier_tangent_vec4f">
 
-#### `cubic_bezier_tangent_vec4f`
+#### `nibe::curve::bezier::cubic_bezier_tangent_vec4f`
 
 ```wgsl
 @must_use
@@ -775,8 +757,6 @@ public fn cubic_bezier_tangent_vec4f(curve: CubicBezier_vec4f, t: f32) -> vec4f
 </div>
 
 ### quadratic_bezier_derivative
-
-Module: `nibe::curve::bezier`
 
 Returns the derivative of `curve` with respect to `t`: the velocity at `t`.
 
@@ -795,7 +775,7 @@ bits of the result. See
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::curve::bezier::quadratic_bezier_derivative_f32">
 
-#### `quadratic_bezier_derivative_f32`
+#### `nibe::curve::bezier::quadratic_bezier_derivative_f32`
 
 ```wgsl
 @must_use
@@ -806,7 +786,7 @@ public fn quadratic_bezier_derivative_f32(curve: QuadraticBezier_f32, t: f32) ->
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::curve::bezier::quadratic_bezier_derivative_vec2f">
 
-#### `quadratic_bezier_derivative_vec2f`
+#### `nibe::curve::bezier::quadratic_bezier_derivative_vec2f`
 
 ```wgsl
 @must_use
@@ -817,7 +797,7 @@ public fn quadratic_bezier_derivative_vec2f(curve: QuadraticBezier_vec2f, t: f32
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::curve::bezier::quadratic_bezier_derivative_vec3f">
 
-#### `quadratic_bezier_derivative_vec3f`
+#### `nibe::curve::bezier::quadratic_bezier_derivative_vec3f`
 
 ```wgsl
 @must_use
@@ -828,7 +808,7 @@ public fn quadratic_bezier_derivative_vec3f(curve: QuadraticBezier_vec3f, t: f32
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::curve::bezier::quadratic_bezier_derivative_vec4f">
 
-#### `quadratic_bezier_derivative_vec4f`
+#### `nibe::curve::bezier::quadratic_bezier_derivative_vec4f`
 
 ```wgsl
 @must_use
@@ -840,8 +820,6 @@ public fn quadratic_bezier_derivative_vec4f(curve: QuadraticBezier_vec4f, t: f32
 </div>
 
 ### quadratic_bezier_length_estimate
-
-Module: `nibe::curve::bezier`
 
 Returns a quick estimate of the length of `curve`: `(2 * chord + polygon) / 3`,
 where `chord` is the distance from `p0` to `p2` and `polygon` is the length of
@@ -872,7 +850,7 @@ bits of the result. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::curve::bezier::quadratic_bezier_length_estimate_vec2f">
 
-#### `quadratic_bezier_length_estimate_vec2f`
+#### `nibe::curve::bezier::quadratic_bezier_length_estimate_vec2f`
 
 ```wgsl
 @must_use
@@ -883,7 +861,7 @@ public fn quadratic_bezier_length_estimate_vec2f(curve: QuadraticBezier_vec2f) -
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::curve::bezier::quadratic_bezier_length_estimate_vec3f">
 
-#### `quadratic_bezier_length_estimate_vec3f`
+#### `nibe::curve::bezier::quadratic_bezier_length_estimate_vec3f`
 
 ```wgsl
 @must_use
@@ -894,7 +872,7 @@ public fn quadratic_bezier_length_estimate_vec3f(curve: QuadraticBezier_vec3f) -
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::curve::bezier::quadratic_bezier_length_estimate_vec4f">
 
-#### `quadratic_bezier_length_estimate_vec4f`
+#### `nibe::curve::bezier::quadratic_bezier_length_estimate_vec4f`
 
 ```wgsl
 @must_use
@@ -906,8 +884,6 @@ public fn quadratic_bezier_length_estimate_vec4f(curve: QuadraticBezier_vec4f) -
 </div>
 
 ### quadratic_bezier_point
-
-Module: `nibe::curve::bezier`
 
 Returns the point of `curve` at parameter `t`.
 
@@ -929,7 +905,7 @@ bits of the result. See
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::curve::bezier::quadratic_bezier_point_f32">
 
-#### `quadratic_bezier_point_f32`
+#### `nibe::curve::bezier::quadratic_bezier_point_f32`
 
 ```wgsl
 @must_use
@@ -940,7 +916,7 @@ public fn quadratic_bezier_point_f32(curve: QuadraticBezier_f32, t: f32) -> f32
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::curve::bezier::quadratic_bezier_point_vec2f">
 
-#### `quadratic_bezier_point_vec2f`
+#### `nibe::curve::bezier::quadratic_bezier_point_vec2f`
 
 ```wgsl
 @must_use
@@ -951,7 +927,7 @@ public fn quadratic_bezier_point_vec2f(curve: QuadraticBezier_vec2f, t: f32) -> 
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::curve::bezier::quadratic_bezier_point_vec3f">
 
-#### `quadratic_bezier_point_vec3f`
+#### `nibe::curve::bezier::quadratic_bezier_point_vec3f`
 
 ```wgsl
 @must_use
@@ -962,7 +938,7 @@ public fn quadratic_bezier_point_vec3f(curve: QuadraticBezier_vec3f, t: f32) -> 
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::curve::bezier::quadratic_bezier_point_vec4f">
 
-#### `quadratic_bezier_point_vec4f`
+#### `nibe::curve::bezier::quadratic_bezier_point_vec4f`
 
 ```wgsl
 @must_use
@@ -974,8 +950,6 @@ public fn quadratic_bezier_point_vec4f(curve: QuadraticBezier_vec4f, t: f32) -> 
 </div>
 
 ### quadratic_bezier_second_derivative
-
-Module: `nibe::curve::bezier`
 
 Returns the second derivative of `curve` with respect to `t`, which is the
 same at every `t`: `2 * (p0 - 2 * p1 + p2)`.
@@ -991,7 +965,7 @@ bits of the result. See
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::curve::bezier::quadratic_bezier_second_derivative_f32">
 
-#### `quadratic_bezier_second_derivative_f32`
+#### `nibe::curve::bezier::quadratic_bezier_second_derivative_f32`
 
 ```wgsl
 @must_use
@@ -1002,7 +976,7 @@ public fn quadratic_bezier_second_derivative_f32(curve: QuadraticBezier_f32) -> 
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::curve::bezier::quadratic_bezier_second_derivative_vec2f">
 
-#### `quadratic_bezier_second_derivative_vec2f`
+#### `nibe::curve::bezier::quadratic_bezier_second_derivative_vec2f`
 
 ```wgsl
 @must_use
@@ -1013,7 +987,7 @@ public fn quadratic_bezier_second_derivative_vec2f(curve: QuadraticBezier_vec2f)
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::curve::bezier::quadratic_bezier_second_derivative_vec3f">
 
-#### `quadratic_bezier_second_derivative_vec3f`
+#### `nibe::curve::bezier::quadratic_bezier_second_derivative_vec3f`
 
 ```wgsl
 @must_use
@@ -1024,7 +998,7 @@ public fn quadratic_bezier_second_derivative_vec3f(curve: QuadraticBezier_vec3f)
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::curve::bezier::quadratic_bezier_second_derivative_vec4f">
 
-#### `quadratic_bezier_second_derivative_vec4f`
+#### `nibe::curve::bezier::quadratic_bezier_second_derivative_vec4f`
 
 ```wgsl
 @must_use
@@ -1036,8 +1010,6 @@ public fn quadratic_bezier_second_derivative_vec4f(curve: QuadraticBezier_vec4f)
 </div>
 
 ### quadratic_bezier_split
-
-Module: `nibe::curve::bezier`
 
 Returns the two halves of `curve` split at parameter `t`, by de Casteljau's
 algorithm: element 0 covers [0, `t`] and element 1 covers [`t`, 1], each
@@ -1059,7 +1031,7 @@ bits of the result. See
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::curve::bezier::quadratic_bezier_split_f32">
 
-#### `quadratic_bezier_split_f32`
+#### `nibe::curve::bezier::quadratic_bezier_split_f32`
 
 ```wgsl
 @must_use
@@ -1070,7 +1042,7 @@ public fn quadratic_bezier_split_f32(curve: QuadraticBezier_f32, t: f32) -> arra
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::curve::bezier::quadratic_bezier_split_vec2f">
 
-#### `quadratic_bezier_split_vec2f`
+#### `nibe::curve::bezier::quadratic_bezier_split_vec2f`
 
 ```wgsl
 @must_use
@@ -1081,7 +1053,7 @@ public fn quadratic_bezier_split_vec2f(curve: QuadraticBezier_vec2f, t: f32) -> 
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::curve::bezier::quadratic_bezier_split_vec3f">
 
-#### `quadratic_bezier_split_vec3f`
+#### `nibe::curve::bezier::quadratic_bezier_split_vec3f`
 
 ```wgsl
 @must_use
@@ -1092,7 +1064,7 @@ public fn quadratic_bezier_split_vec3f(curve: QuadraticBezier_vec3f, t: f32) -> 
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::curve::bezier::quadratic_bezier_split_vec4f">
 
-#### `quadratic_bezier_split_vec4f`
+#### `nibe::curve::bezier::quadratic_bezier_split_vec4f`
 
 ```wgsl
 @must_use
@@ -1104,8 +1076,6 @@ public fn quadratic_bezier_split_vec4f(curve: QuadraticBezier_vec4f, t: f32) -> 
 </div>
 
 ### quadratic_bezier_tangent
-
-Module: `nibe::curve::bezier`
 
 Returns the unit tangent of `curve` at `t`: the direction of its derivative.
 
@@ -1128,7 +1098,7 @@ bits of the result. See
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::curve::bezier::quadratic_bezier_tangent_vec2f">
 
-#### `quadratic_bezier_tangent_vec2f`
+#### `nibe::curve::bezier::quadratic_bezier_tangent_vec2f`
 
 ```wgsl
 @must_use
@@ -1139,7 +1109,7 @@ public fn quadratic_bezier_tangent_vec2f(curve: QuadraticBezier_vec2f, t: f32) -
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::curve::bezier::quadratic_bezier_tangent_vec3f">
 
-#### `quadratic_bezier_tangent_vec3f`
+#### `nibe::curve::bezier::quadratic_bezier_tangent_vec3f`
 
 ```wgsl
 @must_use
@@ -1150,7 +1120,7 @@ public fn quadratic_bezier_tangent_vec3f(curve: QuadraticBezier_vec3f, t: f32) -
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::curve::bezier::quadratic_bezier_tangent_vec4f">
 
-#### `quadratic_bezier_tangent_vec4f`
+#### `nibe::curve::bezier::quadratic_bezier_tangent_vec4f`
 
 ```wgsl
 @must_use
@@ -1195,8 +1165,6 @@ fn reference_at_end(curve: CubicBezier_vec3f, steps: u32) -> vec3f {
 ```
 
 ### rotation_minimizing_step
-
-Module: `nibe::curve::frame`
 
 Returns the reference vector at `x1` of a rotation-minimizing frame, given
 the frame at the previous sample `x0`: its unit tangent `t0` and unit
@@ -1244,7 +1212,7 @@ result is returned. See
 
 <div class="nibe-variant" data-qualified-name="nibe::curve::frame::rotation_minimizing_step">
 
-#### `rotation_minimizing_step`
+#### `nibe::curve::frame::rotation_minimizing_step`
 
 ```wgsl
 @must_use
@@ -1287,8 +1255,6 @@ fn animate(p0: vec3f, v0: vec3f, t0: f32, p1: vec3f, v1: vec3f, t1: f32, time: f
 
 ### catmull_rom_derivative
 
-Module: `nibe::curve::hermite`
-
 Returns the derivative with respect to `t`, the velocity, at `t` of the
 uniform Catmull–Rom segment from `p1` to `p2`, with neighbours `p0` before
 and `p3` after.
@@ -1307,7 +1273,7 @@ bits of the result. See
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::curve::hermite::catmull_rom_derivative_f32">
 
-#### `catmull_rom_derivative_f32`
+#### `nibe::curve::hermite::catmull_rom_derivative_f32`
 
 ```wgsl
 @must_use
@@ -1318,7 +1284,7 @@ public fn catmull_rom_derivative_f32(p0: f32, p1: f32, p2: f32, p3: f32, t: f32)
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::curve::hermite::catmull_rom_derivative_vec2f">
 
-#### `catmull_rom_derivative_vec2f`
+#### `nibe::curve::hermite::catmull_rom_derivative_vec2f`
 
 ```wgsl
 @must_use
@@ -1329,7 +1295,7 @@ public fn catmull_rom_derivative_vec2f(p0: vec2f, p1: vec2f, p2: vec2f, p3: vec2
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::curve::hermite::catmull_rom_derivative_vec3f">
 
-#### `catmull_rom_derivative_vec3f`
+#### `nibe::curve::hermite::catmull_rom_derivative_vec3f`
 
 ```wgsl
 @must_use
@@ -1340,7 +1306,7 @@ public fn catmull_rom_derivative_vec3f(p0: vec3f, p1: vec3f, p2: vec3f, p3: vec3
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::curve::hermite::catmull_rom_derivative_vec4f">
 
-#### `catmull_rom_derivative_vec4f`
+#### `nibe::curve::hermite::catmull_rom_derivative_vec4f`
 
 ```wgsl
 @must_use
@@ -1352,8 +1318,6 @@ public fn catmull_rom_derivative_vec4f(p0: vec4f, p1: vec4f, p2: vec4f, p3: vec4
 </div>
 
 ### catmull_rom_point
-
-Module: `nibe::curve::hermite`
 
 Returns the point at `t` of the uniform Catmull–Rom segment from `p1` to
 `p2`, with neighbours `p0` before and `p3` after.
@@ -1373,7 +1337,7 @@ bits of the result. See
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::curve::hermite::catmull_rom_point_f32">
 
-#### `catmull_rom_point_f32`
+#### `nibe::curve::hermite::catmull_rom_point_f32`
 
 ```wgsl
 @must_use
@@ -1384,7 +1348,7 @@ public fn catmull_rom_point_f32(p0: f32, p1: f32, p2: f32, p3: f32, t: f32) -> f
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::curve::hermite::catmull_rom_point_vec2f">
 
-#### `catmull_rom_point_vec2f`
+#### `nibe::curve::hermite::catmull_rom_point_vec2f`
 
 ```wgsl
 @must_use
@@ -1395,7 +1359,7 @@ public fn catmull_rom_point_vec2f(p0: vec2f, p1: vec2f, p2: vec2f, p3: vec2f, t:
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::curve::hermite::catmull_rom_point_vec3f">
 
-#### `catmull_rom_point_vec3f`
+#### `nibe::curve::hermite::catmull_rom_point_vec3f`
 
 ```wgsl
 @must_use
@@ -1406,7 +1370,7 @@ public fn catmull_rom_point_vec3f(p0: vec3f, p1: vec3f, p2: vec3f, p3: vec3f, t:
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::curve::hermite::catmull_rom_point_vec4f">
 
-#### `catmull_rom_point_vec4f`
+#### `nibe::curve::hermite::catmull_rom_point_vec4f`
 
 ```wgsl
 @must_use
@@ -1418,8 +1382,6 @@ public fn catmull_rom_point_vec4f(p0: vec4f, p1: vec4f, p2: vec4f, p3: vec4f, t:
 </div>
 
 ### catmull_rom_to_bezier
-
-Module: `nibe::curve::hermite`
 
 Returns the cubic Bézier curve that traces the same segment as the uniform
 Catmull–Rom segment from `p1` to `p2`, with neighbours `p0` and `p3`:
@@ -1436,7 +1398,7 @@ bits of the result. See
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::curve::hermite::catmull_rom_to_bezier_f32">
 
-#### `catmull_rom_to_bezier_f32`
+#### `nibe::curve::hermite::catmull_rom_to_bezier_f32`
 
 ```wgsl
 @must_use
@@ -1447,7 +1409,7 @@ public fn catmull_rom_to_bezier_f32(p0: f32, p1: f32, p2: f32, p3: f32) -> Cubic
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::curve::hermite::catmull_rom_to_bezier_vec2f">
 
-#### `catmull_rom_to_bezier_vec2f`
+#### `nibe::curve::hermite::catmull_rom_to_bezier_vec2f`
 
 ```wgsl
 @must_use
@@ -1458,7 +1420,7 @@ public fn catmull_rom_to_bezier_vec2f(p0: vec2f, p1: vec2f, p2: vec2f, p3: vec2f
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::curve::hermite::catmull_rom_to_bezier_vec3f">
 
-#### `catmull_rom_to_bezier_vec3f`
+#### `nibe::curve::hermite::catmull_rom_to_bezier_vec3f`
 
 ```wgsl
 @must_use
@@ -1469,7 +1431,7 @@ public fn catmull_rom_to_bezier_vec3f(p0: vec3f, p1: vec3f, p2: vec3f, p3: vec3f
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::curve::hermite::catmull_rom_to_bezier_vec4f">
 
-#### `catmull_rom_to_bezier_vec4f`
+#### `nibe::curve::hermite::catmull_rom_to_bezier_vec4f`
 
 ```wgsl
 @must_use
@@ -1481,8 +1443,6 @@ public fn catmull_rom_to_bezier_vec4f(p0: vec4f, p1: vec4f, p2: vec4f, p3: vec4f
 </div>
 
 ### cubic_hermite_derivative
-
-Module: `nibe::curve::hermite`
 
 Returns the derivative with respect to `t`, the velocity, at `t` of the
 Hermite segment from `p0` with velocity `m0` to `p1` with velocity `m1`.
@@ -1502,7 +1462,7 @@ bits of the result. See
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::curve::hermite::cubic_hermite_derivative_f32">
 
-#### `cubic_hermite_derivative_f32`
+#### `nibe::curve::hermite::cubic_hermite_derivative_f32`
 
 ```wgsl
 @must_use
@@ -1513,7 +1473,7 @@ public fn cubic_hermite_derivative_f32(p0: f32, m0: f32, p1: f32, m1: f32, t: f3
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::curve::hermite::cubic_hermite_derivative_vec2f">
 
-#### `cubic_hermite_derivative_vec2f`
+#### `nibe::curve::hermite::cubic_hermite_derivative_vec2f`
 
 ```wgsl
 @must_use
@@ -1524,7 +1484,7 @@ public fn cubic_hermite_derivative_vec2f(p0: vec2f, m0: vec2f, p1: vec2f, m1: ve
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::curve::hermite::cubic_hermite_derivative_vec3f">
 
-#### `cubic_hermite_derivative_vec3f`
+#### `nibe::curve::hermite::cubic_hermite_derivative_vec3f`
 
 ```wgsl
 @must_use
@@ -1535,7 +1495,7 @@ public fn cubic_hermite_derivative_vec3f(p0: vec3f, m0: vec3f, p1: vec3f, m1: ve
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::curve::hermite::cubic_hermite_derivative_vec4f">
 
-#### `cubic_hermite_derivative_vec4f`
+#### `nibe::curve::hermite::cubic_hermite_derivative_vec4f`
 
 ```wgsl
 @must_use
@@ -1547,8 +1507,6 @@ public fn cubic_hermite_derivative_vec4f(p0: vec4f, m0: vec4f, p1: vec4f, m1: ve
 </div>
 
 ### cubic_hermite_point
-
-Module: `nibe::curve::hermite`
 
 Returns the point at `t` of the Hermite segment from `p0` with velocity
 `m0` to `p1` with velocity `m1`.
@@ -1569,7 +1527,7 @@ bits of the result. See
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::curve::hermite::cubic_hermite_point_f32">
 
-#### `cubic_hermite_point_f32`
+#### `nibe::curve::hermite::cubic_hermite_point_f32`
 
 ```wgsl
 @must_use
@@ -1580,7 +1538,7 @@ public fn cubic_hermite_point_f32(p0: f32, m0: f32, p1: f32, m1: f32, t: f32) ->
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::curve::hermite::cubic_hermite_point_vec2f">
 
-#### `cubic_hermite_point_vec2f`
+#### `nibe::curve::hermite::cubic_hermite_point_vec2f`
 
 ```wgsl
 @must_use
@@ -1591,7 +1549,7 @@ public fn cubic_hermite_point_vec2f(p0: vec2f, m0: vec2f, p1: vec2f, m1: vec2f, 
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::curve::hermite::cubic_hermite_point_vec3f">
 
-#### `cubic_hermite_point_vec3f`
+#### `nibe::curve::hermite::cubic_hermite_point_vec3f`
 
 ```wgsl
 @must_use
@@ -1602,7 +1560,7 @@ public fn cubic_hermite_point_vec3f(p0: vec3f, m0: vec3f, p1: vec3f, m1: vec3f, 
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::curve::hermite::cubic_hermite_point_vec4f">
 
-#### `cubic_hermite_point_vec4f`
+#### `nibe::curve::hermite::cubic_hermite_point_vec4f`
 
 ```wgsl
 @must_use
@@ -1614,8 +1572,6 @@ public fn cubic_hermite_point_vec4f(p0: vec4f, m0: vec4f, p1: vec4f, m1: vec4f, 
 </div>
 
 ### cubic_hermite_to_bezier
-
-Module: `nibe::curve::hermite`
 
 Returns the cubic Bézier curve that traces the same segment as the Hermite
 segment from `p0` with velocity `m0` to `p1` with velocity `m1`:
@@ -1636,7 +1592,7 @@ bits of the result. See
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::curve::hermite::cubic_hermite_to_bezier_f32">
 
-#### `cubic_hermite_to_bezier_f32`
+#### `nibe::curve::hermite::cubic_hermite_to_bezier_f32`
 
 ```wgsl
 @must_use
@@ -1647,7 +1603,7 @@ public fn cubic_hermite_to_bezier_f32(p0: f32, m0: f32, p1: f32, m1: f32) -> Cub
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::curve::hermite::cubic_hermite_to_bezier_vec2f">
 
-#### `cubic_hermite_to_bezier_vec2f`
+#### `nibe::curve::hermite::cubic_hermite_to_bezier_vec2f`
 
 ```wgsl
 @must_use
@@ -1658,7 +1614,7 @@ public fn cubic_hermite_to_bezier_vec2f(p0: vec2f, m0: vec2f, p1: vec2f, m1: vec
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::curve::hermite::cubic_hermite_to_bezier_vec3f">
 
-#### `cubic_hermite_to_bezier_vec3f`
+#### `nibe::curve::hermite::cubic_hermite_to_bezier_vec3f`
 
 ```wgsl
 @must_use
@@ -1669,7 +1625,7 @@ public fn cubic_hermite_to_bezier_vec3f(p0: vec3f, m0: vec3f, p1: vec3f, m1: vec
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::curve::hermite::cubic_hermite_to_bezier_vec4f">
 
-#### `cubic_hermite_to_bezier_vec4f`
+#### `nibe::curve::hermite::cubic_hermite_to_bezier_vec4f`
 
 ```wgsl
 @must_use

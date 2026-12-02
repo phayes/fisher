@@ -22,8 +22,6 @@ through `255` all map to `0.0`.
 
 ### hash_to_signed_unit
 
-Module: `nibe::hash::float`
-
 Returns a floating-point value from hash bits, at least `-1.0` and strictly
 below `1.0`.
 
@@ -38,7 +36,7 @@ possible results, so the mean is `-2^-24` rather than exactly zero.
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::hash::float::hash_to_signed_unit_f32">
 
-#### `hash_to_signed_unit_f32`
+#### `nibe::hash::float::hash_to_signed_unit_f32`
 
 ```wgsl
 @must_use
@@ -49,7 +47,7 @@ public fn hash_to_signed_unit_f32(bits: u32) -> f32
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::hash::float::hash_to_signed_unit_vec2f">
 
-#### `hash_to_signed_unit_vec2f`
+#### `nibe::hash::float::hash_to_signed_unit_vec2f`
 
 ```wgsl
 @must_use
@@ -62,7 +60,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::hash::float::hash_to_signed_unit_vec3f">
 
-#### `hash_to_signed_unit_vec3f`
+#### `nibe::hash::float::hash_to_signed_unit_vec3f`
 
 ```wgsl
 @must_use
@@ -75,7 +73,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::hash::float::hash_to_signed_unit_vec4f">
 
-#### `hash_to_signed_unit_vec4f`
+#### `nibe::hash::float::hash_to_signed_unit_vec4f`
 
 ```wgsl
 @must_use
@@ -89,8 +87,6 @@ Works on each component separately.
 </div>
 
 ### hash_to_unit
-
-Module: `nibe::hash::float`
 
 Returns a floating-point value from hash bits, at least `0.0` and strictly
 below `1.0`.
@@ -106,7 +102,7 @@ possible results.
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::hash::float::hash_to_unit_f32">
 
-#### `hash_to_unit_f32`
+#### `nibe::hash::float::hash_to_unit_f32`
 
 ```wgsl
 @must_use
@@ -117,7 +113,7 @@ public fn hash_to_unit_f32(bits: u32) -> f32
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::hash::float::hash_to_unit_vec2f">
 
-#### `hash_to_unit_vec2f`
+#### `nibe::hash::float::hash_to_unit_vec2f`
 
 ```wgsl
 @must_use
@@ -130,7 +126,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::hash::float::hash_to_unit_vec3f">
 
-#### `hash_to_unit_vec3f`
+#### `nibe::hash::float::hash_to_unit_vec3f`
 
 ```wgsl
 @must_use
@@ -143,7 +139,7 @@ Works on each component separately.
 
 <div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::hash::float::hash_to_unit_vec4f">
 
-#### `hash_to_unit_vec4f`
+#### `nibe::hash::float::hash_to_unit_vec4f`
 
 ```wgsl
 @must_use
@@ -174,8 +170,6 @@ many words.
 
 ### hash_combine
 
-Module: `nibe::hash::integer`
-
 Mixes `value` into the running hash `seed` and returns the new hash.
 
 To hash several words, start from any seed, such as `0`, and fold each word
@@ -188,7 +182,7 @@ results, and for a fixed value, distinct seeds do too. The result equals
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::hash::integer::hash_combine_u32">
 
-#### `hash_combine_u32`
+#### `nibe::hash::integer::hash_combine_u32`
 
 ```wgsl
 @must_use
@@ -201,8 +195,6 @@ public fn hash_combine_u32(seed: u32, value: u32) -> u32
 
 ### lowbias32
 
-Module: `nibe::hash::integer`
-
 Returns Chris Wellons' `lowbias32` hash of `value`: two multiply-xorshift
 rounds with low bias, so each input bit flips each output bit with close
 to even odds.
@@ -214,7 +206,7 @@ add or combine a nonzero constant first if a zero input must not give zero.
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::hash::integer::lowbias32_u32">
 
-#### `lowbias32_u32`
+#### `nibe::hash::integer::lowbias32_u32`
 
 ```wgsl
 @must_use
@@ -227,8 +219,6 @@ public fn lowbias32_u32(value: u32) -> u32
 
 ### pcg
 
-Module: `nibe::hash::integer`
-
 Returns the PCG hash of `value`. A good default hash for one `u32`.
 
 Distinct values always give distinct results.
@@ -237,7 +227,7 @@ Distinct values always give distinct results.
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::hash::integer::pcg_u32">
 
-#### `pcg_u32`
+#### `nibe::hash::integer::pcg_u32`
 
 ```wgsl
 @must_use
@@ -250,8 +240,6 @@ public fn pcg_u32(value: u32) -> u32
 
 ### pcg3d
 
-Module: `nibe::hash::integer`
-
 Returns the `pcg3d` hash of `value`: three words in, three well-mixed words out.
 Every output word depends on all three input words, so use it to hash 3D
 coordinates or `(x, y, seed)` triples directly.
@@ -262,7 +250,7 @@ Distinct values always give distinct results.
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::hash::integer::pcg3d_vec3u">
 
-#### `pcg3d_vec3u`
+#### `nibe::hash::integer::pcg3d_vec3u`
 
 ```wgsl
 @must_use
@@ -275,8 +263,6 @@ public fn pcg3d_vec3u(value: vec3u) -> vec3u
 
 ### pcg4d
 
-Module: `nibe::hash::integer`
-
 Returns the `pcg4d` hash of `value`: four words in, four well-mixed words out.
 Every output word depends on all four input words, so use it to hash 4D
 coordinates or `(x, y, z, seed)` tuples directly.
@@ -287,7 +273,7 @@ Distinct values always give distinct results.
 
 <div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::hash::integer::pcg4d_vec4u">
 
-#### `pcg4d_vec4u`
+#### `nibe::hash::integer::pcg4d_vec4u`
 
 ```wgsl
 @must_use
@@ -317,8 +303,6 @@ use them where someone could exploit predictable output.
 
 ### fmix32
 
-Module: `nibe::hash::vector`
-
 Returns a scrambled `u32` using `fmix32`, MurmurHash3's final mixing step.
 Use it to hash one integer or to finish mixing an existing hash value.
 
@@ -329,7 +313,7 @@ combine a nonzero constant first if a zero input must give a nonzero result.
 
 <div class="nibe-variant" data-type="u32" data-qualified-name="nibe::hash::vector::fmix32_u32">
 
-#### `fmix32_u32`
+#### `nibe::hash::vector::fmix32_u32`
 
 ```wgsl
 @must_use
@@ -342,8 +326,6 @@ public fn fmix32_u32(value: u32) -> u32
 
 ### hash
 
-Module: `nibe::hash::vector`
-
 Component order matters. Changing just one component always changes the
 result. Different vectors can still produce the same hash, so the result
 is not a unique identifier for a vector.
@@ -352,7 +334,7 @@ is not a unique identifier for a vector.
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::hash::vector::hash_vec2u">
 
-#### `hash_vec2u`
+#### `nibe::hash::vector::hash_vec2u`
 
 ```wgsl
 @must_use
@@ -368,7 +350,7 @@ This is the same as `hash_combine_u32(value.x, value.y)` from
 
 <div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::hash::vector::hash_vec3u">
 
-#### `hash_vec3u`
+#### `nibe::hash::vector::hash_vec3u`
 
 ```wgsl
 @must_use
@@ -381,7 +363,7 @@ Returns one `u32` hash combining all three components of `value`.
 
 <div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::hash::vector::hash_vec4u">
 
-#### `hash_vec4u`
+#### `nibe::hash::vector::hash_vec4u`
 
 ```wgsl
 @must_use
@@ -396,13 +378,11 @@ Returns one `u32` hash combining all four components of `value`.
 
 ### hash_cell
 
-Module: `nibe::hash::vector`
-
 <div class="nibe-variants" data-family="hash_cell" data-axes="type">
 
 <div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::hash::vector::hash_cell_vec2i">
 
-#### `hash_cell_vec2i`
+#### `nibe::hash::vector::hash_cell_vec2i`
 
 ```wgsl
 @must_use
@@ -423,7 +403,7 @@ Distinct `(cell, seed)` pairs always give distinct results.
 
 <div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::hash::vector::hash_cell_vec3i">
 
-#### `hash_cell_vec3i`
+#### `nibe::hash::vector::hash_cell_vec3i`
 
 ```wgsl
 @must_use
@@ -444,7 +424,7 @@ Distinct `(cell, seed)` pairs always give distinct results.
 
 <div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::hash::vector::hash_cell_vec4i">
 
-#### `hash_cell_vec4i`
+#### `nibe::hash::vector::hash_cell_vec4i`
 
 ```wgsl
 @must_use
@@ -468,8 +448,6 @@ result as another cell under another seed.
 
 ### pcg2d
 
-Module: `nibe::hash::vector`
-
 Returns two scrambled integers from `value` using the `pcg2d` hash.
 Both output components depend on both input components. Use it for 2D
 coordinates or an `(index, seed)` pair when two output values are needed.
@@ -480,7 +458,7 @@ Distinct input vectors always give distinct output vectors.
 
 <div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::hash::vector::pcg2d_vec2u">
 
-#### `pcg2d_vec2u`
+#### `nibe::hash::vector::pcg2d_vec2u`
 
 ```wgsl
 @must_use
