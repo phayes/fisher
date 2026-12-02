@@ -1394,6 +1394,8 @@ Returns the maximum of all lanes' `value` contributions, and the lowest
 `ctx.index` of a lane that passed it, to every lane.
 Workgroup collective; compute stage only.
 
+When you only need the value, `reduce_max` is cheaper.
+
 The caller must:
 
 When several lanes pass the maximum, `index` names the lowest of them.
@@ -1468,6 +1470,8 @@ public fn reduce_argmax_u32(value: u32, ctx: WorkgroupContext) -> LaneValue_u32
 Returns the minimum of all lanes' `value` contributions, and the lowest
 `ctx.index` of a lane that passed it, to every lane.
 Workgroup collective; compute stage only.
+
+When you only need the value, `reduce_min` is cheaper.
 
 The caller must:
 

@@ -2305,6 +2305,8 @@ public struct LaneValue_u32 {
 /// `ctx.index` of a lane that passed it, to every lane.
 /// Workgroup collective; compute stage only.
 ///
+/// When you only need the value, `reduce_min` is cheaper.
+///
 /// The caller must:
 ///
 /// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
@@ -2346,6 +2348,8 @@ public fn reduce_argmin_f32(value: f32, ctx: WorkgroupContext) -> LaneValue_f32 
 /// `ctx.index` of a lane that passed it, to every lane.
 /// Workgroup collective; compute stage only.
 ///
+/// When you only need the value, `reduce_min` is cheaper.
+///
 /// The caller must:
 ///
 /// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
@@ -2382,6 +2386,8 @@ public fn reduce_argmin_i32(value: i32, ctx: WorkgroupContext) -> LaneValue_i32 
 /// `ctx.index` of a lane that passed it, to every lane.
 /// Workgroup collective; compute stage only.
 ///
+/// When you only need the value, `reduce_min` is cheaper.
+///
 /// The caller must:
 ///
 /// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
@@ -2417,6 +2423,8 @@ public fn reduce_argmin_u32(value: u32, ctx: WorkgroupContext) -> LaneValue_u32 
 /// Returns the maximum of all lanes' `value` contributions, and the lowest
 /// `ctx.index` of a lane that passed it, to every lane.
 /// Workgroup collective; compute stage only.
+///
+/// When you only need the value, `reduce_max` is cheaper.
 ///
 /// The caller must:
 ///
@@ -2459,6 +2467,8 @@ public fn reduce_argmax_f32(value: f32, ctx: WorkgroupContext) -> LaneValue_f32 
 /// `ctx.index` of a lane that passed it, to every lane.
 /// Workgroup collective; compute stage only.
 ///
+/// When you only need the value, `reduce_max` is cheaper.
+///
 /// The caller must:
 ///
 /// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
@@ -2494,6 +2504,8 @@ public fn reduce_argmax_i32(value: i32, ctx: WorkgroupContext) -> LaneValue_i32 
 /// Returns the maximum of all lanes' `value` contributions, and the lowest
 /// `ctx.index` of a lane that passed it, to every lane.
 /// Workgroup collective; compute stage only.
+///
+/// When you only need the value, `reduce_max` is cheaper.
 ///
 /// The caller must:
 ///
