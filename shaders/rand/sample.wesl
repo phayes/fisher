@@ -47,12 +47,21 @@ const below_one: f32 = 0.99999994;
 /// Returns barycentric weights `(wa, wb, wc)` of a point spread evenly over a
 /// triangle, chosen by `u`.
 ///
-/// Pass `u` with both components in [0, 1]. The weights use square roots:
-/// `wa = 1 - s`, `wb = s * (1 - u.y)` and `wc = s * u.y`, with `s = sqrt(u.x)`.
+/// Pass `u` with both components in [0, 1]. The map is Heitz's
+/// [low-distortion map](https://core.ac.uk/download/222881599.pdf), which keeps evenly
+/// spread or stratified inputs, such as `r2_vec2f`, evenly spread:
+///
+/// - When `u.x < u.y`: `wa = u.x / 2` and `wb = u.y - wa`.
+/// - Otherwise: `wb = u.y / 2` and `wa = u.x - wb`.
+/// - In both cases, `wc = 1 - wa - wb`.
+///
+/// Results:
 ///
 /// - Each weight is in [0, 1], and the three sum to 1 up to rounding.
-/// - `u.x` near `0` gives points near corner `a`. As `u.x` approaches `1`, points
-///   approach the opposite edge, from `b` (`u.y = 0`) to `c` (`u.y` near `1`).
+/// - The corners of the input square map to `(1, 0)` → `a`, `(0, 1)` → `b`,
+///   `(0, 0)` → `c`, and `(1, 1)` → the midpoint of edge `ab`.
+/// - Inputs on the diagonal `u.x = u.y` map to the line from `c` to that
+///   midpoint.
 ///
 /// To get a point, pass the weights to `barycentric_interpolate` in
 /// `nibe::geom::barycentric`, or call `triangle_point`.
@@ -60,9 +69,19 @@ const below_one: f32 = 0.99999994;
 /// @family triangle_weights
 /// @variant type=vec3f
 @must_use public fn triangle_weights_vec3f(u: vec2f) -> vec3f {
-    // WGSL's `sqrt` isn't correctly rounded, so clamp it to keep `wa` non-negative.
-    let s = min(sqrt(u.x), 1.0);
-    return vec3f(1.0 - s, s * (1.0 - u.y), s * u.y);
+    // Halve the smaller input and subtract it from the larger. `wa + wb` equals
+    // the larger input, so `wc` is computed as `1 - max(u.x, u.y)`, which can't
+    // round below zero.
+    var wa: f32;
+    var wb: f32;
+    if u.x < u.y {
+        wa = u.x / 2.0;
+        wb = u.y - wa;
+    } else {
+        wb = u.y / 2.0;
+        wa = u.x - wb;
+    }
+    return vec3f(wa, wb, 1.0 - max(u.x, u.y));
 }
 
 /// Returns a point spread evenly over the triangle with corners `a`, `b` and `c`,

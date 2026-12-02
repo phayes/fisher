@@ -644,12 +644,21 @@ public fn triangle_point_vec3f(u: vec2f, a: vec3f, b: vec3f, c: vec3f) -> vec3f
 Returns barycentric weights `(wa, wb, wc)` of a point spread evenly over a
 triangle, chosen by `u`.
 
-Pass `u` with both components in [0, 1]. The weights use square roots:
-`wa = 1 - s`, `wb = s * (1 - u.y)` and `wc = s * u.y`, with `s = sqrt(u.x)`.
+Pass `u` with both components in [0, 1]. The map is Heitz's
+[low-distortion map](https://core.ac.uk/download/222881599.pdf), which keeps evenly
+spread or stratified inputs, such as `r2_vec2f`, evenly spread:
+
+- When `u.x < u.y`: `wa = u.x / 2` and `wb = u.y - wa`.
+- Otherwise: `wb = u.y / 2` and `wa = u.x - wb`.
+- In both cases, `wc = 1 - wa - wb`.
+
+Results:
 
 - Each weight is in [0, 1], and the three sum to 1 up to rounding.
-- `u.x` near `0` gives points near corner `a`. As `u.x` approaches `1`, points
-  approach the opposite edge, from `b` (`u.y = 0`) to `c` (`u.y` near `1`).
+- The corners of the input square map to `(1, 0)` → `a`, `(0, 1)` → `b`,
+  `(0, 0)` → `c`, and `(1, 1)` → the midpoint of edge `ab`.
+- Inputs on the diagonal `u.x = u.y` map to the line from `c` to that
+  midpoint.
 
 To get a point, pass the weights to `barycentric_interpolate` in
 `nibe::geom::barycentric`, or call `triangle_point`.

@@ -31,83 +31,103 @@ fn grid_input(i: u32, j: u32) -> vec2f {
     return (vec2f(f32(i), f32(j)) + 0.5) / f32(grid);
 }
 
-// Tests for `triangle_weights`: square-root barycentric weights.
+// Tests for `triangle_weights`: Heitz's low-distortion map. Expected weights are
+// worked by hand from the map: halve the smaller input, subtract it from the
+// larger, and give the rest to `wc`. All are exact binary fractions.
 
-// `u = (0.25, 0.5)` gives `s = 0.5`, so the weights are (0.5, 0.25, 0.25).
-@expects(true)
-fn test_triangle_weights_interior() -> bool {
-    return approx_eq_abs_vec3f(triangle_weights_vec3f(vec2f(0.25, 0.5)), vec3f(0.5, 0.25, 0.25), 1e-5);
+// `u.x < u.y`: `wa = 0.25 / 2 = 0.125`, `wb = 0.75 - 0.125 = 0.625`.
+@expects(vec3f(0.125, 0.625, 0.25))
+fn test_triangle_weights_x_below_y() -> vec3f {
+    return triangle_weights_vec3f(vec2f(0.25, 0.75));
 }
 
-// Corner inputs reach the corners: `u.x = 0` gives `a`; `u.x` near one gives `b`
-// when `u.y = 0` and `c` when `u.y` is near one. Every weight stays in [0, 1].
+// `u.x >= u.y`: `wb = 0.25 / 2 = 0.125`, `wa = 0.75 - 0.125 = 0.625`.
+@expects(vec3f(0.625, 0.125, 0.25))
+fn test_triangle_weights_x_above_y() -> vec3f {
+    return triangle_weights_vec3f(vec2f(0.75, 0.25));
+}
+
+// On the diagonal both branches give `wa = wb = u / 2`: (0.25, 0.25, 0.5).
+@expects(vec3f(0.25, 0.25, 0.5))
+fn test_triangle_weights_diagonal() -> vec3f {
+    return triangle_weights_vec3f(vec2f(0.5));
+}
+
+// The input square's corners map to `c`, `a`, `b` and the midpoint of `ab`.
 @expects(vec4<bool>(true))
-fn test_triangle_weights_corners() -> vec4<bool> {
-    let at_a = triangle_weights_vec3f(vec2f(0.0, below_one));
-    let at_b = triangle_weights_vec3f(vec2f(below_one, 0.0));
-    let at_c = triangle_weights_vec3f(vec2f(below_one, below_one));
-    let lowest = min(min(at_a, at_b), at_c);
-    let highest = max(max(at_a, at_b), at_c);
+fn test_triangle_weights_square_corners() -> vec4<bool> {
     return vec4(
-        approx_eq_abs_vec3f(at_a, vec3f(1.0, 0.0, 0.0), 1e-5),
-        approx_eq_abs_vec3f(at_b, vec3f(0.0, 1.0, 0.0), 1e-5),
-        approx_eq_abs_vec3f(at_c, vec3f(0.0, 0.0, 1.0), 1e-5),
-        all(lowest >= vec3f(0.0)) && all(highest <= vec3f(1.0)),
+        all(triangle_weights_vec3f(vec2f(0.0, 0.0)) == vec3f(0.0, 0.0, 1.0)),
+        all(triangle_weights_vec3f(vec2f(1.0, 0.0)) == vec3f(1.0, 0.0, 0.0)),
+        all(triangle_weights_vec3f(vec2f(0.0, 1.0)) == vec3f(0.0, 1.0, 0.0)),
+        all(triangle_weights_vec3f(vec2f(1.0, 1.0)) == vec3f(0.5, 0.5, 0.0)),
     );
 }
 
-// Over a 16 x 16 grid, the weights sum to one and stay in [0, 1]. Their means are
-// near 1/3, the centroid: 0.33246 for `wa` and 0.33377 for `wb` and `wc`. Without
-// the square root, `wa` would average 0.5. A quarter of the triangle's area lies
-// where `wa >= 0.5`, and exactly 64 of the 256 grid points land there.
+// Inputs just below one stay in [0, 1]: `(0.99999994, 0)` is next to `a` and
+// `(0.99999994, 0.99999994)` next to the midpoint of `ab`, with `wc = 2^-24`.
+@expects(vec2<bool>(true))
+fn test_triangle_weights_near_one() -> vec2<bool> {
+    return vec2(
+        all(triangle_weights_vec3f(vec2f(below_one, 0.0)) == vec3f(below_one, 0.0, 5.9604644775390625e-8)),
+        all(triangle_weights_vec3f(vec2f(below_one)) == vec3f(0.49999997, 0.49999997, 5.9604644775390625e-8)),
+    );
+}
+
+// Over a 16 x 16 grid, the weights sum to one and stay in [0, 1]. Each corner's
+// quarter of the triangle (where its weight is at least 0.5) holds exactly 64 of
+// the 256 points, at least 1/64 from the boundary. The means are exactly
+// 0.3330078125 for `wa` and `wb` and 0.333984375 for `wc`; the square-root map
+// would give 0.33246 for `wa`.
 @expects(vec4<bool>(true))
 fn test_triangle_weights_grid_is_even() -> vec4<bool> {
     var sums_ok = true;
     var in_range = true;
     var total = vec3f(0.0);
-    var near_a = 0u;
+    var near_corner = vec3u(0u);
     for (var i = 0u; i < grid; i++) {
         for (var j = 0u; j < grid; j++) {
             let w = triangle_weights_vec3f(grid_input(i, j));
             sums_ok = sums_ok && approx_eq_abs_f32(w.x + w.y + w.z, 1.0, 1e-6);
             in_range = in_range && all(w >= vec3f(0.0)) && all(w <= vec3f(1.0));
             total += w;
-            near_a += select(0u, 1u, w.x >= 0.5);
+            near_corner += select(vec3u(0u), vec3u(1u), w >= vec3f(0.5));
         }
     }
     let mean = total / f32(grid * grid);
     return vec4(
         sums_ok,
         in_range,
-        approx_eq_abs_vec3f(mean, vec3f(1.0 / 3.0), 0.002),
-        near_a == 64u,
+        approx_eq_abs_vec3f(mean, vec3f(0.3330078125, 0.3330078125, 0.333984375), 1e-6),
+        all(near_corner == vec3u(64u)),
     );
 }
 
 // Tests for `triangle_point`.
 
-// With `u = (0.25, 0.5)` the weights are (0.5, 0.25, 0.25), so the point is
-// `0.5 * a + 0.25 * b + 0.25 * c`. With `u.x = 0` it is corner `a`.
+// With `u = (0.25, 0.75)` the weights are (0.125, 0.625, 0.25), so the point is
+// `0.125 * a + 0.625 * b + 0.25 * c`. With `u = (1, 0)` it is corner `a`.
 @expects(vec2<bool>(true))
 fn test_triangle_point_vec2f() -> vec2<bool> {
     let a = vec2f(-2.0, 1.0);
     let b = vec2f(6.0, 1.0);
     let c = vec2f(-2.0, 9.0);
     return vec2(
-        approx_eq_abs_vec2f(triangle_point_vec2f(vec2f(0.25, 0.5), a, b, c), vec2f(0.0, 3.0), 1e-4),
-        approx_eq_abs_vec2f(triangle_point_vec2f(vec2f(0.0, 0.7), a, b, c), a, 1e-4),
+        approx_eq_abs_vec2f(triangle_point_vec2f(vec2f(0.25, 0.75), a, b, c), vec2f(3.0, 3.0), 1e-5),
+        approx_eq_abs_vec2f(triangle_point_vec2f(vec2f(1.0, 0.0), a, b, c), a, 1e-5),
     );
 }
 
-// Near-one `u.x` with `u.y = 0.5` lands at the midpoint of edge `bc`.
+// With `u = (0.75, 0.25)` the weights are (0.625, 0.125, 0.25). `u = (1, 1)` lands
+// at the midpoint of edge `ab`.
 @expects(vec2<bool>(true))
 fn test_triangle_point_vec3f() -> vec2<bool> {
     let a = vec3f(1.0, 0.0, 0.0);
     let b = vec3f(0.0, 4.0, 0.0);
     let c = vec3f(0.0, 0.0, -8.0);
     return vec2(
-        approx_eq_abs_vec3f(triangle_point_vec3f(vec2f(0.25, 0.5), a, b, c), vec3f(0.5, 1.0, -2.0), 1e-4),
-        approx_eq_abs_vec3f(triangle_point_vec3f(vec2f(below_one, 0.5), a, b, c), vec3f(0.0, 2.0, -4.0), 1e-4),
+        approx_eq_abs_vec3f(triangle_point_vec3f(vec2f(0.75, 0.25), a, b, c), vec3f(0.625, 0.5, -2.0), 1e-5),
+        approx_eq_abs_vec3f(triangle_point_vec3f(vec2f(1.0), a, b, c), vec3f(0.5, 2.0, 0.0), 1e-5),
     );
 }
 
