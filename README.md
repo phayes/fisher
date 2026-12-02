@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="misc/taadle.svg" alt="Taadle logo" width="128" height="100">
+  <img src="misc/taadle.svg" alt="Taadle logo" width="250">
 </p>
 
 # Taadle
