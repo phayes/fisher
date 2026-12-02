@@ -193,15 +193,9 @@ fn test_runs_every_assertion_on_the_gpu() {
 }
 
 #[test]
-fn freshness_checks_do_not_mutate_sources_and_packaging_fails_closed() {
+fn freshness_checks_do_not_mutate_sources_and_packaging_rejects_stale_output() {
     let repo = fixture();
     success(run(repo.path(), &["generate"]));
-    for target in ["cargo", "npm"] {
-        let output = run(repo.path(), &["package", target]);
-        assert!(!output.status.success());
-        assert!(String::from_utf8_lossy(&output.stderr).contains("not implemented"));
-        assert!(!repo.path().join("dist").exists());
-    }
     let generated = repo.path().join("shaders/math/integer/division.wesl");
     fs::write(&generated, "stale").unwrap();
     for args in [
@@ -213,6 +207,7 @@ fn freshness_checks_do_not_mutate_sources_and_packaging_fails_closed() {
         assert!(!output.status.success());
         assert!(String::from_utf8_lossy(&output.stderr).contains("stale"));
         assert_eq!(fs::read_to_string(&generated).unwrap(), "stale");
+        assert!(!repo.path().join("target/nibe-package").exists());
     }
 }
 

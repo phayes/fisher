@@ -50,19 +50,22 @@ pub enum Command {
         /// overwritten, but other files are left in place.
         dir: PathBuf,
     },
-    /// Package consumer libraries (reserved; not implemented yet).
+    /// Check the library, then build the `nibe` WESL package for Cargo or npm
+    /// under target/nibe-package/. Nothing is published.
     Package {
-        /// Distribution format to validate before reporting packaging status.
+        /// Package manager to build for.
         #[command(subcommand)]
         target: PackageTarget,
     },
 }
 
-/// Reserved distribution formats; neither currently produces a package.
+/// Package managers `nibe package` can build for.
 #[derive(Clone, Copy, Subcommand)]
 pub enum PackageTarget {
-    /// Rust/Cargo distribution.
+    /// Build a crate that exposes the shaders to the Rust `wesl` crate, and
+    /// archive it with `cargo package`.
     Cargo,
-    /// JavaScript/npm distribution.
+    /// Bundle the shaders with wesl-packager and archive them with `npm pack`.
+    /// Needs Node.js 20 or later and network access for `npx`.
     Npm,
 }

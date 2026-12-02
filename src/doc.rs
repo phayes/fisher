@@ -86,7 +86,7 @@ pub fn run(root: &Path) -> Result<()> {
     let mut index = format!(
         "{HEADER}# Nibe library reference\n\n\
          Every function follows the library-wide \
-         [floating-point rules](../floating_point.md) unless its documentation \
+         [floating-point rules](../known_issues.md#floating-point-behavior) unless its documentation \
          says otherwise.\n\n"
     );
     for (section, modules) in sections {
