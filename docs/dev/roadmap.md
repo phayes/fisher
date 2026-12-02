@@ -51,6 +51,15 @@ Decisions to revisit. None blocks the work above.
   exponent as a power of 16 instead of 2 (see
   [known issues](../known_issues.md#hexadecimal-float-literals-in-wesl)). The
   [draft upstream issue](issues/wesl-hex-float-upstream.md) is not yet posted.
+- [ ] **Sort rows longer than the workgroup, once callers can pass their own
+  buffers.** The workgroup sort ranks one key per invocation. Rows longer than
+  the workgroup need a separate function that sorts tiles and merges them in a
+  caller-owned storage buffer. That needs storage pointer parameters (MOPMesh
+  adoption C). Several keys per invocation was considered and dropped: it is a
+  speed-up only, not worth the extra workgroup memory. Speed-ups already tried
+  and dropped on M1 Max: 4-bit digit passes with `subgroupBallot` (a digit pass
+  costs about four one-bit passes) and packing key and origin into one exchange
+  (slower).
 - [ ] **Apple Metal two-word workgroup exchanges.** The sort exchanges one word
   at a time to avoid a compiler defect at 17 to 31 lanes (see the
   [write-up](issues/metal-vec2-threadgroup-exchange/README.md)). Recheck on
@@ -221,12 +230,6 @@ mesh-specific and stay in MOPMesh.
       Deferred: MOPMesh doesn't need them. `centroid_bounds` uses plain
       `atomicMin` and `atomicMax` on `encode_ordered` bits, and vertex normals
       are gathered without atomics.
-    - collectives — Workgroup sorting beyond one key per invocation: several keys
-      per invocation, or a tile-merge fallback for rows longer than the
-      workgroup. Tried and dropped on M1 Max: 4-bit digit passes with
-      `subgroupBallot` (not faster; a digit pass costs about four one-bit
-      passes), and packing key and origin into one exchange (slower). Barriers
-      are cheap at these sizes, so measure before trading arithmetic for them.
     - Device-wide radix sort (MOPMesh `radix_sort.wesl`) needs MOPMesh
       adoption D. It spans several dispatches, so it is not a workgroup
       collective; choose its module when it is designed.
