@@ -16,11 +16,12 @@ switching over:
 
 - [ ] **Packaging** (MOPMesh adoption A).
 - [ ] **Workgroup configuration migration guide** (MOPMesh adoption B).
-- [ ] **Benchmark the workgroup sort** against MOPMesh's `sort_rows` and
-  `scatter` at 64 and 128 lanes. Nothing is measured yet: at 64 lanes
-  `sort_rank_u32` costs about 576 workgroup barriers and `bucket_rank_16`
-  about 90, where `sort_rows` on one tile uses 2 barriers and 64 loads per
-  lane. `sort_rank_bits_u32` cuts the cost for short keys.
+
+The workgroup sort is benchmarked on one Apple M1 Max (see the "which to use"
+note in `compute::workgroup::sort`). Up to 64 lanes the counting ranks
+(`count_sort_rank_u32`, `count_bucket_rank_u32`) are the fastest, and
+`distinct_keys` adds about 20% when keys are known to differ. From 128 lanes
+the crossover depends on key bits; the note gives the measured figures.
 
 ## TODO
 
@@ -121,11 +122,15 @@ Once A lands, MOPMesh can replace these helpers with existing Fisher functions
 | `edge_length` | the builtin `distance` |
 | `same_coordinate`, `same_position` | `bits::float::compare` `same_value_bits` |
 | `mask_word`, `mask_test`, `mask_words` | `collections::bitset` |
+| `free_bit` (`flip.wesl`) | `collections::bitset` `bitset_first_clear` |
+| `flip_priority` | `hash::integer` `lowbias32_u32(index ^ seed)` |
+| `is_finite_position` | `all(is_finite_bits_vec3u(bits))` from `bits::float::classify` |
+| `vv_clear`, `vv_count_edge`, `vv_plan`, `vv_scatter_edge` (`local_query.wesl`) | `compute::workgroup::histogram` `histogram_256_begin`, `_add`, `_finish`, `_read`, `_claim_start`, `_claim` |
 | `CsrRow`, `row_from_count`, `row_length` | `collections::csr` |
 | Probe sequence and entry offsets in `patch_map.wesl` | `collections::hash_probe` (the caller keeps its loads and atomics) |
 | `count_digits` (`radix_sort.wesl`) | `compute::workgroup::histogram` `histogram_16` |
-| `scatter` rank (`radix_sort.wesl`) | `compute::workgroup::sort` `bucket_rank_16` (not yet benchmarked; see Next) |
-| `sort_rows` (`build_patch_rows.wesl`) | `compute::workgroup::sort` `sort_rank_u32`, `sort_rank_bits_u32` (not yet benchmarked; see Next) |
+| `scatter` rank (`radix_sort.wesl`) | `compute::workgroup::sort` `count_bucket_rank_u32` up to 64 lanes, `bucket_rank_16` above |
+| `sort_rows` (`build_patch_rows.wesl`), for rows that fit one workgroup | `compute::workgroup::sort` `count_sort_rank_u32` (`distinct_keys` when keys differ), or the radix ranks for large workgroups; see the module's "which to use" note |
 | The opposite-angle rule in `examples/shaders/delaunay.wesl` | `geom::delaunay` `delaunay_flip_needed` (takes tan of the tolerance) |
 
 Handles, `edge_group`, and the patch, flip and cavity topology code are
@@ -133,9 +138,10 @@ mesh-specific and stay in MOPMesh.
 
 ## Core
 
-1. Benchmark subgroup reductions against the workgroup baseline across
-   backends and sizes; measure whether a different second-stage algorithm
-   improves performance.
+1. Benchmark the subgroup paths on backends other than Metal. On one M1 Max
+   the reduction's second stage switches from a tree to reading every partial
+   above 128 invocations, tuned for 32-lane subgroups; confirm that cutoff
+   elsewhere.
 
 2. Allow `public import` re-exports in generated modules. The pinned wgslfmt
    parser rejects them, so rendering fails; update the pin once upstream
@@ -193,9 +199,14 @@ mesh-specific and stay in MOPMesh.
     min, max in `math::reduction::workgroup`), inclusive and exclusive scans,
     broadcast, vote predicates (`all_true`, `any_true`, `count_true`), range
     allocation in any order (`allocate_ranges`) and in lane order
-    (`allocate_ranges_ordered`), histograms with 16, 256 or `WORKGROUP_SIZE`
-    bins, bucket rank, and the workgroup sort rank (`sort_rank_u32`,
-    `sort_rank_bits_u32`).
+    (`allocate_ranges_ordered`), a sum scan with its total
+    (`inclusive_scan_sum_total_u32`), histograms with 16, 256 or
+    `WORKGROUP_SIZE` bins (one-shot, or accumulated in steps with `_claim` to
+    fill per-bin lists), bucket rank, the radix sort ranks (`sort_rank_u32`,
+    `sort_rank_bits_u32`) and the counting ranks (`count_sort_rank_u32`,
+    `count_bucket_rank_u32`). Under `subgroups`, sum scans, histogram totals and
+    reductions have subgroup paths, checked against the lane layout where order
+    matters.
 
     Remaining:
 
@@ -204,10 +215,12 @@ mesh-specific and stay in MOPMesh.
       Deferred: MOPMesh doesn't need them. `centroid_bounds` uses plain
       `atomicMin` and `atomicMax` on `encode_ordered` bits, and vertex normals
       are gathered without atomics.
-    - compute — Faster workgroup sorting once benchmarked (see Next): several
-      keys per invocation, more than one bit per pass, or a tile-merge
-      fallback for rows longer than the workgroup. The histograms' final
-      running total runs on one lane, serially over every bin.
+    - compute — Workgroup sorting beyond one key per invocation: several keys
+      per invocation, or a tile-merge fallback for rows longer than the
+      workgroup. Tried and dropped on M1 Max: 4-bit digit passes with
+      `subgroupBallot` (not faster; a digit pass costs about four one-bit
+      passes), and packing key and origin into one exchange (slower). Barriers
+      are cheap at these sizes, so measure before trading arithmetic for them.
     - compute — Device-wide radix sort (MOPMesh `radix_sort.wesl`) needs
       MOPMesh adoption D.
 
