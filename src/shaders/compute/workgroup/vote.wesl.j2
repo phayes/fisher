@@ -64,8 +64,8 @@ var<workgroup> broadcast_slot: vec4<u32>;
 ///
 {{ uniform_result() }}
 ///
-/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
-/// which counts as 16 bytes toward the device's workgroup storage limit.
+/// With `subgroups`, also uses two 4-byte workgroup variables per entry point,
+/// which count as 16 bytes each toward the device's workgroup storage limit.
 {%- endmacro %}
 
 {% for t in types() %}

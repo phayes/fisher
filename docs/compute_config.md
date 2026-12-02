@@ -137,7 +137,7 @@ The same entry point works in both link modes:
   support scalar and multidimensional workgroups.
 - With `subgroups` enabled, the context also contains `subgroup_id`,
   `num_subgroups` and `subgroup_size`, supplied by those builtins. Reductions use subgroup arithmetic
-  first, then every subgroup combines the partial results. The pinned Naga 30
+  first, then combine the partial results. The pinned Naga 30
   toolchain requires one-dimensional workgroups for this context.
 
 Set `options.features.set("subgroups", true)` in the Rust linker and enable
@@ -166,9 +166,9 @@ Both modes use `scratch_1a`, still allocated with `WORKGROUP_SIZE` elements.
 A parent collective can retain state in `scratch_1b` across a reduction call.
 The subgroup path writes one partial per subgroup into the prefix indexed by
 `subgroup_id`, then reads only `num_subgroups` partials. Unused capacity is not
-read. Each subgroup reads every partial, a subgroup's width at a time, so any
-positive count works, including counts larger than a subgroup, and a reduction
-takes 3 barriers at any size. Every scratch read finishes before the final reuse
+read. A few partials are combined in a tree; with many, each subgroup reads
+every partial, a subgroup's width at a time. Any positive count works, including
+counts larger than a subgroup. Every scratch read finishes before the final reuse
 barrier. Even a workgroup with one invocation uses scratch storage and barriers.
 Floating-point operations may run in a different order in each mode, so their
 results can differ.
@@ -177,11 +177,11 @@ Every invocation receives the same reduction result, and WGSL's uniformity
 analysis accepts it as workgroup-uniform, so it can control a branch or loop
 that calls more collectives.
 
-With `subgroups`, reductions also use 4 bytes of private workgroup storage per
-entry point, separate from `fisher::scratch` banks. The workgroup sum scans, and
-the collectives built on them, use another 4 bytes. WebGPU rounds each workgroup
-variable up to a multiple of 16 bytes when it checks the device's
-`maxComputeWorkgroupStorageSize` limit, so count this variable as 16 bytes.
+With `subgroups`, reductions also use two 4-byte variables of private workgroup
+storage per entry point, separate from `fisher::scratch` banks. The workgroup sum
+scans, and the collectives built on them, use another 4-byte variable. WebGPU
+rounds each workgroup variable up to a multiple of 16 bytes when it checks the
+device's `maxComputeWorkgroupStorageSize` limit, so count each as 16 bytes.
 
 See the [Rust subgroup example](#setting-up-subgroups-in-rust).
 

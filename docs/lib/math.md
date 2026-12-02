@@ -6027,8 +6027,8 @@ The caller must:
 The result is workgroup-uniform, so it can control a branch or loop that
 calls more collectives.
 
-With `subgroups`, also uses one 4-byte workgroup variable per entry point,
-which counts as 16 bytes toward the device's workgroup storage limit.
+With `subgroups`, also uses two 4-byte workgroup variables per entry point,
+which count as 16 bytes each toward the device's workgroup storage limit.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
@@ -6102,8 +6102,8 @@ The caller must:
 The result is workgroup-uniform, so it can control a branch or loop that
 calls more collectives.
 
-With `subgroups`, also uses one 4-byte workgroup variable per entry point,
-which counts as 16 bytes toward the device's workgroup storage limit.
+With `subgroups`, also uses two 4-byte workgroup variables per entry point,
+which count as 16 bytes each toward the device's workgroup storage limit.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
@@ -6177,8 +6177,8 @@ The caller must:
 The result is workgroup-uniform, so it can control a branch or loop that
 calls more collectives.
 
-With `subgroups`, also uses one 4-byte workgroup variable per entry point,
-which counts as 16 bytes toward the device's workgroup storage limit.
+With `subgroups`, also uses two 4-byte workgroup variables per entry point,
+which count as 16 bytes each toward the device's workgroup storage limit.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
@@ -6258,8 +6258,8 @@ The caller must:
 The result is workgroup-uniform, so it can control a branch or loop that
 calls more collectives.
 
-With `subgroups`, also uses one 4-byte workgroup variable per entry point,
-which counts as 16 bytes toward the device's workgroup storage limit.
+With `subgroups`, also uses two 4-byte workgroup variables per entry point,
+which count as 16 bytes each toward the device's workgroup storage limit.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Fisher collectives (`fisher::scratch::scratch_1a`).
 
