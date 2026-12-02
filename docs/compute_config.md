@@ -1,18 +1,15 @@
 # Shared compute configuration
 
-`compute_config` is a minimal, dependency-free WESL module providing a shared pipeline configuration and runtime invocation contract for portable compute libraries. Independent libraries can use the same workgroup and subgroup configuration without depending on the application's package name or entry point.
-
 `compute_config` gives an entry point and its libraries a shared workgroup and
 subgroup context. The application sets workgroup sizes at pipeline creation;
 libraries use them to size scratch memory and declare algorithm requirements.
 `WorkgroupContext` carries actual invocation and subgroup IDs from the entry
 point to library functions.
 
-Import it from `nibe::compute_config`. We expect to extract it into a small,
-dependency-free package that independent compute libraries can share. All
-configuration imports must resolve to the same module instance.
+Import it from `nibe::compute_config`. All configuration imports must resolve
+to the same module instance.
 
-## Shader Authors
+## Shader authors
 
 Connect your entry point’s workgroup dimensions to the shared configuration and
 expose the values the host can set. This keeps your shader and its libraries
@@ -56,7 +53,7 @@ In **dimensional mode**, supply X and optionally Y/Z, which default to one.
 For example, X = 16 and Y = 8 gives 128 invocations. Leave `WORKGROUP_SIZE` unset
 so it derives the total as X × Y × Z.
 
-## Library Authors
+## Library authors
 
 Use the shared values for scratch memory and algorithm sizing, and declare
 requirements with the validation helpers. Your library can then adapt to the
@@ -109,7 +106,7 @@ even inside a runtime branch. Unused helpers impose no requirements. Repeated
 and nested calls are safe.
 
 Valid checks have no observable runtime effect and are expected to be optimized
-away. Zero runtime instructions has not been verified across GPU backends.
+away.
 
 ## WorkgroupContext and subgroups
 
@@ -153,8 +150,7 @@ subgroup. `ctx.subgroup_size` reports that size: a power of two from 4 to 128,
 the same throughout a dispatch. The last subgroup of a workgroup may have fewer
 active invocations.
 
-Do not derive subgroup IDs from `ctx.index`. WGSL defines no relationship
-between subgroup IDs and `local_invocation_index`. Collectives that need lanes
+Collectives that need lanes
 in `ctx.index` order, such as the workgroup sum scans, check the layout at run time
 and fall back to their workgroup path when it does not match.
 
@@ -164,12 +160,7 @@ all those subgroups participate. Logical padding contributes an identity value.
 
 Both modes use `scratch_1a`, still allocated with `WORKGROUP_SIZE` elements.
 A parent collective can retain state in `scratch_1b` across a reduction call.
-The subgroup path writes one partial per subgroup into the prefix indexed by
-`subgroup_id`, then reads only `num_subgroups` partials. Unused capacity is not
-read. Workgroups of up to 128 invocations combine the partials in a tree; larger
-ones have each subgroup read every partial, a subgroup's width at a time. Any positive count works, including
-counts larger than a subgroup. Every scratch read finishes before the final reuse
-barrier. Even a workgroup with one invocation uses scratch storage and barriers.
+Even a workgroup with one invocation uses scratch storage and barriers.
 Floating-point operations may run in a different order in each mode, so their
 results can differ.
 
@@ -185,7 +176,7 @@ device's `maxComputeWorkgroupStorageSize` limit, so count each as 16 bytes.
 
 See the [Rust subgroup example](#setting-up-subgroups-in-rust).
 
-## Host Applications
+## Host applications
 
 Choose configuration values supported by the device, supply them at pipeline
 creation, and dispatch workgroups using those same sizes. One configuration then
@@ -302,8 +293,6 @@ let output = launch_compute(&device, &queue, &pipeline, 1_000)?;
 
 For 1,000 elements, this submits eight workgroups of 128 invocations; the bounds
 check skips 24 excess lanes. Dispatch must use the same size as pipeline creation.
-Algorithms with workgroup collectives must keep inactive lanes participating
-instead of returning early.
 
 For the dimensional entry point, replace the scalar constant setup with:
 
@@ -322,22 +311,10 @@ dispatch counts to the dimensions; the launch example above is one-dimensional.
 The example enables the WESL `subgroups` flag and the device's
 `wgpu::Features::SUBGROUP`. It accepts implementation-selected subgroup sizes.
 
-Save this entry point as `app_shaders/main.wesl`. Every invocation writes the
-sum across the whole workgroup (128) into the output buffer:
-
-```wesl
-public import nibe::compute_config::WORKGROUP_SIZE;
-import nibe::compute_config::WorkgroupContext;
-import nibe::math::reduction::workgroup::reduce_sum_u32;
-
-@group(0) @binding(0)
-var<storage, read_write> output: array<u32>;
-
-@compute @workgroup_size(WORKGROUP_SIZE)
-fn main(ctx: WorkgroupContext) {
-    output[ctx.index] = reduce_sum_u32(1u, ctx);
-}
-```
+Save the reduction shader from
+[WorkgroupContext and subgroups](#workgroupcontext-and-subgroups) as
+`app_shaders/main.wesl`. Every invocation writes the sum across the whole
+workgroup (128) into the output buffer.
 
 For native wgpu 30, omit `enable subgroups;`: its parser rejects the directive,
 although subgroup operations are supported.

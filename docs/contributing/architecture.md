@@ -179,13 +179,33 @@ execution scope, resources, and synchronization across this boundary.
 
 ## Distribution boundary
 
-`nibe package cargo` and `nibe package npm` are reserved commands. They
-currently run validation and then report that packaging is unimplemented;
-they do not produce distribution artifacts.
+[`src/package.rs`](../../src/package.rs) builds the `nibe` WESL package for
+each package manager. Both commands first run `nibe check`, then package the
+committed `shaders/` tree under `target/nibe-package/`. Neither publishes.
+The packages contain only the shaders, so downstream applications need
+neither the CLI nor the template engine. Both take their version from
+`Cargo.toml` and ship `LICENSE-MIT`, `LICENSE-APACHE`, and the README in
+[`src/package/README.md`](../../src/package/README.md). Third-party notices
+stay in the module sources, which both packages ship unchanged.
 
-The intended packages consume the same generated WESL tree and preserve the
-`nibe` shader namespace. Neither should require the CLI or template engine
-in a downstream application. Packaging work must verify imports in clean
-consumers, keep versions and license metadata consistent, and include the
-required license files and third-party notices. See the
+- `nibe package cargo` stages a crate named `nibe` in
+  `target/nibe-package/cargo/` and runs `cargo package`, which also builds it.
+  The Rust `wesl` crate does not read dependencies from `wesl.toml`; it links
+  only packages registered in code. So the crate's generated `src/lib.rs`
+  exposes `nibe::nibe::PACKAGE`, a `wesl::package::StaticPackage` whose
+  modules read the staged `.wesl` files with `include_str!`. That path matches
+  what `wesl`'s package generator emits for dependencies, so another WESL
+  crate can depend on Nibe. The crate depends only on `wesl` and has no build
+  script.
+- `nibe package npm` stages `target/nibe-package/npm/`, runs
+  `wesl-packager --multiBundle` through `npx`, and archives the result with
+  `npm pack` into `target/nibe-package/`. It needs Node.js 20 or later and
+  network access. Each module becomes its own bundle, exported as
+  `nibe/<module path>`. In single-bundle mode, `wesl-packager` 0.7.30 fails on
+  the whole library (about 1.4 MB) because its formatter, Biome, ignores the
+  output file; smaller subsets bundle fine. `package.json` declares its `./*` export
+  before the packager runs, so bundles that import other Nibe modules import
+  those modules' bundles.
+
+Neither package is yet tested in a clean consumer project. See the
 [roadmap](../dev/roadmap.md) for outstanding distribution work.

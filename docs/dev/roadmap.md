@@ -63,10 +63,11 @@ and wgpu versions as Nibe but does not import Nibe yet. These are the
 preconditions for bringing its utility functions into Nibe and switching
 MOPMesh over, in order:
 
-A. **Packaging.** `nibe package cargo` validates and then reports that
-   packaging is unimplemented. Ship a cargo package (or at least a documented
-   path dependency) and test that a clean consumer project can import
-   `nibe::...`. Blocks everything below.
+A. **Packaging.** `nibe package cargo` and `nibe package npm` build the
+   packages (see the [architecture guide](../contributing/architecture.md#distribution-boundary)).
+   Still to do: test that a clean consumer project can import `nibe::...`
+   from each package, including that the npm per-module bundles link as one
+   package, then publish. Blocks everything below.
 
 B. **Workgroup configuration migration.** MOPMesh fixes workgroup sizes in the
    shader (`@workgroup_size(64)`, `PATCH_LANES`) and indexes with

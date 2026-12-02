@@ -16,7 +16,7 @@ the execution scope (if applicable), and any known-issues. Keep these brief and 
 
 If another function or a WGSL builtin suits a nearby case better, point to it in a sentence.
 
-Explain parameters in prose, this can be edided when it's very obvious. Give
+Explain parameters in prose, this can be omitted when it's very obvious. Give
 every parameter whose meaning is not obvious from its name a sentence saying
 what it is, its units or range, and how it relates to the other parameters.
 
@@ -46,9 +46,9 @@ When a module's functions only make sense in combination, such as creating a gen
 
 ## Private comments
 
-Use `//` for internal developer focused comments. For more complex functions, document the overall idea of how something is archited. On simple functions skip it. License notifications go here. 
+Use `//` for internal developer focused comments. For more complex functions, document the overall idea of how something is architected. On simple functions skip it. License notifications go here. 
 
-For more complex functions, also document inline in the code instead, and break up larger functions into small section seperated by a comment that very briefly says what it does.
+For more complex functions, also document inline in the code instead, and break up larger functions into small sections separated by a comment that very briefly says what it does.
 
 ## Writing Guidance:
 
@@ -56,8 +56,8 @@ For more complex functions, also document inline in the code instead, and break 
   function returns or changes. The first sentence of a `//!` introduction says
   what the module is for.
 
-- **Avoid dense multi-sentance prose**. Instead, break it up into easily readble
-  sentances, and use use lists for parallel facts.
+- **Avoid dense multi-sentence prose**. Instead, break it up into easily readable
+  sentences, and use lists for parallel facts.
 
 ## Code and math
 

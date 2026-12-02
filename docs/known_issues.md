@@ -1,22 +1,26 @@
 # Known issues
 
 This page lists platform behavior that can make a Nibe function miss its
-documented contract even though the shader source is correct. Each affected
-function also carries a note in its own documentation in the
-[library reference](lib/README.md).
+documented contract even though the shader source is correct.
 
-An issue is listed here when the cause lies outside Nibe: in a shader
-compiler, a driver, or a host library. Limits that are part of a function's
-contract, such as an unsupported input range, are documented with the function
-instead.
+## Floating-point behavior
 
-| Issue | Platforms | Affects |
-| --- | --- | --- |
-| [Fast math on Metal](#fast-math-on-metal) | Metal through wgpu | Accuracy of floating-point functions |
-| [Unsigned division and remainder on Apple Silicon](#unsigned-division-and-remainder-on-apple-silicon) | Metal on Apple Silicon; observed on macOS 26.5.2 and 26.7.3 | `u32` division and remainder in your own shaders; Nibe's functions work around it |
-| [Hexadecimal float literals in WESL](#hexadecimal-float-literals-in-wesl) | Every backend, when shaders are parsed by `wesl` 0.6.0 | Hexadecimal float literals in your own shaders; Nibe uses none |
-| [Two-word workgroup exchanges on Apple Silicon](#two-word-workgroup-exchanges-on-apple-silicon) | Metal on Apple Silicon; observed on macOS 26.7.3 | `vec2` values passed between lanes through workgroup memory in your own shaders, in workgroups of 17 to 31 invocations |
-| [`select` on an override `let` in Naga](#select-on-an-override-let-in-naga) | Every backend, when Naga specializes overrides; found in Naga 30.0.2 | Pipeline creation for your own shaders that use the pattern; Nibe's library doesn't |
+These rules apply to every Nibe function unless its own documentation says
+otherwise.
+
+**Supported values.** NaNs and infinities are outside the supported input
+domain of every floating-point parameter. Results are as documented when every
+nonzero floating-point input, and every nonzero difference a function takes
+between inputs (such as a triangle's edge `b - a`), is from 2^-60 to 2^60 in
+magnitude, about 8.7e-19 to 1.2e18. Zero is always accepted. Outside that
+range, products of inputs can overflow to infinity or lose accuracy to
+underflow.
+
+**Very small values.** A value below 2^-126 in magnitude (a
+[subnormal](https://en.wikipedia.org/wiki/Subnormal_number)) may be treated as
+zero, whether it is passed in or produced along the way, and a zero may have
+either sign. Within the supported range this affects only results that are
+themselves that close to zero.
 
 ## Fast math on Metal
 
@@ -25,9 +29,10 @@ wgpu 30.0.2, the version pinned in `Cargo.lock`.
 
 **Status:** open. There is no setting in Nibe that avoids it.
 
-Metal compiles shaders with fast math enabled unless the host turns it off, and
-wgpu leaves it enabled. Under fast math the compiler may rewrite floating-point
-arithmetic in ways that change the rounded result. It may:
+Some backends compile shaders with fast math enabled. Metal does unless the
+host turns it off, and wgpu leaves it enabled. Under fast math the compiler may
+rewrite floating-point arithmetic in ways that change the rounded result. It
+may:
 
 - reorder additions and multiplications, and combine arithmetic inside a
   function with arithmetic in its caller;
@@ -40,17 +45,17 @@ permits an implementation to reassociate operations and to fuse a multiply with
 an add, so the first item is not specific to Metal; Metal is where it has been
 observed.
 
-**Impact.** Functions that get their accuracy from the order of operations can
-lose it. A function may still return a good result on its own, while an
-expression that uses the result is rewritten together with the function's last
-step.
+Expect results to differ in their last few bits, and treat stated ULP error
+bounds as not guaranteed.
 
-For most functions the effect is covered by the
-[library-wide floating-point rules](floating_point.md): results can differ in
-their last few bits, ULP error bounds are not guaranteed, and a choice made by
-comparing a computed value with a threshold can change for inputs within
-rounding of that threshold. The table lists only the functions where the effect
-can be larger.
+A function that chooses between results by comparing a computed value with a
+threshold may choose differently for inputs within rounding of that threshold.
+For example, `normalize_or` returns its fallback for vectors shorter than about
+2^-51, so a vector whose length is within a few ULP of that cutoff may get the
+fallback on one backend and a normalized result on another.
+
+For most functions the effect is only the one described above. The table lists
+the functions where the effect can be larger.
 
 One case has been observed on an Apple M1 Max. With a direct `exp(x) - 1.0`
 standing in for `expm1`, the comparison
@@ -66,16 +71,16 @@ failure. Every listed function passes its tests on that adapter as written.
 | `log1p`, `expm1` | `math::float::stable` | The small-input path can be recombined with later arithmetic. The documented error bound is not guaranteed for results that feed further arithmetic. |
 | `floor_to_multiple`, `ceil_to_multiple`, `round_to_multiple` | `math::float::rounding` | A reciprocal in place of the division can put the step count further off than the correction covers, and a recombined distance can miss an exact tie. A result can be one multiple away from the documented one near a multiple or a halfway point. |
 | `approx_eq`, `approx_eq_abs`, `approx_eq_rel`, `approx_eq_each` | `math::float::comparison` | When an argument is an expression, the compiler can merge it with the subtraction inside the comparison. The comparison can report a match for values that differ when each is rounded on its own. This is the observed case. |
-| `complex_abs`, `complex_arg`, `complex_log`, `complex_sqrt`, `complex_pow` | `math::complex` | The documented error bounds are not guaranteed: their accuracy near the unit circle and for very large or small inputs depends on the order of operations. `complex_abs` inherits the `hypot` entry above. This risk is inferred from the arithmetic; no failure has been observed. |
+| `complex_abs`, `complex_arg`, `complex_log`, `complex_sqrt`, `complex_pow` | `math::complex` | The documented error bounds are not guaranteed: their accuracy near the unit circle and for very large or small inputs depends on the order of operations. `complex_abs` inherits the `hypot` entry above. |
 | `triangle_centroid` | `geom::triangle` | The three divisions can be combined into one division of the sum, which can overflow to infinity for corners whose sum exceeds the `f32` range. Its tests pass on an Apple M1 Max. |
 | `is_nan_bits`, `is_inf_bits`, `is_finite_bits` (`f32` and float vector variants) | `bits::float::classify` | The compiler may assume a float is never a NaN or an infinity before the function sees it. The `u32` variants classify stored bits and are not affected. |
-| `octahedral_pack` | `encoding::octahedral` | When two stored codes recover nearly equally accurate directions, the chosen code can change. The documented error bounds of the octahedral functions were observed on an Apple M1 Max through Metal with fast math enabled; they are not guarantees for every input or device. This risk is inferred from the arithmetic; no failure has been observed. |
-| `transform_normal` | `trans::affine` | For a nearly singular matrix, the determinant's sign can flip, reversing the normal. This risk is inferred from the arithmetic; no failure has been observed. |
-| `point_in_triangle` | `geom::barycentric` | For points within a few ULP of an edge, the result can change. This risk is inferred from the arithmetic; no failure has been observed. |
-| `segment_intersection` | `geom::segment` | `hit` can change for nearly parallel segments and for crossings within a few ULP of an endpoint. `segments_intersect_grid_i32` uses integer arithmetic and is not affected. This risk is inferred from the arithmetic; no failure has been observed. |
-| `cellular_noise`, `cellular_noise_split` | `noise::cellular` | Where two features are within rounding of equally near, the one reported as nearest can change, and so the offset, cell and id. This risk is inferred from the arithmetic; no failure has been observed. |
-| `grid_cell_2d`, `grid_cell_3d`, `unbounded_grid_cell_2d`, `unbounded_grid_cell_3d`, `grid_cell_range_2d`, `grid_cell_range_3d`, `unbounded_grid_cell_range_2d`, `unbounded_grid_cell_range_3d`, `morton_code_2d`, `morton_code_3d` | `spatial::grid`, `spatial::morton` | The division can become a reciprocal multiply and be reordered, so the documented bound of at most one cell of rounding error near a cell boundary is not guaranteed, and a cell range may miss a cell next to its edges. The 3x3 and 3x3x3 block search condition in `spatial::neighbourhood` is not guaranteed either. For the bounded grid, points at or beyond `low` and `high`, and flat axes, still get their documented cells. This risk is inferred from the arithmetic; no failure has been observed. |
-| `inclusive_scan_sum`, `exclusive_scan_sum` (`f32`) | `compute::workgroup::scan` | Fast math can reorder additions or combine them with the caller's arithmetic, changing rounding and the returned sum. The contract provides no fixed error bound or guarantee of matching other backends. This risk is inferred from the arithmetic; no scan failure was observed. |
+| `octahedral_pack` | `encoding::octahedral` | When two stored codes recover nearly equally accurate directions, the chosen code can change. The documented error bounds of the octahedral functions were observed on an Apple M1 Max through Metal with fast math enabled; they are not guarantees for every input or device. |
+| `transform_normal` | `trans::affine` | For a nearly singular matrix, the determinant's sign can flip, reversing the normal. |
+| `point_in_triangle` | `geom::barycentric` | For points within a few ULP of an edge, the result can change. |
+| `segment_intersection` | `geom::segment` | `hit` can change for nearly parallel segments and for crossings within a few ULP of an endpoint. `segments_intersect_grid_i32` uses integer arithmetic and is not affected. |
+| `cellular_noise`, `cellular_noise_split` | `noise::cellular` | Where two features are within rounding of equally near, the one reported as nearest can change, and so the offset, cell and id. |
+| `grid_cell_2d`, `grid_cell_3d`, `unbounded_grid_cell_2d`, `unbounded_grid_cell_3d`, `grid_cell_range_2d`, `grid_cell_range_3d`, `unbounded_grid_cell_range_2d`, `unbounded_grid_cell_range_3d`, `morton_code_2d`, `morton_code_3d` | `spatial::grid`, `spatial::morton` | The division can become a reciprocal multiply and be reordered, so the documented bound of at most one cell of rounding error near a cell boundary is not guaranteed, and a cell range may miss a cell next to its edges. The 3x3 and 3x3x3 block search condition in `spatial::neighbourhood` is not guaranteed either. For the bounded grid, points at or beyond `low` and `high`, and flat axes, still get their documented cells. |
+| `inclusive_scan_sum`, `exclusive_scan_sum` (`f32`) | `compute::workgroup::scan` | Fast math can reorder additions or combine them with the caller's arithmetic, changing rounding and the returned sum. The contract provides no fixed error bound or guarantee of matching other backends. |
 
 Functions that use only integer operations on bit patterns, and
 `hash_to_unit`, whose single multiplication by a power of two is exact, are not
@@ -173,8 +178,7 @@ use one of these:
 - Add a zero that the shader reads while it runs, such as a zero from a
   uniform buffer: `(4294967291u + zero) / d`.
 
-Both gave correct results for scalars and vectors in testing. No macOS update
-is known to fix the defect.
+Both gave correct results for scalars and vectors in testing.
 
 These conditions come from probes on one adapter, not from a diagnosis of the
 compiler, so treat them as observed, not exhaustive. The

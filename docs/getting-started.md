@@ -31,6 +31,15 @@ package-manager = "cargo" # or "npm"
 nibe = {}
 ```
 
+In Rust, the `wesl` crate links only packages you register in code, so also
+add Nibe to the compiler's dependencies:
+
+```rust
+let mut compiler = wesl::Compiler::default();
+compiler.options.dependencies.push(&nibe::nibe::PACKAGE);
+let wgsl = compiler.compile("src/shaders/main.wesl")?.to_string();
+```
+
 ## A first shader
 
 Import Nibe functions by module path, starting with `nibe`. This compute shader

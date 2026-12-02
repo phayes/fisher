@@ -67,8 +67,7 @@ points.
 
 ## Noise in a fragment shader
 
-Nibe functions are not limited to compute shaders. This fragment shader draws
-grayscale noise:
+This fragment shader draws grayscale noise:
 
 ```wesl
 import nibe::math::interpolation::remap_f32;

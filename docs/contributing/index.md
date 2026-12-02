@@ -30,13 +30,13 @@ substitutions belongs in a template. Never edit generated files directly.
 For example, `src/shaders/math/integer/division.wesl.j2` produces
 `shaders/math/integer/division.wesl`. Its functions are imported as
 `nibe::math::integer::division::div_ceil_u32`, with other suffixes for other types.
-The module also contains floor and Euclidean division. Tests live beside the
+Tests live beside the
 template in family-specific files such as `div_ceil.test.wesl.j2` and are excluded
 from the generated library.
 
 Use Rust and Cargo to build the tooling. Run commands from the repository root
 or a directory beneath it; Nibe discovers the root automatically. Dependencies
-are pinned in `Cargo.lock`, and generation does not require Python.
+are pinned in `Cargo.lock`.
 
 ```sh
 cargo run --locked -- generate

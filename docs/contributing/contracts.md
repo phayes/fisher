@@ -19,10 +19,11 @@ Unless its documentation says otherwise, a Nibe function:
 - accepts every value of its parameter types, except that NaNs and
   infinities are outside the supported input domain of every floating-point
   parameter, and
-- follows the [library-wide floating-point rules](../floating_point.md):
+- follows the [library-wide floating-point rules](../known_issues.md#floating-point-behavior):
   nonzero inputs and input differences from 2^-60 to 2^60 in magnitude are
-  supported, fast math may change the last few bits and threshold choices
-  within rounding, and subnormals may be treated as zero.
+  supported, and subnormals may be treated as zero, and
+- may differ under [fast math](../known_issues.md#fast-math-on-metal) in the
+  last few bits and in threshold choices within rounding.
 
 Do not restate these defaults on each function: leave out lines such as
 “Invocation-local; available in all shader stages. Uses no shared resources.”,
@@ -215,8 +216,7 @@ NaN propagation and infinity behavior are not general portable guarantees.
 Non-finite constant and override results cause creation errors. Subnormals may
 be flushed to zero, and expression transformations can affect rounding.
 
-NaNs and infinities are outside the supported domain by default, so don't say
-so on each function or module. Describe NaN or infinity behavior only when a
+Describe NaN or infinity behavior only when a
 function handles them in a way its purpose doesn't make obvious, such as the
 sentinel keys of `encode_ordered`.
 
@@ -246,8 +246,7 @@ value that is exact as a `u32` bit pattern stops being exact once it is an
 `bitcast<f32>` itself, and may treat positive and negative zero
 interchangeably.
 
-The library-wide rules already say this, so don't repeat generic lines such as
-“Values below 2^-126 may be flushed to zero.” Mention subnormals only when they
+Mention subnormals only when they
 change a result in a way the general rule doesn't make obvious: a bit encoding,
 a fallback choice, or a value treated as zero by design.
 
@@ -273,7 +272,7 @@ When you find one, record it twice.
   [`docs/known_issues.md`](../known_issues.md). 
 
 Fast math is the exception for most functions: the
-[library-wide rules](../floating_point.md) already say that
+[fast math entry](../known_issues.md#fast-math-on-metal) already says that
 it can change the last few bits, void ULP bounds, and change a threshold choice
 for inputs within rounding of the threshold. Record a fast-math issue only when
 its effect is larger:

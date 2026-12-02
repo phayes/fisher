@@ -54,7 +54,6 @@ for subgroup storage costs and restrictions.
 Banks are internal to Nibe. Application code allocates its own storage;
 public callers do not select banks.
 
-The bank, lifetime, and barrier rules on this page are for contributors.
 Public doc comments carry only the `scratch(...)` tag; see
 [state only what differs from the default](contracts.md#state-only-what-differs-from-the-default).
 
@@ -75,7 +74,7 @@ an overwritten value.
 To add a bank, extend the declarations in
 `src/shaders/scratch.wesl.j2`, the recognized banks in `src/scratch.rs`, and
 the allocation, validation, documentation, and composition tests. Regenerate
-shaders and the reference. Never reuse a bank whose contents are still live.
+shaders and the reference.
 
 ## Synchronize access and reuse
 

@@ -137,8 +137,7 @@ fn test_div_ceil_rounding() -> vec2<bool> {
 }
 ```
 
-A boolean vector keeps each check visible in the failure report: component
-zero checks rounding up, and component one checks exact division.
+A boolean vector keeps each check visible in the failure report.
 
 ## Floating-point comparisons
 

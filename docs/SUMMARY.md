@@ -7,7 +7,6 @@
   - [Workgroup configuration](tutorial/workgroups.md)
   - [Subgroups](tutorial/subgroups.md)
 - [Compute configuration](compute_config.md)
-- [Floating-point behavior](floating_point.md)
 - [Library reference](lib/README.md)
   - [Bits](lib/bits.md)
   - [Collections](lib/collections.md)
