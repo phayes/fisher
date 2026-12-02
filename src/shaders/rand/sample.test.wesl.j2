@@ -343,6 +343,17 @@ fn test_categorical_largest_draw_vec4f() -> vec4u {
     );
 }
 
+// `u = 1` reaches the end of the last range, so it takes the fallback: the last
+// positive-weight category, skipping trailing zero weights, never the lane count.
+@expects(vec3u(2u, 0u, 1u))
+fn test_categorical_u_one() -> vec3u {
+    return vec3u(
+        categorical_vec4f(1.0, vec4f(1.0, 0.0, 3.0, 0.0)),
+        categorical_vec3f(1.0, vec3f(2.0, 0.0, 0.0)),
+        categorical_vec2f(1.0, vec2f(1.0, 3.0)),
+    );
+}
+
 // Weights (2, 1, 1) split [0, 1) at 0.5 and 0.75.
 @expects(vec4u(0u, 1u, 1u, 2u))
 fn test_categorical_vec3f() -> vec4u {

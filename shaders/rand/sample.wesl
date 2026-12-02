@@ -212,10 +212,11 @@ const below_one: f32 = 0.99999994;
 /// category `k` with chance `weights[k] / sum(weights)`.
 ///
 /// Requires every weight non-negative, with a positive sum in the finite `f32`
-/// range. Pass `u` in [0, 1).
+/// range. Pass `u` in [0, 1].
 ///
 /// - Categories split [0, 1) in order: `u` below `weights[0] / sum` gives `0`, and
 ///   so on. The chances match the weights up to rounding.
+/// - `u = 1` gives the last category with a positive weight.
 /// - Never returns a category of weight `0.0`, and always returns a category: the
 ///   result is below the vector's length, even when rounding pushes `u * sum`
 ///   past the last boundary.
@@ -257,10 +258,11 @@ const below_one: f32 = 0.99999994;
 /// category `k` with chance `weights[k] / sum(weights)`.
 ///
 /// Requires every weight non-negative, with a positive sum in the finite `f32`
-/// range. Pass `u` in [0, 1).
+/// range. Pass `u` in [0, 1].
 ///
 /// - Categories split [0, 1) in order: `u` below `weights[0] / sum` gives `0`, and
 ///   so on. The chances match the weights up to rounding.
+/// - `u = 1` gives the last category with a positive weight.
 /// - Never returns a category of weight `0.0`, and always returns a category: the
 ///   result is below the vector's length, even when rounding pushes `u * sum`
 ///   past the last boundary.
@@ -310,10 +312,11 @@ const below_one: f32 = 0.99999994;
 /// category `k` with chance `weights[k] / sum(weights)`.
 ///
 /// Requires every weight non-negative, with a positive sum in the finite `f32`
-/// range. Pass `u` in [0, 1).
+/// range. Pass `u` in [0, 1].
 ///
 /// - Categories split [0, 1) in order: `u` below `weights[0] / sum` gives `0`, and
 ///   so on. The chances match the weights up to rounding.
+/// - `u = 1` gives the last category with a positive weight.
 /// - Never returns a category of weight `0.0`, and always returns a category: the
 ///   result is below the vector's length, even when rounding pushes `u * sum`
 ///   past the last boundary.
