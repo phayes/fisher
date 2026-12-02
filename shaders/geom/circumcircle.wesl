@@ -11,8 +11,7 @@
 //! use the smallest circle that contains the corners instead: its centre is
 //! the midpoint of a longest edge, and its radius is half that edge's length.
 //! This includes coincident corners. Every function applies this rule before
-//! anything else. Near that area, rounding or flushing of [subnormals](https://en.wikipedia.org/wiki/Subnormal_number) decides
-//! which way a triangle counts.
+//! anything else. Near that area, rounding decides which way a triangle counts.
 
 import nibe::math::vector::cross_vec2f;
 
@@ -52,12 +51,6 @@ fn fallback_offset_vec2f(ab: vec2f, ac: vec2f) -> vec2f {
 /// within the finite `f32` range; a nearly degenerate triangle puts it far
 /// away.
 ///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic and replace divisions with reciprocal multiplies,
-/// changing the last bits of inexact results. For nearly degenerate triangles
-/// it can also decide whether the fallback circle is used. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family circumcentre
 /// @variant type=vec2f
 @must_use public fn circumcentre_vec2f(a: vec2f, b: vec2f, c: vec2f) -> vec2f {
@@ -90,12 +83,6 @@ fn fallback_offset_vec2f(ab: vec2f, ac: vec2f) -> vec2f {
 /// normal and their sums stay finite. The radius must also lie
 /// within the finite `f32` range; a nearly degenerate triangle makes it very
 /// large.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic and replace divisions with reciprocal multiplies,
-/// changing the last bits of inexact results. For nearly degenerate triangles
-/// it can also decide whether the fallback circle is used. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family circumradius
 /// @variant type=vec2f
@@ -147,12 +134,6 @@ fn fallback_offset_vec3f(ab: vec3f, ac: vec3f) -> vec3f {
 /// within the finite `f32` range; a nearly degenerate triangle puts it far
 /// away.
 ///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic and replace divisions with reciprocal multiplies,
-/// changing the last bits of inexact results. For nearly degenerate triangles
-/// it can also decide whether the fallback circle is used. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family circumcentre
 /// @variant type=vec3f
 @must_use public fn circumcentre_vec3f(a: vec3f, b: vec3f, c: vec3f) -> vec3f {
@@ -183,12 +164,6 @@ fn fallback_offset_vec3f(ab: vec3f, ac: vec3f) -> vec3f {
 /// normal and their sums stay finite. The radius must also lie
 /// within the finite `f32` range; a nearly degenerate triangle makes it very
 /// large.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic and replace divisions with reciprocal multiplies,
-/// changing the last bits of inexact results. For nearly degenerate triangles
-/// it can also decide whether the fallback circle is used. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family circumradius
 /// @variant type=vec3f

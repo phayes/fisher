@@ -329,11 +329,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// With the same `bits`, `quantize_unorm` recovers every code from `0` to
 /// `2^bits - 1`.
 ///
-/// Known issue: wgpu enables fast math on Metal. The compiler may replace division
-/// with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not
-/// guaranteed. Exact zero and clamped endpoint results are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family dequantize_unorm
 /// @variant type=f32
 @must_use public fn dequantize_unorm_f32(code: u32, bits: u32) -> f32 {
@@ -358,11 +353,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 ///
 /// With the same `bits`, `quantize_unorm` recovers every code from `0` to
 /// `2^bits - 1`.
-///
-/// Known issue: wgpu enables fast math on Metal. The compiler may replace division
-/// with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not
-/// guaranteed. Exact zero and clamped endpoint results are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family dequantize_unorm
 /// @variant type=vec2f
@@ -389,11 +379,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// With the same `bits`, `quantize_unorm` recovers every code from `0` to
 /// `2^bits - 1`.
 ///
-/// Known issue: wgpu enables fast math on Metal. The compiler may replace division
-/// with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not
-/// guaranteed. Exact zero and clamped endpoint results are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family dequantize_unorm
 /// @variant type=vec3f
 @must_use public fn dequantize_unorm_vec3f(code: vec3u, bits: vec3u) -> vec3f {
@@ -418,11 +403,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 ///
 /// With the same `bits`, `quantize_unorm` recovers every code from `0` to
 /// `2^bits - 1`.
-///
-/// Known issue: wgpu enables fast math on Metal. The compiler may replace division
-/// with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not
-/// guaranteed. Exact zero and clamped endpoint results are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family dequantize_unorm
 /// @variant type=vec4f
@@ -449,11 +429,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// With the same `bits`, `quantize_snorm` recovers every code from
 /// `-(2^(bits - 1) - 1)` to `2^(bits - 1) - 1`. The extra code `-2^(bits - 1)`
 /// comes back as `-(2^(bits - 1) - 1)`.
-///
-/// Known issue: wgpu enables fast math on Metal. The compiler may replace division
-/// with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not
-/// guaranteed. Exact zero and clamped endpoint results are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family dequantize_snorm
 /// @variant type=f32
@@ -485,11 +460,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// `-(2^(bits - 1) - 1)` to `2^(bits - 1) - 1`. The extra code `-2^(bits - 1)`
 /// comes back as `-(2^(bits - 1) - 1)`.
 ///
-/// Known issue: wgpu enables fast math on Metal. The compiler may replace division
-/// with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not
-/// guaranteed. Exact zero and clamped endpoint results are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family dequantize_snorm
 /// @variant type=vec2f
 @must_use public fn dequantize_snorm_vec2f(code: vec2i, bits: vec2u) -> vec2f {
@@ -520,11 +490,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// `-(2^(bits - 1) - 1)` to `2^(bits - 1) - 1`. The extra code `-2^(bits - 1)`
 /// comes back as `-(2^(bits - 1) - 1)`.
 ///
-/// Known issue: wgpu enables fast math on Metal. The compiler may replace division
-/// with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not
-/// guaranteed. Exact zero and clamped endpoint results are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family dequantize_snorm
 /// @variant type=vec3f
 @must_use public fn dequantize_snorm_vec3f(code: vec3i, bits: vec3u) -> vec3f {
@@ -554,11 +519,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// With the same `bits`, `quantize_snorm` recovers every code from
 /// `-(2^(bits - 1) - 1)` to `2^(bits - 1) - 1`. The extra code `-2^(bits - 1)`
 /// comes back as `-(2^(bits - 1) - 1)`.
-///
-/// Known issue: wgpu enables fast math on Metal. The compiler may replace division
-/// with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not
-/// guaranteed. Exact zero and clamped endpoint results are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family dequantize_snorm
 /// @variant type=vec4f
@@ -771,11 +731,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// `vec2u(10, 10)`,
 /// `x` occupies bits `0` to `9`, and `y` occupies bits `10` to `19`.
 ///
-/// Known issue: wgpu enables fast math on Metal. The compiler may replace division
-/// with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not
-/// guaranteed. Exact zero and clamped endpoint results are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family unpack_unorm
 /// @variant type=vec2f
 @must_use public fn unpack_unorm_vec2f(packed: u32, bits: vec2u) -> vec2f {
@@ -801,11 +756,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// For example, with `bits` of
 /// `vec3u(10, 10, 10)`,
 /// `x` occupies bits `0` to `9`, and `y` occupies bits `10` to `19`.
-///
-/// Known issue: wgpu enables fast math on Metal. The compiler may replace division
-/// with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not
-/// guaranteed. Exact zero and clamped endpoint results are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family unpack_unorm
 /// @variant type=vec3f
@@ -837,11 +787,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// For example, with `bits` of
 /// `vec4u(10, 10, 10, 2)`,
 /// `x` occupies bits `0` to `9`, and `y` occupies bits `10` to `19`.
-///
-/// Known issue: wgpu enables fast math on Metal. The compiler may replace division
-/// with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not
-/// guaranteed. Exact zero and clamped endpoint results are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family unpack_unorm
 /// @variant type=vec4f
@@ -878,11 +823,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// `vec2u(10, 10)`,
 /// `x` occupies bits `0` to `9`, and `y` occupies bits `10` to `19`.
 ///
-/// Known issue: wgpu enables fast math on Metal. The compiler may replace division
-/// with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not
-/// guaranteed. Exact zero and clamped endpoint results are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family unpack_snorm
 /// @variant type=vec2f
 @must_use public fn unpack_snorm_vec2f(packed: u32, bits: vec2u) -> vec2f {
@@ -914,11 +854,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// For example, with `bits` of
 /// `vec3u(10, 10, 10)`,
 /// `x` occupies bits `0` to `9`, and `y` occupies bits `10` to `19`.
-///
-/// Known issue: wgpu enables fast math on Metal. The compiler may replace division
-/// with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not
-/// guaranteed. Exact zero and clamped endpoint results are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family unpack_snorm
 /// @variant type=vec3f
@@ -953,11 +888,6 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// For example, with `bits` of
 /// `vec4u(10, 10, 10, 2)`,
 /// `x` occupies bits `0` to `9`, and `y` occupies bits `10` to `19`.
-///
-/// Known issue: wgpu enables fast math on Metal. The compiler may replace division
-/// with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not
-/// guaranteed. Exact zero and clamped endpoint results are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family unpack_snorm
 /// @variant type=vec4f

@@ -2,7 +2,7 @@
 
 # Nibe library reference
 
-NaNs and infinities are outside the supported input domain of every floating-point parameter, unless a function's documentation says otherwise.
+Every function follows the library-wide [floating-point rules](../floating_point.md) unless its documentation says otherwise.
 
 - [bits](bits.md)
 - [collections](collections.md)

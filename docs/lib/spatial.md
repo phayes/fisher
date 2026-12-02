@@ -163,13 +163,11 @@ Requires:
 
 - `cells_per_axis` from `1` to `1048576` (2^20).
 - Finite `point`, `low`, and `high`, with `low <= high` in every component.
-- Each component of `high - low` either zero or from 2^-102 to 2^107.
 
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled, and the compiler may replace the division with multiplication by
-a reciprocal or reorder the arithmetic. The one-cell rounding bound is not
-guaranteed there. The results at and beyond `low` and `high`, and on flat
-axes, are not affected. See
+Known issue: on Metal through wgpu, fast math can move a point near a cell
+boundary further than one cell, so the one-cell rounding bound is not
+guaranteed. The results at and beyond `low` and `high`, and on flat axes,
+are not affected. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="grid_cell" data-axes="type">
@@ -209,11 +207,6 @@ public fn grid_cell_3d(point: vec3f, low: vec3f, high: vec3f, cells_per_axis: u3
 
 Requires:
 
-Known issue: on Metal through wgpu, fast math may compute the division
-as a reciprocal multiply or reorder the arithmetic, so the range is not
-guaranteed to include every cell near its edges. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="grid_cell_range" data-axes="type">
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::spatial::grid::grid_cell_range_2d">
@@ -233,8 +226,11 @@ same `low`, `high`, and `cells_per_axis` returns a cell in the range:
 
 - `query_low <= query_high` in every component, with finite query corners.
 - The `grid_cell_2d` domain for the other parameters.
-- No subnormal coordinates: every component of the query corners, `low`,
-  `high`, and the binned points is zero or at least 2^-126 in magnitude.
+
+Known issue: on Metal through wgpu, fast math can leave out a cell next to
+the range's edges, so the range is not guaranteed to include every cell
+that `grid_cell_2d` returns for points in the query box. See
+[known issues](../known_issues.md#fast-math-on-metal).
 
 </div>
 
@@ -255,8 +251,11 @@ same `low`, `high`, and `cells_per_axis` returns a cell in the range:
 
 - `query_low <= query_high` in every component, with finite query corners.
 - The `grid_cell_3d` domain for the other parameters.
-- No subnormal coordinates: every component of the query corners, `low`,
-  `high`, and the binned points is zero or at least 2^-126 in magnitude.
+
+Known issue: on Metal through wgpu, fast math can leave out a cell next to
+the range's edges, so the range is not guaranteed to include every cell
+that `grid_cell_3d` returns for points in the query box. See
+[known issues](../known_issues.md#fast-math-on-metal).
 
 </div>
 
@@ -276,15 +275,13 @@ Each cell includes its lower boundary. Rounding can move a point near a
 cell boundary, including the origin, into the neighbouring cell, but never
 further.
 
-Requires:
+Requires a positive `cell_size` and finite `point`, with `point / cell_size`
+from -2^21 to 2^21 (2097152) in every component. The cell is then from
+`-2097153` to `2097152`.
 
-- Each component of `cell_size` from 2^-126 to 2^126.
-- Finite `point`, with `point / cell_size` from -2^21 to 2^21 (2097152) in
-  every component. The cell is then from `-2097153` to `2097152`.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled, and the compiler may replace the division with multiplication by
-a reciprocal. The one-cell rounding bound is not guaranteed there. See
+Known issue: on Metal through wgpu, fast math can move a point near a cell
+boundary further than one cell, so the one-cell rounding bound is not
+guaranteed. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="unbounded_grid_cell" data-axes="type">
@@ -317,11 +314,6 @@ public fn unbounded_grid_cell_3d(point: vec3f, cell_size: vec3f) -> vec3i
 
 Requires:
 
-Known issue: on Metal through wgpu, fast math may compute the division
-as a reciprocal multiply, so the range is not guaranteed to include every
-cell near its edges. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="unbounded_grid_cell_range" data-axes="type">
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::spatial::grid::unbounded_grid_cell_range_2d">
@@ -344,8 +336,12 @@ origin.
 
 - `query_low <= query_high` in every component.
 - Both query corners in the `unbounded_grid_cell_2d` domain.
-- No subnormal coordinates: every component of the query corners and the
-  binned points is zero or at least 2^-126 in magnitude.
+
+Known issue: on Metal through wgpu, fast math can leave out a cell next to
+the range's edges, so the range is not guaranteed to include every cell
+that `unbounded_grid_cell_2d` returns for points in the query box.
+See
+[known issues](../known_issues.md#fast-math-on-metal).
 
 </div>
 
@@ -369,8 +365,12 @@ origin.
 
 - `query_low <= query_high` in every component.
 - Both query corners in the `unbounded_grid_cell_3d` domain.
-- No subnormal coordinates: every component of the query corners and the
-  binned points is zero or at least 2^-126 in magnitude.
+
+Known issue: on Metal through wgpu, fast math can leave out a cell next to
+the range's edges, so the range is not guaranteed to include every cell
+that `unbounded_grid_cell_3d` returns for points in the query box.
+See
+[known issues](../known_issues.md#fast-math-on-metal).
 
 </div>
 
@@ -821,16 +821,13 @@ Returns the Morton code of `point` in the box from `low` to `high`.
 - A small box is not enlarged: every nonzero extent in the supported range
   is used as given.
 
-Requires:
+Requires finite `point`, `low`, and `high`, with `low <= high` in every
+component.
 
-- Finite `point`, `low`, and `high`, with `low <= high` in every component.
-- Each component of `high - low` either zero or from 2^-102 to 2^107.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled, and the compiler may replace the division with multiplication by
-a reciprocal or reorder the arithmetic. The one-cell rounding bound is not
-guaranteed there. The results at and beyond `low` and `high`, and on flat
-axes, are not affected. See
+Known issue: on Metal through wgpu, fast math can move a point near a cell
+boundary further than one cell, so the one-cell rounding bound is not
+guaranteed. The results at and beyond `low` and `high`, and on flat axes,
+are not affected. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="morton_code" data-axes="type">
@@ -892,8 +889,7 @@ two ways to choose the cells:
   grid this finds every point within `radius` when
   `radius + (m + cell_size) * 2^-20 <= cell_size`, where `m` is the largest
   coordinate magnitude of the query and the points. Use the same
-  `cell_size` on every axis, and no [subnormal](https://en.wikipedia.org/wiki/Subnormal_number) coordinates: each must be
-  zero or at least 2^-126 in magnitude.
+  `cell_size` on every axis.
 
 ```wesl
 import nibe::spatial::grid::{unbounded_grid_cell_3d, unbounded_grid_cell_range_3d};
@@ -927,9 +923,9 @@ fn search_block(query: vec3f, radius: f32, cell_size: f32) {
 }
 ```
 
-Known issue: on Metal through wgpu, fast math may compute the binning
-division as a reciprocal multiply, so the block search condition above is
-not guaranteed there. See
+Known issue: on Metal through wgpu, fast math can move a point near a cell
+boundary further than one cell, so the block search condition above is not
+guaranteed. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 ### neighbour_offset_2d

@@ -99,9 +99,9 @@ fn test_triangle_corner_cotangent_scale_vec3f() -> vec2<bool> {
 
 @expects(vec4<bool>(true))
 fn test_triangle_corner_small_components_vec3f() -> vec4<bool> {
-    // Accurate: an edge of 2^-32 along x and one of 2^20 * (1, 1, 0), above the
-    // 2^-63 component floor; the angle is pi/4 and its cotangent 1. Outside the
-    // bound: 2^-68 against 2^31 has the same angle, but regrouping may square
+    // Accurate: an edge of 2^-32 along x and one of 2^20 * (1, 1, 0); the angle
+    // is pi/4 and its cotangent 1. Outside the supported range: 2^-68 against
+    // 2^31 has the same angle, but regrouping may square
     // 2^-68 first and flush it, giving an angle and cotangent of 0.
     let o = vec3f(0.0);
     let small = vec3f(2.3283064365386963e-10, 0.0, 0.0);

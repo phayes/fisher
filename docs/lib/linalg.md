@@ -39,14 +39,6 @@ public fn adjugate_mat2x2f(m: mat2x2f) -> mat2x2f
 public fn adjugate_mat3x3f(m: mat3x3f) -> mat3x3f
 ```
 
-Requires entries no larger than about 1.3e19 in magnitude, so that
-every product of 2 entries and its sums stay finite.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the products and sums, changing the
-last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 </div>
 
 <div class="nibe-variant" data-type="mat4x4f" data-qualified-name="nibe::linalg::matrix::adjugate_mat4x4f">
@@ -60,11 +52,6 @@ public fn adjugate_mat4x4f(m: mat4x4f) -> mat4x4f
 
 Requires entries no larger than about 3.8e12 in magnitude, so that
 every product of 3 entries and its sums stay finite.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the products and sums, changing the
-last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 </div>
 
@@ -106,14 +93,6 @@ For a linear map `m`, `cofactor(m) * cross(a, b)` equals
 `cross(m * a, m * b)`, so it maps surface normals consistently with the
 winding of transformed triangles.
 
-Requires entries no larger than about 1.3e19 in magnitude, so that
-every product of 2 entries and its sums stay finite.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the products and sums, changing the
-last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 </div>
 
 <div class="nibe-variant" data-type="mat4x4f" data-qualified-name="nibe::linalg::matrix::cofactor_mat4x4f">
@@ -127,11 +106,6 @@ public fn cofactor_mat4x4f(m: mat4x4f) -> mat4x4f
 
 Requires entries no larger than about 3.8e12 in magnitude, so that
 every product of 3 entries and its sums stay finite.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the products and sums, changing the
-last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 </div>
 
@@ -176,11 +150,6 @@ results within a few ULP of their largest entry.
 
 For a rotation, `transpose` gives the inverse more cheaply.
 
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the products and sums, changing the
-last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="inverse" data-axes="type">
 
 <div class="nibe-variant" data-type="mat2x2f" data-qualified-name="nibe::linalg::matrix::inverse_mat2x2f">
@@ -191,9 +160,6 @@ last bits of the result. See
 @must_use
 public fn inverse_mat2x2f(m: mat2x2f) -> mat2x2f
 ```
-
-Requires entries no larger than about 1.3e19 in magnitude, so that
-every product of 2 entries and its sums stay finite.
 
 </div>
 
@@ -231,8 +197,6 @@ every product of 4 entries and its sums stay finite.
 
 Column `j` of the result is `a * b[j]`. Multiplying the result by a vector
 `v` gives `a * dot(b, v)`.
-
-Requires every product `a[i] * b[j]` to be finite.
 
 <div class="nibe-variants" data-family="outer_product" data-axes="type">
 

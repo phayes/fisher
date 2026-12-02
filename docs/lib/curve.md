@@ -21,8 +21,7 @@ Returns the length of `curve` from parameter `t0` to `t1`.
 
 The result is signed: negative when `t1` is less than `t0`.
 
-Requires `t0` and `t1` from 0 to 1, and control-point components no larger
-than about 1e18 in magnitude, so that squared speeds stay finite.
+Requires `t0` and `t1` from 0 to 1.
 
 A sampled speed, the length of the derivative at one of the eight points,
 may count as zero when it is below about 2^-63, about 1.1e-19, because its
@@ -43,11 +42,6 @@ included very short legs, the relative error stayed below:
 These are measured, not proven, bounds. Shorter parameter ranges are more
 accurate. When every sampled speed is zero or at least about 2^-63, rounding
 adds a few ULP of the result.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="cubic_bezier_arc_length" data-axes="type">
 
@@ -92,8 +86,7 @@ Returns the length of `curve` from parameter `t0` to `t1`.
 
 The result is signed: negative when `t1` is less than `t0`.
 
-Requires `t0` and `t1` from 0 to 1, and control-point components no larger
-than about 1e18 in magnitude, so that squared speeds stay finite.
+Requires `t0` and `t1` from 0 to 1.
 
 A sampled speed, the length of the derivative at one of the eight points,
 may count as zero when it is below about 2^-63, about 1.1e-19, because its
@@ -113,11 +106,6 @@ included very short legs, the relative error stayed below:
 These are measured, not proven, bounds. Shorter parameter ranges are more
 accurate. When every sampled speed is zero or at least about 2^-63, rounding
 adds a few ULP of the result.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="quadratic_bezier_arc_length" data-axes="type">
 
@@ -446,14 +434,8 @@ Returns the derivative of `curve` with respect to `t`: the velocity at `t`.
 
 At `t` = 0 it is `3 * (p1 - p0)`, and at `t` = 1 it is `3 * (p3 - p2)`.
 
-Requires `t` from 0 to 1, and control-point components no larger than about
-1e37 in magnitude so that differences between them stay finite. Outside
-[0, 1] the polynomial is extrapolated, with no accuracy bound.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
+Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
+with no accuracy bound.
 
 <div class="nibe-variants" data-family="cubic_bezier_derivative" data-axes="type">
 
@@ -507,19 +489,12 @@ public fn cubic_bezier_derivative_vec4f(curve: CubicBezier_vec4f, t: f32) -> vec
 
 Returns the point of `curve` at parameter `t`.
 
-For normal components, the result at `t` = 0 is `p0` and at `t` = 1 is
-`p3`, so curves that share an end point join without a gap. In between,
+The result at `t` = 0 is `p0` and at `t` = 1 is `p3`, so curves that share an end point join without a gap. In between,
 each component is within a few ULP of the largest matching control-point
 component.
 
-Requires `t` from 0 to 1, and control-point components no larger than about
-1e37 in magnitude so that differences between them stay finite. Outside
-[0, 1] the polynomial is extrapolated, with no accuracy bound.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
+Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
+with no accuracy bound.
 
 <div class="nibe-variants" data-family="cubic_bezier_point" data-axes="type">
 
@@ -577,14 +552,8 @@ acceleration at `t`.
 At `t` = 0 it is `6 * (p0 - 2 * p1 + p2)`, and at `t` = 1 it is
 `6 * (p1 - 2 * p2 + p3)`; in between it changes linearly.
 
-Requires `t` from 0 to 1, and control-point components no larger than about
-1e37 in magnitude so that differences between them stay finite. Outside
-[0, 1] the polynomial is extrapolated, with no accuracy bound.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
+Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
+with no accuracy bound.
 
 <div class="nibe-variants" data-family="cubic_bezier_second_derivative" data-axes="type">
 
@@ -644,13 +613,7 @@ The halves trace the same points as `curve`, up to rounding. The end point of
 element 0 and the start point of element 1 are the same value, so the halves
 join without a gap, and the outer end points are `p0` and `p3` unchanged.
 
-Requires `t` from 0 to 1, and control-point components no larger than about
-1e37 in magnitude.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
+Requires `t` from 0 to 1.
 
 <div class="nibe-variants" data-family="cubic_bezier_split" data-axes="type">
 
@@ -710,14 +673,8 @@ from `p0` to `p3` instead. That is a fallback, not the limit of the
 tangent. When the chord from `p0` to `p3` is also shorter than about
 2^-51, including when they coincide, the result is the zero vector.
 
-Requires `t` from 0 to 1, and control-point components no larger than about
-1e18 in magnitude so that the derivative can be normalized. The result has
-the accuracy of `normalize_or` in `nibe::math::vector`.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
+Requires `t` from 0 to 1. The result has the accuracy of `normalize_or` in
+`nibe::math::vector`.
 
 <div class="nibe-variants" data-family="cubic_bezier_tangent" data-axes="type">
 
@@ -762,14 +719,8 @@ Returns the derivative of `curve` with respect to `t`: the velocity at `t`.
 
 At `t` = 0 it is `2 * (p1 - p0)`, and at `t` = 1 it is `2 * (p2 - p1)`.
 
-Requires `t` from 0 to 1, and control-point components no larger than about
-1e37 in magnitude so that differences between them stay finite. Outside
-[0, 1] the polynomial is extrapolated, with no accuracy bound.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
+Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
+with no accuracy bound.
 
 <div class="nibe-variants" data-family="quadratic_bezier_derivative" data-axes="type">
 
@@ -838,14 +789,6 @@ These are measured, not proven, bounds. Sharper turns, where the curve
 doubles back, can be off by a third. For an
 accurate length use `quadratic_bezier_arc_length` in `nibe::curve::arc_length`.
 
-Requires control-point components no larger than about 1e18 in magnitude,
-so that squared distances stay finite.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="quadratic_bezier_length_estimate" data-axes="type">
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::curve::bezier::quadratic_bezier_length_estimate_vec2f">
@@ -887,19 +830,12 @@ public fn quadratic_bezier_length_estimate_vec4f(curve: QuadraticBezier_vec4f) -
 
 Returns the point of `curve` at parameter `t`.
 
-For normal components, the result at `t` = 0 is `p0` and at `t` = 1 is
-`p2`, so curves that share an end point join without a gap. In between,
+The result at `t` = 0 is `p0` and at `t` = 1 is `p2`, so curves that share an end point join without a gap. In between,
 each component is within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the largest matching control-point
 component.
 
-Requires `t` from 0 to 1, and control-point components no larger than about
-1e37 in magnitude so that differences between them stay finite. Outside
-[0, 1] the polynomial is extrapolated, with no accuracy bound.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
+Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
+with no accuracy bound.
 
 <div class="nibe-variants" data-family="quadratic_bezier_point" data-axes="type">
 
@@ -953,13 +889,6 @@ public fn quadratic_bezier_point_vec4f(curve: QuadraticBezier_vec4f, t: f32) -> 
 
 Returns the second derivative of `curve` with respect to `t`, which is the
 same at every `t`: `2 * (p0 - 2 * p1 + p2)`.
-
-Requires control-point components no larger than about 1e37 in magnitude.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="quadratic_bezier_second_derivative" data-axes="type">
 
@@ -1019,13 +948,7 @@ The halves trace the same points as `curve`, up to rounding. The end point of
 element 0 and the start point of element 1 are the same value, so the halves
 join without a gap, and the outer end points are `p0` and `p2` unchanged.
 
-Requires `t` from 0 to 1, and control-point components no larger than about
-1e37 in magnitude.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
+Requires `t` from 0 to 1.
 
 <div class="nibe-variants" data-family="quadratic_bezier_split" data-axes="type">
 
@@ -1085,14 +1008,8 @@ from `p0` to `p2` instead. That is a fallback, not the limit of the
 tangent. When the chord from `p0` to `p2` is also shorter than about
 2^-51, including when they coincide, the result is the zero vector.
 
-Requires `t` from 0 to 1, and control-point components no larger than about
-1e18 in magnitude so that the derivative can be normalized. The result has
-the accuracy of `normalize_or` in `nibe::math::vector`.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
+Requires `t` from 0 to 1. The result has the accuracy of `normalize_or` in
+`nibe::math::vector`.
 
 <div class="nibe-variants" data-family="quadratic_bezier_tangent" data-axes="type">
 
@@ -1199,14 +1116,7 @@ The result is made perpendicular to `t1` again at every step, so rounding
 does not accumulate into a frame that is no longer orthonormal.
 
 Requires unit-length `t0`, `t1`, and `r0`, accurate to a few ULP, `r0`
-perpendicular to `t0` to a few ULP, and point components no larger than about
-1e18 in magnitude, so that the squared chord length stays finite.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. Near either fallback threshold, this can decide which
-result is returned. See
-[known issues](../known_issues.md#fast-math-on-metal).
+perpendicular to `t0` to a few ULP.
 
 <div class="nibe-variants" data-family="rotation_minimizing_step" data-axes="">
 
@@ -1261,13 +1171,7 @@ and `p3` after.
 
 It is `(p2 - p0) / 2` at `t` = 0 and `(p3 - p1) / 2` at `t` = 1.
 
-Requires `t` from 0 to 1, and point components no larger than about 1e37 in
-magnitude.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
+Requires `t` from 0 to 1.
 
 <div class="nibe-variants" data-family="catmull_rom_derivative" data-axes="type">
 
@@ -1322,16 +1226,10 @@ public fn catmull_rom_derivative_vec4f(p0: vec4f, p1: vec4f, p2: vec4f, p3: vec4
 Returns the point at `t` of the uniform Catmull–Rom segment from `p1` to
 `p2`, with neighbours `p0` before and `p3` after.
 
-For normal components, the result at `t` = 0 is `p1` and at `t` = 1 is
-`p2`. The velocity there is `(p2 - p0) / 2` and `(p3 - p1) / 2`.
+The result at `t` = 0 is `p1` and at `t` = 1 is `p2`. The velocity there is
+`(p2 - p0) / 2` and `(p3 - p1) / 2`.
 
-Requires `t` from 0 to 1, and point components no larger than about 1e37 in
-magnitude.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
+Requires `t` from 0 to 1.
 
 <div class="nibe-variants" data-family="catmull_rom_point" data-axes="type">
 
@@ -1386,13 +1284,6 @@ public fn catmull_rom_point_vec4f(p0: vec4f, p1: vec4f, p2: vec4f, p3: vec4f, t:
 Returns the cubic Bézier curve that traces the same segment as the uniform
 Catmull–Rom segment from `p1` to `p2`, with neighbours `p0` and `p3`:
 control points `p1`, `p1 + (p2 - p0) / 6`, `p2 - (p3 - p1) / 6`, and `p2`.
-
-Requires point components no larger than about 1e37 in magnitude.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="catmull_rom_to_bezier" data-axes="type">
 
@@ -1449,14 +1340,8 @@ Hermite segment from `p0` with velocity `m0` to `p1` with velocity `m1`.
 
 It is `m0` at `t` = 0 and `m1` at `t` = 1.
 
-Requires `t` from 0 to 1, and point and velocity components no larger than
-about 1e37 in magnitude. Outside [0, 1] the polynomial is extrapolated, with
-no accuracy bound.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
+Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
+with no accuracy bound.
 
 <div class="nibe-variants" data-family="cubic_hermite_derivative" data-axes="type">
 
@@ -1511,17 +1396,10 @@ public fn cubic_hermite_derivative_vec4f(p0: vec4f, m0: vec4f, p1: vec4f, m1: ve
 Returns the point at `t` of the Hermite segment from `p0` with velocity
 `m0` to `p1` with velocity `m1`.
 
-For normal components, the result at `t` = 0 is `p0` and at `t` = 1 is
-`p1`, so segments that share an end point join without a gap.
+The result at `t` = 0 is `p0` and at `t` = 1 is `p1`, so segments that share an end point join without a gap.
 
-Requires `t` from 0 to 1, and point and velocity components no larger than
-about 1e37 in magnitude. Outside [0, 1] the polynomial is extrapolated, with
-no accuracy bound.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
+Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
+with no accuracy bound.
 
 <div class="nibe-variants" data-family="cubic_hermite_point" data-axes="type">
 
@@ -1579,14 +1457,6 @@ control points `p0`, `p0 + m0 / 3`, `p1 - m1 / 3`, and `p1`.
 
 Use it to apply the Bézier functions, such as arc length or splitting, to a
 Hermite segment.
-
-Requires point and velocity components no larger than about 1e37 in
-magnitude.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="cubic_hermite_to_bezier" data-axes="type">
 

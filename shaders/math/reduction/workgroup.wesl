@@ -35,10 +35,9 @@ var<workgroup> subgroup_result: u32;
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
 /// - pass `0.0` from lanes with no data to contribute; they must still call.
 ///
-/// Requires finite inputs and finite intermediate sums.
+/// Requires finite intermediate sums.
 /// Floating-point results are order-dependent and may lose precision;
-/// no fixed error bound is promised. Subnormal values may be flushed to zero.
-/// The sign of a zero result is unspecified.
+/// no fixed error bound is promised.
 ///
 /// The result is workgroup-uniform, so it can control a branch or loop that
 /// calls more collectives.
@@ -416,10 +415,9 @@ public fn reduce_sum_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
 /// - pass `1.0` from lanes with no data to contribute; they must still call.
 ///
-/// Requires finite inputs and finite intermediate products.
+/// Requires finite intermediate products.
 /// Floating-point results are order-dependent and may lose precision;
-/// no fixed error bound is promised. Subnormal values may be flushed to zero.
-/// The sign of a zero result is unspecified.
+/// no fixed error bound is promised.
 ///
 /// The result is workgroup-uniform, so it can control a branch or loop that
 /// calls more collectives.
@@ -797,8 +795,6 @@ public fn reduce_product_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
 /// - pass `bitcast<f32>(0x7f7fffffu)` from lanes with no data to contribute; they must still call.
 ///
-/// Subnormal values may be flushed to zero. The sign of a zero result is unspecified.
-///
 /// The result is workgroup-uniform, so it can control a branch or loop that
 /// calls more collectives.
 ///
@@ -1171,8 +1167,6 @@ public fn reduce_min_u32(value: u32, ctx: WorkgroupContext) -> u32 {
 /// - call from every lane, in workgroup-uniform control flow and in the same order;
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
 /// - pass `-bitcast<f32>(0x7f7fffffu)` from lanes with no data to contribute; they must still call.
-///
-/// Subnormal values may be flushed to zero. The sign of a zero result is unspecified.
 ///
 /// The result is workgroup-uniform, so it can control a branch or loop that
 /// calls more collectives.

@@ -35,8 +35,6 @@ function suffixes and `wgsl` for WESL types:
 {% for t in types(kind="float") %}
 
 /// Returns the square of `value`.
-///
-/// Requires finite inputs whose squares remain in the finite `f32` range.
 {{ variant("square", type=t) }}
 @must_use
 public fn square_{{ t.name }}(value: {{ t.wgsl }}) -> {{ t.wgsl }} {

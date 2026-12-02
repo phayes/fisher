@@ -118,16 +118,9 @@ public fn aabb_contains_point_vec3f(box: Aabb_vec3f, point: vec3f) -> bool
 Returns the squared distance from `point` to the nearest point of `box`:
 zero for a point inside it.
 
-The result is accurate to a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place). It can be zero for a point outside the
-box by less than about 2^-63, where squares underflow; use
-`aabb_contains_point` to test containment exactly.
+The result is accurate to a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place).
 
-Requires a non-empty box, and every `box.low - point`, `point - box.high`,
-and the result to be finite.
-
-Known issue: on Metal through wgpu, fast math may fuse or reorder the sum
-of squares, changing the last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
+Requires a non-empty box.
 
 <div class="nibe-variants" data-family="aabb_distance_squared" data-axes="type">
 
@@ -319,26 +312,11 @@ The ray hits the box when `t_enter <= t_exit`:
 
 - When the ray's point at `t_min` is inside the box, `t_enter` is `t_min`.
 - Every miss, including against an empty box, returns `vec2f(1.0, 0.0)`.
-- A direction component below 2^-64 in magnitude counts as zero: the ray is
-  parallel to that axis and misses unless `origin` lies within the box on it.
+- A zero direction component makes the ray parallel to that axis: it misses
+  unless `origin` lies within the box on it.
 - `t_enter` and `t_exit` are accurate to a few ULP, so a ray that grazes an
   edge or corner may hit or miss.
-- Values below 2^-126 in magnitude may be flushed to zero. A face closer to
-  `origin` than 2^-126 along its axis may be treated as passing through
-  `origin`, and a face's `t` below 2^-126 in magnitude may be treated as
-  `0`. Either can turn a hit into a miss, or a miss into a hit, when
-  `t_min` or `t_max` is that close to the face's `t`.
-
-Requires:
-
-- Direction components at most 2^126 in magnitude.
-- For a non-empty box, every component of `box.low - origin` and
-  `box.high - origin` at most 2^62 in magnitude.
-- Finite `t_min` and `t_max`. If `t_min` is above `t_max`, the ray misses.
-
-Known issue: on Metal through wgpu, fast math may compute the divisions as
-reciprocal multiplies, changing the last bits of `t_enter` and `t_exit`.
-See [known issues](../known_issues.md#fast-math-on-metal).
+- If `t_min` is above `t_max`, the ray misses.
 
 <div class="nibe-variants" data-family="aabb_ray_interval" data-axes="type">
 
@@ -426,10 +404,6 @@ which must stay within the finite `f32` range.
 
 ### barycentric
 
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of inexact results. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="barycentric" data-axes="type">
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::barycentric::barycentric_vec2f">
@@ -450,10 +424,8 @@ Returns the zero vector when twice the triangle's computed area is below
 
 The weights sum to 1 up to rounding.
 
-Requires each nonzero coordinate difference between the points to be from
-2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
-differences stay normal and their sums stay finite. The weights must also stay within the finite
-`f32` range, which a point far from a nearly degenerate triangle can exceed.
+Requires weights within the finite `f32` range, which a point far from a
+nearly degenerate triangle can exceed.
 
 </div>
 
@@ -477,8 +449,7 @@ scaled by 4, is below 2^-126.
 Requires each nonzero coordinate difference between the points to be from
 2^-31 to 2^30 in magnitude, about 4.7e-10 to 1.1e9, so products of four
 differences stay normal and their sums stay finite. The weights must also
-stay within the finite `f32`
-range, which a point far from a nearly degenerate triangle can exceed.
+stay within the finite `f32` range, which a point far from a nearly degenerate triangle can exceed.
 
 </div>
 
@@ -491,10 +462,6 @@ Returns `wa * a + wb * b + wc * c`, the value at barycentric coordinates
 `c` at the triangle's corners.
 
 Requires results and intermediate products within the finite `f32` range.
-
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of inexact results. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="barycentric_interpolate" data-axes="type">
 
@@ -563,13 +530,9 @@ point in exactly one triangle, use `orient2d_grid_i32` from
 
 Rounding can change the result for points within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of an edge.
 
-Requires each nonzero coordinate difference between the points to be from
-2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
-differences stay normal and their sums stay finite.
-
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic. This can change the result for points very close to
-an edge. See [known issues](../known_issues.md#fast-math-on-metal).
+Known issue: on Metal through wgpu, fast math can change the result for
+points very close to an edge, so two backends may disagree there. See
+[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="point_in_triangle" data-axes="type">
 
@@ -596,14 +559,8 @@ The gradient points uphill, and its length is the slope. Returns the zero
 vector when twice the triangle's computed area is below 2^-126 in
 magnitude, which covers zero-area triangles.
 
-Requires each nonzero coordinate difference between the points to be from
-2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
-differences stay normal and their sums stay finite. Height differences times coordinate
-differences, and the result, must also stay finite.
-
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of inexact results. See
-[known issues](../known_issues.md#fast-math-on-metal).
+Requires a result within the finite `f32` range, which nearly degenerate
+triangles can exceed.
 
 <div class="nibe-variants" data-family="triangle_gradient" data-axes="type">
 
@@ -630,15 +587,8 @@ triangle stays flat: when all three heights equal the same normal `f32` or
 zero, the result is that height. Returns `heights.x` when the triangle has
 zero area, as `barycentric_vec2f` defines it.
 
-Requires each nonzero coordinate difference between the points to be from
-2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
-differences stay normal and their sums stay finite. The barycentric weights of `p`, and height
-differences times those weights, must also stay within the finite `f32`
-range.
-
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of inexact results. See
-[known issues](../known_issues.md#fast-math-on-metal).
+Requires the barycentric weights of `p`, and height differences times those
+weights, within the finite `f32` range.
 
 <div class="nibe-variants" data-family="triangle_height" data-axes="type">
 
@@ -669,8 +619,7 @@ area is below 2^-63, about 1.1e-19, counts as degenerate, and the functions
 use the smallest circle that contains the corners instead: its centre is
 the midpoint of a longest edge, and its radius is half that edge's length.
 This includes coincident corners. Every function applies this rule before
-anything else. Near that area, rounding or flushing of [subnormals](https://en.wikipedia.org/wiki/Subnormal_number) decides
-which way a triangle counts.
+anything else. Near that area, rounding decides which way a triangle counts.
 
 ### circumcentre
 
@@ -678,12 +627,6 @@ Returns the centre of the circle through the corners `a`, `b` and `c`.
 
 Returns the midpoint of a longest edge for a degenerate triangle, as the
 module defines it.
-
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic and replace divisions with reciprocal multiplies,
-changing the last bits of inexact results. For nearly degenerate triangles
-it can also decide whether the fallback circle is used. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="circumcentre" data-axes="type">
 
@@ -729,12 +672,6 @@ Returns the radius of the circle through the corners `a`, `b` and `c`.
 
 Returns half the length of a longest edge for a degenerate triangle, as the
 module defines it.
-
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic and replace divisions with reciprocal multiplies,
-changing the last bits of inexact results. For nearly degenerate triangles
-it can also decide whether the fallback circle is used. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="circumradius" data-axes="type">
 
@@ -805,14 +742,9 @@ Requires edge vectors from `c` and `d` to `a` and `b` whose components are no
 larger than 2^31, about 2.1e9, in magnitude.
 
 Rounding can change the result only when the angle sum is within about 2^-18
-radians, 3.8e-6, of π + δ or of 2π. This holds when every edge component is
-zero or at least 2^-63, about 1.1e-19, in magnitude, and at each of `c` and
-`d` the product of the two edge lengths is at least 2^-38, about 3.6e-12.
+radians, 3.8e-6, of π + δ or of 2π. This holds when, at each of `c` and
+`d`, the product of the two edge lengths is at least 2^-38, about 3.6e-12.
 Otherwise underflow can add error.
-
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic. This can change the result only within the rounding
-margin above. See [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="delaunay_flip_needed" data-axes="type">
 
@@ -841,8 +773,7 @@ which stop at their endpoints, see `nibe::geom::segment`.
 Two points whose difference has a computed squared length below 2^-126, the
 smallest normal `f32`, define no line: roughly, points closer than 2^-63,
 about 1.1e-19. Every function applies this rule before anything else, and
-documents what it returns. Near that distance, rounding or flushing of
-[subnormals](https://en.wikipedia.org/wiki/Subnormal_number) decides.
+documents what it returns.
 
 ### LineIntersection
 
@@ -896,15 +827,6 @@ never negative.
 When `a` and `b` define no line, as the module defines it, returns the
 distance from `p` to `a`.
 
-Requires each nonzero coordinate difference between `p`, `a` and `b` to be from
-2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
-differences stay normal and their sums stay finite.
-
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic and replace divisions with reciprocal multiplies,
-changing the last bits of inexact results. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="line_distance" data-axes="type">
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::line::line_distance_vec2f">
@@ -956,20 +878,13 @@ and `q1`.
 The lines count as parallel when the computed cross product of their
 directions is below 2^-126 in magnitude: when the product of the two point
 spacings and the sine of the angle between the lines is that small. Near
-that bound, rounding or flushing decides. Parallel lines count as coincident
-only when the computed cross product of `q0 - p0` with the first direction
-is exactly zero. Use `orient2d_grid_i32` from `nibe::geom::predicates` for
-exact decisions on grid coordinates.
+that bound, rounding decides. Parallel lines count as coincident only when
+the computed cross product of `q0 - p0` with the first direction is exactly
+zero. Use `orient2d_grid_i32` from `nibe::geom::predicates` for exact
+decisions on grid coordinates.
 
-Requires each nonzero coordinate difference between `p0`, `p1`, `q0` and `q1` to be from
-2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
-differences stay normal and their sums stay finite. The parameters must also stay
-within the finite `f32` range, which nearly parallel lines can exceed.
-
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic and replace divisions with reciprocal multiplies,
-changing the last bits of inexact results. See
-[known issues](../known_issues.md#fast-math-on-metal).
+Requires parameters within the finite `f32` range, which nearly parallel
+lines can exceed.
 
 <div class="nibe-variants" data-family="line_intersection" data-axes="type">
 
@@ -995,19 +910,9 @@ the right, and zero on the line.
 When `a` and `b` define no line, as the module defines it, returns the
 distance from `p` to `a`, which is never negative.
 
-A point whose distance times the length of `b - a` is below 2^-126 may give
-zero, of either sign. For points very close to the line, rounding can also
-give the wrong sign; use `orient2d_grid_i32` from `nibe::geom::predicates`
-when the side must be exact.
-
-Requires each nonzero coordinate difference between `p`, `a` and `b` to be from
-2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
-differences stay normal and their sums stay finite.
-
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic and replace divisions with reciprocal multiplies,
-changing the last bits of inexact results. See
-[known issues](../known_issues.md#fast-math-on-metal).
+For points very close to the line, rounding can give the wrong sign; use
+`orient2d_grid_i32` from `nibe::geom::predicates` when the side must be
+exact.
 
 <div class="nibe-variants" data-family="line_signed_distance" data-axes="type">
 
@@ -1225,6 +1130,9 @@ signed volume of the tetrahedron `a`, `b`, `c`, `d`: positive when `d` lies
 on the side of the plane through `a`, `b` and `c` from which they appear
 counter-clockwise, negative on the other side, and near zero near the plane.
 
+Requires coordinate differences between the points no larger than 2^40,
+about 1.1e12, in magnitude, so products of three of them stay finite.
+
 No error bound is promised, so the sign of a small result can be wrong. Use
 `orient3d_grid_i32` when the decision must be exact.
 
@@ -1284,8 +1192,7 @@ A segment from `a` to `b` is the set of points `a + t * (b - a)` for `t` in
 A segment whose computed squared length is below 2^-126, the smallest
 normal `f32`, counts as zero-length: roughly, a segment shorter than 2^-63,
 about 1.1e-19. It is the single point at its start, with parameter 0. Every
-function applies this rule before anything else. Near that length, rounding
-or flushing of [subnormals](https://en.wikipedia.org/wiki/Subnormal_number) decides which way a segment counts.
+function applies this rule before anything else.
 
 `segments_intersect_grid_i32` decides exactly whether two
 segments on integer grid coordinates meet; see `nibe::geom::predicates`
@@ -1337,15 +1244,6 @@ to the segment.
 
 Returns 0 for a zero-length segment, as the module defines it.
 
-Requires each nonzero coordinate difference between `p`, `a` and `b` to be from
-2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
-differences stay normal and their sums stay finite.
-
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic and replace divisions with reciprocal multiplies,
-changing the last bits of inexact results. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="segment_closest_parameter" data-axes="type">
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::segment::segment_closest_parameter_vec2f">
@@ -1384,7 +1282,7 @@ other parameter is that of the closest point to it.
 The segments count as parallel when the computed squared length of the
 cross product of their directions is below 2^-126: roughly, when the
 product of their lengths and the sine of the angle between them is below
-2^-63. Near that bound, rounding or flushing decides. For segments that
+2^-63. Near that bound, rounding decides. For segments that
 count as parallel, `s` starts from 0: when they overlap, this gives one of
 the equally close pairs, but for short segments that are not truly parallel
 the pair may not be the closest.
@@ -1392,11 +1290,6 @@ the pair may not be the closest.
 Requires each nonzero coordinate difference between `p0`, `p1`, `q0` and
 `q1` to be from 2^-31 to 2^30 in magnitude, about 4.7e-10 to 1.1e9, so
 products of four differences stay normal and their sums stay finite.
-
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic and replace divisions with reciprocal multiplies,
-changing the last bits of inexact results. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="segment_closest_parameters" data-axes="type">
 
@@ -1433,15 +1326,6 @@ Returns the point on the segment from `a` to `b` closest to `p`.
 
 Returns `a` for a zero-length segment, as the module defines it.
 
-Requires each nonzero coordinate difference between `p`, `a` and `b` to be from
-2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
-differences stay normal and their sums stay finite.
-
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic and replace divisions with reciprocal multiplies,
-changing the last bits of inexact results. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="segment_closest_point" data-axes="type">
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::segment::segment_closest_point_vec2f">
@@ -1472,16 +1356,6 @@ public fn segment_closest_point_vec3f(p: vec3f, a: vec3f, b: vec3f) -> vec3f
 
 Returns the distance from `p` to the closest point on the segment from `a`
 to `b`.
-
-Requires each nonzero coordinate difference between `p`, `a` and `b` to be from
-2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
-differences stay normal and their sums stay finite. The
-result is then finite.
-
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic and replace divisions with reciprocal multiplies,
-changing the last bits of inexact results. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="segment_distance" data-axes="type">
 
@@ -1525,16 +1399,6 @@ from `a` to `b`.
 Compare it with a squared tolerance to test whether `p` is near the
 segment without a square root.
 
-Requires each nonzero coordinate difference between `p`, `a` and `b` to be from
-2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
-differences stay normal and their sums stay finite. The
-result is then finite.
-
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic and replace divisions with reciprocal multiplies,
-changing the last bits of inexact results. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="segment_distance_squared" data-axes="type">
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::segment::segment_distance_squared_vec2f">
@@ -1546,10 +1410,6 @@ changing the last bits of inexact results. See
 public fn segment_distance_squared_vec2f(p: vec2f, a: vec2f, b: vec2f) -> f32
 ```
 
-When every component of the offset from the closest point to `p` is below
-2^-63 in magnitude, the squares of those components may flush to zero, and
-so may the result. This covers some squared distances up to about 2 × 2^-126.
-
 </div>
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::geom::segment::segment_distance_squared_vec3f">
@@ -1560,10 +1420,6 @@ so may the result. This covers some squared distances up to about 2 × 2^-126.
 @must_use
 public fn segment_distance_squared_vec3f(p: vec3f, a: vec3f, b: vec3f) -> f32
 ```
-
-When every component of the offset from the closest point to `p` is below
-2^-63 in magnitude, the squares of those components may flush to zero, and
-so may the result. This covers some squared distances up to about 3 × 2^-126.
 
 </div>
 
@@ -1586,21 +1442,15 @@ which hits when it lies on the other segment.
 The segments count as parallel when the computed cross product of their
 directions is below 2^-126 in magnitude: when the product of their lengths
 and the sine of the angle between them is that small. Near that bound,
-rounding or flushing decides. Parallel segments, and a point against a
-segment, count as collinear only when the computed cross products that
-measure their offset are exactly zero. Rounding can also change the result
-for nearly parallel segments and for crossings within a few ULP of an
-endpoint. Use `segments_intersect_grid_i32` when the decision must be exact.
+rounding decides. Parallel segments, and a point against a segment, count
+as collinear only when the computed cross products that measure their
+offset are exactly zero. Rounding can also change the result for nearly
+parallel segments and for crossings within a few ULP of an endpoint. Use
+`segments_intersect_grid_i32` when the decision must be exact.
 
-Requires each nonzero coordinate difference between `p0`, `p1`, `q0` and `q1` to be from
-2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
-differences stay normal and their sums stay finite.
-
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic and replace divisions with reciprocal multiplies.
-This changes the last bits of the parameters and can change `hit` for
-nearly parallel segments and crossings near an endpoint. See
-[known issues](../known_issues.md#fast-math-on-metal).
+Known issue: on Metal through wgpu, fast math can change `hit` for nearly
+parallel segments and for crossings near an endpoint, so two backends may
+disagree there. See [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="segment_intersection" data-axes="type">
 
@@ -1670,18 +1520,13 @@ way.
 Returns the triangle's area, which is never negative and does not depend on
 the corner order. A zero-area triangle gives zero.
 
-Requires edge vectors `b - a` and `c - a` whose components are below about
-1.3e19 in magnitude. The computed area vector's length must also stay
-below about 1.8e19. Large, nearly cancelling edge products can push it there
-even when the triangle's true area is small or zero.
+Requires a computed area vector whose length is below about 1.8e19. Large,
+nearly cancelling edge products can push it there even when the triangle's
+true area is small or zero.
 
 The result is within a few ULP of half the computed area vector's length when
 twice the area is at least 2^-51, about 4.4e-16. Smaller areas lose accuracy
-as squares underflow or are flushed, and may compute as zero.
-
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of inexact results. See
-[known issues](../known_issues.md#fast-math-on-metal).
+as squares underflow, and may compute as zero.
 
 <div class="nibe-variants" data-family="triangle_area" data-axes="type">
 
@@ -1702,13 +1547,6 @@ public fn triangle_area_vec3f(a: vec3f, b: vec3f, c: vec3f) -> f32
 
 Returns the area vector `cross(b - a, c - a)`: perpendicular to the triangle,
 with length twice its area. A zero-area triangle gives the zero vector.
-
-Requires edge vectors `b - a` and `c - a` whose components are below about
-1.3e19 in magnitude.
-
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of inexact results. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="triangle_area_vector" data-axes="type">
 
@@ -1733,13 +1571,10 @@ Requires components no larger than 2^127, about 1.7e38, in magnitude. The
 result stays finite even when the sum of the corners would overflow.
 
 Each component is within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the largest matching corner component.
-A corner component below about 2^-124 in magnitude may contribute zero, since
-its third can be subnormal and flushed.
 
 Known issue: on Metal through wgpu, fast math may combine the three divisions
 into a single division of the sum. Corners whose sum exceeds the `f32` range
-can then give an infinite result, and the last bits of other results can
-change. The tests pass on that backend. See
+can then give an infinite result. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="triangle_centroid" data-axes="type">
@@ -1790,10 +1625,6 @@ Stays accurate near 0 and π. Returns 0 when `p` or `q` coincides with
 The error is that of `angle_between` in `nibe::math::vector`: at most about
 2.5e-4 radians by the WGSL `atan` bound, and far smaller on most GPUs.
 
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of inexact results. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="triangle_corner_angle" data-axes="type">
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::triangle::triangle_corner_angle_vec2f">
@@ -1806,7 +1637,7 @@ public fn triangle_corner_angle_vec2f(corner: vec2f, p: vec2f, q: vec2f) -> f32
 ```
 
 Requires each nonzero coordinate difference between `corner`, `p` and `q`
-to be from 2^-50 to 2^62 in magnitude, about 8.9e-16 to 4.6e18.
+to be at least 2^-50, about 8.9e-16, in magnitude.
 
 </div>
 
@@ -1822,8 +1653,7 @@ public fn triangle_corner_angle_vec3f(corner: vec3f, p: vec3f, q: vec3f) -> f32
 Requires edge vectors `p - corner` and `q - corner` whose components are no
 larger than 2^31, about 2.1e9, in magnitude.
 
-The accuracy bound holds when every edge component is zero or at least 2^-63,
-about 1.1e-19, in magnitude, and the product of the two edge lengths is at
+The accuracy bound holds when the product of the two edge lengths is at
 least 2^-38, about 3.6e-12. Otherwise underflow can add error.
 
 </div>
@@ -1837,10 +1667,6 @@ corners `corner`, `p`, and `q`, without trigonometric functions.
 
 The cotangent is positive for an acute angle, zero for a right angle, and
 negative for an obtuse one.
-
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of inexact results. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="triangle_corner_cotangent" data-axes="type">
 
@@ -1860,11 +1686,9 @@ the corner contributes nothing. Nearly degenerate corners give large
 results, and rounding can give a degenerate corner a large result instead
 of 0.
 
-Requires each nonzero coordinate difference between `corner`, `p` and `q`
-to be from 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products
-of two differences stay normal and their sums stay finite. The result must
-also stay within the finite `f32` range, which nearly degenerate corners can
-exceed. Its error relative to its size grows as the angle nears 0 or π.
+Requires a result within the finite `f32` range, which nearly degenerate
+corners can exceed. Its error relative to its size grows as the angle nears
+0 or π.
 
 </div>
 
@@ -1893,8 +1717,7 @@ For an angle θ with sin(θ) ≥ 2^-20, the absolute error is a few multiples of
 2^-24 / sin²(θ), plus 2.5 ULP. Closer to 0
 or π, rounding of the cross product dominates and no bound is promised.
 
-The accuracy bound holds when every edge component is zero or at least 2^-63,
-about 1.1e-19, in magnitude, and the product of the two edge lengths is at
+The accuracy bound holds when the product of the two edge lengths is at
 least 2^-38, about 3.6e-12. Otherwise underflow can add error.
 
 </div>
@@ -1911,15 +1734,9 @@ area vector is below 2^-102: roughly, when twice the area is below 2^-51,
 about 4.4e-16. This covers zero-area triangles. A nonzero result has length
 within a few ULP of 1.
 
-Requires edge vectors `b - a` and `c - a` whose components are below about
-1.3e19 in magnitude. The computed area vector's length must also stay
-below about 1.8e19. Large, nearly cancelling edge products can push it there
-even when the triangle's true area is small or zero.
-
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic. This changes the last bits of the result and, for
-nearly collinear corners, can decide whether the result is zero. See
-[known issues](../known_issues.md#fast-math-on-metal).
+Requires a computed area vector whose length is below about 1.8e19. Large,
+nearly cancelling edge products can push it there even when the triangle's
+true area is small or zero.
 
 <div class="nibe-variants" data-family="triangle_normal" data-axes="type">
 
@@ -1945,10 +1762,6 @@ and 0 for collinear corners.
 The result is never negative or above 1, and doesn't depend on the corner
 order up to rounding.
 
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of inexact results. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="triangle_quality" data-axes="type">
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::triangle::triangle_quality_vec2f">
@@ -1963,10 +1776,6 @@ public fn triangle_quality_vec2f(a: vec2f, b: vec2f, c: vec2f) -> f32
 Returns 0 when the computed doubled area is below 2^-126 in magnitude. This
 covers collinear and coincident corners, and also very small or nearly
 collinear triangles whose doubled area underflows.
-
-Requires each nonzero coordinate difference between the corners to be from
-2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
-differences stay normal and their sums stay finite.
 
 </div>
 
@@ -2002,18 +1811,9 @@ To get the signed area of a simple polygon with corners `v[0]` to
 `v[n - 1]`, sum `triangle_signed_area_vec2f(v[0], v[i], v[i + 1])` for `i`
 from 1 to `n - 2`. The polygon need not be convex.
 
-Requires each nonzero coordinate difference between the corners to be from
-2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
-differences stay normal and their sum stays finite.
-
-An area below 2^-126 in magnitude may be returned as zero, of either sign.
-For nearly collinear corners, rounding can also give the wrong sign or zero;
-use `orient2d_grid_i32` from `nibe::geom::predicates` when the sign must
-be exact.
-
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of inexact results. See
-[known issues](../known_issues.md#fast-math-on-metal).
+For nearly collinear corners, rounding can give the wrong sign or zero; use
+`orient2d_grid_i32` from `nibe::geom::predicates` when the sign must be
+exact.
 
 <div class="nibe-variants" data-family="triangle_signed_area" data-axes="type">
 

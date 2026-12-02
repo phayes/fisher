@@ -8,8 +8,7 @@
 //! A segment whose computed squared length is below 2^-126, the smallest
 //! normal `f32`, counts as zero-length: roughly, a segment shorter than 2^-63,
 //! about 1.1e-19. It is the single point at its start, with parameter 0. Every
-//! function applies this rule before anything else. Near that length, rounding
-//! or flushing of [subnormals](https://en.wikipedia.org/wiki/Subnormal_number) decides which way a segment counts.
+//! function applies this rule before anything else.
 //!
 //! `segments_intersect_grid_i32` decides exactly whether two
 //! segments on integer grid coordinates meet; see `nibe::geom::predicates`
@@ -40,15 +39,6 @@ fn clamped_ratio(numerator: f32, denominator: f32) -> f32 {
 ///
 /// Returns 0 for a zero-length segment, as the module defines it.
 ///
-/// Requires each nonzero coordinate difference between `p`, `a` and `b` to be from
-/// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
-/// differences stay normal and their sums stay finite.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic and replace divisions with reciprocal multiplies,
-/// changing the last bits of inexact results. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family segment_closest_parameter
 /// @variant type=vec2f
 @must_use public fn segment_closest_parameter_vec2f(p: vec2f, a: vec2f, b: vec2f) -> f32 {
@@ -64,15 +54,6 @@ fn clamped_ratio(numerator: f32, denominator: f32) -> f32 {
 ///
 /// Returns `a` for a zero-length segment, as the module defines it.
 ///
-/// Requires each nonzero coordinate difference between `p`, `a` and `b` to be from
-/// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
-/// differences stay normal and their sums stay finite.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic and replace divisions with reciprocal multiplies,
-/// changing the last bits of inexact results. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family segment_closest_point
 /// @variant type=vec2f
 @must_use public fn segment_closest_point_vec2f(p: vec2f, a: vec2f, b: vec2f) -> vec2f {
@@ -85,20 +66,6 @@ fn clamped_ratio(numerator: f32, denominator: f32) -> f32 {
 /// Compare it with a squared tolerance to test whether `p` is near the
 /// segment without a square root.
 ///
-/// Requires each nonzero coordinate difference between `p`, `a` and `b` to be from
-/// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
-/// differences stay normal and their sums stay finite. The
-/// result is then finite.
-///
-/// When every component of the offset from the closest point to `p` is below
-/// 2^-63 in magnitude, the squares of those components may flush to zero, and
-/// so may the result. This covers some squared distances up to about 2 × 2^-126.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic and replace divisions with reciprocal multiplies,
-/// changing the last bits of inexact results. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family segment_distance_squared
 /// @variant type=vec2f
 @must_use public fn segment_distance_squared_vec2f(p: vec2f, a: vec2f, b: vec2f) -> f32 {
@@ -110,19 +77,9 @@ fn clamped_ratio(numerator: f32, denominator: f32) -> f32 {
 /// Returns the distance from `p` to the closest point on the segment from `a`
 /// to `b`.
 ///
-/// Requires each nonzero coordinate difference between `p`, `a` and `b` to be from
-/// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
-/// differences stay normal and their sums stay finite. The
-/// result is then finite.
-///
 /// When every component of the offset from the closest point to `p` is below
 /// 2^-63 in magnitude, the squares of those components may flush to zero, and
 /// so may the result. This covers some distances up to about 1.4 × 2^-63, sqrt(2) times that bound.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic and replace divisions with reciprocal multiplies,
-/// changing the last bits of inexact results. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family segment_distance
 /// @variant type=vec2f
@@ -140,7 +97,7 @@ fn clamped_ratio(numerator: f32, denominator: f32) -> f32 {
 /// The segments count as parallel when the computed squared length of the
 /// cross product of their directions is below 2^-126: roughly, when the
 /// product of their lengths and the sine of the angle between them is below
-/// 2^-63. Near that bound, rounding or flushing decides. For segments that
+/// 2^-63. Near that bound, rounding decides. For segments that
 /// count as parallel, `s` starts from 0: when they overlap, this gives one of
 /// the equally close pairs, but for short segments that are not truly parallel
 /// the pair may not be the closest.
@@ -151,11 +108,6 @@ fn clamped_ratio(numerator: f32, denominator: f32) -> f32 {
 /// Requires each nonzero coordinate difference between `p0`, `p1`, `q0` and
 /// `q1` to be from 2^-31 to 2^30 in magnitude, about 4.7e-10 to 1.1e9, so
 /// products of four differences stay normal and their sums stay finite.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic and replace divisions with reciprocal multiplies,
-/// changing the last bits of inexact results. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family segment_closest_parameters
 /// @variant type=vec2f
@@ -206,15 +158,6 @@ public fn segment_closest_parameters_vec2f(p0: vec2f, p1: vec2f, q0: vec2f, q1: 
 ///
 /// Returns 0 for a zero-length segment, as the module defines it.
 ///
-/// Requires each nonzero coordinate difference between `p`, `a` and `b` to be from
-/// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
-/// differences stay normal and their sums stay finite.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic and replace divisions with reciprocal multiplies,
-/// changing the last bits of inexact results. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family segment_closest_parameter
 /// @variant type=vec3f
 @must_use public fn segment_closest_parameter_vec3f(p: vec3f, a: vec3f, b: vec3f) -> f32 {
@@ -230,15 +173,6 @@ public fn segment_closest_parameters_vec2f(p0: vec2f, p1: vec2f, q0: vec2f, q1: 
 ///
 /// Returns `a` for a zero-length segment, as the module defines it.
 ///
-/// Requires each nonzero coordinate difference between `p`, `a` and `b` to be from
-/// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
-/// differences stay normal and their sums stay finite.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic and replace divisions with reciprocal multiplies,
-/// changing the last bits of inexact results. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family segment_closest_point
 /// @variant type=vec3f
 @must_use public fn segment_closest_point_vec3f(p: vec3f, a: vec3f, b: vec3f) -> vec3f {
@@ -251,20 +185,6 @@ public fn segment_closest_parameters_vec2f(p0: vec2f, p1: vec2f, q0: vec2f, q1: 
 /// Compare it with a squared tolerance to test whether `p` is near the
 /// segment without a square root.
 ///
-/// Requires each nonzero coordinate difference between `p`, `a` and `b` to be from
-/// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
-/// differences stay normal and their sums stay finite. The
-/// result is then finite.
-///
-/// When every component of the offset from the closest point to `p` is below
-/// 2^-63 in magnitude, the squares of those components may flush to zero, and
-/// so may the result. This covers some squared distances up to about 3 × 2^-126.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic and replace divisions with reciprocal multiplies,
-/// changing the last bits of inexact results. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family segment_distance_squared
 /// @variant type=vec3f
 @must_use public fn segment_distance_squared_vec3f(p: vec3f, a: vec3f, b: vec3f) -> f32 {
@@ -276,19 +196,9 @@ public fn segment_closest_parameters_vec2f(p0: vec2f, p1: vec2f, q0: vec2f, q1: 
 /// Returns the distance from `p` to the closest point on the segment from `a`
 /// to `b`.
 ///
-/// Requires each nonzero coordinate difference between `p`, `a` and `b` to be from
-/// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
-/// differences stay normal and their sums stay finite. The
-/// result is then finite.
-///
 /// When every component of the offset from the closest point to `p` is below
 /// 2^-63 in magnitude, the squares of those components may flush to zero, and
 /// so may the result. This covers some distances up to about 1.7 × 2^-63, sqrt(3) times that bound.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic and replace divisions with reciprocal multiplies,
-/// changing the last bits of inexact results. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family segment_distance
 /// @variant type=vec3f
@@ -306,7 +216,7 @@ public fn segment_closest_parameters_vec2f(p0: vec2f, p1: vec2f, q0: vec2f, q1: 
 /// The segments count as parallel when the computed squared length of the
 /// cross product of their directions is below 2^-126: roughly, when the
 /// product of their lengths and the sine of the angle between them is below
-/// 2^-63. Near that bound, rounding or flushing decides. For segments that
+/// 2^-63. Near that bound, rounding decides. For segments that
 /// count as parallel, `s` starts from 0: when they overlap, this gives one of
 /// the equally close pairs, but for short segments that are not truly parallel
 /// the pair may not be the closest.
@@ -314,11 +224,6 @@ public fn segment_closest_parameters_vec2f(p0: vec2f, p1: vec2f, q0: vec2f, q1: 
 /// Requires each nonzero coordinate difference between `p0`, `p1`, `q0` and
 /// `q1` to be from 2^-31 to 2^30 in magnitude, about 4.7e-10 to 1.1e9, so
 /// products of four differences stay normal and their sums stay finite.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic and replace divisions with reciprocal multiplies,
-/// changing the last bits of inexact results. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family segment_closest_parameters
 /// @variant type=vec3f
@@ -394,21 +299,15 @@ public struct SegmentIntersection_vec2f {
 /// The segments count as parallel when the computed cross product of their
 /// directions is below 2^-126 in magnitude: when the product of their lengths
 /// and the sine of the angle between them is that small. Near that bound,
-/// rounding or flushing decides. Parallel segments, and a point against a
-/// segment, count as collinear only when the computed cross products that
-/// measure their offset are exactly zero. Rounding can also change the result
-/// for nearly parallel segments and for crossings within a few ULP of an
-/// endpoint. Use `segments_intersect_grid_i32` when the decision must be exact.
+/// rounding decides. Parallel segments, and a point against a segment, count
+/// as collinear only when the computed cross products that measure their
+/// offset are exactly zero. Rounding can also change the result for nearly
+/// parallel segments and for crossings within a few ULP of an endpoint. Use
+/// `segments_intersect_grid_i32` when the decision must be exact.
 ///
-/// Requires each nonzero coordinate difference between `p0`, `p1`, `q0` and `q1` to be from
-/// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
-/// differences stay normal and their sums stay finite.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic and replace divisions with reciprocal multiplies.
-/// This changes the last bits of the parameters and can change `hit` for
-/// nearly parallel segments and crossings near an endpoint. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Known issue: on Metal through wgpu, fast math can change `hit` for nearly
+/// parallel segments and for crossings near an endpoint, so two backends may
+/// disagree there. See [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family segment_intersection
 /// @variant type=vec2f

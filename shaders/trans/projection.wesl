@@ -66,7 +66,7 @@ fn perspective_from_parts(scales: vec2f, a: f32, b: f32) -> mat4x4f {
 ///
 /// Requires `fov_y` from 2^-8 to π - 2^-8 radians, about 0.22° to 179.78°, so
 /// that `sin` and `cos` of half of it stay above their WGSL error bound and
-/// the scales stay positive and finite, and `aspect` from 2^-60 to 2^60.
+/// the scales stay positive and finite.
 ///
 /// Requires planes with `0 < near < far`, each from 2^-30 to 2^30, about
 /// 9.3e-10 to 1.1e9, with `far - near` at least 2^-30, so that the depth row
@@ -85,11 +85,6 @@ fn perspective_from_parts(scales: vec2f, a: f32, b: f32) -> mat4x4f {
 /// accuracy as the ratio grows, and at about 2^24 it divides by zero. Within
 /// the limit, `linear_depth` at the far plane has a relative error of up to
 /// about `far / near` times 2^-23, about 0.8% at the limit.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic or replace
-/// divisions with reciprocal multiplies, changing the last bits of the result.
-/// See [known issues](../known_issues.md#fast-math-on-metal).
 @must_use public fn perspective_matrix(fov_y: f32, aspect: f32, near: f32, far: f32) -> mat4x4f {
     let range = near - far;
     return perspective_from_parts(
@@ -108,7 +103,7 @@ fn perspective_from_parts(scales: vec2f, a: f32, b: f32) -> mat4x4f {
 ///
 /// Requires `fov_y` from 2^-8 to π - 2^-8 radians, about 0.22° to 179.78°, so
 /// that `sin` and `cos` of half of it stay above their WGSL error bound and
-/// the scales stay positive and finite, and `aspect` from 2^-60 to 2^60.
+/// the scales stay positive and finite.
 ///
 /// Requires planes with `0 < near < far`, each from 2^-30 to 2^30, about
 /// 9.3e-10 to 1.1e9, with `far - near` at least 2^-30, so that the depth row
@@ -120,11 +115,6 @@ fn perspective_from_parts(scales: vec2f, a: f32, b: f32) -> mat4x4f {
 /// 2^-11 / sin(fov_y / 2) + 2^-11 / cos(fov_y / 2): about 0.14% for a 90°
 /// field of view, and up to about 25% at the ends of the allowed range. Most
 /// GPUs are far more accurate. For exact scales, build the matrix on the host.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic or replace
-/// divisions with reciprocal multiplies, changing the last bits of the result.
-/// See [known issues](../known_issues.md#fast-math-on-metal).
 @must_use
 public fn perspective_matrix_reversed(fov_y: f32, aspect: f32, near: f32, far: f32) -> mat4x4f {
     let range = far - near;
@@ -144,7 +134,7 @@ public fn perspective_matrix_reversed(fov_y: f32, aspect: f32, near: f32, far: f
 ///
 /// Requires `fov_y` from 2^-8 to π - 2^-8 radians, about 0.22° to 179.78°, so
 /// that `sin` and `cos` of half of it stay above their WGSL error bound and
-/// the scales stay positive and finite, and `aspect` from 2^-60 to 2^60.
+/// the scales stay positive and finite.
 ///
 /// Requires `near` from 2^-30 to 2^30, about 9.3e-10 to 1.1e9.
 ///
@@ -154,11 +144,6 @@ public fn perspective_matrix_reversed(fov_y: f32, aspect: f32, near: f32, far: f
 /// 2^-11 / sin(fov_y / 2) + 2^-11 / cos(fov_y / 2): about 0.14% for a 90°
 /// field of view, and up to about 25% at the ends of the allowed range. Most
 /// GPUs are far more accurate. For exact scales, build the matrix on the host.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic or replace
-/// divisions with reciprocal multiplies, changing the last bits of the result.
-/// See [known issues](../known_issues.md#fast-math-on-metal).
 @must_use
 public fn perspective_matrix_infinite_reversed(fov_y: f32, aspect: f32, near: f32) -> mat4x4f {
     return perspective_from_parts(perspective_scales(fov_y, aspect), 0.0, near);
@@ -191,11 +176,6 @@ fn orthographic_from_parts(
 /// Requires `left != right`, `bottom != top`, and `near != far`, with each
 /// difference at least 2^-30 in magnitude and every value no larger than 2^30,
 /// so that the scales and offsets stay normal and finite.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic or replace
-/// divisions with reciprocal multiplies, changing the last bits of the result.
-/// See [known issues](../known_issues.md#fast-math-on-metal).
 @must_use
 public fn orthographic_matrix(
     left: f32,
@@ -216,11 +196,6 @@ public fn orthographic_matrix(
 /// Requires `left != right`, `bottom != top`, and `near != far`, with each
 /// difference at least 2^-30 in magnitude and every value no larger than 2^30,
 /// so that the scales and offsets stay normal and finite.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic or replace
-/// divisions with reciprocal multiplies, changing the last bits of the result.
-/// See [known issues](../known_issues.md#fast-math-on-metal).
 @must_use
 public fn orthographic_matrix_reversed(
     left: f32,
@@ -247,14 +222,9 @@ public fn orthographic_matrix_reversed(
 /// within its documented ranges, and a `depth` from 0 to 1. For
 /// `perspective_matrix_infinite_reversed`, depth 0 is infinitely far, so the
 /// depth must be above 0: at least `near` divided by the largest distance
-/// wanted, and no less than 2^-60. The result is not specified elsewhere. For
+/// wanted. The result is not specified elsewhere. For
 /// standard perspective depth, depths near 1 lose most of their precision, so
 /// distant results are coarse.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic or replace
-/// divisions with reciprocal multiplies, changing the last bits of the result.
-/// See [known issues](../known_issues.md#fast-math-on-metal).
 @must_use public fn linear_depth(clip_from_view: mat4x4f, depth: f32) -> f32 {
     // depth = (a * z + b) / (c * z + d) for the depth row (a, b) and w row
     // (c, d); solve for -z.
@@ -274,14 +244,8 @@ public fn orthographic_matrix_reversed(
 /// the same everywhere. The size is measured across the viewport, along view
 /// x, and assumes square pixels.
 ///
-/// Requires a `clip_w` from about 2^-60 to 2^60, a `viewport_width` from 1 to
-/// about 2^30, and `clip_from_view[0][0]`, the x scale, from about 2^-60 to
-/// 2^60 in magnitude.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic or replace
-/// divisions with reciprocal multiplies, changing the last bits of the result.
-/// See [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires a nonzero `clip_w`, a nonzero x scale `clip_from_view[0][0]`, and a
+/// `viewport_width` from 1 to about 2^30.
 @must_use
 public fn world_units_per_pixel(clip_from_view: mat4x4f, clip_w: f32, viewport_width: f32) -> f32 {
     return 2.0 * clip_w / (abs(clip_from_view[0][0]) * viewport_width);
@@ -290,14 +254,8 @@ public fn world_units_per_pixel(clip_from_view: mat4x4f, clip_w: f32, viewport_w
 /// Returns the screen UV of the clip position `clip`: (0, 0) at the top-left
 /// of the viewport and (1, 1) at the bottom-right.
 ///
-/// Requires a point in front of the camera, with `clip.w` from about 2^-60 to
-/// 2^60, and each coordinate of `clip.xy / clip.w` no larger than 2^126 in
-/// magnitude. Points outside the view give UVs outside [0, 1].
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic or replace
-/// divisions with reciprocal multiplies, changing the last bits of the result.
-/// See [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires a point in front of the camera, so `clip.w` is positive. Points
+/// outside the view give UVs outside [0, 1].
 @must_use public fn clip_to_uv(clip: vec4f) -> vec2f {
     return clip.xy / clip.w * vec2f(0.5, -0.5) + 0.5;
 }
@@ -310,14 +268,8 @@ public fn world_units_per_pixel(clip_from_view: mat4x4f, clip_w: f32, viewport_w
 /// positions from each frame's own view and projection, so that camera jitter
 /// for temporal antialiasing does not count as motion.
 ///
-/// Requires points in front of the camera in both frames, with `w` from about
-/// 2^-60 to 2^60, and each coordinate of `xy / w` no larger than 2^126 in
-/// magnitude, so that the difference between the frames stays finite.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic or replace
-/// divisions with reciprocal multiplies, changing the last bits of the result.
-/// See [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires points in front of the camera in both frames, so each `w` is
+/// positive.
 @must_use public fn motion_vector(clip: vec4f, previous_clip: vec4f) -> vec2f {
     return (clip.xy / clip.w - previous_clip.xy / previous_clip.w) * vec2f(0.5, -0.5);
 }

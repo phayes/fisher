@@ -48,14 +48,8 @@ fn edge_areas(p: vec2f, a: vec2f, b: vec2f, c: vec2f) -> vec3f {
 ///
 /// The weights sum to 1 up to rounding.
 ///
-/// Requires each nonzero coordinate difference between the points to be from
-/// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
-/// differences stay normal and their sums stay finite. The weights must also stay within the finite
-/// `f32` range, which a point far from a nearly degenerate triangle can exceed.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of inexact results. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires weights within the finite `f32` range, which a point far from a
+/// nearly degenerate triangle can exceed.
 ///
 /// @family barycentric
 /// @variant type=vec2f
@@ -75,12 +69,7 @@ fn edge_areas(p: vec2f, a: vec2f, b: vec2f, c: vec2f) -> vec3f {
 /// Requires each nonzero coordinate difference between the points to be from
 /// 2^-31 to 2^30 in magnitude, about 4.7e-10 to 1.1e9, so products of four
 /// differences stay normal and their sums stay finite. The weights must also
-/// stay within the finite `f32`
-/// range, which a point far from a nearly degenerate triangle can exceed.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of inexact results. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// stay within the finite `f32` range, which a point far from a nearly degenerate triangle can exceed.
 ///
 /// @family barycentric
 /// @variant type=vec3f
@@ -112,13 +101,9 @@ fn edge_areas(p: vec2f, a: vec2f, b: vec2f, c: vec2f) -> vec3f {
 ///
 /// Rounding can change the result for points within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of an edge.
 ///
-/// Requires each nonzero coordinate difference between the points to be from
-/// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
-/// differences stay normal and their sums stay finite.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic. This can change the result for points very close to
-/// an edge. See [known issues](../known_issues.md#fast-math-on-metal).
+/// Known issue: on Metal through wgpu, fast math can change the result for
+/// points very close to an edge, so two backends may disagree there. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family point_in_triangle
 /// @variant type=vec2f
@@ -136,10 +121,6 @@ fn edge_areas(p: vec2f, a: vec2f, b: vec2f, c: vec2f) -> vec3f {
 ///
 /// Requires results and intermediate products within the finite `f32` range.
 ///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of inexact results. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family barycentric_interpolate
 /// @variant type=f32
 @must_use public fn barycentric_interpolate_f32(weights: vec3f, a: f32, b: f32, c: f32) -> f32 {
@@ -153,10 +134,6 @@ fn edge_areas(p: vec2f, a: vec2f, b: vec2f, c: vec2f) -> vec3f {
 /// Works on each component separately.
 ///
 /// Requires results and intermediate products within the finite `f32` range.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of inexact results. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family barycentric_interpolate
 /// @variant type=vec2f
@@ -173,10 +150,6 @@ public fn barycentric_interpolate_vec2f(weights: vec3f, a: vec2f, b: vec2f, c: v
 ///
 /// Requires results and intermediate products within the finite `f32` range.
 ///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of inexact results. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family barycentric_interpolate
 /// @variant type=vec3f
 @must_use
@@ -191,10 +164,6 @@ public fn barycentric_interpolate_vec3f(weights: vec3f, a: vec3f, b: vec3f, c: v
 /// Works on each component separately.
 ///
 /// Requires results and intermediate products within the finite `f32` range.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of inexact results. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family barycentric_interpolate
 /// @variant type=vec4f
@@ -211,15 +180,8 @@ public fn barycentric_interpolate_vec4f(weights: vec3f, a: vec4f, b: vec4f, c: v
 /// zero, the result is that height. Returns `heights.x` when the triangle has
 /// zero area, as `barycentric_vec2f` defines it.
 ///
-/// Requires each nonzero coordinate difference between the points to be from
-/// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
-/// differences stay normal and their sums stay finite. The barycentric weights of `p`, and height
-/// differences times those weights, must also stay within the finite `f32`
-/// range.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of inexact results. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires the barycentric weights of `p`, and height differences times those
+/// weights, within the finite `f32` range.
 ///
 /// @family triangle_height
 /// @variant type=vec2f
@@ -238,14 +200,8 @@ public fn triangle_height_vec2f(p: vec2f, a: vec2f, b: vec2f, c: vec2f, heights:
 /// vector when twice the triangle's computed area is below 2^-126 in
 /// magnitude, which covers zero-area triangles.
 ///
-/// Requires each nonzero coordinate difference between the points to be from
-/// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
-/// differences stay normal and their sums stay finite. Height differences times coordinate
-/// differences, and the result, must also stay finite.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of inexact results. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires a result within the finite `f32` range, which nearly degenerate
+/// triangles can exceed.
 ///
 /// @family triangle_gradient
 /// @variant type=vec2f

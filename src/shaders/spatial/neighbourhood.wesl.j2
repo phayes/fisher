@@ -15,8 +15,7 @@
 //!   grid this finds every point within `radius` when
 //!   `radius + (m + cell_size) * 2^-20 <= cell_size`, where `m` is the largest
 //!   coordinate magnitude of the query and the points. Use the same
-//!   `cell_size` on every axis, and no [subnormal](https://en.wikipedia.org/wiki/Subnormal_number) coordinates: each must be
-//!   zero or at least 2^-126 in magnitude.
+//!   `cell_size` on every axis.
 //!
 //! ```wesl
 //! import nibe::spatial::grid::{unbounded_grid_cell_3d, unbounded_grid_cell_range_3d};
@@ -50,9 +49,9 @@
 //! }
 //! ```
 //!
-//! Known issue: on Metal through wgpu, fast math may compute the binning
-//! division as a reciprocal multiply, so the block search condition above is
-//! not guaranteed there. See
+//! Known issue: on Metal through wgpu, fast math can move a point near a cell
+//! boundary further than one cell, so the block search condition above is not
+//! guaranteed. See
 //! [known issues](../known_issues.md#fast-math-on-metal).
 
 // Provenance: original Nibe code.

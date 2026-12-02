@@ -158,10 +158,6 @@ fn fbm_split_sum(p: Split_vec2f, seed: u32, octaves: u32, gain: f32) -> vec3f {
 /// where `n` is the number of octaves summed, so every octave's cells stay in
 /// the `i32` range. For 8 octaves that is `-2^23` to `2^23 - 1`.
 ///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family fbm_gradient_split
 /// @variant type=vec2f
 @must_use
@@ -201,10 +197,6 @@ public fn fbm_gradient_split_vec2f(p: Split_vec2f, seed: u32, octaves: u32, gain
 /// Requires every `p.cell` component from `-2^(31 - n)` to `2^(31 - n) - 1`,
 /// where `n` is the number of octaves summed, so every octave's cells stay in
 /// the `i32` range. For 8 octaves that is `-2^23` to `2^23 - 1`.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family fbm_gradient_split_grad
 /// @variant type=vec2f
@@ -280,10 +272,6 @@ fn fbm_sum(
 /// position of 2^16 is already rounded to 2^-7 of a cell. Use
 /// `fbm_gradient_split` there.
 ///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family fbm_gradient
 /// @variant type=vec2f
 @must_use
@@ -345,10 +333,6 @@ public fn fbm_gradient_vec2f(
 /// position of 2^16 is already rounded to 2^-7 of a cell. Use
 /// `fbm_gradient_split` there.
 ///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family fbm_gradient_grad
 /// @variant type=vec2f
 @must_use
@@ -382,10 +366,6 @@ public fn fbm_gradient_grad_vec2f(
 /// Requires every `p.cell` component from `-2^(31 - n)` to `2^(31 - n) - 1`,
 /// where `n` is the number of octaves summed, so every octave's cells stay in
 /// the `i32` range. For 8 octaves that is `-2^23` to `2^23 - 1`.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family ridged_gradient_split
 /// @variant type=vec2f
@@ -449,10 +429,6 @@ public fn ridged_gradient_split_vec2f(
 /// Requires every `p.cell` component from `-2^(31 - n)` to `2^(31 - n) - 1`,
 /// where `n` is the number of octaves summed, so every octave's cells stay in
 /// the `i32` range. For 8 octaves that is `-2^23` to `2^23 - 1`.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family ridged_gradient_split_grad
 /// @variant type=vec2f
@@ -520,10 +496,6 @@ public fn ridged_gradient_split_grad_vec2f(
 /// where `n` is the number of octaves summed, so every octave's cells stay in
 /// the `i32` range. For 8 octaves that is `-2^23` to `2^23 - 1`.
 ///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family turbulence_gradient_split
 /// @variant type=vec2f
 @must_use
@@ -576,10 +548,6 @@ public fn turbulence_gradient_split_vec2f(
 /// Requires every `p.cell` component from `-2^(31 - n)` to `2^(31 - n) - 1`,
 /// where `n` is the number of octaves summed, so every octave's cells stay in
 /// the `i32` range. For 8 octaves that is `-2^23` to `2^23 - 1`.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family turbulence_gradient_split_grad
 /// @variant type=vec2f
@@ -640,10 +608,6 @@ public fn turbulence_gradient_split_grad_vec2f(
 /// Requires every `p.cell` component from `-2^(31 - n)` to `2^(31 - n) - 1`,
 /// where `n` is the number of octaves summed, so every octave's cells stay in
 /// the `i32` range. For 8 octaves that is `-2^23` to `2^23 - 1`.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family eroded_gradient_split
 /// @variant type=vec2f
@@ -708,10 +672,6 @@ public fn eroded_gradient_split_vec2f(
 /// Requires every `p.cell` component from `-2^(31 - n)` to `2^(31 - n) - 1`,
 /// where `n` is the number of octaves summed, so every octave's cells stay in
 /// the `i32` range. For 8 octaves that is `-2^23` to `2^23 - 1`.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family eroded_gradient_split_grad
 /// @variant type=vec2f
@@ -795,10 +755,6 @@ public fn eroded_gradient_split_grad_vec2f(
 ///   to `2^(31 - n) - 1`, so every sample is within `fbm_gradient_split`'s
 ///   domain.
 ///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family warp_gradient_split
 /// @variant type=vec2f
 @must_use
@@ -848,10 +804,6 @@ public fn warp_gradient_split_vec2f(
 ///   `|offset_y| + 1`, and by up to `|strength| + 1`, still from `-2^(31 - n)`
 ///   to `2^(31 - n) - 1`, so every sample is within `fbm_gradient_split`'s
 ///   domain.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family warp_gradient_split_grad
 /// @variant type=vec2f

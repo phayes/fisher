@@ -177,12 +177,6 @@ fn pcg32_step(state: vec2u, increment: vec2u) -> vec2u {
 /// Uses `normal_pair_vec2f`: first draw as `x`, second as `y`,
 /// with the same guarantees and error bound.
 ///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, allowing the compiler to reorder this function's arithmetic or combine
-/// it with arithmetic in the code that calls it. This function's tests pass on
-/// that backend, but the error bound above is not guaranteed there. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 @must_use public fn pcg32_next_normal_pair_vec2f(rng: ptr<function, Pcg32>) -> vec2f {
     let first = pcg32_next_u32(rng);
     let second = pcg32_next_u32(rng);

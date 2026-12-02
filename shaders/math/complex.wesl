@@ -14,10 +14,6 @@
 //! real matrix product; use `complex_mul` for complex products. `dot(z, z)` is
 //! |z|².
 //!
-//! Error bounds assume every input component is zero or at least 2^-126 (about
-//! 1.2e-38) in magnitude. Smaller inputs, intermediate values and results may be
-//! flushed to zero.
-//!
 //! Angles are in [radians](https://en.wikipedia.org/wiki/Radian). `complex_arg` returns an angle from -π to π, and
 //! `complex_log`, `complex_sqrt` and `complex_pow` return [principal values](https://en.wikipedia.org/wiki/Principal_value), with
 //! the [branch cut](https://en.wikipedia.org/wiki/Branch_point#Branch_cuts) along the negative real axis.
@@ -110,18 +106,9 @@ const sqrt_half = 0.70710678118654752440084436210484903;
 
 /// Returns the complex product `a * b`.
 ///
-/// Requires components no larger than about 9e18 in magnitude, so that every
-/// product and sum stays finite.
-///
 /// Each component of the result is within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the larger of its two
 /// products. When those products nearly cancel, the relative error of that
-/// component can be large. Products below 2^-126 in magnitude may be flushed to
-/// zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the products and sums, changing
-/// the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// component can be large.
 ///
 /// @family complex_mul
 /// @variant type=vec2f
@@ -139,18 +126,9 @@ const sqrt_half = 0.70710678118654752440084436210484903;
 /// Works on each column separately; every requirement and bound applies to
 /// each column.
 ///
-/// Requires components no larger than about 9e18 in magnitude, so that every
-/// product and sum stays finite.
-///
 /// Each component of the result is within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the larger of its two
 /// products. When those products nearly cancel, the relative error of that
-/// component can be large. Products below 2^-126 in magnitude may be flushed to
-/// zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the products and sums, changing
-/// the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// component can be large.
 ///
 /// @family complex_mul
 /// @variant type=mat2x2f
@@ -175,18 +153,9 @@ const sqrt_half = 0.70710678118654752440084436210484903;
 /// Works on each column separately; every requirement and bound applies to
 /// each column.
 ///
-/// Requires components no larger than about 9e18 in magnitude, so that every
-/// product and sum stays finite.
-///
 /// Each component of the result is within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the larger of its two
 /// products. When those products nearly cancel, the relative error of that
-/// component can be large. Products below 2^-126 in magnitude may be flushed to
-/// zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the products and sums, changing
-/// the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// component can be large.
 ///
 /// @family complex_mul
 /// @variant type=mat3x2f
@@ -206,18 +175,9 @@ const sqrt_half = 0.70710678118654752440084436210484903;
 /// Works on each column separately; every requirement and bound applies to
 /// each column.
 ///
-/// Requires components no larger than about 9e18 in magnitude, so that every
-/// product and sum stays finite.
-///
 /// Each component of the result is within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the larger of its two
 /// products. When those products nearly cancel, the relative error of that
-/// component can be large. Products below 2^-126 in magnitude may be flushed to
-/// zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the products and sums, changing
-/// the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// component can be large.
 ///
 /// @family complex_mul
 /// @variant type=mat4x2f
@@ -244,14 +204,7 @@ const sqrt_half = 0.70710678118654752440084436210484903;
 /// Each component of the result is within a few ULP of |a| / |b| of the exact
 /// value when the larger component magnitude of `a` is zero or at least 2^-100
 /// (about 7.9e-31), and that of `b` is at least 2^-100. Below that, underflow
-/// can add error. Result components below 2^-126 in magnitude may be flushed to
-/// zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic or replace a
-/// division with a reciprocal multiply, changing the last bits of the result.
-/// See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// can add error.
 ///
 /// @family complex_div
 /// @variant type=vec2f
@@ -294,14 +247,7 @@ const sqrt_half = 0.70710678118654752440084436210484903;
 /// Each component of the result is within a few ULP of |a| / |b| of the exact
 /// value when the larger component magnitude of `a` is zero or at least 2^-100
 /// (about 7.9e-31), and that of `b` is at least 2^-100. Below that, underflow
-/// can add error. Result components below 2^-126 in magnitude may be flushed to
-/// zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic or replace a
-/// division with a reciprocal multiply, changing the last bits of the result.
-/// See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// can add error.
 ///
 /// @family complex_div
 /// @variant type=mat2x2f
@@ -351,14 +297,7 @@ const sqrt_half = 0.70710678118654752440084436210484903;
 /// Each component of the result is within a few ULP of |a| / |b| of the exact
 /// value when the larger component magnitude of `a` is zero or at least 2^-100
 /// (about 7.9e-31), and that of `b` is at least 2^-100. Below that, underflow
-/// can add error. Result components below 2^-126 in magnitude may be flushed to
-/// zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic or replace a
-/// division with a reciprocal multiply, changing the last bits of the result.
-/// See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// can add error.
 ///
 /// @family complex_div
 /// @variant type=mat3x2f
@@ -403,14 +342,7 @@ const sqrt_half = 0.70710678118654752440084436210484903;
 /// Each component of the result is within a few ULP of |a| / |b| of the exact
 /// value when the larger component magnitude of `a` is zero or at least 2^-100
 /// (about 7.9e-31), and that of `b` is at least 2^-100. Below that, underflow
-/// can add error. Result components below 2^-126 in magnitude may be flushed to
-/// zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic or replace a
-/// division with a reciprocal multiply, changing the last bits of the result.
-/// See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// can add error.
 ///
 /// @family complex_div
 /// @variant type=mat4x2f
@@ -505,18 +437,9 @@ const sqrt_half = 0.70710678118654752440084436210484903;
 
 /// Returns every column of `m` multiplied by the complex number `w`.
 ///
-/// Requires components no larger than about 9e18 in magnitude, so that every
-/// product and sum stays finite.
-///
 /// Each component of the result is within a few ULP of the larger of its two
 /// products. When those products nearly cancel, the relative error of that
-/// component can be large. Products below 2^-126 in magnitude may be flushed to
-/// zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the products and sums, changing
-/// the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// component can be large.
 ///
 /// @family complex_scale
 /// @variant type=mat2x2f
@@ -526,18 +449,9 @@ const sqrt_half = 0.70710678118654752440084436210484903;
 
 /// Returns every column of `m` multiplied by the complex number `w`.
 ///
-/// Requires components no larger than about 9e18 in magnitude, so that every
-/// product and sum stays finite.
-///
 /// Each component of the result is within a few ULP of the larger of its two
 /// products. When those products nearly cancel, the relative error of that
-/// component can be large. Products below 2^-126 in magnitude may be flushed to
-/// zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the products and sums, changing
-/// the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// component can be large.
 ///
 /// @family complex_scale
 /// @variant type=mat3x2f
@@ -547,18 +461,9 @@ const sqrt_half = 0.70710678118654752440084436210484903;
 
 /// Returns every column of `m` multiplied by the complex number `w`.
 ///
-/// Requires components no larger than about 9e18 in magnitude, so that every
-/// product and sum stays finite.
-///
 /// Each component of the result is within a few ULP of the larger of its two
 /// products. When those products nearly cancel, the relative error of that
-/// component can be large. Products below 2^-126 in magnitude may be flushed to
-/// zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the products and sums, changing
-/// the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// component can be large.
 ///
 /// @family complex_scale
 /// @variant type=mat4x2f
@@ -573,18 +478,9 @@ const sqrt_half = 0.70710678118654752440084436210484903;
 /// squared magnitudes of its columns, with a zero imaginary part. The computed
 /// imaginary part may differ from zero by the rounding error below.
 ///
-/// Requires components no larger than about 6e18 in magnitude, so that every
-/// product and sum stays finite.
-///
 /// Each component of the result is within a few ULP of the sum of the
 /// magnitudes of the products it adds. When those products nearly cancel, the
-/// relative error can be large. Products below 2^-126 in magnitude may be
-/// flushed to zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the products and sums, changing
-/// the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// relative error can be large.
 ///
 /// @family complex_dot
 /// @variant type=mat2x2f
@@ -606,18 +502,9 @@ const sqrt_half = 0.70710678118654752440084436210484903;
 /// squared magnitudes of its columns, with a zero imaginary part. The computed
 /// imaginary part may differ from zero by the rounding error below.
 ///
-/// Requires components no larger than about 6e18 in magnitude, so that every
-/// product and sum stays finite.
-///
 /// Each component of the result is within a few ULP of the sum of the
 /// magnitudes of the products it adds. When those products nearly cancel, the
-/// relative error can be large. Products below 2^-126 in magnitude may be
-/// flushed to zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the products and sums, changing
-/// the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// relative error can be large.
 ///
 /// @family complex_dot
 /// @variant type=mat3x2f
@@ -639,18 +526,9 @@ const sqrt_half = 0.70710678118654752440084436210484903;
 /// squared magnitudes of its columns, with a zero imaginary part. The computed
 /// imaginary part may differ from zero by the rounding error below.
 ///
-/// Requires components no larger than about 6e18 in magnitude, so that every
-/// product and sum stays finite.
-///
 /// Each component of the result is within a few ULP of the sum of the
 /// magnitudes of the products it adds. When those products nearly cancel, the
-/// relative error can be large. Products below 2^-126 in magnitude may be
-/// flushed to zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the products and sums, changing
-/// the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// relative error can be large.
 ///
 /// @family complex_dot
 /// @variant type=mat4x2f
@@ -669,14 +547,7 @@ const sqrt_half = 0.70710678118654752440084436210484903;
 ///
 /// Requires `z` whose larger component magnitude is from 2^-100 to 2^124,
 /// about 7.9e-31 to 2.1e37. Each component of the result is within a few ULP
-/// of 1 / |z| of the exact value. Result components below 2^-126 in magnitude
-/// may be flushed to zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic or replace a
-/// division with a reciprocal multiply, changing the last bits of the result.
-/// See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// of 1 / |z| of the exact value.
 @must_use public fn complex_recip(z: vec2f) -> vec2f {
     return complex_div_vec2f(vec2f(1.0, 0.0), z);
 }
@@ -691,10 +562,6 @@ const sqrt_half = 0.70710678118654752440084436210484903;
 /// (at most π/4), which is the bound WGSL gives `atan`, plus a few multiples of
 /// 2^-24 radians. That is at most about 2.5e-4 radians; most GPUs are far more
 /// accurate.
-///
-/// The bound holds when each component is zero or at least 2^-126 (about
-/// 1.2e-38) in magnitude. A smaller component may be used as given or treated
-/// as zero; when both are smaller, the result is 0.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The compiler may fuse or reorder the arithmetic, so the documented
@@ -735,13 +602,11 @@ const sqrt_half = 0.70710678118654752440084436210484903;
 /// Returns the complex number with magnitude `r` at `angle` radians,
 /// `r * vec2f(cos(angle), sin(angle))`.
 ///
-/// A negative `r` points the opposite way. Requires |r| at most 2^127 (about
-/// 1.7e38).
+/// A negative `r` points the opposite way.
 ///
 /// Requires an `angle` from -π to π for the accuracy bound: each component is
 /// within about 2^-11 times |r| of the exact value, from WGSL's bound for `sin`
-/// and `cos`. Most GPUs are far more accurate. Components below 2^-126 in
-/// magnitude may be flushed to zero.
+/// and `cos`. Most GPUs are far more accurate.
 @must_use public fn complex_from_polar(r: f32, angle: f32) -> vec2f {
     return r * complex_from_angle(angle);
 }
@@ -765,13 +630,8 @@ const sqrt_half = 0.70710678118654752440084436210484903;
 /// Requires `z.x` no larger than 88, so that `exp(z.x)` stays finite. For
 /// `z.x` from -87 to 88 and `z.y` from -π to π, each component is within about
 /// 2^-10 times `exp(z.x)` of the exact value, from WGSL's bounds for `exp`,
-/// `sin` and `cos`; outside those ranges there is no bound. Most GPUs are far more accurate. Components
-/// below 2^-126 in magnitude may be flushed to zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the products and sums, changing
-/// the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// `sin` and `cos`; outside those ranges there is no bound. Most GPUs are far
+/// more accurate.
 @must_use public fn complex_exp(z: vec2f) -> vec2f {
     return exp(z.x) * complex_from_angle(z.y);
 }
@@ -779,8 +639,7 @@ const sqrt_half = 0.70710678118654752440084436210484903;
 /// Returns the principal natural logarithm of `z`: `log(|z|)` as the real part
 /// and `complex_arg(z)` as the imaginary part.
 ///
-/// Requires `z` whose larger component magnitude is at least 2^-126, about
-/// 1.2e-38, and below about 2.4e38.
+/// Requires a nonzero `z`.
 ///
 /// The imaginary part has the accuracy of `complex_arg`, under the same
 /// conditions. For |z| from 0.5 to 2, the real part's error is at most about
@@ -821,9 +680,8 @@ const sqrt_half = 0.70710678118654752440084436210484903;
 /// of zero may be treated as either sign, which picks the side of the branch
 /// cut.
 ///
-/// Requires |z| below about 3.4e38. When each component of `z` is zero or at
-/// least 2^-124 (about 4.7e-38) in magnitude, each component of the result is
-/// within a relative error of about 2^-19 of the magnitude of the result.
+/// Each component of the result is within a relative error of about 2^-19 of
+/// the magnitude of the result.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The compiler may fuse or reorder the arithmetic, so the documented
@@ -854,7 +712,7 @@ const sqrt_half = 0.70710678118654752440084436210484903;
 /// 2^-10 plus |p| times the absolute error of `complex_log(z)`. The bound
 /// requires the real part of `p * complex_log(z)` to be at least -87, and
 /// |p · complex_arg(z)| to be at most π. Most GPUs are far more
-/// accurate. Components below 2^-126 in magnitude may be flushed to zero.
+/// accurate.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The compiler may fuse or reorder the arithmetic, so the documented
@@ -876,8 +734,8 @@ const sqrt_half = 0.70710678118654752440084436210484903;
 ///
 /// Requires `n` from 1 to 2^29. Any `k` is accepted and is taken modulo `n`.
 ///
-/// When the angle is a multiple of π/2, the components are exactly 0, 1 or -1;
-/// a zero may have either sign. Other components are within about 2^-11 of the
+/// When the angle is a multiple of π/2, the components are exactly 0, 1 or -1.
+/// Other components are within about 2^-11 of the
 /// exact value, WGSL's bound for `sin` and `cos`, because the angle passed to
 /// them never exceeds π/4. Most GPUs are far more accurate.
 @must_use public fn complex_root_of_unity(k: u32, n: u32) -> vec2f {

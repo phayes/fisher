@@ -399,8 +399,7 @@ Returns one accumulator holding the pairs of both `a` and `b`.
 
 Requires:
 
-- Finite samples, differences, products of differences, and running `m2` or `comoment`
-  sums within the finite `f32` range.
+- Running `m2` or `comoment` sums within the finite `f32` range.
 - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 
 Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -408,11 +407,6 @@ below 2^-23.
 
 If either side is empty, returns the other unchanged. Otherwise, matches pushing all pairs
 into one accumulator, up to rounding.
-
-Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-or combine them with the caller's own arithmetic, which can change the last bits of results.
-The exact results described above are unaffected. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="online_covariance_merge" data-axes="type">
 
@@ -475,11 +469,6 @@ Positive means `x` and `y` tend to rise together; negative means they move oppos
 
 Returns exactly zero for fewer than two pairs.
 
-Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-or combine them with the caller's own arithmetic, which can change the last bits of results.
-The exact results described above are unaffected. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="online_covariance_population" data-axes="type">
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::online::online_covariance_population_f32">
@@ -540,19 +529,13 @@ Returns `cov` with the pair `x`, `y` added.
 
 Requires:
 
-- Finite samples, differences, products of differences, and running `m2` or `comoment`
-  sums within the finite `f32` range.
+- Running `m2` or `comoment` sums within the finite `f32` range.
 - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 
 Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
 below 2^-23.
 
 For an empty accumulator, returns `count` one, means exactly `x` and `y`, and `comoment` zero.
-
-Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-or combine them with the caller's own arithmetic, which can change the last bits of results.
-The exact results described above are unaffected. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="online_covariance_push" data-axes="type">
 
@@ -614,11 +597,6 @@ Returns the sample covariance, `comoment / (count - 1)`: an estimate of the popu
 covariance from independent pairs drawn from it.
 
 Returns exactly zero for fewer than two pairs, where the estimate is undefined.
-
-Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-or combine them with the caller's own arithmetic, which can change the last bits of results.
-The exact results described above are unaffected. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="online_covariance_sample" data-axes="type">
 
@@ -732,8 +710,7 @@ Returns one accumulator holding the samples of both `a` and `b`.
 
 Requires:
 
-- Finite samples, differences, products of differences, and running `m2` or `comoment`
-  sums within the finite `f32` range.
+- Running `m2` or `comoment` sums within the finite `f32` range.
 - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 
 Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -741,11 +718,6 @@ below 2^-23.
 
 If either side is empty, returns the other unchanged. Otherwise, matches pushing all samples
 into one accumulator, up to rounding.
-
-Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-or combine them with the caller's own arithmetic, which can change the last bits of results.
-The exact results described above are unaffected. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="online_stats_merge" data-axes="type">
 
@@ -807,11 +779,6 @@ Returns the population variance, `m2 / count`.
 
 Returns exactly zero for fewer than two samples.
 
-Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-or combine them with the caller's own arithmetic, which can change the last bits of results.
-The exact results described above are unaffected. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="online_stats_population_variance" data-axes="type">
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::online::online_stats_population_variance_f32">
@@ -872,19 +839,13 @@ Returns `stats` with `value` added.
 
 Requires:
 
-- Finite samples, differences, products of differences, and running `m2` or `comoment`
-  sums within the finite `f32` range.
+- Running `m2` or `comoment` sums within the finite `f32` range.
 - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 
 Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
 below 2^-23.
 
 For an empty accumulator, returns `count` one, `mean` exactly `value`, and `m2` zero.
-
-Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-or combine them with the caller's own arithmetic, which can change the last bits of results.
-The exact results described above are unaffected. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="online_stats_push" data-axes="type">
 
@@ -946,11 +907,6 @@ Returns the sample variance, `m2 / (count - 1)`: an estimate of the population v
 from independent samples drawn from it.
 
 Returns exactly zero for fewer than two samples, where the estimate is undefined.
-
-Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-or combine them with the caller's own arithmetic, which can change the last bits of results.
-The exact results described above are unaffected. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="online_stats_sample_variance" data-axes="type">
 

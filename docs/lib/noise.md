@@ -147,10 +147,9 @@ plus one and below the `i32` maximum. Detail fades far from the origin, as
 `f32` spacing grows: at 2^16 the position is already rounded to 2^-7 of a
 cell. Use the split version there.
 
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of the distances. Where two
-features are within rounding of equally near, it can change which is
-reported as nearest. See
+Known issue: on Metal through wgpu, fast math can change which feature is
+reported as nearest when two are within rounding of equally near, and with
+it the offset, cell and id. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="cellular_noise" data-axes="type">
@@ -192,10 +191,9 @@ reported as nearest. Requires every `p.cell` component above the `i32`
 minimum and below the `i32` maximum, so the neighbouring cells can be
 addressed.
 
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of the distances. Where two
-features are within rounding of equally near, it can change which is
-reported as nearest. See
+Known issue: on Metal through wgpu, fast math can change which feature is
+reported as nearest when two are within rounding of equally near, and with
+it the offset, cell and id. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="cellular_noise_split" data-axes="type">
@@ -318,10 +316,6 @@ Requires every `p.cell` component from `-2^(31 - n)` to `2^(31 - n) - 1`,
 where `n` is the number of octaves summed, so every octave's cells stay in
 the `i32` range. For 8 octaves that is `-2^23` to `2^23 - 1`.
 
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="eroded_gradient_split" data-axes="type">
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::fractal::eroded_gradient_split_vec2f">
@@ -363,10 +357,6 @@ before, from `0` to `1`. `erosion` is the strength of the damping, from
 Requires every `p.cell` component from `-2^(31 - n)` to `2^(31 - n) - 1`,
 where `n` is the number of octaves summed, so every octave's cells stay in
 the `i32` range. For 8 octaves that is `-2^23` to `2^23 - 1`.
-
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="eroded_gradient_split_grad" data-axes="type">
 
@@ -412,10 +402,6 @@ Detail fades far from the origin, as `f32` spacing grows: an octave
 position of 2^16 is already rounded to 2^-7 of a cell. Use
 `fbm_gradient_split` there.
 
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="fbm_gradient" data-axes="type">
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::fractal::fbm_gradient_vec2f">
@@ -459,10 +445,6 @@ Detail fades far from the origin, as `f32` spacing grows: an octave
 position of 2^16 is already rounded to 2^-7 of a cell. Use
 `fbm_gradient_split` there.
 
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="fbm_gradient_grad" data-axes="type">
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::fractal::fbm_gradient_grad_vec2f">
@@ -496,10 +478,6 @@ Requires every `p.cell` component from `-2^(31 - n)` to `2^(31 - n) - 1`,
 where `n` is the number of octaves summed, so every octave's cells stay in
 the `i32` range. For 8 octaves that is `-2^23` to `2^23 - 1`.
 
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="fbm_gradient_split" data-axes="type">
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::fractal::fbm_gradient_split_vec2f">
@@ -531,10 +509,6 @@ at most `sqrt(2) / 2`, about `0.7071`, in magnitude, up to rounding.
 Requires every `p.cell` component from `-2^(31 - n)` to `2^(31 - n) - 1`,
 where `n` is the number of octaves summed, so every octave's cells stay in
 the `i32` range. For 8 octaves that is `-2^23` to `2^23 - 1`.
-
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="fbm_gradient_split_grad" data-axes="type">
 
@@ -632,10 +606,6 @@ Requires every `p.cell` component from `-2^(31 - n)` to `2^(31 - n) - 1`,
 where `n` is the number of octaves summed, so every octave's cells stay in
 the `i32` range. For 8 octaves that is `-2^23` to `2^23 - 1`.
 
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="ridged_gradient_split" data-axes="type">
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::fractal::ridged_gradient_split_vec2f">
@@ -678,10 +648,6 @@ Requires every `p.cell` component from `-2^(31 - n)` to `2^(31 - n) - 1`,
 where `n` is the number of octaves summed, so every octave's cells stay in
 the `i32` range. For 8 octaves that is `-2^23` to `2^23 - 1`.
 
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="ridged_gradient_split_grad" data-axes="type">
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::fractal::ridged_gradient_split_grad_vec2f">
@@ -714,10 +680,6 @@ before, from `0` to `1`.
 Requires every `p.cell` component from `-2^(31 - n)` to `2^(31 - n) - 1`,
 where `n` is the number of octaves summed, so every octave's cells stay in
 the `i32` range. For 8 octaves that is `-2^23` to `2^23 - 1`.
-
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="turbulence_gradient_split" data-axes="type">
 
@@ -756,10 +718,6 @@ before, from `0` to `1`.
 Requires every `p.cell` component from `-2^(31 - n)` to `2^(31 - n) - 1`,
 where `n` is the number of octaves summed, so every octave's cells stay in
 the `i32` range. For 8 octaves that is `-2^23` to `2^23 - 1`.
-
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="turbulence_gradient_split_grad" data-axes="type">
 
@@ -802,10 +760,6 @@ Requires, where `n` is the number of octaves summed:
   `|offset_y| + 1`, and by up to `|strength| + 1`, still from `-2^(31 - n)`
   to `2^(31 - n) - 1`, so every sample is within `fbm_gradient_split`'s
   domain.
-
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="warp_gradient_split" data-axes="type">
 
@@ -851,10 +805,6 @@ Requires, where `n` is the number of octaves summed:
   `|offset_y| + 1`, and by up to `|strength| + 1`, still from `-2^(31 - n)`
   to `2^(31 - n) - 1`, so every sample is within `fbm_gradient_split`'s
   domain.
-
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="warp_gradient_split_grad" data-axes="type">
 
@@ -923,10 +873,6 @@ below the `i32` maximum. Detail fades far from the origin, as `f32` spacing
 grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
 split version there.
 
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="gradient_noise" data-axes="type">
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::gradient::gradient_noise_vec2f">
@@ -965,10 +911,6 @@ Requires finite `position` with every component above the `i32` minimum and
 below the `i32` maximum. Detail fades far from the origin, as `f32` spacing
 grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
 split version there.
-
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="gradient_noise_grad" data-axes="type">
 
@@ -1014,10 +956,6 @@ below the `i32` maximum. Detail fades far from the origin, as `f32` spacing
 grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
 split version there.
 
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="gradient_noise_hessian" data-axes="type">
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::gradient::gradient_noise_hessian_vec2f">
@@ -1042,10 +980,6 @@ Requires finite `position` with every component above the `i32` minimum and
 below the `i32` maximum. Detail fades far from the origin, as `f32` spacing
 grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
 split version there.
-
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="gradient_noise_periodic" data-axes="type">
 
@@ -1089,10 +1023,6 @@ below the `i32` maximum. Detail fades far from the origin, as `f32` spacing
 grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
 split version there.
 
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="gradient_noise_periodic_grad" data-axes="type">
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::gradient::gradient_noise_periodic_grad_vec2f">
@@ -1135,10 +1065,6 @@ included, lies from `0` to `period - 1`.
 
 Requires every `period` component to be at least `1`. Every `i32` cell is
 accepted.
-
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="gradient_noise_periodic_split" data-axes="type">
 
@@ -1186,10 +1112,6 @@ included, lies from `0` to `period - 1`.
 Requires every `period` component to be at least `1`. Every `i32` cell is
 accepted.
 
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="gradient_noise_periodic_split_grad" data-axes="type">
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::gradient::gradient_noise_periodic_split_grad_vec2f">
@@ -1223,10 +1145,6 @@ repeating every `period` cells, with its gradient: `(value, d/dx, d/dy, d/dz)`.
 </div>
 
 ### gradient_noise_split
-
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="gradient_noise_split" data-axes="type">
 
@@ -1277,10 +1195,6 @@ far corners can be addressed.
 The value is the same as `gradient_noise_split` gives, up to rounding. The
 gradient is the rate of change per cell, along each axis.
 
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="gradient_noise_split_grad" data-axes="type">
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::gradient::gradient_noise_split_grad_vec2f">
@@ -1328,10 +1242,6 @@ They are the [Hessian](https://en.wikipedia.org/wiki/Hessian_matrix) of `gradien
 
 Requires every `p.cell` component below the `i32` maximum, so the cell's
 far corner can be addressed.
-
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="gradient_noise_split_hessian" data-axes="type">
 
@@ -1415,10 +1325,6 @@ The result is roughly from `-1` to `1`, and has continuous first and second
 derivatives. It is `0` at the origin, and close to `0` at the other lattice
 points, up to the rounding of the position.
 
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="simplex_noise" data-axes="type">
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::simplex::simplex_noise_vec2f">
@@ -1475,10 +1381,6 @@ position is already rounded to 2^-7 of a cell.
 </div>
 
 ### simplex_noise_grad
-
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="simplex_noise_grad" data-axes="type">
 
@@ -1904,10 +1806,6 @@ below the `i32` maximum. Detail fades far from the origin, as `f32` spacing
 grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
 split version there.
 
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="value_noise" data-axes="type">
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::value::value_noise_vec2f">
@@ -1947,10 +1845,6 @@ below the `i32` maximum. Detail fades far from the origin, as `f32` spacing
 grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
 split version there.
 
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="value_noise_grad" data-axes="type">
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::noise::value::value_noise_grad_vec2f">
@@ -1987,10 +1881,6 @@ Returns 3D value noise at `position` for `seed`, with its gradient:
 
 The result is from `-1` to below `1`, up to rounding, and equals the lattice
 value at each lattice point. It has continuous first and second derivatives.
-
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="value_noise_split" data-axes="type">
 
@@ -2033,10 +1923,6 @@ far corners can be addressed.
 The value is the same as `value_noise_split` gives, up to rounding. The
 gradient is the rate of change per cell, along each axis, and is zero at
 lattice points.
-
-Known issue: on Metal through wgpu, fast math may fuse or reorder this
-function's arithmetic, changing the last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="value_noise_split_grad" data-axes="type">
 

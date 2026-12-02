@@ -56,13 +56,7 @@ public struct Similarity {
 /// Returns the point `p` transformed by `s`:
 /// `s.translation + quat_rotate(s.rotation, p * s.scale)`.
 ///
-/// Requires a unit-length `s.rotation`, accurate to a few ULP, and a scaled
-/// point and result whose components stay below about 1e18 in magnitude.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires a unit-length `s.rotation`, accurate to a few ULP.
 @must_use public fn similarity_point(s: Similarity, p: vec3f) -> vec3f {
     return s.translation + quat_rotate(s.rotation, p * s.scale);
 }
@@ -74,13 +68,7 @@ public struct Similarity {
 /// change normal directions. A negative scale reverses directions, so negate
 /// such a normal too if it must keep pointing out of a surface.
 ///
-/// Requires a unit-length `s.rotation`, accurate to a few ULP, and a scaled
-/// vector whose components stay below about 1e18 in magnitude.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires a unit-length `s.rotation`, accurate to a few ULP.
 @must_use public fn similarity_vector(s: Similarity, v: vec3f) -> vec3f {
     return quat_rotate(s.rotation, v * s.scale);
 }
@@ -91,17 +79,9 @@ public struct Similarity {
 /// `similarity_point(a, similarity_point(b, p))` up to rounding, matching the
 /// order of `quat_mul` and of matrix products.
 ///
-/// Requires unit-length rotations, accurate to a few ULP, a finite product of
-/// scales, and `b.translation * a.scale` with components no larger than about
-/// 1e18 in magnitude, as `quat_rotate` requires. The combined translation must
-/// stay finite. The rotation of the
+/// Requires unit-length rotations, accurate to a few ULP. The rotation of the
 /// result drifts from unit length by a few ULP per composition; renormalize it
 /// with `quat_normalize` after long chains.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 @must_use public fn similarity_compose(a: Similarity, b: Similarity) -> Similarity {
     return Similarity(
             quat_mul(a.rotation, b.rotation),
@@ -113,15 +93,8 @@ public struct Similarity {
 /// Returns the inverse of `s`, so that composing the two in either order gives
 /// the identity transform.
 ///
-/// Requires a unit-length `s.rotation`, accurate to a few ULP, and a scale from
-/// 2^-126 to 2^126 in magnitude, about 1.2e-38 to 8.5e37, so that its
-/// reciprocal is a normal `f32`. `s.translation / s.scale` must have components
-/// no larger than about 1e18 in magnitude, as `quat_rotate` requires.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires a unit-length `s.rotation`, accurate to a few ULP, and a nonzero
+/// scale.
 @must_use public fn similarity_inverse(s: Similarity) -> Similarity {
     let rotation = quat_conjugate(s.rotation);
     let inverse_scale = 1.0 / s.scale;
@@ -135,13 +108,7 @@ public struct Similarity {
 /// Returns the 4×4 affine matrix of `s`: `m * vec4f(p, 1.0)` equals
 /// `vec4f(similarity_point(s, p), 1.0)` up to rounding.
 ///
-/// Requires a unit-length `s.rotation`, accurate to a few ULP, and a finite
-/// `s.scale`.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires a unit-length `s.rotation`, accurate to a few ULP.
 @must_use public fn similarity_to_mat4(s: Similarity) -> mat4x4f {
     let linear = quat_to_mat3(s.rotation) * s.scale;
     return mat4x4f(
@@ -180,14 +147,6 @@ public struct Similarity {
 /// translation.
 ///
 /// Equals `(affine_rows_to_mat4(rows) * vec4f(p, 1.0)).xyz` up to rounding.
-///
-/// Requires each row's dot product with `vec4f(p, 1.0)` to stay finite: for
-/// example, entries and components below about 9e18 in magnitude.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 @must_use public fn affine_rows_point(rows: mat3x4f, p: vec3f) -> vec3f {
     return vec4f(p, 1.0) * rows;
 }
@@ -197,14 +156,6 @@ public struct Similarity {
 ///
 /// For normals under a transform that is not a rotation, use `transform_normal`
 /// with the linear part instead.
-///
-/// Requires each row's dot product with `vec4f(v, 0.0)` to stay finite: for
-/// example, entries and components below about 9e18 in magnitude.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 @must_use public fn affine_rows_vector(rows: mat3x4f, v: vec3f) -> vec3f {
     return vec4f(v, 0.0) * rows;
 }
@@ -214,14 +165,6 @@ public struct Similarity {
 ///
 /// Equals the packed rows of `affine_rows_to_mat4(a) * affine_rows_to_mat4(b)`
 /// up to rounding.
-///
-/// Requires entries whose products and sums stay finite: for example, below
-/// about 9e18 in magnitude.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 @must_use public fn affine_rows_compose(a: mat3x4f, b: mat3x4f) -> mat3x4f {
     // Row i of the product is row i of `a` times the 4x4 form of `b`.
     let b4 = affine_rows_to_mat4(b);
@@ -238,15 +181,6 @@ public struct Similarity {
 /// Requires an affine `m` whose top-left 3×3 block is a rotation: orthonormal
 /// columns, accurate to a few ULP. For any other `m`, such as one with scaling,
 /// the result is not its inverse; use `affine_inverse` instead.
-///
-/// Requires translation components no larger than about 1e38 in magnitude, so
-/// that the inverse translation, a sum of three products with rotation
-/// entries, stays finite.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 @must_use public fn rigid_inverse(m: mat4x4f) -> mat4x4f {
     let rotation = transpose(
             mat3x3f(
@@ -270,17 +204,12 @@ public struct Similarity {
 /// the translation. The bottom row of `m` is taken as `(0, 0, 0, 1)`.
 ///
 /// Also requires the inverse translation, the inverted block times the
-/// translation, to be finite, including each product and partial sum. For
-/// example, a block of `0.5` times the identity with a translation component
-/// of 2^127 gives an inverse translation of -2^128, which overflows.
+/// translation, to be finite, including each product and partial sum. A nearly
+/// singular block has large inverse entries that can push it past the `f32`
+/// range.
 ///
 /// For a rotation and translation, `rigid_inverse` is cheaper and more
 /// accurate.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 @must_use public fn affine_inverse(m: mat4x4f) -> mat4x4f {
     let linear = inverse_mat3x3f(
             mat3x3f(
@@ -306,12 +235,9 @@ public struct Similarity {
 /// when that is negative, so for a mirroring `m` it keeps pointing to the same
 /// side of the surface.
 ///
-/// For a nearly singular or very small `m`, rounding or flushing of the
-/// cofactors and the determinant can give the determinant the wrong sign, or
-/// zero, and the opposite normal may come back. For example,
-/// `m = diag(-2^20, 2^-70, 2^-76)` has determinant -2^-126, but the cofactor
-/// 2^-146 that it is computed from may flush to zero, and then
-/// `n = (0, 0, 1)` comes back as `(0, 0, -1)`.
+/// For a nearly singular `m`, rounding of the cofactors and the determinant can
+/// give the determinant the wrong sign, or zero, and the opposite normal may
+/// come back.
 ///
 /// `n` need not be unit length. Uses the cofactor matrix of `m`, so no inverse
 /// is needed, and a singular `m` that flattens the surface still gives the
@@ -327,10 +253,9 @@ public struct Similarity {
 /// products of three of them, stay finite and the transformed normal can be
 /// normalized.
 ///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. For a nearly singular `m` this can also flip the sign of
-/// a mirroring determinant. See
+/// Known issue: on Metal through wgpu, fast math can reorder the determinant's
+/// arithmetic. For a nearly singular `m` this can flip the determinant's sign,
+/// so the opposite normal comes back. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 @must_use public fn transform_normal(m: mat3x3f, n: vec3f) -> vec3f {
     // The cofactor matrix is determinant(m) times the inverse transpose; undo the

@@ -50,16 +50,13 @@ import nibe::spatial::grid::{grid_cell_2d, grid_cell_3d};
 /// - A small box is not enlarged: every nonzero extent in the supported range
 ///   is used as given.
 ///
-/// Requires:
+/// Requires finite `point`, `low`, and `high`, with `low <= high` in every
+/// component.
 ///
-/// - Finite `point`, `low`, and `high`, with `low <= high` in every component.
-/// - Each component of `high - low` either zero or from 2^-102 to 2^107.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, and the compiler may replace the division with multiplication by
-/// a reciprocal or reorder the arithmetic. The one-cell rounding bound is not
-/// guaranteed there. The results at and beyond `low` and `high`, and on flat
-/// axes, are not affected. See
+/// Known issue: on Metal through wgpu, fast math can move a point near a cell
+/// boundary further than one cell, so the one-cell rounding bound is not
+/// guaranteed. The results at and beyond `low` and `high`, and on flat axes,
+/// are not affected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 {{ variant("morton_code", type=t) }}

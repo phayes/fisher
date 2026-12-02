@@ -184,10 +184,6 @@ fn simplex_vec3f(position: vec3f, seed: u32) -> vec4f {
 /// Requires finite `position` with every component at most {{ limit }} in magnitude.
 /// Detail fades far from the origin, as `f32` spacing grows: at 2^16 the
 /// position is already rounded to 2^-7 of a cell.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 {%- endmacro %}
 {% for t in [named_types.vec2f, named_types.vec3f] %}
 

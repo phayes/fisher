@@ -83,14 +83,6 @@ public struct AxisAngle {
 ///
 /// The product is not commutative. For unit `a` and `b` the result is unit
 /// length to within a few ULP.
-///
-/// Requires components no larger than about 9e18 in magnitude, so that every
-/// product and sum stays finite.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the products and sums, changing the
-/// last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 @must_use public fn quat_mul(a: vec4f, b: vec4f) -> vec4f {
     return vec4f(a.w * b.xyz + b.w * a.xyz + cross(a.xyz, b.xyz), a.w * b.w - dot(a.xyz, b.xyz));
 }
@@ -109,11 +101,6 @@ public struct AxisAngle {
 ///
 /// Requires a squared length `dot(q, q)` from 2^-126 to 2^126, about 1.2e-38
 /// to 8.5e37. The result is within a few ULP of the exact inverse.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the sum of squares or replace the
-/// division with a reciprocal multiply, changing the last bits of the result.
-/// See [known issues](../known_issues.md#fast-math-on-metal).
 @must_use public fn quat_inverse(q: vec4f) -> vec4f {
     return quat_conjugate(q) / dot(q, q);
 }
@@ -133,14 +120,8 @@ public struct AxisAngle {
 /// Equals `quat_to_mat3(q) * v` up to rounding, and is cheaper for a single
 /// vector. For many vectors, convert to a matrix once.
 ///
-/// Requires a unit-length `q`, accurate to a few ULP, and components of `v` no
-/// larger than about 1e18 in magnitude. The error in each component is a few
-/// ULP of the length of `v`.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the products and sums, changing the
-/// last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires a unit-length `q`, accurate to a few ULP. The error in each
+/// component is a few ULP of the length of `v`.
 @must_use public fn quat_rotate(q: vec4f, v: vec3f) -> vec3f {
     let t = 2.0 * cross(q.xyz, v);
     return v + q.w * t + cross(q.xyz, t);
@@ -153,11 +134,6 @@ public struct AxisAngle {
 ///
 /// Requires a unit-length `q`, accurate to a few ULP. The entries are within a
 /// few ULP of 1 of the exact rotation.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the products and sums, changing the
-/// last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 @must_use public fn quat_to_mat3(q: vec4f) -> mat3x3f {
     let x2 = q.x + q.x;
     let y2 = q.y + q.y;
@@ -187,11 +163,6 @@ public struct AxisAngle {
 /// accurate to a few ULP. The result is normalized, so small drift in `m` does
 /// not make it non-unit. Its components are within a few ULP of 1 of the exact
 /// value.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 @must_use public fn quat_from_mat3(m: mat3x3f) -> vec4f {
     // Shepperd's method: solve for the largest of |w|, |x|, |y|, and |z| from
     // the diagonal, then take the others from the off-diagonal sums and
@@ -281,11 +252,6 @@ const min_slerp_sine = 0.000244140625;
 /// `b` (the quaternion angle, half the rotation angle between them). Most GPUs
 /// are far more accurate. For angles with small sines, `quat_nlerp` gives a
 /// more predictable error.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 @must_use public fn quat_slerp(a: vec4f, b: vec4f, t: f32) -> vec4f {
     let near = same_hemisphere(a, b);
     let cosine = dot(a, near);
@@ -316,11 +282,6 @@ const min_slerp_sine = 0.000244140625;
 /// result is unit length to within a few ULP. Rotating `from_dir` by it lands
 /// on `to_dir` to within a few ULP plus the difference in their lengths, at
 /// every angle between them.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 @must_use public fn quat_from_to(from_dir: vec3f, to_dir: vec3f) -> vec4f {
     // A rotation by angle `a` about unit `axis` is proportional to
     // (axis * sin(a), 1 + cos(a)), and also to (axis * (1 - cos(a)), sin(a)).

@@ -159,12 +159,6 @@ const below_pi: f32 = 3.1415925025939941;
 /// - When the top 24 bits of `bits.x` are zero, both components are within about
 ///   0.001 of zero.
 ///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, allowing the compiler to reorder this function's arithmetic or combine
-/// it with arithmetic in the code that calls it. This function's tests pass on
-/// that backend, but the error bound above is not guaranteed there. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family normal_pair
 /// @variant type=vec2f
 @must_use public fn normal_pair_vec2f(bits: vec2u) -> vec2f {

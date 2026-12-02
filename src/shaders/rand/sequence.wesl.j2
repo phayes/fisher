@@ -67,12 +67,6 @@ public fn van_der_corput_f32(index: u32) -> f32 {
 ///   value of those digits when evaluated in source order. A result that would round
 ///   to `1.0` is returned as `0.99999994`.
 ///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, allowing the compiler to reorder this function's arithmetic or combine
-/// it with arithmetic in the code that calls it. This function's tests pass on
-/// that backend, but the error bound above is not guaranteed there. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 @must_use
 public fn radical_inverse_base{{ p.base }}_f32(index: u32) -> f32 {
     // Store the reversed digits in `mirrored` and their scale in `denominator`,
@@ -97,12 +91,6 @@ public fn radical_inverse_base{{ p.base }}_f32(index: u32) -> f32 {
 /// Component `x` is `van_der_corput_f32(index)` and the others are the matching
 /// `radical_inverse_base*` results, with the same ranges, accuracy and periods.
 /// Component `x` repeats soonest, every 2^24 indices.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, allowing the compiler to reorder this function's arithmetic or combine
-/// it with arithmetic in the code that calls it. This function's tests pass on
-/// that backend, but the error bound above is not guaranteed there. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 {{ variant("halton", type=t) }}
 @must_use

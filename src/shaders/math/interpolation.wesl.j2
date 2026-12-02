@@ -16,16 +16,7 @@
 //! work component by component with vector endpoints.
 
 {% macro inverse_lerp_domain() -%}
-/// Requires finite `a`, `b`, and `value`, a finite `value - a`, and `|b - a|` from 2^-126
-/// to 2^126 inclusive in every component; in particular `a` must differ from `b`.
-/// The quotient `(value - a) / (b - a)` must also be finite.
-{%- endmacro %}
-{% macro fast_math_note() -%}
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. Results may have a few ULP of extra error. The compiler may replace
-/// division with multiplication by the divisor's reciprocal and combine the
-/// result with later arithmetic. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `a` to differ from `b` in every component.
 {%- endmacro %}
 {% for t in types(kind="float") %}
 
@@ -40,9 +31,7 @@
 ///
 /// Follows WGSL `f32` evaluation: both subtractions are correctly rounded and the
 /// division is within 2.5 ULP. The results at `a` and `b` are close to, but not
-/// guaranteed to equal, `0` and `1`. A subnormal `value - a` may flush to zero.
-///
-{{ fast_math_note() }}
+/// guaranteed to equal, `0` and `1`.
 ///
 {{ variant("inverse_lerp", type=t) }}
 @must_use
@@ -62,11 +51,10 @@ public fn inverse_lerp_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}, value: {{ 
 /// Computes `t = inverse_lerp(in_a, in_b, value)`, then returns
 /// `mix(out_a, out_b, t)`, mathematically `out_a * (1 - t) + out_b * t`.
 ///
-/// Requires the `inverse_lerp` domain for `in_a`, `in_b`, and `value`: finite inputs, a
-/// finite `value - in_a`, `|in_b - in_a|` from 2^-126 to 2^126 inclusive, and a
-/// finite `t`. Also requires finite `out_a` and `out_b`. WGSL implementations may
-/// evaluate `mix` as `out_a * (1 - t) + out_b * t` or as `out_a + (out_b - out_a) * t`,
-/// so every intermediate of both forms must be finite: `out_a * (1 - t)`,
+/// Requires `in_a` to differ from `in_b` in every component. WGSL
+/// implementations may evaluate `mix` as `out_a * (1 - t) + out_b * t` or as
+/// `out_a + (out_b - out_a) * t`, so every intermediate of both forms must be
+/// finite: `out_a * (1 - t)`,
 /// `out_b * t`, `out_b - out_a`, `(out_b - out_a) * t`, and the result. This limits
 /// how far `value` may extrapolate.
 ///
@@ -74,8 +62,6 @@ public fn inverse_lerp_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}, value: {{ 
 /// `|out_b - out_a|`, and `mix` adds rounding of its own, so results near zero can
 /// have a large relative error. The results at `in_a` and `in_b` are close to, but
 /// not guaranteed to equal, `out_a` and `out_b`.
-///
-{{ fast_math_note() }}
 ///
 {{ variant("remap", type=t) }}
 @must_use
@@ -98,7 +84,7 @@ public fn remap_{{ t.name }}(value: {{ t.wgsl }}, in_a: {{ t.wgsl }}, in_b: {{ t
 ///
 /// `t` outside [0, 1] extrapolates linearly along each axis.
 ///
-/// Requires finite corners and `t`. WGSL implementations may evaluate `mix` as
+/// WGSL implementations may evaluate `mix` as
 /// `a * (1 - s) + b * s` or as `a + (b - a) * s`, so every intermediate of both
 /// forms must be finite. This limits how far `t` may extrapolate.
 ///
@@ -119,11 +105,6 @@ public fn bilinear_{{ t.name }}(c00: {{ t.wgsl }}, c10: {{ t.wgsl }}, c01: {{ t.
 {% macro fade_accuracy() -%}
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
-///
-/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
-/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
-/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
-/// 2^-126.
 {%- endmacro %}
 {% macro per_component(t) -%}
 {%- if t.lanes > 1 %}
@@ -232,12 +213,7 @@ public fn fade_quintic_second_derivative_{{ t.name }}(t: {{ t.wgsl }}) -> {{ t.w
 /// `edge0` may be larger than `edge1`; the result still runs from `0` at
 /// `edge0` to `1` at `edge1`.
 ///
-/// Requires the `inverse_lerp` domain for `edge0`, `edge1` and `x`: finite
-/// inputs, a finite `x - edge0`, and `|edge1 - edge0|` from 2^-126 to 2^126
-/// inclusive in every component, so the edges must differ. The quotient
-/// `(x - edge0) / (edge1 - edge0)` must also be finite.
-///
-{{ fast_math_note() }}
+/// Requires `edge0` to differ from `edge1` in every component.
 ///
 {{ variant("smootherstep", type=t) }}
 @must_use

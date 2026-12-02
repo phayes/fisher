@@ -10,20 +10,12 @@
 //! use the smallest circle that contains the corners instead: its centre is
 //! the midpoint of a longest edge, and its radius is half that edge's length.
 //! This includes coincident corners. Every function applies this rule before
-//! anything else. Near that area, rounding or flushing of [subnormals](https://en.wikipedia.org/wiki/Subnormal_number) decides
-//! which way a triangle counts.
+//! anything else. Near that area, rounding decides which way a triangle counts.
 
 import nibe::math::vector::cross_vec2f;
 
 // 2^-63. A computed doubled area below it counts as zero.
 const min_doubled_area = 1.0842021724855044e-19;
-{% macro fast_math_issue() -%}
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic and replace divisions with reciprocal multiplies,
-/// changing the last bits of inexact results. For nearly degenerate triangles
-/// it can also decide whether the fallback circle is used. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-{%- endmacro %}
 {% for t in types(kind="float") if t.lanes in [2, 3] %}
 {% macro domain(range, degree) -%}
 /// Requires each nonzero coordinate difference between the corners to be from
@@ -73,8 +65,6 @@ fn fallback_offset_{{ t.name }}(ab: {{ t.wgsl }}, ac: {{ t.wgsl }}) -> {{ t.wgsl
 /// within the finite `f32` range; a nearly degenerate triangle puts it far
 /// away.
 ///
-{{ fast_math_issue() }}
-///
 {{ variant("circumcentre", type=t) }}
 @must_use
 public fn circumcentre_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}, c: {{ t.wgsl }}) -> {{ t.wgsl }} {
@@ -107,8 +97,6 @@ public fn circumcentre_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}, c: {{ t.wg
 {{ radius_domain }} The radius must also lie
 /// within the finite `f32` range; a nearly degenerate triangle makes it very
 /// large.
-///
-{{ fast_math_issue() }}
 ///
 {{ variant("circumradius", type=t) }}
 @must_use

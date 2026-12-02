@@ -114,16 +114,9 @@ public struct Aabb_vec2f {
 /// Returns the squared distance from `point` to the nearest point of `box`:
 /// zero for a point inside it.
 ///
-/// The result is accurate to a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place). It can be zero for a point outside the
-/// box by less than about 2^-63, where squares underflow; use
-/// `aabb_contains_point` to test containment exactly.
+/// The result is accurate to a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place).
 ///
-/// Requires a non-empty box, and every `box.low - point`, `point - box.high`,
-/// and the result to be finite.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder the sum
-/// of squares, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires a non-empty box.
 ///
 /// @family aabb_distance_squared
 /// @variant type=vec2f
@@ -139,26 +132,11 @@ public struct Aabb_vec2f {
 ///
 /// - When the ray's point at `t_min` is inside the box, `t_enter` is `t_min`.
 /// - Every miss, including against an empty box, returns `vec2f(1.0, 0.0)`.
-/// - A direction component below 2^-64 in magnitude counts as zero: the ray is
-///   parallel to that axis and misses unless `origin` lies within the box on it.
+/// - A zero direction component makes the ray parallel to that axis: it misses
+///   unless `origin` lies within the box on it.
 /// - `t_enter` and `t_exit` are accurate to a few ULP, so a ray that grazes an
 ///   edge or corner may hit or miss.
-/// - Values below 2^-126 in magnitude may be flushed to zero. A face closer to
-///   `origin` than 2^-126 along its axis may be treated as passing through
-///   `origin`, and a face's `t` below 2^-126 in magnitude may be treated as
-///   `0`. Either can turn a hit into a miss, or a miss into a hit, when
-///   `t_min` or `t_max` is that close to the face's `t`.
-///
-/// Requires:
-///
-/// - Direction components at most 2^126 in magnitude.
-/// - For a non-empty box, every component of `box.low - origin` and
-///   `box.high - origin` at most 2^62 in magnitude.
-/// - Finite `t_min` and `t_max`. If `t_min` is above `t_max`, the ray misses.
-///
-/// Known issue: on Metal through wgpu, fast math may compute the divisions as
-/// reciprocal multiplies, changing the last bits of `t_enter` and `t_exit`.
-/// See [known issues](../known_issues.md#fast-math-on-metal).
+/// - If `t_min` is above `t_max`, the ray misses.
 ///
 /// @family aabb_ray_interval
 /// @variant type=vec2f
@@ -283,16 +261,9 @@ public struct Aabb_vec3f {
 /// Returns the squared distance from `point` to the nearest point of `box`:
 /// zero for a point inside it.
 ///
-/// The result is accurate to a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place). It can be zero for a point outside the
-/// box by less than about 2^-63, where squares underflow; use
-/// `aabb_contains_point` to test containment exactly.
+/// The result is accurate to a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place).
 ///
-/// Requires a non-empty box, and every `box.low - point`, `point - box.high`,
-/// and the result to be finite.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder the sum
-/// of squares, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires a non-empty box.
 ///
 /// @family aabb_distance_squared
 /// @variant type=vec3f
@@ -308,26 +279,11 @@ public struct Aabb_vec3f {
 ///
 /// - When the ray's point at `t_min` is inside the box, `t_enter` is `t_min`.
 /// - Every miss, including against an empty box, returns `vec2f(1.0, 0.0)`.
-/// - A direction component below 2^-64 in magnitude counts as zero: the ray is
-///   parallel to that axis and misses unless `origin` lies within the box on it.
+/// - A zero direction component makes the ray parallel to that axis: it misses
+///   unless `origin` lies within the box on it.
 /// - `t_enter` and `t_exit` are accurate to a few ULP, so a ray that grazes an
 ///   edge or corner may hit or miss.
-/// - Values below 2^-126 in magnitude may be flushed to zero. A face closer to
-///   `origin` than 2^-126 along its axis may be treated as passing through
-///   `origin`, and a face's `t` below 2^-126 in magnitude may be treated as
-///   `0`. Either can turn a hit into a miss, or a miss into a hit, when
-///   `t_min` or `t_max` is that close to the face's `t`.
-///
-/// Requires:
-///
-/// - Direction components at most 2^126 in magnitude.
-/// - For a non-empty box, every component of `box.low - origin` and
-///   `box.high - origin` at most 2^62 in magnitude.
-/// - Finite `t_min` and `t_max`. If `t_min` is above `t_max`, the ray misses.
-///
-/// Known issue: on Metal through wgpu, fast math may compute the divisions as
-/// reciprocal multiplies, changing the last bits of `t_enter` and `t_exit`.
-/// See [known issues](../known_issues.md#fast-math-on-metal).
+/// - If `t_min` is above `t_max`, the ray misses.
 ///
 /// @family aabb_ray_interval
 /// @variant type=vec3f

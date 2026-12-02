@@ -81,11 +81,6 @@ fn coefficients_vec3f(cell: vec3i, seed: u32) -> mat2x4f {
     );
 }
 
-{% macro fast_math_note() -%}
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-{%- endmacro %}
 {% macro value_contract() -%}
 /// The result is from `-1` to below `1`, up to rounding, and equals the lattice
 /// value at each lattice point. It has continuous first and second derivatives.
@@ -93,16 +88,12 @@ fn coefficients_vec3f(cell: vec3i, seed: u32) -> mat2x4f {
 {% macro split_precondition(lanes) -%}
 /// Requires every `p.cell` component below the `i32` maximum, so the cell's
 /// far corner{% if lanes == 3 %}s{% endif %} can be addressed.
-///
-{{ fast_math_note() }}
 {%- endmacro %}
 {% macro position_precondition() -%}
 /// Requires finite `position` with every component above the `i32` minimum and
 /// below the `i32` maximum. Detail fades far from the origin, as `f32` spacing
 /// grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
 /// split version there.
-///
-{{ fast_math_note() }}
 {%- endmacro %}
 
 /// Returns 2D value noise at split coordinate `p` for `seed`.

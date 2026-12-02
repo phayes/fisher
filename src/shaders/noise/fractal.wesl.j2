@@ -144,10 +144,6 @@ fn fbm_split_sum(p: Split_vec2f, seed: u32, octaves: u32, gain: f32) -> vec3f {
 /// Requires every `p.cell` component from `-2^(31 - n)` to `2^(31 - n) - 1`,
 /// where `n` is the number of octaves summed, so every octave's cells stay in
 /// the `i32` range. For 8 octaves that is `-2^23` to `2^23 - 1`.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 {%- endmacro %}
 
 /// Returns fractal 2D gradient noise at split coordinate `p` for `seed`.
@@ -241,10 +237,6 @@ fn fbm_sum(position: vec2f, seed: u32, octaves: u32, lacunarity: f32, gain: f32,
 /// Detail fades far from the origin, as `f32` spacing grows: an octave
 /// position of 2^16 is already rounded to 2^-7 of a cell. Use
 /// `fbm_gradient_split` there.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 {%- endmacro %}
 
 /// Returns fractal 2D gradient noise at `position` for `seed`.
@@ -539,10 +531,6 @@ public fn eroded_gradient_split{{ suffix }}_vec2f(p: Split_vec2f, seed: u32, oct
 ///   `|offset_y| + 1`, and by up to `|strength| + 1`, still from `-2^(31 - n)`
 ///   to `2^(31 - n) - 1`, so every sample is within `fbm_gradient_split`'s
 ///   domain.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 {%- endmacro %}
 
 /// Returns domain-warped fractal 2D gradient noise at split coordinate `p` for

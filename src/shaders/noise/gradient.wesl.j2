@@ -128,24 +128,15 @@ fn blend_grad_vec2f(g: mat4x2f, f: vec2f) -> vec3f {
     return vec3f(value, blended + weights);
 }
 
-{% macro fast_math_note() -%}
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-{%- endmacro %}
 {% macro split_precondition(lanes) -%}
 /// Requires every `p.cell` component below the `i32` maximum, so the cell's
 /// far corner{% if lanes == 3 %}s{% endif %} can be addressed.
-///
-{{ fast_math_note() }}
 {%- endmacro %}
 {% macro position_precondition() -%}
 /// Requires finite `position` with every component above the `i32` minimum and
 /// below the `i32` maximum. Detail fades far from the origin, as `f32` spacing
 /// grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
 /// split version there.
-///
-{{ fast_math_note() }}
 {%- endmacro %}
 
 /// Returns 2D gradient noise at split coordinate `p` for `seed`.
@@ -429,8 +420,6 @@ public fn gradient_noise_grad_vec3f(position: vec3f, seed: u32) -> vec4f {
 ///
 /// Requires every `period` component to be at least `1`. Every `i32` cell is
 /// accepted.
-///
-{{ fast_math_note() }}
 {%- endmacro %}
 
 /// Returns {{ t.lanes }}D gradient noise at split coordinate `p` for `seed`,

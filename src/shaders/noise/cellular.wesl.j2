@@ -99,10 +99,9 @@ public struct Cellular_{{ t.name }} {
 /// missed, giving a slightly larger result.
 {%- endmacro %}
 {% macro fast_math_note() -%}
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the distances. Where two
-/// features are within rounding of equally near, it can change which is
-/// reported as nearest. See
+/// Known issue: on Metal through wgpu, fast math can change which feature is
+/// reported as nearest when two are within rounding of equally near, and with
+/// it the offset, cell and id. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 {%- endmacro %}
 

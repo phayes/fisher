@@ -211,13 +211,8 @@ const below_one: f32 = 0.99999994;
 /// Returns a category chosen by `u` with chance proportional to its weight:
 /// category `k` with chance `weights[k] / sum(weights)`.
 ///
-/// Requires:
-///
-/// - Every weight either `0.0` or a normal value of at least 2^-126 (about
-///   1.18e-38). Smaller weights may be flushed to zero.
-/// - At least one positive weight.
-/// - A running total of the weights, added in order from `weights[0]`, that
-///   stays within the finite `f32` range.
+/// Requires every weight to be zero or positive, and at least one to be
+/// positive.
 ///
 /// Pass `u` in [0, 1].
 ///
@@ -272,13 +267,8 @@ const below_one: f32 = 0.99999994;
 /// Returns a category chosen by `u` with chance proportional to its weight:
 /// category `k` with chance `weights[k] / sum(weights)`.
 ///
-/// Requires:
-///
-/// - Every weight either `0.0` or a normal value of at least 2^-126 (about
-///   1.18e-38). Smaller weights may be flushed to zero.
-/// - At least one positive weight.
-/// - A running total of the weights, added in order from `weights[0]`, that
-///   stays within the finite `f32` range.
+/// Requires every weight to be zero or positive, and at least one to be
+/// positive.
 ///
 /// Pass `u` in [0, 1].
 ///
@@ -343,13 +333,8 @@ const below_one: f32 = 0.99999994;
 /// Returns a category chosen by `u` with chance proportional to its weight:
 /// category `k` with chance `weights[k] / sum(weights)`.
 ///
-/// Requires:
-///
-/// - Every weight either `0.0` or a normal value of at least 2^-126 (about
-///   1.18e-38). Smaller weights may be flushed to zero.
-/// - At least one positive weight.
-/// - A running total of the weights, added in order from `weights[0]`, that
-///   stays within the finite `f32` range.
+/// Requires every weight to be zero or positive, and at least one to be
+/// positive.
 ///
 /// Pass `u` in [0, 1].
 ///

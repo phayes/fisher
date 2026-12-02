@@ -19,10 +19,6 @@ by a real number, for `vec2f` and for matrices. Beware that `a * b` on two
 real matrix product; use `complex_mul` for complex products. `dot(z, z)` is
 |z|².
 
-Error bounds assume every input component is zero or at least 2^-126 (about
-1.2e-38) in magnitude. Smaller inputs, intermediate values and results may be
-flushed to zero.
-
 Angles are in [radians](https://en.wikipedia.org/wiki/Radian). `complex_arg` returns an angle from -π to π, and
 `complex_log`, `complex_sqrt` and `complex_pow` return [principal values](https://en.wikipedia.org/wiki/Principal_value), with
 the [branch cut](https://en.wikipedia.org/wiki/Branch_point#Branch_cuts) along the negative real axis.
@@ -117,10 +113,6 @@ The error is at most 4096 ULP of the angle between `z` and the nearest axis
 (at most π/4), which is the bound WGSL gives `atan`, plus a few multiples of
 2^-24 radians. That is at most about 2.5e-4 radians; most GPUs are far more
 accurate.
-
-The bound holds when each component is zero or at least 2^-126 (about
-1.2e-38) in magnitude. A smaller component may be used as given or treated
-as zero; when both are smaller, the result is 0.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled. The compiler may fuse or reorder the arithmetic, so the documented
@@ -217,14 +209,7 @@ and a quotient whose components are finite.
 Each component of the result is within a few ULP of |a| / |b| of the exact
 value when the larger component magnitude of `a` is zero or at least 2^-100
 (about 7.9e-31), and that of `b` is at least 2^-100. Below that, underflow
-can add error. Result components below 2^-126 in magnitude may be flushed to
-zero.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic or replace a
-division with a reciprocal multiply, changing the last bits of the result.
-See
-[known issues](../known_issues.md#fast-math-on-metal).
+can add error.
 
 <div class="nibe-variants" data-family="complex_div" data-axes="type">
 
@@ -292,18 +277,9 @@ Returns the Hermitian inner product of `a` and `b`: the sum over columns of
 squared magnitudes of its columns, with a zero imaginary part. The computed
 imaginary part may differ from zero by the rounding error below.
 
-Requires components no larger than about 6e18 in magnitude, so that every
-product and sum stays finite.
-
 Each component of the result is within a few ULP of the sum of the
 magnitudes of the products it adds. When those products nearly cancel, the
-relative error can be large. Products below 2^-126 in magnitude may be
-flushed to zero.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the products and sums, changing
-the last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
+relative error can be large.
 
 <div class="nibe-variants" data-family="complex_dot" data-axes="type">
 
@@ -350,13 +326,8 @@ complex number at `z.y` radians.
 Requires `z.x` no larger than 88, so that `exp(z.x)` stays finite. For
 `z.x` from -87 to 88 and `z.y` from -π to π, each component is within about
 2^-10 times `exp(z.x)` of the exact value, from WGSL's bounds for `exp`,
-`sin` and `cos`; outside those ranges there is no bound. Most GPUs are far more accurate. Components
-below 2^-126 in magnitude may be flushed to zero.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the products and sums, changing
-the last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
+`sin` and `cos`; outside those ranges there is no bound. Most GPUs are far
+more accurate.
 
 <div class="nibe-variants" data-family="complex_exp" data-axes="">
 
@@ -403,13 +374,11 @@ public fn complex_from_angle(angle: f32) -> vec2f
 Returns the complex number with magnitude `r` at `angle` radians,
 `r * vec2f(cos(angle), sin(angle))`.
 
-A negative `r` points the opposite way. Requires |r| at most 2^127 (about
-1.7e38).
+A negative `r` points the opposite way.
 
 Requires an `angle` from -π to π for the accuracy bound: each component is
 within about 2^-11 times |r| of the exact value, from WGSL's bound for `sin`
-and `cos`. Most GPUs are far more accurate. Components below 2^-126 in
-magnitude may be flushed to zero.
+and `cos`. Most GPUs are far more accurate.
 
 <div class="nibe-variants" data-family="complex_from_polar" data-axes="">
 
@@ -431,8 +400,7 @@ public fn complex_from_polar(r: f32, angle: f32) -> vec2f
 Returns the principal natural logarithm of `z`: `log(|z|)` as the real part
 and `complex_arg(z)` as the imaginary part.
 
-Requires `z` whose larger component magnitude is at least 2^-126, about
-1.2e-38, and below about 2.4e38.
+Requires a nonzero `z`.
 
 The imaginary part has the accuracy of `complex_arg`, under the same
 conditions. For |z| from 0.5 to 2, the real part's error is at most about
@@ -466,18 +434,9 @@ public fn complex_log(z: vec2f) -> vec2f
 
 Returns the complex product `a * b`.
 
-Requires components no larger than about 9e18 in magnitude, so that every
-product and sum stays finite.
-
 Each component of the result is within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the larger of its two
 products. When those products nearly cancel, the relative error of that
-component can be large. Products below 2^-126 in magnitude may be flushed to
-zero.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the products and sums, changing
-the last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
+component can be large.
 
 <div class="nibe-variants" data-family="complex_mul" data-axes="type">
 
@@ -549,7 +508,7 @@ The error grows with |p|: relative to |z|^p, each component is within about
 2^-10 plus |p| times the absolute error of `complex_log(z)`. The bound
 requires the real part of `p * complex_log(z)` to be at least -87, and
 |p · complex_arg(z)| to be at most π. Most GPUs are far more
-accurate. Components below 2^-126 in magnitude may be flushed to zero.
+accurate.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled. The compiler may fuse or reorder the arithmetic, so the documented
@@ -577,14 +536,7 @@ Returns the complex reciprocal `1 / z`.
 
 Requires `z` whose larger component magnitude is from 2^-100 to 2^124,
 about 7.9e-31 to 2.1e37. Each component of the result is within a few ULP
-of 1 / |z| of the exact value. Result components below 2^-126 in magnitude
-may be flushed to zero.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic or replace a
-division with a reciprocal multiply, changing the last bits of the result.
-See
-[known issues](../known_issues.md#fast-math-on-metal).
+of 1 / |z| of the exact value.
 
 <div class="nibe-variants" data-family="complex_recip" data-axes="">
 
@@ -611,8 +563,8 @@ A forward Fourier transform multiplies by the conjugate,
 
 Requires `n` from 1 to 2^29. Any `k` is accepted and is taken modulo `n`.
 
-When the angle is a multiple of π/2, the components are exactly 0, 1 or -1;
-a zero may have either sign. Other components are within about 2^-11 of the
+When the angle is a multiple of π/2, the components are exactly 0, 1 or -1.
+Other components are within about 2^-11 of the
 exact value, WGSL's bound for `sin` and `cos`, because the angle passed to
 them never exceeds π/4. Most GPUs are far more accurate.
 
@@ -635,18 +587,9 @@ public fn complex_root_of_unity(k: u32, n: u32) -> vec2f
 
 Returns every column of `m` multiplied by the complex number `w`.
 
-Requires components no larger than about 9e18 in magnitude, so that every
-product and sum stays finite.
-
 Each component of the result is within a few ULP of the larger of its two
 products. When those products nearly cancel, the relative error of that
-component can be large. Products below 2^-126 in magnitude may be flushed to
-zero.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the products and sums, changing
-the last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
+component can be large.
 
 <div class="nibe-variants" data-family="complex_scale" data-axes="type">
 
@@ -694,9 +637,8 @@ On the negative real axis the result is ±i·sqrt(|z.x|): an imaginary part
 of zero may be treated as either sign, which picks the side of the branch
 cut.
 
-Requires |z| below about 3.4e38. When each component of `z` is zero or at
-least 2^-124 (about 4.7e-38) in magnitude, each component of the result is
-within a relative error of about 2^-19 of the magnitude of the result.
+Each component of the result is within a relative error of about 2^-19 of
+the magnitude of the result.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled. The compiler may fuse or reorder the arithmetic, so the documented
@@ -906,11 +848,10 @@ Returns `true` when every component of `a` and `b` satisfies
 `rel_tol` alone accepts only exact equality at zero and very little near it;
 give `abs_tol` a small positive value when values can be close to zero.
 
-Requires finite `a` and `b` and finite `a - b` in every component.
-Also requires a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive.
+Requires a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive.
 
-Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
-relative bounds may flush to zero. Positive and negative zero compare equal.
+Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
+equal.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled. The comparison may report a match for values that would differ if
@@ -1071,11 +1012,10 @@ Returns `true` when every component of `a` and `b` satisfies `|a - b| <= tol`.
 
 Equivalent to `approx_eq` with `abs_tol = tol` and `rel_tol = 0`.
 
-Requires finite `a` and `b` and finite `a - b` in every component.
-Also requires a finite nonnegative `tol`.
+Requires a finite nonnegative `tol`.
 
-Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
-relative bounds may flush to zero. Positive and negative zero compare equal.
+Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
+equal.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled. The comparison may report a match for values that would differ if
@@ -1232,11 +1172,10 @@ public fn approx_eq_abs_mat4x4f(a: mat4x4f, b: mat4x4f, tol: f32) -> bool
 
 ### approx_eq_each
 
-Requires finite `a` and `b` and finite `a - b` in every component.
-Also requires a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive.
+Requires a finite nonnegative `abs_tol` and a `rel_tol` from `0` to `1` inclusive.
 
-Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
-relative bounds may flush to zero. Positive and negative zero compare equal.
+Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
+equal.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled. The comparison may report a match for values that would differ if
@@ -1474,11 +1413,10 @@ Equivalent to `approx_eq` with `abs_tol = 0` and `rel_tol = tol`. At zero this
 accepts only exact equality, and the bound may flush to zero for values near
 zero; use `approx_eq` with a positive `abs_tol` when values can be close to zero.
 
-Requires finite `a` and `b` and finite `a - b` in every component.
-Also requires a `tol` from `0` to `1` inclusive.
+Requires a `tol` from `0` to `1` inclusive.
 
-Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
-relative bounds may flush to zero. Positive and negative zero compare equal.
+Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
+equal.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
 enabled. The comparison may report a match for values that would differ if
@@ -1657,31 +1595,15 @@ A `denominator` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 subnormals: nonzero values smaller in magnitude than the smallest normal
 `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 
-Subnormal results may be returned as zero. The sign of any zero result is
-unspecified.
-
 Wherever division is used, you must keep the quotient within the finite
 `f32` range (up to about 3.4e38 in magnitude). Quotient overflow is not
 checked and does not trigger the fallback. For example, `1e30 / 1e-30`
 overflows even though its denominator passes the check.
 
-A very small `numerator` may be treated as zero before division. This can
-happen for subnormal values: nonzero values with magnitude below 2^-126.
-Even when the exact quotient is much larger, the result may therefore be
-zero. For example, 2^-127 / 2^-126 is exactly `0.5` but may return zero.
-
-WGSL division allows an error of up to 2.5 ULP only when `numerator` is
-zero or normal (magnitude at least 2^-126) and the divisor's magnitude is
-in [2^-126, 2^126]. ULP means "unit in the last place" and measures the
+WGSL division allows an error of up to 2.5 ULP when the divisor's magnitude
+is in [2^-126, 2^126]. ULP means "unit in the last place" and measures the
 spacing between representable floating-point values. For divisor magnitudes
-above 2^126, WGSL gives no accuracy bound. A nonzero quotient with magnitude
-below 2^-126 is subnormal and may be returned as zero.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
-replace division with multiplication by the divisor's reciprocal. The
-choice between dividing and using the fallback is not affected. See
-[known issues](../known_issues.md#fast-math-on-metal).
+above 2^126, WGSL gives no accuracy bound.
 
 <div class="nibe-variants" data-family="div_or" data-axes="type">
 
@@ -1750,31 +1672,15 @@ A `denominator` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 subnormals: nonzero values smaller in magnitude than the smallest normal
 `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 
-Subnormal results may be returned as zero. The sign of any zero result is
-unspecified.
-
 Wherever division is used, you must keep the quotient within the finite
 `f32` range (up to about 3.4e38 in magnitude). Quotient overflow is not
 checked and does not trigger the fallback. For example, `1e30 / 1e-30`
 overflows even though its denominator passes the check.
 
-A very small `numerator` may be treated as zero before division. This can
-happen for subnormal values: nonzero values with magnitude below 2^-126.
-Even when the exact quotient is much larger, the result may therefore be
-zero. For example, 2^-127 / 2^-126 is exactly `0.5` but may return zero.
-
-WGSL division allows an error of up to 2.5 ULP only when `numerator` is
-zero or normal (magnitude at least 2^-126) and the divisor's magnitude is
-in [2^-126, 2^126]. ULP means "unit in the last place" and measures the
+WGSL division allows an error of up to 2.5 ULP when the divisor's magnitude
+is in [2^-126, 2^126]. ULP means "unit in the last place" and measures the
 spacing between representable floating-point values. For divisor magnitudes
-above 2^126, WGSL gives no accuracy bound. A nonzero quotient with magnitude
-below 2^-126 is subnormal and may be returned as zero.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
-replace division with multiplication by the divisor's reciprocal. The
-choice between dividing and using the fallback is not affected. See
-[known issues](../known_issues.md#fast-math-on-metal).
+above 2^126, WGSL gives no accuracy bound.
 
 <div class="nibe-variants" data-family="div_or_zero" data-axes="type">
 
@@ -1842,9 +1748,6 @@ A `value` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 subnormals: nonzero values smaller in magnitude than the smallest normal
 `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 
-Subnormal results may be returned as zero. The sign of any zero result is
-unspecified.
-
 When division is used, the reciprocal's magnitude is at most 2^126
 (about 8.5e37), so it cannot overflow.
 
@@ -1852,12 +1755,6 @@ For divisor magnitudes in [2^-126, 2^126], WGSL division allows an error
 of up to 2.5 ULP. ULP means "unit in the last place", a measure of the
 spacing between representable floating-point values. Above 2^126, WGSL
 provides no accuracy bound; the reciprocal is subnormal and may become zero.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
-replace division with multiplication by the divisor's reciprocal. The
-choice between dividing and using the fallback is not affected. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="recip_or" data-axes="type">
 
@@ -1922,9 +1819,6 @@ A `value` magnitude below 2^-126 (about 1.18e-38, the smallest normal
 subnormals: nonzero values smaller in magnitude than the smallest normal
 `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 
-Subnormal results may be returned as zero. The sign of any zero result is
-unspecified.
-
 When division is used, the reciprocal's magnitude is at most 2^126
 (about 8.5e37), so it cannot overflow.
 
@@ -1932,12 +1826,6 @@ For divisor magnitudes in [2^-126, 2^126], WGSL division allows an error
 of up to 2.5 ULP. ULP means "unit in the last place", a measure of the
 spacing between representable floating-point values. Above 2^126, WGSL
 provides no accuracy bound; the reciprocal is subnormal and may become zero.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
-replace division with multiplication by the divisor's reciprocal. The
-choice between dividing and using the fallback is not affected. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="recip_or_zero" data-axes="type">
 
@@ -2017,13 +1905,12 @@ these bounds and its supported inputs.
 
 Rounds `value` up to a multiple of `step`.
 
-Requires a finite `value` and a positive `step` from 2^-126 to 2^126
-inclusive, in each component. The distance from zero, `|value|`, must be at
-most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
-Results beyond 2^21 steps from zero are unspecified.
+Requires a positive `step` from 2^-126 to 2^126 inclusive, in each
+component. The distance from zero, `|value|`, must be at most 2^21
+(`2097152`) times `step`. Results beyond 2^21 steps from zero are
+unspecified.
 
 A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
-A zero result may have either sign.
 
 If the multiples of `step` on either side of `value` can both be stored
 exactly in `f32`, returns exactly the least multiple at or above `value`.
@@ -2100,13 +1987,12 @@ Rounds each component using the matching component of `step`.
 
 Rounds `value` down to a multiple of `step`.
 
-Requires a finite `value` and a positive `step` from 2^-126 to 2^126
-inclusive, in each component. The distance from zero, `|value|`, must be at
-most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
-Results beyond 2^21 steps from zero are unspecified.
+Requires a positive `step` from 2^-126 to 2^126 inclusive, in each
+component. The distance from zero, `|value|`, must be at most 2^21
+(`2097152`) times `step`. Results beyond 2^21 steps from zero are
+unspecified.
 
 A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
-A zero result may have either sign.
 
 If the multiples of `step` on either side of `value` can both be stored
 exactly in `f32`, returns exactly the greatest multiple at or below
@@ -2186,8 +2072,7 @@ zero: `2.5` becomes `3`, and `-2.5` becomes `-3`. WGSL's `round` instead
 chooses the even integer at a tie.
 
 The result is exact for every finite input. Values with magnitude at least
-2^23 (`8388608`) are already integers and are returned unchanged. A zero
-result may have either sign.
+2^23 (`8388608`) are already integers and are returned unchanged.
 
 <div class="nibe-variants" data-family="round_half_away" data-axes="type">
 
@@ -2247,13 +2132,12 @@ Works on each component separately.
 
 Rounds `value` to the nearest multiple of `step`.
 
-Requires a finite `value` and a positive `step` from 2^-102 to 2^126
-inclusive, in each component. The distance from zero, `|value|`, must be at
-most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
-Results beyond 2^21 steps from zero are unspecified.
+Requires a positive `step` from 2^-102 to 2^126 inclusive, in each
+component. The distance from zero, `|value|`, must be at most 2^21
+(`2097152`) times `step`. Results beyond 2^21 steps from zero are
+unspecified.
 
 A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
-A zero result may have either sign.
 
 If the multiples of `step` on either side of `value` can both be stored
 exactly in `f32`, returns exactly the nearer multiple. Exact halfway values
@@ -2422,10 +2306,7 @@ Vector variants process each component separately.
 
 The error bounds account for the rounding allowed by WGSL's `f32` rules and
 hold when the implementation evaluates operations in the order written in the
-source. WGSL allows implementations to reassociate (reorder) operations, even
-across `let` declarations and function calls, so a backend using fast math
-optimizations may not meet these bounds. Metal through wgpu is a known case; see
-[known issues](../known_issues.md#fast-math-on-metal).
+source.
 
 ### expm1
 
@@ -2434,8 +2315,7 @@ Returns `exp(x) - 1`, where `exp(x)` means `e` raised to the power `x`.
 Preserves accuracy near zero, where `exp(x)` is close to `1` and subtracting
 `1` can leave a result dominated by rounding error.
 
-Requires finite `x` with `x <= 88` to keep `exp(x)` within the finite `f32`
-range.
+Requires `x <= 88` to keep `exp(x)` within the finite `f32` range.
 
 For normal `x` with `|x| <= 0.5`, the relative error is at most 2^-20, about
 8 ULP (steps between nearby representable values). For `|x| > 0.5`, the result
@@ -2443,13 +2323,12 @@ uses WGSL's `exp(x)` minus one. Its absolute error is at most `3 + 2 * |x|` ULP
 of `exp(x)` plus one ULP of the result. Both bounds hold when the implementation
 evaluates the operations in the order written in the source. Zero input returns
 exactly zero.
-WGSL may flush subnormals, values below the normal `f32` range, to zero.
-For subnormal `x`, the result is either within the relative error bound or zero.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled, allowing the compiler to reorder this function's arithmetic or combine
-it with arithmetic in the code that calls it. This function's tests pass on
-that backend, but the error bound above is not guaranteed there. See
+enabled, and the compiler may combine the small-input path with arithmetic
+in the code that calls it. Results near zero can then lose most of their
+digits, as `exp(x) - 1.0` does. This function's tests pass on that backend.
+See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="expm1" data-axes="type">
@@ -2530,9 +2409,9 @@ whichever value was used. If both inputs are subnormal or zero, there is no
 error bound and the result may be zero.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled, allowing the compiler to reorder this function's arithmetic or combine
-it with arithmetic in the code that calls it. This function's tests pass on
-that backend, but the error bound above is not guaranteed there. See
+enabled, and the compiler may reorder away the scaling that prevents
+overflow and underflow. Results for very large or very small inputs can then
+overflow or lose accuracy as the direct formula does. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="hypot" data-axes="type">
@@ -2601,14 +2480,13 @@ Requires `x > -1`.
 For normal `x`, the relative error is at most 2^-20, about 8 [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) (steps
 between nearby representable values), when the implementation evaluates the
 operations in the order written in the source. The result is exactly zero for zero
-input. WGSL may flush subnormals, values below the normal `f32` range, to zero.
-For subnormal `x`, the result is either within the same error bound or zero.
+input.
 
 Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled, allowing the compiler to reorder this function's arithmetic or combine
-it with arithmetic in the code that calls it. This function's tests pass on
-that backend, but the error bound above is not guaranteed there. See
-[known issues](../known_issues.md#fast-math-on-metal).
+enabled, and the compiler may combine the small-input path with arithmetic
+in the code that calls it. Results near zero can then lose most of their
+digits, as `log(1.0 + x)` does. This function's tests pass on that backend.
+See [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="log1p" data-axes="type">
 
@@ -2682,12 +2560,6 @@ evaluates the operations in the order written in the source:
 - For `x < -87`, the result is between `0` and 2^-125 (about 2.4e-38), as
   is the true result. It may be a normal value, a subnormal value or zero.
 
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled, allowing the compiler to reorder this function's arithmetic or combine
-it with arithmetic in the code that calls it. This function's tests pass on
-that backend, but the error bounds above are not guaranteed there. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="sigmoid" data-axes="type">
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::float::stable::sigmoid_f32">
@@ -2760,12 +2632,6 @@ evaluates the operations in the order written in the source:
 - For `|x| <= 87`, the relative error is at most `(16 + 2 * |x|) * 2^-23`.
 - For `|x| > 87`, the result is between `0` and 2^-125 (about 2.4e-38), as
   is the true result. It may be a normal value, a subnormal value or zero.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled, allowing the compiler to reorder this function's arithmetic or combine
-it with arithmetic in the code that calls it. This function's tests pass on
-that backend, but the error bound above is not guaranteed there. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="sigmoid_derivative" data-axes="type">
 
@@ -5288,7 +5154,7 @@ from `c01` to `c11`; `t.y` then blends between those two results.
 
 `t` outside [0, 1] extrapolates linearly along each axis.
 
-Requires finite corners and `t`. WGSL implementations may evaluate `mix` as
+WGSL implementations may evaluate `mix` as
 `a * (1 - s) + b * s` or as `a + (b - a) * s`, so every intermediate of both
 forms must be finite. This limits how far `t` may extrapolate.
 
@@ -5366,11 +5232,6 @@ Does not clamp: outside [0, 1] the polynomial continues. Requires
 Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 rounding error relative to the polynomial's largest term.
 
-Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
-to `0`, a power of `t` can fall below that, so the result may be `0`; for
-example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
-2^-126.
-
 <div class="nibe-variants" data-family="fade_cubic" data-axes="type">
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::interpolation::fade_cubic_f32">
@@ -5434,11 +5295,6 @@ Does not clamp: outside [0, 1] the polynomial continues. Requires
 
 Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 rounding error relative to the polynomial's largest term.
-
-Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
-to `0`, a power of `t` can fall below that, so the result may be `0`; for
-example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
-2^-126.
 
 <div class="nibe-variants" data-family="fade_cubic_derivative" data-axes="type">
 
@@ -5505,11 +5361,6 @@ Does not clamp: outside [0, 1] the polynomial continues. Requires
 
 Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 rounding error relative to the polynomial's largest term.
-
-Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
-to `0`, a power of `t` can fall below that, so the result may be `0`; for
-example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
-2^-126.
 
 <div class="nibe-variants" data-family="fade_cubic_second_derivative" data-axes="type">
 
@@ -5578,11 +5429,6 @@ Does not clamp: outside [0, 1] the polynomial continues. Requires
 Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 rounding error relative to the polynomial's largest term.
 
-Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
-to `0`, a power of `t` can fall below that, so the result may be `0`; for
-example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
-2^-126.
-
 <div class="nibe-variants" data-family="fade_quintic" data-axes="type">
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::interpolation::fade_quintic_f32">
@@ -5646,11 +5492,6 @@ Does not clamp: outside [0, 1] the polynomial continues. Requires
 
 Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 rounding error relative to the polynomial's largest term.
-
-Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
-to `0`, a power of `t` can fall below that, so the result may be `0`; for
-example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
-2^-126.
 
 <div class="nibe-variants" data-family="fade_quintic_derivative" data-axes="type">
 
@@ -5717,11 +5558,6 @@ Does not clamp: outside [0, 1] the polynomial continues. Requires
 Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 rounding error relative to the polynomial's largest term.
 
-Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
-to `0`, a power of `t` can fall below that, so the result may be `0`; for
-example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
-2^-126.
-
 <div class="nibe-variants" data-family="fade_quintic_second_derivative" data-axes="type">
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::interpolation::fade_quintic_second_derivative_f32">
@@ -5781,19 +5617,11 @@ Works on each component separately.
 Returns `(value - a) / (b - a)`: `0` at `a`, `1` at `b`, and a proportional
 value elsewhere, including outside the range from `a` to `b`.
 
-Requires finite `a`, `b`, and `value`, a finite `value - a`, and `|b - a|` from 2^-126
-to 2^126 inclusive in every component; in particular `a` must differ from `b`.
-The quotient `(value - a) / (b - a)` must also be finite.
+Requires `a` to differ from `b` in every component.
 
 Follows WGSL `f32` evaluation: both subtractions are correctly rounded and the
 division is within 2.5 ULP. The results at `a` and `b` are close to, but not
-guaranteed to equal, `0` and `1`. A subnormal `value - a` may flush to zero.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. Results may have a few ULP of extra error. The compiler may replace
-division with multiplication by the divisor's reciprocal and combine the
-result with later arithmetic. See
-[known issues](../known_issues.md#fast-math-on-metal).
+guaranteed to equal, `0` and `1`.
 
 <div class="nibe-variants" data-family="inverse_lerp" data-axes="type">
 
@@ -5857,11 +5685,10 @@ so `in_a` maps to `out_a` and `in_b` maps to `out_b`.
 Computes `t = inverse_lerp(in_a, in_b, value)`, then returns
 `mix(out_a, out_b, t)`, mathematically `out_a * (1 - t) + out_b * t`.
 
-Requires the `inverse_lerp` domain for `in_a`, `in_b`, and `value`: finite inputs, a
-finite `value - in_a`, `|in_b - in_a|` from 2^-126 to 2^126 inclusive, and a
-finite `t`. Also requires finite `out_a` and `out_b`. WGSL implementations may
-evaluate `mix` as `out_a * (1 - t) + out_b * t` or as `out_a + (out_b - out_a) * t`,
-so every intermediate of both forms must be finite: `out_a * (1 - t)`,
+Requires `in_a` to differ from `in_b` in every component. WGSL
+implementations may evaluate `mix` as `out_a * (1 - t) + out_b * t` or as
+`out_a + (out_b - out_a) * t`, so every intermediate of both forms must be
+finite: `out_a * (1 - t)`,
 `out_b * t`, `out_b - out_a`, `(out_b - out_a) * t`, and the result. This limits
 how far `value` may extrapolate.
 
@@ -5869,12 +5696,6 @@ Follows WGSL `f32` evaluation. The error in `t`, a few ULP, is scaled by
 `|out_b - out_a|`, and `mix` adds rounding of its own, so results near zero can
 have a large relative error. The results at `in_a` and `in_b` are close to, but
 not guaranteed to equal, `out_a` and `out_b`.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. Results may have a few ULP of extra error. The compiler may replace
-division with multiplication by the divisor's reciprocal and combine the
-result with later arithmetic. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="remap" data-axes="type">
 
@@ -5941,16 +5762,7 @@ both edges, so it joins the constant regions more smoothly.
 `edge0` may be larger than `edge1`; the result still runs from `0` at
 `edge0` to `1` at `edge1`.
 
-Requires the `inverse_lerp` domain for `edge0`, `edge1` and `x`: finite
-inputs, a finite `x - edge0`, and `|edge1 - edge0|` from 2^-126 to 2^126
-inclusive in every component, so the edges must differ. The quotient
-`(x - edge0) / (edge1 - edge0)` must also be finite.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. Results may have a few ULP of extra error. The compiler may replace
-division with multiplication by the divisor's reciprocal and combine the
-result with later arithmetic. See
-[known issues](../known_issues.md#fast-math-on-metal).
+Requires `edge0` to differ from `edge1` in every component.
 
 <div class="nibe-variants" data-family="smootherstep" data-axes="type">
 
@@ -6051,8 +5863,6 @@ public fn reduce_max_f32(value: f32, ctx: WorkgroupContext) -> f32
 - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
 - pass `-bitcast<f32>(0x7f7fffffu)` from lanes with no data to contribute; they must still call.
 
-Subnormal values may be flushed to zero. The sign of a zero result is unspecified.
-
 </div>
 
 <div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::reduction::workgroup::reduce_max_i32">
@@ -6123,8 +5933,6 @@ public fn reduce_min_f32(value: f32, ctx: WorkgroupContext) -> f32
 - call from every lane, in workgroup-uniform control flow and in the same order;
 - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
 - pass `bitcast<f32>(0x7f7fffffu)` from lanes with no data to contribute; they must still call.
-
-Subnormal values may be flushed to zero. The sign of a zero result is unspecified.
 
 </div>
 
@@ -6197,10 +6005,9 @@ public fn reduce_product_f32(value: f32, ctx: WorkgroupContext) -> f32
 - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
 - pass `1.0` from lanes with no data to contribute; they must still call.
 
-Requires finite inputs and finite intermediate products.
+Requires finite intermediate products.
 Floating-point results are order-dependent and may lose precision;
-no fixed error bound is promised. Subnormal values may be flushed to zero.
-The sign of a zero result is unspecified.
+no fixed error bound is promised.
 
 The `subgroups` feature changes the order in which values are combined, so the
 result may differ between settings.
@@ -6276,10 +6083,9 @@ public fn reduce_sum_f32(value: f32, ctx: WorkgroupContext) -> f32
 - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
 - pass `0.0` from lanes with no data to contribute; they must still call.
 
-Requires finite inputs and finite intermediate sums.
+Requires finite intermediate sums.
 Floating-point results are order-dependent and may lose precision;
-no fixed error bound is promised. Subnormal values may be flushed to zero.
-The sign of a zero result is unspecified.
+no fixed error bound is promised.
 
 The `subgroups` feature changes the order in which values are combined, so the
 result may differ between settings.
@@ -6350,10 +6156,6 @@ The error is at most 4096 ULP of the result's distance to the nearest of 0,
 2^-24 radians. That is at most about 2.5e-4 radians; most GPUs are far more
 accurate.
 
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the products, changing the last
-bits of the result. See [known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="angle_between" data-axes="type">
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::vector::angle_between_vec2f">
@@ -6365,13 +6167,9 @@ bits of the result. See [known issues](../known_issues.md#fast-math-on-metal).
 public fn angle_between_vec2f(u: vec2f, v: vec2f) -> f32
 ```
 
-Requires components no larger than 2^62, about 4.6e18, in magnitude.
-
-The bound holds when every component is zero or at least 2^-126, about 1.2e-38,
-in magnitude, and the product of the vector lengths is at least
-2^-100, about 7.9e-31.
-Otherwise underflow can add error. The result is 0 once the cross and dot
-products both compute below 2^-126.
+The bound holds when the product of the vector lengths is at least
+2^-100, about 7.9e-31. Otherwise underflow can add error. The result is 0 once
+the cross and dot products both compute below 2^-126.
 
 </div>
 
@@ -6386,11 +6184,9 @@ public fn angle_between_vec3f(u: vec3f, v: vec3f) -> f32
 
 Requires components no larger than 2^31, about 2.1e9, in magnitude.
 
-The bound holds when every component is zero or at least 2^-63, about 1.1e-19,
-in magnitude, and the product of the vector lengths is at least
-2^-38, about 3.6e-12.
-Otherwise underflow can add error. The result is 0 once the cross and dot
-products both compute below 2^-126.
+The bound holds when the product of the vector lengths is at least
+2^-38, about 3.6e-12. Otherwise underflow can add error. The result is 0 once
+the cross and dot products both compute below 2^-126.
 
 </div>
 
@@ -6408,17 +6204,8 @@ when they are parallel. Swapping the arguments negates the result.
 Treating `a` and `b` as complex numbers, as `nibe::math::complex` does,
 this is the imaginary part of `complex_mul_vec2f(complex_conj_vec2f(a), b)`.
 
-Requires components below about 1.3e19 in magnitude, so that each product
-is finite.
-
-The error is a few ULP of the larger product, and products below 2^-126 in
-magnitude may be flushed to zero. So nearly parallel vectors can give a
-result of the wrong sign, and parallel ones a nonzero result.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse a product with the subtraction, changing the
-last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
+The error is a few ULP of the larger product. So nearly parallel vectors can
+give a result of the wrong sign, and parallel ones a nonzero result.
 
 <div class="nibe-variants" data-family="cross" data-axes="type">
 
@@ -6439,20 +6226,8 @@ public fn cross_vec2f(a: vec2f, b: vec2f) -> f32
 
 Returns the squared Euclidean distance between `a` and `b` as an `f32`.
 
-The requirements below apply to the difference `b - a`, which must itself be
-finite in every component, as well as to `a` and `b`.
-
-Requires finite components whose squared length is finite: below about
-3.4e38, so a length below about 1.8e19.
-
 Follows WGSL `f32` evaluation of `dot`. When every square and partial sum is
 exactly representable, as for small integer components, the result is exact.
-Components whose squares are subnormal, below 2^-126, may contribute zero.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may combine or reorder the operations in the sum of
-squares, changing the last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="distance_squared" data-axes="type">
 
@@ -6495,17 +6270,8 @@ public fn distance_squared_vec4f(a: vec4f, b: vec4f) -> f32
 
 Returns the squared Euclidean length of `value`, `dot(value, value)`, as an `f32`.
 
-Requires finite components whose squared length is finite: below about
-3.4e38, so a length below about 1.8e19.
-
 Follows WGSL `f32` evaluation of `dot`. When every square and partial sum is
 exactly representable, as for small integer components, the result is exact.
-Components whose squares are subnormal, below 2^-126, may contribute zero.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may combine or reorder the operations in the sum of
-squares, changing the last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="length_squared" data-axes="type">
 
@@ -6551,9 +6317,6 @@ short to normalize reliably.
 
 `fallback` is returned as given; it need not have unit length.
 
-Requires finite components whose squared length is finite: below about
-3.4e38, so a length below about 1.8e19.
-
 A vector counts as too short when its computed squared length is below
 2^-102, about 1.97e-31, which is a length below 2^-51, about 4.4e-16. This
 covers exact zero, negative zero, and tiny nonzero vectors whose squares
@@ -6563,15 +6326,7 @@ the bound, rounding of the squared length decides which side a vector falls
 on.
 
 A normalized result has length within a few ULP of 1: WGSL computes the
-squared length with correctly rounded steps and `inverseSqrt` within 2 ULP,
-and any lanes lost to subnormal flushing change the length by at most 2^-23.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The result's length can differ from `1` by more than the stated
-bound because the compiler may combine or reorder the operations used to
-compute the squared length. The choice between normalizing and using the
-fallback is not affected. See
-[known issues](../known_issues.md#fast-math-on-metal).
+squared length with correctly rounded steps and `inverseSqrt` within 2 ULP.
 
 <div class="nibe-variants" data-family="normalize_or" data-axes="type">
 
@@ -6618,9 +6373,6 @@ short to normalize reliably.
 The zero result is positive zero in every component, even for a negative
 zero input.
 
-Requires finite components whose squared length is finite: below about
-3.4e38, so a length below about 1.8e19.
-
 A vector counts as too short when its computed squared length is below
 2^-102, about 1.97e-31, which is a length below 2^-51, about 4.4e-16. This
 covers exact zero, negative zero, and tiny nonzero vectors whose squares
@@ -6630,15 +6382,7 @@ the bound, rounding of the squared length decides which side a vector falls
 on.
 
 A normalized result has length within a few ULP of 1: WGSL computes the
-squared length with correctly rounded steps and `inverseSqrt` within 2 ULP,
-and any lanes lost to subnormal flushing change the length by at most 2^-23.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The result's length can differ from `1` by more than the stated
-bound because the compiler may combine or reorder the operations used to
-compute the squared length. The choice between normalizing and using the
-fallback is not affected. See
-[known issues](../known_issues.md#fast-math-on-metal).
+squared length with correctly rounded steps and `inverseSqrt` within 2 ULP.
 
 <div class="nibe-variants" data-family="normalize_or_zero" data-axes="type">
 
@@ -6708,25 +6452,14 @@ Returns the [projection](https://en.wikipedia.org/wiki/Vector_projection) of `v`
 when the computed squared length of `onto` is below 2^-126, about 1.2e-38.
 This covers a zero `onto`.
 
-Requires finite components whose squared lengths are finite: lengths below
-about 1.8e19.
-
 Each component of the projection is within a few ULP of the length of `v`.
 This holds when `dot(v, onto)` and the scale factor
 `dot(v, onto) / dot(onto, onto)` are each zero or at least 2^-126 in
 magnitude. Below that they may be flushed to zero, and the projection may
-then be the zero vector: for example, a `v` far shorter than `onto`. When
-`onto` is shorter than about 2^-51, squares of its components may also be
-flushed to zero, adding error.
+then be the zero vector: for example, a `v` far shorter than `onto`.
 
 For a unit-length `onto`, `onto * dot(v, onto)` gives the same result with
 less work.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the dot products or replace the
-division with a reciprocal multiply, changing the last bits of the result.
-The zero-length threshold is not affected. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="project" data-axes="type">
 
@@ -6776,23 +6509,12 @@ Returns `v` unchanged when `onto` is too short, as described below.
 when the computed squared length of `onto` is below 2^-126, about 1.2e-38.
 This covers a zero `onto`.
 
-Requires finite components whose squared lengths are finite: lengths below
-about 1.8e19.
-
 Each component of the projection is within a few ULP of the length of `v`.
 This holds when `dot(v, onto)` and the scale factor
 `dot(v, onto) / dot(onto, onto)` are each zero or at least 2^-126 in
 magnitude. Below that they may be flushed to zero, and the projection may
-then be the zero vector: for example, a `v` far shorter than `onto`. When
-`onto` is shorter than about 2^-51, squares of its components may also be
-flushed to zero, adding error. The rejection has the same absolute error, so its
+then be the zero vector: for example, a `v` far shorter than `onto`. The rejection has the same absolute error, so its
 relative error is large when `v` is nearly parallel to `onto`.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the dot products or replace the
-division with a reciprocal multiply, changing the last bits of the result.
-The zero-length threshold is not affected. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="reject" data-axes="type">
 

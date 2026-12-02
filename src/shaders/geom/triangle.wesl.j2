@@ -25,10 +25,6 @@ import nibe::math::consts::sqrt_3;
 // it count as zero.
 const min_normal = 1.1754943508222875e-38;
 {% set t = named_types.vec3f %}
-{% macro edge_domain() -%}
-/// Requires edge vectors `b - a` and `c - a` whose components are below about
-/// 1.3e19 in magnitude.
-{%- endmacro %}
 {% for v in types(kind="float") if v.lanes > 1 %}
 
 /// Returns the mean of the corners `a`, `b`, and `c`.
@@ -37,13 +33,10 @@ const min_normal = 1.1754943508222875e-38;
 /// result stays finite even when the sum of the corners would overflow.
 ///
 /// Each component is within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the largest matching corner component.
-/// A corner component below about 2^-124 in magnitude may contribute zero, since
-/// its third can be subnormal and flushed.
 ///
 /// Known issue: on Metal through wgpu, fast math may combine the three divisions
 /// into a single division of the sum. Corners whose sum exceeds the `f32` range
-/// can then give an infinite result, and the last bits of other results can
-/// change. The tests pass on that backend. See
+/// can then give an infinite result. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 {{ variant("triangle_centroid", type=v) }}
@@ -56,12 +49,6 @@ public fn triangle_centroid_{{ v.name }}(a: {{ v.wgsl }}, b: {{ v.wgsl }}, c: {{
 
 /// Returns the area vector `cross(b - a, c - a)`: perpendicular to the triangle,
 /// with length twice its area. A zero-area triangle gives the zero vector.
-///
-{{ edge_domain() }}
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of inexact results. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 {{ variant("triangle_area_vector", type=t) }}
 @must_use
@@ -77,14 +64,9 @@ public fn triangle_area_vector_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}, c:
 /// about 4.4e-16. This covers zero-area triangles. A nonzero result has length
 /// within a few ULP of 1.
 ///
-{{ edge_domain() }} The computed area vector's length must also stay
-/// below about 1.8e19. Large, nearly cancelling edge products can push it there
-/// even when the triangle's true area is small or zero.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic. This changes the last bits of the result and, for
-/// nearly collinear corners, can decide whether the result is zero. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires a computed area vector whose length is below about 1.8e19. Large,
+/// nearly cancelling edge products can push it there even when the triangle's
+/// true area is small or zero.
 ///
 {{ variant("triangle_normal", type=t) }}
 @must_use
@@ -95,17 +77,13 @@ public fn triangle_normal_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}, c: {{ t
 /// Returns the triangle's area, which is never negative and does not depend on
 /// the corner order. A zero-area triangle gives zero.
 ///
-{{ edge_domain() }} The computed area vector's length must also stay
-/// below about 1.8e19. Large, nearly cancelling edge products can push it there
-/// even when the triangle's true area is small or zero.
+/// Requires a computed area vector whose length is below about 1.8e19. Large,
+/// nearly cancelling edge products can push it there even when the triangle's
+/// true area is small or zero.
 ///
 /// The result is within a few ULP of half the computed area vector's length when
 /// twice the area is at least 2^-51, about 4.4e-16. Smaller areas lose accuracy
-/// as squares underflow or are flushed, and may compute as zero.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of inexact results. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// as squares underflow, and may compute as zero.
 ///
 {{ variant("triangle_area", type=t) }}
 @must_use
@@ -117,8 +95,7 @@ public fn triangle_area_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}, c: {{ t.w
 /// larger than 2^31, about 2.1e9, in magnitude.
 {%- endmacro %}
 {% macro corner_accuracy_domain() -%}
-/// The accuracy bound holds when every edge component is zero or at least 2^-63,
-/// about 1.1e-19, in magnitude, and the product of the two edge lengths is at
+/// The accuracy bound holds when the product of the two edge lengths is at
 /// least 2^-38, about 3.6e-12. Otherwise underflow can add error.
 {%- endmacro %}
 
@@ -134,10 +111,6 @@ public fn triangle_area_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}, c: {{ t.w
 /// 2.5e-4 radians by the WGSL `atan` bound, and far smaller on most GPUs.
 ///
 {{ corner_accuracy_domain() }}
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of inexact results. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 {{ variant("triangle_corner_angle", type=t) }}
 @must_use
@@ -168,10 +141,6 @@ public fn triangle_corner_angle_{{ t.name }}(corner: {{ t.wgsl }}, p: {{ t.wgsl 
 ///
 {{ corner_accuracy_domain() }}
 ///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of inexact results. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 {{ variant("triangle_corner_cotangent", type=t) }}
 @must_use
 public fn triangle_corner_cotangent_{{ t.name }}(corner: {{ t.wgsl }}, p: {{ t.wgsl }}, q: {{ t.wgsl }}) -> f32 {
@@ -180,11 +149,6 @@ public fn triangle_corner_cotangent_{{ t.name }}(corner: {{ t.wgsl }}, p: {{ t.w
     return div_or_zero_f32(dot(u, v), length(cross(u, v)));
 }
 {% set v2 = named_types.vec2f %}
-{% macro fast_math_issue() -%}
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of inexact results. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-{%- endmacro %}
 
 /// Returns the signed area of the triangle `a`, `b`, `c`: positive when the
 /// corners are counter-clockwise, negative when they are clockwise, and zero
@@ -194,16 +158,9 @@ public fn triangle_corner_cotangent_{{ t.name }}(corner: {{ t.wgsl }}, p: {{ t.w
 /// `v[n - 1]`, sum `triangle_signed_area_vec2f(v[0], v[i], v[i + 1])` for `i`
 /// from 1 to `n - 2`. The polygon need not be convex.
 ///
-/// Requires each nonzero coordinate difference between the corners to be from
-/// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
-/// differences stay normal and their sum stays finite.
-///
-/// An area below 2^-126 in magnitude may be returned as zero, of either sign.
-/// For nearly collinear corners, rounding can also give the wrong sign or zero;
-/// use `orient2d_grid_i32` from `nibe::geom::predicates` when the sign must
-/// be exact.
-///
-{{ fast_math_issue() }}
+/// For nearly collinear corners, rounding can give the wrong sign or zero; use
+/// `orient2d_grid_i32` from `nibe::geom::predicates` when the sign must be
+/// exact.
 ///
 {{ variant("triangle_signed_area", type=v2) }}
 @must_use
@@ -213,11 +170,6 @@ public fn triangle_signed_area_vec2f(a: vec2f, b: vec2f, c: vec2f) -> f32 {
     return 0.5 * cross_vec2f(ab, ac);
 }
 {% for q in [v2, t] %}
-{% if q.lanes == 2 %}
-{% set quality_domain = "2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two" %}
-{% else %}
-{% set quality_domain = "2^-31 to 2^30 in magnitude, about 4.7e-10 to 1.1e9, so products of four" %}
-{% endif %}
 
 /// Returns the triangle's quality, `4 * sqrt(3) * area / (sum of squared edge
 /// lengths)`: 1 for an equilateral triangle, smaller for less regular shapes,
@@ -235,13 +187,11 @@ public fn triangle_signed_area_vec2f(a: vec2f, b: vec2f, c: vec2f) -> f32 {
 /// squared doubled area, is below 2^-126. This covers collinear and coincident
 /// corners, and also very small or nearly collinear triangles whose squared
 /// doubled area underflows.
-{%- endif %}
 ///
 /// Requires each nonzero coordinate difference between the corners to be from
-/// {{ quality_domain }}
+/// 2^-31 to 2^30 in magnitude, about 4.7e-10 to 1.1e9, so products of four
 /// differences stay normal and their sums stay finite.
-///
-{{ fast_math_issue() }}
+{%- endif %}
 ///
 {{ variant("triangle_quality", type=q) }}
 @must_use
@@ -278,12 +228,10 @@ public fn triangle_quality_{{ q.name }}(a: {{ q.wgsl }}, b: {{ q.wgsl }}, c: {{ 
 /// `corner`.
 ///
 /// Requires each nonzero coordinate difference between `corner`, `p` and `q`
-/// to be from 2^-50 to 2^62 in magnitude, about 8.9e-16 to 4.6e18.
+/// to be at least 2^-50, about 8.9e-16, in magnitude.
 ///
 /// The error is that of `angle_between` in `nibe::math::vector`: at most about
 /// 2.5e-4 radians by the WGSL `atan` bound, and far smaller on most GPUs.
-///
-{{ fast_math_issue() }}
 ///
 {{ variant("triangle_corner_angle", type=v2) }}
 @must_use
@@ -304,13 +252,9 @@ public fn triangle_corner_angle_vec2f(corner: vec2f, p: vec2f, q: vec2f) -> f32 
 /// results, and rounding can give a degenerate corner a large result instead
 /// of 0.
 ///
-/// Requires each nonzero coordinate difference between `corner`, `p` and `q`
-/// to be from 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products
-/// of two differences stay normal and their sums stay finite. The result must
-/// also stay within the finite `f32` range, which nearly degenerate corners can
-/// exceed. Its error relative to its size grows as the angle nears 0 or π.
-///
-{{ fast_math_issue() }}
+/// Requires a result within the finite `f32` range, which nearly degenerate
+/// corners can exceed. Its error relative to its size grows as the angle nears
+/// 0 or π.
 ///
 {{ variant("triangle_corner_cotangent", type=v2) }}
 @must_use

@@ -117,7 +117,7 @@ fn test_line_distance_vec3f() -> vec3<bool> {
     );
 }
 
-// With k = 2^-63, the line through 0 and (4k, 4k) and the point (k, 2.5k) give the in-domain
+// With k = 2^-63, the line through 0 and (4k, 4k) and the point (k, 2.5k) give the
 // residual (-0.75k, 0.75k), at distance 0.75 * sqrt(2) * k. Each squared component is
 // 0.5625 * 2^-126 and each may flush on its own, so accept that distance, 0.75k (one square
 // flushed) or zero (both flushed), in 2D and in 3D.

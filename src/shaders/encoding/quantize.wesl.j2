@@ -129,12 +129,6 @@ public fn quantize_snorm_{{ t.name }}(value: {{ t.wgsl }}, bits: {{ u.wgsl }}) -
 /// Other codes return `code` divided by the largest code, within 2.5 ULP of the
 /// exact quotient under WGSL's `f32` division rules (ULP is floating-point spacing).
 {%- endmacro %}
-{% macro dequantize_fast_math() -%}
-/// Known issue: wgpu enables fast math on Metal. The compiler may replace division
-/// with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not
-/// guaranteed. Exact zero and clamped endpoint results are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-{%- endmacro %}
 {% for t in types(kind="float") %}
 {% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
 
@@ -154,8 +148,6 @@ public fn quantize_snorm_{{ t.name }}(value: {{ t.wgsl }}, bits: {{ u.wgsl }}) -
 ///
 /// With the same `bits`, `quantize_unorm` recovers every code from `0` to
 /// `2^bits - 1`.
-///
-{{ dequantize_fast_math() }}
 ///
 {{ variant("dequantize_unorm", type=t) }}
 @must_use
@@ -189,8 +181,6 @@ public fn dequantize_unorm_{{ t.name }}(code: {{ u.wgsl }}, bits: {{ u.wgsl }}) 
 /// With the same `bits`, `quantize_snorm` recovers every code from
 /// `-(2^(bits - 1) - 1)` to `2^(bits - 1) - 1`. The extra code `-2^(bits - 1)`
 /// comes back as `-(2^(bits - 1) - 1)`.
-///
-{{ dequantize_fast_math() }}
 ///
 {{ variant("dequantize_snorm", type=t) }}
 @must_use
@@ -283,8 +273,6 @@ public fn pack_snorm_{{ t.name }}(value: {{ t.wgsl }}, bits: {{ u.wgsl }}) -> u3
 ///
 {{ layout(t) }}
 ///
-{{ dequantize_fast_math() }}
-///
 {{ variant("unpack_unorm", type=t) }}
 @must_use
 public fn unpack_unorm_{{ t.name }}(packed: u32, bits: {{ u.wgsl }}) -> {{ t.wgsl }} {
@@ -313,8 +301,6 @@ public fn unpack_unorm_{{ t.name }}(packed: u32, bits: {{ u.wgsl }}) -> {{ t.wgs
 /// `pack_snorm` never writes that code.
 ///
 {{ layout(t) }}
-///
-{{ dequantize_fast_math() }}
 ///
 {{ variant("unpack_snorm", type=t) }}
 @must_use

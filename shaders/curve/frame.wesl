@@ -72,14 +72,7 @@ const min_tangent_gap_squared = 9.5367431640625e-7;
 /// does not accumulate into a frame that is no longer orthonormal.
 ///
 /// Requires unit-length `t0`, `t1`, and `r0`, accurate to a few ULP, `r0`
-/// perpendicular to `t0` to a few ULP, and point components no larger than about
-/// 1e18 in magnitude, so that the squared chord length stays finite.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. Near either fallback threshold, this can decide which
-/// result is returned. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// perpendicular to `t0` to a few ULP.
 @must_use
 public fn rotation_minimizing_step(x0: vec3f, t0: vec3f, r0: vec3f, x1: vec3f, t1: vec3f) -> vec3f {
     // Reflect the frame across the plane halfway between the two samples.

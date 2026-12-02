@@ -81,19 +81,13 @@ public struct OnlineStats_f32 {
 ///
 /// Requires:
 ///
-/// - Finite samples, differences, products of differences, and running `m2` or `comoment`
-///   sums within the finite `f32` range.
+/// - Running `m2` or `comoment` sums within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
 /// below 2^-23.
 ///
 /// For an empty accumulator, returns `count` one, `mean` exactly `value`, and `m2` zero.
-///
-/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-/// or combine them with the caller's own arithmetic, which can change the last bits of results.
-/// The exact results described above are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family online_stats_push
 /// @variant type=f32
@@ -116,8 +110,7 @@ public struct OnlineStats_f32 {
 ///
 /// Requires:
 ///
-/// - Finite samples, differences, products of differences, and running `m2` or `comoment`
-///   sums within the finite `f32` range.
+/// - Running `m2` or `comoment` sums within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -125,11 +118,6 @@ public struct OnlineStats_f32 {
 ///
 /// If either side is empty, returns the other unchanged. Otherwise, matches pushing all samples
 /// into one accumulator, up to rounding.
-///
-/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-/// or combine them with the caller's own arithmetic, which can change the last bits of results.
-/// The exact results described above are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family online_stats_merge
 /// @variant type=f32
@@ -157,11 +145,6 @@ public fn online_stats_merge_f32(a: OnlineStats_f32, b: OnlineStats_f32) -> Onli
 ///
 /// Returns exactly zero for fewer than two samples.
 ///
-/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-/// or combine them with the caller's own arithmetic, which can change the last bits of results.
-/// The exact results described above are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family online_stats_population_variance
 /// @variant type=f32
 @must_use public fn online_stats_population_variance_f32(stats: OnlineStats_f32) -> f32 {
@@ -175,11 +158,6 @@ public fn online_stats_merge_f32(a: OnlineStats_f32, b: OnlineStats_f32) -> Onli
 /// from independent samples drawn from it.
 ///
 /// Returns exactly zero for fewer than two samples, where the estimate is undefined.
-///
-/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-/// or combine them with the caller's own arithmetic, which can change the last bits of results.
-/// The exact results described above are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family online_stats_sample_variance
 /// @variant type=f32
@@ -223,8 +201,7 @@ public struct OnlineStats_vec2f {
 ///
 /// Requires:
 ///
-/// - Finite samples, differences, products of differences, and running `m2` or `comoment`
-///   sums within the finite `f32` range.
+/// - Running `m2` or `comoment` sums within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -233,11 +210,6 @@ public struct OnlineStats_vec2f {
 /// For an empty accumulator, returns `count` one, `mean` exactly `value`, and `m2` zero.
 ///
 /// Vector components are separate statistics that share one `count`.
-///
-/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-/// or combine them with the caller's own arithmetic, which can change the last bits of results.
-/// The exact results described above are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family online_stats_push
 /// @variant type=vec2f
@@ -261,8 +233,7 @@ public fn online_stats_push_vec2f(stats: OnlineStats_vec2f, value: vec2f) -> Onl
 ///
 /// Requires:
 ///
-/// - Finite samples, differences, products of differences, and running `m2` or `comoment`
-///   sums within the finite `f32` range.
+/// - Running `m2` or `comoment` sums within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -272,11 +243,6 @@ public fn online_stats_push_vec2f(stats: OnlineStats_vec2f, value: vec2f) -> Onl
 /// into one accumulator, up to rounding.
 ///
 /// Vector components are separate statistics that share one `count`.
-///
-/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-/// or combine them with the caller's own arithmetic, which can change the last bits of results.
-/// The exact results described above are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family online_stats_merge
 /// @variant type=vec2f
@@ -309,11 +275,6 @@ public fn online_stats_merge_vec2f(
 ///
 /// Vector components are separate statistics that share one `count`.
 ///
-/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-/// or combine them with the caller's own arithmetic, which can change the last bits of results.
-/// The exact results described above are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family online_stats_population_variance
 /// @variant type=vec2f
 @must_use public fn online_stats_population_variance_vec2f(stats: OnlineStats_vec2f) -> vec2f {
@@ -329,11 +290,6 @@ public fn online_stats_merge_vec2f(
 /// Returns exactly zero for fewer than two samples, where the estimate is undefined.
 ///
 /// Vector components are separate statistics that share one `count`.
-///
-/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-/// or combine them with the caller's own arithmetic, which can change the last bits of results.
-/// The exact results described above are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family online_stats_sample_variance
 /// @variant type=vec2f
@@ -377,8 +333,7 @@ public struct OnlineStats_vec3f {
 ///
 /// Requires:
 ///
-/// - Finite samples, differences, products of differences, and running `m2` or `comoment`
-///   sums within the finite `f32` range.
+/// - Running `m2` or `comoment` sums within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -387,11 +342,6 @@ public struct OnlineStats_vec3f {
 /// For an empty accumulator, returns `count` one, `mean` exactly `value`, and `m2` zero.
 ///
 /// Vector components are separate statistics that share one `count`.
-///
-/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-/// or combine them with the caller's own arithmetic, which can change the last bits of results.
-/// The exact results described above are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family online_stats_push
 /// @variant type=vec3f
@@ -415,8 +365,7 @@ public fn online_stats_push_vec3f(stats: OnlineStats_vec3f, value: vec3f) -> Onl
 ///
 /// Requires:
 ///
-/// - Finite samples, differences, products of differences, and running `m2` or `comoment`
-///   sums within the finite `f32` range.
+/// - Running `m2` or `comoment` sums within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -426,11 +375,6 @@ public fn online_stats_push_vec3f(stats: OnlineStats_vec3f, value: vec3f) -> Onl
 /// into one accumulator, up to rounding.
 ///
 /// Vector components are separate statistics that share one `count`.
-///
-/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-/// or combine them with the caller's own arithmetic, which can change the last bits of results.
-/// The exact results described above are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family online_stats_merge
 /// @variant type=vec3f
@@ -463,11 +407,6 @@ public fn online_stats_merge_vec3f(
 ///
 /// Vector components are separate statistics that share one `count`.
 ///
-/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-/// or combine them with the caller's own arithmetic, which can change the last bits of results.
-/// The exact results described above are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family online_stats_population_variance
 /// @variant type=vec3f
 @must_use public fn online_stats_population_variance_vec3f(stats: OnlineStats_vec3f) -> vec3f {
@@ -483,11 +422,6 @@ public fn online_stats_merge_vec3f(
 /// Returns exactly zero for fewer than two samples, where the estimate is undefined.
 ///
 /// Vector components are separate statistics that share one `count`.
-///
-/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-/// or combine them with the caller's own arithmetic, which can change the last bits of results.
-/// The exact results described above are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family online_stats_sample_variance
 /// @variant type=vec3f
@@ -531,8 +465,7 @@ public struct OnlineStats_vec4f {
 ///
 /// Requires:
 ///
-/// - Finite samples, differences, products of differences, and running `m2` or `comoment`
-///   sums within the finite `f32` range.
+/// - Running `m2` or `comoment` sums within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -541,11 +474,6 @@ public struct OnlineStats_vec4f {
 /// For an empty accumulator, returns `count` one, `mean` exactly `value`, and `m2` zero.
 ///
 /// Vector components are separate statistics that share one `count`.
-///
-/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-/// or combine them with the caller's own arithmetic, which can change the last bits of results.
-/// The exact results described above are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family online_stats_push
 /// @variant type=vec4f
@@ -569,8 +497,7 @@ public fn online_stats_push_vec4f(stats: OnlineStats_vec4f, value: vec4f) -> Onl
 ///
 /// Requires:
 ///
-/// - Finite samples, differences, products of differences, and running `m2` or `comoment`
-///   sums within the finite `f32` range.
+/// - Running `m2` or `comoment` sums within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -580,11 +507,6 @@ public fn online_stats_push_vec4f(stats: OnlineStats_vec4f, value: vec4f) -> Onl
 /// into one accumulator, up to rounding.
 ///
 /// Vector components are separate statistics that share one `count`.
-///
-/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-/// or combine them with the caller's own arithmetic, which can change the last bits of results.
-/// The exact results described above are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family online_stats_merge
 /// @variant type=vec4f
@@ -617,11 +539,6 @@ public fn online_stats_merge_vec4f(
 ///
 /// Vector components are separate statistics that share one `count`.
 ///
-/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-/// or combine them with the caller's own arithmetic, which can change the last bits of results.
-/// The exact results described above are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family online_stats_population_variance
 /// @variant type=vec4f
 @must_use public fn online_stats_population_variance_vec4f(stats: OnlineStats_vec4f) -> vec4f {
@@ -637,11 +554,6 @@ public fn online_stats_merge_vec4f(
 /// Returns exactly zero for fewer than two samples, where the estimate is undefined.
 ///
 /// Vector components are separate statistics that share one `count`.
-///
-/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-/// or combine them with the caller's own arithmetic, which can change the last bits of results.
-/// The exact results described above are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family online_stats_sample_variance
 /// @variant type=vec4f
@@ -686,19 +598,13 @@ public struct OnlineCovariance_f32 {
 ///
 /// Requires:
 ///
-/// - Finite samples, differences, products of differences, and running `m2` or `comoment`
-///   sums within the finite `f32` range.
+/// - Running `m2` or `comoment` sums within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
 /// below 2^-23.
 ///
 /// For an empty accumulator, returns `count` one, means exactly `x` and `y`, and `comoment` zero.
-///
-/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-/// or combine them with the caller's own arithmetic, which can change the last bits of results.
-/// The exact results described above are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family online_covariance_push
 /// @variant type=f32
@@ -728,8 +634,7 @@ public fn online_covariance_push_f32(
 ///
 /// Requires:
 ///
-/// - Finite samples, differences, products of differences, and running `m2` or `comoment`
-///   sums within the finite `f32` range.
+/// - Running `m2` or `comoment` sums within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -737,11 +642,6 @@ public fn online_covariance_push_f32(
 ///
 /// If either side is empty, returns the other unchanged. Otherwise, matches pushing all pairs
 /// into one accumulator, up to rounding.
-///
-/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-/// or combine them with the caller's own arithmetic, which can change the last bits of results.
-/// The exact results described above are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family online_covariance_merge
 /// @variant type=f32
@@ -775,11 +675,6 @@ public fn online_covariance_merge_f32(
 ///
 /// Returns exactly zero for fewer than two pairs.
 ///
-/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-/// or combine them with the caller's own arithmetic, which can change the last bits of results.
-/// The exact results described above are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family online_covariance_population
 /// @variant type=f32
 @must_use public fn online_covariance_population_f32(cov: OnlineCovariance_f32) -> f32 {
@@ -793,11 +688,6 @@ public fn online_covariance_merge_f32(
 /// covariance from independent pairs drawn from it.
 ///
 /// Returns exactly zero for fewer than two pairs, where the estimate is undefined.
-///
-/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-/// or combine them with the caller's own arithmetic, which can change the last bits of results.
-/// The exact results described above are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family online_covariance_sample
 /// @variant type=f32
@@ -844,8 +734,7 @@ public struct OnlineCovariance_vec2f {
 ///
 /// Requires:
 ///
-/// - Finite samples, differences, products of differences, and running `m2` or `comoment`
-///   sums within the finite `f32` range.
+/// - Running `m2` or `comoment` sums within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -854,11 +743,6 @@ public struct OnlineCovariance_vec2f {
 /// For an empty accumulator, returns `count` one, means exactly `x` and `y`, and `comoment` zero.
 ///
 /// Vector components are separate statistics that share one `count`.
-///
-/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-/// or combine them with the caller's own arithmetic, which can change the last bits of results.
-/// The exact results described above are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family online_covariance_push
 /// @variant type=vec2f
@@ -888,8 +772,7 @@ public fn online_covariance_push_vec2f(
 ///
 /// Requires:
 ///
-/// - Finite samples, differences, products of differences, and running `m2` or `comoment`
-///   sums within the finite `f32` range.
+/// - Running `m2` or `comoment` sums within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -899,11 +782,6 @@ public fn online_covariance_push_vec2f(
 /// into one accumulator, up to rounding.
 ///
 /// Vector components are separate statistics that share one `count`.
-///
-/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-/// or combine them with the caller's own arithmetic, which can change the last bits of results.
-/// The exact results described above are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family online_covariance_merge
 /// @variant type=vec2f
@@ -939,11 +817,6 @@ public fn online_covariance_merge_vec2f(
 ///
 /// Vector components are separate statistics that share one `count`.
 ///
-/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-/// or combine them with the caller's own arithmetic, which can change the last bits of results.
-/// The exact results described above are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family online_covariance_population
 /// @variant type=vec2f
 @must_use public fn online_covariance_population_vec2f(cov: OnlineCovariance_vec2f) -> vec2f {
@@ -959,11 +832,6 @@ public fn online_covariance_merge_vec2f(
 /// Returns exactly zero for fewer than two pairs, where the estimate is undefined.
 ///
 /// Vector components are separate statistics that share one `count`.
-///
-/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-/// or combine them with the caller's own arithmetic, which can change the last bits of results.
-/// The exact results described above are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family online_covariance_sample
 /// @variant type=vec2f
@@ -1010,8 +878,7 @@ public struct OnlineCovariance_vec3f {
 ///
 /// Requires:
 ///
-/// - Finite samples, differences, products of differences, and running `m2` or `comoment`
-///   sums within the finite `f32` range.
+/// - Running `m2` or `comoment` sums within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -1020,11 +887,6 @@ public struct OnlineCovariance_vec3f {
 /// For an empty accumulator, returns `count` one, means exactly `x` and `y`, and `comoment` zero.
 ///
 /// Vector components are separate statistics that share one `count`.
-///
-/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-/// or combine them with the caller's own arithmetic, which can change the last bits of results.
-/// The exact results described above are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family online_covariance_push
 /// @variant type=vec3f
@@ -1054,8 +916,7 @@ public fn online_covariance_push_vec3f(
 ///
 /// Requires:
 ///
-/// - Finite samples, differences, products of differences, and running `m2` or `comoment`
-///   sums within the finite `f32` range.
+/// - Running `m2` or `comoment` sums within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -1065,11 +926,6 @@ public fn online_covariance_push_vec3f(
 /// into one accumulator, up to rounding.
 ///
 /// Vector components are separate statistics that share one `count`.
-///
-/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-/// or combine them with the caller's own arithmetic, which can change the last bits of results.
-/// The exact results described above are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family online_covariance_merge
 /// @variant type=vec3f
@@ -1105,11 +961,6 @@ public fn online_covariance_merge_vec3f(
 ///
 /// Vector components are separate statistics that share one `count`.
 ///
-/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-/// or combine them with the caller's own arithmetic, which can change the last bits of results.
-/// The exact results described above are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family online_covariance_population
 /// @variant type=vec3f
 @must_use public fn online_covariance_population_vec3f(cov: OnlineCovariance_vec3f) -> vec3f {
@@ -1125,11 +976,6 @@ public fn online_covariance_merge_vec3f(
 /// Returns exactly zero for fewer than two pairs, where the estimate is undefined.
 ///
 /// Vector components are separate statistics that share one `count`.
-///
-/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-/// or combine them with the caller's own arithmetic, which can change the last bits of results.
-/// The exact results described above are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family online_covariance_sample
 /// @variant type=vec3f
@@ -1176,8 +1022,7 @@ public struct OnlineCovariance_vec4f {
 ///
 /// Requires:
 ///
-/// - Finite samples, differences, products of differences, and running `m2` or `comoment`
-///   sums within the finite `f32` range.
+/// - Running `m2` or `comoment` sums within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -1186,11 +1031,6 @@ public struct OnlineCovariance_vec4f {
 /// For an empty accumulator, returns `count` one, means exactly `x` and `y`, and `comoment` zero.
 ///
 /// Vector components are separate statistics that share one `count`.
-///
-/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-/// or combine them with the caller's own arithmetic, which can change the last bits of results.
-/// The exact results described above are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family online_covariance_push
 /// @variant type=vec4f
@@ -1220,8 +1060,7 @@ public fn online_covariance_push_vec4f(
 ///
 /// Requires:
 ///
-/// - Finite samples, differences, products of differences, and running `m2` or `comoment`
-///   sums within the finite `f32` range.
+/// - Running `m2` or `comoment` sums within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -1231,11 +1070,6 @@ public fn online_covariance_push_vec4f(
 /// into one accumulator, up to rounding.
 ///
 /// Vector components are separate statistics that share one `count`.
-///
-/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-/// or combine them with the caller's own arithmetic, which can change the last bits of results.
-/// The exact results described above are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family online_covariance_merge
 /// @variant type=vec4f
@@ -1271,11 +1105,6 @@ public fn online_covariance_merge_vec4f(
 ///
 /// Vector components are separate statistics that share one `count`.
 ///
-/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-/// or combine them with the caller's own arithmetic, which can change the last bits of results.
-/// The exact results described above are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family online_covariance_population
 /// @variant type=vec4f
 @must_use public fn online_covariance_population_vec4f(cov: OnlineCovariance_vec4f) -> vec4f {
@@ -1291,11 +1120,6 @@ public fn online_covariance_merge_vec4f(
 /// Returns exactly zero for fewer than two pairs, where the estimate is undefined.
 ///
 /// Vector components are separate statistics that share one `count`.
-///
-/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-/// or combine them with the caller's own arithmetic, which can change the last bits of results.
-/// The exact results described above are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family online_covariance_sample
 /// @variant type=vec4f

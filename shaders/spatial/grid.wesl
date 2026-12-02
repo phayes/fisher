@@ -90,13 +90,11 @@ fn scaled_position_2d(point: vec2f, low: vec2f, high: vec2f, cells_per_axis: u32
 ///
 /// - `cells_per_axis` from `1` to `1048576` (2^20).
 /// - Finite `point`, `low`, and `high`, with `low <= high` in every component.
-/// - Each component of `high - low` either zero or from 2^-102 to 2^107.
 ///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, and the compiler may replace the division with multiplication by
-/// a reciprocal or reorder the arithmetic. The one-cell rounding bound is not
-/// guaranteed there. The results at and beyond `low` and `high`, and on flat
-/// axes, are not affected. See
+/// Known issue: on Metal through wgpu, fast math can move a point near a cell
+/// boundary further than one cell, so the one-cell rounding bound is not
+/// guaranteed. The results at and beyond `low` and `high`, and on flat axes,
+/// are not affected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family grid_cell
@@ -144,12 +142,10 @@ public struct CellRange_vec2u {
 ///
 /// - `query_low <= query_high` in every component, with finite query corners.
 /// - The `grid_cell_2d` domain for the other parameters.
-/// - No subnormal coordinates: every component of the query corners, `low`,
-///   `high`, and the binned points is zero or at least 2^-126 in magnitude.
 ///
-/// Known issue: on Metal through wgpu, fast math may compute the division
-/// as a reciprocal multiply or reorder the arithmetic, so the range is not
-/// guaranteed to include every cell near its edges. See
+/// Known issue: on Metal through wgpu, fast math can leave out a cell next to
+/// the range's edges, so the range is not guaranteed to include every cell
+/// that `grid_cell_2d` returns for points in the query box. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family grid_cell_range
@@ -214,13 +210,11 @@ fn scaled_position_3d(point: vec3f, low: vec3f, high: vec3f, cells_per_axis: u32
 ///
 /// - `cells_per_axis` from `1` to `1048576` (2^20).
 /// - Finite `point`, `low`, and `high`, with `low <= high` in every component.
-/// - Each component of `high - low` either zero or from 2^-102 to 2^107.
 ///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, and the compiler may replace the division with multiplication by
-/// a reciprocal or reorder the arithmetic. The one-cell rounding bound is not
-/// guaranteed there. The results at and beyond `low` and `high`, and on flat
-/// axes, are not affected. See
+/// Known issue: on Metal through wgpu, fast math can move a point near a cell
+/// boundary further than one cell, so the one-cell rounding bound is not
+/// guaranteed. The results at and beyond `low` and `high`, and on flat axes,
+/// are not affected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family grid_cell
@@ -268,12 +262,10 @@ public struct CellRange_vec3u {
 ///
 /// - `query_low <= query_high` in every component, with finite query corners.
 /// - The `grid_cell_3d` domain for the other parameters.
-/// - No subnormal coordinates: every component of the query corners, `low`,
-///   `high`, and the binned points is zero or at least 2^-126 in magnitude.
 ///
-/// Known issue: on Metal through wgpu, fast math may compute the division
-/// as a reciprocal multiply or reorder the arithmetic, so the range is not
-/// guaranteed to include every cell near its edges. See
+/// Known issue: on Metal through wgpu, fast math can leave out a cell next to
+/// the range's edges, so the range is not guaranteed to include every cell
+/// that `grid_cell_3d` returns for points in the query box. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family grid_cell_range
@@ -319,15 +311,13 @@ public fn grid_cell_range_3d(
 /// cell boundary, including the origin, into the neighbouring cell, but never
 /// further.
 ///
-/// Requires:
+/// Requires a positive `cell_size` and finite `point`, with `point / cell_size`
+/// from -2^21 to 2^21 (2097152) in every component. The cell is then from
+/// `-2097153` to `2097152`.
 ///
-/// - Each component of `cell_size` from 2^-126 to 2^126.
-/// - Finite `point`, with `point / cell_size` from -2^21 to 2^21 (2097152) in
-///   every component. The cell is then from `-2097153` to `2097152`.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, and the compiler may replace the division with multiplication by
-/// a reciprocal. The one-cell rounding bound is not guaranteed there. See
+/// Known issue: on Metal through wgpu, fast math can move a point near a cell
+/// boundary further than one cell, so the one-cell rounding bound is not
+/// guaranteed. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family unbounded_grid_cell
@@ -361,12 +351,11 @@ public struct CellRange_vec2i {
 ///
 /// - `query_low <= query_high` in every component.
 /// - Both query corners in the `unbounded_grid_cell_2d` domain.
-/// - No subnormal coordinates: every component of the query corners and the
-///   binned points is zero or at least 2^-126 in magnitude.
 ///
-/// Known issue: on Metal through wgpu, fast math may compute the division
-/// as a reciprocal multiply, so the range is not guaranteed to include every
-/// cell near its edges. See
+/// Known issue: on Metal through wgpu, fast math can leave out a cell next to
+/// the range's edges, so the range is not guaranteed to include every cell
+/// that `unbounded_grid_cell_2d` returns for points in the query box.
+/// See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family unbounded_grid_cell_range
@@ -397,15 +386,13 @@ public fn unbounded_grid_cell_range_2d(
 /// cell boundary, including the origin, into the neighbouring cell, but never
 /// further.
 ///
-/// Requires:
+/// Requires a positive `cell_size` and finite `point`, with `point / cell_size`
+/// from -2^21 to 2^21 (2097152) in every component. The cell is then from
+/// `-2097153` to `2097152`.
 ///
-/// - Each component of `cell_size` from 2^-126 to 2^126.
-/// - Finite `point`, with `point / cell_size` from -2^21 to 2^21 (2097152) in
-///   every component. The cell is then from `-2097153` to `2097152`.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, and the compiler may replace the division with multiplication by
-/// a reciprocal. The one-cell rounding bound is not guaranteed there. See
+/// Known issue: on Metal through wgpu, fast math can move a point near a cell
+/// boundary further than one cell, so the one-cell rounding bound is not
+/// guaranteed. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family unbounded_grid_cell
@@ -439,12 +426,11 @@ public struct CellRange_vec3i {
 ///
 /// - `query_low <= query_high` in every component.
 /// - Both query corners in the `unbounded_grid_cell_3d` domain.
-/// - No subnormal coordinates: every component of the query corners and the
-///   binned points is zero or at least 2^-126 in magnitude.
 ///
-/// Known issue: on Metal through wgpu, fast math may compute the division
-/// as a reciprocal multiply, so the range is not guaranteed to include every
-/// cell near its edges. See
+/// Known issue: on Metal through wgpu, fast math can leave out a cell next to
+/// the range's edges, so the range is not guaranteed to include every cell
+/// that `unbounded_grid_cell_3d` returns for points in the query box.
+/// See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family unbounded_grid_cell_range

@@ -34,14 +34,6 @@
 /// `cross(m * a, m * b)`, so it maps surface normals consistently with the
 /// winding of transformed triangles.
 ///
-/// Requires entries no larger than about 1.3e19 in magnitude, so that
-/// every product of 2 entries and its sums stay finite.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the products and sums, changing the
-/// last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family cofactor
 /// @variant type=mat3x3f
 @must_use public fn cofactor_mat3x3f(m: mat3x3f) -> mat3x3f {
@@ -64,11 +56,6 @@
 ///
 /// Requires entries no larger than about 3.8e12 in magnitude, so that
 /// every product of 3 entries and its sums stay finite.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the products and sums, changing the
-/// last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family cofactor
 /// @variant type=mat4x4f
@@ -130,14 +117,6 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 /// `m * adjugate(m)` equals `determinant(m)` times the identity, for every `m`.
 /// For an invertible `m`, the adjugate is `determinant(m) * inverse(m)`.
 ///
-/// Requires entries no larger than about 1.3e19 in magnitude, so that
-/// every product of 2 entries and its sums stay finite.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the products and sums, changing the
-/// last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family adjugate
 /// @variant type=mat3x3f
 @must_use public fn adjugate_mat3x3f(m: mat3x3f) -> mat3x3f {
@@ -151,11 +130,6 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 ///
 /// Requires entries no larger than about 3.8e12 in magnitude, so that
 /// every product of 3 entries and its sums stay finite.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the products and sums, changing the
-/// last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family adjugate
 /// @variant type=mat4x4f
@@ -171,19 +145,11 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 /// detect one, check `determinant(m)` first, relative to the scale of the
 /// entries.
 ///
-/// Requires entries no larger than about 1.3e19 in magnitude, so that
-/// every product of 2 entries and its sums stay finite.
-///
 /// The error grows with the condition number of `m`; no bound is promised.
 /// Well-conditioned matrices, such as rotations and moderate scales, give
 /// results within a few ULP of their largest entry.
 ///
 /// For a rotation, `transpose` gives the inverse more cheaply.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the products and sums, changing the
-/// last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family inverse
 /// @variant type=mat2x2f
@@ -207,11 +173,6 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 /// results within a few ULP of their largest entry.
 ///
 /// For a rotation, `transpose` gives the inverse more cheaply.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the products and sums, changing the
-/// last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family inverse
 /// @variant type=mat3x3f
@@ -237,11 +198,6 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 ///
 /// For a rotation, `transpose` gives the inverse more cheaply.
 ///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the products and sums, changing the
-/// last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family inverse
 /// @variant type=mat4x4f
 @must_use public fn inverse_mat4x4f(m: mat4x4f) -> mat4x4f {
@@ -254,8 +210,6 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 ///
 /// Column `j` of the result is `a * b[j]`. Multiplying the result by a vector
 /// `v` gives `a * dot(b, v)`.
-///
-/// Requires every product `a[i] * b[j]` to be finite.
 ///
 /// @family outer_product
 /// @variant type=mat2x2f
@@ -272,8 +226,6 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 /// Column `j` of the result is `a * b[j]`. Multiplying the result by a vector
 /// `v` gives `a * dot(b, v)`.
 ///
-/// Requires every product `a[i] * b[j]` to be finite.
-///
 /// @family outer_product
 /// @variant type=mat2x3f
 @must_use public fn outer_product_mat2x3f(a: vec3f, b: vec2f) -> mat2x3f {
@@ -285,8 +237,6 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 ///
 /// Column `j` of the result is `a * b[j]`. Multiplying the result by a vector
 /// `v` gives `a * dot(b, v)`.
-///
-/// Requires every product `a[i] * b[j]` to be finite.
 ///
 /// @family outer_product
 /// @variant type=mat2x4f
@@ -300,8 +250,6 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 /// Column `j` of the result is `a * b[j]`. Multiplying the result by a vector
 /// `v` gives `a * dot(b, v)`.
 ///
-/// Requires every product `a[i] * b[j]` to be finite.
-///
 /// @family outer_product
 /// @variant type=mat3x2f
 @must_use public fn outer_product_mat3x2f(a: vec2f, b: vec3f) -> mat3x2f {
@@ -313,8 +261,6 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 ///
 /// Column `j` of the result is `a * b[j]`. Multiplying the result by a vector
 /// `v` gives `a * dot(b, v)`.
-///
-/// Requires every product `a[i] * b[j]` to be finite.
 ///
 /// @family outer_product
 /// @variant type=mat3x3f
@@ -332,8 +278,6 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 /// Column `j` of the result is `a * b[j]`. Multiplying the result by a vector
 /// `v` gives `a * dot(b, v)`.
 ///
-/// Requires every product `a[i] * b[j]` to be finite.
-///
 /// @family outer_product
 /// @variant type=mat3x4f
 @must_use public fn outer_product_mat3x4f(a: vec4f, b: vec3f) -> mat3x4f {
@@ -345,8 +289,6 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 ///
 /// Column `j` of the result is `a * b[j]`. Multiplying the result by a vector
 /// `v` gives `a * dot(b, v)`.
-///
-/// Requires every product `a[i] * b[j]` to be finite.
 ///
 /// @family outer_product
 /// @variant type=mat4x2f
@@ -360,8 +302,6 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 /// Column `j` of the result is `a * b[j]`. Multiplying the result by a vector
 /// `v` gives `a * dot(b, v)`.
 ///
-/// Requires every product `a[i] * b[j]` to be finite.
-///
 /// @family outer_product
 /// @variant type=mat4x3f
 @must_use public fn outer_product_mat4x3f(a: vec3f, b: vec4f) -> mat4x3f {
@@ -373,8 +313,6 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 ///
 /// Column `j` of the result is `a * b[j]`. Multiplying the result by a vector
 /// `v` gives `a * dot(b, v)`.
-///
-/// Requires every product `a[i] * b[j]` to be finite.
 ///
 /// @family outer_product
 /// @variant type=mat4x4f

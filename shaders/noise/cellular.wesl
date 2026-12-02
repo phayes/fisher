@@ -126,10 +126,9 @@ public struct Cellular_vec3f {
 /// minimum and below the `i32` maximum, so the neighbouring cells can be
 /// addressed.
 ///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the distances. Where two
-/// features are within rounding of equally near, it can change which is
-/// reported as nearest. See
+/// Known issue: on Metal through wgpu, fast math can change which feature is
+/// reported as nearest when two are within rounding of equally near, and with
+/// it the offset, cell and id. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family cellular_noise_split
@@ -180,10 +179,9 @@ public fn cellular_noise_split_vec2f(p: Split_vec2f, seed: u32, jitter: f32) -> 
 /// minimum and below the `i32` maximum, so the neighbouring cells can be
 /// addressed.
 ///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the distances. Where two
-/// features are within rounding of equally near, it can change which is
-/// reported as nearest. See
+/// Known issue: on Metal through wgpu, fast math can change which feature is
+/// reported as nearest when two are within rounding of equally near, and with
+/// it the offset, cell and id. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family cellular_noise_split
@@ -232,10 +230,9 @@ public fn cellular_noise_split_vec3f(p: Split_vec3f, seed: u32, jitter: f32) -> 
 /// `f32` spacing grows: at 2^16 the position is already rounded to 2^-7 of a
 /// cell. Use the split version there.
 ///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the distances. Where two
-/// features are within rounding of equally near, it can change which is
-/// reported as nearest. See
+/// Known issue: on Metal through wgpu, fast math can change which feature is
+/// reported as nearest when two are within rounding of equally near, and with
+/// it the offset, cell and id. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family cellular_noise
@@ -256,10 +253,9 @@ public fn cellular_noise_vec2f(position: vec2f, seed: u32, jitter: f32) -> Cellu
 /// `f32` spacing grows: at 2^16 the position is already rounded to 2^-7 of a
 /// cell. Use the split version there.
 ///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the distances. Where two
-/// features are within rounding of equally near, it can change which is
-/// reported as nearest. See
+/// Known issue: on Metal through wgpu, fast math can change which feature is
+/// reported as nearest when two are within rounding of equally near, and with
+/// it the offset, cell and id. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family cellular_noise

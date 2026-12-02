@@ -29,12 +29,6 @@ Returns two independent standard normal values (mean `0.0`, standard deviation
 - When the top 24 bits of `bits.x` are zero, both components are within about
   0.001 of zero.
 
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled, allowing the compiler to reorder this function's arithmetic or combine
-it with arithmetic in the code that calls it. This function's tests pass on
-that backend, but the error bound above is not guaranteed there. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="normal_pair" data-axes="type">
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::rand::distribution::normal_pair_vec2f">
@@ -351,12 +345,6 @@ Returns two independent standard normal values (mean `0.0`, standard deviation
 Uses `normal_pair_vec2f`: first draw as `x`, second as `y`,
 with the same guarantees and error bound.
 
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled, allowing the compiler to reorder this function's arithmetic or combine
-it with arithmetic in the code that calls it. This function's tests pass on
-that backend, but the error bound above is not guaranteed there. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="pcg32_next_normal_pair_vec2f" data-axes="">
 
 <div class="nibe-variant" data-qualified-name="nibe::rand::pcg::pcg32_next_normal_pair_vec2f">
@@ -475,13 +463,8 @@ fn scatter(index: u32, seed: u32, a: vec3f, b: vec3f, c: vec3f) -> vec3f {
 Returns a category chosen by `u` with chance proportional to its weight:
 category `k` with chance `weights[k] / sum(weights)`.
 
-Requires:
-
-- Every weight either `0.0` or a normal value of at least 2^-126 (about
-  1.18e-38). Smaller weights may be flushed to zero.
-- At least one positive weight.
-- A running total of the weights, added in order from `weights[0]`, that
-  stays within the finite `f32` range.
+Requires every weight to be zero or positive, and at least one to be
+positive.
 
 Pass `u` in [0, 1].
 
@@ -809,12 +792,6 @@ Component `x` is `van_der_corput_f32(index)` and the others are the matching
 `radical_inverse_base*` results, with the same ranges, accuracy and periods.
 Component `x` repeats soonest, every 2^24 indices.
 
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled, allowing the compiler to reorder this function's arithmetic or combine
-it with arithmetic in the code that calls it. This function's tests pass on
-that backend, but the error bound above is not guaranteed there. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="halton" data-axes="type">
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::rand::sequence::halton_vec2f">
@@ -984,12 +961,6 @@ gives 1/3, and `index = 3` gives 1/9.
   value of those digits when evaluated in source order. A result that would round
   to `1.0` is returned as `0.99999994`.
 
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled, allowing the compiler to reorder this function's arithmetic or combine
-it with arithmetic in the code that calls it. This function's tests pass on
-that backend, but the error bound above is not guaranteed there. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="radical_inverse_base3_f32" data-axes="">
 
 <div class="nibe-variant" data-qualified-name="nibe::rand::sequence::radical_inverse_base3_f32">
@@ -1017,12 +988,6 @@ gives 1/5, and `index = 5` gives 1/25.
   value of those digits when evaluated in source order. A result that would round
   to `1.0` is returned as `0.99999994`.
 
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled, allowing the compiler to reorder this function's arithmetic or combine
-it with arithmetic in the code that calls it. This function's tests pass on
-that backend, but the error bound above is not guaranteed there. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="radical_inverse_base5_f32" data-axes="">
 
 <div class="nibe-variant" data-qualified-name="nibe::rand::sequence::radical_inverse_base5_f32">
@@ -1049,12 +1014,6 @@ gives 1/7, and `index = 7` gives 1/49.
 - The result is in [0, 1), within 7 ULP (float spacings) of the exact mirrored
   value of those digits when evaluated in source order. A result that would round
   to `1.0` is returned as `0.99999994`.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled, allowing the compiler to reorder this function's arithmetic or combine
-it with arithmetic in the code that calls it. This function's tests pass on
-that backend, but the error bound above is not guaranteed there. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="radical_inverse_base7_f32" data-axes="">
 

@@ -3,13 +3,10 @@
 //!
 //! WGSL already provides `determinant` and `transpose`. Matrices are
 //! [column-major](https://en.wikipedia.org/wiki/Row-_and_column-major_order): `m[j]` is column `j`, and constructors list columns.
-{% set entry_bound = {2: "about 1.3e19", 3: "about 3.8e12", 4: "about 1.9e9"} %}
-{% macro fast_math_note() -%}
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the products and sums, changing the
-/// last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-{%- endmacro %}
+{# Entry bounds keyed by how many entries are multiplied together. Products of two
+   entries stay finite throughout the library's supported range, so they need no
+   bound. #}
+{% set entry_bound = {3: "about 3.8e12", 4: "about 1.9e9"} %}
 {% for m in matrices if m.columns == m.rows %}
 {% set n = m.columns %}
 
@@ -27,11 +24,9 @@
 /// winding of transformed triangles.
 {%- endif %}
 ///
-{%- if n > 2 %}
+{%- if n - 1 in entry_bound %}
 /// Requires entries no larger than {{ entry_bound[n - 1] }} in magnitude, so that
 /// every product of {{ n - 1 }} entries and its sums stay finite.
-///
-{{ fast_math_note() }}
 ///
 {%- endif %}
 {{ variant("cofactor", type=m) }}
@@ -94,11 +89,9 @@ fn cofactor_parts_mat4x4f(m: mat4x4f) -> CofactorParts4 {
 /// `m * adjugate(m)` equals `determinant(m)` times the identity, for every `m`.
 /// For an invertible `m`, the adjugate is `determinant(m) * inverse(m)`.
 ///
-{%- if n > 2 %}
+{%- if n - 1 in entry_bound %}
 /// Requires entries no larger than {{ entry_bound[n - 1] }} in magnitude, so that
 /// every product of {{ n - 1 }} entries and its sums stay finite.
-///
-{{ fast_math_note() }}
 ///
 {%- endif %}
 {{ variant("adjugate", type=m) }}
@@ -118,16 +111,16 @@ public fn adjugate_{{ m.name }}(m: {{ m.wgsl }}) -> {{ m.wgsl }} {
 /// detect one, check `determinant(m)` first, relative to the scale of the
 /// entries.
 ///
+{%- if n in entry_bound %}
 /// Requires entries no larger than {{ entry_bound[n] }} in magnitude, so that
 /// every product of {{ n }} entries and its sums stay finite.
 ///
+{%- endif %}
 /// The error grows with the condition number of `m`; no bound is promised.
 /// Well-conditioned matrices, such as rotations and moderate scales, give
 /// results within a few ULP of their largest entry.
 ///
 /// For a rotation, `transpose` gives the inverse more cheaply.
-///
-{{ fast_math_note() }}
 ///
 {{ variant("inverse", type=m) }}
 @must_use
@@ -150,8 +143,6 @@ public fn inverse_{{ m.name }}(m: {{ m.wgsl }}) -> {{ m.wgsl }} {
 ///
 /// Column `j` of the result is `a * b[j]`. Multiplying the result by a vector
 /// `v` gives `a * dot(b, v)`.
-///
-/// Requires every product `a[i] * b[j]` to be finite.
 ///
 {{ variant("outer_product", type=m) }}
 @must_use

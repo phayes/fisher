@@ -21,17 +21,8 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 
 /// Returns the squared Euclidean length of `value`, `dot(value, value)`, as an `f32`.
 ///
-/// Requires finite components whose squared length is finite: below about
-/// 3.4e38, so a length below about 1.8e19.
-///
 /// Follows WGSL `f32` evaluation of `dot`. When every square and partial sum is
 /// exactly representable, as for small integer components, the result is exact.
-/// Components whose squares are subnormal, below 2^-126, may contribute zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may combine or reorder the operations in the sum of
-/// squares, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family length_squared
 /// @variant type=vec2f
@@ -41,17 +32,8 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 
 /// Returns the squared Euclidean length of `value`, `dot(value, value)`, as an `f32`.
 ///
-/// Requires finite components whose squared length is finite: below about
-/// 3.4e38, so a length below about 1.8e19.
-///
 /// Follows WGSL `f32` evaluation of `dot`. When every square and partial sum is
 /// exactly representable, as for small integer components, the result is exact.
-/// Components whose squares are subnormal, below 2^-126, may contribute zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may combine or reorder the operations in the sum of
-/// squares, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family length_squared
 /// @variant type=vec3f
@@ -61,17 +43,8 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 
 /// Returns the squared Euclidean length of `value`, `dot(value, value)`, as an `f32`.
 ///
-/// Requires finite components whose squared length is finite: below about
-/// 3.4e38, so a length below about 1.8e19.
-///
 /// Follows WGSL `f32` evaluation of `dot`. When every square and partial sum is
 /// exactly representable, as for small integer components, the result is exact.
-/// Components whose squares are subnormal, below 2^-126, may contribute zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may combine or reorder the operations in the sum of
-/// squares, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family length_squared
 /// @variant type=vec4f
@@ -81,20 +54,8 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 
 /// Returns the squared Euclidean distance between `a` and `b` as an `f32`.
 ///
-/// The requirements below apply to the difference `b - a`, which must itself be
-/// finite in every component, as well as to `a` and `b`.
-///
-/// Requires finite components whose squared length is finite: below about
-/// 3.4e38, so a length below about 1.8e19.
-///
 /// Follows WGSL `f32` evaluation of `dot`. When every square and partial sum is
 /// exactly representable, as for small integer components, the result is exact.
-/// Components whose squares are subnormal, below 2^-126, may contribute zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may combine or reorder the operations in the sum of
-/// squares, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family distance_squared
 /// @variant type=vec2f
@@ -105,20 +66,8 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 
 /// Returns the squared Euclidean distance between `a` and `b` as an `f32`.
 ///
-/// The requirements below apply to the difference `b - a`, which must itself be
-/// finite in every component, as well as to `a` and `b`.
-///
-/// Requires finite components whose squared length is finite: below about
-/// 3.4e38, so a length below about 1.8e19.
-///
 /// Follows WGSL `f32` evaluation of `dot`. When every square and partial sum is
 /// exactly representable, as for small integer components, the result is exact.
-/// Components whose squares are subnormal, below 2^-126, may contribute zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may combine or reorder the operations in the sum of
-/// squares, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family distance_squared
 /// @variant type=vec3f
@@ -129,20 +78,8 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 
 /// Returns the squared Euclidean distance between `a` and `b` as an `f32`.
 ///
-/// The requirements below apply to the difference `b - a`, which must itself be
-/// finite in every component, as well as to `a` and `b`.
-///
-/// Requires finite components whose squared length is finite: below about
-/// 3.4e38, so a length below about 1.8e19.
-///
 /// Follows WGSL `f32` evaluation of `dot`. When every square and partial sum is
 /// exactly representable, as for small integer components, the result is exact.
-/// Components whose squares are subnormal, below 2^-126, may contribute zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may combine or reorder the operations in the sum of
-/// squares, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family distance_squared
 /// @variant type=vec4f
@@ -157,9 +94,6 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// The zero result is positive zero in every component, even for a negative
 /// zero input.
 ///
-/// Requires finite components whose squared length is finite: below about
-/// 3.4e38, so a length below about 1.8e19.
-///
 /// A vector counts as too short when its computed squared length is below
 /// 2^-102, about 1.97e-31, which is a length below 2^-51, about 4.4e-16. This
 /// covers exact zero, negative zero, and tiny nonzero vectors whose squares
@@ -169,15 +103,7 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// on.
 ///
 /// A normalized result has length within a few ULP of 1: WGSL computes the
-/// squared length with correctly rounded steps and `inverseSqrt` within 2 ULP,
-/// and any lanes lost to subnormal flushing change the length by at most 2^-23.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The result's length can differ from `1` by more than the stated
-/// bound because the compiler may combine or reorder the operations used to
-/// compute the squared length. The choice between normalizing and using the
-/// fallback is not affected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// squared length with correctly rounded steps and `inverseSqrt` within 2 ULP.
 ///
 /// @family normalize_or_zero
 /// @variant type=vec2f
@@ -191,9 +117,6 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// The zero result is positive zero in every component, even for a negative
 /// zero input.
 ///
-/// Requires finite components whose squared length is finite: below about
-/// 3.4e38, so a length below about 1.8e19.
-///
 /// A vector counts as too short when its computed squared length is below
 /// 2^-102, about 1.97e-31, which is a length below 2^-51, about 4.4e-16. This
 /// covers exact zero, negative zero, and tiny nonzero vectors whose squares
@@ -203,15 +126,7 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// on.
 ///
 /// A normalized result has length within a few ULP of 1: WGSL computes the
-/// squared length with correctly rounded steps and `inverseSqrt` within 2 ULP,
-/// and any lanes lost to subnormal flushing change the length by at most 2^-23.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The result's length can differ from `1` by more than the stated
-/// bound because the compiler may combine or reorder the operations used to
-/// compute the squared length. The choice between normalizing and using the
-/// fallback is not affected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// squared length with correctly rounded steps and `inverseSqrt` within 2 ULP.
 ///
 /// @family normalize_or_zero
 /// @variant type=vec3f
@@ -225,9 +140,6 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// The zero result is positive zero in every component, even for a negative
 /// zero input.
 ///
-/// Requires finite components whose squared length is finite: below about
-/// 3.4e38, so a length below about 1.8e19.
-///
 /// A vector counts as too short when its computed squared length is below
 /// 2^-102, about 1.97e-31, which is a length below 2^-51, about 4.4e-16. This
 /// covers exact zero, negative zero, and tiny nonzero vectors whose squares
@@ -237,15 +149,7 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// on.
 ///
 /// A normalized result has length within a few ULP of 1: WGSL computes the
-/// squared length with correctly rounded steps and `inverseSqrt` within 2 ULP,
-/// and any lanes lost to subnormal flushing change the length by at most 2^-23.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The result's length can differ from `1` by more than the stated
-/// bound because the compiler may combine or reorder the operations used to
-/// compute the squared length. The choice between normalizing and using the
-/// fallback is not affected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// squared length with correctly rounded steps and `inverseSqrt` within 2 ULP.
 ///
 /// @family normalize_or_zero
 /// @variant type=vec4f
@@ -258,9 +162,6 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 ///
 /// `fallback` is returned as given; it need not have unit length.
 ///
-/// Requires finite components whose squared length is finite: below about
-/// 3.4e38, so a length below about 1.8e19.
-///
 /// A vector counts as too short when its computed squared length is below
 /// 2^-102, about 1.97e-31, which is a length below 2^-51, about 4.4e-16. This
 /// covers exact zero, negative zero, and tiny nonzero vectors whose squares
@@ -270,15 +171,7 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// on.
 ///
 /// A normalized result has length within a few ULP of 1: WGSL computes the
-/// squared length with correctly rounded steps and `inverseSqrt` within 2 ULP,
-/// and any lanes lost to subnormal flushing change the length by at most 2^-23.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The result's length can differ from `1` by more than the stated
-/// bound because the compiler may combine or reorder the operations used to
-/// compute the squared length. The choice between normalizing and using the
-/// fallback is not affected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// squared length with correctly rounded steps and `inverseSqrt` within 2 ULP.
 ///
 /// @family normalize_or
 /// @variant type=vec2f
@@ -295,9 +188,6 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 ///
 /// `fallback` is returned as given; it need not have unit length.
 ///
-/// Requires finite components whose squared length is finite: below about
-/// 3.4e38, so a length below about 1.8e19.
-///
 /// A vector counts as too short when its computed squared length is below
 /// 2^-102, about 1.97e-31, which is a length below 2^-51, about 4.4e-16. This
 /// covers exact zero, negative zero, and tiny nonzero vectors whose squares
@@ -307,15 +197,7 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// on.
 ///
 /// A normalized result has length within a few ULP of 1: WGSL computes the
-/// squared length with correctly rounded steps and `inverseSqrt` within 2 ULP,
-/// and any lanes lost to subnormal flushing change the length by at most 2^-23.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The result's length can differ from `1` by more than the stated
-/// bound because the compiler may combine or reorder the operations used to
-/// compute the squared length. The choice between normalizing and using the
-/// fallback is not affected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// squared length with correctly rounded steps and `inverseSqrt` within 2 ULP.
 ///
 /// @family normalize_or
 /// @variant type=vec3f
@@ -332,9 +214,6 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 ///
 /// `fallback` is returned as given; it need not have unit length.
 ///
-/// Requires finite components whose squared length is finite: below about
-/// 3.4e38, so a length below about 1.8e19.
-///
 /// A vector counts as too short when its computed squared length is below
 /// 2^-102, about 1.97e-31, which is a length below 2^-51, about 4.4e-16. This
 /// covers exact zero, negative zero, and tiny nonzero vectors whose squares
@@ -344,15 +223,7 @@ const min_normalizable_length_squared = 1.9721522630525295e-31;
 /// on.
 ///
 /// A normalized result has length within a few ULP of 1: WGSL computes the
-/// squared length with correctly rounded steps and `inverseSqrt` within 2 ULP,
-/// and any lanes lost to subnormal flushing change the length by at most 2^-23.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The result's length can differ from `1` by more than the stated
-/// bound because the compiler may combine or reorder the operations used to
-/// compute the squared length. The choice between normalizing and using the
-/// fallback is not affected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// squared length with correctly rounded steps and `inverseSqrt` within 2 ULP.
 ///
 /// @family normalize_or
 /// @variant type=vec4f
@@ -391,22 +262,14 @@ fn angle_from_parts(sine: f32, cosine: f32) -> f32 {
 /// Stays accurate near 0 and π, where `acos` of a dot product loses precision.
 /// Returns 0 when `u` or `v` is a zero vector.
 ///
-/// Requires components no larger than 2^62, about 4.6e18, in magnitude.
-///
 /// The error is at most 4096 ULP of the result's distance to the nearest of 0,
 /// π/2, and π, which is the bound WGSL gives `atan`, plus a few multiples of
 /// 2^-24 radians. That is at most about 2.5e-4 radians; most GPUs are far more
 /// accurate.
 ///
-/// The bound holds when every component is zero or at least 2^-126, about 1.2e-38,
-/// in magnitude, and the product of the vector lengths is at least
-/// 2^-100, about 7.9e-31.
-/// Otherwise underflow can add error. The result is 0 once the cross and dot
-/// products both compute below 2^-126.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the products, changing the last
-/// bits of the result. See [known issues](../known_issues.md#fast-math-on-metal).
+/// The bound holds when the product of the vector lengths is at least
+/// 2^-100, about 7.9e-31. Otherwise underflow can add error. The result is 0 once
+/// the cross and dot products both compute below 2^-126.
 ///
 /// @family angle_between
 /// @variant type=vec2f
@@ -426,15 +289,9 @@ fn angle_from_parts(sine: f32, cosine: f32) -> f32 {
 /// 2^-24 radians. That is at most about 2.5e-4 radians; most GPUs are far more
 /// accurate.
 ///
-/// The bound holds when every component is zero or at least 2^-63, about 1.1e-19,
-/// in magnitude, and the product of the vector lengths is at least
-/// 2^-38, about 3.6e-12.
-/// Otherwise underflow can add error. The result is 0 once the cross and dot
-/// products both compute below 2^-126.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the products, changing the last
-/// bits of the result. See [known issues](../known_issues.md#fast-math-on-metal).
+/// The bound holds when the product of the vector lengths is at least
+/// 2^-38, about 3.6e-12. Otherwise underflow can add error. The result is 0 once
+/// the cross and dot products both compute below 2^-126.
 ///
 /// @family angle_between
 /// @variant type=vec3f
@@ -448,25 +305,14 @@ fn angle_from_parts(sine: f32, cosine: f32) -> f32 {
 /// when the computed squared length of `onto` is below 2^-126, about 1.2e-38.
 /// This covers a zero `onto`.
 ///
-/// Requires finite components whose squared lengths are finite: lengths below
-/// about 1.8e19.
-///
 /// Each component of the projection is within a few ULP of the length of `v`.
 /// This holds when `dot(v, onto)` and the scale factor
 /// `dot(v, onto) / dot(onto, onto)` are each zero or at least 2^-126 in
 /// magnitude. Below that they may be flushed to zero, and the projection may
-/// then be the zero vector: for example, a `v` far shorter than `onto`. When
-/// `onto` is shorter than about 2^-51, squares of its components may also be
-/// flushed to zero, adding error.
+/// then be the zero vector: for example, a `v` far shorter than `onto`.
 ///
 /// For a unit-length `onto`, `onto * dot(v, onto)` gives the same result with
 /// less work.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the dot products or replace the
-/// division with a reciprocal multiply, changing the last bits of the result.
-/// The zero-length threshold is not affected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family project
 /// @variant type=vec2f
@@ -480,25 +326,14 @@ fn angle_from_parts(sine: f32, cosine: f32) -> f32 {
 /// when the computed squared length of `onto` is below 2^-126, about 1.2e-38.
 /// This covers a zero `onto`.
 ///
-/// Requires finite components whose squared lengths are finite: lengths below
-/// about 1.8e19.
-///
 /// Each component of the projection is within a few ULP of the length of `v`.
 /// This holds when `dot(v, onto)` and the scale factor
 /// `dot(v, onto) / dot(onto, onto)` are each zero or at least 2^-126 in
 /// magnitude. Below that they may be flushed to zero, and the projection may
-/// then be the zero vector: for example, a `v` far shorter than `onto`. When
-/// `onto` is shorter than about 2^-51, squares of its components may also be
-/// flushed to zero, adding error.
+/// then be the zero vector: for example, a `v` far shorter than `onto`.
 ///
 /// For a unit-length `onto`, `onto * dot(v, onto)` gives the same result with
 /// less work.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the dot products or replace the
-/// division with a reciprocal multiply, changing the last bits of the result.
-/// The zero-length threshold is not affected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family project
 /// @variant type=vec3f
@@ -512,25 +347,14 @@ fn angle_from_parts(sine: f32, cosine: f32) -> f32 {
 /// when the computed squared length of `onto` is below 2^-126, about 1.2e-38.
 /// This covers a zero `onto`.
 ///
-/// Requires finite components whose squared lengths are finite: lengths below
-/// about 1.8e19.
-///
 /// Each component of the projection is within a few ULP of the length of `v`.
 /// This holds when `dot(v, onto)` and the scale factor
 /// `dot(v, onto) / dot(onto, onto)` are each zero or at least 2^-126 in
 /// magnitude. Below that they may be flushed to zero, and the projection may
-/// then be the zero vector: for example, a `v` far shorter than `onto`. When
-/// `onto` is shorter than about 2^-51, squares of its components may also be
-/// flushed to zero, adding error.
+/// then be the zero vector: for example, a `v` far shorter than `onto`.
 ///
 /// For a unit-length `onto`, `onto * dot(v, onto)` gives the same result with
 /// less work.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the dot products or replace the
-/// division with a reciprocal multiply, changing the last bits of the result.
-/// The zero-length threshold is not affected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family project
 /// @variant type=vec4f
@@ -547,23 +371,12 @@ fn angle_from_parts(sine: f32, cosine: f32) -> f32 {
 /// when the computed squared length of `onto` is below 2^-126, about 1.2e-38.
 /// This covers a zero `onto`.
 ///
-/// Requires finite components whose squared lengths are finite: lengths below
-/// about 1.8e19.
-///
 /// Each component of the projection is within a few ULP of the length of `v`.
 /// This holds when `dot(v, onto)` and the scale factor
 /// `dot(v, onto) / dot(onto, onto)` are each zero or at least 2^-126 in
 /// magnitude. Below that they may be flushed to zero, and the projection may
-/// then be the zero vector: for example, a `v` far shorter than `onto`. When
-/// `onto` is shorter than about 2^-51, squares of its components may also be
-/// flushed to zero, adding error. The rejection has the same absolute error, so its
+/// then be the zero vector: for example, a `v` far shorter than `onto`. The rejection has the same absolute error, so its
 /// relative error is large when `v` is nearly parallel to `onto`.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the dot products or replace the
-/// division with a reciprocal multiply, changing the last bits of the result.
-/// The zero-length threshold is not affected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family reject
 /// @variant type=vec2f
@@ -580,23 +393,12 @@ fn angle_from_parts(sine: f32, cosine: f32) -> f32 {
 /// when the computed squared length of `onto` is below 2^-126, about 1.2e-38.
 /// This covers a zero `onto`.
 ///
-/// Requires finite components whose squared lengths are finite: lengths below
-/// about 1.8e19.
-///
 /// Each component of the projection is within a few ULP of the length of `v`.
 /// This holds when `dot(v, onto)` and the scale factor
 /// `dot(v, onto) / dot(onto, onto)` are each zero or at least 2^-126 in
 /// magnitude. Below that they may be flushed to zero, and the projection may
-/// then be the zero vector: for example, a `v` far shorter than `onto`. When
-/// `onto` is shorter than about 2^-51, squares of its components may also be
-/// flushed to zero, adding error. The rejection has the same absolute error, so its
+/// then be the zero vector: for example, a `v` far shorter than `onto`. The rejection has the same absolute error, so its
 /// relative error is large when `v` is nearly parallel to `onto`.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the dot products or replace the
-/// division with a reciprocal multiply, changing the last bits of the result.
-/// The zero-length threshold is not affected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family reject
 /// @variant type=vec3f
@@ -613,23 +415,12 @@ fn angle_from_parts(sine: f32, cosine: f32) -> f32 {
 /// when the computed squared length of `onto` is below 2^-126, about 1.2e-38.
 /// This covers a zero `onto`.
 ///
-/// Requires finite components whose squared lengths are finite: lengths below
-/// about 1.8e19.
-///
 /// Each component of the projection is within a few ULP of the length of `v`.
 /// This holds when `dot(v, onto)` and the scale factor
 /// `dot(v, onto) / dot(onto, onto)` are each zero or at least 2^-126 in
 /// magnitude. Below that they may be flushed to zero, and the projection may
-/// then be the zero vector: for example, a `v` far shorter than `onto`. When
-/// `onto` is shorter than about 2^-51, squares of its components may also be
-/// flushed to zero, adding error. The rejection has the same absolute error, so its
+/// then be the zero vector: for example, a `v` far shorter than `onto`. The rejection has the same absolute error, so its
 /// relative error is large when `v` is nearly parallel to `onto`.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the dot products or replace the
-/// division with a reciprocal multiply, changing the last bits of the result.
-/// The zero-length threshold is not affected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family reject
 /// @variant type=vec4f
@@ -659,17 +450,8 @@ fn angle_from_parts(sine: f32, cosine: f32) -> f32 {
 /// Treating `a` and `b` as complex numbers, as `nibe::math::complex` does,
 /// this is the imaginary part of `complex_mul_vec2f(complex_conj_vec2f(a), b)`.
 ///
-/// Requires components below about 1.3e19 in magnitude, so that each product
-/// is finite.
-///
-/// The error is a few ULP of the larger product, and products below 2^-126 in
-/// magnitude may be flushed to zero. So nearly parallel vectors can give a
-/// result of the wrong sign, and parallel ones a nonzero result.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse a product with the subtraction, changing the
-/// last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// The error is a few ULP of the larger product. So nearly parallel vectors can
+/// give a result of the wrong sign, and parallel ones a nonzero result.
 ///
 /// @family cross
 /// @variant type=vec2f

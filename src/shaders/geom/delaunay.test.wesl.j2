@@ -123,8 +123,8 @@ fn test_delaunay_flip_needed_unequal_lengths_vec3f() -> bool {
 
 @expects(true)
 fn test_delaunay_flip_needed_small_component_vec3f() -> bool {
-    // The unequal-length case with an edge end 2^-32 from `c`, below the old
-    // 2^-31 floor and above the 2^-63 one. The sum is about 5pi/4.
+    // The unequal-length case with an edge end 2^-32 from `c`. The sum is about
+    // 5pi/4.
     let far_a = vec3f(2.3283064365386963e-10, 0.0, 0.0);
     let far_b = vec3f(1048576.0, 1048576.0, 0.0);
     return delaunay_flip_needed_vec3f(far_a, far_b, vec3f(0.0), vec3f(524288.0, 524288.0, 0.0), 0.1);

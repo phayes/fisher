@@ -87,17 +87,12 @@ Inverts only the top-left 3×3 block, with `inverse_mat3x3f` from
 the translation. The bottom row of `m` is taken as `(0, 0, 0, 1)`.
 
 Also requires the inverse translation, the inverted block times the
-translation, to be finite, including each product and partial sum. For
-example, a block of `0.5` times the identity with a translation component
-of 2^127 gives an inverse translation of -2^128, which overflows.
+translation, to be finite, including each product and partial sum. A nearly
+singular block has large inverse entries that can push it past the `f32`
+range.
 
 For a rotation and translation, `rigid_inverse` is cheaper and more
 accurate.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="affine_inverse" data-axes="">
 
@@ -121,14 +116,6 @@ Returns the packed rows of the transform that applies `b` first and then
 
 Equals the packed rows of `affine_rows_to_mat4(a) * affine_rows_to_mat4(b)`
 up to rounding.
-
-Requires entries whose products and sums stay finite: for example, below
-about 9e18 in magnitude.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="affine_rows_compose" data-axes="">
 
@@ -174,14 +161,6 @@ translation.
 
 Equals `(affine_rows_to_mat4(rows) * vec4f(p, 1.0)).xyz` up to rounding.
 
-Requires each row's dot product with `vec4f(p, 1.0)` to stay finite: for
-example, entries and components below about 9e18 in magnitude.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="affine_rows_point" data-axes="">
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::affine::affine_rows_point">
@@ -225,14 +204,6 @@ without the translation.
 For normals under a transform that is not a rotation, use `transform_normal`
 with the linear part instead.
 
-Requires each row's dot product with `vec4f(v, 0.0)` to stay finite: for
-example, entries and components below about 9e18 in magnitude.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="affine_rows_vector" data-axes="">
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::affine::affine_rows_vector">
@@ -261,15 +232,6 @@ Requires an affine `m` whose top-left 3×3 block is a rotation: orthonormal
 columns, accurate to a few ULP. For any other `m`, such as one with scaling,
 the result is not its inverse; use `affine_inverse` instead.
 
-Requires translation components no larger than about 1e38 in magnitude, so
-that the inverse translation, a sum of three products with rotation
-entries, stays finite.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="rigid_inverse" data-axes="">
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::affine::rigid_inverse">
@@ -293,17 +255,9 @@ Returns the transform that applies `b` first and then `a`.
 `similarity_point(a, similarity_point(b, p))` up to rounding, matching the
 order of `quat_mul` and of matrix products.
 
-Requires unit-length rotations, accurate to a few ULP, a finite product of
-scales, and `b.translation * a.scale` with components no larger than about
-1e18 in magnitude, as `quat_rotate` requires. The combined translation must
-stay finite. The rotation of the
+Requires unit-length rotations, accurate to a few ULP. The rotation of the
 result drifts from unit length by a few ULP per composition; renormalize it
 with `quat_normalize` after long chains.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="similarity_compose" data-axes="">
 
@@ -325,15 +279,8 @@ public fn similarity_compose(a: Similarity, b: Similarity) -> Similarity
 Returns the inverse of `s`, so that composing the two in either order gives
 the identity transform.
 
-Requires a unit-length `s.rotation`, accurate to a few ULP, and a scale from
-2^-126 to 2^126 in magnitude, about 1.2e-38 to 8.5e37, so that its
-reciprocal is a normal `f32`. `s.translation / s.scale` must have components
-no larger than about 1e18 in magnitude, as `quat_rotate` requires.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
+Requires a unit-length `s.rotation`, accurate to a few ULP, and a nonzero
+scale.
 
 <div class="nibe-variants" data-family="similarity_inverse" data-axes="">
 
@@ -355,13 +302,7 @@ public fn similarity_inverse(s: Similarity) -> Similarity
 Returns the point `p` transformed by `s`:
 `s.translation + quat_rotate(s.rotation, p * s.scale)`.
 
-Requires a unit-length `s.rotation`, accurate to a few ULP, and a scaled
-point and result whose components stay below about 1e18 in magnitude.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
+Requires a unit-length `s.rotation`, accurate to a few ULP.
 
 <div class="nibe-variants" data-family="similarity_point" data-axes="">
 
@@ -383,13 +324,7 @@ public fn similarity_point(s: Similarity, p: vec3f) -> vec3f
 Returns the 4×4 affine matrix of `s`: `m * vec4f(p, 1.0)` equals
 `vec4f(similarity_point(s, p), 1.0)` up to rounding.
 
-Requires a unit-length `s.rotation`, accurate to a few ULP, and a finite
-`s.scale`.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
+Requires a unit-length `s.rotation`, accurate to a few ULP.
 
 <div class="nibe-variants" data-family="similarity_to_mat4" data-axes="">
 
@@ -415,13 +350,7 @@ For a unit normal, rotate by `s.rotation` alone: a uniform scale does not
 change normal directions. A negative scale reverses directions, so negate
 such a normal too if it must keep pointing out of a surface.
 
-Requires a unit-length `s.rotation`, accurate to a few ULP, and a scaled
-vector whose components stay below about 1e18 in magnitude.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
+Requires a unit-length `s.rotation`, accurate to a few ULP.
 
 <div class="nibe-variants" data-family="similarity_vector" data-axes="">
 
@@ -449,12 +378,9 @@ Its side follows the sign of the computed determinant of `m`: it is negated
 when that is negative, so for a mirroring `m` it keeps pointing to the same
 side of the surface.
 
-For a nearly singular or very small `m`, rounding or flushing of the
-cofactors and the determinant can give the determinant the wrong sign, or
-zero, and the opposite normal may come back. For example,
-`m = diag(-2^20, 2^-70, 2^-76)` has determinant -2^-126, but the cofactor
-2^-146 that it is computed from may flush to zero, and then
-`n = (0, 0, 1)` comes back as `(0, 0, -1)`.
+For a nearly singular `m`, rounding of the cofactors and the determinant can
+give the determinant the wrong sign, or zero, and the opposite normal may
+come back.
 
 `n` need not be unit length. Uses the cofactor matrix of `m`, so no inverse
 is needed, and a singular `m` that flattens the surface still gives the
@@ -470,10 +396,9 @@ Requires entries of `m` and components of `n` no larger than 2^20, about
 products of three of them, stay finite and the transformed normal can be
 normalized.
 
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. For a nearly singular `m` this can also flip the sign of
-a mirroring determinant. See
+Known issue: on Metal through wgpu, fast math can reorder the determinant's
+arithmetic. For a nearly singular `m` this can flip the determinant's sign,
+so the opposite normal comes back. See
 [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="transform_normal" data-axes="">
@@ -530,18 +455,12 @@ second and third columns are the first two columns of
 `orthonormal_basis(tangent)` instead. Near either bound, rounding decides
 which result is returned.
 
-Requires a unit-length `tangent`, accurate to a few ULP, and a `reference`
-whose squared length is finite: a length below about 1.8e19. The columns are
+Requires a unit-length `tangent`, accurate to a few ULP. The columns are
 then unit length and perpendicular to within a few ULP. Outside the fallback
 range, the second column is within about 2^-13 radians of the exact direction.
 
 For frames along a curve that should not twist from one sample to the next,
 see `rotation_minimizing_step` in `nibe::curve::frame`.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="frame_from_tangent" data-axes="">
 
@@ -576,14 +495,8 @@ When `up` is shorter than 2^-51, about 4.4e-16, or within about 0.056° of
 right columns are the first two columns of `orthonormal_basis` of the
 forward direction instead.
 
-Requires a `forward` with length from 2^-51, about 4.4e-16, to about 1.8e19,
-and an `up` with length below about 1.8e19. The columns are unit length and
-perpendicular to within a few ULP.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
+Requires a `forward` with length of at least 2^-51, about 4.4e-16. The
+columns are unit length and perpendicular to within a few ULP.
 
 <div class="nibe-variants" data-family="look_at_basis" data-axes="">
 
@@ -615,11 +528,6 @@ length and perpendicular to within a few ULP.
 
 Uses the branchless construction of Duff et al., "Building an Orthonormal
 Basis, Revisited" (JCGT, 2017).
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="orthonormal_basis" data-axes="">
 
@@ -654,15 +562,9 @@ When `tangent.xyz` is shorter than 2^-51, about 4.4e-16, or within about
 0.056° of `normal` or `-normal` (an angle whose sine is below 2^-10), the
 tangent is the first column of `orthonormal_basis(normal)` instead.
 
-Requires a unit-length `normal`, accurate to a few ULP, and a `tangent.xyz`
-whose length is below about 1.8e19. The columns are unit length and
-perpendicular to within a few ULP. With a negative `w` the frame is
-left-handed.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
+Requires a unit-length `normal`, accurate to a few ULP. The columns are unit
+length and perpendicular to within a few ULP. With a negative `w` the frame
+is left-handed.
 
 <div class="nibe-variants" data-family="tangent_frame" data-axes="">
 
@@ -721,14 +623,8 @@ fn widened(clip_from_view: mat4x4f, view_position: vec3f, width: f32, strip_widt
 Returns the screen UV of the clip position `clip`: (0, 0) at the top-left
 of the viewport and (1, 1) at the bottom-right.
 
-Requires a point in front of the camera, with `clip.w` from about 2^-60 to
-2^60, and each coordinate of `clip.xy / clip.w` no larger than 2^126 in
-magnitude. Points outside the view give UVs outside [0, 1].
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic or replace
-divisions with reciprocal multiplies, changing the last bits of the result.
-See [known issues](../known_issues.md#fast-math-on-metal).
+Requires a point in front of the camera, so `clip.w` is positive. Points
+outside the view give UVs outside [0, 1].
 
 <div class="nibe-variants" data-family="clip_to_uv" data-axes="">
 
@@ -760,14 +656,9 @@ Requires a `clip_from_view` built by one of this module's constructors,
 within its documented ranges, and a `depth` from 0 to 1. For
 `perspective_matrix_infinite_reversed`, depth 0 is infinitely far, so the
 depth must be above 0: at least `near` divided by the largest distance
-wanted, and no less than 2^-60. The result is not specified elsewhere. For
+wanted. The result is not specified elsewhere. For
 standard perspective depth, depths near 1 lose most of their precision, so
 distant results are coarse.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic or replace
-divisions with reciprocal multiplies, changing the last bits of the result.
-See [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="linear_depth" data-axes="">
 
@@ -794,14 +685,8 @@ This is the form Bevy's motion vector prepass stores. Use unjittered clip
 positions from each frame's own view and projection, so that camera jitter
 for temporal antialiasing does not count as motion.
 
-Requires points in front of the camera in both frames, with `w` from about
-2^-60 to 2^60, and each coordinate of `xy / w` no larger than 2^126 in
-magnitude, so that the difference between the frames stays finite.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic or replace
-divisions with reciprocal multiplies, changing the last bits of the result.
-See [known issues](../known_issues.md#fast-math-on-metal).
+Requires points in front of the camera in both frames, so each `w` is
+positive.
 
 <div class="nibe-variants" data-family="motion_vector" data-axes="">
 
@@ -828,11 +713,6 @@ Requires `left != right`, `bottom != top`, and `near != far`, with each
 difference at least 2^-30 in magnitude and every value no larger than 2^30,
 so that the scales and offsets stay normal and finite.
 
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic or replace
-divisions with reciprocal multiplies, changing the last bits of the result.
-See [known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="orthographic_matrix" data-axes="">
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::projection::orthographic_matrix">
@@ -857,11 +737,6 @@ reversed depth: 1 at `near` and 0 at `far`.
 Requires `left != right`, `bottom != top`, and `near != far`, with each
 difference at least 2^-30 in magnitude and every value no larger than 2^30,
 so that the scales and offsets stay normal and finite.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic or replace
-divisions with reciprocal multiplies, changing the last bits of the result.
-See [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="orthographic_matrix_reversed" data-axes="">
 
@@ -893,7 +768,7 @@ the depth buffer is `f32`, and always for large `far / near` ratios.
 
 Requires `fov_y` from 2^-8 to π - 2^-8 radians, about 0.22° to 179.78°, so
 that `sin` and `cos` of half of it stay above their WGSL error bound and
-the scales stay positive and finite, and `aspect` from 2^-60 to 2^60.
+the scales stay positive and finite.
 
 Requires planes with `0 < near < far`, each from 2^-30 to 2^30, about
 9.3e-10 to 1.1e9, with `far - near` at least 2^-30, so that the depth row
@@ -912,11 +787,6 @@ scale is about `-(1 + near / far)`, so a larger ratio leaves too little of
 accuracy as the ratio grows, and at about 2^24 it divides by zero. Within
 the limit, `linear_depth` at the far plane has a relative error of up to
 about `far / near` times 2^-23, about 0.8% at the limit.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic or replace
-divisions with reciprocal multiplies, changing the last bits of the result.
-See [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="perspective_matrix" data-axes="">
 
@@ -944,7 +814,7 @@ height. `near` is the distance to the near clipping plane.
 
 Requires `fov_y` from 2^-8 to π - 2^-8 radians, about 0.22° to 179.78°, so
 that `sin` and `cos` of half of it stay above their WGSL error bound and
-the scales stay positive and finite, and `aspect` from 2^-60 to 2^60.
+the scales stay positive and finite.
 
 Requires `near` from 2^-30 to 2^30, about 9.3e-10 to 1.1e9.
 
@@ -954,11 +824,6 @@ absolute, so the scales' relative error can reach about
 2^-11 / sin(fov_y / 2) + 2^-11 / cos(fov_y / 2): about 0.14% for a 90°
 field of view, and up to about 25% at the ends of the allowed range. Most
 GPUs are far more accurate. For exact scales, build the matrix on the host.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic or replace
-divisions with reciprocal multiplies, changing the last bits of the result.
-See [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="perspective_matrix_infinite_reversed" data-axes="">
 
@@ -986,7 +851,7 @@ to the clipping planes, in front of the camera.
 
 Requires `fov_y` from 2^-8 to π - 2^-8 radians, about 0.22° to 179.78°, so
 that `sin` and `cos` of half of it stay above their WGSL error bound and
-the scales stay positive and finite, and `aspect` from 2^-60 to 2^60.
+the scales stay positive and finite.
 
 Requires planes with `0 < near < far`, each from 2^-30 to 2^30, about
 9.3e-10 to 1.1e9, with `far - near` at least 2^-30, so that the depth row
@@ -998,11 +863,6 @@ absolute, so the scales' relative error can reach about
 2^-11 / sin(fov_y / 2) + 2^-11 / cos(fov_y / 2): about 0.14% for a 90°
 field of view, and up to about 25% at the ends of the allowed range. Most
 GPUs are far more accurate. For exact scales, build the matrix on the host.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic or replace
-divisions with reciprocal multiplies, changing the last bits of the result.
-See [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="perspective_matrix_reversed" data-axes="">
 
@@ -1030,14 +890,8 @@ size grows with distance; for an orthographic one it is 1, and the size is
 the same everywhere. The size is measured across the viewport, along view
 x, and assumes square pixels.
 
-Requires a `clip_w` from about 2^-60 to 2^60, a `viewport_width` from 1 to
-about 2^30, and `clip_from_view[0][0]`, the x scale, from about 2^-60 to
-2^60 in magnitude.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic or replace
-divisions with reciprocal multiplies, changing the last bits of the result.
-See [known issues](../known_issues.md#fast-math-on-metal).
+Requires a nonzero `clip_w`, a nonzero x scale `clip_from_view[0][0]`, and a
+`viewport_width` from 1 to about 2^30.
 
 <div class="nibe-variants" data-family="world_units_per_pixel" data-axes="">
 
@@ -1187,11 +1041,6 @@ accurate to a few ULP. The result is normalized, so small drift in `m` does
 not make it non-unit. Its components are within a few ULP of 1 of the exact
 value.
 
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="quat_from_mat3" data-axes="">
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::quaternion::quat_from_mat3">
@@ -1227,11 +1076,6 @@ result is unit length to within a few ULP. Rotating `from_dir` by it lands
 on `to_dir` to within a few ULP plus the difference in their lengths, at
 every angle between them.
 
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="quat_from_to" data-axes="">
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::quaternion::quat_from_to">
@@ -1257,11 +1101,6 @@ For a unit `q`, `quat_conjugate` gives the same rotation more cheaply.
 Requires a squared length `dot(q, q)` from 2^-126 to 2^126, about 1.2e-38
 to 8.5e37. The result is within a few ULP of the exact inverse.
 
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the sum of squares or replace the
-division with a reciprocal multiply, changing the last bits of the result.
-See [known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="quat_inverse" data-axes="">
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::quaternion::quat_inverse">
@@ -1284,14 +1123,6 @@ rotation by `a`.
 
 The product is not commutative. For unit `a` and `b` the result is unit
 length to within a few ULP.
-
-Requires components no larger than about 9e18 in magnitude, so that every
-product and sum stays finite.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the products and sums, changing the
-last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="quat_mul" data-axes="">
 
@@ -1367,14 +1198,8 @@ Returns `v` rotated by the unit quaternion `q`.
 Equals `quat_to_mat3(q) * v` up to rounding, and is cheaper for a single
 vector. For many vectors, convert to a matrix once.
 
-Requires a unit-length `q`, accurate to a few ULP, and components of `v` no
-larger than about 1e18 in magnitude. The error in each component is a few
-ULP of the length of `v`.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the products and sums, changing the
-last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
+Requires a unit-length `q`, accurate to a few ULP. The error in each
+component is a few ULP of the length of `v`.
 
 <div class="nibe-variants" data-family="quat_rotate" data-axes="">
 
@@ -1409,11 +1234,6 @@ error is up to about 2^-10 divided by the sine of the angle between `a` and
 `b` (the quaternion angle, half the rotation angle between them). Most GPUs
 are far more accurate. For angles with small sines, `quat_nlerp` gives a
 more predictable error.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="quat_slerp" data-axes="">
 
@@ -1472,11 +1292,6 @@ the images of +x, +y, and +z.
 Requires a unit-length `q`, accurate to a few ULP. The entries are within a
 few ULP of 1 of the exact rotation.
 
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the products and sums, changing the
-last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="quat_to_mat3" data-axes="">
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::quaternion::quat_to_mat3">
@@ -1518,14 +1333,9 @@ complex number, this matches
 `complex_mul_vec2f(complex_from_angle(angle), v)` from
 `nibe::math::complex`.
 
-Requires an `angle` from -π to π for the accuracy bound above, and
-components of `v` no larger than about 1e19 in magnitude. Each component of
-the result is within about 2^-10 times the length of `v` of the exact value.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
+Requires an `angle` from -π to π for the accuracy bound above. Each
+component of the result is within about 2^-10 times the length of `v` of
+the exact value.
 
 <div class="nibe-variants" data-family="rotate_2d" data-axes="">
 
@@ -1547,16 +1357,10 @@ public fn rotate_2d(v: vec2f, angle: f32) -> vec2f
 Returns `v` rotated by `angle` radians about the unit vector `axis`, by
 [Rodrigues' formula](https://en.wikipedia.org/wiki/Rodrigues%27_rotation_formula).
 
-Requires a unit-length `axis`, accurate to a few ULP, an `angle` from -π
-to π for the accuracy bound above, and components of `v` no larger than
-about 1e18 in magnitude. Each component of the result is within about 2^-9
-times the length of `v` of the exact value. A non-unit `axis` gives a result
-that is not a rotation of `v`.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
+Requires a unit-length `axis`, accurate to a few ULP, and an `angle` from
+-π to π for the accuracy bound above. Each component of the result is
+within about 2^-9 times the length of `v` of the exact value. A non-unit
+`axis` gives a result that is not a rotation of `v`.
 
 <div class="nibe-variants" data-family="rotate_axis_angle" data-axes="">
 
@@ -1605,11 +1409,6 @@ Requires a unit-length `axis`, accurate to a few ULP, and an `angle` from
 -π to π for the accuracy bound above. Each entry is within about 2^-9 of the
 exact value.
 
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="rotation_matrix_axis_angle" data-axes="">
 
 <div class="nibe-variant" data-qualified-name="nibe::trans::rotation::rotation_matrix_axis_angle">
@@ -1634,11 +1433,6 @@ This is the matrix of `quat_from_to` from `nibe::trans::quaternion`, whose
 contract applies, including the half turn used when `to_dir` is `-from_dir`. It uses
 no `sin` or `cos`, so the bound above does not apply: entries are within a
 few ULP of 1 of the exact rotation.
-
-Known issue: on Metal through wgpu, shaders are compiled with fast math
-enabled. The compiler may fuse or reorder the arithmetic, changing the last
-bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="rotation_matrix_from_to" data-axes="">
 

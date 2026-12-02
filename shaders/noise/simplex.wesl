@@ -242,10 +242,6 @@ fn simplex_vec3f(position: vec3f, seed: u32) -> vec4f {
 /// Detail fades far from the origin, as `f32` spacing grows: at 2^16 the
 /// position is already rounded to 2^-7 of a cell.
 ///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family simplex_noise
 /// @variant type=vec2f
 @must_use public fn simplex_noise_vec2f(position: vec2f, seed: u32) -> f32 {
@@ -261,10 +257,6 @@ fn simplex_vec3f(position: vec3f, seed: u32) -> vec4f {
 /// Requires finite `position` with every component at most 2^21 in magnitude.
 /// Detail fades far from the origin, as `f32` spacing grows: at 2^16 the
 /// position is already rounded to 2^-7 of a cell.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family simplex_noise_grad
 /// @variant type=vec2f
@@ -282,10 +274,6 @@ fn simplex_vec3f(position: vec3f, seed: u32) -> vec4f {
 /// Detail fades far from the origin, as `f32` spacing grows: at 2^16 the
 /// position is already rounded to 2^-7 of a cell.
 ///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family simplex_noise
 /// @variant type=vec3f
 @must_use public fn simplex_noise_vec3f(position: vec3f, seed: u32) -> f32 {
@@ -301,10 +289,6 @@ fn simplex_vec3f(position: vec3f, seed: u32) -> vec4f {
 /// Requires finite `position` with every component at most 2^21 in magnitude.
 /// Detail fades far from the origin, as `f32` spacing grows: at 2^16 the
 /// position is already rounded to 2^-7 of a cell.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family simplex_noise_grad
 /// @variant type=vec3f
@@ -388,10 +372,6 @@ fn simplex_vec4f(position: vec4f, seed: u32) -> SimplexGrad_vec4f {
 /// Detail fades far from the origin, as `f32` spacing grows: at 2^16 the
 /// position is already rounded to 2^-7 of a cell.
 ///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family simplex_noise
 /// @variant type=vec4f
 @must_use public fn simplex_noise_vec4f(position: vec4f, seed: u32) -> f32 {
@@ -405,10 +385,6 @@ fn simplex_vec4f(position: vec4f, seed: u32) -> SimplexGrad_vec4f {
 /// Requires finite `position` with every component at most 2^20 in magnitude.
 /// Detail fades far from the origin, as `f32` spacing grows: at 2^16 the
 /// position is already rounded to 2^-7 of a cell.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family simplex_noise_grad
 /// @variant type=vec4f

@@ -31,8 +31,7 @@ const weight_3 = 0.18134189168918099148;
 {% macro accuracy(kind) -%}
 /// The result is signed: negative when `t1` is less than `t0`.
 ///
-/// Requires `t0` and `t1` from 0 to 1, and control-point components no larger
-/// than about 1e18 in magnitude, so that squared speeds stay finite.
+/// Requires `t0` and `t1` from 0 to 1.
 ///
 /// A sampled speed, the length of the derivative at one of the eight points,
 /// may count as zero when it is below about 2^-63, about 1.1e-19, because its
@@ -60,11 +59,6 @@ const weight_3 = 0.18134189168918099148;
 /// These are measured, not proven, bounds. Shorter parameter ranges are more
 /// accurate. When every sampled speed is zero or at least about 2^-63, rounding
 /// adds a few ULP of the result.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 {%- endmacro %}
 {% for t in types(kind="float") if t.lanes > 1 %}
 {% for kind in ["quadratic", "cubic"] %}

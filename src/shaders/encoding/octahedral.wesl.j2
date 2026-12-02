@@ -53,8 +53,7 @@ fn fold(point: vec2f) -> vec2f {
 
 /// Returns a point in [-1, 1]^2 representing the orientation of `direction`.
 ///
-/// Requires a length from 2^-60 to 2^60; unit length is not required. The zero
-/// vector gives an unspecified result.
+/// Unit length is not required. The zero vector gives an unspecified result.
 ///
 /// Coordinates stay in [-1, 1] after rounding. The upper half maps to the diamond
 /// `|x| + |y| <= 1`; the lower half folds into corner triangles. When
@@ -68,12 +67,6 @@ fn fold(point: vec2f) -> vec2f {
 /// recovered the direction within 2^-20 radians (about 9.5e-7). This is not a
 /// guarantee for every input or device. Tests covered axes, poles, octant
 /// boundaries and a grid of 8,320 directions over the sphere.
-///
-/// Known issue: wgpu enables fast math on Metal; reordered arithmetic or division
-/// replaced by reciprocal multiplication can change the last bits. The observed
-/// bound above was measured with fast math enabled. Exact zeros and the [-1, 1]
-/// coordinate range are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 @must_use
 public fn octahedral_encode(direction: vec3f) -> vec2f {
     // Project onto the octahedron, preserving exact zeros before folding.
@@ -94,10 +87,6 @@ public fn octahedral_encode(direction: vec3f) -> vec2f {
 /// Length is within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of `1.0` (ULP is floating-point spacing). Components
 /// exactly zero before normalization stay exactly zero, including `x` and `y` at
 /// both poles.
-///
-/// Known issue: wgpu enables fast math on Metal. Reordered arithmetic can change
-/// the last bits; exact zeros are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 @must_use
 public fn octahedral_decode(point: vec2f) -> vec3f {
     // Clamp to the square, recover height, and unfold the lower half.
@@ -114,8 +103,8 @@ public fn octahedral_decode(point: vec2f) -> vec3f {
 ///
 /// - `bits` is the width of each coordinate, in `2..=16`; other counts give
 ///   unspecified results. Pass the same `bits` to `octahedral_unpack`.
-/// - Length must be from 2^-60 to 2^60; only orientation is stored. The zero vector
-///   gives an unspecified result.
+/// - Only orientation is stored; length is ignored. The zero vector gives an
+///   unspecified result.
 ///
 /// Fields use [two's complement](https://en.wikipedia.org/wiki/Two%27s_complement) snorm codes for [-1, 1], as in `quantize_snorm`.
 /// The first occupies bits `0` to `bits - 1`, the second sits directly above it,
@@ -132,10 +121,9 @@ public fn octahedral_decode(point: vec2f) -> vec3f {
 /// every input or device. Tests covered axes, poles, octant boundaries and a grid
 /// of 8,320 directions over the sphere.
 ///
-/// Known issue: wgpu enables fast math on Metal; reordered arithmetic or division
-/// replaced by reciprocal multiplication can change the chosen code when two
-/// candidates nearly tie. The observed bound above was measured with fast math
-/// enabled. See [known issues](../known_issues.md#fast-math-on-metal).
+/// Known issue: on Metal through wgpu, fast math can change the chosen code when
+/// two candidates decode to nearly equally accurate directions. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
 @must_use
 public fn octahedral_pack(direction: vec3f, bits: u32) -> u32 {
     let scale = i32((1u << (bits - 1u)) - 1u);
@@ -175,10 +163,6 @@ public fn octahedral_pack(direction: vec3f, bits: u32) -> u32 {
 /// above it, and higher bits are ignored. Fields use two's complement snorm codes,
 /// converted to [-1, 1] by `dequantize_snorm`, then decoded by `octahedral_decode`.
 /// Code `-2^(bits - 1)` reads as `-1.0`, though `octahedral_pack` never writes it.
-///
-/// Known issue: wgpu enables fast math on Metal. Reordered arithmetic can change
-/// the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 @must_use
 public fn octahedral_unpack(packed: u32, bits: u32) -> vec3f {
     return octahedral_decode(unpack_snorm_vec2f(packed, vec2u(bits)));

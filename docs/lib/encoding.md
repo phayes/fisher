@@ -56,10 +56,6 @@ Length is within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_plac
 exactly zero before normalization stay exactly zero, including `x` and `y` at
 both poles.
 
-Known issue: wgpu enables fast math on Metal. Reordered arithmetic can change
-the last bits; exact zeros are unaffected. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="octahedral_decode" data-axes="">
 
 <div class="nibe-variant" data-qualified-name="nibe::encoding::octahedral::octahedral_decode">
@@ -79,8 +75,7 @@ public fn octahedral_decode(point: vec2f) -> vec3f
 
 Returns a point in [-1, 1]^2 representing the orientation of `direction`.
 
-Requires a length from 2^-60 to 2^60; unit length is not required. The zero
-vector gives an unspecified result.
+Unit length is not required. The zero vector gives an unspecified result.
 
 Coordinates stay in [-1, 1] after rounding. The upper half maps to the diamond
 `|x| + |y| <= 1`; the lower half folds into corner triangles. When
@@ -94,12 +89,6 @@ Observed on an Apple M1 Max through Metal: decoding with `octahedral_decode`
 recovered the direction within 2^-20 radians (about 9.5e-7). This is not a
 guarantee for every input or device. Tests covered axes, poles, octant
 boundaries and a grid of 8,320 directions over the sphere.
-
-Known issue: wgpu enables fast math on Metal; reordered arithmetic or division
-replaced by reciprocal multiplication can change the last bits. The observed
-bound above was measured with fast math enabled. Exact zeros and the [-1, 1]
-coordinate range are unaffected. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="octahedral_encode" data-axes="">
 
@@ -122,8 +111,8 @@ Returns one `u32` storing the orientation of `direction` as two coordinates.
 
 - `bits` is the width of each coordinate, in `2..=16`; other counts give
   unspecified results. Pass the same `bits` to `octahedral_unpack`.
-- Length must be from 2^-60 to 2^60; only orientation is stored. The zero vector
-  gives an unspecified result.
+- Only orientation is stored; length is ignored. The zero vector gives an
+  unspecified result.
 
 Fields use [two's complement](https://en.wikipedia.org/wiki/Two%27s_complement) snorm codes for [-1, 1], as in `quantize_snorm`.
 The first occupies bits `0` to `bits - 1`, the second sits directly above it,
@@ -140,10 +129,9 @@ about 0.0118 at `bits = 8` and 4.6e-5 at `bits = 16`. This is not a guarantee fo
 every input or device. Tests covered axes, poles, octant boundaries and a grid
 of 8,320 directions over the sphere.
 
-Known issue: wgpu enables fast math on Metal; reordered arithmetic or division
-replaced by reciprocal multiplication can change the chosen code when two
-candidates nearly tie. The observed bound above was measured with fast math
-enabled. See [known issues](../known_issues.md#fast-math-on-metal).
+Known issue: on Metal through wgpu, fast math can change the chosen code when
+two candidates decode to nearly equally accurate directions. See
+[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="octahedral_pack" data-axes="">
 
@@ -171,10 +159,6 @@ The first coordinate occupies bits `0` to `bits - 1`, the second sits directly
 above it, and higher bits are ignored. Fields use two's complement snorm codes,
 converted to [-1, 1] by `dequantize_snorm`, then decoded by `octahedral_decode`.
 Code `-2^(bits - 1)` reads as `-1.0`, though `octahedral_pack` never writes it.
-
-Known issue: wgpu enables fast math on Metal. Reordered arithmetic can change
-the last bits of the result. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="octahedral_unpack" data-axes="">
 
@@ -256,11 +240,6 @@ With the same `bits`, `quantize_snorm` recovers every code from
 `-(2^(bits - 1) - 1)` to `2^(bits - 1) - 1`. The extra code `-2^(bits - 1)`
 comes back as `-(2^(bits - 1) - 1)`.
 
-Known issue: wgpu enables fast math on Metal. The compiler may replace division
-with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not
-guaranteed. Exact zero and clamped endpoint results are unaffected. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="dequantize_snorm" data-axes="type">
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::encoding::quantize::dequantize_snorm_f32">
@@ -330,11 +309,6 @@ exact quotient under WGSL's `f32` division rules (ULP is floating-point spacing)
 
 With the same `bits`, `quantize_unorm` recovers every code from `0` to
 `2^bits - 1`.
-
-Known issue: wgpu enables fast math on Metal. The compiler may replace division
-with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not
-guaranteed. Exact zero and clamped endpoint results are unaffected. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="dequantize_unorm" data-axes="type">
 
@@ -675,11 +649,6 @@ The first component uses the lowest `bits.x` bits, starting at bit `0`; each
 next field sits directly above the previous one. Packing zeros bits above the
 last field; unpacking ignores them.
 
-Known issue: wgpu enables fast math on Metal. The compiler may replace division
-with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not
-guaranteed. Exact zero and clamped endpoint results are unaffected. See
-[known issues](../known_issues.md#fast-math-on-metal).
-
 <div class="nibe-variants" data-family="unpack_snorm" data-axes="type">
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::encoding::quantize::unpack_snorm_vec2f">
@@ -743,11 +712,6 @@ including its exact zero and endpoint results and 2.5 [ULP](https://en.wikipedia
 The first component uses the lowest `bits.x` bits, starting at bit `0`; each
 next field sits directly above the previous one. Packing zeros bits above the
 last field; unpacking ignores them.
-
-Known issue: wgpu enables fast math on Metal. The compiler may replace division
-with multiplication by a reciprocal, so the 2.5 ULP accuracy bound is not
-guaranteed. Exact zero and clamped endpoint results are unaffected. See
-[known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="unpack_unorm" data-axes="type">
 

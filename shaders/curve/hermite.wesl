@@ -37,17 +37,10 @@ import nibe::curve::bezier::{
 /// Returns the point at `t` of the Hermite segment from `p0` with velocity
 /// `m0` to `p1` with velocity `m1`.
 ///
-/// For normal components, the result at `t` = 0 is `p0` and at `t` = 1 is
-/// `p1`, so segments that share an end point join without a gap.
+/// The result at `t` = 0 is `p0` and at `t` = 1 is `p1`, so segments that share an end point join without a gap.
 ///
-/// Requires `t` from 0 to 1, and point and velocity components no larger than
-/// about 1e37 in magnitude. Outside [0, 1] the polynomial is extrapolated, with
-/// no accuracy bound.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
+/// with no accuracy bound.
 ///
 /// @family cubic_hermite_point
 /// @variant type=f32
@@ -67,14 +60,8 @@ import nibe::curve::bezier::{
 ///
 /// It is `m0` at `t` = 0 and `m1` at `t` = 1.
 ///
-/// Requires `t` from 0 to 1, and point and velocity components no larger than
-/// about 1e37 in magnitude. Outside [0, 1] the polynomial is extrapolated, with
-/// no accuracy bound.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
+/// with no accuracy bound.
 ///
 /// @family cubic_hermite_derivative
 /// @variant type=f32
@@ -95,14 +82,6 @@ public fn cubic_hermite_derivative_f32(p0: f32, m0: f32, p1: f32, m1: f32, t: f3
 /// Use it to apply the Bézier functions, such as arc length or splitting, to a
 /// Hermite segment.
 ///
-/// Requires point and velocity components no larger than about 1e37 in
-/// magnitude.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family cubic_hermite_to_bezier
 /// @variant type=f32
 @must_use
@@ -113,16 +92,10 @@ public fn cubic_hermite_to_bezier_f32(p0: f32, m0: f32, p1: f32, m1: f32) -> Cub
 /// Returns the point at `t` of the uniform Catmull–Rom segment from `p1` to
 /// `p2`, with neighbours `p0` before and `p3` after.
 ///
-/// For normal components, the result at `t` = 0 is `p1` and at `t` = 1 is
-/// `p2`. The velocity there is `(p2 - p0) / 2` and `(p3 - p1) / 2`.
+/// The result at `t` = 0 is `p1` and at `t` = 1 is `p2`. The velocity there is
+/// `(p2 - p0) / 2` and `(p3 - p1) / 2`.
 ///
-/// Requires `t` from 0 to 1, and point components no larger than about 1e37 in
-/// magnitude.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1.
 ///
 /// @family catmull_rom_point
 /// @variant type=f32
@@ -136,13 +109,7 @@ public fn cubic_hermite_to_bezier_f32(p0: f32, m0: f32, p1: f32, m1: f32) -> Cub
 ///
 /// It is `(p2 - p0) / 2` at `t` = 0 and `(p3 - p1) / 2` at `t` = 1.
 ///
-/// Requires `t` from 0 to 1, and point components no larger than about 1e37 in
-/// magnitude.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1.
 ///
 /// @family catmull_rom_derivative
 /// @variant type=f32
@@ -154,13 +121,6 @@ public fn cubic_hermite_to_bezier_f32(p0: f32, m0: f32, p1: f32, m1: f32) -> Cub
 /// Catmull–Rom segment from `p1` to `p2`, with neighbours `p0` and `p3`:
 /// control points `p1`, `p1 + (p2 - p0) / 6`, `p2 - (p3 - p1) / 6`, and `p2`.
 ///
-/// Requires point components no larger than about 1e37 in magnitude.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family catmull_rom_to_bezier
 /// @variant type=f32
 @must_use
@@ -171,17 +131,10 @@ public fn catmull_rom_to_bezier_f32(p0: f32, p1: f32, p2: f32, p3: f32) -> Cubic
 /// Returns the point at `t` of the Hermite segment from `p0` with velocity
 /// `m0` to `p1` with velocity `m1`.
 ///
-/// For normal components, the result at `t` = 0 is `p0` and at `t` = 1 is
-/// `p1`, so segments that share an end point join without a gap.
+/// The result at `t` = 0 is `p0` and at `t` = 1 is `p1`, so segments that share an end point join without a gap.
 ///
-/// Requires `t` from 0 to 1, and point and velocity components no larger than
-/// about 1e37 in magnitude. Outside [0, 1] the polynomial is extrapolated, with
-/// no accuracy bound.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
+/// with no accuracy bound.
 ///
 /// @family cubic_hermite_point
 /// @variant type=vec2f
@@ -202,14 +155,8 @@ public fn cubic_hermite_point_vec2f(p0: vec2f, m0: vec2f, p1: vec2f, m1: vec2f, 
 ///
 /// It is `m0` at `t` = 0 and `m1` at `t` = 1.
 ///
-/// Requires `t` from 0 to 1, and point and velocity components no larger than
-/// about 1e37 in magnitude. Outside [0, 1] the polynomial is extrapolated, with
-/// no accuracy bound.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
+/// with no accuracy bound.
 ///
 /// @family cubic_hermite_derivative
 /// @variant type=vec2f
@@ -236,14 +183,6 @@ public fn cubic_hermite_derivative_vec2f(
 /// Use it to apply the Bézier functions, such as arc length or splitting, to a
 /// Hermite segment.
 ///
-/// Requires point and velocity components no larger than about 1e37 in
-/// magnitude.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family cubic_hermite_to_bezier
 /// @variant type=vec2f
 @must_use
@@ -259,16 +198,10 @@ public fn cubic_hermite_to_bezier_vec2f(
 /// Returns the point at `t` of the uniform Catmull–Rom segment from `p1` to
 /// `p2`, with neighbours `p0` before and `p3` after.
 ///
-/// For normal components, the result at `t` = 0 is `p1` and at `t` = 1 is
-/// `p2`. The velocity there is `(p2 - p0) / 2` and `(p3 - p1) / 2`.
+/// The result at `t` = 0 is `p1` and at `t` = 1 is `p2`. The velocity there is
+/// `(p2 - p0) / 2` and `(p3 - p1) / 2`.
 ///
-/// Requires `t` from 0 to 1, and point components no larger than about 1e37 in
-/// magnitude.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1.
 ///
 /// @family catmull_rom_point
 /// @variant type=vec2f
@@ -283,13 +216,7 @@ public fn catmull_rom_point_vec2f(p0: vec2f, p1: vec2f, p2: vec2f, p3: vec2f, t:
 ///
 /// It is `(p2 - p0) / 2` at `t` = 0 and `(p3 - p1) / 2` at `t` = 1.
 ///
-/// Requires `t` from 0 to 1, and point components no larger than about 1e37 in
-/// magnitude.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1.
 ///
 /// @family catmull_rom_derivative
 /// @variant type=vec2f
@@ -308,13 +235,6 @@ public fn catmull_rom_derivative_vec2f(
 /// Catmull–Rom segment from `p1` to `p2`, with neighbours `p0` and `p3`:
 /// control points `p1`, `p1 + (p2 - p0) / 6`, `p2 - (p3 - p1) / 6`, and `p2`.
 ///
-/// Requires point components no larger than about 1e37 in magnitude.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family catmull_rom_to_bezier
 /// @variant type=vec2f
 @must_use
@@ -330,17 +250,10 @@ public fn catmull_rom_to_bezier_vec2f(
 /// Returns the point at `t` of the Hermite segment from `p0` with velocity
 /// `m0` to `p1` with velocity `m1`.
 ///
-/// For normal components, the result at `t` = 0 is `p0` and at `t` = 1 is
-/// `p1`, so segments that share an end point join without a gap.
+/// The result at `t` = 0 is `p0` and at `t` = 1 is `p1`, so segments that share an end point join without a gap.
 ///
-/// Requires `t` from 0 to 1, and point and velocity components no larger than
-/// about 1e37 in magnitude. Outside [0, 1] the polynomial is extrapolated, with
-/// no accuracy bound.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
+/// with no accuracy bound.
 ///
 /// @family cubic_hermite_point
 /// @variant type=vec3f
@@ -361,14 +274,8 @@ public fn cubic_hermite_point_vec3f(p0: vec3f, m0: vec3f, p1: vec3f, m1: vec3f, 
 ///
 /// It is `m0` at `t` = 0 and `m1` at `t` = 1.
 ///
-/// Requires `t` from 0 to 1, and point and velocity components no larger than
-/// about 1e37 in magnitude. Outside [0, 1] the polynomial is extrapolated, with
-/// no accuracy bound.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
+/// with no accuracy bound.
 ///
 /// @family cubic_hermite_derivative
 /// @variant type=vec3f
@@ -395,14 +302,6 @@ public fn cubic_hermite_derivative_vec3f(
 /// Use it to apply the Bézier functions, such as arc length or splitting, to a
 /// Hermite segment.
 ///
-/// Requires point and velocity components no larger than about 1e37 in
-/// magnitude.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family cubic_hermite_to_bezier
 /// @variant type=vec3f
 @must_use
@@ -418,16 +317,10 @@ public fn cubic_hermite_to_bezier_vec3f(
 /// Returns the point at `t` of the uniform Catmull–Rom segment from `p1` to
 /// `p2`, with neighbours `p0` before and `p3` after.
 ///
-/// For normal components, the result at `t` = 0 is `p1` and at `t` = 1 is
-/// `p2`. The velocity there is `(p2 - p0) / 2` and `(p3 - p1) / 2`.
+/// The result at `t` = 0 is `p1` and at `t` = 1 is `p2`. The velocity there is
+/// `(p2 - p0) / 2` and `(p3 - p1) / 2`.
 ///
-/// Requires `t` from 0 to 1, and point components no larger than about 1e37 in
-/// magnitude.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1.
 ///
 /// @family catmull_rom_point
 /// @variant type=vec3f
@@ -442,13 +335,7 @@ public fn catmull_rom_point_vec3f(p0: vec3f, p1: vec3f, p2: vec3f, p3: vec3f, t:
 ///
 /// It is `(p2 - p0) / 2` at `t` = 0 and `(p3 - p1) / 2` at `t` = 1.
 ///
-/// Requires `t` from 0 to 1, and point components no larger than about 1e37 in
-/// magnitude.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1.
 ///
 /// @family catmull_rom_derivative
 /// @variant type=vec3f
@@ -467,13 +354,6 @@ public fn catmull_rom_derivative_vec3f(
 /// Catmull–Rom segment from `p1` to `p2`, with neighbours `p0` and `p3`:
 /// control points `p1`, `p1 + (p2 - p0) / 6`, `p2 - (p3 - p1) / 6`, and `p2`.
 ///
-/// Requires point components no larger than about 1e37 in magnitude.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family catmull_rom_to_bezier
 /// @variant type=vec3f
 @must_use
@@ -489,17 +369,10 @@ public fn catmull_rom_to_bezier_vec3f(
 /// Returns the point at `t` of the Hermite segment from `p0` with velocity
 /// `m0` to `p1` with velocity `m1`.
 ///
-/// For normal components, the result at `t` = 0 is `p0` and at `t` = 1 is
-/// `p1`, so segments that share an end point join without a gap.
+/// The result at `t` = 0 is `p0` and at `t` = 1 is `p1`, so segments that share an end point join without a gap.
 ///
-/// Requires `t` from 0 to 1, and point and velocity components no larger than
-/// about 1e37 in magnitude. Outside [0, 1] the polynomial is extrapolated, with
-/// no accuracy bound.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
+/// with no accuracy bound.
 ///
 /// @family cubic_hermite_point
 /// @variant type=vec4f
@@ -520,14 +393,8 @@ public fn cubic_hermite_point_vec4f(p0: vec4f, m0: vec4f, p1: vec4f, m1: vec4f, 
 ///
 /// It is `m0` at `t` = 0 and `m1` at `t` = 1.
 ///
-/// Requires `t` from 0 to 1, and point and velocity components no larger than
-/// about 1e37 in magnitude. Outside [0, 1] the polynomial is extrapolated, with
-/// no accuracy bound.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
+/// with no accuracy bound.
 ///
 /// @family cubic_hermite_derivative
 /// @variant type=vec4f
@@ -554,14 +421,6 @@ public fn cubic_hermite_derivative_vec4f(
 /// Use it to apply the Bézier functions, such as arc length or splitting, to a
 /// Hermite segment.
 ///
-/// Requires point and velocity components no larger than about 1e37 in
-/// magnitude.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family cubic_hermite_to_bezier
 /// @variant type=vec4f
 @must_use
@@ -577,16 +436,10 @@ public fn cubic_hermite_to_bezier_vec4f(
 /// Returns the point at `t` of the uniform Catmull–Rom segment from `p1` to
 /// `p2`, with neighbours `p0` before and `p3` after.
 ///
-/// For normal components, the result at `t` = 0 is `p1` and at `t` = 1 is
-/// `p2`. The velocity there is `(p2 - p0) / 2` and `(p3 - p1) / 2`.
+/// The result at `t` = 0 is `p1` and at `t` = 1 is `p2`. The velocity there is
+/// `(p2 - p0) / 2` and `(p3 - p1) / 2`.
 ///
-/// Requires `t` from 0 to 1, and point components no larger than about 1e37 in
-/// magnitude.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1.
 ///
 /// @family catmull_rom_point
 /// @variant type=vec4f
@@ -601,13 +454,7 @@ public fn catmull_rom_point_vec4f(p0: vec4f, p1: vec4f, p2: vec4f, p3: vec4f, t:
 ///
 /// It is `(p2 - p0) / 2` at `t` = 0 and `(p3 - p1) / 2` at `t` = 1.
 ///
-/// Requires `t` from 0 to 1, and point components no larger than about 1e37 in
-/// magnitude.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1.
 ///
 /// @family catmull_rom_derivative
 /// @variant type=vec4f
@@ -625,13 +472,6 @@ public fn catmull_rom_derivative_vec4f(
 /// Returns the cubic Bézier curve that traces the same segment as the uniform
 /// Catmull–Rom segment from `p1` to `p2`, with neighbours `p0` and `p3`:
 /// control points `p1`, `p1 + (p2 - p0) / 6`, `p2 - (p3 - p1) / 6`, and `p2`.
-///
-/// Requires point components no larger than about 1e37 in magnitude.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family catmull_rom_to_bezier
 /// @variant type=vec4f

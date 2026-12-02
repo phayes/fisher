@@ -19,19 +19,11 @@
 /// Returns `(value - a) / (b - a)`: `0` at `a`, `1` at `b`, and a proportional
 /// value elsewhere, including outside the range from `a` to `b`.
 ///
-/// Requires finite `a`, `b`, and `value`, a finite `value - a`, and `|b - a|` from 2^-126
-/// to 2^126 inclusive in every component; in particular `a` must differ from `b`.
-/// The quotient `(value - a) / (b - a)` must also be finite.
+/// Requires `a` to differ from `b` in every component.
 ///
 /// Follows WGSL `f32` evaluation: both subtractions are correctly rounded and the
 /// division is within 2.5 ULP. The results at `a` and `b` are close to, but not
-/// guaranteed to equal, `0` and `1`. A subnormal `value - a` may flush to zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. Results may have a few ULP of extra error. The compiler may replace
-/// division with multiplication by the divisor's reciprocal and combine the
-/// result with later arithmetic. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// guaranteed to equal, `0` and `1`.
 ///
 /// @family inverse_lerp
 /// @variant type=f32
@@ -44,19 +36,11 @@
 ///
 /// Works on each component separately.
 ///
-/// Requires finite `a`, `b`, and `value`, a finite `value - a`, and `|b - a|` from 2^-126
-/// to 2^126 inclusive in every component; in particular `a` must differ from `b`.
-/// The quotient `(value - a) / (b - a)` must also be finite.
+/// Requires `a` to differ from `b` in every component.
 ///
 /// Follows WGSL `f32` evaluation: both subtractions are correctly rounded and the
 /// division is within 2.5 ULP. The results at `a` and `b` are close to, but not
-/// guaranteed to equal, `0` and `1`. A subnormal `value - a` may flush to zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. Results may have a few ULP of extra error. The compiler may replace
-/// division with multiplication by the divisor's reciprocal and combine the
-/// result with later arithmetic. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// guaranteed to equal, `0` and `1`.
 ///
 /// @family inverse_lerp
 /// @variant type=vec2f
@@ -69,19 +53,11 @@
 ///
 /// Works on each component separately.
 ///
-/// Requires finite `a`, `b`, and `value`, a finite `value - a`, and `|b - a|` from 2^-126
-/// to 2^126 inclusive in every component; in particular `a` must differ from `b`.
-/// The quotient `(value - a) / (b - a)` must also be finite.
+/// Requires `a` to differ from `b` in every component.
 ///
 /// Follows WGSL `f32` evaluation: both subtractions are correctly rounded and the
 /// division is within 2.5 ULP. The results at `a` and `b` are close to, but not
-/// guaranteed to equal, `0` and `1`. A subnormal `value - a` may flush to zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. Results may have a few ULP of extra error. The compiler may replace
-/// division with multiplication by the divisor's reciprocal and combine the
-/// result with later arithmetic. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// guaranteed to equal, `0` and `1`.
 ///
 /// @family inverse_lerp
 /// @variant type=vec3f
@@ -94,19 +70,11 @@
 ///
 /// Works on each component separately.
 ///
-/// Requires finite `a`, `b`, and `value`, a finite `value - a`, and `|b - a|` from 2^-126
-/// to 2^126 inclusive in every component; in particular `a` must differ from `b`.
-/// The quotient `(value - a) / (b - a)` must also be finite.
+/// Requires `a` to differ from `b` in every component.
 ///
 /// Follows WGSL `f32` evaluation: both subtractions are correctly rounded and the
 /// division is within 2.5 ULP. The results at `a` and `b` are close to, but not
-/// guaranteed to equal, `0` and `1`. A subnormal `value - a` may flush to zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. Results may have a few ULP of extra error. The compiler may replace
-/// division with multiplication by the divisor's reciprocal and combine the
-/// result with later arithmetic. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// guaranteed to equal, `0` and `1`.
 ///
 /// @family inverse_lerp
 /// @variant type=vec4f
@@ -120,11 +88,10 @@
 /// Computes `t = inverse_lerp(in_a, in_b, value)`, then returns
 /// `mix(out_a, out_b, t)`, mathematically `out_a * (1 - t) + out_b * t`.
 ///
-/// Requires the `inverse_lerp` domain for `in_a`, `in_b`, and `value`: finite inputs, a
-/// finite `value - in_a`, `|in_b - in_a|` from 2^-126 to 2^126 inclusive, and a
-/// finite `t`. Also requires finite `out_a` and `out_b`. WGSL implementations may
-/// evaluate `mix` as `out_a * (1 - t) + out_b * t` or as `out_a + (out_b - out_a) * t`,
-/// so every intermediate of both forms must be finite: `out_a * (1 - t)`,
+/// Requires `in_a` to differ from `in_b` in every component. WGSL
+/// implementations may evaluate `mix` as `out_a * (1 - t) + out_b * t` or as
+/// `out_a + (out_b - out_a) * t`, so every intermediate of both forms must be
+/// finite: `out_a * (1 - t)`,
 /// `out_b * t`, `out_b - out_a`, `(out_b - out_a) * t`, and the result. This limits
 /// how far `value` may extrapolate.
 ///
@@ -132,12 +99,6 @@
 /// `|out_b - out_a|`, and `mix` adds rounding of its own, so results near zero can
 /// have a large relative error. The results at `in_a` and `in_b` are close to, but
 /// not guaranteed to equal, `out_a` and `out_b`.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. Results may have a few ULP of extra error. The compiler may replace
-/// division with multiplication by the divisor's reciprocal and combine the
-/// result with later arithmetic. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family remap
 /// @variant type=f32
@@ -153,11 +114,10 @@
 /// Computes `t = inverse_lerp(in_a, in_b, value)`, then returns
 /// `mix(out_a, out_b, t)`, mathematically `out_a * (1 - t) + out_b * t`.
 ///
-/// Requires the `inverse_lerp` domain for `in_a`, `in_b`, and `value`: finite inputs, a
-/// finite `value - in_a`, `|in_b - in_a|` from 2^-126 to 2^126 inclusive, and a
-/// finite `t`. Also requires finite `out_a` and `out_b`. WGSL implementations may
-/// evaluate `mix` as `out_a * (1 - t) + out_b * t` or as `out_a + (out_b - out_a) * t`,
-/// so every intermediate of both forms must be finite: `out_a * (1 - t)`,
+/// Requires `in_a` to differ from `in_b` in every component. WGSL
+/// implementations may evaluate `mix` as `out_a * (1 - t) + out_b * t` or as
+/// `out_a + (out_b - out_a) * t`, so every intermediate of both forms must be
+/// finite: `out_a * (1 - t)`,
 /// `out_b * t`, `out_b - out_a`, `(out_b - out_a) * t`, and the result. This limits
 /// how far `value` may extrapolate.
 ///
@@ -165,12 +125,6 @@
 /// `|out_b - out_a|`, and `mix` adds rounding of its own, so results near zero can
 /// have a large relative error. The results at `in_a` and `in_b` are close to, but
 /// not guaranteed to equal, `out_a` and `out_b`.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. Results may have a few ULP of extra error. The compiler may replace
-/// division with multiplication by the divisor's reciprocal and combine the
-/// result with later arithmetic. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family remap
 /// @variant type=vec2f
@@ -187,11 +141,10 @@ public fn remap_vec2f(value: vec2f, in_a: vec2f, in_b: vec2f, out_a: vec2f, out_
 /// Computes `t = inverse_lerp(in_a, in_b, value)`, then returns
 /// `mix(out_a, out_b, t)`, mathematically `out_a * (1 - t) + out_b * t`.
 ///
-/// Requires the `inverse_lerp` domain for `in_a`, `in_b`, and `value`: finite inputs, a
-/// finite `value - in_a`, `|in_b - in_a|` from 2^-126 to 2^126 inclusive, and a
-/// finite `t`. Also requires finite `out_a` and `out_b`. WGSL implementations may
-/// evaluate `mix` as `out_a * (1 - t) + out_b * t` or as `out_a + (out_b - out_a) * t`,
-/// so every intermediate of both forms must be finite: `out_a * (1 - t)`,
+/// Requires `in_a` to differ from `in_b` in every component. WGSL
+/// implementations may evaluate `mix` as `out_a * (1 - t) + out_b * t` or as
+/// `out_a + (out_b - out_a) * t`, so every intermediate of both forms must be
+/// finite: `out_a * (1 - t)`,
 /// `out_b * t`, `out_b - out_a`, `(out_b - out_a) * t`, and the result. This limits
 /// how far `value` may extrapolate.
 ///
@@ -199,12 +152,6 @@ public fn remap_vec2f(value: vec2f, in_a: vec2f, in_b: vec2f, out_a: vec2f, out_
 /// `|out_b - out_a|`, and `mix` adds rounding of its own, so results near zero can
 /// have a large relative error. The results at `in_a` and `in_b` are close to, but
 /// not guaranteed to equal, `out_a` and `out_b`.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. Results may have a few ULP of extra error. The compiler may replace
-/// division with multiplication by the divisor's reciprocal and combine the
-/// result with later arithmetic. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family remap
 /// @variant type=vec3f
@@ -221,11 +168,10 @@ public fn remap_vec3f(value: vec3f, in_a: vec3f, in_b: vec3f, out_a: vec3f, out_
 /// Computes `t = inverse_lerp(in_a, in_b, value)`, then returns
 /// `mix(out_a, out_b, t)`, mathematically `out_a * (1 - t) + out_b * t`.
 ///
-/// Requires the `inverse_lerp` domain for `in_a`, `in_b`, and `value`: finite inputs, a
-/// finite `value - in_a`, `|in_b - in_a|` from 2^-126 to 2^126 inclusive, and a
-/// finite `t`. Also requires finite `out_a` and `out_b`. WGSL implementations may
-/// evaluate `mix` as `out_a * (1 - t) + out_b * t` or as `out_a + (out_b - out_a) * t`,
-/// so every intermediate of both forms must be finite: `out_a * (1 - t)`,
+/// Requires `in_a` to differ from `in_b` in every component. WGSL
+/// implementations may evaluate `mix` as `out_a * (1 - t) + out_b * t` or as
+/// `out_a + (out_b - out_a) * t`, so every intermediate of both forms must be
+/// finite: `out_a * (1 - t)`,
 /// `out_b * t`, `out_b - out_a`, `(out_b - out_a) * t`, and the result. This limits
 /// how far `value` may extrapolate.
 ///
@@ -233,12 +179,6 @@ public fn remap_vec3f(value: vec3f, in_a: vec3f, in_b: vec3f, out_a: vec3f, out_
 /// `|out_b - out_a|`, and `mix` adds rounding of its own, so results near zero can
 /// have a large relative error. The results at `in_a` and `in_b` are close to, but
 /// not guaranteed to equal, `out_a` and `out_b`.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. Results may have a few ULP of extra error. The compiler may replace
-/// division with multiplication by the divisor's reciprocal and combine the
-/// result with later arithmetic. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family remap
 /// @variant type=vec4f
@@ -255,7 +195,7 @@ public fn remap_vec4f(value: vec4f, in_a: vec4f, in_b: vec4f, out_a: vec4f, out_
 ///
 /// `t` outside [0, 1] extrapolates linearly along each axis.
 ///
-/// Requires finite corners and `t`. WGSL implementations may evaluate `mix` as
+/// WGSL implementations may evaluate `mix` as
 /// `a * (1 - s) + b * s` or as `a + (b - a) * s`, so every intermediate of both
 /// forms must be finite. This limits how far `t` may extrapolate.
 ///
@@ -280,7 +220,7 @@ public fn remap_vec4f(value: vec4f, in_a: vec4f, in_b: vec4f, out_a: vec4f, out_
 ///
 /// `t` outside [0, 1] extrapolates linearly along each axis.
 ///
-/// Requires finite corners and `t`. WGSL implementations may evaluate `mix` as
+/// WGSL implementations may evaluate `mix` as
 /// `a * (1 - s) + b * s` or as `a + (b - a) * s`, so every intermediate of both
 /// forms must be finite. This limits how far `t` may extrapolate.
 ///
@@ -306,7 +246,7 @@ public fn bilinear_vec2f(c00: vec2f, c10: vec2f, c01: vec2f, c11: vec2f, t: vec2
 ///
 /// `t` outside [0, 1] extrapolates linearly along each axis.
 ///
-/// Requires finite corners and `t`. WGSL implementations may evaluate `mix` as
+/// WGSL implementations may evaluate `mix` as
 /// `a * (1 - s) + b * s` or as `a + (b - a) * s`, so every intermediate of both
 /// forms must be finite. This limits how far `t` may extrapolate.
 ///
@@ -332,7 +272,7 @@ public fn bilinear_vec3f(c00: vec3f, c10: vec3f, c01: vec3f, c11: vec3f, t: vec2
 ///
 /// `t` outside [0, 1] extrapolates linearly along each axis.
 ///
-/// Requires finite corners and `t`. WGSL implementations may evaluate `mix` as
+/// WGSL implementations may evaluate `mix` as
 /// `a * (1 - s) + b * s` or as `a + (b - a) * s`, so every intermediate of both
 /// forms must be finite. This limits how far `t` may extrapolate.
 ///
@@ -358,11 +298,6 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
 ///
-/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
-/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
-/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
-/// 2^-126.
-///
 /// @family fade_cubic
 /// @variant type=f32
 @must_use public fn fade_cubic_f32(t: f32) -> f32 {
@@ -376,11 +311,6 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 ///
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
-///
-/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
-/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
-/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
-/// 2^-126.
 ///
 /// @family fade_cubic_derivative
 /// @variant type=f32
@@ -397,11 +327,6 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 ///
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
-///
-/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
-/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
-/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
-/// 2^-126.
 ///
 /// @family fade_cubic_second_derivative
 /// @variant type=f32
@@ -420,11 +345,6 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
 ///
-/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
-/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
-/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
-/// 2^-126.
-///
 /// @family fade_quintic
 /// @variant type=f32
 @must_use public fn fade_quintic_f32(t: f32) -> f32 {
@@ -438,11 +358,6 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 ///
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
-///
-/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
-/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
-/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
-/// 2^-126.
 ///
 /// @family fade_quintic_derivative
 /// @variant type=f32
@@ -458,11 +373,6 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 ///
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
-///
-/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
-/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
-/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
-/// 2^-126.
 ///
 /// @family fade_quintic_second_derivative
 /// @variant type=f32
@@ -483,11 +393,6 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
 ///
-/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
-/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
-/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
-/// 2^-126.
-///
 /// @family fade_cubic
 /// @variant type=vec2f
 @must_use public fn fade_cubic_vec2f(t: vec2f) -> vec2f {
@@ -503,11 +408,6 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 ///
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
-///
-/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
-/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
-/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
-/// 2^-126.
 ///
 /// @family fade_cubic_derivative
 /// @variant type=vec2f
@@ -526,11 +426,6 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 ///
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
-///
-/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
-/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
-/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
-/// 2^-126.
 ///
 /// @family fade_cubic_second_derivative
 /// @variant type=vec2f
@@ -551,11 +446,6 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
 ///
-/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
-/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
-/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
-/// 2^-126.
-///
 /// @family fade_quintic
 /// @variant type=vec2f
 @must_use public fn fade_quintic_vec2f(t: vec2f) -> vec2f {
@@ -571,11 +461,6 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 ///
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
-///
-/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
-/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
-/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
-/// 2^-126.
 ///
 /// @family fade_quintic_derivative
 /// @variant type=vec2f
@@ -593,11 +478,6 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 ///
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
-///
-/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
-/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
-/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
-/// 2^-126.
 ///
 /// @family fade_quintic_second_derivative
 /// @variant type=vec2f
@@ -618,11 +498,6 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
 ///
-/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
-/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
-/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
-/// 2^-126.
-///
 /// @family fade_cubic
 /// @variant type=vec3f
 @must_use public fn fade_cubic_vec3f(t: vec3f) -> vec3f {
@@ -638,11 +513,6 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 ///
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
-///
-/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
-/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
-/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
-/// 2^-126.
 ///
 /// @family fade_cubic_derivative
 /// @variant type=vec3f
@@ -661,11 +531,6 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 ///
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
-///
-/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
-/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
-/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
-/// 2^-126.
 ///
 /// @family fade_cubic_second_derivative
 /// @variant type=vec3f
@@ -686,11 +551,6 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
 ///
-/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
-/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
-/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
-/// 2^-126.
-///
 /// @family fade_quintic
 /// @variant type=vec3f
 @must_use public fn fade_quintic_vec3f(t: vec3f) -> vec3f {
@@ -706,11 +566,6 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 ///
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
-///
-/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
-/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
-/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
-/// 2^-126.
 ///
 /// @family fade_quintic_derivative
 /// @variant type=vec3f
@@ -728,11 +583,6 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 ///
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
-///
-/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
-/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
-/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
-/// 2^-126.
 ///
 /// @family fade_quintic_second_derivative
 /// @variant type=vec3f
@@ -753,11 +603,6 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
 ///
-/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
-/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
-/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
-/// 2^-126.
-///
 /// @family fade_cubic
 /// @variant type=vec4f
 @must_use public fn fade_cubic_vec4f(t: vec4f) -> vec4f {
@@ -773,11 +618,6 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 ///
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
-///
-/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
-/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
-/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
-/// 2^-126.
 ///
 /// @family fade_cubic_derivative
 /// @variant type=vec4f
@@ -796,11 +636,6 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 ///
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
-///
-/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
-/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
-/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
-/// 2^-126.
 ///
 /// @family fade_cubic_second_derivative
 /// @variant type=vec4f
@@ -821,11 +656,6 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
 ///
-/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
-/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
-/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
-/// 2^-126.
-///
 /// @family fade_quintic
 /// @variant type=vec4f
 @must_use public fn fade_quintic_vec4f(t: vec4f) -> vec4f {
@@ -841,11 +671,6 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 ///
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
-///
-/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
-/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
-/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
-/// 2^-126.
 ///
 /// @family fade_quintic_derivative
 /// @variant type=vec4f
@@ -864,11 +689,6 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 /// Results at `t = 0` and `t = 1` are exact. Elsewhere, expect a few ULP of
 /// rounding error relative to the polynomial's largest term.
 ///
-/// Values below 2^-126 in magnitude may be flushed to zero. For `t` very close
-/// to `0`, a power of `t` can fall below that, so the result may be `0`; for
-/// example, `fade_quintic(2^-43)` may return `0` because `t * t * t` is below
-/// 2^-126.
-///
 /// @family fade_quintic_second_derivative
 /// @variant type=vec4f
 @must_use public fn fade_quintic_second_derivative_vec4f(t: vec4f) -> vec4f {
@@ -884,16 +704,7 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 /// `edge0` may be larger than `edge1`; the result still runs from `0` at
 /// `edge0` to `1` at `edge1`.
 ///
-/// Requires the `inverse_lerp` domain for `edge0`, `edge1` and `x`: finite
-/// inputs, a finite `x - edge0`, and `|edge1 - edge0|` from 2^-126 to 2^126
-/// inclusive in every component, so the edges must differ. The quotient
-/// `(x - edge0) / (edge1 - edge0)` must also be finite.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. Results may have a few ULP of extra error. The compiler may replace
-/// division with multiplication by the divisor's reciprocal and combine the
-/// result with later arithmetic. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `edge0` to differ from `edge1` in every component.
 ///
 /// @family smootherstep
 /// @variant type=f32
@@ -913,16 +724,7 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 /// `edge0` may be larger than `edge1`; the result still runs from `0` at
 /// `edge0` to `1` at `edge1`.
 ///
-/// Requires the `inverse_lerp` domain for `edge0`, `edge1` and `x`: finite
-/// inputs, a finite `x - edge0`, and `|edge1 - edge0|` from 2^-126 to 2^126
-/// inclusive in every component, so the edges must differ. The quotient
-/// `(x - edge0) / (edge1 - edge0)` must also be finite.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. Results may have a few ULP of extra error. The compiler may replace
-/// division with multiplication by the divisor's reciprocal and combine the
-/// result with later arithmetic. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `edge0` to differ from `edge1` in every component.
 ///
 /// @family smootherstep
 /// @variant type=vec2f
@@ -942,16 +744,7 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 /// `edge0` may be larger than `edge1`; the result still runs from `0` at
 /// `edge0` to `1` at `edge1`.
 ///
-/// Requires the `inverse_lerp` domain for `edge0`, `edge1` and `x`: finite
-/// inputs, a finite `x - edge0`, and `|edge1 - edge0|` from 2^-126 to 2^126
-/// inclusive in every component, so the edges must differ. The quotient
-/// `(x - edge0) / (edge1 - edge0)` must also be finite.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. Results may have a few ULP of extra error. The compiler may replace
-/// division with multiplication by the divisor's reciprocal and combine the
-/// result with later arithmetic. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `edge0` to differ from `edge1` in every component.
 ///
 /// @family smootherstep
 /// @variant type=vec3f
@@ -971,16 +764,7 @@ public fn bilinear_vec4f(c00: vec4f, c10: vec4f, c01: vec4f, c11: vec4f, t: vec2
 /// `edge0` may be larger than `edge1`; the result still runs from `0` at
 /// `edge0` to `1` at `edge1`.
 ///
-/// Requires the `inverse_lerp` domain for `edge0`, `edge1` and `x`: finite
-/// inputs, a finite `x - edge0`, and `|edge1 - edge0|` from 2^-126 to 2^126
-/// inclusive in every component, so the edges must differ. The quotient
-/// `(x - edge0) / (edge1 - edge0)` must also be finite.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. Results may have a few ULP of extra error. The compiler may replace
-/// division with multiplication by the divisor's reciprocal and combine the
-/// result with later arithmetic. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `edge0` to differ from `edge1` in every component.
 ///
 /// @family smootherstep
 /// @variant type=vec4f

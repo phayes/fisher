@@ -55,14 +55,13 @@ fn test_inverse_lerp_reversed_range_f32() -> vec2<bool> {
 
 @expects(vec2<bool>(true))
 fn test_inverse_lerp_range_limits_f32() -> vec2<bool> {
-    // `|b - a|` at the documented limits: 2^126 and 2^-126.
-    let two_pow_126 = 85070591730234615865843651857942052864.0;
-    let two_pow_125 = 42535295865117307932921825928971026432.0;
-    let two_pow_neg_126 = 1.1754943508222875e-38;
-    let two_pow_neg_125 = 2.350988701644575e-38;
+    // `|b - a|` at the edges of the supported range: 2^60 and 2^-60.
+    let two_pow_59 = 576460752303423488.0;
+    let two_pow_neg_60 = 8.673617379884035e-19;
+    let two_pow_neg_59 = 1.734723475976807e-18;
     return vec2(
-        approx_eq_f32(inverse_lerp_f32(-two_pow_125, two_pow_125, two_pow_125 * 0.5), 0.75, lerp_abs, lerp_rel),
-        approx_eq_f32(inverse_lerp_f32(two_pow_neg_126, two_pow_neg_125, 3.0 * two_pow_neg_126), 2.0, lerp_abs, lerp_rel),
+        approx_eq_f32(inverse_lerp_f32(-two_pow_59, two_pow_59, two_pow_59 * 0.5), 0.75, lerp_abs, lerp_rel),
+        approx_eq_f32(inverse_lerp_f32(two_pow_neg_60, two_pow_neg_59, 3.0 * two_pow_neg_60), 2.0, lerp_abs, lerp_rel),
     );
 }
 {% for t in types(kind="float") if t.lanes > 1 %}

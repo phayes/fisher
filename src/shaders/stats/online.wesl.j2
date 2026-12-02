@@ -55,18 +55,11 @@
 {% macro requirements() -%}
 /// Requires:
 ///
-/// - Finite samples, differences, products of differences, and running `m2` or `comoment`
-///   sums within the finite `f32` range.
+/// - Running `m2` or `comoment` sums within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
 /// below 2^-23.
-{%- endmacro %}
-{% macro known_issue() -%}
-/// Known issue: on Metal through wgpu, fast math lets the compiler reorder these calculations
-/// or combine them with the caller's own arithmetic, which can change the last bits of results.
-/// The exact results described above are unaffected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 {%- endmacro %}
 {% for t in types(kind="float") %}
 
@@ -110,8 +103,6 @@ public fn online_stats_init_{{ t.name }}() -> OnlineStats_{{ t.name }} {
 {{ component_note() }}
 ///
 {% endif -%}
-{{ known_issue() }}
-///
 {{ variant("online_stats_push", type=t) }}
 @must_use
 public fn online_stats_push_{{ t.name }}(stats: OnlineStats_{{ t.name }}, value: {{ t.wgsl }}) -> OnlineStats_{{ t.name }} {
@@ -140,8 +131,6 @@ public fn online_stats_push_{{ t.name }}(stats: OnlineStats_{{ t.name }}, value:
 {{ component_note() }}
 ///
 {% endif -%}
-{{ known_issue() }}
-///
 {{ variant("online_stats_merge", type=t) }}
 @must_use
 public fn online_stats_merge_{{ t.name }}(a: OnlineStats_{{ t.name }}, b: OnlineStats_{{ t.name }}) -> OnlineStats_{{ t.name }} {
@@ -171,8 +160,6 @@ public fn online_stats_merge_{{ t.name }}(a: OnlineStats_{{ t.name }}, b: Online
 {{ component_note() }}
 ///
 {% endif -%}
-{{ known_issue() }}
-///
 {{ variant("online_stats_population_variance", type=t) }}
 @must_use
 public fn online_stats_population_variance_{{ t.name }}(stats: OnlineStats_{{ t.name }}) -> {{ t.wgsl }} {
@@ -191,8 +178,6 @@ public fn online_stats_population_variance_{{ t.name }}(stats: OnlineStats_{{ t.
 {{ component_note() }}
 ///
 {% endif -%}
-{{ known_issue() }}
-///
 {{ variant("online_stats_sample_variance", type=t) }}
 @must_use
 public fn online_stats_sample_variance_{{ t.name }}(stats: OnlineStats_{{ t.name }}) -> {{ t.wgsl }} {
@@ -247,8 +232,6 @@ public fn online_covariance_init_{{ t.name }}() -> OnlineCovariance_{{ t.name }}
 {{ component_note() }}
 ///
 {% endif -%}
-{{ known_issue() }}
-///
 {{ variant("online_covariance_push", type=t) }}
 @must_use
 public fn online_covariance_push_{{ t.name }}(cov: OnlineCovariance_{{ t.name }}, x: {{ t.wgsl }}, y: {{ t.wgsl }}) -> OnlineCovariance_{{ t.name }} {
@@ -279,8 +262,6 @@ public fn online_covariance_push_{{ t.name }}(cov: OnlineCovariance_{{ t.name }}
 {{ component_note() }}
 ///
 {% endif -%}
-{{ known_issue() }}
-///
 {{ variant("online_covariance_merge", type=t) }}
 @must_use
 public fn online_covariance_merge_{{ t.name }}(a: OnlineCovariance_{{ t.name }}, b: OnlineCovariance_{{ t.name }}) -> OnlineCovariance_{{ t.name }} {
@@ -313,8 +294,6 @@ public fn online_covariance_merge_{{ t.name }}(a: OnlineCovariance_{{ t.name }},
 {{ component_note() }}
 ///
 {% endif -%}
-{{ known_issue() }}
-///
 {{ variant("online_covariance_population", type=t) }}
 @must_use
 public fn online_covariance_population_{{ t.name }}(cov: OnlineCovariance_{{ t.name }}) -> {{ t.wgsl }} {
@@ -333,8 +312,6 @@ public fn online_covariance_population_{{ t.name }}(cov: OnlineCovariance_{{ t.n
 {{ component_note() }}
 ///
 {% endif -%}
-{{ known_issue() }}
-///
 {{ variant("online_covariance_sample", type=t) }}
 @must_use
 public fn online_covariance_sample_{{ t.name }}(cov: OnlineCovariance_{{ t.name }}) -> {{ t.wgsl }} {

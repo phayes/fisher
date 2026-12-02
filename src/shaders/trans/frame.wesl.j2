@@ -39,11 +39,6 @@ const min_sine_squared = 9.5367431640625e-7;
 ///
 /// Uses the branchless construction of Duff et al., "Building an Orthonormal
 /// Basis, Revisited" (JCGT, 2017).
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 @must_use
 public fn orthonormal_basis(n: vec3f) -> mat3x3f {
     // `sign` is +1 or -1, chosen so that `sign + n.z` stays at least 1 in magnitude.
@@ -88,18 +83,12 @@ fn perpendicular_toward(axis: vec3f, reference: vec3f) -> vec3f {
 /// `orthonormal_basis(tangent)` instead. Near either bound, rounding decides
 /// which result is returned.
 ///
-/// Requires a unit-length `tangent`, accurate to a few ULP, and a `reference`
-/// whose squared length is finite: a length below about 1.8e19. The columns are
+/// Requires a unit-length `tangent`, accurate to a few ULP. The columns are
 /// then unit length and perpendicular to within a few ULP. Outside the fallback
 /// range, the second column is within about 2^-13 radians of the exact direction.
 ///
 /// For frames along a curve that should not twist from one sample to the next,
 /// see `rotation_minimizing_step` in `nibe::curve::frame`.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 @must_use
 public fn frame_from_tangent(tangent: vec3f, reference: vec3f) -> mat3x3f {
     let toward = perpendicular_toward(tangent, reference);
@@ -122,15 +111,9 @@ public fn frame_from_tangent(tangent: vec3f, reference: vec3f) -> mat3x3f {
 /// 0.056° of `normal` or `-normal` (an angle whose sine is below 2^-10), the
 /// tangent is the first column of `orthonormal_basis(normal)` instead.
 ///
-/// Requires a unit-length `normal`, accurate to a few ULP, and a `tangent.xyz`
-/// whose length is below about 1.8e19. The columns are unit length and
-/// perpendicular to within a few ULP. With a negative `w` the frame is
-/// left-handed.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires a unit-length `normal`, accurate to a few ULP. The columns are unit
+/// length and perpendicular to within a few ULP. With a negative `w` the frame
+/// is left-handed.
 @must_use
 public fn tangent_frame(normal: vec3f, tangent: vec4f) -> mat3x3f {
     let unit_tangent = perpendicular_toward(normal, tangent.xyz);
@@ -154,14 +137,8 @@ public fn tangent_frame(normal: vec3f, tangent: vec4f) -> mat3x3f {
 /// right columns are the first two columns of `orthonormal_basis` of the
 /// forward direction instead.
 ///
-/// Requires a `forward` with length from 2^-51, about 4.4e-16, to about 1.8e19,
-/// and an `up` with length below about 1.8e19. The columns are unit length and
-/// perpendicular to within a few ULP.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires a `forward` with length of at least 2^-51, about 4.4e-16. The
+/// columns are unit length and perpendicular to within a few ULP.
 @must_use
 public fn look_at_basis(forward: vec3f, up: vec3f) -> mat3x3f {
     let unit_forward = forward * inverseSqrt(dot(forward, forward));

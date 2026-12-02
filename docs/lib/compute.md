@@ -1395,8 +1395,7 @@ public fn exclusive_scan_max_f32(value: f32, ctx: WorkgroupContext) -> f32
 - pass `-bitcast<f32>(0x7f7fffffu)` from lanes with nothing to contribute; they still
   receive their own result.
 
-Requires finite inputs. Subnormal values may become zero, and the sign of a
-zero result is unspecified.
+Float comparisons are exact.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `-bitcast<f32>(0x7f7fffffu)`.
 
@@ -1473,8 +1472,7 @@ public fn exclusive_scan_min_f32(value: f32, ctx: WorkgroupContext) -> f32
 - pass `bitcast<f32>(0x7f7fffffu)` from lanes with nothing to contribute; they still
   receive their own result.
 
-Requires finite inputs. Subnormal values may become zero, and the sign of a
-zero result is unspecified.
+Float comparisons are exact.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `bitcast<f32>(0x7f7fffffu)`.
 
@@ -1554,12 +1552,11 @@ public fn exclusive_scan_sum_f32(value: f32, ctx: WorkgroupContext) -> f32
 - pass `0.0` from lanes with nothing to contribute; they still
   receive their own result.
 
-Requires finite inputs and finite intermediate sums. Rounding can lose
-precision, especially when positive and negative values nearly cancel.
+Rounding can lose precision, especially when positive and negative values
+nearly cancel.
 Additions are grouped in parallel, so results can differ from a
 left-to-right sum, from other workgroup sizes, from other backends and
 between `subgroups` settings; no error bound is promised.
-Subnormal values may become zero, and the sign of a zero result is unspecified.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `0.0`.
 
@@ -1642,8 +1639,7 @@ public fn inclusive_scan_max_f32(value: f32, ctx: WorkgroupContext) -> f32
 - pass `-bitcast<f32>(0x7f7fffffu)` from lanes with nothing to contribute; they still
   receive their own result.
 
-Requires finite inputs. Subnormal values may become zero, and the sign of a
-zero result is unspecified.
+Float comparisons are exact.
 
 </div>
 
@@ -1716,8 +1712,7 @@ public fn inclusive_scan_min_f32(value: f32, ctx: WorkgroupContext) -> f32
 - pass `bitcast<f32>(0x7f7fffffu)` from lanes with nothing to contribute; they still
   receive their own result.
 
-Requires finite inputs. Subnormal values may become zero, and the sign of a
-zero result is unspecified.
+Float comparisons are exact.
 
 </div>
 
@@ -1793,12 +1788,11 @@ public fn inclusive_scan_sum_f32(value: f32, ctx: WorkgroupContext) -> f32
 - pass `0.0` from lanes with nothing to contribute; they still
   receive their own result.
 
-Requires finite inputs and finite intermediate sums. Rounding can lose
-precision, especially when positive and negative values nearly cancel.
+Rounding can lose precision, especially when positive and negative values
+nearly cancel.
 Additions are grouped in parallel, so results can differ from a
 left-to-right sum, from other workgroup sizes, from other backends and
 between `subgroups` settings; no error bound is promised.
-Subnormal values may become zero, and the sign of a zero result is unspecified.
 
 Known issue: on Metal through wgpu, fast math can reorder these additions or
 merge them with your own arithmetic, changing the rounded result. See

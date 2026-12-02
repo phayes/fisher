@@ -18,9 +18,9 @@ to, so a domain's wave can take its rows as a starting point.
 
 | Group | Count |
 | --- | --- |
-| Already in Nibe | 4 |
+| Already in Nibe | 9 |
 | Port directly | 29 |
-| Port from a reference instead | 39 |
+| Port from a reference instead | 34 |
 | Skip | 38 |
 
 Every port still follows the [contributor guide](../contributing/index.md):
@@ -78,6 +78,11 @@ Read this before porting anything.
 | `pcg2d` | `hash::vector` `pcg2d_vec2u` | Identical. |
 | `pcg3d` | `hash::integer` `pcg3d_vec3u` | Identical; ported from wgsl-fns. |
 | `pcg4d` | `hash::integer` `pcg4d_vec4u` | Identical; ported from wgsl-fns. |
+| `logisticCurve` | `math::float::stable` `sigmoid`, `sigmoid_derivative` | Written from the standard stable form, not upstream. No steepness parameter: callers pass `k * (x - m)`. |
+| `xxhash32` | `hash::vector` `xxhash32_u32` | Ported from the JCGT 2020 listing and the xxHash reference, not upstream. |
+| `xxhash322d` | `hash::vector` `xxhash32_vec2u` | Same. |
+| `xxhash323d` | `hash::vector` `xxhash32_vec3u` | Same. |
+| `xxhash324d` | `hash::vector` `xxhash32_vec4u` | Same. |
 
 ## Port directly
 
@@ -157,23 +162,6 @@ preconditions to add while porting.
 
 These functions are worth having, but don't copy the upstream code. Each row
 says what's wrong upstream and which source to implement from.
-
-### Phase 1: math
-
-| Function | Problem upstream | Implement from |
-| --- | --- | --- |
-| `logisticCurve` | `exp(z)` overflows for large `z`, so the derivative becomes NaN. It also silently clamps steepness. | A numerically stable `sigmoid` that branches on the sign of its argument, plus a separate derivative function. |
-
-### Phase 1: hash
-
-These are a small, self-contained item that could be done before Phase 5.
-
-| Function | Problem upstream | Implement from |
-| --- | --- | --- |
-| `xxhash32` | The code is fine, but its Shadertoy provenance is unverified. | xxHash32's avalanche step from the xxHash source (BSD-2-Clause) or the JCGT 2020 listing. Name it `xxhash32_u32`. |
-| `xxhash322d` | Same as `xxhash32`. | Same; becomes `xxhash32_vec2u`. |
-| `xxhash323d` | Same as `xxhash32`. | Same; becomes `xxhash32_vec3u`. |
-| `xxhash324d` | Same as `xxhash32`. | Same; becomes `xxhash32_vec4u`. |
 
 ### Phase 5: noise
 
@@ -283,8 +271,6 @@ polynomials of its own.
 
 ## When to port
 
-- **Near term, any wave:** the xxHash32 family (hash) and the stable `sigmoid`
-  (math). Both are small and need nothing else first.
 - **With Phase 4 (trans):** `rotate2D` and the Euler rotation, folded into the
   rotation and quaternion design.
 - **With Phase 5:** noise depends on the hash module and should be ported as one

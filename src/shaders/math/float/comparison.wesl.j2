@@ -10,11 +10,10 @@
 //! the result.
 
 {% macro contract(tolerances) -%}
-/// Requires finite `a` and `b` and finite `a - b` in every component.
-/// Also requires {{ tolerances }}.
+/// Requires {{ tolerances }}.
 ///
-/// Comparisons follow WGSL `f32` evaluation; subnormal inputs, differences, and
-/// relative bounds may flush to zero. Positive and negative zero compare equal.
+/// Comparisons follow WGSL `f32` evaluation. Positive and negative zero compare
+/// equal.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
 /// enabled. The comparison may report a match for values that would differ if

@@ -169,15 +169,13 @@ fn subgroup_prefix_sum_{{ t.name }}(rank: u32, lanes: u32, ctx: WorkgroupContext
 ///   receive their own result.
 ///
 {% if t.kind == "float" and op == "sum" -%}
-/// Requires finite inputs and finite intermediate sums. Rounding can lose
-/// precision, especially when positive and negative values nearly cancel.
+/// Rounding can lose precision, especially when positive and negative values
+/// nearly cancel.
 /// Additions are grouped in parallel, so results can differ from a
 /// left-to-right sum, from other workgroup sizes, from other backends and
 /// between `subgroups` settings; no error bound is promised.
-/// Subnormal values may become zero, and the sign of a zero result is unspecified.
 {% elif t.kind == "float" -%}
-/// Requires finite inputs. Subnormal values may become zero, and the sign of a
-/// zero result is unspecified.
+/// Float comparisons are exact.
 {% elif op == "sum" -%}
 /// Integer sums wrap modulo 2^32.
 {% else -%}

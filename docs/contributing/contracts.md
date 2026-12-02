@@ -18,12 +18,17 @@ Unless its documentation says otherwise, a Nibe function:
 - uses no buffers, textures, atomics, or workgroup storage, and
 - accepts every value of its parameter types, except that NaNs and
   infinities are outside the supported input domain of every floating-point
-  parameter.
+  parameter, and
+- follows the [library-wide floating-point rules](../floating_point.md):
+  nonzero inputs and input differences from 2^-60 to 2^60 in magnitude are
+  supported, fast math may change the last few bits and threshold choices
+  within rounding, and subnormals may be treated as zero.
 
 Do not restate these defaults on each function: leave out lines such as
 “Invocation-local; available in all shader stages. Uses no shared resources.”,
-“Accepts any `value`.” and “NaNs and infinities are outside the supported
-input domain.” Document a scope, stage
+“Accepts any `value`.”, “NaNs and infinities are outside the supported
+input domain.”, a magnitude limit of 2^±60 or wider, and “Values below 2^-126
+may be flushed to zero.” Document a scope, stage
 restriction, resource, or precondition when a function departs from the
 default. When a parameter accepts every value but some values behave
 specially, such as a shift amount of `32` or more, describe that behavior.
@@ -213,8 +218,23 @@ be flushed to zero, and expression transformations can affect rounding.
 NaNs and infinities are outside the supported domain by default, so don't say
 so on each function or module. Describe NaN or infinity behavior only when a
 function handles them in a way its purpose doesn't make obvious, such as the
-sentinel keys of `encode_ordered`. A magnitude bound such as “Requires finite
-products” is a real domain limit, not this default: keep it.
+sentinel keys of `encode_ordered`.
+
+#### Supported magnitudes
+
+Every function supports nonzero inputs, and nonzero differences between inputs,
+from 2^-60 to 2^60 in magnitude. In that range a product of two values stays
+normal and a sum of a few such products stays finite. Check that your function
+meets this default, and document a limit only when it is narrower: typically a
+function that multiplies three or more inputs, such as a 3×3 determinant, or
+converts positions to `i32` cells. Also document a limit on a computed result
+that supported inputs can still break, such as “The weights must stay finite,
+which a point far from a nearly degenerate triangle can exceed.” State a wider
+range only when supporting it is the function's purpose, as for `hypot`.
+
+Describe how a function behaves when a computed value, such as a length or an
+area, falls below a threshold, even when that threshold is below 2^-60. Don't
+describe behavior that occurs only for inputs outside the default range.
 
 For bit encodings, distinguish properties of stored integer bit patterns from floating-point arithmetic on those patterns.
 
@@ -225,6 +245,11 @@ value that is exact as a `u32` bit pattern stops being exact once it is an
 `f32`: an implementation may flush a subnormal to zero, including the result of
 `bitcast<f32>` itself, and may treat positive and negative zero
 interchangeably.
+
+The library-wide rules already say this, so don't repeat generic lines such as
+“Values below 2^-126 may be flushed to zero.” Mention subnormals only when they
+change a result in a way the general rule doesn't make obvious: a bit encoding,
+a fallback choice, or a value treated as zero by design.
 
 Write contracts accordingly:
 
@@ -246,3 +271,16 @@ When you find one, record it twice.
   every affected function, so it appears in the generated reference. 
 - **On the known issues page.** Add or extend the entry in
   [`docs/known_issues.md`](../known_issues.md). 
+
+Fast math is the exception for most functions: the
+[library-wide rules](../floating_point.md) already say that
+it can change the last few bits, void ULP bounds, and change a threshold choice
+for inputs within rounding of the threshold. Record a fast-math issue only when
+its effect is larger:
+
+- a guarantee stronger than a few ULP is lost, such as `hypot`'s overflow
+  protection or the one-cell bound of `grid_cell`;
+- the result of a test or an integer result can change, such as `approx_eq`
+  matching values that differ, `round_to_multiple` landing one multiple away,
+  or `point_in_triangle` for a point near an edge;
+- a result can overflow where the source order cannot.

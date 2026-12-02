@@ -85,9 +85,9 @@ pub fn run(root: &Path) -> Result<()> {
     let mut outputs = BTreeMap::new();
     let mut index = format!(
         "{HEADER}# Nibe library reference\n\n\
-         NaNs and infinities are outside the supported input domain of every \
-         floating-point parameter, unless a function's documentation says \
-         otherwise.\n\n"
+         Every function follows the library-wide \
+         [floating-point rules](../floating_point.md) unless its documentation \
+         says otherwise.\n\n"
     );
     for (section, modules) in sections {
         writeln!(index, "- [{section}]({section}.md)")?;

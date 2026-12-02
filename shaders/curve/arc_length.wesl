@@ -40,8 +40,7 @@ const weight_3 = 0.18134189168918099148;
 ///
 /// The result is signed: negative when `t1` is less than `t0`.
 ///
-/// Requires `t0` and `t1` from 0 to 1, and control-point components no larger
-/// than about 1e18 in magnitude, so that squared speeds stay finite.
+/// Requires `t0` and `t1` from 0 to 1.
 ///
 /// A sampled speed, the length of the derivative at one of the eight points,
 /// may count as zero when it is below about 2^-63, about 1.1e-19, because its
@@ -61,11 +60,6 @@ const weight_3 = 0.18134189168918099148;
 /// These are measured, not proven, bounds. Shorter parameter ranges are more
 /// accurate. When every sampled speed is zero or at least about 2^-63, rounding
 /// adds a few ULP of the result.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family quadratic_bezier_arc_length
 /// @variant type=vec2f
@@ -92,8 +86,7 @@ public fn quadratic_bezier_arc_length_vec2f(curve: QuadraticBezier_vec2f, t0: f3
 ///
 /// The result is signed: negative when `t1` is less than `t0`.
 ///
-/// Requires `t0` and `t1` from 0 to 1, and control-point components no larger
-/// than about 1e18 in magnitude, so that squared speeds stay finite.
+/// Requires `t0` and `t1` from 0 to 1.
 ///
 /// A sampled speed, the length of the derivative at one of the eight points,
 /// may count as zero when it is below about 2^-63, about 1.1e-19, because its
@@ -114,11 +107,6 @@ public fn quadratic_bezier_arc_length_vec2f(curve: QuadraticBezier_vec2f, t0: f3
 /// These are measured, not proven, bounds. Shorter parameter ranges are more
 /// accurate. When every sampled speed is zero or at least about 2^-63, rounding
 /// adds a few ULP of the result.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family cubic_bezier_arc_length
 /// @variant type=vec2f
@@ -145,8 +133,7 @@ public fn cubic_bezier_arc_length_vec2f(curve: CubicBezier_vec2f, t0: f32, t1: f
 ///
 /// The result is signed: negative when `t1` is less than `t0`.
 ///
-/// Requires `t0` and `t1` from 0 to 1, and control-point components no larger
-/// than about 1e18 in magnitude, so that squared speeds stay finite.
+/// Requires `t0` and `t1` from 0 to 1.
 ///
 /// A sampled speed, the length of the derivative at one of the eight points,
 /// may count as zero when it is below about 2^-63, about 1.1e-19, because its
@@ -166,11 +153,6 @@ public fn cubic_bezier_arc_length_vec2f(curve: CubicBezier_vec2f, t0: f32, t1: f
 /// These are measured, not proven, bounds. Shorter parameter ranges are more
 /// accurate. When every sampled speed is zero or at least about 2^-63, rounding
 /// adds a few ULP of the result.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family quadratic_bezier_arc_length
 /// @variant type=vec3f
@@ -197,8 +179,7 @@ public fn quadratic_bezier_arc_length_vec3f(curve: QuadraticBezier_vec3f, t0: f3
 ///
 /// The result is signed: negative when `t1` is less than `t0`.
 ///
-/// Requires `t0` and `t1` from 0 to 1, and control-point components no larger
-/// than about 1e18 in magnitude, so that squared speeds stay finite.
+/// Requires `t0` and `t1` from 0 to 1.
 ///
 /// A sampled speed, the length of the derivative at one of the eight points,
 /// may count as zero when it is below about 2^-63, about 1.1e-19, because its
@@ -219,11 +200,6 @@ public fn quadratic_bezier_arc_length_vec3f(curve: QuadraticBezier_vec3f, t0: f3
 /// These are measured, not proven, bounds. Shorter parameter ranges are more
 /// accurate. When every sampled speed is zero or at least about 2^-63, rounding
 /// adds a few ULP of the result.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family cubic_bezier_arc_length
 /// @variant type=vec3f
@@ -250,8 +226,7 @@ public fn cubic_bezier_arc_length_vec3f(curve: CubicBezier_vec3f, t0: f32, t1: f
 ///
 /// The result is signed: negative when `t1` is less than `t0`.
 ///
-/// Requires `t0` and `t1` from 0 to 1, and control-point components no larger
-/// than about 1e18 in magnitude, so that squared speeds stay finite.
+/// Requires `t0` and `t1` from 0 to 1.
 ///
 /// A sampled speed, the length of the derivative at one of the eight points,
 /// may count as zero when it is below about 2^-63, about 1.1e-19, because its
@@ -271,11 +246,6 @@ public fn cubic_bezier_arc_length_vec3f(curve: CubicBezier_vec3f, t0: f32, t1: f
 /// These are measured, not proven, bounds. Shorter parameter ranges are more
 /// accurate. When every sampled speed is zero or at least about 2^-63, rounding
 /// adds a few ULP of the result.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family quadratic_bezier_arc_length
 /// @variant type=vec4f
@@ -302,8 +272,7 @@ public fn quadratic_bezier_arc_length_vec4f(curve: QuadraticBezier_vec4f, t0: f3
 ///
 /// The result is signed: negative when `t1` is less than `t0`.
 ///
-/// Requires `t0` and `t1` from 0 to 1, and control-point components no larger
-/// than about 1e18 in magnitude, so that squared speeds stay finite.
+/// Requires `t0` and `t1` from 0 to 1.
 ///
 /// A sampled speed, the length of the derivative at one of the eight points,
 /// may count as zero when it is below about 2^-63, about 1.1e-19, because its
@@ -324,11 +293,6 @@ public fn quadratic_bezier_arc_length_vec4f(curve: QuadraticBezier_vec4f, t0: f3
 /// These are measured, not proven, bounds. Shorter parameter ranges are more
 /// accurate. When every sampled speed is zero or at least about 2^-63, rounding
 /// adds a few ULP of the result.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family cubic_bezier_arc_length
 /// @variant type=vec4f

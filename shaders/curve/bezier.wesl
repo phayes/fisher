@@ -63,19 +63,12 @@ public struct CubicBezier_f32 {
 
 /// Returns the point of `curve` at parameter `t`.
 ///
-/// For normal components, the result at `t` = 0 is `p0` and at `t` = 1 is
-/// `p2`, so curves that share an end point join without a gap. In between,
+/// The result at `t` = 0 is `p0` and at `t` = 1 is `p2`, so curves that share an end point join without a gap. In between,
 /// each component is within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the largest matching control-point
 /// component.
 ///
-/// Requires `t` from 0 to 1, and control-point components no larger than about
-/// 1e37 in magnitude so that differences between them stay finite. Outside
-/// [0, 1] the polynomial is extrapolated, with no accuracy bound.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
+/// with no accuracy bound.
 ///
 /// @family quadratic_bezier_point
 /// @variant type=f32
@@ -86,19 +79,12 @@ public struct CubicBezier_f32 {
 
 /// Returns the point of `curve` at parameter `t`.
 ///
-/// For normal components, the result at `t` = 0 is `p0` and at `t` = 1 is
-/// `p3`, so curves that share an end point join without a gap. In between,
+/// The result at `t` = 0 is `p0` and at `t` = 1 is `p3`, so curves that share an end point join without a gap. In between,
 /// each component is within a few ULP of the largest matching control-point
 /// component.
 ///
-/// Requires `t` from 0 to 1, and control-point components no larger than about
-/// 1e37 in magnitude so that differences between them stay finite. Outside
-/// [0, 1] the polynomial is extrapolated, with no accuracy bound.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
+/// with no accuracy bound.
 ///
 /// @family cubic_bezier_point
 /// @variant type=f32
@@ -114,14 +100,8 @@ public struct CubicBezier_f32 {
 ///
 /// At `t` = 0 it is `2 * (p1 - p0)`, and at `t` = 1 it is `2 * (p2 - p1)`.
 ///
-/// Requires `t` from 0 to 1, and control-point components no larger than about
-/// 1e37 in magnitude so that differences between them stay finite. Outside
-/// [0, 1] the polynomial is extrapolated, with no accuracy bound.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
+/// with no accuracy bound.
 ///
 /// @family quadratic_bezier_derivative
 /// @variant type=f32
@@ -133,14 +113,8 @@ public struct CubicBezier_f32 {
 ///
 /// At `t` = 0 it is `3 * (p1 - p0)`, and at `t` = 1 it is `3 * (p3 - p2)`.
 ///
-/// Requires `t` from 0 to 1, and control-point components no larger than about
-/// 1e37 in magnitude so that differences between them stay finite. Outside
-/// [0, 1] the polynomial is extrapolated, with no accuracy bound.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
+/// with no accuracy bound.
 ///
 /// @family cubic_bezier_derivative
 /// @variant type=f32
@@ -155,13 +129,6 @@ public struct CubicBezier_f32 {
 /// Returns the second derivative of `curve` with respect to `t`, which is the
 /// same at every `t`: `2 * (p0 - 2 * p1 + p2)`.
 ///
-/// Requires control-point components no larger than about 1e37 in magnitude.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family quadratic_bezier_second_derivative
 /// @variant type=f32
 @must_use public fn quadratic_bezier_second_derivative_f32(curve: QuadraticBezier_f32) -> f32 {
@@ -174,14 +141,8 @@ public struct CubicBezier_f32 {
 /// At `t` = 0 it is `6 * (p0 - 2 * p1 + p2)`, and at `t` = 1 it is
 /// `6 * (p1 - 2 * p2 + p3)`; in between it changes linearly.
 ///
-/// Requires `t` from 0 to 1, and control-point components no larger than about
-/// 1e37 in magnitude so that differences between them stay finite. Outside
-/// [0, 1] the polynomial is extrapolated, with no accuracy bound.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
+/// with no accuracy bound.
 ///
 /// @family cubic_bezier_second_derivative
 /// @variant type=f32
@@ -199,13 +160,7 @@ public struct CubicBezier_f32 {
 /// element 0 and the start point of element 1 are the same value, so the halves
 /// join without a gap, and the outer end points are `p0` and `p2` unchanged.
 ///
-/// Requires `t` from 0 to 1, and control-point components no larger than about
-/// 1e37 in magnitude.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1.
 ///
 /// @family quadratic_bezier_split
 /// @variant type=f32
@@ -231,13 +186,7 @@ public fn quadratic_bezier_split_f32(
 /// element 0 and the start point of element 1 are the same value, so the halves
 /// join without a gap, and the outer end points are `p0` and `p3` unchanged.
 ///
-/// Requires `t` from 0 to 1, and control-point components no larger than about
-/// 1e37 in magnitude.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1.
 ///
 /// @family cubic_bezier_split
 /// @variant type=f32
@@ -291,19 +240,12 @@ public struct CubicBezier_vec2f {
 
 /// Returns the point of `curve` at parameter `t`.
 ///
-/// For normal components, the result at `t` = 0 is `p0` and at `t` = 1 is
-/// `p2`, so curves that share an end point join without a gap. In between,
+/// The result at `t` = 0 is `p0` and at `t` = 1 is `p2`, so curves that share an end point join without a gap. In between,
 /// each component is within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the largest matching control-point
 /// component.
 ///
-/// Requires `t` from 0 to 1, and control-point components no larger than about
-/// 1e37 in magnitude so that differences between them stay finite. Outside
-/// [0, 1] the polynomial is extrapolated, with no accuracy bound.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
+/// with no accuracy bound.
 ///
 /// @family quadratic_bezier_point
 /// @variant type=vec2f
@@ -314,19 +256,12 @@ public struct CubicBezier_vec2f {
 
 /// Returns the point of `curve` at parameter `t`.
 ///
-/// For normal components, the result at `t` = 0 is `p0` and at `t` = 1 is
-/// `p3`, so curves that share an end point join without a gap. In between,
+/// The result at `t` = 0 is `p0` and at `t` = 1 is `p3`, so curves that share an end point join without a gap. In between,
 /// each component is within a few ULP of the largest matching control-point
 /// component.
 ///
-/// Requires `t` from 0 to 1, and control-point components no larger than about
-/// 1e37 in magnitude so that differences between them stay finite. Outside
-/// [0, 1] the polynomial is extrapolated, with no accuracy bound.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
+/// with no accuracy bound.
 ///
 /// @family cubic_bezier_point
 /// @variant type=vec2f
@@ -342,14 +277,8 @@ public struct CubicBezier_vec2f {
 ///
 /// At `t` = 0 it is `2 * (p1 - p0)`, and at `t` = 1 it is `2 * (p2 - p1)`.
 ///
-/// Requires `t` from 0 to 1, and control-point components no larger than about
-/// 1e37 in magnitude so that differences between them stay finite. Outside
-/// [0, 1] the polynomial is extrapolated, with no accuracy bound.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
+/// with no accuracy bound.
 ///
 /// @family quadratic_bezier_derivative
 /// @variant type=vec2f
@@ -362,14 +291,8 @@ public fn quadratic_bezier_derivative_vec2f(curve: QuadraticBezier_vec2f, t: f32
 ///
 /// At `t` = 0 it is `3 * (p1 - p0)`, and at `t` = 1 it is `3 * (p3 - p2)`.
 ///
-/// Requires `t` from 0 to 1, and control-point components no larger than about
-/// 1e37 in magnitude so that differences between them stay finite. Outside
-/// [0, 1] the polynomial is extrapolated, with no accuracy bound.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
+/// with no accuracy bound.
 ///
 /// @family cubic_bezier_derivative
 /// @variant type=vec2f
@@ -384,13 +307,6 @@ public fn quadratic_bezier_derivative_vec2f(curve: QuadraticBezier_vec2f, t: f32
 /// Returns the second derivative of `curve` with respect to `t`, which is the
 /// same at every `t`: `2 * (p0 - 2 * p1 + p2)`.
 ///
-/// Requires control-point components no larger than about 1e37 in magnitude.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family quadratic_bezier_second_derivative
 /// @variant type=vec2f
 @must_use
@@ -404,14 +320,8 @@ public fn quadratic_bezier_second_derivative_vec2f(curve: QuadraticBezier_vec2f)
 /// At `t` = 0 it is `6 * (p0 - 2 * p1 + p2)`, and at `t` = 1 it is
 /// `6 * (p1 - 2 * p2 + p3)`; in between it changes linearly.
 ///
-/// Requires `t` from 0 to 1, and control-point components no larger than about
-/// 1e37 in magnitude so that differences between them stay finite. Outside
-/// [0, 1] the polynomial is extrapolated, with no accuracy bound.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
+/// with no accuracy bound.
 ///
 /// @family cubic_bezier_second_derivative
 /// @variant type=vec2f
@@ -430,13 +340,7 @@ public fn cubic_bezier_second_derivative_vec2f(curve: CubicBezier_vec2f, t: f32)
 /// element 0 and the start point of element 1 are the same value, so the halves
 /// join without a gap, and the outer end points are `p0` and `p2` unchanged.
 ///
-/// Requires `t` from 0 to 1, and control-point components no larger than about
-/// 1e37 in magnitude.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1.
 ///
 /// @family quadratic_bezier_split
 /// @variant type=vec2f
@@ -462,13 +366,7 @@ public fn quadratic_bezier_split_vec2f(
 /// element 0 and the start point of element 1 are the same value, so the halves
 /// join without a gap, and the outer end points are `p0` and `p3` unchanged.
 ///
-/// Requires `t` from 0 to 1, and control-point components no larger than about
-/// 1e37 in magnitude.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1.
 ///
 /// @family cubic_bezier_split
 /// @variant type=vec2f
@@ -525,19 +423,12 @@ public struct CubicBezier_vec3f {
 
 /// Returns the point of `curve` at parameter `t`.
 ///
-/// For normal components, the result at `t` = 0 is `p0` and at `t` = 1 is
-/// `p2`, so curves that share an end point join without a gap. In between,
+/// The result at `t` = 0 is `p0` and at `t` = 1 is `p2`, so curves that share an end point join without a gap. In between,
 /// each component is within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the largest matching control-point
 /// component.
 ///
-/// Requires `t` from 0 to 1, and control-point components no larger than about
-/// 1e37 in magnitude so that differences between them stay finite. Outside
-/// [0, 1] the polynomial is extrapolated, with no accuracy bound.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
+/// with no accuracy bound.
 ///
 /// @family quadratic_bezier_point
 /// @variant type=vec3f
@@ -548,19 +439,12 @@ public struct CubicBezier_vec3f {
 
 /// Returns the point of `curve` at parameter `t`.
 ///
-/// For normal components, the result at `t` = 0 is `p0` and at `t` = 1 is
-/// `p3`, so curves that share an end point join without a gap. In between,
+/// The result at `t` = 0 is `p0` and at `t` = 1 is `p3`, so curves that share an end point join without a gap. In between,
 /// each component is within a few ULP of the largest matching control-point
 /// component.
 ///
-/// Requires `t` from 0 to 1, and control-point components no larger than about
-/// 1e37 in magnitude so that differences between them stay finite. Outside
-/// [0, 1] the polynomial is extrapolated, with no accuracy bound.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
+/// with no accuracy bound.
 ///
 /// @family cubic_bezier_point
 /// @variant type=vec3f
@@ -576,14 +460,8 @@ public struct CubicBezier_vec3f {
 ///
 /// At `t` = 0 it is `2 * (p1 - p0)`, and at `t` = 1 it is `2 * (p2 - p1)`.
 ///
-/// Requires `t` from 0 to 1, and control-point components no larger than about
-/// 1e37 in magnitude so that differences between them stay finite. Outside
-/// [0, 1] the polynomial is extrapolated, with no accuracy bound.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
+/// with no accuracy bound.
 ///
 /// @family quadratic_bezier_derivative
 /// @variant type=vec3f
@@ -596,14 +474,8 @@ public fn quadratic_bezier_derivative_vec3f(curve: QuadraticBezier_vec3f, t: f32
 ///
 /// At `t` = 0 it is `3 * (p1 - p0)`, and at `t` = 1 it is `3 * (p3 - p2)`.
 ///
-/// Requires `t` from 0 to 1, and control-point components no larger than about
-/// 1e37 in magnitude so that differences between them stay finite. Outside
-/// [0, 1] the polynomial is extrapolated, with no accuracy bound.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
+/// with no accuracy bound.
 ///
 /// @family cubic_bezier_derivative
 /// @variant type=vec3f
@@ -618,13 +490,6 @@ public fn quadratic_bezier_derivative_vec3f(curve: QuadraticBezier_vec3f, t: f32
 /// Returns the second derivative of `curve` with respect to `t`, which is the
 /// same at every `t`: `2 * (p0 - 2 * p1 + p2)`.
 ///
-/// Requires control-point components no larger than about 1e37 in magnitude.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family quadratic_bezier_second_derivative
 /// @variant type=vec3f
 @must_use
@@ -638,14 +503,8 @@ public fn quadratic_bezier_second_derivative_vec3f(curve: QuadraticBezier_vec3f)
 /// At `t` = 0 it is `6 * (p0 - 2 * p1 + p2)`, and at `t` = 1 it is
 /// `6 * (p1 - 2 * p2 + p3)`; in between it changes linearly.
 ///
-/// Requires `t` from 0 to 1, and control-point components no larger than about
-/// 1e37 in magnitude so that differences between them stay finite. Outside
-/// [0, 1] the polynomial is extrapolated, with no accuracy bound.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
+/// with no accuracy bound.
 ///
 /// @family cubic_bezier_second_derivative
 /// @variant type=vec3f
@@ -664,13 +523,7 @@ public fn cubic_bezier_second_derivative_vec3f(curve: CubicBezier_vec3f, t: f32)
 /// element 0 and the start point of element 1 are the same value, so the halves
 /// join without a gap, and the outer end points are `p0` and `p2` unchanged.
 ///
-/// Requires `t` from 0 to 1, and control-point components no larger than about
-/// 1e37 in magnitude.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1.
 ///
 /// @family quadratic_bezier_split
 /// @variant type=vec3f
@@ -696,13 +549,7 @@ public fn quadratic_bezier_split_vec3f(
 /// element 0 and the start point of element 1 are the same value, so the halves
 /// join without a gap, and the outer end points are `p0` and `p3` unchanged.
 ///
-/// Requires `t` from 0 to 1, and control-point components no larger than about
-/// 1e37 in magnitude.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1.
 ///
 /// @family cubic_bezier_split
 /// @variant type=vec3f
@@ -759,19 +606,12 @@ public struct CubicBezier_vec4f {
 
 /// Returns the point of `curve` at parameter `t`.
 ///
-/// For normal components, the result at `t` = 0 is `p0` and at `t` = 1 is
-/// `p2`, so curves that share an end point join without a gap. In between,
+/// The result at `t` = 0 is `p0` and at `t` = 1 is `p2`, so curves that share an end point join without a gap. In between,
 /// each component is within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the largest matching control-point
 /// component.
 ///
-/// Requires `t` from 0 to 1, and control-point components no larger than about
-/// 1e37 in magnitude so that differences between them stay finite. Outside
-/// [0, 1] the polynomial is extrapolated, with no accuracy bound.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
+/// with no accuracy bound.
 ///
 /// @family quadratic_bezier_point
 /// @variant type=vec4f
@@ -782,19 +622,12 @@ public struct CubicBezier_vec4f {
 
 /// Returns the point of `curve` at parameter `t`.
 ///
-/// For normal components, the result at `t` = 0 is `p0` and at `t` = 1 is
-/// `p3`, so curves that share an end point join without a gap. In between,
+/// The result at `t` = 0 is `p0` and at `t` = 1 is `p3`, so curves that share an end point join without a gap. In between,
 /// each component is within a few ULP of the largest matching control-point
 /// component.
 ///
-/// Requires `t` from 0 to 1, and control-point components no larger than about
-/// 1e37 in magnitude so that differences between them stay finite. Outside
-/// [0, 1] the polynomial is extrapolated, with no accuracy bound.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
+/// with no accuracy bound.
 ///
 /// @family cubic_bezier_point
 /// @variant type=vec4f
@@ -810,14 +643,8 @@ public struct CubicBezier_vec4f {
 ///
 /// At `t` = 0 it is `2 * (p1 - p0)`, and at `t` = 1 it is `2 * (p2 - p1)`.
 ///
-/// Requires `t` from 0 to 1, and control-point components no larger than about
-/// 1e37 in magnitude so that differences between them stay finite. Outside
-/// [0, 1] the polynomial is extrapolated, with no accuracy bound.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
+/// with no accuracy bound.
 ///
 /// @family quadratic_bezier_derivative
 /// @variant type=vec4f
@@ -830,14 +657,8 @@ public fn quadratic_bezier_derivative_vec4f(curve: QuadraticBezier_vec4f, t: f32
 ///
 /// At `t` = 0 it is `3 * (p1 - p0)`, and at `t` = 1 it is `3 * (p3 - p2)`.
 ///
-/// Requires `t` from 0 to 1, and control-point components no larger than about
-/// 1e37 in magnitude so that differences between them stay finite. Outside
-/// [0, 1] the polynomial is extrapolated, with no accuracy bound.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
+/// with no accuracy bound.
 ///
 /// @family cubic_bezier_derivative
 /// @variant type=vec4f
@@ -852,13 +673,6 @@ public fn quadratic_bezier_derivative_vec4f(curve: QuadraticBezier_vec4f, t: f32
 /// Returns the second derivative of `curve` with respect to `t`, which is the
 /// same at every `t`: `2 * (p0 - 2 * p1 + p2)`.
 ///
-/// Requires control-point components no larger than about 1e37 in magnitude.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family quadratic_bezier_second_derivative
 /// @variant type=vec4f
 @must_use
@@ -872,14 +686,8 @@ public fn quadratic_bezier_second_derivative_vec4f(curve: QuadraticBezier_vec4f)
 /// At `t` = 0 it is `6 * (p0 - 2 * p1 + p2)`, and at `t` = 1 it is
 /// `6 * (p1 - 2 * p2 + p3)`; in between it changes linearly.
 ///
-/// Requires `t` from 0 to 1, and control-point components no larger than about
-/// 1e37 in magnitude so that differences between them stay finite. Outside
-/// [0, 1] the polynomial is extrapolated, with no accuracy bound.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
+/// with no accuracy bound.
 ///
 /// @family cubic_bezier_second_derivative
 /// @variant type=vec4f
@@ -898,13 +706,7 @@ public fn cubic_bezier_second_derivative_vec4f(curve: CubicBezier_vec4f, t: f32)
 /// element 0 and the start point of element 1 are the same value, so the halves
 /// join without a gap, and the outer end points are `p0` and `p2` unchanged.
 ///
-/// Requires `t` from 0 to 1, and control-point components no larger than about
-/// 1e37 in magnitude.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1.
 ///
 /// @family quadratic_bezier_split
 /// @variant type=vec4f
@@ -930,13 +732,7 @@ public fn quadratic_bezier_split_vec4f(
 /// element 0 and the start point of element 1 are the same value, so the halves
 /// join without a gap, and the outer end points are `p0` and `p3` unchanged.
 ///
-/// Requires `t` from 0 to 1, and control-point components no larger than about
-/// 1e37 in magnitude.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1.
 ///
 /// @family cubic_bezier_split
 /// @variant type=vec4f
@@ -966,14 +762,8 @@ public fn cubic_bezier_split_vec4f(
 /// tangent. When the chord from `p0` to `p2` is also shorter than about
 /// 2^-51, including when they coincide, the result is the zero vector.
 ///
-/// Requires `t` from 0 to 1, and control-point components no larger than about
-/// 1e18 in magnitude so that the derivative can be normalized. The result has
-/// the accuracy of `normalize_or` in `nibe::math::vector`.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1. The result has the accuracy of `normalize_or` in
+/// `nibe::math::vector`.
 ///
 /// @family quadratic_bezier_tangent
 /// @variant type=vec2f
@@ -990,14 +780,8 @@ public fn cubic_bezier_split_vec4f(
 /// tangent. When the chord from `p0` to `p3` is also shorter than about
 /// 2^-51, including when they coincide, the result is the zero vector.
 ///
-/// Requires `t` from 0 to 1, and control-point components no larger than about
-/// 1e18 in magnitude so that the derivative can be normalized. The result has
-/// the accuracy of `normalize_or` in `nibe::math::vector`.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1. The result has the accuracy of `normalize_or` in
+/// `nibe::math::vector`.
 ///
 /// @family cubic_bezier_tangent
 /// @variant type=vec2f
@@ -1023,14 +807,6 @@ public fn cubic_bezier_split_vec4f(
 /// doubles back, can be off by a third. For an
 /// accurate length use `quadratic_bezier_arc_length` in `nibe::curve::arc_length`.
 ///
-/// Requires control-point components no larger than about 1e18 in magnitude,
-/// so that squared distances stay finite.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family quadratic_bezier_length_estimate
 /// @variant type=vec2f
 @must_use public fn quadratic_bezier_length_estimate_vec2f(curve: QuadraticBezier_vec2f) -> f32 {
@@ -1047,14 +823,8 @@ public fn cubic_bezier_split_vec4f(
 /// tangent. When the chord from `p0` to `p2` is also shorter than about
 /// 2^-51, including when they coincide, the result is the zero vector.
 ///
-/// Requires `t` from 0 to 1, and control-point components no larger than about
-/// 1e18 in magnitude so that the derivative can be normalized. The result has
-/// the accuracy of `normalize_or` in `nibe::math::vector`.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1. The result has the accuracy of `normalize_or` in
+/// `nibe::math::vector`.
 ///
 /// @family quadratic_bezier_tangent
 /// @variant type=vec3f
@@ -1071,14 +841,8 @@ public fn cubic_bezier_split_vec4f(
 /// tangent. When the chord from `p0` to `p3` is also shorter than about
 /// 2^-51, including when they coincide, the result is the zero vector.
 ///
-/// Requires `t` from 0 to 1, and control-point components no larger than about
-/// 1e18 in magnitude so that the derivative can be normalized. The result has
-/// the accuracy of `normalize_or` in `nibe::math::vector`.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1. The result has the accuracy of `normalize_or` in
+/// `nibe::math::vector`.
 ///
 /// @family cubic_bezier_tangent
 /// @variant type=vec3f
@@ -1104,14 +868,6 @@ public fn cubic_bezier_split_vec4f(
 /// doubles back, can be off by a third. For an
 /// accurate length use `quadratic_bezier_arc_length` in `nibe::curve::arc_length`.
 ///
-/// Requires control-point components no larger than about 1e18 in magnitude,
-/// so that squared distances stay finite.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family quadratic_bezier_length_estimate
 /// @variant type=vec3f
 @must_use public fn quadratic_bezier_length_estimate_vec3f(curve: QuadraticBezier_vec3f) -> f32 {
@@ -1128,14 +884,8 @@ public fn cubic_bezier_split_vec4f(
 /// tangent. When the chord from `p0` to `p2` is also shorter than about
 /// 2^-51, including when they coincide, the result is the zero vector.
 ///
-/// Requires `t` from 0 to 1, and control-point components no larger than about
-/// 1e18 in magnitude so that the derivative can be normalized. The result has
-/// the accuracy of `normalize_or` in `nibe::math::vector`.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1. The result has the accuracy of `normalize_or` in
+/// `nibe::math::vector`.
 ///
 /// @family quadratic_bezier_tangent
 /// @variant type=vec4f
@@ -1152,14 +902,8 @@ public fn cubic_bezier_split_vec4f(
 /// tangent. When the chord from `p0` to `p3` is also shorter than about
 /// 2^-51, including when they coincide, the result is the zero vector.
 ///
-/// Requires `t` from 0 to 1, and control-point components no larger than about
-/// 1e18 in magnitude so that the derivative can be normalized. The result has
-/// the accuracy of `normalize_or` in `nibe::math::vector`.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1. The result has the accuracy of `normalize_or` in
+/// `nibe::math::vector`.
 ///
 /// @family cubic_bezier_tangent
 /// @variant type=vec4f
@@ -1184,14 +928,6 @@ public fn cubic_bezier_split_vec4f(
 /// These are measured, not proven, bounds. Sharper turns, where the curve
 /// doubles back, can be off by a third. For an
 /// accurate length use `quadratic_bezier_arc_length` in `nibe::curve::arc_length`.
-///
-/// Requires control-point components no larger than about 1e18 in magnitude,
-/// so that squared distances stay finite.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family quadratic_bezier_length_estimate
 /// @variant type=vec4f

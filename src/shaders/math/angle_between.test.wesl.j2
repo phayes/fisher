@@ -73,10 +73,10 @@ fn test_angle_between_unequal_lengths_vec3f() -> bool {
 
 @expects(vec2<bool>(true))
 fn test_angle_between_small_components_vec3f() -> vec2<bool> {
-    // Accurate: a component of 2^-32, above the 2^-63 floor, against 2^20, so the
-    // cross and dot products are both 2^-12 and the angle is pi/4.
+    // Accurate: a component of 2^-32 against 2^20, so the cross and dot products
+    // are both 2^-12 and the angle is pi/4.
     let accurate = angle_between_vec3f(vec3f(2.3283064365386963e-10, 0.0, 0.0), vec3f(1048576.0, 1048576.0, 0.0));
-    // Outside the bound: a component of 2^-68 against 2^31 also gives pi/4, but
+    // Outside the supported range: a component of 2^-68 against 2^31 also gives pi/4, but
     // regrouping may square 2^-68 first and flush it, giving 0.
     let unbounded = angle_between_vec3f(vec3f(3.3881317890172014e-21, 0.0, 0.0), vec3f(2147483648.0, 2147483648.0, 0.0));
     return vec2(
@@ -136,10 +136,10 @@ fn test_angle_between_general_vec2f() -> vec4<bool> {
 
 @expects(vec2<bool>(true))
 fn test_angle_between_scale_vec2f() -> vec2<bool> {
-    // Large: components of 2^62, the largest supported, and 2^50. Tiny:
-    // components of 2^-50 and 2^-62, above the 2^-63 accuracy bound.
-    let large = angle_between_vec2f(vec2f(4.611686018427388e18, 0.0), vec2f(4.611686018427388e18, 1125899906842624.0));
-    let tiny = angle_between_vec2f(vec2f(8.881784197001252e-16, 0.0), vec2f(8.881784197001252e-16, 2.168404344971009e-19));
+    // Large: components of 2^60, the largest supported, and 2^48. Tiny:
+    // components of 2^-48 and 2^-60, the smallest supported.
+    let large = angle_between_vec2f(vec2f(1152921504606846976.0, 0.0), vec2f(1152921504606846976.0, 281474976710656.0));
+    let tiny = angle_between_vec2f(vec2f(3.552713678800501e-15, 0.0), vec2f(3.552713678800501e-15, 8.673617379884035e-19));
     return vec2(
         approx_eq_abs_f32(large, atan_2_pow_neg_12, small_tol),
         approx_eq_abs_f32(tiny, atan_2_pow_neg_12, small_tol),

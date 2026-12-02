@@ -184,10 +184,6 @@ fn blend_grad_vec2f(g: mat4x2f, f: vec2f) -> vec3f {
 /// Requires every `p.cell` component below the `i32` maximum, so the cell's
 /// far corner can be addressed.
 ///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family gradient_noise_split
 /// @variant type=vec2f
 @must_use public fn gradient_noise_split_vec2f(p: Split_vec2f, seed: u32) -> f32 {
@@ -203,10 +199,6 @@ fn blend_grad_vec2f(g: mat4x2f, f: vec2f) -> vec3f {
 /// Requires every `p.cell` component below the `i32` maximum, so the cell's
 /// far corner can be addressed.
 ///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family gradient_noise_split_grad
 /// @variant type=vec2f
 @must_use public fn gradient_noise_split_grad_vec2f(p: Split_vec2f, seed: u32) -> vec3f {
@@ -220,10 +212,6 @@ fn blend_grad_vec2f(g: mat4x2f, f: vec2f) -> vec3f {
 ///
 /// Requires every `p.cell` component below the `i32` maximum, so the cell's
 /// far corner can be addressed.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family gradient_noise_split_hessian
 /// @variant type=vec2f
@@ -253,10 +241,6 @@ fn blend_grad_vec2f(g: mat4x2f, f: vec2f) -> vec3f {
 /// grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
 /// split version there.
 ///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family gradient_noise
 /// @variant type=vec2f
 @must_use public fn gradient_noise_vec2f(position: vec2f, seed: u32) -> f32 {
@@ -273,10 +257,6 @@ fn blend_grad_vec2f(g: mat4x2f, f: vec2f) -> vec3f {
 /// grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
 /// split version there.
 ///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family gradient_noise_grad
 /// @variant type=vec2f
 @must_use public fn gradient_noise_grad_vec2f(position: vec2f, seed: u32) -> vec3f {
@@ -292,10 +272,6 @@ fn blend_grad_vec2f(g: mat4x2f, f: vec2f) -> vec3f {
 /// below the `i32` maximum. Detail fades far from the origin, as `f32` spacing
 /// grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
 /// split version there.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family gradient_noise_hessian
 /// @variant type=vec2f
@@ -444,10 +420,6 @@ fn blend_grad_vec3f(corners: Corners3, f: vec3f) -> vec4f {
 /// Requires every `p.cell` component below the `i32` maximum, so the cell's
 /// far corners can be addressed.
 ///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family gradient_noise_split
 /// @variant type=vec3f
 @must_use public fn gradient_noise_split_vec3f(p: Split_vec3f, seed: u32) -> f32 {
@@ -462,10 +434,6 @@ fn blend_grad_vec3f(corners: Corners3, f: vec3f) -> vec4f {
 ///
 /// Requires every `p.cell` component below the `i32` maximum, so the cell's
 /// far corners can be addressed.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family gradient_noise_split_grad
 /// @variant type=vec3f
@@ -482,10 +450,6 @@ fn blend_grad_vec3f(corners: Corners3, f: vec3f) -> vec4f {
 /// grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
 /// split version there.
 ///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family gradient_noise
 /// @variant type=vec3f
 @must_use public fn gradient_noise_vec3f(position: vec3f, seed: u32) -> f32 {
@@ -501,10 +465,6 @@ fn blend_grad_vec3f(corners: Corners3, f: vec3f) -> vec4f {
 /// below the `i32` maximum. Detail fades far from the origin, as `f32` spacing
 /// grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
 /// split version there.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family gradient_noise_grad
 /// @variant type=vec3f
@@ -523,10 +483,6 @@ fn blend_grad_vec3f(corners: Corners3, f: vec3f) -> vec4f {
 ///
 /// Requires every `period` component to be at least `1`. Every `i32` cell is
 /// accepted.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family gradient_noise_periodic_split
 /// @variant type=vec2f
@@ -550,10 +506,6 @@ public fn gradient_noise_periodic_split_vec2f(p: Split_vec2f, period: vec2i, see
 /// Requires every `period` component to be at least `1`. Every `i32` cell is
 /// accepted.
 ///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family gradient_noise_periodic_split_grad
 /// @variant type=vec2f
 @must_use
@@ -576,10 +528,6 @@ public fn gradient_noise_periodic_split_grad_vec2f(
 /// grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
 /// split version there.
 ///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family gradient_noise_periodic
 /// @variant type=vec2f
 @must_use
@@ -597,10 +545,6 @@ public fn gradient_noise_periodic_vec2f(position: vec2f, period: vec2i, seed: u3
 /// below the `i32` maximum. Detail fades far from the origin, as `f32` spacing
 /// grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
 /// split version there.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family gradient_noise_periodic_grad
 /// @variant type=vec2f
@@ -620,10 +564,6 @@ public fn gradient_noise_periodic_grad_vec2f(position: vec2f, period: vec2i, see
 ///
 /// Requires every `period` component to be at least `1`. Every `i32` cell is
 /// accepted.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family gradient_noise_periodic_split
 /// @variant type=vec3f
@@ -647,10 +587,6 @@ public fn gradient_noise_periodic_split_vec3f(p: Split_vec3f, period: vec3i, see
 /// Requires every `period` component to be at least `1`. Every `i32` cell is
 /// accepted.
 ///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family gradient_noise_periodic_split_grad
 /// @variant type=vec3f
 @must_use
@@ -673,10 +609,6 @@ public fn gradient_noise_periodic_split_grad_vec3f(
 /// grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
 /// split version there.
 ///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family gradient_noise_periodic
 /// @variant type=vec3f
 @must_use
@@ -694,10 +626,6 @@ public fn gradient_noise_periodic_vec3f(position: vec3f, period: vec3i, seed: u3
 /// below the `i32` maximum. Detail fades far from the origin, as `f32` spacing
 /// grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
 /// split version there.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family gradient_noise_periodic_grad
 /// @variant type=vec3f

@@ -22,13 +22,12 @@
 const min_normal = 1.1754943508222875e-38;
 
 {% macro multiple_domain(min_step) -%}
-/// Requires a finite `value` and a positive `step` from {{ min_step }} to 2^126
-/// inclusive, in each component. The distance from zero, `|value|`, must be at
-/// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
-/// Results beyond 2^21 steps from zero are unspecified.
+/// Requires a positive `step` from {{ min_step }} to 2^126 inclusive, in each
+/// component. The distance from zero, `|value|`, must be at most 2^21
+/// (`2097152`) times `step`. Results beyond 2^21 steps from zero are
+/// unspecified.
 ///
 /// A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
-/// A zero result may have either sign.
 {%- endmacro %}
 {% macro inexact_bound() -%}
 /// Otherwise, the result is within `E = 2^-23 * (|value| + 2 * step)` of a
@@ -89,8 +88,7 @@ const min_normal = 1.1754943508222875e-38;
 {%- endif %}
 ///
 /// The result is exact for every finite input. Values with magnitude at least
-/// 2^23 (`8388608`) are already integers and are returned unchanged. A zero
-/// result may have either sign.
+/// 2^23 (`8388608`) are already integers and are returned unchanged.
 ///
 {{ variant("round_half_away", type=t) }}
 @must_use

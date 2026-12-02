@@ -21,15 +21,8 @@
 import nibe::math::vector::{normalize_or_vec2f, normalize_or_vec3f, normalize_or_vec4f, normalize_or_zero_vec2f, normalize_or_zero_vec3f, normalize_or_zero_vec4f};
 
 {% macro point_domain() -%}
-/// Requires `t` from 0 to 1, and control-point components no larger than about
-/// 1e37 in magnitude so that differences between them stay finite. Outside
-/// [0, 1] the polynomial is extrapolated, with no accuracy bound.
-{%- endmacro %}
-{% macro fast_math_note() -%}
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The compiler may fuse or reorder the arithmetic, changing the last
-/// bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires `t` from 0 to 1. Outside [0, 1] the polynomial is extrapolated,
+/// with no accuracy bound.
 {%- endmacro %}
 {% for t in types(kind="float") %}
 
@@ -66,14 +59,11 @@ public struct CubicBezier_{{ t.name }} {
 
 /// Returns the point of `curve` at parameter `t`.
 ///
-/// For normal components, the result at `t` = 0 is `p0` and at `t` = 1 is
-/// `p2`, so curves that share an end point join without a gap. In between,
+/// The result at `t` = 0 is `p0` and at `t` = 1 is `p2`, so curves that share an end point join without a gap. In between,
 /// each component is within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the largest matching control-point
 /// component.
 ///
 {{ point_domain() }}
-///
-{{ fast_math_note() }}
 ///
 {{ variant("quadratic_bezier_point", type=t) }}
 @must_use
@@ -84,14 +74,11 @@ public fn quadratic_bezier_point_{{ t.name }}(curve: QuadraticBezier_{{ t.name }
 
 /// Returns the point of `curve` at parameter `t`.
 ///
-/// For normal components, the result at `t` = 0 is `p0` and at `t` = 1 is
-/// `p3`, so curves that share an end point join without a gap. In between,
+/// The result at `t` = 0 is `p0` and at `t` = 1 is `p3`, so curves that share an end point join without a gap. In between,
 /// each component is within a few ULP of the largest matching control-point
 /// component.
 ///
 {{ point_domain() }}
-///
-{{ fast_math_note() }}
 ///
 {{ variant("cubic_bezier_point", type=t) }}
 @must_use
@@ -108,8 +95,6 @@ public fn cubic_bezier_point_{{ t.name }}(curve: CubicBezier_{{ t.name }}, t: f3
 ///
 {{ point_domain() }}
 ///
-{{ fast_math_note() }}
-///
 {{ variant("quadratic_bezier_derivative", type=t) }}
 @must_use
 public fn quadratic_bezier_derivative_{{ t.name }}(curve: QuadraticBezier_{{ t.name }}, t: f32) -> {{ t.wgsl }} {
@@ -121,8 +106,6 @@ public fn quadratic_bezier_derivative_{{ t.name }}(curve: QuadraticBezier_{{ t.n
 /// At `t` = 0 it is `3 * (p1 - p0)`, and at `t` = 1 it is `3 * (p3 - p2)`.
 ///
 {{ point_domain() }}
-///
-{{ fast_math_note() }}
 ///
 {{ variant("cubic_bezier_derivative", type=t) }}
 @must_use
@@ -137,10 +120,6 @@ public fn cubic_bezier_derivative_{{ t.name }}(curve: CubicBezier_{{ t.name }}, 
 /// Returns the second derivative of `curve` with respect to `t`, which is the
 /// same at every `t`: `2 * (p0 - 2 * p1 + p2)`.
 ///
-/// Requires control-point components no larger than about 1e37 in magnitude.
-///
-{{ fast_math_note() }}
-///
 {{ variant("quadratic_bezier_second_derivative", type=t) }}
 @must_use
 public fn quadratic_bezier_second_derivative_{{ t.name }}(curve: QuadraticBezier_{{ t.name }}) -> {{ t.wgsl }} {
@@ -154,8 +133,6 @@ public fn quadratic_bezier_second_derivative_{{ t.name }}(curve: QuadraticBezier
 /// `6 * (p1 - 2 * p2 + p3)`; in between it changes linearly.
 ///
 {{ point_domain() }}
-///
-{{ fast_math_note() }}
 ///
 {{ variant("cubic_bezier_second_derivative", type=t) }}
 @must_use
@@ -173,10 +150,7 @@ public fn cubic_bezier_second_derivative_{{ t.name }}(curve: CubicBezier_{{ t.na
 /// element 0 and the start point of element 1 are the same value, so the halves
 /// join without a gap, and the outer end points are `p0` and `p2` unchanged.
 ///
-/// Requires `t` from 0 to 1, and control-point components no larger than about
-/// 1e37 in magnitude.
-///
-{{ fast_math_note() }}
+/// Requires `t` from 0 to 1.
 ///
 {{ variant("quadratic_bezier_split", type=t) }}
 @must_use
@@ -198,10 +172,7 @@ public fn quadratic_bezier_split_{{ t.name }}(curve: QuadraticBezier_{{ t.name }
 /// element 0 and the start point of element 1 are the same value, so the halves
 /// join without a gap, and the outer end points are `p0` and `p3` unchanged.
 ///
-/// Requires `t` from 0 to 1, and control-point components no larger than about
-/// 1e37 in magnitude.
-///
-{{ fast_math_note() }}
+/// Requires `t` from 0 to 1.
 ///
 {{ variant("cubic_bezier_split", type=t) }}
 @must_use
@@ -226,17 +197,14 @@ public fn cubic_bezier_split_{{ t.name }}(curve: CubicBezier_{{ t.name }}, t: f3
 /// tangent. When the chord from `p0` to `{{ last }}` is also shorter than about
 /// 2^-51, including when they coincide, the result is the zero vector.
 ///
-/// Requires `t` from 0 to 1, and control-point components no larger than about
-/// 1e18 in magnitude so that the derivative can be normalized. The result has
-/// the accuracy of `normalize_or` in `nibe::math::vector`.
+/// Requires `t` from 0 to 1. The result has the accuracy of `normalize_or` in
+/// `nibe::math::vector`.
 {%- endmacro %}
 {% for t in types(kind="float") if t.lanes > 1 %}
 
 /// Returns the unit tangent of `curve` at `t`: the direction of its derivative.
 ///
 {{ tangent_contract("p2") }}
-///
-{{ fast_math_note() }}
 ///
 {{ variant("quadratic_bezier_tangent", type=t) }}
 @must_use
@@ -248,8 +216,6 @@ public fn quadratic_bezier_tangent_{{ t.name }}(curve: QuadraticBezier_{{ t.name
 /// Returns the unit tangent of `curve` at `t`: the direction of its derivative.
 ///
 {{ tangent_contract("p3") }}
-///
-{{ fast_math_note() }}
 ///
 {{ variant("cubic_bezier_tangent", type=t) }}
 @must_use
@@ -274,11 +240,6 @@ public fn cubic_bezier_tangent_{{ t.name }}(curve: CubicBezier_{{ t.name }}, t: 
 /// These are measured, not proven, bounds. Sharper turns, where the curve
 /// doubles back, can be off by a third. For an
 /// accurate length use `quadratic_bezier_arc_length` in `nibe::curve::arc_length`.
-///
-/// Requires control-point components no larger than about 1e18 in magnitude,
-/// so that squared distances stay finite.
-///
-{{ fast_math_note() }}
 ///
 {{ variant("quadratic_bezier_length_estimate", type=t) }}
 @must_use

@@ -27,8 +27,7 @@ const min_normal = 1.1754943508222875e-38;
 /// chooses the even integer at a tie.
 ///
 /// The result is exact for every finite input. Values with magnitude at least
-/// 2^23 (`8388608`) are already integers and are returned unchanged. A zero
-/// result may have either sign.
+/// 2^23 (`8388608`) are already integers and are returned unchanged.
 ///
 /// @family round_half_away
 /// @variant type=f32
@@ -46,8 +45,7 @@ const min_normal = 1.1754943508222875e-38;
 /// Works on each component separately.
 ///
 /// The result is exact for every finite input. Values with magnitude at least
-/// 2^23 (`8388608`) are already integers and are returned unchanged. A zero
-/// result may have either sign.
+/// 2^23 (`8388608`) are already integers and are returned unchanged.
 ///
 /// @family round_half_away
 /// @variant type=vec2f
@@ -65,8 +63,7 @@ const min_normal = 1.1754943508222875e-38;
 /// Works on each component separately.
 ///
 /// The result is exact for every finite input. Values with magnitude at least
-/// 2^23 (`8388608`) are already integers and are returned unchanged. A zero
-/// result may have either sign.
+/// 2^23 (`8388608`) are already integers and are returned unchanged.
 ///
 /// @family round_half_away
 /// @variant type=vec3f
@@ -84,8 +81,7 @@ const min_normal = 1.1754943508222875e-38;
 /// Works on each component separately.
 ///
 /// The result is exact for every finite input. Values with magnitude at least
-/// 2^23 (`8388608`) are already integers and are returned unchanged. A zero
-/// result may have either sign.
+/// 2^23 (`8388608`) are already integers and are returned unchanged.
 ///
 /// @family round_half_away
 /// @variant type=vec4f
@@ -143,13 +139,12 @@ const min_normal = 1.1754943508222875e-38;
 
 /// Rounds `value` down to a multiple of `step`.
 ///
-/// Requires a finite `value` and a positive `step` from 2^-126 to 2^126
-/// inclusive, in each component. The distance from zero, `|value|`, must be at
-/// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
-/// Results beyond 2^21 steps from zero are unspecified.
+/// Requires a positive `step` from 2^-126 to 2^126 inclusive, in each
+/// component. The distance from zero, `|value|`, must be at most 2^21
+/// (`2097152`) times `step`. Results beyond 2^21 steps from zero are
+/// unspecified.
 ///
 /// A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
-/// A zero result may have either sign.
 ///
 /// If the multiples of `step` on either side of `value` can both be stored
 /// exactly in `f32`, returns exactly the greatest multiple at or below
@@ -205,13 +200,12 @@ const min_normal = 1.1754943508222875e-38;
 ///
 /// Rounds each component using the matching component of `step`.
 ///
-/// Requires a finite `value` and a positive `step` from 2^-126 to 2^126
-/// inclusive, in each component. The distance from zero, `|value|`, must be at
-/// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
-/// Results beyond 2^21 steps from zero are unspecified.
+/// Requires a positive `step` from 2^-126 to 2^126 inclusive, in each
+/// component. The distance from zero, `|value|`, must be at most 2^21
+/// (`2097152`) times `step`. Results beyond 2^21 steps from zero are
+/// unspecified.
 ///
 /// A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
-/// A zero result may have either sign.
 ///
 /// If the multiples of `step` on either side of `value` can both be stored
 /// exactly in `f32`, returns exactly the greatest multiple at or below
@@ -267,13 +261,12 @@ const min_normal = 1.1754943508222875e-38;
 ///
 /// Rounds each component using the matching component of `step`.
 ///
-/// Requires a finite `value` and a positive `step` from 2^-126 to 2^126
-/// inclusive, in each component. The distance from zero, `|value|`, must be at
-/// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
-/// Results beyond 2^21 steps from zero are unspecified.
+/// Requires a positive `step` from 2^-126 to 2^126 inclusive, in each
+/// component. The distance from zero, `|value|`, must be at most 2^21
+/// (`2097152`) times `step`. Results beyond 2^21 steps from zero are
+/// unspecified.
 ///
 /// A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
-/// A zero result may have either sign.
 ///
 /// If the multiples of `step` on either side of `value` can both be stored
 /// exactly in `f32`, returns exactly the greatest multiple at or below
@@ -329,13 +322,12 @@ const min_normal = 1.1754943508222875e-38;
 ///
 /// Rounds each component using the matching component of `step`.
 ///
-/// Requires a finite `value` and a positive `step` from 2^-126 to 2^126
-/// inclusive, in each component. The distance from zero, `|value|`, must be at
-/// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
-/// Results beyond 2^21 steps from zero are unspecified.
+/// Requires a positive `step` from 2^-126 to 2^126 inclusive, in each
+/// component. The distance from zero, `|value|`, must be at most 2^21
+/// (`2097152`) times `step`. Results beyond 2^21 steps from zero are
+/// unspecified.
 ///
 /// A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
-/// A zero result may have either sign.
 ///
 /// If the multiples of `step` on either side of `value` can both be stored
 /// exactly in `f32`, returns exactly the greatest multiple at or below
@@ -389,13 +381,12 @@ const min_normal = 1.1754943508222875e-38;
 
 /// Rounds `value` up to a multiple of `step`.
 ///
-/// Requires a finite `value` and a positive `step` from 2^-126 to 2^126
-/// inclusive, in each component. The distance from zero, `|value|`, must be at
-/// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
-/// Results beyond 2^21 steps from zero are unspecified.
+/// Requires a positive `step` from 2^-126 to 2^126 inclusive, in each
+/// component. The distance from zero, `|value|`, must be at most 2^21
+/// (`2097152`) times `step`. Results beyond 2^21 steps from zero are
+/// unspecified.
 ///
 /// A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
-/// A zero result may have either sign.
 ///
 /// If the multiples of `step` on either side of `value` can both be stored
 /// exactly in `f32`, returns exactly the least multiple at or above `value`.
@@ -455,13 +446,12 @@ const min_normal = 1.1754943508222875e-38;
 ///
 /// Rounds each component using the matching component of `step`.
 ///
-/// Requires a finite `value` and a positive `step` from 2^-126 to 2^126
-/// inclusive, in each component. The distance from zero, `|value|`, must be at
-/// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
-/// Results beyond 2^21 steps from zero are unspecified.
+/// Requires a positive `step` from 2^-126 to 2^126 inclusive, in each
+/// component. The distance from zero, `|value|`, must be at most 2^21
+/// (`2097152`) times `step`. Results beyond 2^21 steps from zero are
+/// unspecified.
 ///
 /// A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
-/// A zero result may have either sign.
 ///
 /// If the multiples of `step` on either side of `value` can both be stored
 /// exactly in `f32`, returns exactly the least multiple at or above `value`.
@@ -521,13 +511,12 @@ const min_normal = 1.1754943508222875e-38;
 ///
 /// Rounds each component using the matching component of `step`.
 ///
-/// Requires a finite `value` and a positive `step` from 2^-126 to 2^126
-/// inclusive, in each component. The distance from zero, `|value|`, must be at
-/// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
-/// Results beyond 2^21 steps from zero are unspecified.
+/// Requires a positive `step` from 2^-126 to 2^126 inclusive, in each
+/// component. The distance from zero, `|value|`, must be at most 2^21
+/// (`2097152`) times `step`. Results beyond 2^21 steps from zero are
+/// unspecified.
 ///
 /// A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
-/// A zero result may have either sign.
 ///
 /// If the multiples of `step` on either side of `value` can both be stored
 /// exactly in `f32`, returns exactly the least multiple at or above `value`.
@@ -587,13 +576,12 @@ const min_normal = 1.1754943508222875e-38;
 ///
 /// Rounds each component using the matching component of `step`.
 ///
-/// Requires a finite `value` and a positive `step` from 2^-126 to 2^126
-/// inclusive, in each component. The distance from zero, `|value|`, must be at
-/// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
-/// Results beyond 2^21 steps from zero are unspecified.
+/// Requires a positive `step` from 2^-126 to 2^126 inclusive, in each
+/// component. The distance from zero, `|value|`, must be at most 2^21
+/// (`2097152`) times `step`. Results beyond 2^21 steps from zero are
+/// unspecified.
 ///
 /// A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
-/// A zero result may have either sign.
 ///
 /// If the multiples of `step` on either side of `value` can both be stored
 /// exactly in `f32`, returns exactly the least multiple at or above `value`.
@@ -651,13 +639,12 @@ const min_normal = 1.1754943508222875e-38;
 
 /// Rounds `value` to the nearest multiple of `step`.
 ///
-/// Requires a finite `value` and a positive `step` from 2^-102 to 2^126
-/// inclusive, in each component. The distance from zero, `|value|`, must be at
-/// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
-/// Results beyond 2^21 steps from zero are unspecified.
+/// Requires a positive `step` from 2^-102 to 2^126 inclusive, in each
+/// component. The distance from zero, `|value|`, must be at most 2^21
+/// (`2097152`) times `step`. Results beyond 2^21 steps from zero are
+/// unspecified.
 ///
 /// A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
-/// A zero result may have either sign.
 ///
 /// If the multiples of `step` on either side of `value` can both be stored
 /// exactly in `f32`, returns exactly the nearer multiple. Exact halfway values
@@ -724,13 +711,12 @@ const min_normal = 1.1754943508222875e-38;
 ///
 /// Rounds each component using the matching component of `step`.
 ///
-/// Requires a finite `value` and a positive `step` from 2^-102 to 2^126
-/// inclusive, in each component. The distance from zero, `|value|`, must be at
-/// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
-/// Results beyond 2^21 steps from zero are unspecified.
+/// Requires a positive `step` from 2^-102 to 2^126 inclusive, in each
+/// component. The distance from zero, `|value|`, must be at most 2^21
+/// (`2097152`) times `step`. Results beyond 2^21 steps from zero are
+/// unspecified.
 ///
 /// A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
-/// A zero result may have either sign.
 ///
 /// If the multiples of `step` on either side of `value` can both be stored
 /// exactly in `f32`, returns exactly the nearer multiple. Exact halfway values
@@ -797,13 +783,12 @@ const min_normal = 1.1754943508222875e-38;
 ///
 /// Rounds each component using the matching component of `step`.
 ///
-/// Requires a finite `value` and a positive `step` from 2^-102 to 2^126
-/// inclusive, in each component. The distance from zero, `|value|`, must be at
-/// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
-/// Results beyond 2^21 steps from zero are unspecified.
+/// Requires a positive `step` from 2^-102 to 2^126 inclusive, in each
+/// component. The distance from zero, `|value|`, must be at most 2^21
+/// (`2097152`) times `step`. Results beyond 2^21 steps from zero are
+/// unspecified.
 ///
 /// A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
-/// A zero result may have either sign.
 ///
 /// If the multiples of `step` on either side of `value` can both be stored
 /// exactly in `f32`, returns exactly the nearer multiple. Exact halfway values
@@ -870,13 +855,12 @@ const min_normal = 1.1754943508222875e-38;
 ///
 /// Rounds each component using the matching component of `step`.
 ///
-/// Requires a finite `value` and a positive `step` from 2^-102 to 2^126
-/// inclusive, in each component. The distance from zero, `|value|`, must be at
-/// most 2^21 (`2097152`) times `step`, and `|value| + 3 * step` must be finite.
-/// Results beyond 2^21 steps from zero are unspecified.
+/// Requires a positive `step` from 2^-102 to 2^126 inclusive, in each
+/// component. The distance from zero, `|value|`, must be at most 2^21
+/// (`2097152`) times `step`. Results beyond 2^21 steps from zero are
+/// unspecified.
 ///
 /// A `value` with magnitude below 2^-126 (a subnormal value) is treated as zero.
-/// A zero result may have either sign.
 ///
 /// If the multiples of `step` on either side of `value` can both be stored
 /// exactly in `f32`, returns exactly the nearer multiple. Exact halfway values

@@ -22,9 +22,6 @@ const min_divisor = 1.1754943508222875e-38;
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
 /// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
-/// Subnormal results may be returned as zero. The sign of any zero result is
-/// unspecified.
-///
 /// When division is used, the reciprocal's magnitude is at most 2^126
 /// (about 8.5e37), so it cannot overflow.
 ///
@@ -32,12 +29,6 @@ const min_divisor = 1.1754943508222875e-38;
 /// of up to 2.5 ULP. ULP means "unit in the last place", a measure of the
 /// spacing between representable floating-point values. Above 2^126, WGSL
 /// provides no accuracy bound; the reciprocal is subnormal and may become zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
-/// replace division with multiplication by the divisor's reciprocal. The
-/// choice between dividing and using the fallback is not affected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family recip_or
 /// @variant type=f32
@@ -57,9 +48,6 @@ const min_divisor = 1.1754943508222875e-38;
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
 /// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
-/// Subnormal results may be returned as zero. The sign of any zero result is
-/// unspecified.
-///
 /// When division is used, the reciprocal's magnitude is at most 2^126
 /// (about 8.5e37), so it cannot overflow.
 ///
@@ -67,12 +55,6 @@ const min_divisor = 1.1754943508222875e-38;
 /// of up to 2.5 ULP. ULP means "unit in the last place", a measure of the
 /// spacing between representable floating-point values. Above 2^126, WGSL
 /// provides no accuracy bound; the reciprocal is subnormal and may become zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
-/// replace division with multiplication by the divisor's reciprocal. The
-/// choice between dividing and using the fallback is not affected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family recip_or
 /// @variant type=vec2f
@@ -92,9 +74,6 @@ const min_divisor = 1.1754943508222875e-38;
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
 /// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
-/// Subnormal results may be returned as zero. The sign of any zero result is
-/// unspecified.
-///
 /// When division is used, the reciprocal's magnitude is at most 2^126
 /// (about 8.5e37), so it cannot overflow.
 ///
@@ -102,12 +81,6 @@ const min_divisor = 1.1754943508222875e-38;
 /// of up to 2.5 ULP. ULP means "unit in the last place", a measure of the
 /// spacing between representable floating-point values. Above 2^126, WGSL
 /// provides no accuracy bound; the reciprocal is subnormal and may become zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
-/// replace division with multiplication by the divisor's reciprocal. The
-/// choice between dividing and using the fallback is not affected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family recip_or
 /// @variant type=vec3f
@@ -127,9 +100,6 @@ const min_divisor = 1.1754943508222875e-38;
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
 /// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
-/// Subnormal results may be returned as zero. The sign of any zero result is
-/// unspecified.
-///
 /// When division is used, the reciprocal's magnitude is at most 2^126
 /// (about 8.5e37), so it cannot overflow.
 ///
@@ -137,12 +107,6 @@ const min_divisor = 1.1754943508222875e-38;
 /// of up to 2.5 ULP. ULP means "unit in the last place", a measure of the
 /// spacing between representable floating-point values. Above 2^126, WGSL
 /// provides no accuracy bound; the reciprocal is subnormal and may become zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
-/// replace division with multiplication by the divisor's reciprocal. The
-/// choice between dividing and using the fallback is not affected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family recip_or
 /// @variant type=vec4f
@@ -157,9 +121,6 @@ const min_divisor = 1.1754943508222875e-38;
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
 /// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
-/// Subnormal results may be returned as zero. The sign of any zero result is
-/// unspecified.
-///
 /// When division is used, the reciprocal's magnitude is at most 2^126
 /// (about 8.5e37), so it cannot overflow.
 ///
@@ -167,12 +128,6 @@ const min_divisor = 1.1754943508222875e-38;
 /// of up to 2.5 ULP. ULP means "unit in the last place", a measure of the
 /// spacing between representable floating-point values. Above 2^126, WGSL
 /// provides no accuracy bound; the reciprocal is subnormal and may become zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
-/// replace division with multiplication by the divisor's reciprocal. The
-/// choice between dividing and using the fallback is not affected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family recip_or_zero
 /// @variant type=f32
@@ -189,9 +144,6 @@ const min_divisor = 1.1754943508222875e-38;
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
 /// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
-/// Subnormal results may be returned as zero. The sign of any zero result is
-/// unspecified.
-///
 /// When division is used, the reciprocal's magnitude is at most 2^126
 /// (about 8.5e37), so it cannot overflow.
 ///
@@ -199,12 +151,6 @@ const min_divisor = 1.1754943508222875e-38;
 /// of up to 2.5 ULP. ULP means "unit in the last place", a measure of the
 /// spacing between representable floating-point values. Above 2^126, WGSL
 /// provides no accuracy bound; the reciprocal is subnormal and may become zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
-/// replace division with multiplication by the divisor's reciprocal. The
-/// choice between dividing and using the fallback is not affected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family recip_or_zero
 /// @variant type=vec2f
@@ -221,9 +167,6 @@ const min_divisor = 1.1754943508222875e-38;
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
 /// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
-/// Subnormal results may be returned as zero. The sign of any zero result is
-/// unspecified.
-///
 /// When division is used, the reciprocal's magnitude is at most 2^126
 /// (about 8.5e37), so it cannot overflow.
 ///
@@ -231,12 +174,6 @@ const min_divisor = 1.1754943508222875e-38;
 /// of up to 2.5 ULP. ULP means "unit in the last place", a measure of the
 /// spacing between representable floating-point values. Above 2^126, WGSL
 /// provides no accuracy bound; the reciprocal is subnormal and may become zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
-/// replace division with multiplication by the divisor's reciprocal. The
-/// choice between dividing and using the fallback is not affected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family recip_or_zero
 /// @variant type=vec3f
@@ -253,9 +190,6 @@ const min_divisor = 1.1754943508222875e-38;
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
 /// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
-/// Subnormal results may be returned as zero. The sign of any zero result is
-/// unspecified.
-///
 /// When division is used, the reciprocal's magnitude is at most 2^126
 /// (about 8.5e37), so it cannot overflow.
 ///
@@ -263,12 +197,6 @@ const min_divisor = 1.1754943508222875e-38;
 /// of up to 2.5 ULP. ULP means "unit in the last place", a measure of the
 /// spacing between representable floating-point values. Above 2^126, WGSL
 /// provides no accuracy bound; the reciprocal is subnormal and may become zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
-/// replace division with multiplication by the divisor's reciprocal. The
-/// choice between dividing and using the fallback is not affected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family recip_or_zero
 /// @variant type=vec4f
@@ -287,31 +215,15 @@ const min_divisor = 1.1754943508222875e-38;
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
 /// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
-/// Subnormal results may be returned as zero. The sign of any zero result is
-/// unspecified.
-///
 /// Wherever division is used, you must keep the quotient within the finite
 /// `f32` range (up to about 3.4e38 in magnitude). Quotient overflow is not
 /// checked and does not trigger the fallback. For example, `1e30 / 1e-30`
 /// overflows even though its denominator passes the check.
 ///
-/// A very small `numerator` may be treated as zero before division. This can
-/// happen for subnormal values: nonzero values with magnitude below 2^-126.
-/// Even when the exact quotient is much larger, the result may therefore be
-/// zero. For example, 2^-127 / 2^-126 is exactly `0.5` but may return zero.
-///
-/// WGSL division allows an error of up to 2.5 ULP only when `numerator` is
-/// zero or normal (magnitude at least 2^-126) and the divisor's magnitude is
-/// in [2^-126, 2^126]. ULP means "unit in the last place" and measures the
+/// WGSL division allows an error of up to 2.5 ULP when the divisor's magnitude
+/// is in [2^-126, 2^126]. ULP means "unit in the last place" and measures the
 /// spacing between representable floating-point values. For divisor magnitudes
-/// above 2^126, WGSL gives no accuracy bound. A nonzero quotient with magnitude
-/// below 2^-126 is subnormal and may be returned as zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
-/// replace division with multiplication by the divisor's reciprocal. The
-/// choice between dividing and using the fallback is not affected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// above 2^126, WGSL gives no accuracy bound.
 ///
 /// @family div_or
 /// @variant type=f32
@@ -337,31 +249,15 @@ const min_divisor = 1.1754943508222875e-38;
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
 /// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
-/// Subnormal results may be returned as zero. The sign of any zero result is
-/// unspecified.
-///
 /// Wherever division is used, you must keep the quotient within the finite
 /// `f32` range (up to about 3.4e38 in magnitude). Quotient overflow is not
 /// checked and does not trigger the fallback. For example, `1e30 / 1e-30`
 /// overflows even though its denominator passes the check.
 ///
-/// A very small `numerator` may be treated as zero before division. This can
-/// happen for subnormal values: nonzero values with magnitude below 2^-126.
-/// Even when the exact quotient is much larger, the result may therefore be
-/// zero. For example, 2^-127 / 2^-126 is exactly `0.5` but may return zero.
-///
-/// WGSL division allows an error of up to 2.5 ULP only when `numerator` is
-/// zero or normal (magnitude at least 2^-126) and the divisor's magnitude is
-/// in [2^-126, 2^126]. ULP means "unit in the last place" and measures the
+/// WGSL division allows an error of up to 2.5 ULP when the divisor's magnitude
+/// is in [2^-126, 2^126]. ULP means "unit in the last place" and measures the
 /// spacing between representable floating-point values. For divisor magnitudes
-/// above 2^126, WGSL gives no accuracy bound. A nonzero quotient with magnitude
-/// below 2^-126 is subnormal and may be returned as zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
-/// replace division with multiplication by the divisor's reciprocal. The
-/// choice between dividing and using the fallback is not affected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// above 2^126, WGSL gives no accuracy bound.
 ///
 /// @family div_or
 /// @variant type=vec2f
@@ -387,31 +283,15 @@ const min_divisor = 1.1754943508222875e-38;
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
 /// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
-/// Subnormal results may be returned as zero. The sign of any zero result is
-/// unspecified.
-///
 /// Wherever division is used, you must keep the quotient within the finite
 /// `f32` range (up to about 3.4e38 in magnitude). Quotient overflow is not
 /// checked and does not trigger the fallback. For example, `1e30 / 1e-30`
 /// overflows even though its denominator passes the check.
 ///
-/// A very small `numerator` may be treated as zero before division. This can
-/// happen for subnormal values: nonzero values with magnitude below 2^-126.
-/// Even when the exact quotient is much larger, the result may therefore be
-/// zero. For example, 2^-127 / 2^-126 is exactly `0.5` but may return zero.
-///
-/// WGSL division allows an error of up to 2.5 ULP only when `numerator` is
-/// zero or normal (magnitude at least 2^-126) and the divisor's magnitude is
-/// in [2^-126, 2^126]. ULP means "unit in the last place" and measures the
+/// WGSL division allows an error of up to 2.5 ULP when the divisor's magnitude
+/// is in [2^-126, 2^126]. ULP means "unit in the last place" and measures the
 /// spacing between representable floating-point values. For divisor magnitudes
-/// above 2^126, WGSL gives no accuracy bound. A nonzero quotient with magnitude
-/// below 2^-126 is subnormal and may be returned as zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
-/// replace division with multiplication by the divisor's reciprocal. The
-/// choice between dividing and using the fallback is not affected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// above 2^126, WGSL gives no accuracy bound.
 ///
 /// @family div_or
 /// @variant type=vec3f
@@ -437,31 +317,15 @@ const min_divisor = 1.1754943508222875e-38;
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
 /// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
-/// Subnormal results may be returned as zero. The sign of any zero result is
-/// unspecified.
-///
 /// Wherever division is used, you must keep the quotient within the finite
 /// `f32` range (up to about 3.4e38 in magnitude). Quotient overflow is not
 /// checked and does not trigger the fallback. For example, `1e30 / 1e-30`
 /// overflows even though its denominator passes the check.
 ///
-/// A very small `numerator` may be treated as zero before division. This can
-/// happen for subnormal values: nonzero values with magnitude below 2^-126.
-/// Even when the exact quotient is much larger, the result may therefore be
-/// zero. For example, 2^-127 / 2^-126 is exactly `0.5` but may return zero.
-///
-/// WGSL division allows an error of up to 2.5 ULP only when `numerator` is
-/// zero or normal (magnitude at least 2^-126) and the divisor's magnitude is
-/// in [2^-126, 2^126]. ULP means "unit in the last place" and measures the
+/// WGSL division allows an error of up to 2.5 ULP when the divisor's magnitude
+/// is in [2^-126, 2^126]. ULP means "unit in the last place" and measures the
 /// spacing between representable floating-point values. For divisor magnitudes
-/// above 2^126, WGSL gives no accuracy bound. A nonzero quotient with magnitude
-/// below 2^-126 is subnormal and may be returned as zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
-/// replace division with multiplication by the divisor's reciprocal. The
-/// choice between dividing and using the fallback is not affected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// above 2^126, WGSL gives no accuracy bound.
 ///
 /// @family div_or
 /// @variant type=vec4f
@@ -481,31 +345,15 @@ const min_divisor = 1.1754943508222875e-38;
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
 /// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
-/// Subnormal results may be returned as zero. The sign of any zero result is
-/// unspecified.
-///
 /// Wherever division is used, you must keep the quotient within the finite
 /// `f32` range (up to about 3.4e38 in magnitude). Quotient overflow is not
 /// checked and does not trigger the fallback. For example, `1e30 / 1e-30`
 /// overflows even though its denominator passes the check.
 ///
-/// A very small `numerator` may be treated as zero before division. This can
-/// happen for subnormal values: nonzero values with magnitude below 2^-126.
-/// Even when the exact quotient is much larger, the result may therefore be
-/// zero. For example, 2^-127 / 2^-126 is exactly `0.5` but may return zero.
-///
-/// WGSL division allows an error of up to 2.5 ULP only when `numerator` is
-/// zero or normal (magnitude at least 2^-126) and the divisor's magnitude is
-/// in [2^-126, 2^126]. ULP means "unit in the last place" and measures the
+/// WGSL division allows an error of up to 2.5 ULP when the divisor's magnitude
+/// is in [2^-126, 2^126]. ULP means "unit in the last place" and measures the
 /// spacing between representable floating-point values. For divisor magnitudes
-/// above 2^126, WGSL gives no accuracy bound. A nonzero quotient with magnitude
-/// below 2^-126 is subnormal and may be returned as zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
-/// replace division with multiplication by the divisor's reciprocal. The
-/// choice between dividing and using the fallback is not affected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// above 2^126, WGSL gives no accuracy bound.
 ///
 /// @family div_or_zero
 /// @variant type=f32
@@ -523,31 +371,15 @@ const min_divisor = 1.1754943508222875e-38;
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
 /// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
-/// Subnormal results may be returned as zero. The sign of any zero result is
-/// unspecified.
-///
 /// Wherever division is used, you must keep the quotient within the finite
 /// `f32` range (up to about 3.4e38 in magnitude). Quotient overflow is not
 /// checked and does not trigger the fallback. For example, `1e30 / 1e-30`
 /// overflows even though its denominator passes the check.
 ///
-/// A very small `numerator` may be treated as zero before division. This can
-/// happen for subnormal values: nonzero values with magnitude below 2^-126.
-/// Even when the exact quotient is much larger, the result may therefore be
-/// zero. For example, 2^-127 / 2^-126 is exactly `0.5` but may return zero.
-///
-/// WGSL division allows an error of up to 2.5 ULP only when `numerator` is
-/// zero or normal (magnitude at least 2^-126) and the divisor's magnitude is
-/// in [2^-126, 2^126]. ULP means "unit in the last place" and measures the
+/// WGSL division allows an error of up to 2.5 ULP when the divisor's magnitude
+/// is in [2^-126, 2^126]. ULP means "unit in the last place" and measures the
 /// spacing between representable floating-point values. For divisor magnitudes
-/// above 2^126, WGSL gives no accuracy bound. A nonzero quotient with magnitude
-/// below 2^-126 is subnormal and may be returned as zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
-/// replace division with multiplication by the divisor's reciprocal. The
-/// choice between dividing and using the fallback is not affected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// above 2^126, WGSL gives no accuracy bound.
 ///
 /// @family div_or_zero
 /// @variant type=vec2f
@@ -565,31 +397,15 @@ const min_divisor = 1.1754943508222875e-38;
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
 /// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
-/// Subnormal results may be returned as zero. The sign of any zero result is
-/// unspecified.
-///
 /// Wherever division is used, you must keep the quotient within the finite
 /// `f32` range (up to about 3.4e38 in magnitude). Quotient overflow is not
 /// checked and does not trigger the fallback. For example, `1e30 / 1e-30`
 /// overflows even though its denominator passes the check.
 ///
-/// A very small `numerator` may be treated as zero before division. This can
-/// happen for subnormal values: nonzero values with magnitude below 2^-126.
-/// Even when the exact quotient is much larger, the result may therefore be
-/// zero. For example, 2^-127 / 2^-126 is exactly `0.5` but may return zero.
-///
-/// WGSL division allows an error of up to 2.5 ULP only when `numerator` is
-/// zero or normal (magnitude at least 2^-126) and the divisor's magnitude is
-/// in [2^-126, 2^126]. ULP means "unit in the last place" and measures the
+/// WGSL division allows an error of up to 2.5 ULP when the divisor's magnitude
+/// is in [2^-126, 2^126]. ULP means "unit in the last place" and measures the
 /// spacing between representable floating-point values. For divisor magnitudes
-/// above 2^126, WGSL gives no accuracy bound. A nonzero quotient with magnitude
-/// below 2^-126 is subnormal and may be returned as zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
-/// replace division with multiplication by the divisor's reciprocal. The
-/// choice between dividing and using the fallback is not affected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// above 2^126, WGSL gives no accuracy bound.
 ///
 /// @family div_or_zero
 /// @variant type=vec3f
@@ -607,31 +423,15 @@ const min_divisor = 1.1754943508222875e-38;
 /// subnormals: nonzero values smaller in magnitude than the smallest normal
 /// `f32`. A magnitude of exactly 2^-126 uses division instead of the fallback.
 ///
-/// Subnormal results may be returned as zero. The sign of any zero result is
-/// unspecified.
-///
 /// Wherever division is used, you must keep the quotient within the finite
 /// `f32` range (up to about 3.4e38 in magnitude). Quotient overflow is not
 /// checked and does not trigger the fallback. For example, `1e30 / 1e-30`
 /// overflows even though its denominator passes the check.
 ///
-/// A very small `numerator` may be treated as zero before division. This can
-/// happen for subnormal values: nonzero values with magnitude below 2^-126.
-/// Even when the exact quotient is much larger, the result may therefore be
-/// zero. For example, 2^-127 / 2^-126 is exactly `0.5` but may return zero.
-///
-/// WGSL division allows an error of up to 2.5 ULP only when `numerator` is
-/// zero or normal (magnitude at least 2^-126) and the divisor's magnitude is
-/// in [2^-126, 2^126]. ULP means "unit in the last place" and measures the
+/// WGSL division allows an error of up to 2.5 ULP when the divisor's magnitude
+/// is in [2^-126, 2^126]. ULP means "unit in the last place" and measures the
 /// spacing between representable floating-point values. For divisor magnitudes
-/// above 2^126, WGSL gives no accuracy bound. A nonzero quotient with magnitude
-/// below 2^-126 is subnormal and may be returned as zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled. The 2.5 ULP accuracy bound is not guaranteed: the compiler may
-/// replace division with multiplication by the divisor's reciprocal. The
-/// choice between dividing and using the fallback is not affected. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// above 2^126, WGSL gives no accuracy bound.
 ///
 /// @family div_or_zero
 /// @variant type=vec4f

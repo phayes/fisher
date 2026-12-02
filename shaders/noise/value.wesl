@@ -90,10 +90,6 @@ fn coefficients_vec3f(cell: vec3i, seed: u32) -> mat2x4f {
 /// Requires every `p.cell` component below the `i32` maximum, so the cell's
 /// far corner can be addressed.
 ///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family value_noise_split
 /// @variant type=vec2f
 @must_use public fn value_noise_split_vec2f(p: Split_vec2f, seed: u32) -> f32 {
@@ -111,10 +107,6 @@ fn coefficients_vec3f(cell: vec3i, seed: u32) -> mat2x4f {
 ///
 /// Requires every `p.cell` component below the `i32` maximum, so the cell's
 /// far corner can be addressed.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family value_noise_split_grad
 /// @variant type=vec2f
@@ -135,10 +127,6 @@ fn coefficients_vec3f(cell: vec3i, seed: u32) -> mat2x4f {
 /// grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
 /// split version there.
 ///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family value_noise
 /// @variant type=vec2f
 @must_use public fn value_noise_vec2f(position: vec2f, seed: u32) -> f32 {
@@ -155,10 +143,6 @@ fn coefficients_vec3f(cell: vec3i, seed: u32) -> mat2x4f {
 /// grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
 /// split version there.
 ///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family value_noise_grad
 /// @variant type=vec2f
 @must_use public fn value_noise_grad_vec2f(position: vec2f, seed: u32) -> vec3f {
@@ -172,10 +156,6 @@ fn coefficients_vec3f(cell: vec3i, seed: u32) -> mat2x4f {
 ///
 /// Requires every `p.cell` component below the `i32` maximum, so the cell's
 /// far corners can be addressed.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family value_noise_split
 /// @variant type=vec3f
@@ -197,10 +177,6 @@ fn coefficients_vec3f(cell: vec3i, seed: u32) -> mat2x4f {
 ///
 /// Requires every `p.cell` component below the `i32` maximum, so the cell's
 /// far corners can be addressed.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family value_noise_split_grad
 /// @variant type=vec3f
@@ -230,10 +206,6 @@ fn coefficients_vec3f(cell: vec3i, seed: u32) -> mat2x4f {
 /// grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
 /// split version there.
 ///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family value_noise
 /// @variant type=vec3f
 @must_use public fn value_noise_vec3f(position: vec3f, seed: u32) -> f32 {
@@ -249,10 +221,6 @@ fn coefficients_vec3f(cell: vec3i, seed: u32) -> mat2x4f {
 /// below the `i32` maximum. Detail fades far from the origin, as `f32` spacing
 /// grows: at 2^16 the position is already rounded to 2^-7 of a cell. Use the
 /// split version there.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of the result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family value_noise_grad
 /// @variant type=vec3f

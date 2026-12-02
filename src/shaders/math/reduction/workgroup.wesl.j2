@@ -46,19 +46,16 @@ var<workgroup> subgroup_result: u32;
 /// - call from every lane, in workgroup-uniform control flow and in the same order;
 /// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
 /// - pass `{{ identity }}` from lanes with no data to contribute; they must still call.
+{% if t.kind == "float" and op in ["sum", "product"] -%}
 ///
-{% if t.kind == "float" -%}
-{% if op in ["sum", "product"] -%}
-/// Requires finite inputs and finite intermediate {{ "sums" if op == "sum" else "products" }}.
+/// Requires finite intermediate {{ "sums" if op == "sum" else "products" }}.
 /// Floating-point results are order-dependent and may lose precision;
-/// no fixed error bound is promised. Subnormal values may be flushed to zero.
-/// The sign of a zero result is unspecified.
-{% else -%}
-/// Subnormal values may be flushed to zero. The sign of a zero result is unspecified.
-{% endif -%}
-{% elif op in ["sum", "product"] -%}
+/// no fixed error bound is promised.
+{% elif t.kind != "float" and op in ["sum", "product"] -%}
+///
 /// Integer {{ "sums" if op == "sum" else "products" }} wrap modulo 2^32.
-{% else -%}
+{% elif t.kind != "float" -%}
+///
 /// Compares integers exactly across the full input range.
 {% endif -%}
 ///

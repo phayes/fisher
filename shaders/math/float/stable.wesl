@@ -15,10 +15,7 @@
 //!
 //! The error bounds account for the rounding allowed by WGSL's `f32` rules and
 //! hold when the implementation evaluates operations in the order written in the
-//! source. WGSL allows implementations to reassociate (reorder) operations, even
-//! across `let` declarations and function calls, so a backend using fast math
-//! optimizations may not meet these bounds. Metal through wgpu is a known case; see
-//! [known issues](../known_issues.md#fast-math-on-metal).
+//! source.
 
 // `hypot` scales large inputs down and small inputs up before squaring them.
 // These thresholds and scale factors are exact powers of two in `f32`:
@@ -70,9 +67,9 @@ const sigmoid_exp_cap: f32 = 87.0;
 /// error bound and the result may be zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, allowing the compiler to reorder this function's arithmetic or combine
-/// it with arithmetic in the code that calls it. This function's tests pass on
-/// that backend, but the error bound above is not guaranteed there. See
+/// enabled, and the compiler may reorder away the scaling that prevents
+/// overflow and underflow. Results for very large or very small inputs can then
+/// overflow or lose accuracy as the direct formula does. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family hypot
@@ -133,9 +130,9 @@ const sigmoid_exp_cap: f32 = 87.0;
 /// error bound and the result may be zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, allowing the compiler to reorder this function's arithmetic or combine
-/// it with arithmetic in the code that calls it. This function's tests pass on
-/// that backend, but the error bound above is not guaranteed there. See
+/// enabled, and the compiler may reorder away the scaling that prevents
+/// overflow and underflow. Results for very large or very small inputs can then
+/// overflow or lose accuracy as the direct formula does. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family hypot
@@ -200,9 +197,9 @@ const sigmoid_exp_cap: f32 = 87.0;
 /// error bound and the result may be zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, allowing the compiler to reorder this function's arithmetic or combine
-/// it with arithmetic in the code that calls it. This function's tests pass on
-/// that backend, but the error bound above is not guaranteed there. See
+/// enabled, and the compiler may reorder away the scaling that prevents
+/// overflow and underflow. Results for very large or very small inputs can then
+/// overflow or lose accuracy as the direct formula does. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family hypot
@@ -267,9 +264,9 @@ const sigmoid_exp_cap: f32 = 87.0;
 /// error bound and the result may be zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, allowing the compiler to reorder this function's arithmetic or combine
-/// it with arithmetic in the code that calls it. This function's tests pass on
-/// that backend, but the error bound above is not guaranteed there. See
+/// enabled, and the compiler may reorder away the scaling that prevents
+/// overflow and underflow. Results for very large or very small inputs can then
+/// overflow or lose accuracy as the direct formula does. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family hypot
@@ -320,14 +317,13 @@ const sigmoid_exp_cap: f32 = 87.0;
 /// For normal `x`, the relative error is at most 2^-20, about 8 [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) (steps
 /// between nearby representable values), when the implementation evaluates the
 /// operations in the order written in the source. The result is exactly zero for zero
-/// input. WGSL may flush subnormals, values below the normal `f32` range, to zero.
-/// For subnormal `x`, the result is either within the same error bound or zero.
+/// input.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, allowing the compiler to reorder this function's arithmetic or combine
-/// it with arithmetic in the code that calls it. This function's tests pass on
-/// that backend, but the error bound above is not guaranteed there. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// enabled, and the compiler may combine the small-input path with arithmetic
+/// in the code that calls it. Results near zero can then lose most of their
+/// digits, as `log(1.0 + x)` does. This function's tests pass on that backend.
+/// See [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family log1p
 /// @variant type=f32
@@ -380,14 +376,13 @@ const sigmoid_exp_cap: f32 = 87.0;
 /// For normal `x`, the relative error is at most 2^-20, about 8 [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) (steps
 /// between nearby representable values), when the implementation evaluates the
 /// operations in the order written in the source. The result is exactly zero for zero
-/// input. WGSL may flush subnormals, values below the normal `f32` range, to zero.
-/// For subnormal `x`, the result is either within the same error bound or zero.
+/// input.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, allowing the compiler to reorder this function's arithmetic or combine
-/// it with arithmetic in the code that calls it. This function's tests pass on
-/// that backend, but the error bound above is not guaranteed there. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// enabled, and the compiler may combine the small-input path with arithmetic
+/// in the code that calls it. Results near zero can then lose most of their
+/// digits, as `log(1.0 + x)` does. This function's tests pass on that backend.
+/// See [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family log1p
 /// @variant type=vec2f
@@ -440,14 +435,13 @@ const sigmoid_exp_cap: f32 = 87.0;
 /// For normal `x`, the relative error is at most 2^-20, about 8 [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) (steps
 /// between nearby representable values), when the implementation evaluates the
 /// operations in the order written in the source. The result is exactly zero for zero
-/// input. WGSL may flush subnormals, values below the normal `f32` range, to zero.
-/// For subnormal `x`, the result is either within the same error bound or zero.
+/// input.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, allowing the compiler to reorder this function's arithmetic or combine
-/// it with arithmetic in the code that calls it. This function's tests pass on
-/// that backend, but the error bound above is not guaranteed there. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// enabled, and the compiler may combine the small-input path with arithmetic
+/// in the code that calls it. Results near zero can then lose most of their
+/// digits, as `log(1.0 + x)` does. This function's tests pass on that backend.
+/// See [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family log1p
 /// @variant type=vec3f
@@ -500,14 +494,13 @@ const sigmoid_exp_cap: f32 = 87.0;
 /// For normal `x`, the relative error is at most 2^-20, about 8 [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) (steps
 /// between nearby representable values), when the implementation evaluates the
 /// operations in the order written in the source. The result is exactly zero for zero
-/// input. WGSL may flush subnormals, values below the normal `f32` range, to zero.
-/// For subnormal `x`, the result is either within the same error bound or zero.
+/// input.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, allowing the compiler to reorder this function's arithmetic or combine
-/// it with arithmetic in the code that calls it. This function's tests pass on
-/// that backend, but the error bound above is not guaranteed there. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// enabled, and the compiler may combine the small-input path with arithmetic
+/// in the code that calls it. Results near zero can then lose most of their
+/// digits, as `log(1.0 + x)` does. This function's tests pass on that backend.
+/// See [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family log1p
 /// @variant type=vec4f
@@ -553,8 +546,7 @@ const sigmoid_exp_cap: f32 = 87.0;
 /// Preserves accuracy near zero, where `exp(x)` is close to `1` and subtracting
 /// `1` can leave a result dominated by rounding error.
 ///
-/// Requires finite `x` with `x <= 88` to keep `exp(x)` within the finite `f32`
-/// range.
+/// Requires `x <= 88` to keep `exp(x)` within the finite `f32` range.
 ///
 /// For normal `x` with `|x| <= 0.5`, the relative error is at most 2^-20, about
 /// 8 ULP (steps between nearby representable values). For `|x| > 0.5`, the result
@@ -562,13 +554,12 @@ const sigmoid_exp_cap: f32 = 87.0;
 /// of `exp(x)` plus one ULP of the result. Both bounds hold when the implementation
 /// evaluates the operations in the order written in the source. Zero input returns
 /// exactly zero.
-/// WGSL may flush subnormals, values below the normal `f32` range, to zero.
-/// For subnormal `x`, the result is either within the relative error bound or zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, allowing the compiler to reorder this function's arithmetic or combine
-/// it with arithmetic in the code that calls it. This function's tests pass on
-/// that backend, but the error bound above is not guaranteed there. See
+/// enabled, and the compiler may combine the small-input path with arithmetic
+/// in the code that calls it. Results near zero can then lose most of their
+/// digits, as `exp(x) - 1.0` does. This function's tests pass on that backend.
+/// See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family expm1
@@ -612,8 +603,7 @@ const sigmoid_exp_cap: f32 = 87.0;
 /// Preserves accuracy near zero, where `exp(x)` is close to `1` and subtracting
 /// `1` can leave a result dominated by rounding error.
 ///
-/// Requires finite `x` with `x <= 88` to keep `exp(x)` within the finite `f32`
-/// range.
+/// Requires `x <= 88` to keep `exp(x)` within the finite `f32` range.
 ///
 /// For normal `x` with `|x| <= 0.5`, the relative error is at most 2^-20, about
 /// 8 ULP (steps between nearby representable values). For `|x| > 0.5`, the result
@@ -621,13 +611,12 @@ const sigmoid_exp_cap: f32 = 87.0;
 /// of `exp(x)` plus one ULP of the result. Both bounds hold when the implementation
 /// evaluates the operations in the order written in the source. Zero input returns
 /// exactly zero.
-/// WGSL may flush subnormals, values below the normal `f32` range, to zero.
-/// For subnormal `x`, the result is either within the relative error bound or zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, allowing the compiler to reorder this function's arithmetic or combine
-/// it with arithmetic in the code that calls it. This function's tests pass on
-/// that backend, but the error bound above is not guaranteed there. See
+/// enabled, and the compiler may combine the small-input path with arithmetic
+/// in the code that calls it. Results near zero can then lose most of their
+/// digits, as `exp(x) - 1.0` does. This function's tests pass on that backend.
+/// See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family expm1
@@ -671,8 +660,7 @@ const sigmoid_exp_cap: f32 = 87.0;
 /// Preserves accuracy near zero, where `exp(x)` is close to `1` and subtracting
 /// `1` can leave a result dominated by rounding error.
 ///
-/// Requires finite `x` with `x <= 88` to keep `exp(x)` within the finite `f32`
-/// range.
+/// Requires `x <= 88` to keep `exp(x)` within the finite `f32` range.
 ///
 /// For normal `x` with `|x| <= 0.5`, the relative error is at most 2^-20, about
 /// 8 ULP (steps between nearby representable values). For `|x| > 0.5`, the result
@@ -680,13 +668,12 @@ const sigmoid_exp_cap: f32 = 87.0;
 /// of `exp(x)` plus one ULP of the result. Both bounds hold when the implementation
 /// evaluates the operations in the order written in the source. Zero input returns
 /// exactly zero.
-/// WGSL may flush subnormals, values below the normal `f32` range, to zero.
-/// For subnormal `x`, the result is either within the relative error bound or zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, allowing the compiler to reorder this function's arithmetic or combine
-/// it with arithmetic in the code that calls it. This function's tests pass on
-/// that backend, but the error bound above is not guaranteed there. See
+/// enabled, and the compiler may combine the small-input path with arithmetic
+/// in the code that calls it. Results near zero can then lose most of their
+/// digits, as `exp(x) - 1.0` does. This function's tests pass on that backend.
+/// See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family expm1
@@ -730,8 +717,7 @@ const sigmoid_exp_cap: f32 = 87.0;
 /// Preserves accuracy near zero, where `exp(x)` is close to `1` and subtracting
 /// `1` can leave a result dominated by rounding error.
 ///
-/// Requires finite `x` with `x <= 88` to keep `exp(x)` within the finite `f32`
-/// range.
+/// Requires `x <= 88` to keep `exp(x)` within the finite `f32` range.
 ///
 /// For normal `x` with `|x| <= 0.5`, the relative error is at most 2^-20, about
 /// 8 ULP (steps between nearby representable values). For `|x| > 0.5`, the result
@@ -739,13 +725,12 @@ const sigmoid_exp_cap: f32 = 87.0;
 /// of `exp(x)` plus one ULP of the result. Both bounds hold when the implementation
 /// evaluates the operations in the order written in the source. Zero input returns
 /// exactly zero.
-/// WGSL may flush subnormals, values below the normal `f32` range, to zero.
-/// For subnormal `x`, the result is either within the relative error bound or zero.
 ///
 /// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, allowing the compiler to reorder this function's arithmetic or combine
-/// it with arithmetic in the code that calls it. This function's tests pass on
-/// that backend, but the error bound above is not guaranteed there. See
+/// enabled, and the compiler may combine the small-input path with arithmetic
+/// in the code that calls it. Results near zero can then lose most of their
+/// digits, as `exp(x) - 1.0` does. This function's tests pass on that backend.
+/// See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family expm1
@@ -798,12 +783,6 @@ const sigmoid_exp_cap: f32 = 87.0;
 /// - For `x < -87`, the result is between `0` and 2^-125 (about 2.4e-38), as
 ///   is the true result. It may be a normal value, a subnormal value or zero.
 ///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, allowing the compiler to reorder this function's arithmetic or combine
-/// it with arithmetic in the code that calls it. This function's tests pass on
-/// that backend, but the error bounds above are not guaranteed there. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family sigmoid
 /// @variant type=f32
 @must_use public fn sigmoid_f32(x: f32) -> f32 {
@@ -835,12 +814,6 @@ const sigmoid_exp_cap: f32 = 87.0;
 ///   `(12 + 2 * |x|) * 2^-23`.
 /// - For `x < -87`, the result is between `0` and 2^-125 (about 2.4e-38), as
 ///   is the true result. It may be a normal value, a subnormal value or zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, allowing the compiler to reorder this function's arithmetic or combine
-/// it with arithmetic in the code that calls it. This function's tests pass on
-/// that backend, but the error bounds above are not guaranteed there. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family sigmoid
 /// @variant type=vec2f
@@ -874,12 +847,6 @@ const sigmoid_exp_cap: f32 = 87.0;
 /// - For `x < -87`, the result is between `0` and 2^-125 (about 2.4e-38), as
 ///   is the true result. It may be a normal value, a subnormal value or zero.
 ///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, allowing the compiler to reorder this function's arithmetic or combine
-/// it with arithmetic in the code that calls it. This function's tests pass on
-/// that backend, but the error bounds above are not guaranteed there. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family sigmoid
 /// @variant type=vec3f
 @must_use public fn sigmoid_vec3f(x: vec3f) -> vec3f {
@@ -912,12 +879,6 @@ const sigmoid_exp_cap: f32 = 87.0;
 /// - For `x < -87`, the result is between `0` and 2^-125 (about 2.4e-38), as
 ///   is the true result. It may be a normal value, a subnormal value or zero.
 ///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, allowing the compiler to reorder this function's arithmetic or combine
-/// it with arithmetic in the code that calls it. This function's tests pass on
-/// that backend, but the error bounds above are not guaranteed there. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family sigmoid
 /// @variant type=vec4f
 @must_use public fn sigmoid_vec4f(x: vec4f) -> vec4f {
@@ -949,12 +910,6 @@ const sigmoid_exp_cap: f32 = 87.0;
 /// - For `|x| > 87`, the result is between `0` and 2^-125 (about 2.4e-38), as
 ///   is the true result. It may be a normal value, a subnormal value or zero.
 ///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, allowing the compiler to reorder this function's arithmetic or combine
-/// it with arithmetic in the code that calls it. This function's tests pass on
-/// that backend, but the error bound above is not guaranteed there. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family sigmoid_derivative
 /// @variant type=f32
 @must_use public fn sigmoid_derivative_f32(x: f32) -> f32 {
@@ -984,12 +939,6 @@ const sigmoid_exp_cap: f32 = 87.0;
 /// - For `|x| <= 87`, the relative error is at most `(16 + 2 * |x|) * 2^-23`.
 /// - For `|x| > 87`, the result is between `0` and 2^-125 (about 2.4e-38), as
 ///   is the true result. It may be a normal value, a subnormal value or zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, allowing the compiler to reorder this function's arithmetic or combine
-/// it with arithmetic in the code that calls it. This function's tests pass on
-/// that backend, but the error bound above is not guaranteed there. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family sigmoid_derivative
 /// @variant type=vec2f
@@ -1021,12 +970,6 @@ const sigmoid_exp_cap: f32 = 87.0;
 /// - For `|x| > 87`, the result is between `0` and 2^-125 (about 2.4e-38), as
 ///   is the true result. It may be a normal value, a subnormal value or zero.
 ///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, allowing the compiler to reorder this function's arithmetic or combine
-/// it with arithmetic in the code that calls it. This function's tests pass on
-/// that backend, but the error bound above is not guaranteed there. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family sigmoid_derivative
 /// @variant type=vec3f
 @must_use public fn sigmoid_derivative_vec3f(x: vec3f) -> vec3f {
@@ -1056,12 +999,6 @@ const sigmoid_exp_cap: f32 = 87.0;
 /// - For `|x| <= 87`, the relative error is at most `(16 + 2 * |x|) * 2^-23`.
 /// - For `|x| > 87`, the result is between `0` and 2^-125 (about 2.4e-38), as
 ///   is the true result. It may be a normal value, a subnormal value or zero.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, allowing the compiler to reorder this function's arithmetic or combine
-/// it with arithmetic in the code that calls it. This function's tests pass on
-/// that backend, but the error bound above is not guaranteed there. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family sigmoid_derivative
 /// @variant type=vec4f

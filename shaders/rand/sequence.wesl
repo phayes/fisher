@@ -61,12 +61,6 @@ const below_pi: f32 = 3.1415925025939941;
 ///   value of those digits when evaluated in source order. A result that would round
 ///   to `1.0` is returned as `0.99999994`.
 ///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, allowing the compiler to reorder this function's arithmetic or combine
-/// it with arithmetic in the code that calls it. This function's tests pass on
-/// that backend, but the error bound above is not guaranteed there. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 @must_use public fn radical_inverse_base3_f32(index: u32) -> f32 {
     // Store the reversed digits in `mirrored` and their scale in `denominator`,
     // a power of 3. Both are at most 3486784401, which fits in a `u32`.
@@ -90,12 +84,6 @@ const below_pi: f32 = 3.1415925025939941;
 /// - The result is in [0, 1), within 7 ULP (float spacings) of the exact mirrored
 ///   value of those digits when evaluated in source order. A result that would round
 ///   to `1.0` is returned as `0.99999994`.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, allowing the compiler to reorder this function's arithmetic or combine
-/// it with arithmetic in the code that calls it. This function's tests pass on
-/// that backend, but the error bound above is not guaranteed there. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 @must_use public fn radical_inverse_base5_f32(index: u32) -> f32 {
     // Store the reversed digits in `mirrored` and their scale in `denominator`,
@@ -121,12 +109,6 @@ const below_pi: f32 = 3.1415925025939941;
 ///   value of those digits when evaluated in source order. A result that would round
 ///   to `1.0` is returned as `0.99999994`.
 ///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, allowing the compiler to reorder this function's arithmetic or combine
-/// it with arithmetic in the code that calls it. This function's tests pass on
-/// that backend, but the error bound above is not guaranteed there. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 @must_use public fn radical_inverse_base7_f32(index: u32) -> f32 {
     // Store the reversed digits in `mirrored` and their scale in `denominator`,
     // a power of 7. Both are at most 1977326743, which fits in a `u32`.
@@ -148,12 +130,6 @@ const below_pi: f32 = 3.1415925025939941;
 /// `radical_inverse_base*` results, with the same ranges, accuracy and periods.
 /// Component `x` repeats soonest, every 2^24 indices.
 ///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, allowing the compiler to reorder this function's arithmetic or combine
-/// it with arithmetic in the code that calls it. This function's tests pass on
-/// that backend, but the error bound above is not guaranteed there. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family halton
 /// @variant type=vec2f
 @must_use public fn halton_vec2f(index: u32) -> vec2f {
@@ -166,12 +142,6 @@ const below_pi: f32 = 3.1415925025939941;
 /// Component `x` is `van_der_corput_f32(index)` and the others are the matching
 /// `radical_inverse_base*` results, with the same ranges, accuracy and periods.
 /// Component `x` repeats soonest, every 2^24 indices.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, allowing the compiler to reorder this function's arithmetic or combine
-/// it with arithmetic in the code that calls it. This function's tests pass on
-/// that backend, but the error bound above is not guaranteed there. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family halton
 /// @variant type=vec3f
@@ -189,12 +159,6 @@ const below_pi: f32 = 3.1415925025939941;
 /// Component `x` is `van_der_corput_f32(index)` and the others are the matching
 /// `radical_inverse_base*` results, with the same ranges, accuracy and periods.
 /// Component `x` repeats soonest, every 2^24 indices.
-///
-/// Known issue: on Metal through wgpu, shaders are compiled with fast math
-/// enabled, allowing the compiler to reorder this function's arithmetic or combine
-/// it with arithmetic in the code that calls it. This function's tests pass on
-/// that backend, but the error bound above is not guaranteed there. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family halton
 /// @variant type=vec4f

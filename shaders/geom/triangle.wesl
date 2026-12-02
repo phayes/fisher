@@ -37,13 +37,10 @@ const min_normal = 1.1754943508222875e-38;
 /// result stays finite even when the sum of the corners would overflow.
 ///
 /// Each component is within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the largest matching corner component.
-/// A corner component below about 2^-124 in magnitude may contribute zero, since
-/// its third can be subnormal and flushed.
 ///
 /// Known issue: on Metal through wgpu, fast math may combine the three divisions
 /// into a single division of the sum. Corners whose sum exceeds the `f32` range
-/// can then give an infinite result, and the last bits of other results can
-/// change. The tests pass on that backend. See
+/// can then give an infinite result. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family triangle_centroid
@@ -59,13 +56,10 @@ const min_normal = 1.1754943508222875e-38;
 /// result stays finite even when the sum of the corners would overflow.
 ///
 /// Each component is within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the largest matching corner component.
-/// A corner component below about 2^-124 in magnitude may contribute zero, since
-/// its third can be subnormal and flushed.
 ///
 /// Known issue: on Metal through wgpu, fast math may combine the three divisions
 /// into a single division of the sum. Corners whose sum exceeds the `f32` range
-/// can then give an infinite result, and the last bits of other results can
-/// change. The tests pass on that backend. See
+/// can then give an infinite result. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family triangle_centroid
@@ -81,13 +75,10 @@ const min_normal = 1.1754943508222875e-38;
 /// result stays finite even when the sum of the corners would overflow.
 ///
 /// Each component is within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the largest matching corner component.
-/// A corner component below about 2^-124 in magnitude may contribute zero, since
-/// its third can be subnormal and flushed.
 ///
 /// Known issue: on Metal through wgpu, fast math may combine the three divisions
 /// into a single division of the sum. Corners whose sum exceeds the `f32` range
-/// can then give an infinite result, and the last bits of other results can
-/// change. The tests pass on that backend. See
+/// can then give an infinite result. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family triangle_centroid
@@ -99,13 +90,6 @@ const min_normal = 1.1754943508222875e-38;
 
 /// Returns the area vector `cross(b - a, c - a)`: perpendicular to the triangle,
 /// with length twice its area. A zero-area triangle gives the zero vector.
-///
-/// Requires edge vectors `b - a` and `c - a` whose components are below about
-/// 1.3e19 in magnitude.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of inexact results. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family triangle_area_vector
 /// @variant type=vec3f
@@ -121,15 +105,9 @@ const min_normal = 1.1754943508222875e-38;
 /// about 4.4e-16. This covers zero-area triangles. A nonzero result has length
 /// within a few ULP of 1.
 ///
-/// Requires edge vectors `b - a` and `c - a` whose components are below about
-/// 1.3e19 in magnitude. The computed area vector's length must also stay
-/// below about 1.8e19. Large, nearly cancelling edge products can push it there
-/// even when the triangle's true area is small or zero.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic. This changes the last bits of the result and, for
-/// nearly collinear corners, can decide whether the result is zero. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires a computed area vector whose length is below about 1.8e19. Large,
+/// nearly cancelling edge products can push it there even when the triangle's
+/// true area is small or zero.
 ///
 /// @family triangle_normal
 /// @variant type=vec3f
@@ -140,18 +118,13 @@ const min_normal = 1.1754943508222875e-38;
 /// Returns the triangle's area, which is never negative and does not depend on
 /// the corner order. A zero-area triangle gives zero.
 ///
-/// Requires edge vectors `b - a` and `c - a` whose components are below about
-/// 1.3e19 in magnitude. The computed area vector's length must also stay
-/// below about 1.8e19. Large, nearly cancelling edge products can push it there
-/// even when the triangle's true area is small or zero.
+/// Requires a computed area vector whose length is below about 1.8e19. Large,
+/// nearly cancelling edge products can push it there even when the triangle's
+/// true area is small or zero.
 ///
 /// The result is within a few ULP of half the computed area vector's length when
 /// twice the area is at least 2^-51, about 4.4e-16. Smaller areas lose accuracy
-/// as squares underflow or are flushed, and may compute as zero.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of inexact results. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// as squares underflow, and may compute as zero.
 ///
 /// @family triangle_area
 /// @variant type=vec3f
@@ -171,13 +144,8 @@ const min_normal = 1.1754943508222875e-38;
 /// The error is that of `angle_between` in `nibe::math::vector`: at most about
 /// 2.5e-4 radians by the WGSL `atan` bound, and far smaller on most GPUs.
 ///
-/// The accuracy bound holds when every edge component is zero or at least 2^-63,
-/// about 1.1e-19, in magnitude, and the product of the two edge lengths is at
+/// The accuracy bound holds when the product of the two edge lengths is at
 /// least 2^-38, about 3.6e-12. Otherwise underflow can add error.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of inexact results. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family triangle_corner_angle
 /// @variant type=vec3f
@@ -207,13 +175,8 @@ const min_normal = 1.1754943508222875e-38;
 /// 2^-24 / sin²(θ), plus 2.5 ULP. Closer to 0
 /// or π, rounding of the cross product dominates and no bound is promised.
 ///
-/// The accuracy bound holds when every edge component is zero or at least 2^-63,
-/// about 1.1e-19, in magnitude, and the product of the two edge lengths is at
+/// The accuracy bound holds when the product of the two edge lengths is at
 /// least 2^-38, about 3.6e-12. Otherwise underflow can add error.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of inexact results. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family triangle_corner_cotangent
 /// @variant type=vec3f
@@ -231,18 +194,9 @@ const min_normal = 1.1754943508222875e-38;
 /// `v[n - 1]`, sum `triangle_signed_area_vec2f(v[0], v[i], v[i + 1])` for `i`
 /// from 1 to `n - 2`. The polygon need not be convex.
 ///
-/// Requires each nonzero coordinate difference between the corners to be from
-/// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
-/// differences stay normal and their sum stays finite.
-///
-/// An area below 2^-126 in magnitude may be returned as zero, of either sign.
-/// For nearly collinear corners, rounding can also give the wrong sign or zero;
-/// use `orient2d_grid_i32` from `nibe::geom::predicates` when the sign must
-/// be exact.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of inexact results. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// For nearly collinear corners, rounding can give the wrong sign or zero; use
+/// `orient2d_grid_i32` from `nibe::geom::predicates` when the sign must be
+/// exact.
 ///
 /// @family triangle_signed_area
 /// @variant type=vec2f
@@ -262,14 +216,6 @@ const min_normal = 1.1754943508222875e-38;
 /// Returns 0 when the computed doubled area is below 2^-126 in magnitude. This
 /// covers collinear and coincident corners, and also very small or nearly
 /// collinear triangles whose doubled area underflows.
-///
-/// Requires each nonzero coordinate difference between the corners to be from
-/// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
-/// differences stay normal and their sums stay finite.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of inexact results. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family triangle_quality
 /// @variant type=vec2f
@@ -306,10 +252,6 @@ const min_normal = 1.1754943508222875e-38;
 /// 2^-31 to 2^30 in magnitude, about 4.7e-10 to 1.1e9, so products of four
 /// differences stay normal and their sums stay finite.
 ///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of inexact results. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
 /// @family triangle_quality
 /// @variant type=vec3f
 @must_use public fn triangle_quality_vec3f(a: vec3f, b: vec3f, c: vec3f) -> f32 {
@@ -338,14 +280,10 @@ const min_normal = 1.1754943508222875e-38;
 /// `corner`.
 ///
 /// Requires each nonzero coordinate difference between `corner`, `p` and `q`
-/// to be from 2^-50 to 2^62 in magnitude, about 8.9e-16 to 4.6e18.
+/// to be at least 2^-50, about 8.9e-16, in magnitude.
 ///
 /// The error is that of `angle_between` in `nibe::math::vector`: at most about
 /// 2.5e-4 radians by the WGSL `atan` bound, and far smaller on most GPUs.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of inexact results. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family triangle_corner_angle
 /// @variant type=vec2f
@@ -366,15 +304,9 @@ const min_normal = 1.1754943508222875e-38;
 /// results, and rounding can give a degenerate corner a large result instead
 /// of 0.
 ///
-/// Requires each nonzero coordinate difference between `corner`, `p` and `q`
-/// to be from 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products
-/// of two differences stay normal and their sums stay finite. The result must
-/// also stay within the finite `f32` range, which nearly degenerate corners can
-/// exceed. Its error relative to its size grows as the angle nears 0 or π.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic, changing the last bits of inexact results. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires a result within the finite `f32` range, which nearly degenerate
+/// corners can exceed. Its error relative to its size grows as the angle nears
+/// 0 or π.
 ///
 /// @family triangle_corner_cotangent
 /// @variant type=vec2f

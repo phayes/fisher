@@ -9,7 +9,7 @@ import nibe::spatial::grid::{grid_cell_2d, grid_cell_3d};
 // x, 4 on y, and 0.5 on z, so each axis needs its own scale.
 {% set box_low = "vec3f(0.0, -8.0, 2.0)" %}
 {% set box_high = "vec3f(8.0, 8.0, 4.0)" %}
-// The extent-limit rows use the supported extremes. With extent 2^107 and
+// The extent-limit rows use very large and very small boxes. With extent 2^107 and
 // 2^20 cells, x and y are 12345.5 and 700000.5 cells in. With extent 2^-102,
 // x is 1.5 cells in: the small box is used as given, not widened.
 {% set flat_low = "vec3f(0.0, 0.0, 5.0)" %}

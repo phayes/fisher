@@ -9,8 +9,7 @@
 //! Two points whose difference has a computed squared length below 2^-126, the
 //! smallest normal `f32`, define no line: roughly, points closer than 2^-63,
 //! about 1.1e-19. Every function applies this rule before anything else, and
-//! documents what it returns. Near that distance, rounding or flushing of
-//! [subnormals](https://en.wikipedia.org/wiki/Subnormal_number) decides.
+//! documents what it returns.
 
 import nibe::math::vector::cross_vec2f;
 
@@ -53,20 +52,13 @@ public struct LineIntersection_vec2f {
 /// The lines count as parallel when the computed cross product of their
 /// directions is below 2^-126 in magnitude: when the product of the two point
 /// spacings and the sine of the angle between the lines is that small. Near
-/// that bound, rounding or flushing decides. Parallel lines count as coincident
-/// only when the computed cross product of `q0 - p0` with the first direction
-/// is exactly zero. Use `orient2d_grid_i32` from `nibe::geom::predicates` for
-/// exact decisions on grid coordinates.
+/// that bound, rounding decides. Parallel lines count as coincident only when
+/// the computed cross product of `q0 - p0` with the first direction is exactly
+/// zero. Use `orient2d_grid_i32` from `nibe::geom::predicates` for exact
+/// decisions on grid coordinates.
 ///
-/// Requires each nonzero coordinate difference between `p0`, `p1`, `q0` and `q1` to be from
-/// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
-/// differences stay normal and their sums stay finite. The parameters must also stay
-/// within the finite `f32` range, which nearly parallel lines can exceed.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic and replace divisions with reciprocal multiplies,
-/// changing the last bits of inexact results. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// Requires parameters within the finite `f32` range, which nearly parallel
+/// lines can exceed.
 ///
 /// @family line_intersection
 /// @variant type=vec2f
@@ -109,19 +101,9 @@ public fn line_intersection_vec2f(
 /// When `a` and `b` define no line, as the module defines it, returns the
 /// distance from `p` to `a`, which is never negative.
 ///
-/// A point whose distance times the length of `b - a` is below 2^-126 may give
-/// zero, of either sign. For points very close to the line, rounding can also
-/// give the wrong sign; use `orient2d_grid_i32` from `nibe::geom::predicates`
-/// when the side must be exact.
-///
-/// Requires each nonzero coordinate difference between `p`, `a` and `b` to be from
-/// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
-/// differences stay normal and their sums stay finite.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic and replace divisions with reciprocal multiplies,
-/// changing the last bits of inexact results. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
+/// For points very close to the line, rounding can give the wrong sign; use
+/// `orient2d_grid_i32` from `nibe::geom::predicates` when the side must be
+/// exact.
 ///
 /// @family line_signed_distance
 /// @variant type=vec2f
@@ -146,15 +128,6 @@ public fn line_intersection_vec2f(
 /// When every component of the offset from the line to `p` is below 2^-63 in
 /// magnitude, the squares of those components may flush to zero, and so may the
 /// result. This covers some distances up to about 1.4 × 2^-63, sqrt(2) times that bound.
-///
-/// Requires each nonzero coordinate difference between `p`, `a` and `b` to be from
-/// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
-/// differences stay normal and their sums stay finite.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic and replace divisions with reciprocal multiplies,
-/// changing the last bits of inexact results. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family line_distance
 /// @variant type=vec2f
@@ -183,15 +156,6 @@ public fn line_intersection_vec2f(
 /// When every component of the offset from the line to `p` is below 2^-63 in
 /// magnitude, the squares of those components may flush to zero, and so may the
 /// result. This covers some distances up to about 1.7 × 2^-63, sqrt(3) times that bound.
-///
-/// Requires each nonzero coordinate difference between `p`, `a` and `b` to be from
-/// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
-/// differences stay normal and their sums stay finite.
-///
-/// Known issue: on Metal through wgpu, fast math may fuse or reorder this
-/// function's arithmetic and replace divisions with reciprocal multiplies,
-/// changing the last bits of inexact results. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family line_distance
 /// @variant type=vec3f
