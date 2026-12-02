@@ -2,6 +2,10 @@
 
 [Overview](README.md)
 
+- [Getting started](getting-started.md)
+  - [First shaders](tutorial/first_shaders.md)
+  - [Workgroup configuration](tutorial/workgroups.md)
+  - [Subgroups](tutorial/subgroups.md)
 - [Compute configuration](compute_config.md)
 - [Floating-point behavior](floating_point.md)
 - [Library reference](lib/README.md)

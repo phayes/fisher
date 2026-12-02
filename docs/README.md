@@ -5,6 +5,8 @@ for generating, validating, testing, and documenting the library.
 
 ## Using Nibe
 
+- [Getting started](getting-started.md): a short tutorial, from first shaders
+  to workgroup configuration and subgroups.
 - [Library reference](lib/README.md): function signatures, supported types,
   numerical behavior, and execution requirements.
 - [Compute configuration](compute_config.md): shared workgroup and subgroup
