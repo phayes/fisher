@@ -1256,6 +1256,87 @@ result, and WGSL's uniformity analysis accepts it as workgroup-uniform. Use it
 to control branches or loops that call more collectives, which require all
 lanes to participate together.
 
+`reduce_argmin` and `reduce_argmax` also return the lowest `ctx.index` of a
+lane that holds the result, as a `LaneValue`.
+
+### LaneValue
+
+A workgroup's minimum or maximum `value` and the lane that holds it, from
+`reduce_argmin` or `reduce_argmax`.
+
+<div class="nibe-variants" data-family="LaneValue" data-axes="type">
+
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::collectives::reduce::LaneValue_f32">
+
+#### `nibe::collectives::reduce::LaneValue_f32`
+
+```wgsl
+public struct LaneValue_f32 {
+    value: f32,
+    index: u32,
+}
+```
+
+Fields:
+
+- `value: f32`
+
+  The minimum or maximum of all lanes' `value` contributions.
+
+- `index: u32`
+
+  The `ctx.index` of the lowest-indexed lane that passed `value`.
+
+</div>
+
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::reduce::LaneValue_i32">
+
+#### `nibe::collectives::reduce::LaneValue_i32`
+
+```wgsl
+public struct LaneValue_i32 {
+    value: i32,
+    index: u32,
+}
+```
+
+Fields:
+
+- `value: i32`
+
+  The minimum or maximum of all lanes' `value` contributions.
+
+- `index: u32`
+
+  The `ctx.index` of the lowest-indexed lane that passed `value`.
+
+</div>
+
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::reduce::LaneValue_u32">
+
+#### `nibe::collectives::reduce::LaneValue_u32`
+
+```wgsl
+public struct LaneValue_u32 {
+    value: u32,
+    index: u32,
+}
+```
+
+Fields:
+
+- `value: u32`
+
+  The minimum or maximum of all lanes' `value` contributions.
+
+- `index: u32`
+
+  The `ctx.index` of the lowest-indexed lane that passed `value`.
+
+</div>
+
+</div>
+
 ### reduce_and
 
 Returns the bitwise AND of all lanes' `value` contributions to every lane.
@@ -1302,6 +1383,156 @@ public fn reduce_and_u32(value: u32, ctx: WorkgroupContext) -> u32
 - call from every lane, in workgroup-uniform control flow and in the same order;
 - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
 - pass `0xffffffffu` from lanes with no data to contribute; they must still call.
+
+</div>
+
+</div>
+
+### reduce_argmax
+
+Returns the maximum of all lanes' `value` contributions, and the lowest
+`ctx.index` of a lane that passed it, to every lane.
+Workgroup collective; compute stage only.
+
+The caller must:
+
+When several lanes pass the maximum, `index` names the lowest of them.
+Lanes that pass the identity take part in this tie-break, so `index` can name
+one of them when no lane passes a larger value. When every lane passes
+the identity, `index` is `0`.
+
+Both fields of the result are workgroup-uniform, so they can control a branch
+or loop that calls more collectives.
+
+With `subgroups`, also uses two 4-byte workgroup variables per entry point,
+which count as 16 bytes each toward the device's workgroup storage limit.
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+
+<div class="nibe-variants" data-family="reduce_argmax" data-axes="type">
+
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::collectives::reduce::reduce_argmax_f32">
+
+#### `nibe::collectives::reduce::reduce_argmax_f32`
+
+```wgsl
+public fn reduce_argmax_f32(value: f32, ctx: WorkgroupContext) -> LaneValue_f32
+```
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+  size, including one and sizes that are not powers of two);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- pass `-bitcast<f32>(0x7f7fffffu)` from lanes with no data to contribute; they must still call.
+
+Zeros of either sign count as equal, so the lowest-indexed zero wins.
+
+</div>
+
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::reduce::reduce_argmax_i32">
+
+#### `nibe::collectives::reduce::reduce_argmax_i32`
+
+```wgsl
+public fn reduce_argmax_i32(value: i32, ctx: WorkgroupContext) -> LaneValue_i32
+```
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+  size, including one and sizes that are not powers of two);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- pass `(-2147483647i - 1i)` from lanes with no data to contribute; they must still call.
+
+</div>
+
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::reduce::reduce_argmax_u32">
+
+#### `nibe::collectives::reduce::reduce_argmax_u32`
+
+```wgsl
+public fn reduce_argmax_u32(value: u32, ctx: WorkgroupContext) -> LaneValue_u32
+```
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+  size, including one and sizes that are not powers of two);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- pass `0u` from lanes with no data to contribute; they must still call.
+
+</div>
+
+</div>
+
+### reduce_argmin
+
+Returns the minimum of all lanes' `value` contributions, and the lowest
+`ctx.index` of a lane that passed it, to every lane.
+Workgroup collective; compute stage only.
+
+The caller must:
+
+When several lanes pass the minimum, `index` names the lowest of them.
+Lanes that pass the identity take part in this tie-break, so `index` can name
+one of them when no lane passes a smaller value. When every lane passes
+the identity, `index` is `0`.
+
+Both fields of the result are workgroup-uniform, so they can control a branch
+or loop that calls more collectives.
+
+With `subgroups`, also uses two 4-byte workgroup variables per entry point,
+which count as 16 bytes each toward the device's workgroup storage limit.
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+
+<div class="nibe-variants" data-family="reduce_argmin" data-axes="type">
+
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::collectives::reduce::reduce_argmin_f32">
+
+#### `nibe::collectives::reduce::reduce_argmin_f32`
+
+```wgsl
+public fn reduce_argmin_f32(value: f32, ctx: WorkgroupContext) -> LaneValue_f32
+```
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+  size, including one and sizes that are not powers of two);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- pass `bitcast<f32>(0x7f7fffffu)` from lanes with no data to contribute; they must still call.
+
+Zeros of either sign count as equal, so the lowest-indexed zero wins.
+
+</div>
+
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::reduce::reduce_argmin_i32">
+
+#### `nibe::collectives::reduce::reduce_argmin_i32`
+
+```wgsl
+public fn reduce_argmin_i32(value: i32, ctx: WorkgroupContext) -> LaneValue_i32
+```
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+  size, including one and sizes that are not powers of two);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- pass `2147483647i` from lanes with no data to contribute; they must still call.
+
+</div>
+
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::reduce::reduce_argmin_u32">
+
+#### `nibe::collectives::reduce::reduce_argmin_u32`
+
+```wgsl
+public fn reduce_argmin_u32(value: u32, ctx: WorkgroupContext) -> LaneValue_u32
+```
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+  size, including one and sizes that are not powers of two);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- pass `4294967295u` from lanes with no data to contribute; they must still call.
 
 </div>
 

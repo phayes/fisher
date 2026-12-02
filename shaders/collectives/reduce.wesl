@@ -6,9 +6,13 @@
 //! result, and WGSL's uniformity analysis accepts it as workgroup-uniform. Use it
 //! to control branches or loops that call more collectives, which require all
 //! lanes to participate together.
+//!
+//! `reduce_argmin` and `reduce_argmax` also return the lowest `ctx.index` of a
+//! lane that holds the result, as a `LaneValue`.
 
 import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
 import nibe::collectives::scratch::scratch_1a;
+import nibe::bits::float::ordered::{decode_ordered_f32, encode_ordered_f32};
 
 // In workgroups of up to 128 lanes, lane `0` stores the subgroup count here for
 // a workgroup-uniform read.
@@ -2262,4 +2266,263 @@ public fn reduce_xor_u32(value: u32, ctx: WorkgroupContext) -> u32 {
     // Let every lane finish reading before another collective overwrites `scratch_1a`.
     workgroupBarrier();
     return result;
+}
+
+/// A workgroup's minimum or maximum `value` and the lane that holds it, from
+/// `reduce_argmin` or `reduce_argmax`.
+/// @family LaneValue
+/// @variant type=f32
+public struct LaneValue_f32 {
+    /// The minimum or maximum of all lanes' `value` contributions.
+    value: f32,
+    /// The `ctx.index` of the lowest-indexed lane that passed `value`.
+    index: u32,
+}
+
+/// A workgroup's minimum or maximum `value` and the lane that holds it, from
+/// `reduce_argmin` or `reduce_argmax`.
+/// @family LaneValue
+/// @variant type=i32
+public struct LaneValue_i32 {
+    /// The minimum or maximum of all lanes' `value` contributions.
+    value: i32,
+    /// The `ctx.index` of the lowest-indexed lane that passed `value`.
+    index: u32,
+}
+
+/// A workgroup's minimum or maximum `value` and the lane that holds it, from
+/// `reduce_argmin` or `reduce_argmax`.
+/// @family LaneValue
+/// @variant type=u32
+public struct LaneValue_u32 {
+    /// The minimum or maximum of all lanes' `value` contributions.
+    value: u32,
+    /// The `ctx.index` of the lowest-indexed lane that passed `value`.
+    index: u32,
+}
+
+/// Returns the minimum of all lanes' `value` contributions, and the lowest
+/// `ctx.index` of a lane that passed it, to every lane.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+///   size, including one and sizes that are not powers of two);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+/// - pass `bitcast<f32>(0x7f7fffffu)` from lanes with no data to contribute; they must still call.
+///
+/// When several lanes pass the minimum, `index` names the lowest of them.
+/// Lanes that pass the identity take part in this tie-break, so `index` can name
+/// one of them when no lane passes a smaller value. When every lane passes
+/// the identity, `index` is `0`.
+///
+/// Zeros of either sign count as equal, so the lowest-indexed zero wins.
+///
+/// Both fields of the result are workgroup-uniform, so they can control a branch
+/// or loop that calls more collectives.
+///
+/// With `subgroups`, also uses two 4-byte workgroup variables per entry point,
+/// which count as 16 bytes each toward the device's workgroup storage limit.
+///
+/// @family reduce_argmin
+/// @variant type=f32
+/// @scratch 1a
+public fn reduce_argmin_f32(value: f32, ctx: WorkgroupContext) -> LaneValue_f32 {
+    // Compare order-preserving keys, so every lane agrees on the winner bit for
+    // bit. Map the negative-zero key onto positive zero's so the two tie.
+    let encoded = encode_ordered_f32(value);
+    let key = select(encoded, 0x80000000u, encoded == 0x7fffffffu);
+    let best = reduce_min_u32(key, ctx);
+
+    // Each lane holding the minimum offers its index; the lowest wins.
+    let index = reduce_min_u32(select(0xffffffffu, ctx.index, key == best), ctx);
+
+    return LaneValue_f32(decode_ordered_f32(best), index);
+}
+
+/// Returns the minimum of all lanes' `value` contributions, and the lowest
+/// `ctx.index` of a lane that passed it, to every lane.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+///   size, including one and sizes that are not powers of two);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+/// - pass `2147483647i` from lanes with no data to contribute; they must still call.
+///
+/// When several lanes pass the minimum, `index` names the lowest of them.
+/// Lanes that pass the identity take part in this tie-break, so `index` can name
+/// one of them when no lane passes a smaller value. When every lane passes
+/// the identity, `index` is `0`.
+///
+/// Both fields of the result are workgroup-uniform, so they can control a branch
+/// or loop that calls more collectives.
+///
+/// With `subgroups`, also uses two 4-byte workgroup variables per entry point,
+/// which count as 16 bytes each toward the device's workgroup storage limit.
+///
+/// @family reduce_argmin
+/// @variant type=i32
+/// @scratch 1a
+public fn reduce_argmin_i32(value: i32, ctx: WorkgroupContext) -> LaneValue_i32 {
+    let key = value;
+    let best = reduce_min_i32(value, ctx);
+
+    // Each lane holding the minimum offers its index; the lowest wins.
+    let index = reduce_min_u32(select(0xffffffffu, ctx.index, key == best), ctx);
+
+    return LaneValue_i32(best, index);
+}
+
+/// Returns the minimum of all lanes' `value` contributions, and the lowest
+/// `ctx.index` of a lane that passed it, to every lane.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+///   size, including one and sizes that are not powers of two);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+/// - pass `4294967295u` from lanes with no data to contribute; they must still call.
+///
+/// When several lanes pass the minimum, `index` names the lowest of them.
+/// Lanes that pass the identity take part in this tie-break, so `index` can name
+/// one of them when no lane passes a smaller value. When every lane passes
+/// the identity, `index` is `0`.
+///
+/// Both fields of the result are workgroup-uniform, so they can control a branch
+/// or loop that calls more collectives.
+///
+/// With `subgroups`, also uses two 4-byte workgroup variables per entry point,
+/// which count as 16 bytes each toward the device's workgroup storage limit.
+///
+/// @family reduce_argmin
+/// @variant type=u32
+/// @scratch 1a
+public fn reduce_argmin_u32(value: u32, ctx: WorkgroupContext) -> LaneValue_u32 {
+    let key = value;
+    let best = reduce_min_u32(value, ctx);
+
+    // Each lane holding the minimum offers its index; the lowest wins.
+    let index = reduce_min_u32(select(0xffffffffu, ctx.index, key == best), ctx);
+
+    return LaneValue_u32(best, index);
+}
+
+/// Returns the maximum of all lanes' `value` contributions, and the lowest
+/// `ctx.index` of a lane that passed it, to every lane.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+///   size, including one and sizes that are not powers of two);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+/// - pass `-bitcast<f32>(0x7f7fffffu)` from lanes with no data to contribute; they must still call.
+///
+/// When several lanes pass the maximum, `index` names the lowest of them.
+/// Lanes that pass the identity take part in this tie-break, so `index` can name
+/// one of them when no lane passes a larger value. When every lane passes
+/// the identity, `index` is `0`.
+///
+/// Zeros of either sign count as equal, so the lowest-indexed zero wins.
+///
+/// Both fields of the result are workgroup-uniform, so they can control a branch
+/// or loop that calls more collectives.
+///
+/// With `subgroups`, also uses two 4-byte workgroup variables per entry point,
+/// which count as 16 bytes each toward the device's workgroup storage limit.
+///
+/// @family reduce_argmax
+/// @variant type=f32
+/// @scratch 1a
+public fn reduce_argmax_f32(value: f32, ctx: WorkgroupContext) -> LaneValue_f32 {
+    // Compare order-preserving keys, so every lane agrees on the winner bit for
+    // bit. Map the negative-zero key onto positive zero's so the two tie.
+    let encoded = encode_ordered_f32(value);
+    let key = select(encoded, 0x80000000u, encoded == 0x7fffffffu);
+    let best = reduce_max_u32(key, ctx);
+
+    // Each lane holding the maximum offers its index; the lowest wins.
+    let index = reduce_min_u32(select(0xffffffffu, ctx.index, key == best), ctx);
+
+    return LaneValue_f32(decode_ordered_f32(best), index);
+}
+
+/// Returns the maximum of all lanes' `value` contributions, and the lowest
+/// `ctx.index` of a lane that passed it, to every lane.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+///   size, including one and sizes that are not powers of two);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+/// - pass `(-2147483647i - 1i)` from lanes with no data to contribute; they must still call.
+///
+/// When several lanes pass the maximum, `index` names the lowest of them.
+/// Lanes that pass the identity take part in this tie-break, so `index` can name
+/// one of them when no lane passes a larger value. When every lane passes
+/// the identity, `index` is `0`.
+///
+/// Both fields of the result are workgroup-uniform, so they can control a branch
+/// or loop that calls more collectives.
+///
+/// With `subgroups`, also uses two 4-byte workgroup variables per entry point,
+/// which count as 16 bytes each toward the device's workgroup storage limit.
+///
+/// @family reduce_argmax
+/// @variant type=i32
+/// @scratch 1a
+public fn reduce_argmax_i32(value: i32, ctx: WorkgroupContext) -> LaneValue_i32 {
+    let key = value;
+    let best = reduce_max_i32(value, ctx);
+
+    // Each lane holding the maximum offers its index; the lowest wins.
+    let index = reduce_min_u32(select(0xffffffffu, ctx.index, key == best), ctx);
+
+    return LaneValue_i32(best, index);
+}
+
+/// Returns the maximum of all lanes' `value` contributions, and the lowest
+/// `ctx.index` of a lane that passed it, to every lane.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+///   size, including one and sizes that are not powers of two);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+/// - pass `0u` from lanes with no data to contribute; they must still call.
+///
+/// When several lanes pass the maximum, `index` names the lowest of them.
+/// Lanes that pass the identity take part in this tie-break, so `index` can name
+/// one of them when no lane passes a larger value. When every lane passes
+/// the identity, `index` is `0`.
+///
+/// Both fields of the result are workgroup-uniform, so they can control a branch
+/// or loop that calls more collectives.
+///
+/// With `subgroups`, also uses two 4-byte workgroup variables per entry point,
+/// which count as 16 bytes each toward the device's workgroup storage limit.
+///
+/// @family reduce_argmax
+/// @variant type=u32
+/// @scratch 1a
+public fn reduce_argmax_u32(value: u32, ctx: WorkgroupContext) -> LaneValue_u32 {
+    let key = value;
+    let best = reduce_max_u32(value, ctx);
+
+    // Each lane holding the maximum offers its index; the lowest wins.
+    let index = reduce_min_u32(select(0xffffffffu, ctx.index, key == best), ctx);
+
+    return LaneValue_u32(best, index);
 }

@@ -1,0 +1,121 @@
+import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
+import nibe::collectives::reduce::reduce_sum_u32;
+{% for t in types(lanes=1) %}
+import nibe::collectives::reduce::{reduce_argmin_{{ t.name }}, reduce_argmax_{{ t.name }}};
+{% endfor %}
+{% for op in ["min", "max"] %}
+{% for t in types(lanes=1) %}
+{#
+  `low` and `high` are the lowest and highest finite values for this type.
+  Build the largest finite `f32` from its bits, then negate it for `low`.
+  The linker reprints its decimal literal as a value above the `f32` range.
+#}
+{% set low = "-bitcast<f32>(0x7f7fffffu)" if t.kind == "float" else literal(t, t.min) %}
+{% set high = "bitcast<f32>(0x7f7fffffu)" if t.kind == "float" else literal(t, t.max) %}
+{% set identity = high if op == "min" else low %}
+{% set extreme = low if op == "min" else high %}
+{% set fn = "reduce_arg" ~ op ~ "_" ~ t.name %}
+
+@expects(vec2<bool>(true))
+fn test_arg{{ op }}_interior_winner_{{ t.name }}(ctx: WorkgroupContext) -> vec2<bool> {
+    // The {{ op }} sits only at the middle lane; values move away from it on both sides.
+    let pivot = WORKGROUP_SIZE / 2u;
+    let distance = select(pivot - ctx.index, ctx.index - pivot, ctx.index >= pivot);
+{% if op == "min" %}
+    let value = {{ t.wgsl }}(5u + distance);
+{% else %}
+    let value = {{ t.wgsl }}(1000u - distance);
+{% endif %}
+    let result = {{ fn }}(value, ctx);
+    return vec2(result.value == {{ literal(t, 5 if op == "min" else 1000) }}, result.index == pivot);
+}
+
+@expects(vec2<bool>(true))
+fn test_arg{{ op }}_tie_picks_lowest_index_{{ t.name }}(ctx: WorkgroupContext) -> vec2<bool> {
+    // Every lane from the middle up holds the {{ op }}; the lanes below do not.
+    let first_tied = WORKGROUP_SIZE / 2u;
+    let tied = {{ literal(t, 3 if op == "min" else 9) }};
+    let other = {{ literal(t, 9 if op == "min" else 3) }};
+    let result = {{ fn }}(select(other, tied, ctx.index >= first_tied), ctx);
+    return vec2(result.value == tied, result.index == first_tied);
+}
+
+@expects(vec2<bool>(true))
+fn test_arg{{ op }}_all_equal_{{ t.name }}(ctx: WorkgroupContext) -> vec2<bool> {
+    let result = {{ fn }}({{ literal(t, 7) }}, ctx);
+    return vec2(result.value == {{ literal(t, 7) }}, result.index == 0u);
+}
+
+@expects(vec4<bool>(true))
+fn test_arg{{ op }}_extremes_and_padding_{{ t.name }}(ctx: WorkgroupContext) -> vec4<bool> {
+    // Only the last lane is active, holding the type's {{ "lowest" if op == "min" else "highest" }} value.
+    let last = WORKGROUP_SIZE - 1u;
+    let found = {{ fn }}(select({{ identity }}, {{ extreme }}, ctx.index == last), ctx);
+    // No lane is active.
+    let empty = {{ fn }}({{ identity }}, ctx);
+    return vec4(found.value == {{ extreme }}, found.index == last, empty.value == {{ identity }}, empty.index == 0u);
+}
+{% if t.signed %}
+
+@expects(vec2<bool>(true))
+fn test_arg{{ op }}_negative_values_{{ t.name }}(ctx: WorkgroupContext) -> vec2<bool> {
+    let result = {{ fn }}(-{{ t.wgsl }}(ctx.index + 1u), ctx);
+{% if op == "min" %}
+    return vec2(result.value == -{{ t.wgsl }}(WORKGROUP_SIZE), result.index == WORKGROUP_SIZE - 1u);
+{% else %}
+    return vec2(result.value == {{ literal(t, -1) }}, result.index == 0u);
+{% endif %}
+}
+{% endif %}
+
+@expects(true)
+fn test_arg{{ op }}_result_controls_collective_{{ t.name }}(ctx: WorkgroupContext) -> bool {
+    // Branch on both fields around another collective; this compiles only if
+    // the result is workgroup-uniform.
+    let result = {{ fn }}({{ t.wgsl }}(ctx.index), ctx);
+    let expected_index = {{ "0u" if op == "min" else "WORKGROUP_SIZE - 1u" }};
+    var count = 0u;
+    if (result.index == expected_index) & (result.value == {{ t.wgsl }}(expected_index)) {
+        count = reduce_sum_u32(1u, ctx);
+    }
+    return count == WORKGROUP_SIZE;
+}
+{% endfor %}
+{% endfor %}
+{% for t in types(lanes=1) %}
+
+@expects(vec4<bool>(true))
+fn test_argmin_argmax_reuse_scratch_{{ t.name }}(ctx: WorkgroupContext) -> vec4<bool> {
+    // Back-to-back calls with another collective on the same scratch bank.
+    let last = WORKGROUP_SIZE - 1u;
+    let ascending = reduce_argmin_{{ t.name }}({{ t.wgsl }}(ctx.index), ctx);
+    let count = reduce_sum_u32(1u, ctx);
+    let largest = reduce_argmax_{{ t.name }}({{ t.wgsl }}(ctx.index), ctx);
+    let descending = reduce_argmin_{{ t.name }}({{ t.wgsl }}(last - ctx.index), ctx);
+    return vec4(
+        (ascending.value == {{ t.zero }}) & (ascending.index == 0u),
+        count == WORKGROUP_SIZE,
+        (largest.value == {{ t.wgsl }}(last)) & (largest.index == last),
+        (descending.value == {{ t.zero }}) & (descending.index == last),
+    );
+}
+{% endfor %}
+
+@expects(vec4<bool>(true))
+fn test_argmin_argmax_signed_zeros_tie_f32(ctx: WorkgroupContext) -> vec4<bool> {
+    // Zeros of both signs alternate, starting with each sign in turn. Either
+    // way the lowest lane wins and the value is zero.
+    let even = ctx.index % 2u == 0u;
+    let positive_first = select(-0.0, 0.0, even);
+    let negative_first = select(0.0, -0.0, even);
+    let min_a = reduce_argmin_f32(positive_first, ctx);
+    let min_b = reduce_argmin_f32(negative_first, ctx);
+    let max_a = reduce_argmax_f32(positive_first, ctx);
+    let max_b = reduce_argmax_f32(negative_first, ctx);
+    return vec4(
+        (min_a.value == 0.0) & (min_a.index == 0u),
+        (min_b.value == 0.0) & (min_b.index == 0u),
+        (max_a.value == 0.0) & (max_a.index == 0u),
+        (max_b.value == 0.0) & (max_b.index == 0u),
+    );
+}
