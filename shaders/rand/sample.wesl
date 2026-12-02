@@ -133,8 +133,9 @@ const below_one: f32 = 0.99999994;
 ///
 /// Pass `u` with both components in [0, 1].
 ///
-/// - `u.x` sets the height along `y`: `y = 1 - 2 * u.x`, so `u.x = 0` gives
-///   `(0, 1, 0)` and `u.x` near `1` gives directions near `(0, -1, 0)`.
+/// - `u.x` sets the height along `y`: `y = 1 - 2 * u.x`, so `u.x = 0` gives the
+///   `+y` pole, `(0, 1, 0)`, up to the length error below, and `u.x` near `1`
+///   gives directions near `(0, -1, 0)`.
 /// - `u.y` sets the angle around `y`, from `-pi` (`u.y = 0`) to `pi`, measured from
 ///   `+x` toward `+z`. `u.y = 0.5` gives the `+x` side.
 /// - The result's length is within 0.001 of 1, the error WGSL allows in `cos` and
@@ -162,10 +163,12 @@ const below_one: f32 = 0.99999994;
 ///   `0.99999994`.
 /// - Rounding can move a result onto the edge of a neighbouring slice.
 /// - `index + u` is rounded to an `f32`, whose spacing near `index` is about
-///   `index * 2^-23`. From `index = 2^23`, `u` no longer moves the result.
+///   `index * 2^-23`. From `index = 2^23`, the sum rounds to a whole number, so
+///   the result lands on a slice edge.
 ///
-/// For evenly spaced angles with jitter, multiply the result by 2π. To rotate the
-/// whole set, add an offset in turns and take `fract` before multiplying.
+/// For evenly spaced angles with jitter, use `pi * (2 * result - 1)`, which stays
+/// in [-π, π] where WGSL bounds `cos` and `sin` error. To rotate the whole set,
+/// add an offset in turns and take `fract` first.
 ///
 /// @family stratified
 /// @variant type=f32
