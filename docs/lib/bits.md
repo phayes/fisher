@@ -8,9 +8,9 @@ Reorder bytes and bits, count whether set bits are odd or even, and select or
 remove the lowest set bit in unsigned integers.
 
 A set bit is a bit whose value is `1`. The lowest bit is the rightmost bit in
-binary notation, also called the least significant bit.
+binary notation, also called the [least significant bit](https://en.wikipedia.org/wiki/Bit_numbering).
 
-`swap_bytes` reverses byte order; `reverse_low_bits` reverses a chosen number
+`swap_bytes` reverses [byte order](https://en.wikipedia.org/wiki/Endianness); `reverse_low_bits` reverses a chosen number
 of bits starting at the lowest bit. `parity` reports whether the number of set
 bits is odd or even. `isolate_lowest_set` keeps only the lowest set bit, while
 `clear_lowest_set` removes it, which is useful when processing set bits in turn.
@@ -142,7 +142,7 @@ Works on each component separately.
 ### parity
 
 Returns `1` if `value` contains an odd number of `1` bits, or `0` if it contains
-an even number. This odd-or-even result is called parity. For example, `0x7`
+an even number. This odd-or-even result is called [parity](https://en.wikipedia.org/wiki/Parity_function). For example, `0x7`
 (binary `111`) returns `1`, while `0x3` (binary `11`) and `0` both return `0`.
 
 <div class="nibe-variants" data-family="parity" data-axes="type">
@@ -331,11 +331,11 @@ Works on each component separately.
 
 ## Module `bits/float/classify`
 
-Classification of `f32` values by their IEEE-754 bit pattern.
+Classification of `f32` values by their [IEEE-754](https://en.wikipedia.org/wiki/IEEE_754) bit pattern.
 
 `is_nan_bits`, `is_inf_bits`, `is_finite_bits`, and `is_subnormal_bits` report
-whether an `f32` encoding is a NaN, an infinity, a finite value, or a
-subnormal. They inspect the sign, exponent, and mantissa bits with integer
+whether an `f32` encoding is a [NaN](https://en.wikipedia.org/wiki/NaN), an infinity, a finite value, or a
+[subnormal](https://en.wikipedia.org/wiki/Subnormal_number). They inspect the sign, exponent, and mantissa bits with integer
 operations instead of comparing floats, because WGSL lets implementations
 assume that float values are finite and fold tests such as `x != x` away.
 
@@ -1011,12 +1011,12 @@ bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern
 
 ## Module `bits/float/compare`
 
-Comparison of `f32` values stored as their IEEE-754 bit patterns.
+Comparison of `f32` values stored as their [IEEE-754](https://en.wikipedia.org/wiki/IEEE_754) bit patterns.
 
 `same_value_bits` tells whether two `f32` encodings hold the same value, using
 integer operations only. Use it on bits loaded from storage, such as a buffer
 declared as `array<u32>`, when the answer must not depend on how a device
-treats subnormals or the sign of zero. For `f32` values already in registers,
+treats [subnormals](https://en.wikipedia.org/wiki/Subnormal_number) or the [sign of zero](https://en.wikipedia.org/wiki/Signed_zero). For `f32` values already in registers,
 use `==`.
 
 ### same_value_bits
@@ -1112,7 +1112,7 @@ sort over the key's bits. `decode_ordered` turns a key back into the original fl
 
 The key transform itself is exact: it rearranges bit patterns and does no arithmetic.
 Passing values through `f32` is not always exact, though. WGSL lets an implementation
-flush a subnormal to zero when `bitcast` reinterprets it, and lets it ignore the sign of
+flush a [subnormal](https://en.wikipedia.org/wiki/Subnormal_number) to zero when `bitcast` reinterprets it, and lets it ignore the sign of
 a zero. Normal values always keep their bits; subnormals and zeros may not. Each
 function's contract spells out what that means for its result.
 
@@ -1191,7 +1191,7 @@ Works on each component separately.
 Encodes `value` as an unsigned key whose integer order follows numeric order.
 
 When two inputs keep their bits, `a < b` implies that the key for `a` is less than the key
-for `b`, and equal keys mean identical bits. Negative zero and positive zero get two
+for `b`, and equal keys mean identical bits. [Negative zero](https://en.wikipedia.org/wiki/Signed_zero) and positive zero get two
 different, adjacent keys: `-0.0` encodes to `0x7fffffff`, just below `+0.0` at `0x80000000`.
 Sorting keys therefore puts `-0.0` before `+0.0`, even though the two compare equal as
 floats. Negative values that keep their bits encode below `0x80000000`, and positive
@@ -1273,7 +1273,7 @@ bits, or split the combined value back into its components.
 The matching `deinterleave` functions recover those bits. The `spread_bits`
 and `compact_bits` helpers move one component's bits apart or together.
 
-Bit position `0` is the least significant bit. Component `x` owns this bit,
+Bit position `0` is the [least significant bit](https://en.wikipedia.org/wiki/Bit_numbering). Component `x` owns this bit,
 followed by `y`, then `z` when there are three components. This order repeats
 for each successive bit of the components. Unused input bits are ignored;
 callers do not need to clear them first.
@@ -1484,13 +1484,13 @@ public fn spread_bits_3d(value: u32) -> u32
 
 ## Module `bits/mask`
 
-Bit masks, rotation, and alignment for unsigned integers.
+[Bit masks](https://en.wikipedia.org/wiki/Mask_%28computing%29), [rotation](https://en.wikipedia.org/wiki/Circular_shift), and [alignment](https://en.wikipedia.org/wiki/Data_structure_alignment) for unsigned integers.
 
 `low_mask` builds a mask of the lowest `n` bits. `rotate_left` and `rotate_right`
 rotate bits, moving the bits shifted out of one end back in at the other.
 `align_down` and `align_up` round a value to a multiple of any nonzero
 alignment; `align_down_pow2` and `align_up_pow2` do the same faster when the
-alignment is a power of two.
+alignment is a [power of two](https://en.wikipedia.org/wiki/Power_of_two).
 
 Every function works on `u32` and on vectors of `u32`. Vector variants take a
 vector for every argument and treat each component separately, so each lane
@@ -1701,7 +1701,7 @@ Requires every component of `alignment` to be a power of two (`1`, `2`, `4`, up 
 `2147483648`). Other alignments, including `0`, give meaningless results; this
 is not checked. Use `align_up` for alignments that are not powers of two.
 
-When the rounded value would exceed `4294967295`, the result wraps around to
+When the rounded value would exceed `4294967295`, the result [wraps around](https://en.wikipedia.org/wiki/Integer_overflow) to
 `0`. This happens only for values above the largest aligned value,
 `4294967296 - alignment`. A result smaller than `value` signals this overflow.
 
@@ -1948,10 +1948,10 @@ Rotates each component using the matching component of `amount`.
 
 ## Module `bits/power_of_two`
 
-Power-of-two tests and rounding: `is_power_of_two`, `next_power_of_two`,
+[Power-of-two](https://en.wikipedia.org/wiki/Power_of_two) tests and rounding: `is_power_of_two`, `next_power_of_two`,
 `floor_log2`, and `ceil_log2`.
 
-Use these to size buffers and textures, pick mip or tree levels, or check
+Use these to size buffers and textures, pick [mip](https://en.wikipedia.org/wiki/Mipmap) or tree levels, or check
 that a configured size meets a power-of-two requirement. Vector variants
 work on each component separately.
 

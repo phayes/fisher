@@ -12,7 +12,7 @@
 //! - Build one from a small position with `split_from`, or from a cell you
 //!   already know plus a local offset with `split_from_parts`.
 //! - Move it with `split_translate`, mirror it with `split_negate`, and double
-//!   it exactly with `split_double`, as for each octave of a fractal sum.
+//!   it exactly with `split_double`, as for each octave of a [fractal sum](https://en.wikipedia.org/wiki/Fractional_Brownian_motion).
 //! - Convert back with `split_to`, which rounds to `f32`.
 //!
 //! ```wesl
@@ -32,7 +32,7 @@
 //! Every function returns a fraction at least `0` and below `1` in every
 //! component, so the cell is the floor of the position it represents. Cells
 //! are `i32`: each function states how much room it needs before a cell
-//! component would overflow.
+//! component would [overflow](https://en.wikipedia.org/wiki/Integer_overflow).
 
 // Provenance: original Nibe code.
 

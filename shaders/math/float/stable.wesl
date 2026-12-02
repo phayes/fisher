@@ -2,10 +2,10 @@
 //! Accurate alternatives to three common floating-point formulas.
 //!
 //! `hypot` computes `sqrt(x * x + y * y)`, the length of a right triangle's
-//! hypotenuse, even when squaring the inputs directly would overflow or lose
+//! [hypotenuse](https://en.wikipedia.org/wiki/Hypotenuse), even when squaring the inputs directly would overflow or lose
 //! tiny values. `log1p` computes `log(1 + x)` and `expm1` computes `exp(x) - 1`.
 //! Both preserve accuracy near zero, where the direct formulas can lose most
-//! or all meaningful digits. Vector variants process each component separately.
+//! or all [meaningful digits](https://en.wikipedia.org/wiki/Catastrophic_cancellation). Vector variants process each component separately.
 //!
 //! The error bounds account for the rounding allowed by WGSL's `f32` rules and
 //! hold when the implementation evaluates operations in the order written in the
@@ -50,7 +50,7 @@ const log1p_large: f32 = 16777216.0;
 /// value is normal.
 ///
 /// Nonzero values smaller in magnitude than the normal `f32` range are called
-/// subnormals. A subnormal input may be used as given or treated as zero. If
+/// [subnormals](https://en.wikipedia.org/wiki/Subnormal_number). A subnormal input may be used as given or treated as zero. If
 /// the other input is normal, the error bound applies to the calculation with
 /// whichever value was used. If both inputs are subnormal or zero, there is no
 /// error bound and the result may be zero.
@@ -113,7 +113,7 @@ const log1p_large: f32 = 16777216.0;
 /// value is normal.
 ///
 /// Nonzero values smaller in magnitude than the normal `f32` range are called
-/// subnormals. A subnormal input may be used as given or treated as zero. If
+/// [subnormals](https://en.wikipedia.org/wiki/Subnormal_number). A subnormal input may be used as given or treated as zero. If
 /// the other input is normal, the error bound applies to the calculation with
 /// whichever value was used. If both inputs are subnormal or zero, there is no
 /// error bound and the result may be zero.
@@ -180,7 +180,7 @@ const log1p_large: f32 = 16777216.0;
 /// value is normal.
 ///
 /// Nonzero values smaller in magnitude than the normal `f32` range are called
-/// subnormals. A subnormal input may be used as given or treated as zero. If
+/// [subnormals](https://en.wikipedia.org/wiki/Subnormal_number). A subnormal input may be used as given or treated as zero. If
 /// the other input is normal, the error bound applies to the calculation with
 /// whichever value was used. If both inputs are subnormal or zero, there is no
 /// error bound and the result may be zero.
@@ -247,7 +247,7 @@ const log1p_large: f32 = 16777216.0;
 /// value is normal.
 ///
 /// Nonzero values smaller in magnitude than the normal `f32` range are called
-/// subnormals. A subnormal input may be used as given or treated as zero. If
+/// [subnormals](https://en.wikipedia.org/wiki/Subnormal_number). A subnormal input may be used as given or treated as zero. If
 /// the other input is normal, the error bound applies to the calculation with
 /// whichever value was used. If both inputs are subnormal or zero, there is no
 /// error bound and the result may be zero.
@@ -303,7 +303,7 @@ const log1p_large: f32 = 16777216.0;
 ///
 /// Requires `x > -1`.
 ///
-/// For normal `x`, the relative error is at most 2^-20, about 8 ULP (steps
+/// For normal `x`, the relative error is at most 2^-20, about 8 [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) (steps
 /// between nearby representable values), when the implementation evaluates the
 /// operations in the order written in the source. The result is exactly zero for zero
 /// input. WGSL may flush subnormals, values below the normal `f32` range, to zero.
@@ -363,7 +363,7 @@ const log1p_large: f32 = 16777216.0;
 ///
 /// Requires `x > -1`.
 ///
-/// For normal `x`, the relative error is at most 2^-20, about 8 ULP (steps
+/// For normal `x`, the relative error is at most 2^-20, about 8 [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) (steps
 /// between nearby representable values), when the implementation evaluates the
 /// operations in the order written in the source. The result is exactly zero for zero
 /// input. WGSL may flush subnormals, values below the normal `f32` range, to zero.
@@ -423,7 +423,7 @@ const log1p_large: f32 = 16777216.0;
 ///
 /// Requires `x > -1`.
 ///
-/// For normal `x`, the relative error is at most 2^-20, about 8 ULP (steps
+/// For normal `x`, the relative error is at most 2^-20, about 8 [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) (steps
 /// between nearby representable values), when the implementation evaluates the
 /// operations in the order written in the source. The result is exactly zero for zero
 /// input. WGSL may flush subnormals, values below the normal `f32` range, to zero.
@@ -483,7 +483,7 @@ const log1p_large: f32 = 16777216.0;
 ///
 /// Requires `x > -1`.
 ///
-/// For normal `x`, the relative error is at most 2^-20, about 8 ULP (steps
+/// For normal `x`, the relative error is at most 2^-20, about 8 [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) (steps
 /// between nearby representable values), when the implementation evaluates the
 /// operations in the order written in the source. The result is exactly zero for zero
 /// input. WGSL may flush subnormals, values below the normal `f32` range, to zero.

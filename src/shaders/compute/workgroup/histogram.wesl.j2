@@ -1,4 +1,4 @@
-//! Workgroup histograms: count how many values fall into each of a fixed number of bins.
+//! Workgroup [histograms](https://en.wikipedia.org/wiki/Histogram): count how many values fall into each of a fixed number of bins.
 //!
 //! - `histogram_16`, `histogram_256`, `histogram_lanes`: 16, 256 or
 //!   `WORKGROUP_SIZE` bins. Every lane contributes one bin and asks about one bin;
@@ -16,7 +16,7 @@
 //!   lower bins.
 //!
 //! This entry point counts the low four bits of each key and stores all 16 counts,
-//! as one block of a radix sort does:
+//! as one block of a [radix sort](https://en.wikipedia.org/wiki/Radix_sort) does:
 //!
 //! ```wesl
 //! public import nibe::compute_config::WORKGROUP_SIZE;
@@ -52,10 +52,10 @@
 //!   bin: `histogram_16(digit, digit, ctx).start` is where that bin begins.
 //!
 //! To count a varying number of values per lane, accumulate in steps. With
-//! `_claim`, the same steps group items by bin, as a counting sort does: count
+//! `_claim`, the same steps group items by bin, as a [counting sort](https://en.wikipedia.org/wiki/Counting_sort) does: count
 //! the items in each bin, lay the bins out one after another, then fill each
 //! bin's range. This entry point builds a list of neighbours for each vertex
-//! below 256, in compressed sparse row (CSR) form:
+//! below 256, in [compressed sparse row](https://en.wikipedia.org/wiki/Sparse_matrix#Compressed_sparse_row_%28CSR,_CRS_or_Yale_format%29) (CSR) form:
 //!
 //! ```wesl
 //! public import nibe::compute_config::WORKGROUP_SIZE;

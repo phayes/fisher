@@ -1,10 +1,10 @@
 // Generated from src/shaders/bits/float/compare.wesl.j2. Do not edit.
-//! Comparison of `f32` values stored as their IEEE-754 bit patterns.
+//! Comparison of `f32` values stored as their [IEEE-754](https://en.wikipedia.org/wiki/IEEE_754) bit patterns.
 //!
 //! `same_value_bits` tells whether two `f32` encodings hold the same value, using
 //! integer operations only. Use it on bits loaded from storage, such as a buffer
 //! declared as `array<u32>`, when the answer must not depend on how a device
-//! treats subnormals or the sign of zero. For `f32` values already in registers,
+//! treats [subnormals](https://en.wikipedia.org/wiki/Subnormal_number) or the [sign of zero](https://en.wikipedia.org/wiki/Signed_zero). For `f32` values already in registers,
 //! use `==`.
 
 /// Returns `true` when `a` and `b` encode the same `f32` value.

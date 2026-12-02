@@ -1,9 +1,9 @@
 // Generated from src/shaders/spatial/lbvh.wesl.j2. Do not edit.
-//! Find the tree structure of a linear bounding volume hierarchy (LBVH) over
-//! sorted Morton codes, one internal node at a time.
+//! Find the tree structure of a linear [bounding volume hierarchy](https://en.wikipedia.org/wiki/Bounding_volume_hierarchy) (LBVH) over
+//! sorted [Morton codes](https://en.wikipedia.org/wiki/Z-order_curve), one internal node at a time.
 //!
 //! An LBVH over `count` keys sorted by Morton code (see
-//! `nibe::spatial::morton`) is a binary tree with `count` leaves, one per
+//! `nibe::spatial::morton`) is a [binary tree](https://en.wikipedia.org/wiki/Binary_tree) with `count` leaves, one per
 //! key in sorted order, and `count - 1` internal nodes. Internal node `0` is
 //! the root. Each internal node can find its own key range and children
 //! independently of the others, so one invocation per node can build the

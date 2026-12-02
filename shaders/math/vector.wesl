@@ -1,7 +1,7 @@
 // Generated from src/shaders/math/vector.wesl.j2. Do not edit.
 //! Floating-point vector length and normalization helpers.
 //!
-//! `length_squared` and `distance_squared` return a squared Euclidean length as an
+//! `length_squared` and `distance_squared` return a squared [Euclidean length](https://en.wikipedia.org/wiki/Norm_%28mathematics%29#Euclidean_norm) as an
 //! `f32`, avoiding the square root when only comparisons or sums are needed.
 //! `normalize_or_zero` and `normalize_or` return a unit-length vector, or a
 //! zero or caller-supplied fallback for vectors too short to normalize
@@ -442,7 +442,7 @@ fn angle_from_parts(sine: f32, cosine: f32) -> f32 {
     return angle_from_parts(length(cross(u, v)), dot(u, v));
 }
 
-/// Returns the projection of `v` onto `onto`: the part of `v` parallel to `onto`.
+/// Returns the [projection](https://en.wikipedia.org/wiki/Vector_projection) of `v` onto `onto`: the part of `v` parallel to `onto`.
 ///
 /// `onto` need not have unit length. Returns the zero vector for the projection
 /// when the computed squared length of `onto` is below 2^-126, about 1.2e-38.
@@ -474,7 +474,7 @@ fn angle_from_parts(sine: f32, cosine: f32) -> f32 {
     return onto * div_or_zero_f32(dot(v, onto), dot(onto, onto));
 }
 
-/// Returns the projection of `v` onto `onto`: the part of `v` parallel to `onto`.
+/// Returns the [projection](https://en.wikipedia.org/wiki/Vector_projection) of `v` onto `onto`: the part of `v` parallel to `onto`.
 ///
 /// `onto` need not have unit length. Returns the zero vector for the projection
 /// when the computed squared length of `onto` is below 2^-126, about 1.2e-38.
@@ -506,7 +506,7 @@ fn angle_from_parts(sine: f32, cosine: f32) -> f32 {
     return onto * div_or_zero_f32(dot(v, onto), dot(onto, onto));
 }
 
-/// Returns the projection of `v` onto `onto`: the part of `v` parallel to `onto`.
+/// Returns the [projection](https://en.wikipedia.org/wiki/Vector_projection) of `v` onto `onto`: the part of `v` parallel to `onto`.
 ///
 /// `onto` need not have unit length. Returns the zero vector for the projection
 /// when the computed squared length of `onto` is below 2^-126, about 1.2e-38.

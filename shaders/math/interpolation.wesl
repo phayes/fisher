@@ -247,7 +247,7 @@ public fn remap_vec4f(value: vec4f, in_a: vec4f, in_b: vec4f, out_a: vec4f, out_
     return mix(out_a, out_b, inverse_lerp_vec4f(in_a, in_b, value));
 }
 
-/// Returns the bilinear blend of four corner values at `t` in the unit square.
+/// Returns the [bilinear](https://en.wikipedia.org/wiki/Bilinear_interpolation) blend of four corner values at `t` in the unit square.
 ///
 /// The corners sit at `c00` = (0, 0), `c10` = (1, 0), `c01` = (0, 1) and
 /// `c11` = (1, 1). `t.x` blends along the first axis, from `c00` to `c10` and
@@ -269,7 +269,7 @@ public fn remap_vec4f(value: vec4f, in_a: vec4f, in_b: vec4f, out_a: vec4f, out_
     return mix(mix(c00, c10, t.x), mix(c01, c11, t.x), t.y);
 }
 
-/// Returns the bilinear blend of four corner values at `t` in the unit square.
+/// Returns the [bilinear](https://en.wikipedia.org/wiki/Bilinear_interpolation) blend of four corner values at `t` in the unit square.
 ///
 /// The corners sit at `c00` = (0, 0), `c10` = (1, 0), `c01` = (0, 1) and
 /// `c11` = (1, 1). `t.x` blends along the first axis, from `c00` to `c10` and
@@ -295,7 +295,7 @@ public fn bilinear_vec2f(c00: vec2f, c10: vec2f, c01: vec2f, c11: vec2f, t: vec2
     return mix(mix(c00, c10, t.x), mix(c01, c11, t.x), t.y);
 }
 
-/// Returns the bilinear blend of four corner values at `t` in the unit square.
+/// Returns the [bilinear](https://en.wikipedia.org/wiki/Bilinear_interpolation) blend of four corner values at `t` in the unit square.
 ///
 /// The corners sit at `c00` = (0, 0), `c10` = (1, 0), `c01` = (0, 1) and
 /// `c11` = (1, 1). `t.x` blends along the first axis, from `c00` to `c10` and
@@ -321,7 +321,7 @@ public fn bilinear_vec3f(c00: vec3f, c10: vec3f, c01: vec3f, c11: vec3f, t: vec2
     return mix(mix(c00, c10, t.x), mix(c01, c11, t.x), t.y);
 }
 
-/// Returns the bilinear blend of four corner values at `t` in the unit square.
+/// Returns the [bilinear](https://en.wikipedia.org/wiki/Bilinear_interpolation) blend of four corner values at `t` in the unit square.
 ///
 /// The corners sit at `c00` = (0, 0), `c10` = (1, 0), `c01` = (0, 1) and
 /// `c11` = (1, 1). `t.x` blends along the first axis, from `c00` to `c10` and

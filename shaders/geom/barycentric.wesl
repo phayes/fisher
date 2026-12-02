@@ -1,5 +1,5 @@
 // Generated from src/shaders/geom/barycentric.wesl.j2. Do not edit.
-//! Barycentric coordinates: where a point lies relative to a triangle's
+//! [Barycentric coordinates](https://en.wikipedia.org/wiki/Barycentric_coordinate_system): where a point lies relative to a triangle's
 //! corners, and values interpolated across the triangle.
 //!
 //! The barycentric coordinates of `p` in the triangle `a`, `b`, `c` are three
@@ -15,7 +15,7 @@
 //! let colour = barycentric_interpolate_vec3f(weights, colour_a, colour_b, colour_c);
 //! ```
 //!
-//! For terrain stored as a triangle mesh over the ground plane,
+//! For terrain stored as a [triangle mesh](https://en.wikipedia.org/wiki/Triangle_mesh) over the ground plane,
 //! `triangle_height` and `triangle_gradient` give the height and slope of the
 //! plane through the three corners.
 //!
@@ -110,7 +110,7 @@ fn edge_areas(p: vec2f, a: vec2f, b: vec2f, c: vec2f) -> vec3f {
 /// point in exactly one triangle, use `orient2d_grid_i32` from
 /// `nibe::geom::predicates` on grid coordinates.
 ///
-/// Rounding can change the result for points within a few ULP of an edge.
+/// Rounding can change the result for points within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of an edge.
 ///
 /// Requires each nonzero coordinate difference between the points to be from
 /// 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
@@ -230,7 +230,7 @@ public fn triangle_height_vec2f(p: vec2f, a: vec2f, b: vec2f, c: vec2f, heights:
     return heights.x + dot(weights.yz, heights.yz - heights.x);
 }
 
-/// Returns the gradient of the plane through the points `a`, `b` and `c` with
+/// Returns the [gradient](https://en.wikipedia.org/wiki/Gradient) of the plane through the points `a`, `b` and `c` with
 /// heights `heights.x`, `heights.y` and `heights.z`: the change in height per
 /// unit step along x and along y.
 ///

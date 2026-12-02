@@ -1,9 +1,9 @@
 //! Value noise in 2D and 3D, with analytic gradients.
 //!
-//! Value noise gives smoothly varying pseudo-random values: every integer
+//! [Value noise](https://en.wikipedia.org/wiki/Value_noise) gives smoothly varying [pseudo-random](https://en.wikipedia.org/wiki/Pseudorandom_number_generator) values: every integer
 //! lattice point gets a pseudo-random value from `seed`, from `-1` to just
 //! below `1`, and the noise blends smoothly between them. It's cheaper than
-//! gradient noise from `nibe::noise::gradient`, but its features line up
+//! [gradient noise](https://en.wikipedia.org/wiki/Gradient_noise) from `nibe::noise::gradient`, but its features line up
 //! more visibly with the lattice. Features are about one cell across, so scale
 //! the position to choose their size.
 //!
@@ -11,7 +11,7 @@
 //!   but loses detail as the position grows.
 //! - `value_noise_split` takes a split coordinate from `nibe::noise::split`,
 //!   and keeps full detail at any distance from the origin.
-//! - The `_grad` versions also return the gradient.
+//! - The `_grad` versions also return the [gradient](https://en.wikipedia.org/wiki/Gradient).
 //!
 //! ```wesl
 //! import nibe::noise::value::value_noise_grad_vec3f;

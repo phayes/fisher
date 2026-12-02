@@ -1,9 +1,9 @@
-//! Morton (Z-order) codes for points in a bounding box.
+//! Morton ([Z-order](https://en.wikipedia.org/wiki/Z-order_curve)) codes for points in a bounding box.
 //!
 //! A Morton code turns a point into one `u32` so that points close together in
 //! space tend to get close codes. Sorting points by their codes puts nearby
 //! points next to each other, which is a common first step when building a
-//! bounding volume hierarchy or grouping work spatially.
+//! [bounding volume hierarchy](https://en.wikipedia.org/wiki/Bounding_volume_hierarchy) or grouping work spatially.
 //!
 //! `morton_code_2d` and `morton_code_3d` find the point's cell in the finest
 //! grid that fits in a `u32` code, then interleave the cell's coordinates with

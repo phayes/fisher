@@ -1,10 +1,10 @@
-//! Bit masks, rotation, and alignment for unsigned integers.
+//! [Bit masks](https://en.wikipedia.org/wiki/Mask_%28computing%29), [rotation](https://en.wikipedia.org/wiki/Circular_shift), and [alignment](https://en.wikipedia.org/wiki/Data_structure_alignment) for unsigned integers.
 //!
 //! `low_mask` builds a mask of the lowest `n` bits. `rotate_left` and `rotate_right`
 //! rotate bits, moving the bits shifted out of one end back in at the other.
 //! `align_down` and `align_up` round a value to a multiple of any nonzero
 //! alignment; `align_down_pow2` and `align_up_pow2` do the same faster when the
-//! alignment is a power of two.
+//! alignment is a [power of two](https://en.wikipedia.org/wiki/Power_of_two).
 //!
 //! Every function works on `u32` and on vectors of `u32`. Vector variants take a
 //! vector for every argument and treat each component separately, so each lane
@@ -118,7 +118,7 @@ public fn align_down_pow2_{{ t.name }}(value: {{ t.wgsl }}, alignment: {{ t.wgsl
 /// `2147483648`). Other alignments, including `0`, give meaningless results; this
 /// is not checked. Use `align_up` for alignments that are not powers of two.
 ///
-/// When the rounded value would exceed `4294967295`, the result wraps around to
+/// When the rounded value would exceed `4294967295`, the result [wraps around](https://en.wikipedia.org/wiki/Integer_overflow) to
 /// `0`. This happens only for values above the largest aligned value,
 /// `4294967296 - alignment`. A result smaller than `value` signals this overflow.
 ///

@@ -4,14 +4,14 @@
 
 ## Module `math/complex`
 
-Complex numbers stored as `vec2f`: `x` is the real part and `y` the
+[Complex numbers](https://en.wikipedia.org/wiki/Complex_number) stored as `vec2f`: `x` is the real part and `y` the
 imaginary part, so `vec2f(3.0, 4.0)` is 3 + 4i.
 
 A `mat2x2f`, `mat3x2f` or `mat4x2f` holds two, three or four complex numbers,
 one per column, so `m[i]` is the number at index `i`. The `conj`, `mul`, `div`
 and `abs` families work on each column separately, `complex_scale`
 multiplies every column by one complex number, and `complex_dot` is the
-Hermitian inner product of two such matrices.
+[Hermitian inner product](https://en.wikipedia.org/wiki/Sesquilinear_form) of two such matrices.
 
 Plain arithmetic already covers addition, subtraction, negation and scaling
 by a real number, for `vec2f` and for matrices. Beware that `a * b` on two
@@ -23,11 +23,11 @@ Error bounds assume every input component is zero or at least 2^-126 (about
 1.2e-38) in magnitude. Smaller inputs, intermediate values and results may be
 flushed to zero.
 
-Angles are in radians. `complex_arg` returns an angle from -π to π, and
-`complex_log`, `complex_sqrt` and `complex_pow` return principal values, with
-the branch cut along the negative real axis.
+Angles are in [radians](https://en.wikipedia.org/wiki/Radian). `complex_arg` returns an angle from -π to π, and
+`complex_log`, `complex_sqrt` and `complex_pow` return [principal values](https://en.wikipedia.org/wiki/Principal_value), with
+the [branch cut](https://en.wikipedia.org/wiki/Branch_point#Branch_cuts) along the negative real axis.
 
-`complex_root_of_unity` gives the twiddle factors of a Fourier transform.
+`complex_root_of_unity` gives the [twiddle factors](https://en.wikipedia.org/wiki/Twiddle_factor) of a [Fourier transform](https://en.wikipedia.org/wiki/Discrete_Fourier_transform).
 
 ```wesl
 import nibe::math::complex::{complex_conj_vec2f, complex_mul_vec2f, complex_root_of_unity};
@@ -469,7 +469,7 @@ Returns the complex product `a * b`.
 Requires components no larger than about 9e18 in magnitude, so that every
 product and sum stays finite.
 
-Each component of the result is within a few ULP of the larger of its two
+Each component of the result is within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the larger of its two
 products. When those products nearly cancel, the relative error of that
 component can be large. Products below 2^-126 in magnitude may be flushed to
 zero.
@@ -782,7 +782,7 @@ Equal to 2π.
 public const golden_ratio = 1.618033988749894848204586834365638118;
 ```
 
-The golden ratio (φ)
+The [golden ratio](https://en.wikipedia.org/wiki/Golden_ratio) (φ)
 
 #### `golden_angle`
 
@@ -790,7 +790,7 @@ The golden ratio (φ)
 public const golden_angle = 2.399963229728653322231555506633613853;
 ```
 
-The golden angle, in radians
+The [golden angle](https://en.wikipedia.org/wiki/Golden_angle), in [radians](https://en.wikipedia.org/wiki/Radian)
 
 Equal to π(3 − √5), about 137.5°. It is the smaller of the two arcs that
 divide a full turn in the golden ratio.
@@ -1995,7 +1995,7 @@ Works on each component separately.
 
 ## Module `math/float/rounding`
 
-Round values to integers or evenly spaced multiples, such as grid positions.
+Round values to integers or [evenly spaced multiples](https://en.wikipedia.org/wiki/Rounding#Rounding_to_a_specified_multiple), such as grid positions.
 
 `round_half_away` chooses the nearest integer and rounds halfway values away
 from zero. For a spacing of `step`, `floor_to_multiple` rounds down,
@@ -2004,7 +2004,7 @@ multiple. Vector variants round each component separately, using its
 corresponding component of `step`.
 
 A multiple of `step` means an integer times the stored `f32` value of `step`,
-calculated as a real number without floating-point rounding. When the
+calculated as a real number without [floating-point](https://en.wikipedia.org/wiki/Floating-point_arithmetic) rounding. When the
 multiples on either side of `value` can be stored exactly, the result is
 exact, and nearest rounding sends halfway values away from zero. This covers
 power-of-two steps and integer steps whose multiples have magnitude below
@@ -2181,7 +2181,7 @@ Rounds each component using the matching component of `step`.
 
 ### round_half_away
 
-Returns the nearest integer to `value`. Exact halfway values round away from
+Returns the nearest integer to `value`. Exact [halfway values](https://en.wikipedia.org/wiki/Rounding#Rounding_half_away_from_zero) round away from
 zero: `2.5` becomes `3`, and `-2.5` becomes `-3`. WGSL's `round` instead
 chooses the even integer at a tie.
 
@@ -2333,8 +2333,8 @@ Rounds each component using the matching component of `step`.
 Floating-point sign manipulation.
 
 `copysign` combines the magnitude of one value with the sign of another,
-reading and writing the IEEE-754 sign bit directly. Unlike a comparison
-such as `sign_from < 0.0`, it distinguishes negative zero from positive
+reading and writing the [IEEE-754](https://en.wikipedia.org/wiki/IEEE_754) [sign bit](https://en.wikipedia.org/wiki/Sign_bit) directly. Unlike a comparison
+such as `sign_from < 0.0`, it distinguishes [negative zero](https://en.wikipedia.org/wiki/Signed_zero) from positive
 zero.
 
 ### copysign
@@ -2346,7 +2346,7 @@ The result is `|magnitude|` when `sign_from` is positive or positive zero, and
 gives a zero of `sign_from`'s sign. For normal and zero magnitudes, all other
 bits of `magnitude` are kept exactly.
 
-Subnormal inputs are accepted, but WGSL may flush subnormals to zero: a
+[Subnormal](https://en.wikipedia.org/wiki/Subnormal_number) inputs are accepted, but WGSL may flush subnormals to zero: a
 subnormal input may already be zero when passed, and a subnormal result may
 itself be returned as zero.
 
@@ -2409,10 +2409,10 @@ Copies the sign to each component using the matching component of `sign_from`.
 Accurate alternatives to three common floating-point formulas.
 
 `hypot` computes `sqrt(x * x + y * y)`, the length of a right triangle's
-hypotenuse, even when squaring the inputs directly would overflow or lose
+[hypotenuse](https://en.wikipedia.org/wiki/Hypotenuse), even when squaring the inputs directly would overflow or lose
 tiny values. `log1p` computes `log(1 + x)` and `expm1` computes `exp(x) - 1`.
 Both preserve accuracy near zero, where the direct formulas can lose most
-or all meaningful digits. Vector variants process each component separately.
+or all [meaningful digits](https://en.wikipedia.org/wiki/Catastrophic_cancellation). Vector variants process each component separately.
 
 The error bounds account for the rounding allowed by WGSL's `f32` rules and
 hold when the implementation evaluates operations in the order written in the
@@ -2518,7 +2518,7 @@ The result is never smaller than the larger of `|x|` and `|y|` when that
 value is normal.
 
 Nonzero values smaller in magnitude than the normal `f32` range are called
-subnormals. A subnormal input may be used as given or treated as zero. If
+[subnormals](https://en.wikipedia.org/wiki/Subnormal_number). A subnormal input may be used as given or treated as zero. If
 the other input is normal, the error bound applies to the calculation with
 whichever value was used. If both inputs are subnormal or zero, there is no
 error bound and the result may be zero.
@@ -2592,7 +2592,7 @@ all of `x`, making a direct call to `log(1.0 + x)` inaccurate.
 
 Requires `x > -1`.
 
-For normal `x`, the relative error is at most 2^-20, about 8 ULP (steps
+For normal `x`, the relative error is at most 2^-20, about 8 [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) (steps
 between nearby representable values), when the implementation evaluates the
 operations in the order written in the source. The result is exactly zero for zero
 input. WGSL may flush subnormals, values below the normal `f32` range, to zero.
@@ -2663,10 +2663,10 @@ Works on each component separately.
 Overflow-safe integer arithmetic: `midpoint`, `abs_diff`, `unsigned_abs`,
 `saturating_add`, `saturating_sub`, and `saturating_mul`.
 
-WGSL's `+`, `-`, `*`, and `abs` wrap around silently when a result doesn't fit in
+WGSL's `+`, `-`, `*`, and `abs` [wrap around](https://en.wikipedia.org/wiki/Integer_overflow) silently when a result doesn't fit in
 the integer type, so expressions such as `(a + b) / 2` or `abs(a - b)` give wrong
 answers near the ends of the range. These functions return the mathematically
-correct result for every input, or clamp it to the type's range where the
+correct result for every input, or [clamp it](https://en.wikipedia.org/wiki/Saturation_arithmetic) to the type's range where the
 function name says so.
 
 Functions whose result can exceed the signed range, `abs_diff` and `unsigned_abs`,
@@ -3364,7 +3364,7 @@ doesn't fit in `i32`.
 Integer division and remainder: `div_ceil`, `div_floor`, `div_euclid`, and `rem_euclid`.
 
 The Euclidean nonnegative remainder is useful for wrapping indices that can go negative.
-For Euclidean division, `value = quotient * divisor + remainder`, except for the
+For [Euclidean division](https://en.wikipedia.org/wiki/Euclidean_division), `value = quotient * divisor + remainder`, except for the
 unrepresentable signed-minimum / `-1` quotient. The identity still holds with
 wrapping integer arithmetic in that case. Remainder bounds use the mathematical
 magnitude of `divisor`, which can exceed the signed integer range.
@@ -3743,13 +3743,13 @@ Computes each remainder using the matching component of `divisor`.
 
 ## Module `math/integer/numeric`
 
-Common divisors and multiples (`gcd`, `lcm`), square roots rounded down
+[Common divisors](https://en.wikipedia.org/wiki/Greatest_common_divisor) and [multiples](https://en.wikipedia.org/wiki/Least_common_multiple) (`gcd`, `lcm`), [square roots rounded down](https://en.wikipedia.org/wiki/Integer_square_root)
 (`isqrt`), whole-number powers (`ipow`), and decimal logarithms rounded down
 (`ilog10`) for signed and unsigned integers, including vectors.
 
 These functions use integer arithmetic, avoiding the loss of precision from
 converting large integers to floating point. Results are exact within each
-function's input requirements and rounding rules; `lcm` and `ipow` wrap around
+function's input requirements and rounding rules; `lcm` and `ipow` [wrap around](https://en.wikipedia.org/wiki/Integer_overflow)
 when the result is too large to fit.
 
 Signed `gcd` and `lcm` ignore input signs and return the unsigned type of the
@@ -4455,15 +4455,15 @@ Works on each component separately.
 Wide integer arithmetic: results that need more than 32 bits, split into 32-bit words.
 
 WGSL keeps only the low 32 bits of a product or sum. These functions also return the
-bits it drops, which is what you need for 64-bit counters, fixed-point products,
-multiply-high random generators such as Philox, exact geometric predicates, and
+bits it drops, which is what you need for 64-bit counters, [fixed-point](https://en.wikipedia.org/wiki/Fixed-point_arithmetic) products,
+multiply-high random generators such as [Philox](https://en.wikipedia.org/wiki/Counter-based_random_number_generator), exact geometric predicates, and
 overflow-free test references.
 
 **Word-level helpers**
 
 - `mul_hi` returns only the high 32 bits of a 32-bit product. Vectors are supported here;
   combine it with WGSL's own `a * b`, which already gives the low word.
-- `add_carry` and `sub_borrow` add or subtract with a carry or borrow word, so multi-word
+- `add_carry` and `sub_borrow` add or subtract with a [carry or borrow](https://en.wikipedia.org/wiki/Carry_%28arithmetic%29) word, so multi-word
   numbers can be processed one 32-bit word at a time, least significant word first. Their
   result is `vec2u(word, carry)`, where `y` is the carry or borrow count to pass to the
   next word, not a high word.
@@ -4471,7 +4471,7 @@ overflow-free test references.
 **64-bit and 128-bit numbers**
 
 A 64-bit number is a `vec2u` and a 128-bit number is a `vec4u`, least significant word
-first: `x` holds bits 0 to 31. Signed numbers use two's complement, so the sign is the top
+first: `x` holds bits 0 to 31. Signed numbers use [two's complement](https://en.wikipedia.org/wiki/Two%27s_complement), so the sign is the top
 bit of the last word.
 
 - `mul_wide` returns the full product of two 32-bit or two 64-bit numbers, in twice as
@@ -4480,7 +4480,7 @@ bit of the last word.
   bits for signed and unsigned numbers, so the `_i64` and `_i128` versions also serve
   unsigned ones.
 - `cmp` and `sign` return `-1`, `0`, or `1`, and depend on signedness.
-- `i64_from_i32` and `i128_from_i64` sign-extend to the next size.
+- `i64_from_i32` and `i128_from_i64` [sign-extend](https://en.wikipedia.org/wiki/Sign_extension) to the next size.
 
 A 192-bit number is an `Int192`, with a `vec4u` low part and a `vec2u` high part. It
 holds the product of a 128-bit and a 64-bit number, from `mul_wide_i128_i64`, and sums of
@@ -5117,7 +5117,7 @@ work component by component with vector endpoints.
 
 ### bilinear
 
-Returns the bilinear blend of four corner values at `t` in the unit square.
+Returns the [bilinear](https://en.wikipedia.org/wiki/Bilinear_interpolation) blend of four corner values at `t` in the unit square.
 
 The corners sit at `c00` = (0, 0), `c10` = (1, 0), `c01` = (0, 1) and
 `c11` = (1, 1). `t.x` blends along the first axis, from `c00` to `c10` and
@@ -6165,7 +6165,7 @@ Integer sums wrap modulo 2^32.
 
 Floating-point vector length and normalization helpers.
 
-`length_squared` and `distance_squared` return a squared Euclidean length as an
+`length_squared` and `distance_squared` return a squared [Euclidean length](https://en.wikipedia.org/wiki/Norm_%28mathematics%29#Euclidean_norm) as an
 `f32`, avoiding the square root when only comparisons or sums are needed.
 `normalize_or_zero` and `normalize_or` return a unit-length vector, or a
 zero or caller-supplied fallback for vectors too short to normalize
@@ -6539,7 +6539,7 @@ public fn perp_vec2f(v: vec2f) -> vec2f
 
 ### project
 
-Returns the projection of `v` onto `onto`: the part of `v` parallel to `onto`.
+Returns the [projection](https://en.wikipedia.org/wiki/Vector_projection) of `v` onto `onto`: the part of `v` parallel to `onto`.
 
 `onto` need not have unit length. Returns the zero vector for the projection
 when the computed squared length of `onto` is below 2^-126, about 1.2e-38.

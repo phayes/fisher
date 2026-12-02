@@ -8,7 +8,7 @@
 //! normal `f32`, counts as zero-length: roughly, a segment shorter than 2^-63,
 //! about 1.1e-19. It is the single point at its start, with parameter 0. Every
 //! function applies this rule before anything else. Near that length, rounding
-//! or flushing of subnormals decides which way a segment counts.
+//! or flushing of [subnormals](https://en.wikipedia.org/wiki/Subnormal_number) decides which way a segment counts.
 //!
 //! `segments_intersect_grid_i32` decides exactly whether two
 //! segments on integer grid coordinates meet; see `nibe::geom::predicates`

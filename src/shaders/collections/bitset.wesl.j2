@@ -1,11 +1,11 @@
-//! Index math for bitsets stored as `u32` words in a buffer you own.
+//! Index math for [bitsets](https://en.wikipedia.org/wiki/Bit_array) stored as `u32` words in a buffer you own.
 //!
 //! Bit `i` of a bitset lives in word `i / 32`, at bit position `i % 32` of that
 //! word. A bitset of `n` bits needs `bitset_word_count(n)` words. You declare
 //! the buffer and do every load, store and atomic yourself:
 //!
 //! - `bitset_word_index`: the buffer index of the word holding a bit.
-//! - `bitset_mask`: that bit's mask within its word.
+//! - `bitset_mask`: that bit's [mask](https://en.wikipedia.org/wiki/Mask_%28computing%29) within its word.
 //! - `bitset_test`: whether a bit is set in a word you loaded.
 //! - `bitset_first_clear`: the lowest clear bit in a word you loaded.
 //! - `bitset_word_count`: how many words a bitset needs.

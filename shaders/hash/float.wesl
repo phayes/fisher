@@ -1,9 +1,9 @@
 // Generated from src/shaders/hash/float.wesl.j2. Do not edit.
-//! Convert integer hashes to floating-point values with `hash_to_unit` and
+//! Convert integer hashes to [floating-point](https://en.wikipedia.org/wiki/Floating-point_arithmetic) values with `hash_to_unit` and
 //! `hash_to_signed_unit`.
 //!
 //! - `hash_to_unit` returns a value at least `0.0` and always below `1.0`, a
-//!   useful range for pseudo-random positions, small sampling offsets, or
+//!   useful range for [pseudo-random](https://en.wikipedia.org/wiki/Pseudorandom_number_generator) positions, small sampling offsets, or
 //!   probability thresholds.
 //! - `hash_to_signed_unit` returns a value at least `-1.0` and always below
 //!   `1.0`, for offsets, jitter or noise values centred on zero.

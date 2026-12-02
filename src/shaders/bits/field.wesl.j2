@@ -2,9 +2,9 @@
 //! remove the lowest set bit in unsigned integers.
 //!
 //! A set bit is a bit whose value is `1`. The lowest bit is the rightmost bit in
-//! binary notation, also called the least significant bit.
+//! binary notation, also called the [least significant bit](https://en.wikipedia.org/wiki/Bit_numbering).
 //!
-//! `swap_bytes` reverses byte order; `reverse_low_bits` reverses a chosen number
+//! `swap_bytes` reverses [byte order](https://en.wikipedia.org/wiki/Endianness); `reverse_low_bits` reverses a chosen number
 //! of bits starting at the lowest bit. `parity` reports whether the number of set
 //! bits is odd or even. `isolate_lowest_set` keeps only the lowest set bit, while
 //! `clear_lowest_set` removes it, which is useful when processing set bits in turn.
@@ -74,7 +74,7 @@ public fn reverse_low_bits_{{ t.name }}(value: {{ t.wgsl }}, count: {{ t.wgsl }}
 {% for t in types(kind="integer", signed=false) %}
 
 /// Returns `1` if `value` contains an odd number of `1` bits, or `0` if it contains
-/// an even number. This odd-or-even result is called parity. For example, `0x7`
+/// an even number. This odd-or-even result is called [parity](https://en.wikipedia.org/wiki/Parity_function). For example, `0x7`
 /// (binary `111`) returns `1`, while `0x3` (binary `11`) and `0` both return `0`.
 {%- if t.lanes > 1 %}
 ///

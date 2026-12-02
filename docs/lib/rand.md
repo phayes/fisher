@@ -7,7 +7,7 @@
 Turn random bits into random values with a chosen distribution.
 
 - `uniform_range`: a value spread evenly between two endpoints.
-- `normal_pair`: two standard normal (Gaussian) values.
+- `normal_pair`: two standard normal ([Gaussian](https://en.wikipedia.org/wiki/Normal_distribution)) values.
 
 Pass well-mixed bits, such as a hash from `nibe::hash::integer`, not raw counters
 or coordinates. To draw from a `Pcg32` generator instead, use
@@ -20,7 +20,7 @@ Returns two independent standard normal values (mean `0.0`, standard deviation
 `1.0`) chosen by the two words of `bits`.
 
 - The result is always finite.
-- Each component is within 0.003 of the exact Box–Muller value for the same bits,
+- Each component is within 0.003 of the exact [Box–Muller](https://en.wikipedia.org/wiki/Box%E2%80%93Muller_transform) value for the same bits,
   when operations are evaluated in source order.
 - The exact pair's distance from zero is at most `sqrt(48 * ln 2)`, about 5.768,
   so neither exact component is farther from zero than that; computed components
@@ -129,7 +129,7 @@ Samples each component using the matching components of `bits`, `low`, and `high
 
 ## Module `rand/pcg`
 
-PCG32 produces a repeatable sequence of values, matching the reference C and C++
+[PCG32](https://en.wikipedia.org/wiki/Permuted_congruential_generator) produces a repeatable sequence of values, matching the reference C and C++
 `pcg32` generator, with a period of 2^64 draws. Keep a `Pcg32` in a function-scope
 `var` and pass `&rng` to draw or skip values:
 
@@ -139,7 +139,7 @@ PCG32 produces a repeatable sequence of values, matching the reference C and C++
 - `pcg32_next_f32`: an `f32` in [0, 1).
 - `pcg32_next_bounded_u32`: a `u32` from `0` to `bound - 1`.
 - `pcg32_next_range_f32`: an `f32` from `low` to `high`.
-- `pcg32_next_normal_pair_vec2f`: two normally distributed values.
+- `pcg32_next_normal_pair_vec2f`: two [normally distributed](https://en.wikipedia.org/wiki/Normal_distribution) values.
 - `pcg32_advance`: skip ahead without drawing.
 
 The same seed and stream always give the same sequence. For one or a few values
@@ -422,8 +422,8 @@ public fn pcg32_next_u32(rng: ptr<function, Pcg32>) -> u32
 
 ## Module `rand/sequence`
 
-Low-discrepancy sequences cover [0, 1) more evenly than random points, for sample
-patterns, jitter and numerical integration. Each sample index gives a repeatable point.
+[Low-discrepancy sequences](https://en.wikipedia.org/wiki/Low-discrepancy_sequence) cover [0, 1) more evenly than random points, for sample
+patterns, jitter and [numerical integration](https://en.wikipedia.org/wiki/Quasi-Monte_Carlo_method). Each sample index gives a repeatable point.
 
 - `van_der_corput`: one dimension, base 2 (`0`, `0.5`, `0.25`, `0.75`, ...).
 - `radical_inverse_base3`: one dimension, base 3.
@@ -431,7 +431,7 @@ patterns, jitter and numerical integration. Each sample index gives a repeatable
 - `radical_inverse_base7`: one dimension, base 7.
 - `halton`: two to four dimensions, one prime base per component.
 - `kronecker`: a starting point plus a fixed step per index, wrapping at one.
-- `r1`: one-dimensional Kronecker sequence for any sample count.
+- `r1`: one-dimensional [Kronecker sequence](https://en.wikipedia.org/wiki/Low-discrepancy_sequence#Additive_recurrence) for any sample count.
 - `r2`: two-dimensional Kronecker sequence for any sample count.
 
 To use one sequence for several independent purposes, give each a different
@@ -460,7 +460,7 @@ that backend, but the error bound above is not guaranteed there. See
 public fn halton_vec2f(index: u32) -> vec2f
 ```
 
-Returns sample `index` of the 2-dimensional Halton sequence, using bases
+Returns sample `index` of the 2-dimensional [Halton sequence](https://en.wikipedia.org/wiki/Halton_sequence), using bases
 2, 3 for the components in order.
 
 </div>
@@ -474,7 +474,7 @@ Returns sample `index` of the 2-dimensional Halton sequence, using bases
 public fn halton_vec3f(index: u32) -> vec3f
 ```
 
-Returns sample `index` of the 3-dimensional Halton sequence, using bases
+Returns sample `index` of the 3-dimensional [Halton sequence](https://en.wikipedia.org/wiki/Halton_sequence), using bases
 2, 3, 5 for the components in order.
 
 </div>
@@ -488,7 +488,7 @@ Returns sample `index` of the 3-dimensional Halton sequence, using bases
 public fn halton_vec4f(index: u32) -> vec4f
 ```
 
-Returns sample `index` of the 4-dimensional Halton sequence, using bases
+Returns sample `index` of the 4-dimensional [Halton sequence](https://en.wikipedia.org/wiki/Halton_sequence), using bases
 2, 3, 5, 7 for the components in order.
 
 </div>
@@ -566,7 +566,7 @@ Works on each component separately.
 ### r1
 
 Returns sample `index` of the R1 sequence: `kronecker_f32(index, 0x9e3779b9u, 0u)`,
-whose step is the golden ratio's fractional part, about 0.618034.
+whose step is the [golden ratio](https://en.wikipedia.org/wiki/Golden_ratio)'s fractional part, about 0.618034.
 
 <div class="nibe-variants" data-family="r1" data-axes="type">
 
@@ -707,7 +707,7 @@ public fn radical_inverse_base7_f32(index: u32) -> f32
 
 ### van_der_corput
 
-Returns sample `index` of the base 2 van der Corput sequence: the binary digits of
+Returns sample `index` of the base 2 [van der Corput sequence](https://en.wikipedia.org/wiki/Van_der_Corput_sequence): the binary digits of
 `index` mirrored after the binary point. For example, `6` (binary `110`) gives
 binary `0.011`, which is `0.375`.
 

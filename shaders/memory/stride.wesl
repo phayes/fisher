@@ -16,7 +16,7 @@
 //! negative coordinates and handle each axis independently.
 //!
 //! Inputs are not checked. Follow each function's requirements; results outside
-//! those requirements are unspecified unless overflow behaviour is stated.
+//! those requirements are unspecified unless [overflow](https://en.wikipedia.org/wiki/Integer_overflow) behaviour is stated.
 
 /// Returns the strides for a grid stored in an array without gaps. Each stride
 /// is the distance in array elements for one step along an axis. `dims` gives

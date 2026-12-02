@@ -1,11 +1,11 @@
-//! Probe sequences and entry offsets for open-addressing hash tables stored in a
+//! Probe sequences and entry offsets for [open-addressing](https://en.wikipedia.org/wiki/Open_addressing) [hash tables](https://en.wikipedia.org/wiki/Hash_table) stored in a
 //! buffer you own.
 //!
 //! An open-addressing table is an array of `capacity` entries, where
 //! `capacity` is a power of two. Each entry takes `words_per_entry` consecutive
 //! `u32` words, and its first word holds the key. A key's search starts at
 //! `probe_first(hash, capacity)` and moves one entry forward with
-//! `probe_next`, wrapping from the last entry to entry `0` (linear probing).
+//! `probe_next`, wrapping from the last entry to entry `0` ([linear probing](https://en.wikipedia.org/wiki/Linear_probing)).
 //! You declare the buffer and do every load, store and atomic yourself:
 //!
 //! - `probe_first`: the entry where a key's search starts.
@@ -23,7 +23,7 @@
 //!
 //! This example stores two-word entries: a key, then its value. `find` stops
 //! at the first empty entry and steps over erased ones. `insert` claims an
-//! empty entry with a compare-exchange, so any number of invocations may
+//! empty entry with a [compare-exchange](https://en.wikipedia.org/wiki/Compare-and-swap), so any number of invocations may
 //! insert at once and each key is added once. It never reuses erased entries:
 //! two concurrent inserts of the same key could then claim two different
 //! entries.

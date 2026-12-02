@@ -1,5 +1,5 @@
 // Generated from src/shaders/math/float/rounding.wesl.j2. Do not edit.
-//! Round values to integers or evenly spaced multiples, such as grid positions.
+//! Round values to integers or [evenly spaced multiples](https://en.wikipedia.org/wiki/Rounding#Rounding_to_a_specified_multiple), such as grid positions.
 //!
 //! `round_half_away` chooses the nearest integer and rounds halfway values away
 //! from zero. For a spacing of `step`, `floor_to_multiple` rounds down,
@@ -8,7 +8,7 @@
 //! corresponding component of `step`.
 //!
 //! A multiple of `step` means an integer times the stored `f32` value of `step`,
-//! calculated as a real number without floating-point rounding. When the
+//! calculated as a real number without [floating-point](https://en.wikipedia.org/wiki/Floating-point_arithmetic) rounding. When the
 //! multiples on either side of `value` can be stored exactly, the result is
 //! exact, and nearest rounding sends halfway values away from zero. This covers
 //! power-of-two steps and integer steps whose multiples have magnitude below
@@ -22,7 +22,7 @@
 // as zero.
 const min_normal = 1.1754943508222875e-38;
 
-/// Returns the nearest integer to `value`. Exact halfway values round away from
+/// Returns the nearest integer to `value`. Exact [halfway values](https://en.wikipedia.org/wiki/Rounding#Rounding_half_away_from_zero) round away from
 /// zero: `2.5` becomes `3`, and `-2.5` becomes `-3`. WGSL's `round` instead
 /// chooses the even integer at a tie.
 ///
@@ -39,7 +39,7 @@ const min_normal = 1.1754943508222875e-38;
     return whole + trunc(2.0 * (value - whole));
 }
 
-/// Returns the nearest integer to `value`. Exact halfway values round away from
+/// Returns the nearest integer to `value`. Exact [halfway values](https://en.wikipedia.org/wiki/Rounding#Rounding_half_away_from_zero) round away from
 /// zero: `2.5` becomes `3`, and `-2.5` becomes `-3`. WGSL's `round` instead
 /// chooses the even integer at a tie.
 ///
@@ -58,7 +58,7 @@ const min_normal = 1.1754943508222875e-38;
     return whole + trunc(2.0 * (value - whole));
 }
 
-/// Returns the nearest integer to `value`. Exact halfway values round away from
+/// Returns the nearest integer to `value`. Exact [halfway values](https://en.wikipedia.org/wiki/Rounding#Rounding_half_away_from_zero) round away from
 /// zero: `2.5` becomes `3`, and `-2.5` becomes `-3`. WGSL's `round` instead
 /// chooses the even integer at a tie.
 ///
@@ -77,7 +77,7 @@ const min_normal = 1.1754943508222875e-38;
     return whole + trunc(2.0 * (value - whole));
 }
 
-/// Returns the nearest integer to `value`. Exact halfway values round away from
+/// Returns the nearest integer to `value`. Exact [halfway values](https://en.wikipedia.org/wiki/Rounding#Rounding_half_away_from_zero) round away from
 /// zero: `2.5` becomes `3`, and `-2.5` becomes `-3`. WGSL's `round` instead
 /// chooses the even integer at a tie.
 ///

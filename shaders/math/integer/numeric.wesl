@@ -1,11 +1,11 @@
 // Generated from src/shaders/math/integer/numeric.wesl.j2. Do not edit.
-//! Common divisors and multiples (`gcd`, `lcm`), square roots rounded down
+//! [Common divisors](https://en.wikipedia.org/wiki/Greatest_common_divisor) and [multiples](https://en.wikipedia.org/wiki/Least_common_multiple) (`gcd`, `lcm`), [square roots rounded down](https://en.wikipedia.org/wiki/Integer_square_root)
 //! (`isqrt`), whole-number powers (`ipow`), and decimal logarithms rounded down
 //! (`ilog10`) for signed and unsigned integers, including vectors.
 //!
 //! These functions use integer arithmetic, avoiding the loss of precision from
 //! converting large integers to floating point. Results are exact within each
-//! function's input requirements and rounding rules; `lcm` and `ipow` wrap around
+//! function's input requirements and rounding rules; `lcm` and `ipow` [wrap around](https://en.wikipedia.org/wiki/Integer_overflow)
 //! when the result is too large to fit.
 //!
 //! Signed `gcd` and `lcm` ignore input signs and return the unsigned type of the

@@ -1,5 +1,5 @@
 // Generated from src/shaders/stats/online.wesl.j2. Do not edit.
-//! Running mean, variance and covariance without storing samples. Use these accumulators when
+//! Running mean, [variance](https://en.wikipedia.org/wiki/Variance) and [covariance](https://en.wikipedia.org/wiki/Covariance) without storing samples. Use these accumulators when
 //! you need variance or covariance, or samples arrive one at a time.
 //!
 //! - `online_stats_init`: create an empty accumulator for single values.
@@ -48,7 +48,7 @@
 //! - Different push and merge orders can round differently.
 //! - For a plain sum or mean across a workgroup, use `reduce_sum` in
 //!   `nibe::math::reduction::workgroup`.
-//! - Credits: Welford for pushes; Chan, Golub and LeVeque for merges.
+//! - Credits: [Welford](https://en.wikipedia.org/wiki/Algorithms_for_calculating_variance#Welford%27s_online_algorithm) for pushes; [Chan, Golub and LeVeque](https://en.wikipedia.org/wiki/Algorithms_for_calculating_variance#Parallel_algorithm) for merges.
 
 /// Running mean and variance of a stream of samples.
 ///

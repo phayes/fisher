@@ -2,7 +2,7 @@
 //! Hash grid cells, including cells with negative coordinates, for spatial
 //! hashing.
 //!
-//! A spatial hash stores data only for occupied cells of an unbounded grid:
+//! A [spatial hash](https://en.wikipedia.org/wiki/Glossary_of_computer_graphics#spatial_hashing) stores data only for occupied cells of an unbounded grid:
 //! find a point's cell with `unbounded_grid_cell_2d` or `unbounded_grid_cell_3d`
 //! from `nibe::spatial::grid`, then hash the cell to find where its data lives.
 //!

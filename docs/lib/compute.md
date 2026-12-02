@@ -366,7 +366,7 @@ Each lane's `offset` is the sum of `count` over every lane before it:
 
 - Lane `0` starts at `0`, and ranges follow one another without gaps.
 - Inactive lanes get an empty range where the next lane's range starts.
-- It doubles as an exclusive prefix sum with its total. Passing `0` or `1` per
+- It doubles as an exclusive [prefix sum](https://en.wikipedia.org/wiki/Prefix_sum) with its total. Passing `0` or `1` per
   lane packs the lanes that pass `1` in their original order.
 
 If the sum reaches 2^32, this is not detected: `total` and the offsets wrap
@@ -404,7 +404,7 @@ public fn allocate_ranges_ordered(count: u32, ctx: WorkgroupContext) -> RangeAll
 
 ## Module `compute/workgroup/histogram`
 
-Workgroup histograms: count how many values fall into each of a fixed number of bins.
+Workgroup [histograms](https://en.wikipedia.org/wiki/Histogram): count how many values fall into each of a fixed number of bins.
 
 - `histogram_16`, `histogram_256`, `histogram_lanes`: 16, 256 or
   `WORKGROUP_SIZE` bins. Every lane contributes one bin and asks about one bin;
@@ -422,7 +422,7 @@ Workgroup histograms: count how many values fall into each of a fixed number of 
   lower bins.
 
 This entry point counts the low four bits of each key and stores all 16 counts,
-as one block of a radix sort does:
+as one block of a [radix sort](https://en.wikipedia.org/wiki/Radix_sort) does:
 
 ```wesl
 public import nibe::compute_config::WORKGROUP_SIZE;
@@ -458,10 +458,10 @@ fn main(ctx: WorkgroupContext) {
   bin: `histogram_16(digit, digit, ctx).start` is where that bin begins.
 
 To count a varying number of values per lane, accumulate in steps. With
-`_claim`, the same steps group items by bin, as a counting sort does: count
+`_claim`, the same steps group items by bin, as a [counting sort](https://en.wikipedia.org/wiki/Counting_sort) does: count
 the items in each bin, lay the bins out one after another, then fill each
 bin's range. This entry point builds a list of neighbours for each vertex
-below 256, in compressed sparse row (CSR) form:
+below 256, in [compressed sparse row](https://en.wikipedia.org/wiki/Sparse_matrix#Compressed_sparse_row_%28CSR,_CRS_or_Yale_format%29) (CSR) form:
 
 ```wesl
 public import nibe::compute_config::WORKGROUP_SIZE;
@@ -1274,7 +1274,7 @@ public fn histogram_lanes_read(query: u32) -> BinRange
 
 ## Module `compute/workgroup/scan`
 
-Running sums, minimums and maximums across a workgroup, in `ctx.index` order.
+[Running sums](https://en.wikipedia.org/wiki/Prefix_sum), minimums and maximums across a workgroup, in `ctx.index` order.
 Each invocation (lane) receives the running value at its own position.
 
 - `inclusive_scan_sum`, `exclusive_scan_sum`: running sums.
@@ -1896,7 +1896,7 @@ public fn inclusive_scan_sum_total_u32(value: u32, ctx: WorkgroupContext) -> Sca
 
 ## Module `compute/workgroup/sort`
 
-Workgroup collectives that place each lane's key in stable sorted order.
+Workgroup collectives that place each lane's key in [stable](https://en.wikipedia.org/wiki/Sorting_algorithm#Stability) sorted order.
 
 Two families compute the same kinds of rank at different costs.
 
@@ -1950,7 +1950,7 @@ functions were unchanged:
 - `count_bucket_rank_u32` against `bucket_rank_16` won at 32 lanes and lost from
   64 lanes up.
 
-This entry point is the scatter step of one radix-sort pass over 4-bit digits.
+This entry point is the scatter step of one [radix-sort](https://en.wikipedia.org/wiki/Radix_sort) pass over 4-bit digits.
 Another pass has already stored in `digit_offsets` where each digit's keys
 begin in `sorted`:
 

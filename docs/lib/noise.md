@@ -4,7 +4,7 @@
 
 ## Module `noise/cellular`
 
-Cellular (Worley) noise in 2D and 3D: distances to the nearest pseudo-random
+Cellular ([Worley](https://en.wikipedia.org/wiki/Worley_noise)) noise in 2D and 3D: distances to the nearest [pseudo-random](https://en.wikipedia.org/wiki/Pseudorandom_number_generator)
 feature points.
 
 Every lattice cell holds one feature point, placed pseudo-randomly from
@@ -246,14 +246,14 @@ missed, giving a slightly larger result.
 
 ## Module `noise/fractal`
 
-Fractal sums of noise (fBm): several octaves of noise at doubling
+Fractal sums of noise ([fBm](https://en.wikipedia.org/wiki/Fractional_Brownian_motion)): several octaves of noise at doubling
 frequencies and shrinking amplitudes, for detail at many scales.
 
-- `fbm_gradient_split` sums 2D gradient noise from `nibe::noise::gradient`
+- `fbm_gradient_split` sums 2D [gradient noise](https://en.wikipedia.org/wiki/Gradient_noise) from `nibe::noise::gradient`
   at a split coordinate, doubling the frequency exactly each octave, so
   detail doesn't fade far from the origin.
 - `fbm_gradient` sums 2D gradient noise at an `f32` position, with any
-  lacunarity (frequency ratio) and a rotation between octaves.
+  [lacunarity](https://en.wikipedia.org/wiki/Lacunarity) (frequency ratio) and a rotation between octaves.
 - `ridged_gradient_split` turns each octave's zero crossings into sharp
   crests, for mountain ridges; `turbulence_gradient_split` sums each
   octave's magnitude, for billowing clouds and fire.
@@ -261,7 +261,7 @@ frequencies and shrinking amplitudes, for detail at many scales.
   steep, for terrain with smooth slopes and detailed valleys and crests.
 - `warp_gradient_split` samples fBm at a position moved by more fBm, for
   swirling, folded patterns.
-- The `_grad` versions also return the gradient.
+- The `_grad` versions also return the [gradient](https://en.wikipedia.org/wiki/Gradient).
 - `fractal_octave_seed` and `fractal_octave_offset` give each octave its
   own seed and a shift of up to one cell, so octaves don't line up. Use
   them to sum any other noise the same way:
@@ -873,9 +873,9 @@ public fn warp_gradient_split_grad_vec2f(p: Split_vec2f, seed: u32, octaves: u32
 
 ## Module `noise/gradient`
 
-Gradient (Perlin) noise in 2D and 3D, with analytic derivatives.
+Gradient ([Perlin](https://en.wikipedia.org/wiki/Perlin_noise)) noise in 2D and 3D, with analytic derivatives.
 
-Gradient noise gives smoothly varying pseudo-random values: every integer
+[Gradient noise](https://en.wikipedia.org/wiki/Gradient_noise) gives smoothly varying [pseudo-random](https://en.wikipedia.org/wiki/Pseudorandom_number_generator) values: every integer
 lattice point gets a pseudo-random direction from `seed`, the noise is zero
 at lattice points, and it rises or falls between them along those
 directions. Features are about one cell across, so scale the position to
@@ -889,7 +889,7 @@ choose their size. Values stay below about `0.71` in magnitude in 2D, and
   origin.
 - The `_periodic` versions repeat every whole number of cells you choose
   along each axis, for textures that tile seamlessly.
-- The `_grad` versions also return the gradient, and the `_hessian`
+- The `_grad` versions also return the [gradient](https://en.wikipedia.org/wiki/Gradient), and the `_hessian`
   versions return the second derivatives, for slopes, normals and
   curvature without extra samples.
 
@@ -1324,7 +1324,7 @@ far corners can be addressed.
 Returns the second derivatives of 2D gradient noise at split coordinate `p`
 for `seed`: `(d2/dx2, d2/dxdy, d2/dy2)`, per cell squared.
 
-They are the Hessian of `gradient_noise_split`, for example for curvature.
+They are the [Hessian](https://en.wikipedia.org/wiki/Hessian_matrix) of `gradient_noise_split`, for example for curvature.
 
 Requires every `p.cell` component below the `i32` maximum, so the cell's
 far corner can be addressed.
@@ -1352,15 +1352,15 @@ public fn gradient_noise_split_hessian_vec2f(p: Split_vec2f, seed: u32) -> vec3f
 
 Simplex noise in 2D, 3D and 4D, with analytic gradients.
 
-Simplex noise gives smoothly varying pseudo-random values, roughly from `-1`
+[Simplex noise](https://en.wikipedia.org/wiki/Simplex_noise) gives smoothly varying [pseudo-random](https://en.wikipedia.org/wiki/Pseudorandom_number_generator) values, roughly from `-1`
 to `1`, with features about one lattice cell across. It samples a lattice of
-triangles (2D), tetrahedra (3D) or their 4D counterparts instead of squares
+triangles (2D), [tetrahedra](https://en.wikipedia.org/wiki/Tetrahedron) (3D) or their 4D counterparts instead of squares
 or cubes, so it shows fewer axis-aligned artefacts than
 `nibe::noise::gradient`, and each sample blends only 3, 4 or 5 lattice
 points. 4D noise suits 3D noise that changes smoothly over time.
 
 - `simplex_noise` returns the noise at a position for `seed`.
-- `simplex_noise_grad` also returns the gradient.
+- `simplex_noise_grad` also returns the [gradient](https://en.wikipedia.org/wiki/Gradient).
 
 Different seeds give unrelated noise, and the noise doesn't repeat.
 
@@ -1560,7 +1560,7 @@ coordinates directly.
 - Build one from a small position with `split_from`, or from a cell you
   already know plus a local offset with `split_from_parts`.
 - Move it with `split_translate`, mirror it with `split_negate`, and double
-  it exactly with `split_double`, as for each octave of a fractal sum.
+  it exactly with `split_double`, as for each octave of a [fractal sum](https://en.wikipedia.org/wiki/Fractional_Brownian_motion).
 - Convert back with `split_to`, which rounds to `f32`.
 
 ```wesl
@@ -1580,7 +1580,7 @@ fn next_octave(chunk: vec2i, local: vec2f) -> Split_vec2f {
 Every function returns a fraction at least `0` and below `1` in every
 component, so the cell is the floor of the position it represents. Cells
 are `i32`: each function states how much room it needs before a cell
-component would overflow.
+component would [overflow](https://en.wikipedia.org/wiki/Integer_overflow).
 
 ### Split
 
@@ -1868,10 +1868,10 @@ public fn split_translate_vec3f(split: Split_vec3f, offset: vec3f) -> Split_vec3
 
 Value noise in 2D and 3D, with analytic gradients.
 
-Value noise gives smoothly varying pseudo-random values: every integer
+[Value noise](https://en.wikipedia.org/wiki/Value_noise) gives smoothly varying [pseudo-random](https://en.wikipedia.org/wiki/Pseudorandom_number_generator) values: every integer
 lattice point gets a pseudo-random value from `seed`, from `-1` to just
 below `1`, and the noise blends smoothly between them. It's cheaper than
-gradient noise from `nibe::noise::gradient`, but its features line up
+[gradient noise](https://en.wikipedia.org/wiki/Gradient_noise) from `nibe::noise::gradient`, but its features line up
 more visibly with the lattice. Features are about one cell across, so scale
 the position to choose their size.
 
@@ -1879,7 +1879,7 @@ the position to choose their size.
   but loses detail as the position grows.
 - `value_noise_split` takes a split coordinate from `nibe::noise::split`,
   and keeps full detail at any distance from the origin.
-- The `_grad` versions also return the gradient.
+- The `_grad` versions also return the [gradient](https://en.wikipedia.org/wiki/Gradient).
 
 ```wesl
 import nibe::noise::value::value_noise_grad_vec3f;

@@ -1,16 +1,16 @@
-//! Camera projection: perspective and orthographic matrices, linear depth,
-//! world units per pixel, screen UVs, and motion vectors.
+//! Camera projection: [perspective](https://en.wikipedia.org/wiki/3D_projection#Perspective_projection) and [orthographic](https://en.wikipedia.org/wiki/Orthographic_projection) matrices, linear depth,
+//! world units per pixel, screen UVs, and [motion vectors](https://en.wikipedia.org/wiki/Motion_estimation).
 //!
 //! Conventions:
 //!
-//! - View space is right-handed: +x right, +y up, and the camera looks down -z.
+//! - View space is [right-handed](https://en.wikipedia.org/wiki/Right-hand_rule): +x right, +y up, and the camera looks down -z.
 //!   A point in front of the camera has negative view z; its view depth is -z.
-//! - Clip space is WebGPU's: after dividing by `w`, x and y run from -1 to 1
+//! - [Clip space](https://en.wikipedia.org/wiki/Clip_coordinates) is WebGPU's: after dividing by `w`, x and y run from -1 to 1
 //!   (+y up), and depth runs from 0 to 1.
 //! - Standard depth is 0 at the near plane and 1 at the far plane. Reversed
 //!   depth (reversed-Z) is 1 at the near plane and 0 at the far plane, which
 //!   spreads `f32` precision far more evenly over distance; use it with a
-//!   greater-than depth test and a depth buffer cleared to 0. Each constructor
+//!   greater-than depth test and a [depth buffer](https://en.wikipedia.org/wiki/Z-buffering) cleared to 0. Each constructor
 //!   comes in standard and reversed form, and the perspective one also with an
 //!   infinite far plane, as Bevy uses by default.
 //! - Screen UVs run from (0, 0) at the top-left of the viewport to (1, 1) at

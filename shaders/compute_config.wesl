@@ -62,7 +62,7 @@ public struct WorkgroupContext {
     @if(subgroups)
     @builtin(num_subgroups) num_subgroups: u32,
 
-    /// Number of invocations in each subgroup: a power of two from 4 to 128, the
+    /// Number of invocations in each subgroup: a [power of two](https://en.wikipedia.org/wiki/Power_of_two) from 4 to 128, the
     /// same for every invocation in the dispatch. The last subgroup of a workgroup
     /// may have fewer active invocations. Present only with the `subgroups` feature.
     @if(subgroups)

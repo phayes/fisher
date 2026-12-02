@@ -9,14 +9,14 @@
 //!
 //! The key transform itself is exact: it rearranges bit patterns and does no arithmetic.
 //! Passing values through `f32` is not always exact, though. WGSL lets an implementation
-//! flush a subnormal to zero when `bitcast` reinterprets it, and lets it ignore the sign of
+//! flush a [subnormal](https://en.wikipedia.org/wiki/Subnormal_number) to zero when `bitcast` reinterprets it, and lets it ignore the sign of
 //! a zero. Normal values always keep their bits; subnormals and zeros may not. Each
 //! function's contract spells out what that means for its result.
 
 /// Encodes `value` as an unsigned key whose integer order follows numeric order.
 ///
 /// When two inputs keep their bits, `a < b` implies that the key for `a` is less than the key
-/// for `b`, and equal keys mean identical bits. Negative zero and positive zero get two
+/// for `b`, and equal keys mean identical bits. [Negative zero](https://en.wikipedia.org/wiki/Signed_zero) and positive zero get two
 /// different, adjacent keys: `-0.0` encodes to `0x7fffffff`, just below `+0.0` at `0x80000000`.
 /// Sorting keys therefore puts `-0.0` before `+0.0`, even though the two compare equal as
 /// floats. Negative values that keep their bits encode below `0x80000000`, and positive
@@ -51,7 +51,7 @@
 /// Works on each component separately.
 ///
 /// When two inputs keep their bits, `a < b` implies that the key for `a` is less than the key
-/// for `b`, and equal keys mean identical bits. Negative zero and positive zero get two
+/// for `b`, and equal keys mean identical bits. [Negative zero](https://en.wikipedia.org/wiki/Signed_zero) and positive zero get two
 /// different, adjacent keys: `-0.0` encodes to `0x7fffffff`, just below `+0.0` at `0x80000000`.
 /// Sorting keys therefore puts `-0.0` before `+0.0`, even though the two compare equal as
 /// floats. Negative values that keep their bits encode below `0x80000000`, and positive
@@ -86,7 +86,7 @@
 /// Works on each component separately.
 ///
 /// When two inputs keep their bits, `a < b` implies that the key for `a` is less than the key
-/// for `b`, and equal keys mean identical bits. Negative zero and positive zero get two
+/// for `b`, and equal keys mean identical bits. [Negative zero](https://en.wikipedia.org/wiki/Signed_zero) and positive zero get two
 /// different, adjacent keys: `-0.0` encodes to `0x7fffffff`, just below `+0.0` at `0x80000000`.
 /// Sorting keys therefore puts `-0.0` before `+0.0`, even though the two compare equal as
 /// floats. Negative values that keep their bits encode below `0x80000000`, and positive
@@ -121,7 +121,7 @@
 /// Works on each component separately.
 ///
 /// When two inputs keep their bits, `a < b` implies that the key for `a` is less than the key
-/// for `b`, and equal keys mean identical bits. Negative zero and positive zero get two
+/// for `b`, and equal keys mean identical bits. [Negative zero](https://en.wikipedia.org/wiki/Signed_zero) and positive zero get two
 /// different, adjacent keys: `-0.0` encodes to `0x7fffffff`, just below `+0.0` at `0x80000000`.
 /// Sorting keys therefore puts `-0.0` before `+0.0`, even though the two compare equal as
 /// floats. Negative values that keep their bits encode below `0x80000000`, and positive

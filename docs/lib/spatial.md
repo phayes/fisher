@@ -4,10 +4,10 @@
 
 ## Module `spatial/grid`
 
-Find which cell of a uniform grid contains a point, or which cells a box
+Find which cell of a [uniform grid](https://en.wikipedia.org/wiki/Regular_grid) contains a point, or which cells a box
 touches.
 
-The grid covers an axis-aligned box from `low` to `high` and divides each
+The grid covers an [axis-aligned box](https://en.wikipedia.org/wiki/Minimum_bounding_box#Axis-aligned_minimum_bounding_box) from `low` to `high` and divides each
 axis into `cells_per_axis` equal cells. `grid_cell_2d` and `grid_cell_3d`
 return the cell's coordinates, from `0` at `low` to `cells_per_axis - 1` at
 `high`. Points outside the box map to the nearest cell on its edge.
@@ -381,7 +381,7 @@ origin.
 Hash grid cells, including cells with negative coordinates, for spatial
 hashing.
 
-A spatial hash stores data only for occupied cells of an unbounded grid:
+A [spatial hash](https://en.wikipedia.org/wiki/Glossary_of_computer_graphics#spatial_hashing) stores data only for occupied cells of an unbounded grid:
 find a point's cell with `unbounded_grid_cell_2d` or `unbounded_grid_cell_3d`
 from `nibe::spatial::grid`, then hash the cell to find where its data lives.
 
@@ -521,11 +521,11 @@ hash, but distinct cells can still share a hash.
 
 ## Module `spatial/lbvh`
 
-Find the tree structure of a linear bounding volume hierarchy (LBVH) over
-sorted Morton codes, one internal node at a time.
+Find the tree structure of a linear [bounding volume hierarchy](https://en.wikipedia.org/wiki/Bounding_volume_hierarchy) (LBVH) over
+sorted [Morton codes](https://en.wikipedia.org/wiki/Z-order_curve), one internal node at a time.
 
 An LBVH over `count` keys sorted by Morton code (see
-`nibe::spatial::morton`) is a binary tree with `count` leaves, one per
+`nibe::spatial::morton`) is a [binary tree](https://en.wikipedia.org/wiki/Binary_tree) with `count` leaves, one per
 key in sorted order, and `count - 1` internal nodes. Internal node `0` is
 the root. Each internal node can find its own key range and children
 independently of the others, so one invocation per node can build the
@@ -786,12 +786,12 @@ public fn lbvh_search_step(search: LbvhSearch, prefix: u32) -> LbvhSearch
 
 ## Module `spatial/morton`
 
-Morton (Z-order) codes for points in a bounding box.
+Morton ([Z-order](https://en.wikipedia.org/wiki/Z-order_curve)) codes for points in a bounding box.
 
 A Morton code turns a point into one `u32` so that points close together in
 space tend to get close codes. Sorting points by their codes puts nearby
 points next to each other, which is a common first step when building a
-bounding volume hierarchy or grouping work spatially.
+[bounding volume hierarchy](https://en.wikipedia.org/wiki/Bounding_volume_hierarchy) or grouping work spatially.
 
 `morton_code_2d` and `morton_code_3d` find the point's cell in the finest
 grid that fits in a `u32` code, then interleave the cell's coordinates with
@@ -892,7 +892,7 @@ two ways to choose the cells:
   grid this finds every point within `radius` when
   `radius + (m + cell_size) * 2^-20 <= cell_size`, where `m` is the largest
   coordinate magnitude of the query and the points. Use the same
-  `cell_size` on every axis, and no subnormal coordinates: each must be
+  `cell_size` on every axis, and no [subnormal](https://en.wikipedia.org/wiki/Subnormal_number) coordinates: each must be
   zero or at least 2^-126 in magnitude.
 
 ```wesl

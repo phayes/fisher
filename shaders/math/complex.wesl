@@ -1,12 +1,12 @@
 // Generated from src/shaders/math/complex.wesl.j2. Do not edit.
-//! Complex numbers stored as `vec2f`: `x` is the real part and `y` the
+//! [Complex numbers](https://en.wikipedia.org/wiki/Complex_number) stored as `vec2f`: `x` is the real part and `y` the
 //! imaginary part, so `vec2f(3.0, 4.0)` is 3 + 4i.
 //!
 //! A `mat2x2f`, `mat3x2f` or `mat4x2f` holds two, three or four complex numbers,
 //! one per column, so `m[i]` is the number at index `i`. The `conj`, `mul`, `div`
 //! and `abs` families work on each column separately, `complex_scale`
 //! multiplies every column by one complex number, and `complex_dot` is the
-//! Hermitian inner product of two such matrices.
+//! [Hermitian inner product](https://en.wikipedia.org/wiki/Sesquilinear_form) of two such matrices.
 //!
 //! Plain arithmetic already covers addition, subtraction, negation and scaling
 //! by a real number, for `vec2f` and for matrices. Beware that `a * b` on two
@@ -18,11 +18,11 @@
 //! 1.2e-38) in magnitude. Smaller inputs, intermediate values and results may be
 //! flushed to zero.
 //!
-//! Angles are in radians. `complex_arg` returns an angle from -π to π, and
-//! `complex_log`, `complex_sqrt` and `complex_pow` return principal values, with
-//! the branch cut along the negative real axis.
+//! Angles are in [radians](https://en.wikipedia.org/wiki/Radian). `complex_arg` returns an angle from -π to π, and
+//! `complex_log`, `complex_sqrt` and `complex_pow` return [principal values](https://en.wikipedia.org/wiki/Principal_value), with
+//! the [branch cut](https://en.wikipedia.org/wiki/Branch_point#Branch_cuts) along the negative real axis.
 //!
-//! `complex_root_of_unity` gives the twiddle factors of a Fourier transform.
+//! `complex_root_of_unity` gives the [twiddle factors](https://en.wikipedia.org/wiki/Twiddle_factor) of a [Fourier transform](https://en.wikipedia.org/wiki/Discrete_Fourier_transform).
 //!
 //! ```wesl
 //! import nibe::math::complex::{complex_conj_vec2f, complex_mul_vec2f, complex_root_of_unity};
@@ -113,7 +113,7 @@ const sqrt_half = 0.70710678118654752440084436210484903;
 /// Requires components no larger than about 9e18 in magnitude, so that every
 /// product and sum stays finite.
 ///
-/// Each component of the result is within a few ULP of the larger of its two
+/// Each component of the result is within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the larger of its two
 /// products. When those products nearly cancel, the relative error of that
 /// component can be large. Products below 2^-126 in magnitude may be flushed to
 /// zero.
@@ -142,7 +142,7 @@ const sqrt_half = 0.70710678118654752440084436210484903;
 /// Requires components no larger than about 9e18 in magnitude, so that every
 /// product and sum stays finite.
 ///
-/// Each component of the result is within a few ULP of the larger of its two
+/// Each component of the result is within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the larger of its two
 /// products. When those products nearly cancel, the relative error of that
 /// component can be large. Products below 2^-126 in magnitude may be flushed to
 /// zero.
@@ -178,7 +178,7 @@ const sqrt_half = 0.70710678118654752440084436210484903;
 /// Requires components no larger than about 9e18 in magnitude, so that every
 /// product and sum stays finite.
 ///
-/// Each component of the result is within a few ULP of the larger of its two
+/// Each component of the result is within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the larger of its two
 /// products. When those products nearly cancel, the relative error of that
 /// component can be large. Products below 2^-126 in magnitude may be flushed to
 /// zero.
@@ -209,7 +209,7 @@ const sqrt_half = 0.70710678118654752440084436210484903;
 /// Requires components no larger than about 9e18 in magnitude, so that every
 /// product and sum stays finite.
 ///
-/// Each component of the result is within a few ULP of the larger of its two
+/// Each component of the result is within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the larger of its two
 /// products. When those products nearly cancel, the relative error of that
 /// component can be large. Products below 2^-126 in magnitude may be flushed to
 /// zero.

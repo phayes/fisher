@@ -1,17 +1,17 @@
-//! Orthonormal frames: three perpendicular unit vectors built from one or two
+//! [Orthonormal frames](https://en.wikipedia.org/wiki/Orthonormal_basis): three perpendicular unit vectors built from one or two
 //! directions.
 //!
 //! Every function returns a `mat3x3f` whose columns are perpendicular unit
 //! vectors, so `m * v` takes a vector from frame coordinates to the space of
 //! the inputs, and `transpose(m) * v` goes the other way. The frames are
-//! right-handed rotations, with `cross(m[0], m[1])` equal to `m[2]`, except a
+//! [right-handed](https://en.wikipedia.org/wiki/Right-hand_rule) rotations, with `cross(m[0], m[1])` equal to `m[2]`, except a
 //! `tangent_frame` with negative handedness, which is mirrored.
 //!
 //! - `orthonormal_basis` completes a single unit direction to a frame.
 //! - `frame_from_tangent` builds a frame along a tangent, turned toward a
 //!   reference direction.
-//! - `tangent_frame` builds a tangent-space (TBN) frame from a vertex normal and
-//!   a glTF-style tangent.
+//! - `tangent_frame` builds a [tangent-space (TBN)](https://en.wikipedia.org/wiki/Normal_mapping) frame from a vertex normal and
+//!   a [glTF](https://en.wikipedia.org/wiki/GlTF)-style tangent.
 //! - `look_at_basis` builds a camera-style frame from forward and up vectors.
 //!
 //! When the second direction is parallel to the first, or shorter than 2^-51

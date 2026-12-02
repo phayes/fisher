@@ -1,4 +1,4 @@
-//! Centroid, area, normal, and corner angles of a triangle given by its three
+//! [Centroid](https://en.wikipedia.org/wiki/Centroid), area, [normal](https://en.wikipedia.org/wiki/Normal_%28geometry%29), and corner angles of a triangle given by its three
 //! corners.
 //!
 //! `triangle_centroid` takes 2D, 3D, or 4D corners. `triangle_signed_area` takes
@@ -6,14 +6,14 @@
 //! `triangle_corner_cotangent` take 2D or 3D corners; the other functions take
 //! `vec3f` corners. Sum `triangle_area_vector` over the faces around a vertex for
 //! an area-weighted vertex normal. Sum `triangle_signed_area` over a fan of
-//! triangles for the signed area of a polygon. `triangle_corner_cotangent` gives
-//! the weights of the cotangent Laplacian without trigonometric functions.
+//! triangles for the signed [area of a polygon](https://en.wikipedia.org/wiki/Shoelace_formula). `triangle_corner_cotangent` gives
+//! the weights of the [cotangent Laplacian](https://en.wikipedia.org/wiki/Discrete_Laplace_operator#Mesh_Laplacians) without trigonometric functions.
 //!
 //! Corner order sets the orientation: the area vector and the normal point toward
 //! the side from which `a`, `b`, `c` appear counter-clockwise.
 //!
 //! For corners with small integer coordinates the area vector is exact, so
-//! collinear or coincident corners give exactly zero. For nearly collinear
+//! [collinear](https://en.wikipedia.org/wiki/Collinearity) or coincident corners give exactly zero. For nearly collinear
 //! corners, rounding can make the computed area vector zero or point the wrong
 //! way.
 
@@ -36,7 +36,7 @@ const min_normal = 1.1754943508222875e-38;
 /// Requires components no larger than 2^127, about 1.7e38, in magnitude. The
 /// result stays finite even when the sum of the corners would overflow.
 ///
-/// Each component is within a few ULP of the largest matching corner component.
+/// Each component is within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the largest matching corner component.
 /// A corner component below about 2^-124 in magnitude may contribute zero, since
 /// its third can be subnormal and flushed.
 ///

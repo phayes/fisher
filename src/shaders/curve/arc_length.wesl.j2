@@ -1,12 +1,12 @@
-//! Arc length of Bézier curves by fixed 8-point Gauss–Legendre quadrature.
+//! [Arc length](https://en.wikipedia.org/wiki/Arc_length) of Bézier curves by fixed 8-point [Gauss–Legendre quadrature](https://en.wikipedia.org/wiki/Gauss%E2%80%93Legendre_quadrature).
 //!
 //! Each function integrates the curve's speed, the length of its derivative,
 //! from parameter `t0` to `t1`, at eight fixed points, with no loops or
 //! branches. The result is accurate for curves whose speed changes smoothly.
-//! Speed that varies sharply, near a cusp or a tight turn, needs more points:
+//! Speed that varies sharply, near a [cusp](https://en.wikipedia.org/wiki/Cusp_%28singularity%29) or a tight turn, needs more points:
 //! split the parameter range and add the lengths of the pieces.
 //!
-//! To convert Hermite and Catmull–Rom segments to cubic Bézier curves, see
+//! To convert [Hermite](https://en.wikipedia.org/wiki/Cubic_Hermite_spline) and [Catmull–Rom](https://en.wikipedia.org/wiki/Cubic_Hermite_spline#Catmull%E2%80%93Rom_spline) segments to cubic Bézier curves, see
 //! `nibe::curve::hermite`.
 
 import nibe::curve::bezier::{

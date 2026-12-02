@@ -4,8 +4,8 @@
 
 ## Module `geom/aabb`
 
-Axis-aligned bounding boxes in 2D and 3D: build them, combine them, and
-test points, other boxes, and rays against them.
+[Axis-aligned bounding boxes](https://en.wikipedia.org/wiki/Minimum_bounding_box#Axis-aligned_minimum_bounding_box) in 2D and 3D: build them, combine them, and
+test points, other boxes, and [rays](https://en.wikipedia.org/wiki/Ray_casting) against them.
 
 A box holds the corners `low` and `high` and covers every point with
 `low <= point <= high` in every component, including its boundary. Build
@@ -118,7 +118,7 @@ public fn aabb_contains_point_vec3f(box: Aabb_vec3f, point: vec3f) -> bool
 Returns the squared distance from `point` to the nearest point of `box`:
 zero for a point inside it.
 
-The result is accurate to a few ULP. It can be zero for a point outside the
+The result is accurate to a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place). It can be zero for a point outside the
 box by less than about 2^-63, where squares underflow; use
 `aabb_contains_point` to test containment exactly.
 
@@ -399,7 +399,7 @@ public fn aabb_union_vec3f(a: Aabb_vec3f, b: Aabb_vec3f) -> Aabb_vec3f
 
 ## Module `geom/barycentric`
 
-Barycentric coordinates: where a point lies relative to a triangle's
+[Barycentric coordinates](https://en.wikipedia.org/wiki/Barycentric_coordinate_system): where a point lies relative to a triangle's
 corners, and values interpolated across the triangle.
 
 The barycentric coordinates of `p` in the triangle `a`, `b`, `c` are three
@@ -415,7 +415,7 @@ let weights = barycentric_vec2f(p, a, b, c);
 let colour = barycentric_interpolate_vec3f(weights, colour_a, colour_b, colour_c);
 ```
 
-For terrain stored as a triangle mesh over the ground plane,
+For terrain stored as a [triangle mesh](https://en.wikipedia.org/wiki/Triangle_mesh) over the ground plane,
 `triangle_height` and `triangle_gradient` give the height and slope of the
 plane through the three corners.
 
@@ -561,7 +561,7 @@ edge shared by two triangles is inside both; for a tie rule that puts each
 point in exactly one triangle, use `orient2d_grid_i32` from
 `nibe::geom::predicates` on grid coordinates.
 
-Rounding can change the result for points within a few ULP of an edge.
+Rounding can change the result for points within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of an edge.
 
 Requires each nonzero coordinate difference between the points to be from
 2^-63 to 2^62 in magnitude, about 1.1e-19 to 4.6e18, so products of two
@@ -588,7 +588,7 @@ public fn point_in_triangle_vec2f(p: vec2f, a: vec2f, b: vec2f, c: vec2f) -> boo
 
 ### triangle_gradient
 
-Returns the gradient of the plane through the points `a`, `b` and `c` with
+Returns the [gradient](https://en.wikipedia.org/wiki/Gradient) of the plane through the points `a`, `b` and `c` with
 heights `heights.x`, `heights.y` and `heights.z`: the change in height per
 unit step along x and along y.
 
@@ -657,19 +657,19 @@ public fn triangle_height_vec2f(p: vec2f, a: vec2f, b: vec2f, c: vec2f, heights:
 
 ## Module `geom/circumcircle`
 
-The circumcircle of a triangle: the circle through its three corners.
+The [circumcircle](https://en.wikipedia.org/wiki/Circumcircle) of a triangle: the circle through its three corners.
 
-Delaunay refinement inserts circumcentres to split poorly shaped
+[Delaunay refinement](https://en.wikipedia.org/wiki/Delaunay_refinement) inserts circumcentres to split poorly shaped
 triangles, and the circumradius measures a triangle's size for that
 purpose. The functions take 2D or 3D corners; in 3D the circle lies in the
 triangle's plane.
 
-Collinear corners have no circumcircle. A triangle whose computed doubled
+[Collinear](https://en.wikipedia.org/wiki/Collinearity) corners have no circumcircle. A triangle whose computed doubled
 area is below 2^-63, about 1.1e-19, counts as degenerate, and the functions
 use the smallest circle that contains the corners instead: its centre is
 the midpoint of a longest edge, and its radius is half that edge's length.
 This includes coincident corners. Every function applies this rule before
-anything else. Near that area, rounding or flushing of subnormals decides
+anything else. Near that area, rounding or flushing of [subnormals](https://en.wikipedia.org/wiki/Subnormal_number) decides
 which way a triangle counts.
 
 ### circumcentre
@@ -776,7 +776,7 @@ large.
 
 ## Module `geom/delaunay`
 
-Edge-flip test for Delaunay triangulations of triangle meshes.
+Edge-flip test for [Delaunay triangulations](https://en.wikipedia.org/wiki/Delaunay_triangulation) of [triangle meshes](https://en.wikipedia.org/wiki/Triangle_mesh).
 
 An edge shared by two triangles is locally Delaunay when the two angles
 opposite it sum to at most π. `delaunay_flip_needed` reports when that sum
@@ -842,7 +842,7 @@ Two points whose difference has a computed squared length below 2^-126, the
 smallest normal `f32`, define no line: roughly, points closer than 2^-63,
 about 1.1e-19. Every function applies this rule before anything else, and
 documents what it returns. Near that distance, rounding or flushing of
-subnormals decides.
+[subnormals](https://en.wikipedia.org/wiki/Subnormal_number) decides.
 
 ### LineIntersection
 
@@ -1030,17 +1030,17 @@ Orientation, incircle and insphere tests: which side of a line or plane a
 point lies on, and whether a point lies inside a circle through three others
 or a sphere through four.
 
-These are the decisions behind Delaunay triangulation, point location and
-convex hulls. A wrong answer there can corrupt a mesh, so the module offers
+These are the decisions behind [Delaunay triangulation](https://en.wikipedia.org/wiki/Delaunay_triangulation), [point location](https://en.wikipedia.org/wiki/Point_location) and
+[convex hulls](https://en.wikipedia.org/wiki/Convex_hull). A wrong answer there can corrupt a mesh, so the module offers
 two kinds of function:
 
 - **Exact tests on grid coordinates**: `orient2d_grid_i32`,
   `incircle_grid_i32`, `orient3d_grid_i32` and `insphere_grid_i32` take
   integer coordinates and return `-1`, `0` or `1`. The answer is always
-  correct, including `0` for exactly collinear, cocircular, coplanar or
+  correct, including `0` for exactly [collinear](https://en.wikipedia.org/wiki/Collinearity), [cocircular](https://en.wikipedia.org/wiki/Concyclic_points), [coplanar](https://en.wikipedia.org/wiki/Coplanarity) or
   cospherical points.
 - **Estimates**: `orient2d_estimate`, `incircle_estimate` and
-  `orient3d_estimate` take `f32` coordinates and return the determinant
+  `orient3d_estimate` take `f32` coordinates and return the [determinant](https://en.wikipedia.org/wiki/Determinant)
   itself. Their sign can be wrong when the points are close to degenerate.
   WGSL lets the compiler reorder and fuse floating-point arithmetic and flush
   tiny values to zero, so no error bound is promised. Use them where an
@@ -1285,7 +1285,7 @@ A segment whose computed squared length is below 2^-126, the smallest
 normal `f32`, counts as zero-length: roughly, a segment shorter than 2^-63,
 about 1.1e-19. It is the single point at its start, with parameter 0. Every
 function applies this rule before anything else. Near that length, rounding
-or flushing of subnormals decides which way a segment counts.
+or flushing of [subnormals](https://en.wikipedia.org/wiki/Subnormal_number) decides which way a segment counts.
 
 `segments_intersect_grid_i32` decides exactly whether two
 segments on integer grid coordinates meet; see `nibe::geom::predicates`
@@ -1646,7 +1646,7 @@ public fn segments_intersect_grid_i32(p0: vec2i, p1: vec2i, q0: vec2i, q1: vec2i
 
 ## Module `geom/triangle`
 
-Centroid, area, normal, and corner angles of a triangle given by its three
+[Centroid](https://en.wikipedia.org/wiki/Centroid), area, [normal](https://en.wikipedia.org/wiki/Normal_%28geometry%29), and corner angles of a triangle given by its three
 corners.
 
 `triangle_centroid` takes 2D, 3D, or 4D corners. `triangle_signed_area` takes
@@ -1654,14 +1654,14 @@ corners.
 `triangle_corner_cotangent` take 2D or 3D corners; the other functions take
 `vec3f` corners. Sum `triangle_area_vector` over the faces around a vertex for
 an area-weighted vertex normal. Sum `triangle_signed_area` over a fan of
-triangles for the signed area of a polygon. `triangle_corner_cotangent` gives
-the weights of the cotangent Laplacian without trigonometric functions.
+triangles for the signed [area of a polygon](https://en.wikipedia.org/wiki/Shoelace_formula). `triangle_corner_cotangent` gives
+the weights of the [cotangent Laplacian](https://en.wikipedia.org/wiki/Discrete_Laplace_operator#Mesh_Laplacians) without trigonometric functions.
 
 Corner order sets the orientation: the area vector and the normal point toward
 the side from which `a`, `b`, `c` appear counter-clockwise.
 
 For corners with small integer coordinates the area vector is exact, so
-collinear or coincident corners give exactly zero. For nearly collinear
+[collinear](https://en.wikipedia.org/wiki/Collinearity) or coincident corners give exactly zero. For nearly collinear
 corners, rounding can make the computed area vector zero or point the wrong
 way.
 
@@ -1732,7 +1732,7 @@ Returns the mean of the corners `a`, `b`, and `c`.
 Requires components no larger than 2^127, about 1.7e38, in magnitude. The
 result stays finite even when the sum of the corners would overflow.
 
-Each component is within a few ULP of the largest matching corner component.
+Each component is within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the largest matching corner component.
 A corner component below about 2^-124 in magnitude may contribute zero, since
 its third can be subnormal and flushed.
 

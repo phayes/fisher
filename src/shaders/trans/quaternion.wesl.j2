@@ -1,18 +1,18 @@
-//! Rotation quaternions stored as `vec4f` in XYZW order: `xyz` is the vector
+//! Rotation [quaternions](https://en.wikipedia.org/wiki/Quaternions_and_spatial_rotation) stored as `vec4f` in XYZW order: `xyz` is the vector
 //! part and `w` the scalar part.
 //!
-//! A unit quaternion `(sin(a / 2) * axis, cos(a / 2))` rotates by angle `a`
-//! (radians) about the unit vector `axis`. Rotations are right-handed: a
+//! A [unit quaternion](https://en.wikipedia.org/wiki/Versor) `(sin(a / 2) * axis, cos(a / 2))` rotates by angle `a`
+//! ([radians](https://en.wikipedia.org/wiki/Radian)) about the unit vector `axis`. Rotations are [right-handed](https://en.wikipedia.org/wiki/Right-hand_rule): a
 //! positive angle turns counter-clockwise when viewed from the tip of `axis`
 //! looking toward the origin. For example, a quarter turn about +z takes +x
 //! to +y. `q` and `-q` describe the same rotation.
 //!
-//! `quat_mul(a, b)` is the Hamilton product: rotating by it rotates by `b`
+//! `quat_mul(a, b)` is the [Hamilton product](https://en.wikipedia.org/wiki/Quaternion#Hamilton_product): rotating by it rotates by `b`
 //! first, then by `a`, matching matrix order (`quat_to_mat3(quat_mul(a, b))`
 //! equals `quat_to_mat3(a) * quat_to_mat3(b)`).
 //!
 //! Functions that rotate or convert expect unit quaternions, accurate to a few
-//! ULP. Products and interpolations of unit quaternions drift from unit length
+//! [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place). Products and interpolations of unit quaternions drift from unit length
 //! as rounding accumulates; `quat_normalize` restores it.
 //!
 //! ```wesl
@@ -257,7 +257,7 @@ public fn quat_nlerp(a: vec4f, b: vec4f, t: f32) -> vec4f {
 // than about 2^-38 radians.
 const min_slerp_sine = 0.000244140625;
 
-/// Returns the spherical linear interpolation from `a` (at `t` = 0) to `b`
+/// Returns the [spherical linear interpolation](https://en.wikipedia.org/wiki/Spherical_linear_interpolation) from `a` (at `t` = 0) to `b`
 /// (at `t` = 1): the rotation a fraction `t` of the way along the shortest
 /// path, turning at a constant rate.
 ///

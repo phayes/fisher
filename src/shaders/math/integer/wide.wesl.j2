@@ -1,15 +1,15 @@
 //! Wide integer arithmetic: results that need more than 32 bits, split into 32-bit words.
 //!
 //! WGSL keeps only the low 32 bits of a product or sum. These functions also return the
-//! bits it drops, which is what you need for 64-bit counters, fixed-point products,
-//! multiply-high random generators such as Philox, exact geometric predicates, and
+//! bits it drops, which is what you need for 64-bit counters, [fixed-point](https://en.wikipedia.org/wiki/Fixed-point_arithmetic) products,
+//! multiply-high random generators such as [Philox](https://en.wikipedia.org/wiki/Counter-based_random_number_generator), exact geometric predicates, and
 //! overflow-free test references.
 //!
 //! **Word-level helpers**
 //!
 //! - `mul_hi` returns only the high 32 bits of a 32-bit product. Vectors are supported here;
 //!   combine it with WGSL's own `a * b`, which already gives the low word.
-//! - `add_carry` and `sub_borrow` add or subtract with a carry or borrow word, so multi-word
+//! - `add_carry` and `sub_borrow` add or subtract with a [carry or borrow](https://en.wikipedia.org/wiki/Carry_%28arithmetic%29) word, so multi-word
 //!   numbers can be processed one 32-bit word at a time, least significant word first. Their
 //!   result is `vec2u(word, carry)`, where `y` is the carry or borrow count to pass to the
 //!   next word, not a high word.
@@ -17,7 +17,7 @@
 //! **64-bit and 128-bit numbers**
 //!
 //! A 64-bit number is a `vec2u` and a 128-bit number is a `vec4u`, least significant word
-//! first: `x` holds bits 0 to 31. Signed numbers use two's complement, so the sign is the top
+//! first: `x` holds bits 0 to 31. Signed numbers use [two's complement](https://en.wikipedia.org/wiki/Two%27s_complement), so the sign is the top
 //! bit of the last word.
 //!
 //! - `mul_wide` returns the full product of two 32-bit or two 64-bit numbers, in twice as
@@ -26,7 +26,7 @@
 //!   bits for signed and unsigned numbers, so the `_i64` and `_i128` versions also serve
 //!   unsigned ones.
 //! - `cmp` and `sign` return `-1`, `0`, or `1`, and depend on signedness.
-//! - `i64_from_i32` and `i128_from_i64` sign-extend to the next size.
+//! - `i64_from_i32` and `i128_from_i64` [sign-extend](https://en.wikipedia.org/wiki/Sign_extension) to the next size.
 //!
 //! A 192-bit number is an `Int192`, with a `vec4u` low part and a `vec2u` high part. It
 //! holds the product of a 128-bit and a 64-bit number, from `mul_wide_i128_i64`, and sums of

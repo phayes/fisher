@@ -2,7 +2,7 @@
 //! Turn random bits into random values with a chosen distribution.
 //!
 //! - `uniform_range`: a value spread evenly between two endpoints.
-//! - `normal_pair`: two standard normal (Gaussian) values.
+//! - `normal_pair`: two standard normal ([Gaussian](https://en.wikipedia.org/wiki/Normal_distribution)) values.
 //!
 //! Pass well-mixed bits, such as a hash from `nibe::hash::integer`, not raw counters
 //! or coordinates. To draw from a `Pcg32` generator instead, use
@@ -150,7 +150,7 @@ const below_pi: f32 = 3.1415925025939941;
 /// `1.0`) chosen by the two words of `bits`.
 ///
 /// - The result is always finite.
-/// - Each component is within 0.003 of the exact Box–Muller value for the same bits,
+/// - Each component is within 0.003 of the exact [Box–Muller](https://en.wikipedia.org/wiki/Box%E2%80%93Muller_transform) value for the same bits,
 ///   when operations are evaluated in source order.
 /// - The exact pair's distance from zero is at most `sqrt(48 * ln 2)`, about 5.768,
 ///   so neither exact component is farther from zero than that; computed components

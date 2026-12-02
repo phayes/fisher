@@ -1,14 +1,14 @@
 //! Integer hashes: `pcg`, `lowbias32`, `hash_combine`, `pcg3d`, and `pcg4d`.
 //!
-//! A hash turns a `u32` into a well-scrambled `u32`: nearby inputs such as `0`, `1`, `2`
+//! A [hash](https://en.wikipedia.org/wiki/Hash_function) turns a `u32` into a well-scrambled `u32`: nearby inputs such as `0`, `1`, `2`
 //! give results that look unrelated. Use these to derive varied values from an
-//! index, for example one pseudo-random value per invocation without an input
+//! index, for example one [pseudo-random](https://en.wikipedia.org/wiki/Pseudorandom_number_generator) value per invocation without an input
 //! buffer. They are deterministic and have no state, so the same input always
-//! gives the same result on every device. They are not cryptographic: don't use
+//! gives the same result on every device. They are not [cryptographic](https://en.wikipedia.org/wiki/Cryptographic_hash_function): don't use
 //! them where an adversary could exploit predictable output.
 //!
 //! `pcg` and `lowbias32` each map distinct inputs to distinct results, so they
-//! never create collisions on their own. `hash_combine` folds several words into
+//! never create [collisions](https://en.wikipedia.org/wiki/Hash_collision) on their own. `hash_combine` folds several words into
 //! one hash. `pcg3d` and `pcg4d` hash three or four words at once, returning as
 //! many words.
 
@@ -38,7 +38,7 @@
 // https://jcgt.org/published/0009/03/02/. The code was ported from `wgsl-fns`, 
 // which is licensed MIT. 
 
-/// Returns the PCG hash of `value`. A good default hash for one `u32`.
+/// Returns the [PCG](https://en.wikipedia.org/wiki/Permuted_congruential_generator) hash of `value`. A good default hash for one `u32`.
 ///
 /// Distinct values always give distinct results.
 ///
@@ -53,7 +53,7 @@ public fn pcg_u32(value: u32) -> u32 {
     return (word >> 22u) ^ word;
 }
 
-/// Returns Chris Wellons' `lowbias32` hash of `value`: two multiply-xorshift
+/// Returns Chris Wellons' `lowbias32` hash of `value`: two multiply-[xorshift](https://en.wikipedia.org/wiki/Xorshift)
 /// rounds with low bias, so each input bit flips each output bit with close
 /// to even odds.
 ///

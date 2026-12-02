@@ -1,5 +1,5 @@
 // Generated from src/shaders/curve/bezier.wesl.j2. Do not edit.
-//! Quadratic and cubic Bézier curves: points, derivatives, tangents,
+//! Quadratic and cubic [Bézier curves](https://en.wikipedia.org/wiki/B%C3%A9zier_curve): points, derivatives, tangents,
 //! subdivision, and a quick length estimate.
 //!
 //! A curve is a struct of control points, `QuadraticBezier` (three) or
@@ -65,7 +65,7 @@ public struct CubicBezier_f32 {
 ///
 /// For normal components, the result at `t` = 0 is `p0` and at `t` = 1 is
 /// `p2`, so curves that share an end point join without a gap. In between,
-/// each component is within a few ULP of the largest matching control-point
+/// each component is within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the largest matching control-point
 /// component.
 ///
 /// Requires `t` from 0 to 1, and control-point components no larger than about
@@ -191,7 +191,7 @@ public struct CubicBezier_f32 {
     return 6.0 * (a * (1.0 - t) + b * t);
 }
 
-/// Returns the two halves of `curve` split at parameter `t`, by de Casteljau's
+/// Returns the two halves of `curve` split at parameter `t`, by [de Casteljau's](https://en.wikipedia.org/wiki/De_Casteljau%27s_algorithm)
 /// algorithm: element 0 covers [0, `t`] and element 1 covers [`t`, 1], each
 /// reparameterized to run from 0 to 1.
 ///
@@ -293,7 +293,7 @@ public struct CubicBezier_vec2f {
 ///
 /// For normal components, the result at `t` = 0 is `p0` and at `t` = 1 is
 /// `p2`, so curves that share an end point join without a gap. In between,
-/// each component is within a few ULP of the largest matching control-point
+/// each component is within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the largest matching control-point
 /// component.
 ///
 /// Requires `t` from 0 to 1, and control-point components no larger than about
@@ -422,7 +422,7 @@ public fn cubic_bezier_second_derivative_vec2f(curve: CubicBezier_vec2f, t: f32)
     return 6.0 * (a * (1.0 - t) + b * t);
 }
 
-/// Returns the two halves of `curve` split at parameter `t`, by de Casteljau's
+/// Returns the two halves of `curve` split at parameter `t`, by [de Casteljau's](https://en.wikipedia.org/wiki/De_Casteljau%27s_algorithm)
 /// algorithm: element 0 covers [0, `t`] and element 1 covers [`t`, 1], each
 /// reparameterized to run from 0 to 1.
 ///
@@ -527,7 +527,7 @@ public struct CubicBezier_vec3f {
 ///
 /// For normal components, the result at `t` = 0 is `p0` and at `t` = 1 is
 /// `p2`, so curves that share an end point join without a gap. In between,
-/// each component is within a few ULP of the largest matching control-point
+/// each component is within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the largest matching control-point
 /// component.
 ///
 /// Requires `t` from 0 to 1, and control-point components no larger than about
@@ -656,7 +656,7 @@ public fn cubic_bezier_second_derivative_vec3f(curve: CubicBezier_vec3f, t: f32)
     return 6.0 * (a * (1.0 - t) + b * t);
 }
 
-/// Returns the two halves of `curve` split at parameter `t`, by de Casteljau's
+/// Returns the two halves of `curve` split at parameter `t`, by [de Casteljau's](https://en.wikipedia.org/wiki/De_Casteljau%27s_algorithm)
 /// algorithm: element 0 covers [0, `t`] and element 1 covers [`t`, 1], each
 /// reparameterized to run from 0 to 1.
 ///
@@ -761,7 +761,7 @@ public struct CubicBezier_vec4f {
 ///
 /// For normal components, the result at `t` = 0 is `p0` and at `t` = 1 is
 /// `p2`, so curves that share an end point join without a gap. In between,
-/// each component is within a few ULP of the largest matching control-point
+/// each component is within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the largest matching control-point
 /// component.
 ///
 /// Requires `t` from 0 to 1, and control-point components no larger than about
@@ -890,7 +890,7 @@ public fn cubic_bezier_second_derivative_vec4f(curve: CubicBezier_vec4f, t: f32)
     return 6.0 * (a * (1.0 - t) + b * t);
 }
 
-/// Returns the two halves of `curve` split at parameter `t`, by de Casteljau's
+/// Returns the two halves of `curve` split at parameter `t`, by [de Casteljau's](https://en.wikipedia.org/wiki/De_Casteljau%27s_algorithm)
 /// algorithm: element 0 covers [0, `t`] and element 1 covers [`t`, 1], each
 /// reparameterized to run from 0 to 1.
 ///

@@ -1,5 +1,5 @@
 // Generated from src/shaders/compute/workgroup/scan.wesl.j2. Do not edit.
-//! Running sums, minimums and maximums across a workgroup, in `ctx.index` order.
+//! [Running sums](https://en.wikipedia.org/wiki/Prefix_sum), minimums and maximums across a workgroup, in `ctx.index` order.
 //! Each invocation (lane) receives the running value at its own position.
 //!
 //! - `inclusive_scan_sum`, `exclusive_scan_sum`: running sums.

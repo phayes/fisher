@@ -3,17 +3,17 @@
 //! point lies on, and whether a point lies inside a circle through three others
 //! or a sphere through four.
 //!
-//! These are the decisions behind Delaunay triangulation, point location and
-//! convex hulls. A wrong answer there can corrupt a mesh, so the module offers
+//! These are the decisions behind [Delaunay triangulation](https://en.wikipedia.org/wiki/Delaunay_triangulation), [point location](https://en.wikipedia.org/wiki/Point_location) and
+//! [convex hulls](https://en.wikipedia.org/wiki/Convex_hull). A wrong answer there can corrupt a mesh, so the module offers
 //! two kinds of function:
 //!
 //! - **Exact tests on grid coordinates**: `orient2d_grid_i32`,
 //!   `incircle_grid_i32`, `orient3d_grid_i32` and `insphere_grid_i32` take
 //!   integer coordinates and return `-1`, `0` or `1`. The answer is always
-//!   correct, including `0` for exactly collinear, cocircular, coplanar or
+//!   correct, including `0` for exactly [collinear](https://en.wikipedia.org/wiki/Collinearity), [cocircular](https://en.wikipedia.org/wiki/Concyclic_points), [coplanar](https://en.wikipedia.org/wiki/Coplanarity) or
 //!   cospherical points.
 //! - **Estimates**: `orient2d_estimate`, `incircle_estimate` and
-//!   `orient3d_estimate` take `f32` coordinates and return the determinant
+//!   `orient3d_estimate` take `f32` coordinates and return the [determinant](https://en.wikipedia.org/wiki/Determinant)
 //!   itself. Their sign can be wrong when the points are close to degenerate.
 //!   WGSL lets the compiler reorder and fuse floating-point arithmetic and flush
 //!   tiny values to zero, so no error bound is promised. Use them where an

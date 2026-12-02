@@ -1,6 +1,6 @@
 // Generated from src/shaders/rand/sequence.wesl.j2. Do not edit.
-//! Low-discrepancy sequences cover [0, 1) more evenly than random points, for sample
-//! patterns, jitter and numerical integration. Each sample index gives a repeatable point.
+//! [Low-discrepancy sequences](https://en.wikipedia.org/wiki/Low-discrepancy_sequence) cover [0, 1) more evenly than random points, for sample
+//! patterns, jitter and [numerical integration](https://en.wikipedia.org/wiki/Quasi-Monte_Carlo_method). Each sample index gives a repeatable point.
 //!
 //! - `van_der_corput`: one dimension, base 2 (`0`, `0.5`, `0.25`, `0.75`, ...).
 //! - `radical_inverse_base3`: one dimension, base 3.
@@ -8,7 +8,7 @@
 //! - `radical_inverse_base7`: one dimension, base 7.
 //! - `halton`: two to four dimensions, one prime base per component.
 //! - `kronecker`: a starting point plus a fixed step per index, wrapping at one.
-//! - `r1`: one-dimensional Kronecker sequence for any sample count.
+//! - `r1`: one-dimensional [Kronecker sequence](https://en.wikipedia.org/wiki/Low-discrepancy_sequence#Additive_recurrence) for any sample count.
 //! - `r2`: two-dimensional Kronecker sequence for any sample count.
 //!
 //! To use one sequence for several independent purposes, give each a different
@@ -30,7 +30,7 @@ import nibe::hash::float::{
     hash_to_unit_vec4f
 };
 
-/// Returns sample `index` of the base 2 van der Corput sequence: the binary digits of
+/// Returns sample `index` of the base 2 [van der Corput sequence](https://en.wikipedia.org/wiki/Van_der_Corput_sequence): the binary digits of
 /// `index` mirrored after the binary point. For example, `6` (binary `110`) gives
 /// binary `0.011`, which is `0.375`.
 ///
@@ -134,7 +134,7 @@ import nibe::hash::float::{
     return min(f32(mirrored) / f32(denominator), 0.99999994);
 }
 
-/// Returns sample `index` of the 2-dimensional Halton sequence, using bases
+/// Returns sample `index` of the 2-dimensional [Halton sequence](https://en.wikipedia.org/wiki/Halton_sequence), using bases
 /// 2, 3 for the components in order.
 ///
 /// Component `x` is `van_der_corput_f32(index)` and the others are the matching
@@ -153,7 +153,7 @@ import nibe::hash::float::{
     return vec2f(van_der_corput_f32(index), radical_inverse_base3_f32(index));
 }
 
-/// Returns sample `index` of the 3-dimensional Halton sequence, using bases
+/// Returns sample `index` of the 3-dimensional [Halton sequence](https://en.wikipedia.org/wiki/Halton_sequence), using bases
 /// 2, 3, 5 for the components in order.
 ///
 /// Component `x` is `van_der_corput_f32(index)` and the others are the matching
@@ -176,7 +176,7 @@ import nibe::hash::float::{
         );
 }
 
-/// Returns sample `index` of the 4-dimensional Halton sequence, using bases
+/// Returns sample `index` of the 4-dimensional [Halton sequence](https://en.wikipedia.org/wiki/Halton_sequence), using bases
 /// 2, 3, 5, 7 for the components in order.
 ///
 /// Component `x` is `van_der_corput_f32(index)` and the others are the matching
@@ -279,7 +279,7 @@ import nibe::hash::float::{
 }
 
 /// Returns sample `index` of the R1 sequence: `kronecker_f32(index, 0x9e3779b9u, 0u)`,
-/// whose step is the golden ratio's fractional part, about 0.618034.
+/// whose step is the [golden ratio](https://en.wikipedia.org/wiki/Golden_ratio)'s fractional part, about 0.618034.
 ///
 /// @family r1
 /// @variant type=f32

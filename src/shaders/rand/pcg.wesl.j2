@@ -1,4 +1,4 @@
-//! PCG32 produces a repeatable sequence of values, matching the reference C and C++
+//! [PCG32](https://en.wikipedia.org/wiki/Permuted_congruential_generator) produces a repeatable sequence of values, matching the reference C and C++
 //! `pcg32` generator, with a period of 2^64 draws. Keep a `Pcg32` in a function-scope
 //! `var` and pass `&rng` to draw or skip values:
 //!
@@ -8,7 +8,7 @@
 //! - `pcg32_next_f32`: an `f32` in [0, 1).
 //! - `pcg32_next_bounded_u32`: a `u32` from `0` to `bound - 1`.
 //! - `pcg32_next_range_f32`: an `f32` from `low` to `high`.
-//! - `pcg32_next_normal_pair_vec2f`: two normally distributed values.
+//! - `pcg32_next_normal_pair_vec2f`: two [normally distributed](https://en.wikipedia.org/wiki/Normal_distribution) values.
 //! - `pcg32_advance`: skip ahead without drawing.
 //!
 //! The same seed and stream always give the same sequence. For one or a few values

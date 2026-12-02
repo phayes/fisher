@@ -2,7 +2,7 @@
 //! Integer division and remainder: `div_ceil`, `div_floor`, `div_euclid`, and `rem_euclid`.
 //!
 //! The Euclidean nonnegative remainder is useful for wrapping indices that can go negative.
-//! For Euclidean division, `value = quotient * divisor + remainder`, except for the
+//! For [Euclidean division](https://en.wikipedia.org/wiki/Euclidean_division), `value = quotient * divisor + remainder`, except for the
 //! unrepresentable signed-minimum / `-1` quotient. The identity still holds with
 //! wrapping integer arithmetic in that case. Remainder bounds use the mathematical
 //! magnitude of `divisor`, which can exceed the signed integer range.

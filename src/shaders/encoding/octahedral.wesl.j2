@@ -1,4 +1,4 @@
-//! Store a 3D direction, such as a surface normal, as two coordinates or one `u32`.
+//! Store a 3D direction, such as a [surface normal](https://en.wikipedia.org/wiki/Normal_%28geometry%29), as two coordinates or one `u32`.
 //!
 //! - `octahedral_encode`: convert a direction to a point in [-1, 1]^2.
 //! - `octahedral_decode`: recover a unit-length direction from a point.
@@ -91,7 +91,7 @@ public fn octahedral_encode(direction: vec3f) -> vec2f {
 /// `(0, 0, 1)`; all four corners map to `(0, 0, -1)`. Mirrored outer-edge points,
 /// such as `(1, 0.5)` and `(1, -0.5)`, give the same direction.
 ///
-/// Length is within a few ULP of `1.0` (ULP is floating-point spacing). Components
+/// Length is within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of `1.0` (ULP is floating-point spacing). Components
 /// exactly zero before normalization stay exactly zero, including `x` and `y` at
 /// both poles.
 ///
@@ -117,7 +117,7 @@ public fn octahedral_decode(point: vec2f) -> vec3f {
 /// - Length must be from 2^-60 to 2^60; only orientation is stored. The zero vector
 ///   gives an unspecified result.
 ///
-/// Fields use two's complement snorm codes for [-1, 1], as in `quantize_snorm`.
+/// Fields use [two's complement](https://en.wikipedia.org/wiki/Two%27s_complement) snorm codes for [-1, 1], as in `quantize_snorm`.
 /// The first occupies bits `0` to `bits - 1`, the second sits directly above it,
 /// and higher bits are zero. With `bits = 16`, `(0, 0, 1)` gives `0x00000000` and
 /// `(0, 0, -1)` gives `0x7FFF7FFF`.

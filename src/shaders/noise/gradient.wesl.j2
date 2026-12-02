@@ -1,6 +1,6 @@
-//! Gradient (Perlin) noise in 2D and 3D, with analytic derivatives.
+//! Gradient ([Perlin](https://en.wikipedia.org/wiki/Perlin_noise)) noise in 2D and 3D, with analytic derivatives.
 //!
-//! Gradient noise gives smoothly varying pseudo-random values: every integer
+//! [Gradient noise](https://en.wikipedia.org/wiki/Gradient_noise) gives smoothly varying [pseudo-random](https://en.wikipedia.org/wiki/Pseudorandom_number_generator) values: every integer
 //! lattice point gets a pseudo-random direction from `seed`, the noise is zero
 //! at lattice points, and it rises or falls between them along those
 //! directions. Features are about one cell across, so scale the position to
@@ -14,7 +14,7 @@
 //!   origin.
 //! - The `_periodic` versions repeat every whole number of cells you choose
 //!   along each axis, for textures that tile seamlessly.
-//! - The `_grad` versions also return the gradient, and the `_hessian`
+//! - The `_grad` versions also return the [gradient](https://en.wikipedia.org/wiki/Gradient), and the `_hessian`
 //!   versions return the second derivatives, for slopes, normals and
 //!   curvature without extra samples.
 //!
@@ -179,7 +179,7 @@ public fn gradient_noise_split_grad_vec2f(p: Split_vec2f, seed: u32) -> vec3f {
 /// Returns the second derivatives of 2D gradient noise at split coordinate `p`
 /// for `seed`: `(d2/dx2, d2/dxdy, d2/dy2)`, per cell squared.
 ///
-/// They are the Hessian of `gradient_noise_split`, for example for curvature.
+/// They are the [Hessian](https://en.wikipedia.org/wiki/Hessian_matrix) of `gradient_noise_split`, for example for curvature.
 ///
 {{ split_precondition(2) }}
 ///

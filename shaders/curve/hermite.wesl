@@ -1,5 +1,5 @@
 // Generated from src/shaders/curve/hermite.wesl.j2. Do not edit.
-//! Cubic Hermite and uniform Catmull–Rom curve segments, and their conversion
+//! [Cubic Hermite](https://en.wikipedia.org/wiki/Cubic_Hermite_spline) and uniform [Catmull–Rom](https://en.wikipedia.org/wiki/Cubic_Hermite_spline#Catmull%E2%80%93Rom_spline) curve segments, and their conversion
 //! to cubic Bézier curves.
 //!
 //! A Hermite segment runs from `p0` at `t` = 0 to `p1` at `t` = 1, leaving `p0`

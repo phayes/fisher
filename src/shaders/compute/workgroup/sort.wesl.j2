@@ -1,4 +1,4 @@
-//! Workgroup collectives that place each lane's key in stable sorted order.
+//! Workgroup collectives that place each lane's key in [stable](https://en.wikipedia.org/wiki/Sorting_algorithm#Stability) sorted order.
 //!
 //! Two families compute the same kinds of rank at different costs.
 //!
@@ -52,7 +52,7 @@
 //! - `count_bucket_rank_u32` against `bucket_rank_16` won at 32 lanes and lost from
 //!   64 lanes up.
 //!
-//! This entry point is the scatter step of one radix-sort pass over 4-bit digits.
+//! This entry point is the scatter step of one [radix-sort](https://en.wikipedia.org/wiki/Radix_sort) pass over 4-bit digits.
 //! Another pass has already stored in `digit_offsets` where each digit's keys
 //! begin in `sorted`:
 //!

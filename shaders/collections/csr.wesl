@@ -1,5 +1,5 @@
 // Generated from src/shaders/collections/csr.wesl.j2. Do not edit.
-//! Rows of a compressed sparse row (CSR) structure stored in buffers you own.
+//! Rows of a [compressed sparse row](https://en.wikipedia.org/wiki/Sparse_matrix#Compressed_sparse_row_%28CSR,_CRS_or_Yale_format%29) (CSR) structure stored in buffers you own.
 //!
 //! A CSR structure stores many variable-length rows, such as each vertex's
 //! neighbours, back to back in one entry array. A second array of row offsets

@@ -6,7 +6,7 @@
 //! The matching `deinterleave` functions recover those bits. The `spread_bits`
 //! and `compact_bits` helpers move one component's bits apart or together.
 //!
-//! Bit position `0` is the least significant bit. Component `x` owns this bit,
+//! Bit position `0` is the [least significant bit](https://en.wikipedia.org/wiki/Bit_numbering). Component `x` owns this bit,
 //! followed by `y`, then `z` when there are three components. This order repeats
 //! for each successive bit of the components. Unused input bits are ignored;
 //! callers do not need to clear them first.

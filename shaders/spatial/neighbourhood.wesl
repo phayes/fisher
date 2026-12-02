@@ -16,7 +16,7 @@
 //!   grid this finds every point within `radius` when
 //!   `radius + (m + cell_size) * 2^-20 <= cell_size`, where `m` is the largest
 //!   coordinate magnitude of the query and the points. Use the same
-//!   `cell_size` on every axis, and no subnormal coordinates: each must be
+//!   `cell_size` on every axis, and no [subnormal](https://en.wikipedia.org/wiki/Subnormal_number) coordinates: each must be
 //!   zero or at least 2^-126 in magnitude.
 //!
 //! ```wesl

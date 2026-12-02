@@ -1,6 +1,6 @@
 //! Floating-point vector length and normalization helpers.
 //!
-//! `length_squared` and `distance_squared` return a squared Euclidean length as an
+//! `length_squared` and `distance_squared` return a squared [Euclidean length](https://en.wikipedia.org/wiki/Norm_%28mathematics%29#Euclidean_norm) as an
 //! `f32`, avoiding the square root when only comparisons or sums are needed.
 //! `normalize_or_zero` and `normalize_or` return a unit-length vector, or a
 //! zero or caller-supplied fallback for vectors too short to normalize
@@ -194,7 +194,7 @@ public fn angle_between_{{ t.name }}(u: {{ t.wgsl }}, v: {{ t.wgsl }}) -> f32 {
 {%- endmacro %}
 {% for t in types(kind="float") if t.lanes > 1 %}
 
-/// Returns the projection of `v` onto `onto`: the part of `v` parallel to `onto`.
+/// Returns the [projection](https://en.wikipedia.org/wiki/Vector_projection) of `v` onto `onto`: the part of `v` parallel to `onto`.
 ///
 {{ projection_contract() }}
 ///

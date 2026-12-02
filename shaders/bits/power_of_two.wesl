@@ -1,8 +1,8 @@
 // Generated from src/shaders/bits/power_of_two.wesl.j2. Do not edit.
-//! Power-of-two tests and rounding: `is_power_of_two`, `next_power_of_two`,
+//! [Power-of-two](https://en.wikipedia.org/wiki/Power_of_two) tests and rounding: `is_power_of_two`, `next_power_of_two`,
 //! `floor_log2`, and `ceil_log2`.
 //!
-//! Use these to size buffers and textures, pick mip or tree levels, or check
+//! Use these to size buffers and textures, pick [mip](https://en.wikipedia.org/wiki/Mipmap) or tree levels, or check
 //! that a configured size meets a power-of-two requirement. Vector variants
 //! work on each component separately.
 //!

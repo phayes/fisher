@@ -1,14 +1,14 @@
 //! Simplex noise in 2D, 3D and 4D, with analytic gradients.
 //!
-//! Simplex noise gives smoothly varying pseudo-random values, roughly from `-1`
+//! [Simplex noise](https://en.wikipedia.org/wiki/Simplex_noise) gives smoothly varying [pseudo-random](https://en.wikipedia.org/wiki/Pseudorandom_number_generator) values, roughly from `-1`
 //! to `1`, with features about one lattice cell across. It samples a lattice of
-//! triangles (2D), tetrahedra (3D) or their 4D counterparts instead of squares
+//! triangles (2D), [tetrahedra](https://en.wikipedia.org/wiki/Tetrahedron) (3D) or their 4D counterparts instead of squares
 //! or cubes, so it shows fewer axis-aligned artefacts than
 //! `nibe::noise::gradient`, and each sample blends only 3, 4 or 5 lattice
 //! points. 4D noise suits 3D noise that changes smoothly over time.
 //!
 //! - `simplex_noise` returns the noise at a position for `seed`.
-//! - `simplex_noise_grad` also returns the gradient.
+//! - `simplex_noise_grad` also returns the [gradient](https://en.wikipedia.org/wiki/Gradient).
 //!
 //! Different seeds give unrelated noise, and the noise doesn't repeat.
 //!

@@ -4,7 +4,7 @@
 
 ## Module `encoding/octahedral`
 
-Store a 3D direction, such as a surface normal, as two coordinates or one `u32`.
+Store a 3D direction, such as a [surface normal](https://en.wikipedia.org/wiki/Normal_%28geometry%29), as two coordinates or one `u32`.
 
 - `octahedral_encode`: convert a direction to a point in [-1, 1]^2.
 - `octahedral_decode`: recover a unit-length direction from a point.
@@ -52,7 +52,7 @@ Clamps to [-1, 1], so every finite input gives a direction. `(0, 0)` maps to
 `(0, 0, 1)`; all four corners map to `(0, 0, -1)`. Mirrored outer-edge points,
 such as `(1, 0.5)` and `(1, -0.5)`, give the same direction.
 
-Length is within a few ULP of `1.0` (ULP is floating-point spacing). Components
+Length is within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of `1.0` (ULP is floating-point spacing). Components
 exactly zero before normalization stay exactly zero, including `x` and `y` at
 both poles.
 
@@ -125,7 +125,7 @@ Returns one `u32` storing the orientation of `direction` as two coordinates.
 - Length must be from 2^-60 to 2^60; only orientation is stored. The zero vector
   gives an unspecified result.
 
-Fields use two's complement snorm codes for [-1, 1], as in `quantize_snorm`.
+Fields use [two's complement](https://en.wikipedia.org/wiki/Two%27s_complement) snorm codes for [-1, 1], as in `quantize_snorm`.
 The first occupies bits `0` to `bits - 1`, the second sits directly above it,
 and higher bits are zero. With `bits = 16`, `(0, 0, 1)` gives `0x00000000` and
 `(0, 0, -1)` gives `0x7FFF7FFF`.
@@ -210,7 +210,7 @@ A one-bit snorm code cannot represent one. Each vector component can have its
 own width, allowing layouts such as 10-10-10-2 or 5-6-5; fewer bits save space
 but reduce precision. Packed widths must sum to at most 32 bits.
 
-These examples store and recover an 8-bit roughness and a 10-10-10-2 RGBA colour:
+These examples store and recover an 8-bit roughness and a 10-10-10-2 [RGBA](https://en.wikipedia.org/wiki/RGBA_color_model) colour:
 
 ```wesl
 import nibe::encoding::quantize::{
@@ -399,7 +399,7 @@ widths give unspecified results.
 
 Each component uses `quantize_snorm` with its matching component of `bits`,
 including its clamping and exact rounding rules.
-Fields use two's complement.
+Fields use [two's complement](https://en.wikipedia.org/wiki/Two%27s_complement).
 
 The first component uses the lowest `bits.x` bits, starting at bit `0`; each
 next field sits directly above the previous one. Packing zeros bits above the
@@ -525,7 +525,7 @@ Each component of `bits` must be in `2..=16`; other counts give unspecified
 results.
 
 Clamps to [-1, 1] and scales by `2^(bits - 1) - 1`; rounding is exact and does
-not depend on the GPU or compiler settings. Ties round away from zero, so
+not depend on the GPU or compiler settings. Ties [round away from zero](https://en.wikipedia.org/wiki/Rounding#Rounding_half_away_from_zero), so
 `quantize_snorm(-value)` equals `-quantize_snorm(value)`. With `bits = 8`, `0.5`
 gives `64`, `-0.5` gives `-64`, and `-1.0` gives `-127`.
 
@@ -598,7 +598,7 @@ results.
 
 Clamps to [0, 1] and scales by `2^bits - 1`; rounding is exact and does not
 depend on the GPU or compiler settings. Ties round up: with `bits = 8`, `0.5`
-gives `128` and `1.0` gives `255`. Values below `0.0`, zeros and subnormals give
+gives `128` and `1.0` gives `255`. Values below `0.0`, zeros and [subnormals](https://en.wikipedia.org/wiki/Subnormal_number) give
 `0`; values above `1.0` give `2^bits - 1`.
 
 This follows Direct3D's tie rule. Vulkan allows either neighbour for ties but
@@ -738,7 +738,7 @@ Returns the floating-point values of the unsigned normalized codes in `packed`.
 - Use the same `bits` as in `pack_unorm` to read back the stored values.
 
 Each field uses `dequantize_unorm` with its matching component of `bits`,
-including its exact zero and endpoint results and 2.5 ULP bound for other codes.
+including its exact zero and endpoint results and 2.5 [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) bound for other codes.
 
 The first component uses the lowest `bits.x` bits, starting at bit `0`; each
 next field sits directly above the previous one. Packing zeros bits above the

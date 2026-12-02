@@ -16,7 +16,7 @@
 //! own width, allowing layouts such as 10-10-10-2 or 5-6-5; fewer bits save space
 //! but reduce precision. Packed widths must sum to at most 32 bits.
 //!
-//! These examples store and recover an 8-bit roughness and a 10-10-10-2 RGBA colour:
+//! These examples store and recover an 8-bit roughness and a 10-10-10-2 [RGBA](https://en.wikipedia.org/wiki/RGBA_color_model) colour:
 //!
 //! ```wesl
 //! import nibe::encoding::quantize::{
@@ -126,7 +126,7 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 ///
 /// Clamps to [0, 1] and scales by `2^bits - 1`; rounding is exact and does not
 /// depend on the GPU or compiler settings. Ties round up: with `bits = 8`, `0.5`
-/// gives `128` and `1.0` gives `255`. Values below `0.0`, zeros and subnormals give
+/// gives `128` and `1.0` gives `255`. Values below `0.0`, zeros and [subnormals](https://en.wikipedia.org/wiki/Subnormal_number) give
 /// `0`; values above `1.0` give `2^bits - 1`.
 ///
 /// This follows Direct3D's tie rule. Vulkan allows either neighbour for ties but
@@ -148,7 +148,7 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 ///
 /// Clamps to [0, 1] and scales by `2^bits - 1`; rounding is exact and does not
 /// depend on the GPU or compiler settings. Ties round up: with `bits = 8`, `0.5`
-/// gives `128` and `1.0` gives `255`. Values below `0.0`, zeros and subnormals give
+/// gives `128` and `1.0` gives `255`. Values below `0.0`, zeros and [subnormals](https://en.wikipedia.org/wiki/Subnormal_number) give
 /// `0`; values above `1.0` give `2^bits - 1`.
 ///
 /// This follows Direct3D's tie rule. Vulkan allows either neighbour for ties but
@@ -170,7 +170,7 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 ///
 /// Clamps to [0, 1] and scales by `2^bits - 1`; rounding is exact and does not
 /// depend on the GPU or compiler settings. Ties round up: with `bits = 8`, `0.5`
-/// gives `128` and `1.0` gives `255`. Values below `0.0`, zeros and subnormals give
+/// gives `128` and `1.0` gives `255`. Values below `0.0`, zeros and [subnormals](https://en.wikipedia.org/wiki/Subnormal_number) give
 /// `0`; values above `1.0` give `2^bits - 1`.
 ///
 /// This follows Direct3D's tie rule. Vulkan allows either neighbour for ties but
@@ -192,7 +192,7 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 ///
 /// Clamps to [0, 1] and scales by `2^bits - 1`; rounding is exact and does not
 /// depend on the GPU or compiler settings. Ties round up: with `bits = 8`, `0.5`
-/// gives `128` and `1.0` gives `255`. Values below `0.0`, zeros and subnormals give
+/// gives `128` and `1.0` gives `255`. Values below `0.0`, zeros and [subnormals](https://en.wikipedia.org/wiki/Subnormal_number) give
 /// `0`; values above `1.0` give `2^bits - 1`.
 ///
 /// This follows Direct3D's tie rule. Vulkan allows either neighbour for ties but
@@ -211,7 +211,7 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// results.
 ///
 /// Clamps to [-1, 1] and scales by `2^(bits - 1) - 1`; rounding is exact and does
-/// not depend on the GPU or compiler settings. Ties round away from zero, so
+/// not depend on the GPU or compiler settings. Ties [round away from zero](https://en.wikipedia.org/wiki/Rounding#Rounding_half_away_from_zero), so
 /// `quantize_snorm(-value)` equals `-quantize_snorm(value)`. With `bits = 8`, `0.5`
 /// gives `64`, `-0.5` gives `-64`, and `-1.0` gives `-127`.
 ///
@@ -239,7 +239,7 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// results.
 ///
 /// Clamps to [-1, 1] and scales by `2^(bits - 1) - 1`; rounding is exact and does
-/// not depend on the GPU or compiler settings. Ties round away from zero, so
+/// not depend on the GPU or compiler settings. Ties [round away from zero](https://en.wikipedia.org/wiki/Rounding#Rounding_half_away_from_zero), so
 /// `quantize_snorm(-value)` equals `-quantize_snorm(value)`. With `bits = 8`, `0.5`
 /// gives `64`, `-0.5` gives `-64`, and `-1.0` gives `-127`.
 ///
@@ -267,7 +267,7 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// results.
 ///
 /// Clamps to [-1, 1] and scales by `2^(bits - 1) - 1`; rounding is exact and does
-/// not depend on the GPU or compiler settings. Ties round away from zero, so
+/// not depend on the GPU or compiler settings. Ties [round away from zero](https://en.wikipedia.org/wiki/Rounding#Rounding_half_away_from_zero), so
 /// `quantize_snorm(-value)` equals `-quantize_snorm(value)`. With `bits = 8`, `0.5`
 /// gives `64`, `-0.5` gives `-64`, and `-1.0` gives `-127`.
 ///
@@ -295,7 +295,7 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// results.
 ///
 /// Clamps to [-1, 1] and scales by `2^(bits - 1) - 1`; rounding is exact and does
-/// not depend on the GPU or compiler settings. Ties round away from zero, so
+/// not depend on the GPU or compiler settings. Ties [round away from zero](https://en.wikipedia.org/wiki/Rounding#Rounding_half_away_from_zero), so
 /// `quantize_snorm(-value)` equals `-quantize_snorm(value)`. With `bits = 8`, `0.5`
 /// gives `64`, `-0.5` gives `-64`, and `-1.0` gives `-127`.
 ///
@@ -668,7 +668,7 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 ///
 /// Each component uses `quantize_snorm` with its matching component of `bits`,
 /// including its clamping and exact rounding rules.
-/// Fields use two's complement.
+/// Fields use [two's complement](https://en.wikipedia.org/wiki/Two%27s_complement).
 ///
 /// The first component uses the lowest `bits.x` bits, starting at bit `0`; each
 /// next field sits directly above the previous one. Packing zeros bits above the
@@ -697,7 +697,7 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 ///
 /// Each component uses `quantize_snorm` with its matching component of `bits`,
 /// including its clamping and exact rounding rules.
-/// Fields use two's complement.
+/// Fields use [two's complement](https://en.wikipedia.org/wiki/Two%27s_complement).
 ///
 /// The first component uses the lowest `bits.x` bits, starting at bit `0`; each
 /// next field sits directly above the previous one. Packing zeros bits above the
@@ -728,7 +728,7 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 ///
 /// Each component uses `quantize_snorm` with its matching component of `bits`,
 /// including its clamping and exact rounding rules.
-/// Fields use two's complement.
+/// Fields use [two's complement](https://en.wikipedia.org/wiki/Two%27s_complement).
 ///
 /// The first component uses the lowest `bits.x` bits, starting at bit `0`; each
 /// next field sits directly above the previous one. Packing zeros bits above the
@@ -761,7 +761,7 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// - Use the same `bits` as in `pack_unorm` to read back the stored values.
 ///
 /// Each field uses `dequantize_unorm` with its matching component of `bits`,
-/// including its exact zero and endpoint results and 2.5 ULP bound for other codes.
+/// including its exact zero and endpoint results and 2.5 [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) bound for other codes.
 ///
 /// The first component uses the lowest `bits.x` bits, starting at bit `0`; each
 /// next field sits directly above the previous one. Packing zeros bits above the
@@ -792,7 +792,7 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// - Use the same `bits` as in `pack_unorm` to read back the stored values.
 ///
 /// Each field uses `dequantize_unorm` with its matching component of `bits`,
-/// including its exact zero and endpoint results and 2.5 ULP bound for other codes.
+/// including its exact zero and endpoint results and 2.5 [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) bound for other codes.
 ///
 /// The first component uses the lowest `bits.x` bits, starting at bit `0`; each
 /// next field sits directly above the previous one. Packing zeros bits above the
@@ -828,7 +828,7 @@ fn round_scaled_vec4f(magnitude: vec4f, scale: vec4u) -> vec4u {
 /// - Use the same `bits` as in `pack_unorm` to read back the stored values.
 ///
 /// Each field uses `dequantize_unorm` with its matching component of `bits`,
-/// including its exact zero and endpoint results and 2.5 ULP bound for other codes.
+/// including its exact zero and endpoint results and 2.5 [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) bound for other codes.
 ///
 /// The first component uses the lowest `bits.x` bits, starting at bit `0`; each
 /// next field sits directly above the previous one. Packing zeros bits above the

@@ -64,7 +64,18 @@
         });
     }
 
+    // Open Wikipedia links in a new tab so readers keep their place in the book.
+    function initializeExternalLinks() {
+        document.querySelectorAll("a[href]").forEach(link => {
+            if (!/(^|\.)wikipedia\.org$/.test(link.hostname)) return;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+        });
+    }
+
     function initialize() {
+        initializeExternalLinks();
+
         // The printable book should always contain every specialization.
         if (window.location.pathname.endsWith("/print.html")) return;
 

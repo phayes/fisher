@@ -1,9 +1,9 @@
 // Generated from src/shaders/trans/rotation.wesl.j2. Do not edit.
-//! Rotations of vectors and rotation matrices, in 2D and about an axis in 3D.
+//! Rotations of vectors and [rotation matrices](https://en.wikipedia.org/wiki/Rotation_matrix), in 2D and about an axis in 3D.
 //!
-//! Angles are in radians. Rotations are counter-clockwise: in 2D from +x
+//! Angles are in [radians](https://en.wikipedia.org/wiki/Radian). Rotations are counter-clockwise: in 2D from +x
 //! toward +y, and in 3D when viewed from the tip of the axis looking toward the
-//! origin (right-handed). For example, a quarter turn about +z takes +x to +y.
+//! origin ([right-handed](https://en.wikipedia.org/wiki/Right-hand_rule)). For example, a quarter turn about +z takes +x to +y.
 //! Each `rotate_*` function rotates a vector; the matching `rotation_matrix_*`
 //! returns the matrix that does the same, so that `m * v` rotates `v`.
 //!
@@ -52,7 +52,7 @@ import nibe::trans::quaternion::{quat_from_to, quat_to_mat3};
 }
 
 /// Returns `v` rotated by `angle` radians about the unit vector `axis`, by
-/// Rodrigues' formula.
+/// [Rodrigues' formula](https://en.wikipedia.org/wiki/Rodrigues%27_rotation_formula).
 ///
 /// Requires a unit-length `axis`, accurate to a few ULP, an `angle` from -π
 /// to π for the accuracy bound above, and components of `v` no larger than

@@ -4,11 +4,11 @@
 
 ## Module `linalg/matrix`
 
-Matrix operations that WGSL lacks: inverse, cofactor and adjugate matrices,
-outer products, and the cross-product matrix.
+Matrix operations that WGSL lacks: [inverse](https://en.wikipedia.org/wiki/Invertible_matrix), [cofactor](https://en.wikipedia.org/wiki/Minor_%28linear_algebra%29#Cofactor_expansion_of_the_determinant) and [adjugate](https://en.wikipedia.org/wiki/Adjugate_matrix) matrices,
+[outer products](https://en.wikipedia.org/wiki/Outer_product), and the [cross-product matrix](https://en.wikipedia.org/wiki/Cross_product#Conversion_to_matrix_multiplication).
 
 WGSL already provides `determinant` and `transpose`. Matrices are
-column-major: `m[j]` is column `j`, and constructors list columns.
+[column-major](https://en.wikipedia.org/wiki/Row-_and_column-major_order): `m[j]` is column `j`, and constructors list columns.
 
 ### adjugate
 

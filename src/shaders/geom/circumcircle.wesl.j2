@@ -1,16 +1,16 @@
-//! The circumcircle of a triangle: the circle through its three corners.
+//! The [circumcircle](https://en.wikipedia.org/wiki/Circumcircle) of a triangle: the circle through its three corners.
 //!
-//! Delaunay refinement inserts circumcentres to split poorly shaped
+//! [Delaunay refinement](https://en.wikipedia.org/wiki/Delaunay_refinement) inserts circumcentres to split poorly shaped
 //! triangles, and the circumradius measures a triangle's size for that
 //! purpose. The functions take 2D or 3D corners; in 3D the circle lies in the
 //! triangle's plane.
 //!
-//! Collinear corners have no circumcircle. A triangle whose computed doubled
+//! [Collinear](https://en.wikipedia.org/wiki/Collinearity) corners have no circumcircle. A triangle whose computed doubled
 //! area is below 2^-63, about 1.1e-19, counts as degenerate, and the functions
 //! use the smallest circle that contains the corners instead: its centre is
 //! the midpoint of a longest edge, and its radius is half that edge's length.
 //! This includes coincident corners. Every function applies this rule before
-//! anything else. Near that area, rounding or flushing of subnormals decides
+//! anything else. Near that area, rounding or flushing of [subnormals](https://en.wikipedia.org/wiki/Subnormal_number) decides
 //! which way a triangle counts.
 
 import nibe::math::vector::cross_vec2f;

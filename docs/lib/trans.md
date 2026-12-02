@@ -4,11 +4,11 @@
 
 ## Module `trans/affine`
 
-Affine transforms of points, directions and normals: a compact
-scale–rotation–translation transform, packed 3×4 rows, inverses of 4×4
+[Affine transforms](https://en.wikipedia.org/wiki/Affine_transformation) of points, directions and normals: a compact
+[scale–rotation–translation transform](https://en.wikipedia.org/wiki/Similarity_%28geometry%29), packed 3×4 rows, inverses of 4×4
 affine matrices, and the normal transform.
 
-A `Similarity` scales uniformly, then rotates by a quaternion (XYZW, as in
+A `Similarity` scales uniformly, then rotates by a [quaternion](https://en.wikipedia.org/wiki/Quaternions_and_spatial_rotation) (XYZW, as in
 `nibe::trans::quaternion`), then translates. Composing two gives another
 `Similarity`, and so does inverting one, so instance data can stay in this
 32-byte form all the way to the vertex shader.
@@ -493,20 +493,20 @@ public fn transform_normal(m: mat3x3f, n: vec3f) -> vec3f
 
 ## Module `trans/frame`
 
-Orthonormal frames: three perpendicular unit vectors built from one or two
+[Orthonormal frames](https://en.wikipedia.org/wiki/Orthonormal_basis): three perpendicular unit vectors built from one or two
 directions.
 
 Every function returns a `mat3x3f` whose columns are perpendicular unit
 vectors, so `m * v` takes a vector from frame coordinates to the space of
 the inputs, and `transpose(m) * v` goes the other way. The frames are
-right-handed rotations, with `cross(m[0], m[1])` equal to `m[2]`, except a
+[right-handed](https://en.wikipedia.org/wiki/Right-hand_rule) rotations, with `cross(m[0], m[1])` equal to `m[2]`, except a
 `tangent_frame` with negative handedness, which is mirrored.
 
 - `orthonormal_basis` completes a single unit direction to a frame.
 - `frame_from_tangent` builds a frame along a tangent, turned toward a
   reference direction.
-- `tangent_frame` builds a tangent-space (TBN) frame from a vertex normal and
-  a glTF-style tangent.
+- `tangent_frame` builds a [tangent-space (TBN)](https://en.wikipedia.org/wiki/Normal_mapping) frame from a vertex normal and
+  a [glTF](https://en.wikipedia.org/wiki/GlTF)-style tangent.
 - `look_at_basis` builds a camera-style frame from forward and up vectors.
 
 When the second direction is parallel to the first, or shorter than 2^-51
@@ -681,19 +681,19 @@ public fn tangent_frame(normal: vec3f, tangent: vec4f) -> mat3x3f
 
 ## Module `trans/projection`
 
-Camera projection: perspective and orthographic matrices, linear depth,
-world units per pixel, screen UVs, and motion vectors.
+Camera projection: [perspective](https://en.wikipedia.org/wiki/3D_projection#Perspective_projection) and [orthographic](https://en.wikipedia.org/wiki/Orthographic_projection) matrices, linear depth,
+world units per pixel, screen UVs, and [motion vectors](https://en.wikipedia.org/wiki/Motion_estimation).
 
 Conventions:
 
-- View space is right-handed: +x right, +y up, and the camera looks down -z.
+- View space is [right-handed](https://en.wikipedia.org/wiki/Right-hand_rule): +x right, +y up, and the camera looks down -z.
   A point in front of the camera has negative view z; its view depth is -z.
-- Clip space is WebGPU's: after dividing by `w`, x and y run from -1 to 1
+- [Clip space](https://en.wikipedia.org/wiki/Clip_coordinates) is WebGPU's: after dividing by `w`, x and y run from -1 to 1
   (+y up), and depth runs from 0 to 1.
 - Standard depth is 0 at the near plane and 1 at the far plane. Reversed
   depth (reversed-Z) is 1 at the near plane and 0 at the far plane, which
   spreads `f32` precision far more evenly over distance; use it with a
-  greater-than depth test and a depth buffer cleared to 0. Each constructor
+  greater-than depth test and a [depth buffer](https://en.wikipedia.org/wiki/Z-buffering) cleared to 0. Each constructor
   comes in standard and reversed form, and the perspective one also with an
   infinite far plane, as Bevy uses by default.
 - Screen UVs run from (0, 0) at the top-left of the viewport to (1, 1) at
@@ -1056,21 +1056,21 @@ public fn world_units_per_pixel(clip_from_view: mat4x4f, clip_w: f32, viewport_w
 
 ## Module `trans/quaternion`
 
-Rotation quaternions stored as `vec4f` in XYZW order: `xyz` is the vector
+Rotation [quaternions](https://en.wikipedia.org/wiki/Quaternions_and_spatial_rotation) stored as `vec4f` in XYZW order: `xyz` is the vector
 part and `w` the scalar part.
 
-A unit quaternion `(sin(a / 2) * axis, cos(a / 2))` rotates by angle `a`
-(radians) about the unit vector `axis`. Rotations are right-handed: a
+A [unit quaternion](https://en.wikipedia.org/wiki/Versor) `(sin(a / 2) * axis, cos(a / 2))` rotates by angle `a`
+([radians](https://en.wikipedia.org/wiki/Radian)) about the unit vector `axis`. Rotations are [right-handed](https://en.wikipedia.org/wiki/Right-hand_rule): a
 positive angle turns counter-clockwise when viewed from the tip of `axis`
 looking toward the origin. For example, a quarter turn about +z takes +x
 to +y. `q` and `-q` describe the same rotation.
 
-`quat_mul(a, b)` is the Hamilton product: rotating by it rotates by `b`
+`quat_mul(a, b)` is the [Hamilton product](https://en.wikipedia.org/wiki/Quaternion#Hamilton_product): rotating by it rotates by `b`
 first, then by `a`, matching matrix order (`quat_to_mat3(quat_mul(a, b))`
 equals `quat_to_mat3(a) * quat_to_mat3(b)`).
 
 Functions that rotate or convert expect unit quaternions, accurate to a few
-ULP. Products and interpolations of unit quaternions drift from unit length
+[ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place). Products and interpolations of unit quaternions drift from unit length
 as rounding accumulates; `quat_normalize` restores it.
 
 ```wesl
@@ -1393,7 +1393,7 @@ public fn quat_rotate(q: vec4f, v: vec3f) -> vec3f
 
 ### quat_slerp
 
-Returns the spherical linear interpolation from `a` (at `t` = 0) to `b`
+Returns the [spherical linear interpolation](https://en.wikipedia.org/wiki/Spherical_linear_interpolation) from `a` (at `t` = 0) to `b`
 (at `t` = 1): the rotation a fraction `t` of the way along the shortest
 path, turning at a constant rate.
 
@@ -1494,11 +1494,11 @@ public fn quat_to_mat3(q: vec4f) -> mat3x3f
 
 ## Module `trans/rotation`
 
-Rotations of vectors and rotation matrices, in 2D and about an axis in 3D.
+Rotations of vectors and [rotation matrices](https://en.wikipedia.org/wiki/Rotation_matrix), in 2D and about an axis in 3D.
 
-Angles are in radians. Rotations are counter-clockwise: in 2D from +x
+Angles are in [radians](https://en.wikipedia.org/wiki/Radian). Rotations are counter-clockwise: in 2D from +x
 toward +y, and in 3D when viewed from the tip of the axis looking toward the
-origin (right-handed). For example, a quarter turn about +z takes +x to +y.
+origin ([right-handed](https://en.wikipedia.org/wiki/Right-hand_rule)). For example, a quarter turn about +z takes +x to +y.
 Each `rotate_*` function rotates a vector; the matching `rotation_matrix_*`
 returns the matrix that does the same, so that `m * v` rotates `v`.
 
@@ -1545,7 +1545,7 @@ public fn rotate_2d(v: vec2f, angle: f32) -> vec2f
 ### rotate_axis_angle
 
 Returns `v` rotated by `angle` radians about the unit vector `axis`, by
-Rodrigues' formula.
+[Rodrigues' formula](https://en.wikipedia.org/wiki/Rodrigues%27_rotation_formula).
 
 Requires a unit-length `axis`, accurate to a few ULP, an `angle` from -π
 to π for the accuracy bound above, and components of `v` no larger than

@@ -1,8 +1,8 @@
-//! Affine transforms of points, directions and normals: a compact
-//! scale–rotation–translation transform, packed 3×4 rows, inverses of 4×4
+//! [Affine transforms](https://en.wikipedia.org/wiki/Affine_transformation) of points, directions and normals: a compact
+//! [scale–rotation–translation transform](https://en.wikipedia.org/wiki/Similarity_%28geometry%29), packed 3×4 rows, inverses of 4×4
 //! affine matrices, and the normal transform.
 //!
-//! A `Similarity` scales uniformly, then rotates by a quaternion (XYZW, as in
+//! A `Similarity` scales uniformly, then rotates by a [quaternion](https://en.wikipedia.org/wiki/Quaternions_and_spatial_rotation) (XYZW, as in
 //! `nibe::trans::quaternion`), then translates. Composing two gives another
 //! `Similarity`, and so does inverting one, so instance data can stay in this
 //! 32-byte form all the way to the vertex shader.

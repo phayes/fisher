@@ -1,6 +1,6 @@
 // Generated from src/shaders/geom/aabb.wesl.j2. Do not edit.
-//! Axis-aligned bounding boxes in 2D and 3D: build them, combine them, and
-//! test points, other boxes, and rays against them.
+//! [Axis-aligned bounding boxes](https://en.wikipedia.org/wiki/Minimum_bounding_box#Axis-aligned_minimum_bounding_box) in 2D and 3D: build them, combine them, and
+//! test points, other boxes, and [rays](https://en.wikipedia.org/wiki/Ray_casting) against them.
 //!
 //! A box holds the corners `low` and `high` and covers every point with
 //! `low <= point <= high` in every component, including its boundary. Build
@@ -114,7 +114,7 @@ public struct Aabb_vec2f {
 /// Returns the squared distance from `point` to the nearest point of `box`:
 /// zero for a point inside it.
 ///
-/// The result is accurate to a few ULP. It can be zero for a point outside the
+/// The result is accurate to a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place). It can be zero for a point outside the
 /// box by less than about 2^-63, where squares underflow; use
 /// `aabb_contains_point` to test containment exactly.
 ///
@@ -283,7 +283,7 @@ public struct Aabb_vec3f {
 /// Returns the squared distance from `point` to the nearest point of `box`:
 /// zero for a point inside it.
 ///
-/// The result is accurate to a few ULP. It can be zero for a point outside the
+/// The result is accurate to a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place). It can be zero for a point outside the
 /// box by less than about 2^-63, where squares underflow; use
 /// `aabb_contains_point` to test containment exactly.
 ///

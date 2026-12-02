@@ -4,11 +4,11 @@
 
 ## Module `hash/float`
 
-Convert integer hashes to floating-point values with `hash_to_unit` and
+Convert integer hashes to [floating-point](https://en.wikipedia.org/wiki/Floating-point_arithmetic) values with `hash_to_unit` and
 `hash_to_signed_unit`.
 
 - `hash_to_unit` returns a value at least `0.0` and always below `1.0`, a
-  useful range for pseudo-random positions, small sampling offsets, or
+  useful range for [pseudo-random](https://en.wikipedia.org/wiki/Pseudorandom_number_generator) positions, small sampling offsets, or
   probability thresholds.
 - `hash_to_signed_unit` returns a value at least `-1.0` and always below
   `1.0`, for offsets, jitter or noise values centred on zero.
@@ -156,15 +156,15 @@ Works on each component separately.
 
 Integer hashes: `pcg`, `lowbias32`, `hash_combine`, `pcg3d`, and `pcg4d`.
 
-A hash turns a `u32` into a well-scrambled `u32`: nearby inputs such as `0`, `1`, `2`
+A [hash](https://en.wikipedia.org/wiki/Hash_function) turns a `u32` into a well-scrambled `u32`: nearby inputs such as `0`, `1`, `2`
 give results that look unrelated. Use these to derive varied values from an
-index, for example one pseudo-random value per invocation without an input
+index, for example one [pseudo-random](https://en.wikipedia.org/wiki/Pseudorandom_number_generator) value per invocation without an input
 buffer. They are deterministic and have no state, so the same input always
-gives the same result on every device. They are not cryptographic: don't use
+gives the same result on every device. They are not [cryptographic](https://en.wikipedia.org/wiki/Cryptographic_hash_function): don't use
 them where an adversary could exploit predictable output.
 
 `pcg` and `lowbias32` each map distinct inputs to distinct results, so they
-never create collisions on their own. `hash_combine` folds several words into
+never create [collisions](https://en.wikipedia.org/wiki/Hash_collision) on their own. `hash_combine` folds several words into
 one hash. `pcg3d` and `pcg4d` hash three or four words at once, returning as
 many words.
 
@@ -195,7 +195,7 @@ public fn hash_combine_u32(seed: u32, value: u32) -> u32
 
 ### lowbias32
 
-Returns Chris Wellons' `lowbias32` hash of `value`: two multiply-xorshift
+Returns Chris Wellons' `lowbias32` hash of `value`: two multiply-[xorshift](https://en.wikipedia.org/wiki/Xorshift)
 rounds with low bias, so each input bit flips each output bit with close
 to even odds.
 
@@ -219,7 +219,7 @@ public fn lowbias32_u32(value: u32) -> u32
 
 ### pcg
 
-Returns the PCG hash of `value`. A good default hash for one `u32`.
+Returns the [PCG](https://en.wikipedia.org/wiki/Permuted_congruential_generator) hash of `value`. A good default hash for one `u32`.
 
 Distinct values always give distinct results.
 
@@ -289,16 +289,16 @@ public fn pcg4d_vec4u(value: vec4u) -> vec4u
 Hash coordinates into integer values with `pcg2d`, `hash` and `hash_cell`,
 or scramble a single integer with `fmix32`.
 
-- Use `pcg2d` when a 2D coordinate should produce two pseudo-random values.
+- Use `pcg2d` when a 2D coordinate should produce two [pseudo-random](https://en.wikipedia.org/wiki/Pseudorandom_number_generator) values.
 - Use `hash` when a two-, three-, or four-component vector should produce
   one `u32`, for example one value per grid cell.
 - Use `hash_cell` for signed lattice cells and a seed, as in noise: one call
   gives several independent words for the cell.
-- `fmix32` is the final mixing step from MurmurHash3, available here to
+- `fmix32` is the final mixing step from [MurmurHash3](https://en.wikipedia.org/wiki/MurmurHash), available here to
   hash a single `u32`.
 
 These functions are deterministic and have no state: the same input always
-gives the same result on every device. They are not cryptographic; do not
+gives the same result on every device. They are not [cryptographic](https://en.wikipedia.org/wiki/Cryptographic_hash_function); do not
 use them where someone could exploit predictable output.
 
 ### fmix32

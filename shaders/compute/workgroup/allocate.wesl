@@ -143,7 +143,7 @@ public fn allocate_ranges(count: u32, ctx: WorkgroupContext) -> RangeAllocation 
 ///
 /// - Lane `0` starts at `0`, and ranges follow one another without gaps.
 /// - Inactive lanes get an empty range where the next lane's range starts.
-/// - It doubles as an exclusive prefix sum with its total. Passing `0` or `1` per
+/// - It doubles as an exclusive [prefix sum](https://en.wikipedia.org/wiki/Prefix_sum) with its total. Passing `0` or `1` per
 ///   lane packs the lanes that pass `1` in their original order.
 ///
 /// If the sum reaches 2^32, this is not detected: `total` and the offsets wrap

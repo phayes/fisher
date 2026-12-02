@@ -2,8 +2,8 @@
 //! Floating-point sign manipulation.
 //!
 //! `copysign` combines the magnitude of one value with the sign of another,
-//! reading and writing the IEEE-754 sign bit directly. Unlike a comparison
-//! such as `sign_from < 0.0`, it distinguishes negative zero from positive
+//! reading and writing the [IEEE-754](https://en.wikipedia.org/wiki/IEEE_754) [sign bit](https://en.wikipedia.org/wiki/Sign_bit) directly. Unlike a comparison
+//! such as `sign_from < 0.0`, it distinguishes [negative zero](https://en.wikipedia.org/wiki/Signed_zero) from positive
 //! zero.
 
 /// Returns `magnitude` with its sign bit replaced by the sign bit of `sign_from`.
@@ -13,7 +13,7 @@
 /// gives a zero of `sign_from`'s sign. For normal and zero magnitudes, all other
 /// bits of `magnitude` are kept exactly.
 ///
-/// Subnormal inputs are accepted, but WGSL may flush subnormals to zero: a
+/// [Subnormal](https://en.wikipedia.org/wiki/Subnormal_number) inputs are accepted, but WGSL may flush subnormals to zero: a
 /// subnormal input may already be zero when passed, and a subnormal result may
 /// itself be returned as zero.
 ///
@@ -34,7 +34,7 @@
 /// gives a zero of `sign_from`'s sign. For normal and zero magnitudes, all other
 /// bits of `magnitude` are kept exactly.
 ///
-/// Subnormal inputs are accepted, but WGSL may flush subnormals to zero: a
+/// [Subnormal](https://en.wikipedia.org/wiki/Subnormal_number) inputs are accepted, but WGSL may flush subnormals to zero: a
 /// subnormal input may already be zero when passed, and a subnormal result may
 /// itself be returned as zero.
 ///
@@ -55,7 +55,7 @@
 /// gives a zero of `sign_from`'s sign. For normal and zero magnitudes, all other
 /// bits of `magnitude` are kept exactly.
 ///
-/// Subnormal inputs are accepted, but WGSL may flush subnormals to zero: a
+/// [Subnormal](https://en.wikipedia.org/wiki/Subnormal_number) inputs are accepted, but WGSL may flush subnormals to zero: a
 /// subnormal input may already be zero when passed, and a subnormal result may
 /// itself be returned as zero.
 ///
@@ -76,7 +76,7 @@
 /// gives a zero of `sign_from`'s sign. For normal and zero magnitudes, all other
 /// bits of `magnitude` are kept exactly.
 ///
-/// Subnormal inputs are accepted, but WGSL may flush subnormals to zero: a
+/// [Subnormal](https://en.wikipedia.org/wiki/Subnormal_number) inputs are accepted, but WGSL may flush subnormals to zero: a
 /// subnormal input may already be zero when passed, and a subnormal result may
 /// itself be returned as zero.
 ///

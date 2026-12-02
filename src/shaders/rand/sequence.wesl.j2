@@ -1,5 +1,5 @@
-//! Low-discrepancy sequences cover [0, 1) more evenly than random points, for sample
-//! patterns, jitter and numerical integration. Each sample index gives a repeatable point.
+//! [Low-discrepancy sequences](https://en.wikipedia.org/wiki/Low-discrepancy_sequence) cover [0, 1) more evenly than random points, for sample
+//! patterns, jitter and [numerical integration](https://en.wikipedia.org/wiki/Quasi-Monte_Carlo_method). Each sample index gives a repeatable point.
 //!
 //! - `van_der_corput`: one dimension, base 2 (`0`, `0.5`, `0.25`, `0.75`, ...).
 //! - `radical_inverse_base3`: one dimension, base 3.
@@ -7,7 +7,7 @@
 //! - `radical_inverse_base7`: one dimension, base 7.
 //! - `halton`: two to four dimensions, one prime base per component.
 //! - `kronecker`: a starting point plus a fixed step per index, wrapping at one.
-//! - `r1`: one-dimensional Kronecker sequence for any sample count.
+//! - `r1`: one-dimensional [Kronecker sequence](https://en.wikipedia.org/wiki/Low-discrepancy_sequence#Additive_recurrence) for any sample count.
 //! - `r2`: two-dimensional Kronecker sequence for any sample count.
 //!
 //! To use one sequence for several independent purposes, give each a different
@@ -29,7 +29,7 @@ import nibe::hash::float::{
     hash_to_unit_vec4f,
 };
 
-/// Returns sample `index` of the base 2 van der Corput sequence: the binary digits of
+/// Returns sample `index` of the base 2 [van der Corput sequence](https://en.wikipedia.org/wiki/Van_der_Corput_sequence): the binary digits of
 /// `index` mirrored after the binary point. For example, `6` (binary `110`) gives
 /// binary `0.011`, which is `0.375`.
 ///
@@ -84,7 +84,7 @@ public fn radical_inverse_base{{ p.base }}_f32(index: u32) -> f32 {
 {% set halton_bases = ["van_der_corput_f32", "radical_inverse_base3_f32", "radical_inverse_base5_f32", "radical_inverse_base7_f32"] %}
 {% for t in types(kind="float") if t.lanes > 1 %}
 
-/// Returns sample `index` of the {{ t.lanes }}-dimensional Halton sequence, using bases
+/// Returns sample `index` of the {{ t.lanes }}-dimensional [Halton sequence](https://en.wikipedia.org/wiki/Halton_sequence), using bases
 /// {{ [2, 3, 5, 7][:t.lanes] | join(", ") }} for the components in order.
 ///
 /// Component `x` is `van_der_corput_f32(index)` and the others are the matching
@@ -134,7 +134,7 @@ public fn kronecker_{{ t.name }}(index: u32, step: {{ u.wgsl }}, offset: {{ u.wg
 {% endfor %}
 
 /// Returns sample `index` of the R1 sequence: `kronecker_f32(index, 0x9e3779b9u, 0u)`,
-/// whose step is the golden ratio's fractional part, about 0.618034.
+/// whose step is the [golden ratio](https://en.wikipedia.org/wiki/Golden_ratio)'s fractional part, about 0.618034.
 ///
 {{ variant("r1", type=named_types.f32) }}
 @must_use

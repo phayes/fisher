@@ -4,15 +4,15 @@
 
 ## Module `curve/arc_length`
 
-Arc length of Bézier curves by fixed 8-point Gauss–Legendre quadrature.
+[Arc length](https://en.wikipedia.org/wiki/Arc_length) of Bézier curves by fixed 8-point [Gauss–Legendre quadrature](https://en.wikipedia.org/wiki/Gauss%E2%80%93Legendre_quadrature).
 
 Each function integrates the curve's speed, the length of its derivative,
 from parameter `t0` to `t1`, at eight fixed points, with no loops or
 branches. The result is accurate for curves whose speed changes smoothly.
-Speed that varies sharply, near a cusp or a tight turn, needs more points:
+Speed that varies sharply, near a [cusp](https://en.wikipedia.org/wiki/Cusp_%28singularity%29) or a tight turn, needs more points:
 split the parameter range and add the lengths of the pieces.
 
-To convert Hermite and Catmull–Rom segments to cubic Bézier curves, see
+To convert [Hermite](https://en.wikipedia.org/wiki/Cubic_Hermite_spline) and [Catmull–Rom](https://en.wikipedia.org/wiki/Cubic_Hermite_spline#Catmull%E2%80%93Rom_spline) segments to cubic Bézier curves, see
 `nibe::curve::hermite`.
 
 ### cubic_bezier_arc_length
@@ -158,7 +158,7 @@ public fn quadratic_bezier_arc_length_vec4f(curve: QuadraticBezier_vec4f, t0: f3
 
 ## Module `curve/bezier`
 
-Quadratic and cubic Bézier curves: points, derivatives, tangents,
+Quadratic and cubic [Bézier curves](https://en.wikipedia.org/wiki/B%C3%A9zier_curve): points, derivatives, tangents,
 subdivision, and a quick length estimate.
 
 A curve is a struct of control points, `QuadraticBezier` (three) or
@@ -889,7 +889,7 @@ Returns the point of `curve` at parameter `t`.
 
 For normal components, the result at `t` = 0 is `p0` and at `t` = 1 is
 `p2`, so curves that share an end point join without a gap. In between,
-each component is within a few ULP of the largest matching control-point
+each component is within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the largest matching control-point
 component.
 
 Requires `t` from 0 to 1, and control-point components no larger than about
@@ -1011,7 +1011,7 @@ public fn quadratic_bezier_second_derivative_vec4f(curve: QuadraticBezier_vec4f)
 
 ### quadratic_bezier_split
 
-Returns the two halves of `curve` split at parameter `t`, by de Casteljau's
+Returns the two halves of `curve` split at parameter `t`, by [de Casteljau's](https://en.wikipedia.org/wiki/De_Casteljau%27s_algorithm)
 algorithm: element 0 covers [0, `t`] and element 1 covers [`t`, 1], each
 reparameterized to run from 0 to 1.
 
@@ -1136,7 +1136,7 @@ public fn quadratic_bezier_tangent_vec4f(curve: QuadraticBezier_vec4f, t: f32) -
 Rotation-minimizing frames along a sampled 3D curve.
 
 A rotation-minimizing frame follows a curve without twisting about its
-tangent, unlike the Frenet frame, which flips at inflections and is undefined
+tangent, unlike the [Frenet frame](https://en.wikipedia.org/wiki/Frenet%E2%80%93Serret_formulas), which flips at [inflections](https://en.wikipedia.org/wiki/Inflection_point) and is undefined
 on straight parts. Use it to orient tubes, ribbons, branches, and cameras
 along a path. Start with any unit reference vector perpendicular to the first
 tangent, then step it from sample to sample.
@@ -1225,7 +1225,7 @@ public fn rotation_minimizing_step(x0: vec3f, t0: vec3f, r0: vec3f, x1: vec3f, t
 
 ## Module `curve/hermite`
 
-Cubic Hermite and uniform Catmull–Rom curve segments, and their conversion
+[Cubic Hermite](https://en.wikipedia.org/wiki/Cubic_Hermite_spline) and uniform [Catmull–Rom](https://en.wikipedia.org/wiki/Cubic_Hermite_spline#Catmull%E2%80%93Rom_spline) curve segments, and their conversion
 to cubic Bézier curves.
 
 A Hermite segment runs from `p0` at `t` = 0 to `p1` at `t` = 1, leaving `p0`

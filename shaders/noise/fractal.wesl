@@ -1,12 +1,12 @@
 // Generated from src/shaders/noise/fractal.wesl.j2. Do not edit.
-//! Fractal sums of noise (fBm): several octaves of noise at doubling
+//! Fractal sums of noise ([fBm](https://en.wikipedia.org/wiki/Fractional_Brownian_motion)): several octaves of noise at doubling
 //! frequencies and shrinking amplitudes, for detail at many scales.
 //!
-//! - `fbm_gradient_split` sums 2D gradient noise from `nibe::noise::gradient`
+//! - `fbm_gradient_split` sums 2D [gradient noise](https://en.wikipedia.org/wiki/Gradient_noise) from `nibe::noise::gradient`
 //!   at a split coordinate, doubling the frequency exactly each octave, so
 //!   detail doesn't fade far from the origin.
 //! - `fbm_gradient` sums 2D gradient noise at an `f32` position, with any
-//!   lacunarity (frequency ratio) and a rotation between octaves.
+//!   [lacunarity](https://en.wikipedia.org/wiki/Lacunarity) (frequency ratio) and a rotation between octaves.
 //! - `ridged_gradient_split` turns each octave's zero crossings into sharp
 //!   crests, for mountain ridges; `turbulence_gradient_split` sums each
 //!   octave's magnitude, for billowing clouds and fire.
@@ -14,7 +14,7 @@
 //!   steep, for terrain with smooth slopes and detailed valleys and crests.
 //! - `warp_gradient_split` samples fBm at a position moved by more fBm, for
 //!   swirling, folded patterns.
-//! - The `_grad` versions also return the gradient.
+//! - The `_grad` versions also return the [gradient](https://en.wikipedia.org/wiki/Gradient).
 //! - `fractal_octave_seed` and `fractal_octave_offset` give each octave its
 //!   own seed and a shift of up to one cell, so octaves don't line up. Use
 //!   them to sum any other noise the same way:

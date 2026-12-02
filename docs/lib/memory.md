@@ -171,7 +171,7 @@ connected, while `clamp_index` uses the nearest edge coordinate. Both accept
 negative coordinates and handle each axis independently.
 
 Inputs are not checked. Follow each function's requirements; results outside
-those requirements are unspecified unless overflow behaviour is stated.
+those requirements are unspecified unless [overflow](https://en.wikipedia.org/wiki/Integer_overflow) behaviour is stated.
 
 ### clamp_index
 

@@ -1,5 +1,5 @@
 // Generated from src/shaders/noise/cellular.wesl.j2. Do not edit.
-//! Cellular (Worley) noise in 2D and 3D: distances to the nearest pseudo-random
+//! Cellular ([Worley](https://en.wikipedia.org/wiki/Worley_noise)) noise in 2D and 3D: distances to the nearest [pseudo-random](https://en.wikipedia.org/wiki/Pseudorandom_number_generator)
 //! feature points.
 //!
 //! Every lattice cell holds one feature point, placed pseudo-randomly from

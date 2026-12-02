@@ -2,10 +2,10 @@
 //! Overflow-safe integer arithmetic: `midpoint`, `abs_diff`, `unsigned_abs`,
 //! `saturating_add`, `saturating_sub`, and `saturating_mul`.
 //!
-//! WGSL's `+`, `-`, `*`, and `abs` wrap around silently when a result doesn't fit in
+//! WGSL's `+`, `-`, `*`, and `abs` [wrap around](https://en.wikipedia.org/wiki/Integer_overflow) silently when a result doesn't fit in
 //! the integer type, so expressions such as `(a + b) / 2` or `abs(a - b)` give wrong
 //! answers near the ends of the range. These functions return the mathematically
-//! correct result for every input, or clamp it to the type's range where the
+//! correct result for every input, or [clamp it](https://en.wikipedia.org/wiki/Saturation_arithmetic) to the type's range where the
 //! function name says so.
 //!
 //! Functions whose result can exceed the signed range, `abs_diff` and `unsigned_abs`,

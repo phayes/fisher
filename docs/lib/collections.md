@@ -4,14 +4,14 @@
 
 ## Module `collections/bitset`
 
-Index math for bitsets stored as `u32` words in a buffer you own.
+Index math for [bitsets](https://en.wikipedia.org/wiki/Bit_array) stored as `u32` words in a buffer you own.
 
 Bit `i` of a bitset lives in word `i / 32`, at bit position `i % 32` of that
 word. A bitset of `n` bits needs `bitset_word_count(n)` words. You declare
 the buffer and do every load, store and atomic yourself:
 
 - `bitset_word_index`: the buffer index of the word holding a bit.
-- `bitset_mask`: that bit's mask within its word.
+- `bitset_mask`: that bit's [mask](https://en.wikipedia.org/wiki/Mask_%28computing%29) within its word.
 - `bitset_test`: whether a bit is set in a word you loaded.
 - `bitset_first_clear`: the lowest clear bit in a word you loaded.
 - `bitset_word_count`: how many words a bitset needs.
@@ -170,7 +170,7 @@ public fn bitset_word_index(first_word: u32, bit: u32) -> u32
 
 ## Module `collections/csr`
 
-Rows of a compressed sparse row (CSR) structure stored in buffers you own.
+Rows of a [compressed sparse row](https://en.wikipedia.org/wiki/Sparse_matrix#Compressed_sparse_row_%28CSR,_CRS_or_Yale_format%29) (CSR) structure stored in buffers you own.
 
 A CSR structure stores many variable-length rows, such as each vertex's
 neighbours, back to back in one entry array. A second array of row offsets
@@ -308,14 +308,14 @@ public fn csr_row_length(row: CsrRow) -> u32
 
 ## Module `collections/hash_probe`
 
-Probe sequences and entry offsets for open-addressing hash tables stored in a
+Probe sequences and entry offsets for [open-addressing](https://en.wikipedia.org/wiki/Open_addressing) [hash tables](https://en.wikipedia.org/wiki/Hash_table) stored in a
 buffer you own.
 
 An open-addressing table is an array of `capacity` entries, where
 `capacity` is a power of two. Each entry takes `words_per_entry` consecutive
 `u32` words, and its first word holds the key. A key's search starts at
 `probe_first(hash, capacity)` and moves one entry forward with
-`probe_next`, wrapping from the last entry to entry `0` (linear probing).
+`probe_next`, wrapping from the last entry to entry `0` ([linear probing](https://en.wikipedia.org/wiki/Linear_probing)).
 You declare the buffer and do every load, store and atomic yourself:
 
 - `probe_first`: the entry where a key's search starts.
@@ -333,7 +333,7 @@ either sentinel.
 
 This example stores two-word entries: a key, then its value. `find` stops
 at the first empty entry and steps over erased ones. `insert` claims an
-empty entry with a compare-exchange, so any number of invocations may
+empty entry with a [compare-exchange](https://en.wikipedia.org/wiki/Compare-and-swap), so any number of invocations may
 insert at once and each key is added once. It never reuses erased entries:
 two concurrent inserts of the same key could then claim two different
 entries.

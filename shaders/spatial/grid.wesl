@@ -1,8 +1,8 @@
 // Generated from src/shaders/spatial/grid.wesl.j2. Do not edit.
-//! Find which cell of a uniform grid contains a point, or which cells a box
+//! Find which cell of a [uniform grid](https://en.wikipedia.org/wiki/Regular_grid) contains a point, or which cells a box
 //! touches.
 //!
-//! The grid covers an axis-aligned box from `low` to `high` and divides each
+//! The grid covers an [axis-aligned box](https://en.wikipedia.org/wiki/Minimum_bounding_box#Axis-aligned_minimum_bounding_box) from `low` to `high` and divides each
 //! axis into `cells_per_axis` equal cells. `grid_cell_2d` and `grid_cell_3d`
 //! return the cell's coordinates, from `0` at `low` to `cells_per_axis - 1` at
 //! `high`. Points outside the box map to the nearest cell on its edge.
