@@ -2320,7 +2320,15 @@ public struct LaneValue_u32 {
 /// one of them when no lane passes a smaller value. When every lane passes
 /// the identity, `index` is `0`.
 ///
-/// Zeros of either sign count as equal, so the lowest-indexed zero wins.
+/// For `f32`:
+///
+/// - Zeros of either sign count as equal, so the lowest-indexed zero wins.
+/// - A zero result is returned as `0.0`, even if the winning lanes passed `-0.0`.
+/// - A normal result keeps the winning lane's exact bits.
+/// - A lane's subnormal may count as zero, which can change which lane wins.
+///
+/// Zeros and subnormals are subject to the library's
+/// [limits on subnormals and the sign of zero](../contributing/contracts.md#subnormals-and-the-sign-of-zero).
 ///
 /// Both fields of the result are workgroup-uniform, so they can control a branch
 /// or loop that calls more collectives.
@@ -2439,7 +2447,15 @@ public fn reduce_argmin_u32(value: u32, ctx: WorkgroupContext) -> LaneValue_u32 
 /// one of them when no lane passes a larger value. When every lane passes
 /// the identity, `index` is `0`.
 ///
-/// Zeros of either sign count as equal, so the lowest-indexed zero wins.
+/// For `f32`:
+///
+/// - Zeros of either sign count as equal, so the lowest-indexed zero wins.
+/// - A zero result is returned as `0.0`, even if the winning lanes passed `-0.0`.
+/// - A normal result keeps the winning lane's exact bits.
+/// - A lane's subnormal may count as zero, which can change which lane wins.
+///
+/// Zeros and subnormals are subject to the library's
+/// [limits on subnormals and the sign of zero](../contributing/contracts.md#subnormals-and-the-sign-of-zero).
 ///
 /// Both fields of the result are workgroup-uniform, so they can control a branch
 /// or loop that calls more collectives.

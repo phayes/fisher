@@ -1427,7 +1427,15 @@ public fn reduce_argmax_f32(value: f32, ctx: WorkgroupContext) -> LaneValue_f32
 - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
 - pass `-bitcast<f32>(0x7f7fffffu)` from lanes with no data to contribute; they must still call.
 
-Zeros of either sign count as equal, so the lowest-indexed zero wins.
+For `f32`:
+
+- Zeros of either sign count as equal, so the lowest-indexed zero wins.
+- A zero result is returned as `0.0`, even if the winning lanes passed `-0.0`.
+- A normal result keeps the winning lane's exact bits.
+- A lane's subnormal may count as zero, which can change which lane wins.
+
+Zeros and subnormals are subject to the library's
+[limits on subnormals and the sign of zero](../contributing/contracts.md#subnormals-and-the-sign-of-zero).
 
 </div>
 
@@ -1504,7 +1512,15 @@ public fn reduce_argmin_f32(value: f32, ctx: WorkgroupContext) -> LaneValue_f32
 - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
 - pass `bitcast<f32>(0x7f7fffffu)` from lanes with no data to contribute; they must still call.
 
-Zeros of either sign count as equal, so the lowest-indexed zero wins.
+For `f32`:
+
+- Zeros of either sign count as equal, so the lowest-indexed zero wins.
+- A zero result is returned as `0.0`, even if the winning lanes passed `-0.0`.
+- A normal result keeps the winning lane's exact bits.
+- A lane's subnormal may count as zero, which can change which lane wins.
+
+Zeros and subnormals are subject to the library's
+[limits on subnormals and the sign of zero](../contributing/contracts.md#subnormals-and-the-sign-of-zero).
 
 </div>
 
