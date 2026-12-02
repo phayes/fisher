@@ -812,6 +812,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "murmur3"
+version = "0.6.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dd853d0889dbf1fad6095692319333d0291a259e9ba4c5dde5cd4ac753e2f6e8"
+
+[[package]]
 name = "naga"
 version = "30.0.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -865,12 +871,14 @@ dependencies = [
  "anyhow",
  "clap",
  "minijinja",
+ "murmur3",
  "naga",
  "parser",
  "pollster",
  "serde",
  "tempfile",
  "toml",
+ "twox-hash",
  "walkdir",
  "wesl",
  "wgpu",
@@ -1476,6 +1484,12 @@ name = "triomphe"
 version = "0.1.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0d15f4f5898bcfc5d8a8e45ed30b2f108d710c1a2e5489dbf80e078f707181bc"
+
+[[package]]
+name = "twox-hash"
+version = "2.1.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "86a801b3cea342a06d468c8710662aa29e5e05e4f5c0d62f00bbb7f2ad7941c2"
 
 [[package]]
 name = "unicode-ident"

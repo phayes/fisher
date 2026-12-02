@@ -26,3 +26,8 @@ walkdir = "2.5"
 wesl = "=0.6.0"
 wgpu = "30.0"
 wgsl-formatter = { git = "https://github.com/wgsl-analyzer/wgsl-analyzer", rev = "80733ae34d7b972a45a185df68ca9c2adf5bda5b" }
+
+[dev-dependencies]
+# Third-party reference implementations for the oracle tests in tests/hash_oracle.rs.
+murmur3 = "0.6.1"
+twox-hash = { version = "2.1.5", default-features = false, features = ["xxhash32"] }
