@@ -99,6 +99,22 @@ fn is_segment_end(starts_segment: bool, lane: u32) -> bool {
     return is_end;
 }
 
+// Returns, on every lane, the bits `through` holds on the last lane of its
+// segment; `start` is the segment's first lane. All lanes must call together,
+// with `lane` equal to their local invocation index. Uses `scratch_1a` and
+// releases it.
+fn share_segment_total(through: u32, starts_segment: bool, lane: u32, start: u32) -> u32 {
+    // Each segment's last lane stores its result in the slot of the segment's
+    // first lane, which no other segment uses.
+    if is_segment_end(starts_segment, lane) {
+        scratch_1a[start] = through;
+    }
+    workgroupBarrier();
+    let total = scratch_1a[start];
+    workgroupBarrier();
+    return total;
+}
+
 // Computes an inclusive prefix within each segment, combining at most `span`
 // values: each lane covers itself and up to `span - 1` lanes below it, but
 // none before `start`, the first lane of its segment. Pass `WORKGROUP_SIZE` to
@@ -122,22 +138,6 @@ fn segmented_scan_sum_f32(value: f32, lane: u32, start: u32, span: u32) -> f32 {
         workgroupBarrier();
     }
     return running;
-}
-
-// Returns, on every lane, the value `through` holds on the last lane of its
-// segment; `start` is the segment's first lane. All lanes must call together,
-// with `lane` equal to their local invocation index. Uses `scratch_1a` and
-// releases it.
-fn share_segment_total_sum_f32(through: f32, starts_segment: bool, lane: u32, start: u32) -> f32 {
-    // Each segment's last lane stores its result in the slot of the segment's
-    // first lane, which no other segment uses.
-    if is_segment_end(starts_segment, lane) {
-        scratch_1a[start] = bitcast<u32>(through);
-    }
-    workgroupBarrier();
-    let total = bitcast<f32>(scratch_1a[start]);
-    workgroupBarrier();
-    return total;
 }
 
 /// Returns the sum of `value` over this lane and every earlier lane of its segment.
@@ -261,8 +261,6 @@ public fn segmented_exclusive_scan_sum_f32(
 /// Additions are grouped in parallel, so results can differ from a
 /// left-to-right sum and from other workgroup sizes; no error bound is promised.
 ///
-/// A lane that is its own segment receives its `value` unchanged.
-///
 /// Every lane of a segment receives the same result, but the result is not
 /// workgroup-uniform.
 ///
@@ -280,7 +278,7 @@ public fn segmented_reduce_sum_f32(value: f32, starts_segment: bool, ctx: Workgr
     let start = segment_start(starts_segment, ctx);
 
     let through = segmented_scan_sum_f32(value, lane, start, WORKGROUP_SIZE);
-    return share_segment_total_sum_f32(through, starts_segment, lane, start);
+    return bitcast<f32>(share_segment_total(bitcast<u32>(through), starts_segment, lane, start));
 }
 
 // Computes an inclusive prefix within each segment, combining at most `span`
@@ -306,22 +304,6 @@ fn segmented_scan_sum_i32(value: i32, lane: u32, start: u32, span: u32) -> i32 {
         workgroupBarrier();
     }
     return running;
-}
-
-// Returns, on every lane, the value `through` holds on the last lane of its
-// segment; `start` is the segment's first lane. All lanes must call together,
-// with `lane` equal to their local invocation index. Uses `scratch_1a` and
-// releases it.
-fn share_segment_total_sum_i32(through: i32, starts_segment: bool, lane: u32, start: u32) -> i32 {
-    // Each segment's last lane stores its result in the slot of the segment's
-    // first lane, which no other segment uses.
-    if is_segment_end(starts_segment, lane) {
-        scratch_1a[start] = bitcast<u32>(through);
-    }
-    workgroupBarrier();
-    let total = bitcast<i32>(scratch_1a[start]);
-    workgroupBarrier();
-    return total;
 }
 
 /// Returns the sum of `value` over this lane and every earlier lane of its segment.
@@ -436,8 +418,6 @@ public fn segmented_exclusive_scan_sum_i32(
 ///
 /// Integer sums wrap modulo 2^32.
 ///
-/// A lane that is its own segment receives its `value` unchanged.
-///
 /// Every lane of a segment receives the same result, but the result is not
 /// workgroup-uniform.
 ///
@@ -455,7 +435,7 @@ public fn segmented_reduce_sum_i32(value: i32, starts_segment: bool, ctx: Workgr
     let start = segment_start(starts_segment, ctx);
 
     let through = segmented_scan_sum_i32(value, lane, start, WORKGROUP_SIZE);
-    return share_segment_total_sum_i32(through, starts_segment, lane, start);
+    return bitcast<i32>(share_segment_total(bitcast<u32>(through), starts_segment, lane, start));
 }
 
 // Computes an inclusive prefix within each segment, combining at most `span`
@@ -481,22 +461,6 @@ fn segmented_scan_sum_u32(value: u32, lane: u32, start: u32, span: u32) -> u32 {
         workgroupBarrier();
     }
     return running;
-}
-
-// Returns, on every lane, the value `through` holds on the last lane of its
-// segment; `start` is the segment's first lane. All lanes must call together,
-// with `lane` equal to their local invocation index. Uses `scratch_1a` and
-// releases it.
-fn share_segment_total_sum_u32(through: u32, starts_segment: bool, lane: u32, start: u32) -> u32 {
-    // Each segment's last lane stores its result in the slot of the segment's
-    // first lane, which no other segment uses.
-    if is_segment_end(starts_segment, lane) {
-        scratch_1a[start] = bitcast<u32>(through);
-    }
-    workgroupBarrier();
-    let total = bitcast<u32>(scratch_1a[start]);
-    workgroupBarrier();
-    return total;
 }
 
 /// Returns the sum of `value` over this lane and every earlier lane of its segment.
@@ -611,8 +575,6 @@ public fn segmented_exclusive_scan_sum_u32(
 ///
 /// Integer sums wrap modulo 2^32.
 ///
-/// A lane that is its own segment receives its `value` unchanged.
-///
 /// Every lane of a segment receives the same result, but the result is not
 /// workgroup-uniform.
 ///
@@ -630,7 +592,7 @@ public fn segmented_reduce_sum_u32(value: u32, starts_segment: bool, ctx: Workgr
     let start = segment_start(starts_segment, ctx);
 
     let through = segmented_scan_sum_u32(value, lane, start, WORKGROUP_SIZE);
-    return share_segment_total_sum_u32(through, starts_segment, lane, start);
+    return bitcast<u32>(share_segment_total(bitcast<u32>(through), starts_segment, lane, start));
 }
 
 // Computes an inclusive prefix within each segment, combining at most `span`
@@ -656,22 +618,6 @@ fn segmented_scan_min_f32(value: f32, lane: u32, start: u32, span: u32) -> f32 {
         workgroupBarrier();
     }
     return running;
-}
-
-// Returns, on every lane, the value `through` holds on the last lane of its
-// segment; `start` is the segment's first lane. All lanes must call together,
-// with `lane` equal to their local invocation index. Uses `scratch_1a` and
-// releases it.
-fn share_segment_total_min_f32(through: f32, starts_segment: bool, lane: u32, start: u32) -> f32 {
-    // Each segment's last lane stores its result in the slot of the segment's
-    // first lane, which no other segment uses.
-    if is_segment_end(starts_segment, lane) {
-        scratch_1a[start] = bitcast<u32>(through);
-    }
-    workgroupBarrier();
-    let total = bitcast<f32>(scratch_1a[start]);
-    workgroupBarrier();
-    return total;
 }
 
 /// Returns the min of `value` over this lane and every earlier lane of its segment.
@@ -786,8 +732,6 @@ public fn segmented_exclusive_scan_min_f32(
 ///
 /// Float comparisons are exact.
 ///
-/// A lane that is its own segment receives its `value` unchanged.
-///
 /// Every lane of a segment receives the same result, but the result is not
 /// workgroup-uniform.
 ///
@@ -805,7 +749,7 @@ public fn segmented_reduce_min_f32(value: f32, starts_segment: bool, ctx: Workgr
     let start = segment_start(starts_segment, ctx);
 
     let through = segmented_scan_min_f32(value, lane, start, WORKGROUP_SIZE);
-    return share_segment_total_min_f32(through, starts_segment, lane, start);
+    return bitcast<f32>(share_segment_total(bitcast<u32>(through), starts_segment, lane, start));
 }
 
 // Computes an inclusive prefix within each segment, combining at most `span`
@@ -831,22 +775,6 @@ fn segmented_scan_min_i32(value: i32, lane: u32, start: u32, span: u32) -> i32 {
         workgroupBarrier();
     }
     return running;
-}
-
-// Returns, on every lane, the value `through` holds on the last lane of its
-// segment; `start` is the segment's first lane. All lanes must call together,
-// with `lane` equal to their local invocation index. Uses `scratch_1a` and
-// releases it.
-fn share_segment_total_min_i32(through: i32, starts_segment: bool, lane: u32, start: u32) -> i32 {
-    // Each segment's last lane stores its result in the slot of the segment's
-    // first lane, which no other segment uses.
-    if is_segment_end(starts_segment, lane) {
-        scratch_1a[start] = bitcast<u32>(through);
-    }
-    workgroupBarrier();
-    let total = bitcast<i32>(scratch_1a[start]);
-    workgroupBarrier();
-    return total;
 }
 
 /// Returns the min of `value` over this lane and every earlier lane of its segment.
@@ -961,8 +889,6 @@ public fn segmented_exclusive_scan_min_i32(
 ///
 /// Integer comparisons are exact across the full input range.
 ///
-/// A lane that is its own segment receives its `value` unchanged.
-///
 /// Every lane of a segment receives the same result, but the result is not
 /// workgroup-uniform.
 ///
@@ -980,7 +906,7 @@ public fn segmented_reduce_min_i32(value: i32, starts_segment: bool, ctx: Workgr
     let start = segment_start(starts_segment, ctx);
 
     let through = segmented_scan_min_i32(value, lane, start, WORKGROUP_SIZE);
-    return share_segment_total_min_i32(through, starts_segment, lane, start);
+    return bitcast<i32>(share_segment_total(bitcast<u32>(through), starts_segment, lane, start));
 }
 
 // Computes an inclusive prefix within each segment, combining at most `span`
@@ -1006,22 +932,6 @@ fn segmented_scan_min_u32(value: u32, lane: u32, start: u32, span: u32) -> u32 {
         workgroupBarrier();
     }
     return running;
-}
-
-// Returns, on every lane, the value `through` holds on the last lane of its
-// segment; `start` is the segment's first lane. All lanes must call together,
-// with `lane` equal to their local invocation index. Uses `scratch_1a` and
-// releases it.
-fn share_segment_total_min_u32(through: u32, starts_segment: bool, lane: u32, start: u32) -> u32 {
-    // Each segment's last lane stores its result in the slot of the segment's
-    // first lane, which no other segment uses.
-    if is_segment_end(starts_segment, lane) {
-        scratch_1a[start] = bitcast<u32>(through);
-    }
-    workgroupBarrier();
-    let total = bitcast<u32>(scratch_1a[start]);
-    workgroupBarrier();
-    return total;
 }
 
 /// Returns the min of `value` over this lane and every earlier lane of its segment.
@@ -1136,8 +1046,6 @@ public fn segmented_exclusive_scan_min_u32(
 ///
 /// Integer comparisons are exact across the full input range.
 ///
-/// A lane that is its own segment receives its `value` unchanged.
-///
 /// Every lane of a segment receives the same result, but the result is not
 /// workgroup-uniform.
 ///
@@ -1155,7 +1063,7 @@ public fn segmented_reduce_min_u32(value: u32, starts_segment: bool, ctx: Workgr
     let start = segment_start(starts_segment, ctx);
 
     let through = segmented_scan_min_u32(value, lane, start, WORKGROUP_SIZE);
-    return share_segment_total_min_u32(through, starts_segment, lane, start);
+    return bitcast<u32>(share_segment_total(bitcast<u32>(through), starts_segment, lane, start));
 }
 
 // Computes an inclusive prefix within each segment, combining at most `span`
@@ -1181,22 +1089,6 @@ fn segmented_scan_max_f32(value: f32, lane: u32, start: u32, span: u32) -> f32 {
         workgroupBarrier();
     }
     return running;
-}
-
-// Returns, on every lane, the value `through` holds on the last lane of its
-// segment; `start` is the segment's first lane. All lanes must call together,
-// with `lane` equal to their local invocation index. Uses `scratch_1a` and
-// releases it.
-fn share_segment_total_max_f32(through: f32, starts_segment: bool, lane: u32, start: u32) -> f32 {
-    // Each segment's last lane stores its result in the slot of the segment's
-    // first lane, which no other segment uses.
-    if is_segment_end(starts_segment, lane) {
-        scratch_1a[start] = bitcast<u32>(through);
-    }
-    workgroupBarrier();
-    let total = bitcast<f32>(scratch_1a[start]);
-    workgroupBarrier();
-    return total;
 }
 
 /// Returns the max of `value` over this lane and every earlier lane of its segment.
@@ -1311,8 +1203,6 @@ public fn segmented_exclusive_scan_max_f32(
 ///
 /// Float comparisons are exact.
 ///
-/// A lane that is its own segment receives its `value` unchanged.
-///
 /// Every lane of a segment receives the same result, but the result is not
 /// workgroup-uniform.
 ///
@@ -1330,7 +1220,7 @@ public fn segmented_reduce_max_f32(value: f32, starts_segment: bool, ctx: Workgr
     let start = segment_start(starts_segment, ctx);
 
     let through = segmented_scan_max_f32(value, lane, start, WORKGROUP_SIZE);
-    return share_segment_total_max_f32(through, starts_segment, lane, start);
+    return bitcast<f32>(share_segment_total(bitcast<u32>(through), starts_segment, lane, start));
 }
 
 // Computes an inclusive prefix within each segment, combining at most `span`
@@ -1356,22 +1246,6 @@ fn segmented_scan_max_i32(value: i32, lane: u32, start: u32, span: u32) -> i32 {
         workgroupBarrier();
     }
     return running;
-}
-
-// Returns, on every lane, the value `through` holds on the last lane of its
-// segment; `start` is the segment's first lane. All lanes must call together,
-// with `lane` equal to their local invocation index. Uses `scratch_1a` and
-// releases it.
-fn share_segment_total_max_i32(through: i32, starts_segment: bool, lane: u32, start: u32) -> i32 {
-    // Each segment's last lane stores its result in the slot of the segment's
-    // first lane, which no other segment uses.
-    if is_segment_end(starts_segment, lane) {
-        scratch_1a[start] = bitcast<u32>(through);
-    }
-    workgroupBarrier();
-    let total = bitcast<i32>(scratch_1a[start]);
-    workgroupBarrier();
-    return total;
 }
 
 /// Returns the max of `value` over this lane and every earlier lane of its segment.
@@ -1486,8 +1360,6 @@ public fn segmented_exclusive_scan_max_i32(
 ///
 /// Integer comparisons are exact across the full input range.
 ///
-/// A lane that is its own segment receives its `value` unchanged.
-///
 /// Every lane of a segment receives the same result, but the result is not
 /// workgroup-uniform.
 ///
@@ -1505,7 +1377,7 @@ public fn segmented_reduce_max_i32(value: i32, starts_segment: bool, ctx: Workgr
     let start = segment_start(starts_segment, ctx);
 
     let through = segmented_scan_max_i32(value, lane, start, WORKGROUP_SIZE);
-    return share_segment_total_max_i32(through, starts_segment, lane, start);
+    return bitcast<i32>(share_segment_total(bitcast<u32>(through), starts_segment, lane, start));
 }
 
 // Computes an inclusive prefix within each segment, combining at most `span`
@@ -1531,22 +1403,6 @@ fn segmented_scan_max_u32(value: u32, lane: u32, start: u32, span: u32) -> u32 {
         workgroupBarrier();
     }
     return running;
-}
-
-// Returns, on every lane, the value `through` holds on the last lane of its
-// segment; `start` is the segment's first lane. All lanes must call together,
-// with `lane` equal to their local invocation index. Uses `scratch_1a` and
-// releases it.
-fn share_segment_total_max_u32(through: u32, starts_segment: bool, lane: u32, start: u32) -> u32 {
-    // Each segment's last lane stores its result in the slot of the segment's
-    // first lane, which no other segment uses.
-    if is_segment_end(starts_segment, lane) {
-        scratch_1a[start] = bitcast<u32>(through);
-    }
-    workgroupBarrier();
-    let total = bitcast<u32>(scratch_1a[start]);
-    workgroupBarrier();
-    return total;
 }
 
 /// Returns the max of `value` over this lane and every earlier lane of its segment.
@@ -1661,8 +1517,6 @@ public fn segmented_exclusive_scan_max_u32(
 ///
 /// Integer comparisons are exact across the full input range.
 ///
-/// A lane that is its own segment receives its `value` unchanged.
-///
 /// Every lane of a segment receives the same result, but the result is not
 /// workgroup-uniform.
 ///
@@ -1680,7 +1534,7 @@ public fn segmented_reduce_max_u32(value: u32, starts_segment: bool, ctx: Workgr
     let start = segment_start(starts_segment, ctx);
 
     let through = segmented_scan_max_u32(value, lane, start, WORKGROUP_SIZE);
-    return share_segment_total_max_u32(through, starts_segment, lane, start);
+    return bitcast<u32>(share_segment_total(bitcast<u32>(through), starts_segment, lane, start));
 }
 
 /// Returns the sum of `value` over this lane and every earlier lane of its
@@ -1720,6 +1574,6 @@ public fn segmented_inclusive_scan_sum_total_u32(
 
     let start = segment_start(starts_segment, ctx);
     let through = segmented_scan_sum_u32(value, lane, start, WORKGROUP_SIZE);
-    let total = share_segment_total_sum_u32(through, starts_segment, lane, start);
+    let total = share_segment_total(through, starts_segment, lane, start);
     return SegmentScanTotal(through, total);
 }

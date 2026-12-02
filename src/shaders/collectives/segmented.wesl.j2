@@ -98,6 +98,22 @@ fn is_segment_end(starts_segment: bool, lane: u32) -> bool {
     return is_end;
 }
 
+// Returns, on every lane, the bits `through` holds on the last lane of its
+// segment; `start` is the segment's first lane. All lanes must call together,
+// with `lane` equal to their local invocation index. Uses `scratch_1a` and
+// releases it.
+fn share_segment_total(through: u32, starts_segment: bool, lane: u32, start: u32) -> u32 {
+    // Each segment's last lane stores its result in the slot of the segment's
+    // first lane, which no other segment uses.
+    if is_segment_end(starts_segment, lane) {
+        scratch_1a[start] = through;
+    }
+    workgroupBarrier();
+    let total = scratch_1a[start];
+    workgroupBarrier();
+    return total;
+}
+
 {% from "identity.j2" import collective_identity %}
 {% for op in ["sum", "min", "max"] %}
 {% for t in types(lanes=1) %}
@@ -135,22 +151,6 @@ fn segmented_scan_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, lane: u32, start: u
         workgroupBarrier();
     }
     return running;
-}
-
-// Returns, on every lane, the value `through` holds on the last lane of its
-// segment; `start` is the segment's first lane. All lanes must call together,
-// with `lane` equal to their local invocation index. Uses `scratch_1a` and
-// releases it.
-fn share_segment_total_{{ op }}_{{ t.name }}(through: {{ t.wgsl }}, starts_segment: bool, lane: u32, start: u32) -> {{ t.wgsl }} {
-    // Each segment's last lane stores its result in the slot of the segment's
-    // first lane, which no other segment uses.
-    if is_segment_end(starts_segment, lane) {
-        scratch_1a[start] = bitcast<u32>(through);
-    }
-    workgroupBarrier();
-    let total = bitcast<{{ t.wgsl }}>(scratch_1a[start]);
-    workgroupBarrier();
-    return total;
 }
 
 {% for kind in ["inclusive", "exclusive", "reduce"] %}
@@ -191,13 +191,11 @@ fn share_segment_total_{{ op }}_{{ t.name }}(through: {{ t.wgsl }}, starts_segme
 /// Integer comparisons are exact across the full input range.
 {% endif -%}
 ///
-{% if kind == "exclusive" -%}
+{% if kind == "inclusive" -%}
+/// A lane that is its own segment receives its `value` unchanged.
+{% elif kind == "exclusive" -%}
 /// The first lane of each segment receives `{{ identity }}`.
 {% else -%}
-/// A lane that is its own segment receives its `value` unchanged.
-{% endif -%}
-{% if kind == "reduce" -%}
-///
 /// Every lane of a segment receives the same result, but the result is not
 /// workgroup-uniform.
 {% endif -%}
@@ -217,7 +215,7 @@ public fn {{ "segmented_reduce_" if kind == "reduce" else "segmented_" ~ kind ~ 
     return segmented_scan_{{ op }}_{{ t.name }}(value, lane, start, WORKGROUP_SIZE);
 {% elif kind == "reduce" %}
     let through = segmented_scan_{{ op }}_{{ t.name }}(value, lane, start, WORKGROUP_SIZE);
-    return share_segment_total_{{ op }}_{{ t.name }}(through, starts_segment, lane, start);
+    return bitcast<{{ t.wgsl }}>(share_segment_total(bitcast<u32>(through), starts_segment, lane, start));
 {% else %}
 
     // Shift inputs by one lane, with the identity on each segment's first
@@ -271,6 +269,6 @@ public fn segmented_inclusive_scan_sum_total_u32(value: u32, starts_segment: boo
 
     let start = segment_start(starts_segment, ctx);
     let through = segmented_scan_sum_u32(value, lane, start, WORKGROUP_SIZE);
-    let total = share_segment_total_sum_u32(through, starts_segment, lane, start);
+    let total = share_segment_total(through, starts_segment, lane, start);
     return SegmentScanTotal(through, total);
 }

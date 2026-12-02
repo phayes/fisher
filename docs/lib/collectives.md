@@ -5291,8 +5291,6 @@ last lane. Lane `0` always starts a segment.
 
 The caller must:
 
-A lane that is its own segment receives its `value` unchanged.
-
 Every lane of a segment receives the same result, but the result is not
 workgroup-uniform.
 
@@ -5371,8 +5369,6 @@ last lane. Lane `0` always starts a segment.
 
 The caller must:
 
-A lane that is its own segment receives its `value` unchanged.
-
 Every lane of a segment receives the same result, but the result is not
 workgroup-uniform.
 
@@ -5450,8 +5446,6 @@ runs from such a lane up to the next one in `ctx.index` order, or to the
 last lane. Lane `0` always starts a segment.
 
 The caller must:
-
-A lane that is its own segment receives its `value` unchanged.
 
 Every lane of a segment receives the same result, but the result is not
 workgroup-uniform.
