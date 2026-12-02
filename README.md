@@ -11,9 +11,13 @@ Nibe aims to make GPU programming more modular, composable, and portable through
 ## Getting Started
 
 - [The Nibe Book](https://phayes.github.io/nibe/) - Comprehensive documentation, concepts, and examples.
-- [Getting Started & Tutorials](https://phayes.github.io/nibe/getting-started.html) - Learn how to integrate Nibe into your project and write your first compute shader.
+- [Getting Started](https://phayes.github.io/nibe/getting-started.html) - Add Nibe to your project and write your first shader.
+  - [First Shaders](https://phayes.github.io/nibe/tutorial/first_shaders.html) - Hashes, random number generators, and noise.
+  - [Workgroup Configuration](https://phayes.github.io/nibe/tutorial/workgroups.html) - Cooperate across a workgroup and set its size from the host.
+  - [Subgroups](https://phayes.github.io/nibe/tutorial/subgroups.html) - Turn on subgroups from the host so Nibe's collectives can use them.
 - [Library Reference](https://phayes.github.io/nibe/lib/) - Detailed function signatures, documentation, and API contracts.
 - [Compute Configuration](https://phayes.github.io/nibe/compute_config.html) - Configure workgroup dimensions, invocation contexts, and subgroup functionality.
+- [Known Issues](https://phayes.github.io/nibe/known_issues.html) - Floating-point rules and platform defects that can affect results.
 
 ## Design Philosophy
 
@@ -21,8 +25,8 @@ Nibe is built around several principles:
 
 - **General-purpose computing:** Algorithms and computational primitives applicable across a broad range of GPU workloads.
 - **Composability:** Reusable WESL modules that can be combined into larger shader programs.
-- **Portability:** Built on WebGPU-compatible shader technologies. Should work on almost any GPU, including on the web. 
-- **Performance:** Efficient algorithms designed around GPU parallelism and heretical memory. 
+- **Portability:** Built on WebGPU-compatible shader technologies. Should work on almost any GPU, including on the web.
+- **Performance:** Efficient algorithms designed around GPU parallelism and hierarchical memory.
 - **Explicit contracts:** Clearly documented requirements for correctness.
 - **Extensibility:** A shared foundation for increasingly sophisticated GPU kernels.
 
@@ -90,6 +94,12 @@ nibe doc
 # Run GPU tests (requires a GPU)
 nibe test
 
+# Export every module as plain WGSL for other shader compilers
+nibe emit-wgsl
+
+# Build the WESL package for Cargo or npm under target/nibe-package/
+nibe package
+
 # Run Rust tooling tests
 cargo test
 ```
@@ -98,15 +108,18 @@ cargo test
 
 For information about the library's architecture, shader development conventions, function contracts, and testing requirements, see:
 
-- [Contributor Guide](docs/contributing/index.md)
-- [Architecture](docs/contributing/architecture.md)
-- [Function Contracts](docs/contributing/contracts.md)
-- [Testing Guide](docs/contributing/testing.md)
+- [Contributor Guide](https://phayes.github.io/nibe/contributing/index.html)
+- [Writing Shaders](https://phayes.github.io/nibe/contributing/writing_shaders.html)
+- [Writing Collectives](https://phayes.github.io/nibe/contributing/collectives.html)
+- [Function Contracts](https://phayes.github.io/nibe/contributing/contracts.html)
+- [Style Guide](https://phayes.github.io/nibe/contributing/style_guide.html)
+- [Testing Guide](https://phayes.github.io/nibe/contributing/testing.html)
+- [Architecture](https://phayes.github.io/nibe/contributing/architecture.html)
 
 ## Roadmap
 
-Nibe is under active development, with the following broad priorities:
+Nibe is under active development, with the following broad priorities (see the [full roadmap](https://phayes.github.io/nibe/dev/roadmap.html) for details):
 
-1. **Expand foundational functionality.** Complete library development for simple functions. Parallelism will only include workgroup and subgroup parallelism. 
-2. **Better Memory Management.** Allow users to bring their own buffers (BYOB).  Requires naga to support [`unrestricted_pointer_parameters`](https://github.com/gfx-rs/wgpu/issues/5158). 
+1. **Expand foundational functionality.** Complete library development for simple functions. Parallelism will only include workgroup and subgroup parallelism.
+2. **Better Memory Management.** Allow users to bring their own buffers (BYOB). Requires naga to support [`unrestricted_pointer_parameters`](https://github.com/gfx-rs/wgpu/issues/5158).
 3. **Introduce kernel-level parallelism.** Extend Nibe beyond individual workgroups to device-wide algorithms and coordinated execution across compute dispatches.
