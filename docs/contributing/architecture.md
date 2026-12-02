@@ -102,11 +102,16 @@ on Mesa's lavapipe, a software Vulkan driver that executes on the CPU, selected
 with `WGPU_BACKEND=vulkan`. Passing CI establishes correctness on that one
 adapter only, not on GPU hardware or other backends.
 
+Branch pushes and pull requests run each workflow only when files it depends
+on change; each workflow lists those paths in its `on:` section. Pushing a
+release tag such as `v1.0.0` runs every check regardless of what changed.
+
 ### Checking with Tint
 
 Naga, which `nibe check` and `nibe test` use, accepts some shaders that
 Tint, the WGSL compiler in Chrome and Dawn, rejects. The main case is a barrier
-that not every invocation reaches. A second CI job, `tint`, compiles every
+that not every invocation reaches. A second workflow,
+[Tint](../../.github/workflows/tint.yml), compiles every
 shader with Tint to catch these. It only compiles; it does not run shaders.
 
 - `nibe emit-wgsl <dir>` ([`src/emit.rs`](../../src/emit.rs)) writes linked

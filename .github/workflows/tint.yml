@@ -1,0 +1,38 @@
+name: Tint
+# Branch pushes and pull requests run only when shader inputs or the checker
+# change. Release tags like v1.0.0 always run, since GitHub skips path filters
+# for tag pushes.
+on:
+  push:
+    branches: ['**']
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+    paths: &paths
+      - 'src/**'
+      - 'shaders/**'
+      - 'tests/shaders/**'
+      - 'tools/tint-check/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'wesl.toml'
+      - '.github/workflows/tint.yml'
+  pull_request:
+    paths: *paths
+permissions:
+  contents: read
+jobs:
+  tint:
+    # Check every exported shader with Tint, Chrome's WGSL compiler, for errors
+    # that Naga (used by the CI workflow) may miss. Use the runner's preinstalled
+    # Chrome with a CPU-based WebGPU adapter; no physical GPU is needed.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Test the checker
+        run: python3 -m unittest discover -s tools/tint-check
+      - name: Emit linked WGSL
+        run: cargo run --locked -- emit-wgsl "$RUNNER_TEMP/wgsl"
+      - name: Check with Tint in headless Chrome
+        run: python3 tools/tint-check/check.py "$RUNNER_TEMP/wgsl"
