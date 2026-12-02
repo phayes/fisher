@@ -2670,8 +2670,8 @@ Returns the logistic sigmoid `1 / (1 + exp(-x))`, which rises smoothly
 from `0` toward `1` and passes through `0.5` at zero.
 
 Large inputs of either sign are safe: unlike the direct formula, no
-intermediate value overflows. For a curve with steepness `k` and midpoint `m`, pass
-`k * (x - m)`.
+intermediate value overflows. For a curve with steepness `k` and midpoint
+`m`, pass `k * (x - m)`.
 
 The result is never less than `0`. Accuracy, when the implementation
 evaluates the operations in the order written in the source:

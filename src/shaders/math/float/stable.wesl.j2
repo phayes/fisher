@@ -40,9 +40,10 @@ const log1p_large: f32 = 16777216.0;
 
 // `sigmoid` and `sigmoid_derivative` evaluate `exp(-min(|x|, 87))`. Capping
 // the argument keeps WGSL's `exp` error allowance, `3 + 2 * |x|` ULP, small.
-// It also keeps `exp`'s result normal: `exp(-87)` is about 1.65e-38, well
-// above 2^-126, so it is never flushed to zero and every result stays
-// non-negative. Beyond the cap, both true results are below 2^-125.
+// It also keeps `exp`'s result positive and normal, at most about 1:
+// `exp(-87)` is about 1.65e-38, well above 2^-126, so it is never flushed to
+// zero and every result stays non-negative. Beyond the cap, both true results
+// are below 2^-125.
 const sigmoid_exp_cap: f32 = 87.0;
 {% for t in types(kind="float") %}
 
@@ -229,8 +230,8 @@ public fn expm1_{{ t.name }}(x: {{ t.wgsl }}) -> {{ t.wgsl }} {
 {%- endif %}
 ///
 /// Large inputs of either sign are safe: unlike the direct formula, no
-/// intermediate value overflows. For a curve with steepness `k` and midpoint `m`, pass
-/// `k * (x - m)`.
+/// intermediate value overflows. For a curve with steepness `k` and midpoint
+/// `m`, pass `k * (x - m)`.
 ///
 /// The result is never less than `0`. Accuracy, when the implementation
 /// evaluates the operations in the order written in the source:
@@ -250,8 +251,8 @@ public fn expm1_{{ t.name }}(x: {{ t.wgsl }}) -> {{ t.wgsl }} {
 {{ variant("sigmoid", type=t) }}
 @must_use
 public fn sigmoid_{{ t.name }}(x: {{ t.wgsl }}) -> {{ t.wgsl }} {
-    // `decay` is `exp(-min(|x|, 87))`, a normal value in (0, 1], so `exp`
-    // never sees a positive argument and every intermediate stays in (0, 2].
+    // `decay` is `exp(-min(|x|, 87))`: positive, normal and at most about 1.
+    // `exp` never sees a positive argument, so no intermediate overflows.
     let decay = exp(-min(abs(x), {{ t.wgsl }}(sigmoid_exp_cap)));
     let denominator = 1.0 + decay;
 

@@ -42,9 +42,10 @@ const log1p_large: f32 = 16777216.0;
 
 // `sigmoid` and `sigmoid_derivative` evaluate `exp(-min(|x|, 87))`. Capping
 // the argument keeps WGSL's `exp` error allowance, `3 + 2 * |x|` ULP, small.
-// It also keeps `exp`'s result normal: `exp(-87)` is about 1.65e-38, well
-// above 2^-126, so it is never flushed to zero and every result stays
-// non-negative. Beyond the cap, both true results are below 2^-125.
+// It also keeps `exp`'s result positive and normal, at most about 1:
+// `exp(-87)` is about 1.65e-38, well above 2^-126, so it is never flushed to
+// zero and every result stays non-negative. Beyond the cap, both true results
+// are below 2^-125.
 const sigmoid_exp_cap: f32 = 87.0;
 
 /// Returns `sqrt(x * x + y * y)`, the length of a right triangle's hypotenuse
@@ -785,8 +786,8 @@ const sigmoid_exp_cap: f32 = 87.0;
 /// from `0` toward `1` and passes through `0.5` at zero.
 ///
 /// Large inputs of either sign are safe: unlike the direct formula, no
-/// intermediate value overflows. For a curve with steepness `k` and midpoint `m`, pass
-/// `k * (x - m)`.
+/// intermediate value overflows. For a curve with steepness `k` and midpoint
+/// `m`, pass `k * (x - m)`.
 ///
 /// The result is never less than `0`. Accuracy, when the implementation
 /// evaluates the operations in the order written in the source:
@@ -806,8 +807,8 @@ const sigmoid_exp_cap: f32 = 87.0;
 /// @family sigmoid
 /// @variant type=f32
 @must_use public fn sigmoid_f32(x: f32) -> f32 {
-    // `decay` is `exp(-min(|x|, 87))`, a normal value in (0, 1], so `exp`
-    // never sees a positive argument and every intermediate stays in (0, 2].
+    // `decay` is `exp(-min(|x|, 87))`: positive, normal and at most about 1.
+    // `exp` never sees a positive argument, so no intermediate overflows.
     let decay = exp(-min(abs(x), f32(sigmoid_exp_cap)));
     let denominator = 1.0 + decay;
 
@@ -823,8 +824,8 @@ const sigmoid_exp_cap: f32 = 87.0;
 /// Works on each component separately.
 ///
 /// Large inputs of either sign are safe: unlike the direct formula, no
-/// intermediate value overflows. For a curve with steepness `k` and midpoint `m`, pass
-/// `k * (x - m)`.
+/// intermediate value overflows. For a curve with steepness `k` and midpoint
+/// `m`, pass `k * (x - m)`.
 ///
 /// The result is never less than `0`. Accuracy, when the implementation
 /// evaluates the operations in the order written in the source:
@@ -844,8 +845,8 @@ const sigmoid_exp_cap: f32 = 87.0;
 /// @family sigmoid
 /// @variant type=vec2f
 @must_use public fn sigmoid_vec2f(x: vec2f) -> vec2f {
-    // `decay` is `exp(-min(|x|, 87))`, a normal value in (0, 1], so `exp`
-    // never sees a positive argument and every intermediate stays in (0, 2].
+    // `decay` is `exp(-min(|x|, 87))`: positive, normal and at most about 1.
+    // `exp` never sees a positive argument, so no intermediate overflows.
     let decay = exp(-min(abs(x), vec2f(sigmoid_exp_cap)));
     let denominator = 1.0 + decay;
 
@@ -861,8 +862,8 @@ const sigmoid_exp_cap: f32 = 87.0;
 /// Works on each component separately.
 ///
 /// Large inputs of either sign are safe: unlike the direct formula, no
-/// intermediate value overflows. For a curve with steepness `k` and midpoint `m`, pass
-/// `k * (x - m)`.
+/// intermediate value overflows. For a curve with steepness `k` and midpoint
+/// `m`, pass `k * (x - m)`.
 ///
 /// The result is never less than `0`. Accuracy, when the implementation
 /// evaluates the operations in the order written in the source:
@@ -882,8 +883,8 @@ const sigmoid_exp_cap: f32 = 87.0;
 /// @family sigmoid
 /// @variant type=vec3f
 @must_use public fn sigmoid_vec3f(x: vec3f) -> vec3f {
-    // `decay` is `exp(-min(|x|, 87))`, a normal value in (0, 1], so `exp`
-    // never sees a positive argument and every intermediate stays in (0, 2].
+    // `decay` is `exp(-min(|x|, 87))`: positive, normal and at most about 1.
+    // `exp` never sees a positive argument, so no intermediate overflows.
     let decay = exp(-min(abs(x), vec3f(sigmoid_exp_cap)));
     let denominator = 1.0 + decay;
 
@@ -899,8 +900,8 @@ const sigmoid_exp_cap: f32 = 87.0;
 /// Works on each component separately.
 ///
 /// Large inputs of either sign are safe: unlike the direct formula, no
-/// intermediate value overflows. For a curve with steepness `k` and midpoint `m`, pass
-/// `k * (x - m)`.
+/// intermediate value overflows. For a curve with steepness `k` and midpoint
+/// `m`, pass `k * (x - m)`.
 ///
 /// The result is never less than `0`. Accuracy, when the implementation
 /// evaluates the operations in the order written in the source:
@@ -920,8 +921,8 @@ const sigmoid_exp_cap: f32 = 87.0;
 /// @family sigmoid
 /// @variant type=vec4f
 @must_use public fn sigmoid_vec4f(x: vec4f) -> vec4f {
-    // `decay` is `exp(-min(|x|, 87))`, a normal value in (0, 1], so `exp`
-    // never sees a positive argument and every intermediate stays in (0, 2].
+    // `decay` is `exp(-min(|x|, 87))`: positive, normal and at most about 1.
+    // `exp` never sees a positive argument, so no intermediate overflows.
     let decay = exp(-min(abs(x), vec4f(sigmoid_exp_cap)));
     let denominator = 1.0 + decay;
 
