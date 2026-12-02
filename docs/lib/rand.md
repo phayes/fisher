@@ -475,8 +475,15 @@ fn scatter(index: u32, seed: u32, a: vec3f, b: vec3f, c: vec3f) -> vec3f {
 Returns a category chosen by `u` with chance proportional to its weight:
 category `k` with chance `weights[k] / sum(weights)`.
 
-Requires every weight non-negative, with a positive sum in the finite `f32`
-range. Pass `u` in [0, 1].
+Requires:
+
+- Every weight either `0.0` or a normal value of at least 2^-126 (about
+  1.18e-38). Smaller weights may be flushed to zero.
+- At least one positive weight.
+- A running total of the weights, added in order from `weights[0]`, that
+  stays within the finite `f32` range.
+
+Pass `u` in [0, 1].
 
 - Categories split [0, 1) in order: `u` below `weights[0] / sum` gives `0`, and
   so on. The chances match the weights up to rounding.

@@ -197,8 +197,15 @@ public fn stratified_f32(index: u32, count: u32, u: f32) -> f32 {
 /// Returns a category chosen by `u` with chance proportional to its weight:
 /// category `k` with chance `weights[k] / sum(weights)`.
 ///
-/// Requires every weight non-negative, with a positive sum in the finite `f32`
-/// range. Pass `u` in [0, 1].
+/// Requires:
+///
+/// - Every weight either `0.0` or a normal value of at least 2^-126 (about
+///   1.18e-38). Smaller weights may be flushed to zero.
+/// - At least one positive weight.
+/// - A running total of the weights, added in order from `weights[0]`, that
+///   stays within the finite `f32` range.
+///
+/// Pass `u` in [0, 1].
 ///
 /// - Categories split [0, 1) in order: `u` below `weights[0] / sum` gives `0`, and
 ///   so on. The chances match the weights up to rounding.
@@ -213,17 +220,23 @@ public fn stratified_f32(index: u32, count: u32, u: f32) -> f32 {
 {{ variant("categorical", type=t) }}
 @must_use
 public fn categorical_{{ t.name }}(u: f32, weights: {{ t.wgsl }}) -> u32 {
-    let goal = u * dot(weights, {{ t.wgsl }}(1.0));
+    // Build the running totals once, in order, and scale the last of them, so the
+    // goal never exceeds the totals it is compared with.
+    var cumulative: {{ t.wgsl }};
+    var total = 0.0;
+{% for k in range(t.lanes) %}
+    total += weights[{{ k }}];
+    cumulative[{{ k }}] = total;
+{% endfor %}
+    let goal = u * total;
 
     // Return the first positive-weight category whose running total exceeds the
-    // goal. Rounding in the totals can leave the goal past the last one, so fall
-    // back to the last positive-weight category.
-    var total = 0.0;
+    // goal. A goal at the total (`u = 1`, or `u` near one after rounding) passes
+    // every running total, so fall back to the last positive-weight category.
     var last = 0u;
 {% for k in range(t.lanes) %}
     if weights[{{ k }}] > 0.0 {
-        total += weights[{{ k }}];
-        if goal < total {
+        if goal < cumulative[{{ k }}] {
             return {{ k }}u;
         }
         last = {{ k }}u;

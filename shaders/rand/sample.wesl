@@ -211,8 +211,15 @@ const below_one: f32 = 0.99999994;
 /// Returns a category chosen by `u` with chance proportional to its weight:
 /// category `k` with chance `weights[k] / sum(weights)`.
 ///
-/// Requires every weight non-negative, with a positive sum in the finite `f32`
-/// range. Pass `u` in [0, 1].
+/// Requires:
+///
+/// - Every weight either `0.0` or a normal value of at least 2^-126 (about
+///   1.18e-38). Smaller weights may be flushed to zero.
+/// - At least one positive weight.
+/// - A running total of the weights, added in order from `weights[0]`, that
+///   stays within the finite `f32` range.
+///
+/// Pass `u` in [0, 1].
 ///
 /// - Categories split [0, 1) in order: `u` below `weights[0] / sum` gives `0`, and
 ///   so on. The chances match the weights up to rounding.
@@ -227,25 +234,33 @@ const below_one: f32 = 0.99999994;
 /// @family categorical
 /// @variant type=vec2f
 @must_use public fn categorical_vec2f(u: f32, weights: vec2f) -> u32 {
-    let goal = u * dot(weights, vec2f(1.0));
+    // Build the running totals once, in order, and scale the last of them, so the
+    // goal never exceeds the totals it is compared with.
+    var cumulative: vec2f;
+    var total = 0.0;
+
+    total += weights[0];
+    cumulative[0] = total;
+
+    total += weights[1];
+    cumulative[1] = total;
+
+    let goal = u * total;
 
     // Return the first positive-weight category whose running total exceeds the
-    // goal. Rounding in the totals can leave the goal past the last one, so fall
-    // back to the last positive-weight category.
-    var total = 0.0;
+    // goal. A goal at the total (`u = 1`, or `u` near one after rounding) passes
+    // every running total, so fall back to the last positive-weight category.
     var last = 0u;
 
     if weights[0] > 0.0 {
-        total += weights[0];
-        if goal < total {
+        if goal < cumulative[0] {
             return 0u;
         }
         last = 0u;
     }
 
     if weights[1] > 0.0 {
-        total += weights[1];
-        if goal < total {
+        if goal < cumulative[1] {
             return 1u;
         }
         last = 1u;
@@ -257,8 +272,15 @@ const below_one: f32 = 0.99999994;
 /// Returns a category chosen by `u` with chance proportional to its weight:
 /// category `k` with chance `weights[k] / sum(weights)`.
 ///
-/// Requires every weight non-negative, with a positive sum in the finite `f32`
-/// range. Pass `u` in [0, 1].
+/// Requires:
+///
+/// - Every weight either `0.0` or a normal value of at least 2^-126 (about
+///   1.18e-38). Smaller weights may be flushed to zero.
+/// - At least one positive weight.
+/// - A running total of the weights, added in order from `weights[0]`, that
+///   stays within the finite `f32` range.
+///
+/// Pass `u` in [0, 1].
 ///
 /// - Categories split [0, 1) in order: `u` below `weights[0] / sum` gives `0`, and
 ///   so on. The chances match the weights up to rounding.
@@ -273,33 +295,43 @@ const below_one: f32 = 0.99999994;
 /// @family categorical
 /// @variant type=vec3f
 @must_use public fn categorical_vec3f(u: f32, weights: vec3f) -> u32 {
-    let goal = u * dot(weights, vec3f(1.0));
+    // Build the running totals once, in order, and scale the last of them, so the
+    // goal never exceeds the totals it is compared with.
+    var cumulative: vec3f;
+    var total = 0.0;
+
+    total += weights[0];
+    cumulative[0] = total;
+
+    total += weights[1];
+    cumulative[1] = total;
+
+    total += weights[2];
+    cumulative[2] = total;
+
+    let goal = u * total;
 
     // Return the first positive-weight category whose running total exceeds the
-    // goal. Rounding in the totals can leave the goal past the last one, so fall
-    // back to the last positive-weight category.
-    var total = 0.0;
+    // goal. A goal at the total (`u = 1`, or `u` near one after rounding) passes
+    // every running total, so fall back to the last positive-weight category.
     var last = 0u;
 
     if weights[0] > 0.0 {
-        total += weights[0];
-        if goal < total {
+        if goal < cumulative[0] {
             return 0u;
         }
         last = 0u;
     }
 
     if weights[1] > 0.0 {
-        total += weights[1];
-        if goal < total {
+        if goal < cumulative[1] {
             return 1u;
         }
         last = 1u;
     }
 
     if weights[2] > 0.0 {
-        total += weights[2];
-        if goal < total {
+        if goal < cumulative[2] {
             return 2u;
         }
         last = 2u;
@@ -311,8 +343,15 @@ const below_one: f32 = 0.99999994;
 /// Returns a category chosen by `u` with chance proportional to its weight:
 /// category `k` with chance `weights[k] / sum(weights)`.
 ///
-/// Requires every weight non-negative, with a positive sum in the finite `f32`
-/// range. Pass `u` in [0, 1].
+/// Requires:
+///
+/// - Every weight either `0.0` or a normal value of at least 2^-126 (about
+///   1.18e-38). Smaller weights may be flushed to zero.
+/// - At least one positive weight.
+/// - A running total of the weights, added in order from `weights[0]`, that
+///   stays within the finite `f32` range.
+///
+/// Pass `u` in [0, 1].
 ///
 /// - Categories split [0, 1) in order: `u` below `weights[0] / sum` gives `0`, and
 ///   so on. The chances match the weights up to rounding.
@@ -327,41 +366,53 @@ const below_one: f32 = 0.99999994;
 /// @family categorical
 /// @variant type=vec4f
 @must_use public fn categorical_vec4f(u: f32, weights: vec4f) -> u32 {
-    let goal = u * dot(weights, vec4f(1.0));
+    // Build the running totals once, in order, and scale the last of them, so the
+    // goal never exceeds the totals it is compared with.
+    var cumulative: vec4f;
+    var total = 0.0;
+
+    total += weights[0];
+    cumulative[0] = total;
+
+    total += weights[1];
+    cumulative[1] = total;
+
+    total += weights[2];
+    cumulative[2] = total;
+
+    total += weights[3];
+    cumulative[3] = total;
+
+    let goal = u * total;
 
     // Return the first positive-weight category whose running total exceeds the
-    // goal. Rounding in the totals can leave the goal past the last one, so fall
-    // back to the last positive-weight category.
-    var total = 0.0;
+    // goal. A goal at the total (`u = 1`, or `u` near one after rounding) passes
+    // every running total, so fall back to the last positive-weight category.
     var last = 0u;
 
     if weights[0] > 0.0 {
-        total += weights[0];
-        if goal < total {
+        if goal < cumulative[0] {
             return 0u;
         }
         last = 0u;
     }
 
     if weights[1] > 0.0 {
-        total += weights[1];
-        if goal < total {
+        if goal < cumulative[1] {
             return 1u;
         }
         last = 1u;
     }
 
     if weights[2] > 0.0 {
-        total += weights[2];
-        if goal < total {
+        if goal < cumulative[2] {
             return 2u;
         }
         last = 2u;
     }
 
     if weights[3] > 0.0 {
-        total += weights[3];
-        if goal < total {
+        if goal < cumulative[3] {
             return 3u;
         }
         last = 3u;
