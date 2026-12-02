@@ -62,9 +62,10 @@ pub struct Module {
     pub functions: Vec<Function>,
 }
 
-/// Writes the current templates' API reference to `root/docs/lib`.
-/// Replaces generated files and removes obsolete ones, but rejects hand-authored
-/// files. Templates and metadata are checked before existing output changes.
+/// Writes the current templates' API reference to `root/docs/lib`, one page per
+/// section. Replaces generated files and removes obsolete ones, but rejects
+/// hand-authored files other than the index, `README.md`, which is left alone.
+/// Templates and metadata are checked before existing output changes.
 pub fn run(root: &Path) -> Result<()> {
     let registry = Registry::load(&root.join("src/types.toml"))?;
     let names = variant::type_names(&registry);
@@ -83,24 +84,17 @@ pub fn run(root: &Path) -> Result<()> {
         sections.entry(section.to_owned()).or_default().push(module);
     }
     let mut outputs = BTreeMap::new();
-    let mut index = format!(
-        "{HEADER}# Nibe library reference\n\n\
-         Every function follows the library-wide \
-         [floating-point rules](../known_issues.md#floating-point-behavior) unless its documentation \
-         says otherwise.\n\n"
-    );
     for (section, modules) in sections {
-        writeln!(index, "- [{section}]({section}.md)")?;
         outputs.insert(
             format!("{section}.md"),
             render_section(&section, modules, &names)?,
         );
     }
-    outputs.insert("README.md".to_owned(), index);
     let output = root.join("docs/lib");
+    // The index and `.gitkeep` are hand-written; leave them alone.
     let existing: Vec<_> = generate::files(&output)?
         .into_iter()
-        .filter(|path| path != Path::new(".gitkeep"))
+        .filter(|path| path != Path::new(".gitkeep") && path != Path::new("README.md"))
         .collect();
     // Refuse to replace hand-authored content in the generated directory.
     for path in &existing {

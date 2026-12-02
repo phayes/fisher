@@ -78,8 +78,7 @@ fn generates_sections_families_and_parsed_signatures_from_current_templates() {
     assert!(!page.contains("private_helper"));
     assert!(!page.contains("@family"));
     assert!(page.contains("</div>\n\n<div"));
-    let index = fs::read_to_string(repo.path().join("docs/lib/README.md")).unwrap();
-    assert!(index.contains("[math](math.md)"));
+    assert!(!repo.path().join("docs/lib/README.md").exists());
 }
 
 #[test]
@@ -87,8 +86,13 @@ fn is_deterministic_and_removes_only_owned_stale_output() {
     let repo = fixture(SOURCE);
     fs::create_dir_all(repo.path().join("docs/lib")).unwrap();
     fs::write(repo.path().join("docs/lib/.gitkeep"), "").unwrap();
+    fs::write(repo.path().join("docs/lib/README.md"), "hand-written index").unwrap();
     success(run(repo.path(), "doc"));
     assert!(repo.path().join("docs/lib/.gitkeep").exists());
+    assert_eq!(
+        fs::read_to_string(repo.path().join("docs/lib/README.md")).unwrap(),
+        "hand-written index"
+    );
     let path = repo.path().join("docs/lib/math.md");
     let before = fs::read(&path).unwrap();
     let modified = fs::metadata(&path).unwrap().modified().unwrap();
