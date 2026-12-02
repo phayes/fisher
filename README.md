@@ -2,8 +2,6 @@
   <img src="misc/taadle.svg" alt="Taadle logo" width="250">
 </p>
 
-# TAADLE
-
 **A general-purpose GPU compute shader library built with [WESL](https://wesl-lang.dev/).**
 
 Taadle is a toolkit providing reusable algorithms, data structures, and computational primitives for general-purpose GPU computing.
