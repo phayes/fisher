@@ -1,8 +1,6 @@
 <p align="center">
-  <img src="misc/tadle.svg" alt="Tadle logo" width="128" height="100">
+  <img src="misc/tadle.svg" alt="Tadle logo" width="250">
 </p>
-
-# Tadle
 
 **A general-purpose GPU compute shader library built with [WESL](https://wesl-lang.dev/).**
 
