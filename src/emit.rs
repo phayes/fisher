@@ -2,7 +2,8 @@
 //!
 //! [`run`] implements `nibe emit-wgsl`, resolving shader imports into files
 //! that can be checked independently. `tools/tint-check` checks these files
-//! with Tint, Chrome's WGSL compiler, without opening a browser window. This
+//! with Tint, Chrome's WGSL compiler, without opening a browser window, and
+//! `nibe check --tint` checks them with a locally built `tint` executable. This
 //! complements checks with Naga, the shader compiler used by Nibe's Rust tools.
 
 use crate::{
@@ -24,8 +25,13 @@ use std::{
 /// across the range of sizes used by `nibe test`.
 pub const TEST_WORKGROUP_SIZE: u32 = 64;
 
+/// Name of the output directory, directly under the output root, that holds
+/// the files emitted with the WESL `subgroups` feature enabled.
+pub const SUBGROUPS_DIR: &str = "subgroups";
+
 // Output directory names and WESL features for each emitted version.
-const MODES: &[(&str, &[(&str, bool)])] = &[("plain", &[]), ("subgroups", &[("subgroups", true)])];
+const MODES: &[(&str, &[(&str, bool)])] =
+    &[("plain", &[]), (SUBGROUPS_DIR, &[("subgroups", true)])];
 
 /// Writes the shaders from repository `root` into `out` as WGSL with imports
 /// resolved.

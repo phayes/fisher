@@ -19,7 +19,14 @@ pub enum Command {
     Doc,
     /// Check generated sources, scratch contracts, shader tests, and consumer
     /// fixtures without a GPU.
-    Check,
+    Check {
+        /// Also compile every exported shader with Tint, the WGSL compiler in
+        /// Chrome and Dawn, which rejects some shaders Naga accepts. Give the
+        /// path to a `tint` executable built from Dawn, or omit it to run
+        /// `tint` from PATH.
+        #[arg(long, value_name = "PATH", num_args = 0..=1, default_missing_value = "tint")]
+        tint: Option<PathBuf>,
+    },
     /// Run shader tests from the current templates. Requires a GPU adapter.
     /// Prints failures, skips, and totals; passing tests are listed only with
     /// `--verbose`.

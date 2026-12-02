@@ -81,6 +81,9 @@ nibe generate
 # Validate the library
 nibe check
 
+# Also compile every shader with a local build of Tint, Chrome's WGSL compiler
+nibe check --tint
+
 # Generate library documentation
 nibe doc
 

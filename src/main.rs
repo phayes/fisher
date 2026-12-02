@@ -17,6 +17,7 @@ mod scratch;
 mod shader;
 pub mod test;
 mod test_command;
+mod tint;
 mod types;
 mod variant;
 
@@ -29,7 +30,15 @@ fn main() -> anyhow::Result<()> {
     match cli.command {
         Command::Generate => generate::run(&root),
         Command::Doc => doc::run(&root),
-        Command::Check => check::run(&root),
+        Command::Check { tint } => {
+            // Reject an unusable Tint before the slower Naga checks run.
+            let tint = tint.map(tint::Tint::new).transpose()?;
+            check::run(&root)?;
+            match tint {
+                Some(tint) => tint.check(&root),
+                None => Ok(()),
+            }
+        }
         Command::Test { filters, verbose } => test_command::run(&root, &filters, verbose),
         Command::EmitWgsl { dir } => emit::command(&root, &dir),
         Command::Package { target } => package::run(&root, target),

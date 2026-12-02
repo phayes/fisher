@@ -135,6 +135,31 @@ Library modules have no entry points, so the fixtures and tests are what expose
 uniformity errors. Add a fixture under `tests/shaders/` for any pattern that
 only Tint can reject.
 
+#### Checking with a local Tint build
+
+`nibe check --tint` ([`src/tint.rs`](../../src/tint.rs)) runs the same
+check without Chrome, using a `tint` executable built from
+[Dawn](https://dawn.googlesource.com/dawn). It first confirms that the
+executable compiles a valid shader and rejects a barrier that only some
+invocations reach, and stops if either fails. After the usual `nibe check`, it
+exports the WGSL to a temporary directory, adds `enable subgroups;` to the
+`subgroups/` files, and compiles each file with `tint --format wgsl`. A Tint
+that hangs also hangs the check; there is no timeout.
+
+To build `tint` with CMake, Ninja, Python 3, Go, and a C++20 compiler:
+
+```sh
+git clone --depth 1 https://dawn.googlesource.com/dawn
+cmake -S dawn -B dawn/out/Release -GNinja -DCMAKE_BUILD_TYPE=Release \
+  -DDAWN_FETCH_DEPENDENCIES=ON -DDAWN_BUILD_SAMPLES=OFF -DTINT_BUILD_TESTS=OFF
+ninja -C dawn/out/Release tint
+```
+
+Then put `dawn/out/Release/tint` on `PATH` and run `nibe check --tint`, or
+pass its location with `nibe check --tint <PATH>`. Tint's WGSL support changes
+with each Dawn commit, so a local build can disagree with the Chrome release
+that CI uses. CI keeps the Chrome-based check above.
+
 ## Shader primitives and host coordination
 
 The library exposes reusable operations without fixing an application's
