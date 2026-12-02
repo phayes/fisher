@@ -284,7 +284,6 @@ mesh-specific and stay in MOPMesh.
     - animation — Easing, spring dynamics, spline interpolation and skinning.
     - light — BRDFs, Fresnel, attenuation and physically based shading.
     - draw — Analytical shapes, strokes, fills and antialiasing.
-    - debug — Diagnostic colour maps, numerical visualization and buffer instrumentation. Basic numerical diagnostics can be introduced much earlier.
 
     ## Full Lib
 
@@ -324,9 +323,6 @@ mesh-specific and stay in MOPMesh.
 
     **curve —** Bezier, Hermite and Catmull-Rom curves, arc length and
     parametric surfaces.
-
-    **debug —** Numerical diagnostics, diagnostic color maps and buffer
-    instrumentation.
 
     # Module catalogue: compute and graphics
 

@@ -3,6 +3,17 @@
     display: none;
 }
 
+/* Sidebar: list each module by its path alone, without the word "Module".
+   The link text is shrunk to nothing, and the path's code is sized in rem. */
+#mdbook-sidebar a.header-in-summary[href^="#module-"] {
+    font-size: 0;
+}
+
+/* Sidebar code looks as large as the surrounding text. */
+#mdbook-sidebar code {
+    font-size: 1.5rem;
+}
+
 /* Reference headings: module (h2), family (h3), variant (h4).
    Keep modules and families; variants are selected in the content. */
 body:has(main .nibe-variants) #mdbook-sidebar .header-item .header-item .header-item,

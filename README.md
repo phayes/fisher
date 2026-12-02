@@ -38,7 +38,6 @@ Nibe is built around several principles:
 | [Compute](https://phayes.github.io/nibe/lib/compute.html) | Dispatch indexing, parallel reductions, scans, sorting, histograms, and compaction. | 🚧 |
 | [Core](https://phayes.github.io/nibe/lib/core.html) | Fundamental types, utilities, and shared shader functionality. | 🚧 |
 | [Curve](https://phayes.github.io/nibe/lib/curve.html) | Bézier, Hermite, and Catmull–Rom curves, arc lengths, and parametric surfaces. | 🚧 |
-| Debug | Numerical diagnostics, diagnostic colour maps, and buffer instrumentation. | 🚫 |
 | Diff | Finite differences, gradients, Jacobians, divergence, curl, and Laplacians. | 🚫 |
 | Draw | Analytical shapes, strokes, fills, and antialiasing. | 🚫 |
 | [Encoding](https://phayes.github.io/nibe/lib/encoding.html) | Quantization, normalized integers, octahedral encoding, and compact numeric formats. | 🚧 |
