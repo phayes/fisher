@@ -2406,13 +2406,19 @@ Copies the sign to each component using the matching component of `sign_from`.
 
 ## Module `math/float/stable`
 
-Accurate alternatives to three common floating-point formulas.
+Accurate alternatives to common floating-point formulas.
 
-`hypot` computes `sqrt(x * x + y * y)`, the length of a right triangle's
-[hypotenuse](https://en.wikipedia.org/wiki/Hypotenuse), even when squaring the inputs directly would overflow or lose
-tiny values. `log1p` computes `log(1 + x)` and `expm1` computes `exp(x) - 1`.
-Both preserve accuracy near zero, where the direct formulas can lose most
-or all [meaningful digits](https://en.wikipedia.org/wiki/Catastrophic_cancellation). Vector variants process each component separately.
+- `hypot` computes `sqrt(x * x + y * y)`, the length of a right triangle's
+  [hypotenuse](https://en.wikipedia.org/wiki/Hypotenuse), even when squaring the inputs directly would overflow or lose
+  tiny values.
+- `log1p` computes `log(1 + x)` and `expm1` computes `exp(x) - 1`. Both
+  preserve accuracy near zero, where the direct formulas can lose most or all
+  [meaningful digits](https://en.wikipedia.org/wiki/Catastrophic_cancellation).
+- `sigmoid` computes the [logistic function](https://en.wikipedia.org/wiki/Logistic_function) `1 / (1 + exp(-x))`, and
+  `sigmoid_derivative` its slope, without overflowing `exp` for inputs of
+  any size.
+
+Vector variants process each component separately.
 
 The error bounds account for the rounding allowed by WGSL's `f32` rules and
 hold when the implementation evaluates operations in the order written in the
@@ -2650,6 +2656,164 @@ Works on each component separately.
 ```wgsl
 @must_use
 public fn log1p_vec4f(x: vec4f) -> vec4f
+```
+
+Works on each component separately.
+
+</div>
+
+</div>
+
+### sigmoid
+
+Returns the logistic sigmoid `1 / (1 + exp(-x))`, which rises smoothly
+from `0` toward `1` and passes through `0.5` at zero.
+
+Large inputs of either sign are safe: unlike the direct formula, no
+intermediate value overflows. For a curve with steepness `k` and midpoint
+`m`, pass `k * (x - m)`.
+
+Accuracy, when the implementation evaluates the operations in the order
+written in the source:
+
+- For `x >= 0`, the absolute error is at most 2^-20 (about one millionth).
+- For `x < 0`, the relative error is at most `(12 + 2 * |x|) * 2^-23` while
+  the result is a normal `f32`.
+- Below about `x = -87.3`, the true result is smaller than the smallest
+  normal `f32` (2^-126), so the result may be a subnormal value or zero.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled, allowing the compiler to reorder this function's arithmetic or combine
+it with arithmetic in the code that calls it. This function's tests pass on
+that backend, but the error bounds above are not guaranteed there. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="nibe-variants" data-family="sigmoid" data-axes="type">
+
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::float::stable::sigmoid_f32">
+
+#### `nibe::math::float::stable::sigmoid_f32`
+
+```wgsl
+@must_use
+public fn sigmoid_f32(x: f32) -> f32
+```
+
+</div>
+
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::float::stable::sigmoid_vec2f">
+
+#### `nibe::math::float::stable::sigmoid_vec2f`
+
+```wgsl
+@must_use
+public fn sigmoid_vec2f(x: vec2f) -> vec2f
+```
+
+Works on each component separately.
+
+</div>
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::float::stable::sigmoid_vec3f">
+
+#### `nibe::math::float::stable::sigmoid_vec3f`
+
+```wgsl
+@must_use
+public fn sigmoid_vec3f(x: vec3f) -> vec3f
+```
+
+Works on each component separately.
+
+</div>
+
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::float::stable::sigmoid_vec4f">
+
+#### `nibe::math::float::stable::sigmoid_vec4f`
+
+```wgsl
+@must_use
+public fn sigmoid_vec4f(x: vec4f) -> vec4f
+```
+
+Works on each component separately.
+
+</div>
+
+</div>
+
+### sigmoid_derivative
+
+Returns the slope of `sigmoid` at `x`, equal to
+`sigmoid(x) * (1 - sigmoid(x))`. It peaks at `0.25` when `x` is zero and
+falls toward `0` on both sides.
+
+Pass the same `x` you pass to `sigmoid`, not its result. For steepness `k`
+and midpoint `m`, the slope of `sigmoid(k * (x - m))` with respect to `x`
+is `k * sigmoid_derivative(k * (x - m))`.
+
+Large inputs of either sign are safe: no intermediate value overflows.
+
+Accuracy, when the implementation evaluates the operations in the order
+written in the source:
+
+- The relative error is at most `(16 + 2 * |x|) * 2^-23` while the result
+  is a normal `f32`.
+- Beyond about `|x| = 87.3`, the true result is smaller than the smallest
+  normal `f32` (2^-126), so the result may be a subnormal value or zero.
+
+Known issue: on Metal through wgpu, shaders are compiled with fast math
+enabled, allowing the compiler to reorder this function's arithmetic or combine
+it with arithmetic in the code that calls it. This function's tests pass on
+that backend, but the error bound above is not guaranteed there. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="nibe-variants" data-family="sigmoid_derivative" data-axes="type">
+
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::float::stable::sigmoid_derivative_f32">
+
+#### `nibe::math::float::stable::sigmoid_derivative_f32`
+
+```wgsl
+@must_use
+public fn sigmoid_derivative_f32(x: f32) -> f32
+```
+
+</div>
+
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::float::stable::sigmoid_derivative_vec2f">
+
+#### `nibe::math::float::stable::sigmoid_derivative_vec2f`
+
+```wgsl
+@must_use
+public fn sigmoid_derivative_vec2f(x: vec2f) -> vec2f
+```
+
+Works on each component separately.
+
+</div>
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::float::stable::sigmoid_derivative_vec3f">
+
+#### `nibe::math::float::stable::sigmoid_derivative_vec3f`
+
+```wgsl
+@must_use
+public fn sigmoid_derivative_vec3f(x: vec3f) -> vec3f
+```
+
+Works on each component separately.
+
+</div>
+
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::float::stable::sigmoid_derivative_vec4f">
+
+#### `nibe::math::float::stable::sigmoid_derivative_vec4f`
+
+```wgsl
+@must_use
+public fn sigmoid_derivative_vec4f(x: vec4f) -> vec4f
 ```
 
 Works on each component separately.

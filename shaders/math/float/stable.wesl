@@ -1,11 +1,17 @@
 // Generated from src/shaders/math/float/stable.wesl.j2. Do not edit.
-//! Accurate alternatives to three common floating-point formulas.
+//! Accurate alternatives to common floating-point formulas.
 //!
-//! `hypot` computes `sqrt(x * x + y * y)`, the length of a right triangle's
-//! [hypotenuse](https://en.wikipedia.org/wiki/Hypotenuse), even when squaring the inputs directly would overflow or lose
-//! tiny values. `log1p` computes `log(1 + x)` and `expm1` computes `exp(x) - 1`.
-//! Both preserve accuracy near zero, where the direct formulas can lose most
-//! or all [meaningful digits](https://en.wikipedia.org/wiki/Catastrophic_cancellation). Vector variants process each component separately.
+//! - `hypot` computes `sqrt(x * x + y * y)`, the length of a right triangle's
+//!   [hypotenuse](https://en.wikipedia.org/wiki/Hypotenuse), even when squaring the inputs directly would overflow or lose
+//!   tiny values.
+//! - `log1p` computes `log(1 + x)` and `expm1` computes `exp(x) - 1`. Both
+//!   preserve accuracy near zero, where the direct formulas can lose most or all
+//!   [meaningful digits](https://en.wikipedia.org/wiki/Catastrophic_cancellation).
+//! - `sigmoid` computes the [logistic function](https://en.wikipedia.org/wiki/Logistic_function) `1 / (1 + exp(-x))`, and
+//!   `sigmoid_derivative` its slope, without overflowing `exp` for inputs of
+//!   any size.
+//!
+//! Vector variants process each component separately.
 //!
 //! The error bounds account for the rounding allowed by WGSL's `f32` rules and
 //! hold when the implementation evaluates operations in the order written in the
@@ -766,4 +772,300 @@ const log1p_large: f32 = 16777216.0;
 
     // Return tiny inputs unchanged to preserve accuracy near zero.
     return select(general, x, abs(x) <= vec4f(stable_tiny));
+}
+
+/// Returns the logistic sigmoid `1 / (1 + exp(-x))`, which rises smoothly
+/// from `0` toward `1` and passes through `0.5` at zero.
+///
+/// Large inputs of either sign are safe: unlike the direct formula, no
+/// intermediate value overflows. For a curve with steepness `k` and midpoint
+/// `m`, pass `k * (x - m)`.
+///
+/// Accuracy, when the implementation evaluates the operations in the order
+/// written in the source:
+///
+/// - For `x >= 0`, the absolute error is at most 2^-20 (about one millionth).
+/// - For `x < 0`, the relative error is at most `(12 + 2 * |x|) * 2^-23` while
+///   the result is a normal `f32`.
+/// - Below about `x = -87.3`, the true result is smaller than the smallest
+///   normal `f32` (2^-126), so the result may be a subnormal value or zero.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, allowing the compiler to reorder this function's arithmetic or combine
+/// it with arithmetic in the code that calls it. This function's tests pass on
+/// that backend, but the error bounds above are not guaranteed there. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+/// @family sigmoid
+/// @variant type=f32
+@must_use public fn sigmoid_f32(x: f32) -> f32 {
+    // `decay` is `exp(-|x|)`, in (0, 1], so `exp` never sees a positive
+    // argument and every intermediate stays in [0, 2].
+    let decay = exp(-abs(x));
+    let denominator = 1.0 + decay;
+
+    // `1 / (1 + exp(-x))` for `x >= 0`, and the equal form
+    // `exp(x) / (1 + exp(x))` for `x < 0`.
+    let positive = 1.0 / denominator;
+    let negative = decay / denominator;
+    return select(negative, positive, x >= 0.0);
+}
+
+/// Returns the logistic sigmoid `1 / (1 + exp(-x))`, which rises smoothly
+/// from `0` toward `1` and passes through `0.5` at zero.
+///
+/// Works on each component separately.
+///
+/// Large inputs of either sign are safe: unlike the direct formula, no
+/// intermediate value overflows. For a curve with steepness `k` and midpoint
+/// `m`, pass `k * (x - m)`.
+///
+/// Accuracy, when the implementation evaluates the operations in the order
+/// written in the source:
+///
+/// - For `x >= 0`, the absolute error is at most 2^-20 (about one millionth).
+/// - For `x < 0`, the relative error is at most `(12 + 2 * |x|) * 2^-23` while
+///   the result is a normal `f32`.
+/// - Below about `x = -87.3`, the true result is smaller than the smallest
+///   normal `f32` (2^-126), so the result may be a subnormal value or zero.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, allowing the compiler to reorder this function's arithmetic or combine
+/// it with arithmetic in the code that calls it. This function's tests pass on
+/// that backend, but the error bounds above are not guaranteed there. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+/// @family sigmoid
+/// @variant type=vec2f
+@must_use public fn sigmoid_vec2f(x: vec2f) -> vec2f {
+    // `decay` is `exp(-|x|)`, in (0, 1], so `exp` never sees a positive
+    // argument and every intermediate stays in [0, 2].
+    let decay = exp(-abs(x));
+    let denominator = 1.0 + decay;
+
+    // `1 / (1 + exp(-x))` for `x >= 0`, and the equal form
+    // `exp(x) / (1 + exp(x))` for `x < 0`.
+    let positive = 1.0 / denominator;
+    let negative = decay / denominator;
+    return select(negative, positive, x >= vec2f(0.0));
+}
+
+/// Returns the logistic sigmoid `1 / (1 + exp(-x))`, which rises smoothly
+/// from `0` toward `1` and passes through `0.5` at zero.
+///
+/// Works on each component separately.
+///
+/// Large inputs of either sign are safe: unlike the direct formula, no
+/// intermediate value overflows. For a curve with steepness `k` and midpoint
+/// `m`, pass `k * (x - m)`.
+///
+/// Accuracy, when the implementation evaluates the operations in the order
+/// written in the source:
+///
+/// - For `x >= 0`, the absolute error is at most 2^-20 (about one millionth).
+/// - For `x < 0`, the relative error is at most `(12 + 2 * |x|) * 2^-23` while
+///   the result is a normal `f32`.
+/// - Below about `x = -87.3`, the true result is smaller than the smallest
+///   normal `f32` (2^-126), so the result may be a subnormal value or zero.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, allowing the compiler to reorder this function's arithmetic or combine
+/// it with arithmetic in the code that calls it. This function's tests pass on
+/// that backend, but the error bounds above are not guaranteed there. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+/// @family sigmoid
+/// @variant type=vec3f
+@must_use public fn sigmoid_vec3f(x: vec3f) -> vec3f {
+    // `decay` is `exp(-|x|)`, in (0, 1], so `exp` never sees a positive
+    // argument and every intermediate stays in [0, 2].
+    let decay = exp(-abs(x));
+    let denominator = 1.0 + decay;
+
+    // `1 / (1 + exp(-x))` for `x >= 0`, and the equal form
+    // `exp(x) / (1 + exp(x))` for `x < 0`.
+    let positive = 1.0 / denominator;
+    let negative = decay / denominator;
+    return select(negative, positive, x >= vec3f(0.0));
+}
+
+/// Returns the logistic sigmoid `1 / (1 + exp(-x))`, which rises smoothly
+/// from `0` toward `1` and passes through `0.5` at zero.
+///
+/// Works on each component separately.
+///
+/// Large inputs of either sign are safe: unlike the direct formula, no
+/// intermediate value overflows. For a curve with steepness `k` and midpoint
+/// `m`, pass `k * (x - m)`.
+///
+/// Accuracy, when the implementation evaluates the operations in the order
+/// written in the source:
+///
+/// - For `x >= 0`, the absolute error is at most 2^-20 (about one millionth).
+/// - For `x < 0`, the relative error is at most `(12 + 2 * |x|) * 2^-23` while
+///   the result is a normal `f32`.
+/// - Below about `x = -87.3`, the true result is smaller than the smallest
+///   normal `f32` (2^-126), so the result may be a subnormal value or zero.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, allowing the compiler to reorder this function's arithmetic or combine
+/// it with arithmetic in the code that calls it. This function's tests pass on
+/// that backend, but the error bounds above are not guaranteed there. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+/// @family sigmoid
+/// @variant type=vec4f
+@must_use public fn sigmoid_vec4f(x: vec4f) -> vec4f {
+    // `decay` is `exp(-|x|)`, in (0, 1], so `exp` never sees a positive
+    // argument and every intermediate stays in [0, 2].
+    let decay = exp(-abs(x));
+    let denominator = 1.0 + decay;
+
+    // `1 / (1 + exp(-x))` for `x >= 0`, and the equal form
+    // `exp(x) / (1 + exp(x))` for `x < 0`.
+    let positive = 1.0 / denominator;
+    let negative = decay / denominator;
+    return select(negative, positive, x >= vec4f(0.0));
+}
+
+/// Returns the slope of `sigmoid` at `x`, equal to
+/// `sigmoid(x) * (1 - sigmoid(x))`. It peaks at `0.25` when `x` is zero and
+/// falls toward `0` on both sides.
+///
+/// Pass the same `x` you pass to `sigmoid`, not its result. For steepness `k`
+/// and midpoint `m`, the slope of `sigmoid(k * (x - m))` with respect to `x`
+/// is `k * sigmoid_derivative(k * (x - m))`.
+///
+/// Large inputs of either sign are safe: no intermediate value overflows.
+///
+/// Accuracy, when the implementation evaluates the operations in the order
+/// written in the source:
+///
+/// - The relative error is at most `(16 + 2 * |x|) * 2^-23` while the result
+///   is a normal `f32`.
+/// - Beyond about `|x| = 87.3`, the true result is smaller than the smallest
+///   normal `f32` (2^-126), so the result may be a subnormal value or zero.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, allowing the compiler to reorder this function's arithmetic or combine
+/// it with arithmetic in the code that calls it. This function's tests pass on
+/// that backend, but the error bound above is not guaranteed there. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+/// @family sigmoid_derivative
+/// @variant type=f32
+@must_use public fn sigmoid_derivative_f32(x: f32) -> f32 {
+    // With `decay = exp(-|x|)`, the slope is `decay / (1 + decay)^2` for
+    // either sign of `x`. This keeps relative accuracy in both tails.
+    let decay = exp(-abs(x));
+    let denominator = 1.0 + decay;
+    return decay / (denominator * denominator);
+}
+
+/// Returns the slope of `sigmoid` at `x`, equal to
+/// `sigmoid(x) * (1 - sigmoid(x))`. It peaks at `0.25` when `x` is zero and
+/// falls toward `0` on both sides.
+///
+/// Works on each component separately.
+///
+/// Pass the same `x` you pass to `sigmoid`, not its result. For steepness `k`
+/// and midpoint `m`, the slope of `sigmoid(k * (x - m))` with respect to `x`
+/// is `k * sigmoid_derivative(k * (x - m))`.
+///
+/// Large inputs of either sign are safe: no intermediate value overflows.
+///
+/// Accuracy, when the implementation evaluates the operations in the order
+/// written in the source:
+///
+/// - The relative error is at most `(16 + 2 * |x|) * 2^-23` while the result
+///   is a normal `f32`.
+/// - Beyond about `|x| = 87.3`, the true result is smaller than the smallest
+///   normal `f32` (2^-126), so the result may be a subnormal value or zero.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, allowing the compiler to reorder this function's arithmetic or combine
+/// it with arithmetic in the code that calls it. This function's tests pass on
+/// that backend, but the error bound above is not guaranteed there. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+/// @family sigmoid_derivative
+/// @variant type=vec2f
+@must_use public fn sigmoid_derivative_vec2f(x: vec2f) -> vec2f {
+    // With `decay = exp(-|x|)`, the slope is `decay / (1 + decay)^2` for
+    // either sign of `x`. This keeps relative accuracy in both tails.
+    let decay = exp(-abs(x));
+    let denominator = 1.0 + decay;
+    return decay / (denominator * denominator);
+}
+
+/// Returns the slope of `sigmoid` at `x`, equal to
+/// `sigmoid(x) * (1 - sigmoid(x))`. It peaks at `0.25` when `x` is zero and
+/// falls toward `0` on both sides.
+///
+/// Works on each component separately.
+///
+/// Pass the same `x` you pass to `sigmoid`, not its result. For steepness `k`
+/// and midpoint `m`, the slope of `sigmoid(k * (x - m))` with respect to `x`
+/// is `k * sigmoid_derivative(k * (x - m))`.
+///
+/// Large inputs of either sign are safe: no intermediate value overflows.
+///
+/// Accuracy, when the implementation evaluates the operations in the order
+/// written in the source:
+///
+/// - The relative error is at most `(16 + 2 * |x|) * 2^-23` while the result
+///   is a normal `f32`.
+/// - Beyond about `|x| = 87.3`, the true result is smaller than the smallest
+///   normal `f32` (2^-126), so the result may be a subnormal value or zero.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, allowing the compiler to reorder this function's arithmetic or combine
+/// it with arithmetic in the code that calls it. This function's tests pass on
+/// that backend, but the error bound above is not guaranteed there. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+/// @family sigmoid_derivative
+/// @variant type=vec3f
+@must_use public fn sigmoid_derivative_vec3f(x: vec3f) -> vec3f {
+    // With `decay = exp(-|x|)`, the slope is `decay / (1 + decay)^2` for
+    // either sign of `x`. This keeps relative accuracy in both tails.
+    let decay = exp(-abs(x));
+    let denominator = 1.0 + decay;
+    return decay / (denominator * denominator);
+}
+
+/// Returns the slope of `sigmoid` at `x`, equal to
+/// `sigmoid(x) * (1 - sigmoid(x))`. It peaks at `0.25` when `x` is zero and
+/// falls toward `0` on both sides.
+///
+/// Works on each component separately.
+///
+/// Pass the same `x` you pass to `sigmoid`, not its result. For steepness `k`
+/// and midpoint `m`, the slope of `sigmoid(k * (x - m))` with respect to `x`
+/// is `k * sigmoid_derivative(k * (x - m))`.
+///
+/// Large inputs of either sign are safe: no intermediate value overflows.
+///
+/// Accuracy, when the implementation evaluates the operations in the order
+/// written in the source:
+///
+/// - The relative error is at most `(16 + 2 * |x|) * 2^-23` while the result
+///   is a normal `f32`.
+/// - Beyond about `|x| = 87.3`, the true result is smaller than the smallest
+///   normal `f32` (2^-126), so the result may be a subnormal value or zero.
+///
+/// Known issue: on Metal through wgpu, shaders are compiled with fast math
+/// enabled, allowing the compiler to reorder this function's arithmetic or combine
+/// it with arithmetic in the code that calls it. This function's tests pass on
+/// that backend, but the error bound above is not guaranteed there. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+/// @family sigmoid_derivative
+/// @variant type=vec4f
+@must_use public fn sigmoid_derivative_vec4f(x: vec4f) -> vec4f {
+    // With `decay = exp(-|x|)`, the slope is `decay / (1 + decay)^2` for
+    // either sign of `x`. This keeps relative accuracy in both tails.
+    let decay = exp(-abs(x));
+    let denominator = 1.0 + decay;
+    return decay / (denominator * denominator);
 }
