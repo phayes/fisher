@@ -45,6 +45,9 @@ import nibe::stats::moments::{OnlineMoments_{{ t.name }}, online_moments_init_{{
 //   the same skewness and kurtosis as `spread`.
 // - `offset`: apply `spread + 1000`; mean `1005`, the same variance, skewness
 //   and kurtosis as `spread`.
+// - `wide`: apply `(spread - 4) * 2^18`; mean `2^18`, population variance
+//   `2^38`, the same skewness and kurtosis as `spread`. The largest sample is
+//   `2^20` from the mean, the documented limit.
 {% set base = {"pvar": 2.0 ** -16, "moments": 2.0 ** -12} %}
 {% set datasets = {
     "spread": {"samples": [2, 4, 4, 4, 5, 5, 7, 9], "tol": base,
@@ -59,6 +62,8 @@ import nibe::stats::moments::{OnlineMoments_{{ t.name }}, online_moments_init_{{
         "mean": 102.5, "pvar": 1, "skew": 0.65625, "kurt": -0.21875},
     "offset": {"samples": [1002, 1004, 1004, 1004, 1005, 1005, 1007, 1009], "tol": {"pvar": 2.0 ** -10, "moments": 2.0 ** -8},
         "mean": 1005, "pvar": 4, "skew": 0.65625, "kurt": -0.21875},
+    "wide": {"samples": [-524288, 0, 0, 0, 262144, 262144, 786432, 1310720], "tol": base,
+        "mean": 262144, "pvar": 274877906944, "skew": 0.65625, "kurt": -0.21875},
 } %}
 
 // Give vector components different datasets so the tests can detect results
@@ -69,7 +74,8 @@ import nibe::stats::moments::{OnlineMoments_{{ t.name }}, online_moments_init_{{
     ["f32", "symmetric", ["symmetric"]],
     ["f32", "tail", ["tail"]],
     ["f32", "offset", ["offset"]],
-    ["vec2f", "mixed", ["halved", "tail"]],
+    ["f32", "wide", ["wide"]],
+    ["vec2f", "mixed", ["halved", "wide"]],
     ["vec3f", "mixed", ["offset", "negated", "symmetric"]],
     ["vec4f", "mixed", ["spread", "symmetric", "halved", "tail"]],
 ] %}
@@ -205,6 +211,16 @@ fn test_online_moments_module_example() -> bool {
 {% set m3 = literal(t, [-4.0, 7.5, 0.125, 9.0][:t.lanes] if t.lanes > 1 else -4.0) %}
 {% set m4 = literal(t, [20.0, 3.0, 50.0, 0.5][:t.lanes] if t.lanes > 1 else 20.0) %}
 
+// A new accumulator must have `count` zero and every other field zero.
+@expects(vec2<bool>(true))
+fn test_online_moments_init_{{ t.name }}() -> vec2<bool> {
+    let moments = online_moments_init_{{ t.name }}();
+    return vec2(
+        moments.count == 0u && all(moments.mean == {{ t.zero }}),
+        all(moments.m2 == {{ t.zero }}) && all(moments.m3 == {{ t.zero }}) && all(moments.m4 == {{ t.zero }}),
+    );
+}
+
 // After the first sample, the mean must equal that sample, the sums must be
 // zero, and skewness and kurtosis must return zero.
 @expects(vec4<bool>(true))
@@ -336,6 +352,36 @@ fn test_online_moments_zero_m2_component_{{ t.name }}() -> vec2<bool> {
     );
 }
 {% endfor %}
+
+// Samples `-2^20` and `2^20` sit at the documented limit and differ by 2^21,
+// so their fourth power is 2^84. Exactly: mean `0`, `m2 = 2^41`, `m3 = 0`,
+// `m4 = 2^81`, skewness `0` and excess kurtosis `2 * 2^81 / 2^82 - 3 = -2`.
+// Accept the mean within `2` (2^-19 of the spread), `m2` and `m4` within a
+// relative 2^-16, and skewness and kurtosis within an absolute 2^-12.
+{% set limit = 2.0 ** 20 %}
+{% macro check_limit_pair() -%}
+    return vec4(
+        moments.count == 2u && within_f32(moments.mean, -2.0, 2.0),
+        within_f32(moments.m2, {{ literal(named_types.f32, 2.0 ** 41 * (1 - 2.0 ** -16)) }}, {{ literal(named_types.f32, 2.0 ** 41 * (1 + 2.0 ** -16)) }}),
+        within_f32(moments.m4, {{ literal(named_types.f32, 2.0 ** 81 * (1 - 2.0 ** -16)) }}, {{ literal(named_types.f32, 2.0 ** 81 * (1 + 2.0 ** -16)) }}),
+        within_f32(online_moments_skewness_f32(moments), {{ literal(named_types.f32, -(2.0 ** -12)) }}, {{ literal(named_types.f32, 2.0 ** -12) }})
+            && within_f32(online_moments_excess_kurtosis_f32(moments), {{ literal(named_types.f32, -2 - 2.0 ** -12) }}, {{ literal(named_types.f32, -2 + 2.0 ** -12) }}),
+    );
+{%- endmacro %}
+
+@expects(vec4<bool>(true))
+fn test_online_moments_push_limit_pair_f32() -> vec4<bool> {
+    let moments = online_moments_push_f32(online_moments_push_f32(online_moments_init_f32(), {{ literal(named_types.f32, -limit) }}), {{ literal(named_types.f32, limit) }});
+{{ check_limit_pair() }}
+}
+
+@expects(vec4<bool>(true))
+fn test_online_moments_merge_limit_pair_f32() -> vec4<bool> {
+    let low = online_moments_push_f32(online_moments_init_f32(), {{ literal(named_types.f32, -limit) }});
+    let high = online_moments_push_f32(online_moments_init_f32(), {{ literal(named_types.f32, limit) }});
+    let moments = online_moments_merge_f32(low, high);
+{{ check_limit_pair() }}
+}
 
 // A hand-built summary with `m2` zero but nonzero `m3` and `m4` must still
 // return zero skewness and kurtosis.

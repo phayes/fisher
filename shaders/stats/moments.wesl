@@ -85,16 +85,16 @@ public struct OnlineMoments_f32 {
 ///
 /// Requires:
 ///
-/// - Running `m2`, `m3` and `m4` within the finite `f32` range. `m4` grows with the fourth
-///   power of the spread, so far smaller spreads are usable than for `OnlineStats`: samples
-///   within `2^20` of the mean keep every sum finite for any `count`.
+/// - Every sample within `2^20` of the mean of all samples. This keeps `m2`, `m3`, `m4` and
+///   every intermediate finite for any `count`. The limit is far tighter than for
+///   `OnlineStats` because `m4` grows with the fourth power of the spread.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
 /// below 2^-23.
 ///
-/// When samples lie within about `2^-30` of the mean, `m3` and `m4` can fall below the normal
-/// `f32` range and may be flushed to zero, so skewness and kurtosis become unreliable.
+/// Samples very close to the mean can flush `m3` or `m4` to zero while `m2` stays nonzero, and
+/// skewness then returns zero or excess kurtosis `-3`.
 ///
 /// For an empty accumulator, returns `count` one, `mean` exactly `value`, and `m2`, `m3` and
 /// `m4` zero.
@@ -118,7 +118,7 @@ public fn online_moments_push_f32(moments: OnlineMoments_f32, value: f32) -> Onl
 
     // Update the higher sums first, since they use the old lower sums.
     // The factors `(n - 2) / n` and `1 - 3 / n + 3 / n^2` stay in [0, 1],
-    // which keeps intermediates within the range of the result.
+    // so no intermediate grows with a power of the count.
     let m4 =
         moments.m4 + term * delta * delta * (1.0 - 3.0 / n * (1.0 - 1.0 / n))
         + 6.0 * delta_n * delta_n * moments.m2 - 4.0 * delta_n * moments.m3;
@@ -131,16 +131,16 @@ public fn online_moments_push_f32(moments: OnlineMoments_f32, value: f32) -> Onl
 ///
 /// Requires:
 ///
-/// - Running `m2`, `m3` and `m4` within the finite `f32` range. `m4` grows with the fourth
-///   power of the spread, so far smaller spreads are usable than for `OnlineStats`: samples
-///   within `2^20` of the mean keep every sum finite for any `count`.
+/// - Every sample within `2^20` of the mean of all samples. This keeps `m2`, `m3`, `m4` and
+///   every intermediate finite for any `count`. The limit is far tighter than for
+///   `OnlineStats` because `m4` grows with the fourth power of the spread.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
 /// below 2^-23.
 ///
-/// When samples lie within about `2^-30` of the mean, `m3` and `m4` can fall below the normal
-/// `f32` range and may be flushed to zero, so skewness and kurtosis become unreliable.
+/// Samples very close to the mean can flush `m3` or `m4` to zero while `m2` stays nonzero, and
+/// skewness then returns zero or excess kurtosis `-3`.
 ///
 /// If either side is empty, returns the other unchanged. Otherwise, matches pushing all samples
 /// into one accumulator, up to rounding.
@@ -266,16 +266,16 @@ public struct OnlineMoments_vec2f {
 ///
 /// Requires:
 ///
-/// - Running `m2`, `m3` and `m4` within the finite `f32` range. `m4` grows with the fourth
-///   power of the spread, so far smaller spreads are usable than for `OnlineStats`: samples
-///   within `2^20` of the mean keep every sum finite for any `count`.
+/// - Every sample within `2^20` of the mean of all samples. This keeps `m2`, `m3`, `m4` and
+///   every intermediate finite for any `count`. The limit is far tighter than for
+///   `OnlineStats` because `m4` grows with the fourth power of the spread.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
 /// below 2^-23.
 ///
-/// When samples lie within about `2^-30` of the mean, `m3` and `m4` can fall below the normal
-/// `f32` range and may be flushed to zero, so skewness and kurtosis become unreliable.
+/// Samples very close to the mean can flush `m3` or `m4` to zero while `m2` stays nonzero, and
+/// skewness then returns zero or excess kurtosis `-3`.
 ///
 /// For an empty accumulator, returns `count` one, `mean` exactly `value`, and `m2`, `m3` and
 /// `m4` zero.
@@ -304,7 +304,7 @@ public fn online_moments_push_vec2f(
 
     // Update the higher sums first, since they use the old lower sums.
     // The factors `(n - 2) / n` and `1 - 3 / n + 3 / n^2` stay in [0, 1],
-    // which keeps intermediates within the range of the result.
+    // so no intermediate grows with a power of the count.
     let m4 =
         moments.m4 + term * delta * delta * (1.0 - 3.0 / n * (1.0 - 1.0 / n))
         + 6.0 * delta_n * delta_n * moments.m2 - 4.0 * delta_n * moments.m3;
@@ -317,16 +317,16 @@ public fn online_moments_push_vec2f(
 ///
 /// Requires:
 ///
-/// - Running `m2`, `m3` and `m4` within the finite `f32` range. `m4` grows with the fourth
-///   power of the spread, so far smaller spreads are usable than for `OnlineStats`: samples
-///   within `2^20` of the mean keep every sum finite for any `count`.
+/// - Every sample within `2^20` of the mean of all samples. This keeps `m2`, `m3`, `m4` and
+///   every intermediate finite for any `count`. The limit is far tighter than for
+///   `OnlineStats` because `m4` grows with the fourth power of the spread.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
 /// below 2^-23.
 ///
-/// When samples lie within about `2^-30` of the mean, `m3` and `m4` can fall below the normal
-/// `f32` range and may be flushed to zero, so skewness and kurtosis become unreliable.
+/// Samples very close to the mean can flush `m3` or `m4` to zero while `m2` stays nonzero, and
+/// skewness then returns zero or excess kurtosis `-3`.
 ///
 /// If either side is empty, returns the other unchanged. Otherwise, matches pushing all samples
 /// into one accumulator, up to rounding.
@@ -459,16 +459,16 @@ public struct OnlineMoments_vec3f {
 ///
 /// Requires:
 ///
-/// - Running `m2`, `m3` and `m4` within the finite `f32` range. `m4` grows with the fourth
-///   power of the spread, so far smaller spreads are usable than for `OnlineStats`: samples
-///   within `2^20` of the mean keep every sum finite for any `count`.
+/// - Every sample within `2^20` of the mean of all samples. This keeps `m2`, `m3`, `m4` and
+///   every intermediate finite for any `count`. The limit is far tighter than for
+///   `OnlineStats` because `m4` grows with the fourth power of the spread.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
 /// below 2^-23.
 ///
-/// When samples lie within about `2^-30` of the mean, `m3` and `m4` can fall below the normal
-/// `f32` range and may be flushed to zero, so skewness and kurtosis become unreliable.
+/// Samples very close to the mean can flush `m3` or `m4` to zero while `m2` stays nonzero, and
+/// skewness then returns zero or excess kurtosis `-3`.
 ///
 /// For an empty accumulator, returns `count` one, `mean` exactly `value`, and `m2`, `m3` and
 /// `m4` zero.
@@ -497,7 +497,7 @@ public fn online_moments_push_vec3f(
 
     // Update the higher sums first, since they use the old lower sums.
     // The factors `(n - 2) / n` and `1 - 3 / n + 3 / n^2` stay in [0, 1],
-    // which keeps intermediates within the range of the result.
+    // so no intermediate grows with a power of the count.
     let m4 =
         moments.m4 + term * delta * delta * (1.0 - 3.0 / n * (1.0 - 1.0 / n))
         + 6.0 * delta_n * delta_n * moments.m2 - 4.0 * delta_n * moments.m3;
@@ -510,16 +510,16 @@ public fn online_moments_push_vec3f(
 ///
 /// Requires:
 ///
-/// - Running `m2`, `m3` and `m4` within the finite `f32` range. `m4` grows with the fourth
-///   power of the spread, so far smaller spreads are usable than for `OnlineStats`: samples
-///   within `2^20` of the mean keep every sum finite for any `count`.
+/// - Every sample within `2^20` of the mean of all samples. This keeps `m2`, `m3`, `m4` and
+///   every intermediate finite for any `count`. The limit is far tighter than for
+///   `OnlineStats` because `m4` grows with the fourth power of the spread.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
 /// below 2^-23.
 ///
-/// When samples lie within about `2^-30` of the mean, `m3` and `m4` can fall below the normal
-/// `f32` range and may be flushed to zero, so skewness and kurtosis become unreliable.
+/// Samples very close to the mean can flush `m3` or `m4` to zero while `m2` stays nonzero, and
+/// skewness then returns zero or excess kurtosis `-3`.
 ///
 /// If either side is empty, returns the other unchanged. Otherwise, matches pushing all samples
 /// into one accumulator, up to rounding.
@@ -652,16 +652,16 @@ public struct OnlineMoments_vec4f {
 ///
 /// Requires:
 ///
-/// - Running `m2`, `m3` and `m4` within the finite `f32` range. `m4` grows with the fourth
-///   power of the spread, so far smaller spreads are usable than for `OnlineStats`: samples
-///   within `2^20` of the mean keep every sum finite for any `count`.
+/// - Every sample within `2^20` of the mean of all samples. This keeps `m2`, `m3`, `m4` and
+///   every intermediate finite for any `count`. The limit is far tighter than for
+///   `OnlineStats` because `m4` grows with the fourth power of the spread.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
 /// below 2^-23.
 ///
-/// When samples lie within about `2^-30` of the mean, `m3` and `m4` can fall below the normal
-/// `f32` range and may be flushed to zero, so skewness and kurtosis become unreliable.
+/// Samples very close to the mean can flush `m3` or `m4` to zero while `m2` stays nonzero, and
+/// skewness then returns zero or excess kurtosis `-3`.
 ///
 /// For an empty accumulator, returns `count` one, `mean` exactly `value`, and `m2`, `m3` and
 /// `m4` zero.
@@ -690,7 +690,7 @@ public fn online_moments_push_vec4f(
 
     // Update the higher sums first, since they use the old lower sums.
     // The factors `(n - 2) / n` and `1 - 3 / n + 3 / n^2` stay in [0, 1],
-    // which keeps intermediates within the range of the result.
+    // so no intermediate grows with a power of the count.
     let m4 =
         moments.m4 + term * delta * delta * (1.0 - 3.0 / n * (1.0 - 1.0 / n))
         + 6.0 * delta_n * delta_n * moments.m2 - 4.0 * delta_n * moments.m3;
@@ -703,16 +703,16 @@ public fn online_moments_push_vec4f(
 ///
 /// Requires:
 ///
-/// - Running `m2`, `m3` and `m4` within the finite `f32` range. `m4` grows with the fourth
-///   power of the spread, so far smaller spreads are usable than for `OnlineStats`: samples
-///   within `2^20` of the mean keep every sum finite for any `count`.
+/// - Every sample within `2^20` of the mean of all samples. This keeps `m2`, `m3`, `m4` and
+///   every intermediate finite for any `count`. The limit is far tighter than for
+///   `OnlineStats` because `m4` grows with the fourth power of the spread.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
 /// below 2^-23.
 ///
-/// When samples lie within about `2^-30` of the mean, `m3` and `m4` can fall below the normal
-/// `f32` range and may be flushed to zero, so skewness and kurtosis become unreliable.
+/// Samples very close to the mean can flush `m3` or `m4` to zero while `m2` stays nonzero, and
+/// skewness then returns zero or excess kurtosis `-3`.
 ///
 /// If either side is empty, returns the other unchanged. Otherwise, matches pushing all samples
 /// into one accumulator, up to rounding.
