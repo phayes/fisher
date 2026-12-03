@@ -131,7 +131,7 @@ fn test_argmin_argmax_interleaved_with_vector_reductions(ctx: WorkgroupContext) 
 fn argmin_u32_many_subgroups(value: u32, ctx: WorkgroupContext) -> LaneValue_u32 {
     var context = ctx;
     @if(subgroups) {
-        context.num_subgroups = WORKGROUP_SIZE / 2u + 1u;
+        context.num_subgroups = max(ctx.num_subgroups, WORKGROUP_SIZE / 2u + 1u);
         scratch_1a[ctx.index] = 0xffffffffu;
         workgroupBarrier();
     }
