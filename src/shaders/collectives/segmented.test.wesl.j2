@@ -73,7 +73,17 @@ fn passes_identity(lane: u32) -> bool {
     let phase = lane % 7u;
     return phase >= 3u && phase <= 5u;
 }
-{% from "identity.j2" import collective_identity %}
+{#
+  Identities written out here rather than taken from the library's identity
+  macro, so a wrong library identity fails these tests: zero for a sum, the
+  largest value for a minimum and the smallest for a maximum. `f32` uses the
+  largest finite value.
+#}
+{% set identities = {
+    "f32": {"sum": "0.0", "min": "bitcast<f32>(0x7f7fffffu)", "max": "-bitcast<f32>(0x7f7fffffu)"},
+    "i32": {"sum": "0i", "min": "2147483647i", "max": "(-2147483647i - 1i)"},
+    "u32": {"sum": "0u", "min": "4294967295u", "max": "0u"},
+} %}
 {% for t in types(lanes=1) %}
 
 // Returns the input of `lane` for `pattern`, before identity lanes are applied:
@@ -96,7 +106,7 @@ fn input_{{ t.name }}(pattern: u32, lane: u32) -> {{ t.wgsl }} {
     }
 }
 {% for op in ["sum", "min", "max"] %}
-{% set identity = collective_identity(op, t) %}
+{% set identity = identities[t.name][op] %}
 
 // Returns the value `lane` passes to the {{ op }} functions for `pattern`.
 fn value_{{ op }}_{{ t.name }}(pattern: u32, lane: u32) -> {{ t.wgsl }} {
@@ -213,5 +223,50 @@ fn test_segmented_sequential_calls_reuse_scratch(ctx: WorkgroupContext) -> vec4<
         count == WORKGROUP_SIZE,
         lengths == n * (n + 1u) / 2u,
         counted == lane + 1u,
+    );
+}
+
+@expects(vec4<bool>(true))
+fn test_segmented_sum_wraps_u32(ctx: WorkgroupContext) -> vec4<bool> {
+    // Two-lane segments of `0xffffffff` then `2`, whose sum wraps to `1`. In
+    // an odd-sized workgroup the last lane is a segment of its own.
+    let lane = ctx.index;
+    let second = (lane & 1u) == 1u;
+    let alone = !second && lane + 1u == WORKGROUP_SIZE;
+    let value = select(4294967295u, 2u, second);
+    let inclusive = segmented_inclusive_scan_sum_u32(value, !second, ctx);
+    let exclusive = segmented_exclusive_scan_sum_u32(value, !second, ctx);
+    let total = segmented_reduce_sum_u32(value, !second, ctx);
+    let both = segmented_inclusive_scan_sum_total_u32(value, !second, ctx);
+    let expected_through = select(4294967295u, 1u, second);
+    let expected_total = select(1u, 4294967295u, alone);
+    return vec4(
+        inclusive == expected_through,
+        exclusive == select(0u, 4294967295u, second),
+        total == expected_total,
+        (both.through == expected_through) & (both.total == expected_total),
+    );
+}
+
+@expects(vec3<bool>(true))
+fn test_segmented_sum_wraps_i32(ctx: WorkgroupContext) -> vec3<bool> {
+    // Two-lane segments that wrap past either end: `2147483647` then `1` gives
+    // the smallest `i32`, and the smallest `i32` then `-1` gives the largest.
+    // The two kinds alternate. In an odd-sized workgroup the last lane is a
+    // segment of its own.
+    let lane = ctx.index;
+    let second = (lane & 1u) == 1u;
+    let alone = !second && lane + 1u == WORKGROUP_SIZE;
+    let upward = (lane & 2u) == 0u;
+    let first_value = select(-2147483647i - 1i, 2147483647i, upward);
+    let value = select(first_value, select(-1i, 1i, upward), second);
+    let wrapped = select(2147483647i, -2147483647i - 1i, upward);
+    let inclusive = segmented_inclusive_scan_sum_i32(value, !second, ctx);
+    let exclusive = segmented_exclusive_scan_sum_i32(value, !second, ctx);
+    let total = segmented_reduce_sum_i32(value, !second, ctx);
+    return vec3(
+        inclusive == select(first_value, wrapped, second),
+        exclusive == select(0i, first_value, second),
+        total == select(wrapped, first_value, alone),
     );
 }
