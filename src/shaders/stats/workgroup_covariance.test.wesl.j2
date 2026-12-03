@@ -1,0 +1,176 @@
+import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
+{% for t in types(kind="float") %}
+import nibe::stats::online::OnlineCovariance_{{ t.name }};
+import nibe::stats::workgroup::reduce_online_covariance_{{ t.name }};
+import nibe::math::float::comparison::approx_eq_{{ t.name }};
+{% endfor %}
+
+// Each lane holds a closed-form set of pairs: `lane_count` pairs whose `x` values
+// are evenly spaced around a center with spacing `step_x`, and whose `y` values
+// follow `2 * x` with a different spacing and an offset. A lane builds its
+// accumulator from closed forms, and the expected result comes from a two-pass loop
+// over every lane's raw pairs, so neither side uses a merge.
+//
+// Every `x` is a multiple of 1/4 and every `y` of 1/8, and every sum stays below
+// 2^21 at 1024 lanes, so the sums of samples are exact in `f32` in any order. The
+// means then differ only by one division; `comoment` adds rounded products in
+// different orders, so it allows a relative 2^-10. Odd components negate `y`, so
+// their `comoment` is negative; within a component every term has the same sign,
+// so the total doesn't cancel.
+
+{# A literal of type `t` from the first `t.lanes` of `values`. #}
+{% macro components(t, values) -%}
+{{ literal(t, values[0] if t.lanes == 1 else values[:t.lanes]) }}
+{%- endmacro %}
+
+// Lanes whose `lane % 5` is `2` have no pairs, starting with lane `2`.
+fn lane_count(lane: u32) -> u32 {
+    return select(lane % 3u + 1u, 0u, lane % 5u == 2u);
+}
+
+// Returns the offset of pair `j` of `count` evenly spaced pairs from their mean:
+// `-0.5`, `0.5` for two pairs and `-1`, `0`, `1` for three.
+fn spacing(j: u32, count: u32) -> f32 {
+    return f32(j) - 0.5 * f32(count - 1u);
+}
+
+// Returns the sum of `spacing(j, count)^2` over the pairs, `count * (count^2 - 1) / 12`.
+fn spacing_m2(count: u32) -> f32 {
+    return f32(count * (count * count - 1u)) / 12.0;
+}
+
+// Values that an empty accumulator's mean and `comoment` fields carry. Any of
+// them reaching a sum makes the result non-finite or far from the expected value.
+const GARBAGE_MEAN = 1e30;
+const GARBAGE_COMOMENT = 3e30;
+{% for t in types(kind="float") %}
+{% set step_x = components(t, [0.5, 1.0, 1.5, 2.0]) %}
+{% set step_y = components(t, [0.75, 1.0, 1.25, 1.5]) %}
+{% set sign = components(t, [1.0, -1.0, 1.0, -1.0]) %}
+{% set offset = components(t, [3.0, 4.0, 5.0, 6.0]) %}
+{% set garbage = "OnlineCovariance_" ~ t.name ~ "(0u, " ~ t.wgsl ~ "(GARBAGE_MEAN), " ~ t.wgsl ~ "(-GARBAGE_MEAN), " ~ t.wgsl ~ "(GARBAGE_COMOMENT))" %}
+{% set last_lane = "OnlineCovariance_" ~ t.name ~ "(5u, " ~ components(t, [1.5, -2.25, 3.75, -4.5]) ~ ", " ~ components(t, [-6.5, 7.25, 0.5, 8.0]) ~ ", " ~ components(t, [10.0, -20.5, 30.25, -40.75]) ~ ")" %}
+
+// Component `k` of a lane's `x` center is `((lane * (k + 3) + k) % 11) - 4 + 10 * k`,
+// so components differ and a swapped component changes the result.
+fn center_x_{{ t.name }}(lane: u32) -> {{ t.wgsl }} {
+    return {{ t.wgsl }}(
+{%- for k in range(t.lanes) -%}
+f32((lane * {{ k + 3 }}u + {{ k }}u) % 11u) - 4.0 + {{ 10 * k }}.0{{ ", " if not loop.last }}
+{%- endfor -%}
+);
+}
+
+// Returns pair `j` of `lane`, `x` then `y`.
+fn sample_x_{{ t.name }}(lane: u32, j: u32) -> {{ t.wgsl }} {
+    return center_x_{{ t.name }}(lane) + {{ step_x }} * spacing(j, lane_count(lane));
+}
+
+fn sample_y_{{ t.name }}(lane: u32, j: u32) -> {{ t.wgsl }} {
+    let u = spacing(j, lane_count(lane));
+    return {{ sign }} * (2.0 * center_x_{{ t.name }}(lane) + {{ step_y }} * u) + {{ offset }};
+}
+
+// Returns `lane`'s accumulator, built from closed forms, with garbage in the
+// other fields of an empty one.
+fn lane_cov_{{ t.name }}(lane: u32) -> OnlineCovariance_{{ t.name }} {
+    let count = lane_count(lane);
+    if count == 0u {
+        return {{ garbage }};
+    }
+    let center = center_x_{{ t.name }}(lane);
+    let mean_y = {{ sign }} * 2.0 * center + {{ offset }};
+    let comoment = {{ sign }} * {{ step_x }} * {{ step_y }} * spacing_m2(count);
+    return OnlineCovariance_{{ t.name }}(count, center, mean_y, comoment);
+}
+
+// Returns the count, means and `comoment` of every lane's pairs, by two passes over them.
+fn expected_cov_{{ t.name }}() -> OnlineCovariance_{{ t.name }} {
+    var count = 0u;
+    var sum_x = {{ t.zero }};
+    var sum_y = {{ t.zero }};
+    for (var lane = 0u; lane < WORKGROUP_SIZE; lane++) {
+        for (var j = 0u; j < lane_count(lane); j++) {
+            sum_x += sample_x_{{ t.name }}(lane, j);
+            sum_y += sample_y_{{ t.name }}(lane, j);
+            count += 1u;
+        }
+    }
+    let mean_x = sum_x / f32(max(count, 1u));
+    let mean_y = sum_y / f32(max(count, 1u));
+    var comoment = {{ t.zero }};
+    for (var lane = 0u; lane < WORKGROUP_SIZE; lane++) {
+        for (var j = 0u; j < lane_count(lane); j++) {
+            comoment += (sample_x_{{ t.name }}(lane, j) - mean_x) * (sample_y_{{ t.name }}(lane, j) - mean_y);
+        }
+    }
+    return OnlineCovariance_{{ t.name }}(count, mean_x, mean_y, comoment);
+}
+
+// Compares the count exactly, the means within 2^-16 and `comoment` within 2^-10,
+// each relative with the same absolute floor.
+fn matches_{{ t.name }}(actual: OnlineCovariance_{{ t.name }}, expected: OnlineCovariance_{{ t.name }}) -> vec4<bool> {
+    return vec4(
+        actual.count == expected.count,
+        approx_eq_{{ t.name }}(actual.mean_x, expected.mean_x, 0.0000153, 0.0000153),
+        approx_eq_{{ t.name }}(actual.mean_y, expected.mean_y, 0.0000153, 0.0000153),
+        approx_eq_{{ t.name }}(actual.comoment, expected.comoment, 0.000977, 0.000977),
+    );
+}
+
+// Only the last lane holds pairs: five, with fixed means and `comoment`.
+fn last_lane_only_{{ t.name }}(lane: u32) -> OnlineCovariance_{{ t.name }} {
+    if lane + 1u == WORKGROUP_SIZE {
+        return {{ last_lane }};
+    }
+    return {{ garbage }};
+}
+
+@expects(vec4<bool>(true))
+fn test_reduce_online_covariance_mixed_counts_{{ t.name }}(ctx: WorkgroupContext) -> vec4<bool> {
+    let total = reduce_online_covariance_{{ t.name }}(lane_cov_{{ t.name }}(ctx.index), ctx);
+    return matches_{{ t.name }}(total, expected_cov_{{ t.name }}());
+}
+
+@expects(vec4<bool>(true))
+fn test_reduce_online_covariance_all_empty_{{ t.name }}(ctx: WorkgroupContext) -> vec4<bool> {
+    // Every lane passes an empty accumulator with garbage fields.
+    let total = reduce_online_covariance_{{ t.name }}({{ garbage }}, ctx);
+    return vec4(
+        total.count == 0u,
+        all(total.mean_x == {{ t.zero }}),
+        all(total.mean_y == {{ t.zero }}),
+        all(total.comoment == {{ t.zero }}),
+    );
+}
+
+@expects(vec4<bool>(true))
+fn test_reduce_online_covariance_one_lane_{{ t.name }}(ctx: WorkgroupContext) -> vec4<bool> {
+    let total = reduce_online_covariance_{{ t.name }}(last_lane_only_{{ t.name }}(ctx.index), ctx);
+    return matches_{{ t.name }}(total, {{ last_lane }});
+}
+
+@expects(vec4<bool>(true))
+fn test_reduce_online_covariance_repeated_calls_and_uniform_result_{{ t.name }}(ctx: WorkgroupContext) -> vec4<bool> {
+    // The result's fields control branches around more calls; only the first
+    // branch's condition holds. The last call repeats the first.
+    let lane = ctx.index;
+    let first = reduce_online_covariance_{{ t.name }}(lane_cov_{{ t.name }}(lane), ctx);
+    var inner = OnlineCovariance_{{ t.name }}(0u, {{ t.zero }}, {{ t.zero }}, {{ t.zero }});
+    if first.count > 0u && all(first.mean_x < {{ t.wgsl }}(1000.0)) {
+        inner = reduce_online_covariance_{{ t.name }}(last_lane_only_{{ t.name }}(lane), ctx);
+    }
+    var skipped = 7u;
+    if any(abs(first.comoment) > {{ t.wgsl }}(1e20)) {
+        skipped = reduce_online_covariance_{{ t.name }}(lane_cov_{{ t.name }}(lane), ctx).count;
+    }
+    let again = reduce_online_covariance_{{ t.name }}(lane_cov_{{ t.name }}(lane), ctx);
+    let expected = expected_cov_{{ t.name }}();
+    return vec4(
+        all(matches_{{ t.name }}(first, expected)),
+        all(matches_{{ t.name }}(inner, {{ last_lane }})),
+        skipped == 7u,
+        all(matches_{{ t.name }}(again, expected)),
+    );
+}
+{% endfor %}

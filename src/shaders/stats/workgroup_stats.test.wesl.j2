@@ -1,0 +1,174 @@
+import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
+import nibe::stats::online::{online_stats_init_f32, online_stats_push_f32, online_stats_population_variance_f32};
+{% for t in types(kind="float") %}
+import nibe::stats::online::OnlineStats_{{ t.name }};
+import nibe::stats::workgroup::reduce_online_stats_{{ t.name }};
+import nibe::math::float::comparison::approx_eq_{{ t.name }};
+{% endfor %}
+
+// Each lane holds a closed-form set of samples: `lane_count` samples evenly spaced
+// around `center` with spacing `step`. A lane builds its accumulator from closed
+// forms, and the expected result comes from a two-pass loop over every lane's raw
+// samples, so neither side uses a merge.
+//
+// Every sample is a multiple of 1/4 and every sum stays below 2^22 at 1024 lanes,
+// so the sums of samples are exact in `f32` in any order. The means then differ
+// only by one division; `m2` adds rounded squared differences in different orders,
+// so it allows a relative 2^-10.
+
+{# A literal of type `t` from the first `t.lanes` of `values`. #}
+{% macro components(t, values) -%}
+{{ literal(t, values[0] if t.lanes == 1 else values[:t.lanes]) }}
+{%- endmacro %}
+
+// Lanes whose `lane % 5` is `2` have no samples, starting with lane `2`.
+fn lane_count(lane: u32) -> u32 {
+    return select(lane % 3u + 1u, 0u, lane % 5u == 2u);
+}
+
+// Returns the offset of sample `j` of `count` evenly spaced samples from their mean:
+// `-0.5`, `0.5` for two samples and `-1`, `0`, `1` for three.
+fn spacing(j: u32, count: u32) -> f32 {
+    return f32(j) - 0.5 * f32(count - 1u);
+}
+
+// Returns the sum of `spacing(j, count)^2` over the samples, `count * (count^2 - 1) / 12`.
+fn spacing_m2(count: u32) -> f32 {
+    return f32(count * (count * count - 1u)) / 12.0;
+}
+
+// Values that an empty accumulator's mean and spread fields carry. Any of them
+// reaching a sum makes the result non-finite or far from the expected value.
+const GARBAGE_MEAN = 1e30;
+const GARBAGE_M2 = 3e30;
+{% for t in types(kind="float") %}
+{% set step = components(t, [0.5, 1.0, 1.5, 2.0]) %}
+{% set last_lane = "OnlineStats_" ~ t.name ~ "(5u, " ~ components(t, [1.5, -2.25, 3.75, -4.5]) ~ ", " ~ components(t, [10.0, 20.5, 30.25, 40.75]) ~ ")" %}
+
+// Component `k` of a lane's center is `((lane * (k + 3) + k) % 11) - 4 + 10 * k`,
+// so components differ and a swapped component changes the result.
+fn center_{{ t.name }}(lane: u32) -> {{ t.wgsl }} {
+    return {{ t.wgsl }}(
+{%- for k in range(t.lanes) -%}
+f32((lane * {{ k + 3 }}u + {{ k }}u) % 11u) - 4.0 + {{ 10 * k }}.0{{ ", " if not loop.last }}
+{%- endfor -%}
+);
+}
+
+// Returns sample `j` of `lane`.
+fn sample_{{ t.name }}(lane: u32, j: u32) -> {{ t.wgsl }} {
+    return center_{{ t.name }}(lane) + {{ step }} * spacing(j, lane_count(lane));
+}
+
+// Returns `lane`'s accumulator, built from closed forms, with garbage in the
+// other fields of an empty one.
+fn lane_stats_{{ t.name }}(lane: u32) -> OnlineStats_{{ t.name }} {
+    let count = lane_count(lane);
+    if count == 0u {
+        return OnlineStats_{{ t.name }}(0u, {{ t.wgsl }}(GARBAGE_MEAN), {{ t.wgsl }}(GARBAGE_M2));
+    }
+    return OnlineStats_{{ t.name }}(count, center_{{ t.name }}(lane), {{ step }} * {{ step }} * spacing_m2(count));
+}
+
+// Returns the count, mean and `m2` of every lane's samples, by two passes over them.
+fn expected_stats_{{ t.name }}() -> OnlineStats_{{ t.name }} {
+    var count = 0u;
+    var sum = {{ t.zero }};
+    for (var lane = 0u; lane < WORKGROUP_SIZE; lane++) {
+        for (var j = 0u; j < lane_count(lane); j++) {
+            sum += sample_{{ t.name }}(lane, j);
+            count += 1u;
+        }
+    }
+    let mean = sum / f32(max(count, 1u));
+    var m2 = {{ t.zero }};
+    for (var lane = 0u; lane < WORKGROUP_SIZE; lane++) {
+        for (var j = 0u; j < lane_count(lane); j++) {
+            let delta = sample_{{ t.name }}(lane, j) - mean;
+            m2 += delta * delta;
+        }
+    }
+    return OnlineStats_{{ t.name }}(count, mean, m2);
+}
+
+// Compares the count exactly, the mean within 2^-16 and `m2` within 2^-10, each
+// relative with the same absolute floor.
+fn matches_{{ t.name }}(actual: OnlineStats_{{ t.name }}, expected: OnlineStats_{{ t.name }}) -> vec3<bool> {
+    return vec3(
+        actual.count == expected.count,
+        approx_eq_{{ t.name }}(actual.mean, expected.mean, 0.0000153, 0.0000153),
+        approx_eq_{{ t.name }}(actual.m2, expected.m2, 0.000977, 0.000977),
+    );
+}
+
+// Only the last lane holds samples: five, with these mean and `m2` values.
+fn last_lane_only_{{ t.name }}(lane: u32) -> OnlineStats_{{ t.name }} {
+    if lane + 1u == WORKGROUP_SIZE {
+        return {{ last_lane }};
+    }
+    return OnlineStats_{{ t.name }}(0u, {{ t.wgsl }}(GARBAGE_MEAN), {{ t.wgsl }}(GARBAGE_M2));
+}
+
+@expects(vec3<bool>(true))
+fn test_reduce_online_stats_mixed_counts_{{ t.name }}(ctx: WorkgroupContext) -> vec3<bool> {
+    let total = reduce_online_stats_{{ t.name }}(lane_stats_{{ t.name }}(ctx.index), ctx);
+    return matches_{{ t.name }}(total, expected_stats_{{ t.name }}());
+}
+
+@expects(vec3<bool>(true))
+fn test_reduce_online_stats_all_empty_{{ t.name }}(ctx: WorkgroupContext) -> vec3<bool> {
+    // Every lane passes an empty accumulator with garbage fields.
+    let empty = OnlineStats_{{ t.name }}(0u, {{ t.wgsl }}(GARBAGE_MEAN), {{ t.wgsl }}(GARBAGE_M2));
+    let total = reduce_online_stats_{{ t.name }}(empty, ctx);
+    return vec3(total.count == 0u, all(total.mean == {{ t.zero }}), all(total.m2 == {{ t.zero }}));
+}
+
+@expects(vec3<bool>(true))
+fn test_reduce_online_stats_one_lane_{{ t.name }}(ctx: WorkgroupContext) -> vec3<bool> {
+    let total = reduce_online_stats_{{ t.name }}(last_lane_only_{{ t.name }}(ctx.index), ctx);
+    return matches_{{ t.name }}(total, {{ last_lane }});
+}
+
+@expects(vec4<bool>(true))
+fn test_reduce_online_stats_repeated_calls_and_uniform_result_{{ t.name }}(ctx: WorkgroupContext) -> vec4<bool> {
+    // The result's fields control branches around more calls; only the first
+    // branch's condition holds. The last call repeats the first.
+    let lane = ctx.index;
+    let first = reduce_online_stats_{{ t.name }}(lane_stats_{{ t.name }}(lane), ctx);
+    var inner = OnlineStats_{{ t.name }}(0u, {{ t.zero }}, {{ t.zero }});
+    if first.count > 0u && all(first.m2 >= {{ t.zero }}) {
+        inner = reduce_online_stats_{{ t.name }}(last_lane_only_{{ t.name }}(lane), ctx);
+    }
+    var skipped = 7u;
+    if any(first.mean > {{ t.wgsl }}(1000000.0)) {
+        skipped = reduce_online_stats_{{ t.name }}(lane_stats_{{ t.name }}(lane), ctx).count;
+    }
+    let again = reduce_online_stats_{{ t.name }}(lane_stats_{{ t.name }}(lane), ctx);
+    let expected = expected_stats_{{ t.name }}();
+    return vec4(
+        all(matches_{{ t.name }}(first, expected)),
+        all(matches_{{ t.name }}(inner, {{ last_lane }})),
+        skipped == 7u,
+        all(matches_{{ t.name }}(again, expected)),
+    );
+}
+{% endfor %}
+
+// The module example's samples: mean `5` and population variance `4`.
+const EXAMPLE_SAMPLES = array<f32, 10>(2.0, 4.0, 4.0, 4.0, 5.0, 5.0, 7.0, 9.0, 3.0, 7.0);
+
+@expects(vec3<bool>(true))
+fn test_reduce_online_stats_module_example(ctx: WorkgroupContext) -> vec3<bool> {
+    // Each lane pushes every `WORKGROUP_SIZE`-th sample, starting at its own index,
+    // so some lanes push several samples and others none.
+    var stats = online_stats_init_f32();
+    for (var i = ctx.index; i < 10u; i += WORKGROUP_SIZE) {
+        stats = online_stats_push_f32(stats, EXAMPLE_SAMPLES[i]);
+    }
+    let total = reduce_online_stats_f32(stats, ctx);
+    return vec3(
+        total.count == 10u,
+        approx_eq_f32(total.mean, 5.0, 0.0000153, 0.0000153),
+        approx_eq_f32(online_stats_population_variance_f32(total), 4.0, 0.0000153, 0.0000153),
+    );
+}
