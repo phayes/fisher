@@ -1,0 +1,346 @@
+import nibe::bits::float::ordered::{encode_ordered_f32, encode_ordered_vec2f, encode_ordered_vec3f, encode_ordered_vec4f};
+import nibe::stats::online::{online_stats_population_variance_f32, online_stats_population_variance_vec2f, online_stats_population_variance_vec3f, online_stats_population_variance_vec4f};
+{% for t in types(kind="float") %}
+import nibe::stats::moments::{OnlineMoments_{{ t.name }}, online_moments_init_{{ t.name }}, online_moments_push_{{ t.name }}, online_moments_merge_{{ t.name }}, online_moments_skewness_{{ t.name }}, online_moments_excess_kurtosis_{{ t.name }}, online_moments_to_stats_{{ t.name }}};
+{% endfor %}
+
+{% from "testing/f32_bits.j2" import define_within_for %}
+{% for t in types(kind="float") %}
+
+{{ define_within_for(t) }}
+{% endfor %}
+
+// Expected values are exact rational statistics of each dataset, computed by
+// hand and checked with a script outside the repository. Each test accepts a
+// range around them:
+// - the mean within a relative 2^-16;
+// - the population variance within a relative 2^-16, or 2^-12 and 2^-10 for
+//   data offset by `100` and `1000`;
+// - skewness and excess kurtosis within an absolute 2^-12, or 2^-9 and 2^-8
+//   for data offset by `100` and `1000`. Skewness of symmetric data is zero, so
+//   these use absolute rather than relative ranges.
+// In 300 trials of every build order below, a model that rounds each operation
+// by up to one ULP (one representable step) in either direction, and each
+// division or square root by up to three, stayed at least eight times inside
+// every range. Larger
+// offsets need more allowance because rounding the mean loses small
+// differences between samples. These allowances apply only to these tests;
+// they do not promise an error bound for callers.
+
+// Each dataset has eight samples. The exact statistics are:
+// - `spread`: samples `2, 4, 4, 4, 5, 5, 7, 9`; mean `5`, `m2 = 32`,
+//   `m3 = 42`, `m4 = 356`; population variance `4`, skewness
+//   `sqrt(8) * 42 / 32^1.5 = 0.65625`, excess kurtosis
+//   `8 * 356 / 32^2 - 3 = -0.21875`.
+// - `negated`: negate every `spread` sample; mean `-5`, skewness `-0.65625`,
+//   the same variance and kurtosis.
+// - `symmetric`: samples `1` to `8`; mean `4.5`, `m2 = 42`, `m3 = 0`,
+//   `m4 = 388.5`; population variance `5.25`, skewness `0`, excess kurtosis
+//   `8 * 388.5 / 42^2 - 3 = -26/21`.
+// - `tail`: seven samples of `3` and one of `11`; mean `4`, `m2 = 56`,
+//   `m3 = 336`, `m4 = 2408`; population variance `7`, skewness
+//   `sqrt(8) * 336 / 56^1.5 = 6 / sqrt(7)`, excess kurtosis
+//   `8 * 2408 / 56^2 - 3 = 22/7`.
+// - `halved`: apply `spread / 2 + 100`; mean `102.5`, population variance `1`,
+//   the same skewness and kurtosis as `spread`.
+// - `offset`: apply `spread + 1000`; mean `1005`, the same variance, skewness
+//   and kurtosis as `spread`.
+{% set base = {"pvar": 2.0 ** -16, "moments": 2.0 ** -12} %}
+{% set datasets = {
+    "spread": {"samples": [2, 4, 4, 4, 5, 5, 7, 9], "tol": base,
+        "mean": 5, "pvar": 4, "skew": 0.65625, "kurt": -0.21875},
+    "negated": {"samples": [-2, -4, -4, -4, -5, -5, -7, -9], "tol": base,
+        "mean": -5, "pvar": 4, "skew": -0.65625, "kurt": -0.21875},
+    "symmetric": {"samples": [1, 2, 3, 4, 5, 6, 7, 8], "tol": base,
+        "mean": 4.5, "pvar": 5.25, "skew": 0, "kurt": -1.2380952381},
+    "tail": {"samples": [3, 3, 3, 3, 3, 3, 3, 11], "tol": base,
+        "mean": 4, "pvar": 7, "skew": 2.2677868380, "kurt": 3.1428571429},
+    "halved": {"samples": [101, 102, 102, 102, 102.5, 102.5, 103.5, 104.5], "tol": {"pvar": 2.0 ** -12, "moments": 2.0 ** -9},
+        "mean": 102.5, "pvar": 1, "skew": 0.65625, "kurt": -0.21875},
+    "offset": {"samples": [1002, 1004, 1004, 1004, 1005, 1005, 1007, 1009], "tol": {"pvar": 2.0 ** -10, "moments": 2.0 ** -8},
+        "mean": 1005, "pvar": 4, "skew": 0.65625, "kurt": -0.21875},
+} %}
+
+// Give vector components different datasets so the tests can detect results
+// assigned to the wrong component.
+{% set cases = [
+    ["f32", "spread", ["spread"]],
+    ["f32", "negated", ["negated"]],
+    ["f32", "symmetric", ["symmetric"]],
+    ["f32", "tail", ["tail"]],
+    ["f32", "offset", ["offset"]],
+    ["vec2f", "mixed", ["halved", "tail"]],
+    ["vec3f", "mixed", ["offset", "negated", "symmetric"]],
+    ["vec4f", "mixed", ["spread", "symmetric", "halved", "tail"]],
+] %}
+
+// Exercise several ways to summarize the same eight samples: push all of
+// them in order; merge groups of one and seven or three and five; merge the
+// last three with the first five, in that order; merge four two-sample groups
+// in a tree; or merge the first six samples and then push the last two.
+{% set builds = ["pushed", "merged_1_7", "merged_3_5", "merged_5_3_reversed", "merged_tree", "pushed_after_merge"] %}
+{#
+  `pushes` expands to nested `online_moments_push` calls that add
+  `samples[start]` to `samples[end - 1]` to `base`, each with a constant index.
+  Keep the indices constant: a loop that indexes a local array at run time is
+  miscompiled by Apple's Metal compiler (docs/dev/issues/metal-local-array).
+#}
+{% macro pushes(base, start, end, t) -%}
+{%- set ns = namespace(e=base) -%}
+{%- for i in range(start, end) -%}
+{%- set ns.e = "online_moments_push_" ~ t.name ~ "(" ~ ns.e ~ ", samples[" ~ i ~ "])" -%}
+{%- endfor -%}
+{{ ns.e }}
+{%- endmacro %}
+{# A fresh summary of `samples[start]` to `samples[end - 1]`. #}
+{% macro over(start, end, t) -%}
+{{ pushes("online_moments_init_" ~ t.name ~ "()", start, end, t) }}
+{%- endmacro %}
+{% macro build(name, t) -%}
+{%- set merge = "online_moments_merge_" ~ t.name ~ "(" -%}
+{%- if name == "pushed" -%}
+{{ over(0, 8, t) }}
+{%- elif name == "merged_1_7" -%}
+{{ merge }}{{ over(0, 1, t) }}, {{ over(1, 8, t) }})
+{%- elif name == "merged_3_5" -%}
+{{ merge }}{{ over(0, 3, t) }}, {{ over(3, 8, t) }})
+{%- elif name == "merged_5_3_reversed" -%}
+{{ merge }}{{ over(5, 8, t) }}, {{ over(0, 5, t) }})
+{%- elif name == "merged_tree" -%}
+{{ merge }}{{ merge }}{{ over(0, 2, t) }}, {{ over(2, 4, t) }}), {{ merge }}{{ over(4, 6, t) }}, {{ over(6, 8, t) }}))
+{%- elif name == "pushed_after_merge" -%}
+{{ pushes(merge ~ over(0, 3, t) ~ ", " ~ over(3, 6, t) ~ ")", 6, 8, t) }}
+{%- endif -%}
+{%- endmacro %}
+{# Writes one value per dataset in `sets` as a value of type `t`. #}
+{% macro per_set(sets, t, values) -%}
+{%- if t.lanes == 1 -%}
+{{ literal(t, values[0]) }}
+{%- else -%}
+{{ t.wgsl }}({% for v in values %}{{ literal(named_types.f32, v) }}{{ ", " if not loop.last }}{% endfor %})
+{%- endif -%}
+{%- endmacro %}
+{% macro sample(sets, i, t) -%}
+{%- set ns = namespace(values=[]) -%}
+{%- for s in sets -%}
+{%- set ns.values = ns.values + [datasets[s].samples[i]] -%}
+{%- endfor -%}
+{{ per_set(sets, t, ns.values) }}
+{%- endmacro %}
+{#
+  The lower (`side` -1) or upper (`side` 1) end of the accepted range for
+  statistic `key`. Means and variances use relative ranges; skewness and
+  kurtosis use absolute ones.
+#}
+{% macro bound(sets, key, side, t) -%}
+{%- set ns = namespace(values=[]) -%}
+{%- for s in sets -%}
+{%- set d = datasets[s] -%}
+{%- if key == "mean" -%}
+{%- set width = (d.mean | abs) * 2.0 ** -16 -%}
+{%- elif key == "pvar" -%}
+{%- set width = d.pvar * d.tol.pvar -%}
+{%- else -%}
+{%- set width = d.tol.moments -%}
+{%- endif -%}
+{%- set ns.values = ns.values + [d[key] + side * width] -%}
+{%- endfor -%}
+{{ per_set(sets, t, ns.values) }}
+{%- endmacro %}
+{# Both ends of the accepted range, as two arguments. #}
+{% macro accepted(sets, key, t) -%}
+{{ bound(sets, key, -1, t) }}, {{ bound(sets, key, 1, t) }}
+{%- endmacro %}
+{% for case in cases %}
+{% set t = named_types[case[0]] %}
+{% for build_name in builds %}
+
+// Checks the count with the mean, then the population variance, skewness and
+// excess kurtosis, each against its accepted range.
+@expects(vec4<bool>(true))
+fn test_online_moments_{{ build_name }}_{{ case[1] }}_{{ t.name }}() -> vec4<bool> {
+    let samples = array<{{ t.wgsl }}, 8>(
+{% for i in range(8) %}
+        {{ sample(case[2], i, t) }},
+{% endfor %}
+    );
+    let moments = {{ build(build_name, t) }};
+    return vec4(
+        moments.count == 8u && within_{{ t.name }}(moments.mean, {{ accepted(case[2],"mean", t) }}),
+        within_{{ t.name }}(online_stats_population_variance_{{ t.name }}(online_moments_to_stats_{{ t.name }}(moments)), {{ accepted(case[2],"pvar", t) }}),
+        within_{{ t.name }}(online_moments_skewness_{{ t.name }}(moments), {{ accepted(case[2],"skew", t) }}),
+        within_{{ t.name }}(online_moments_excess_kurtosis_{{ t.name }}(moments), {{ accepted(case[2],"kurt", t) }}),
+    );
+}
+{% endfor %}
+{% endfor %}
+
+// Reproduces the example in the `nibe::stats::moments` module introduction
+// so its results are tested alongside the library.
+fn module_example_summarize() -> vec2f {
+    var first = online_moments_init_f32();
+    first = online_moments_push_f32(first, 1.0);
+    first = online_moments_push_f32(first, 2.0);
+
+    var second = online_moments_init_f32();
+    second = online_moments_push_f32(second, 3.0);
+    second = online_moments_push_f32(second, 10.0);
+
+    let total = online_moments_merge_f32(first, second);
+    return vec2f(online_moments_skewness_f32(total), online_moments_excess_kurtosis_f32(total));
+}
+
+// Samples `1, 2, 3, 10` have mean `4`, `m2 = 50`, `m3 = 180` and `m4 = 1394`:
+// skewness `2 * 180 / 50^1.5 = 1.0182338` and excess kurtosis
+// `4 * 1394 / 50^2 - 3 = -0.7696`. Allow an absolute 2^-12 for each.
+@expects(true)
+fn test_online_moments_module_example() -> bool {
+    let result = module_example_summarize();
+    return within_vec2f(result, vec2f(1.0179896, -0.7698441), vec2f(1.0184779, -0.7693559));
+}
+{% for t in types(kind="float") %}
+{% set value = literal(t, [-3.5, 0.75, 1024.25, -0.125][:t.lanes] if t.lanes > 1 else -3.5) %}
+{% set other = literal(t, [2.5, -6.0, 0.5, 300.0][:t.lanes] if t.lanes > 1 else 2.5) %}
+{% set m2 = literal(t, [6.0, 0.25, 12.0, 1.5][:t.lanes] if t.lanes > 1 else 6.0) %}
+{% set m3 = literal(t, [-4.0, 7.5, 0.125, 9.0][:t.lanes] if t.lanes > 1 else -4.0) %}
+{% set m4 = literal(t, [20.0, 3.0, 50.0, 0.5][:t.lanes] if t.lanes > 1 else 20.0) %}
+
+// After the first sample, the mean must equal that sample, the sums must be
+// zero, and skewness and kurtosis must return zero.
+@expects(vec4<bool>(true))
+fn test_online_moments_single_sample_{{ t.name }}() -> vec4<bool> {
+    let moments = online_moments_push_{{ t.name }}(online_moments_init_{{ t.name }}(), {{ value }});
+    return vec4(
+        moments.count == 1u && all(moments.mean == {{ value }}),
+        all(moments.m2 == {{ t.zero }}) && all(moments.m3 == {{ t.zero }}) && all(moments.m4 == {{ t.zero }}),
+        all(online_moments_skewness_{{ t.name }}(moments) == {{ t.zero }}),
+        all(online_moments_excess_kurtosis_{{ t.name }}(moments) == {{ t.zero }}),
+    );
+}
+
+// An empty summary must return zero from skewness and kurtosis.
+@expects(vec2<bool>(true))
+fn test_online_moments_empty_{{ t.name }}() -> vec2<bool> {
+    let moments = online_moments_init_{{ t.name }}();
+    return vec2(
+        all(online_moments_skewness_{{ t.name }}(moments) == {{ t.zero }}),
+        all(online_moments_excess_kurtosis_{{ t.name }}(moments) == {{ t.zero }}),
+    );
+}
+
+// With fewer than two samples, skewness and kurtosis must return zero even if
+// the sums are nonzero.
+@expects(vec4<bool>(true))
+fn test_online_moments_small_count_ignores_sums_{{ t.name }}() -> vec4<bool> {
+    let empty = OnlineMoments_{{ t.name }}(0u, {{ other }}, {{ m2 }}, {{ m3 }}, {{ m4 }});
+    let single = OnlineMoments_{{ t.name }}(1u, {{ other }}, {{ m2 }}, {{ m3 }}, {{ m4 }});
+    return vec4(
+        all(online_moments_skewness_{{ t.name }}(empty) == {{ t.zero }}),
+        all(online_moments_excess_kurtosis_{{ t.name }}(empty) == {{ t.zero }}),
+        all(online_moments_skewness_{{ t.name }}(single) == {{ t.zero }}),
+        all(online_moments_excess_kurtosis_{{ t.name }}(single) == {{ t.zero }}),
+    );
+}
+
+// Pushing the same value three times leaves every sum exactly zero, since
+// each difference from the mean is zero. Skewness and kurtosis must then be
+// zero, not `-3`.
+@expects(vec3<bool>(true))
+fn test_online_moments_constant_samples_{{ t.name }}() -> vec3<bool> {
+    var moments = online_moments_init_{{ t.name }}();
+    moments = online_moments_push_{{ t.name }}(moments, {{ value }});
+    moments = online_moments_push_{{ t.name }}(moments, {{ value }});
+    moments = online_moments_push_{{ t.name }}(moments, {{ value }});
+    return vec3(
+        moments.count == 3u && all(moments.m2 == {{ t.zero }}),
+        all(online_moments_skewness_{{ t.name }}(moments) == {{ t.zero }}),
+        all(online_moments_excess_kurtosis_{{ t.name }}(moments) == {{ t.zero }}),
+    );
+}
+
+// Adding the first sample must replace any leftover fields in a summary whose
+// `count` is zero.
+@expects(vec3<bool>(true))
+fn test_online_moments_push_ignores_empty_fields_{{ t.name }}() -> vec3<bool> {
+    let empty = OnlineMoments_{{ t.name }}(0u, {{ other }}, {{ m2 }}, {{ m3 }}, {{ m4 }});
+    let moments = online_moments_push_{{ t.name }}(empty, {{ value }});
+    return vec3(
+        moments.count == 1u && all(moments.mean == {{ value }}),
+        all(moments.m2 == {{ t.zero }}),
+        all(moments.m3 == {{ t.zero }}) && all(moments.m4 == {{ t.zero }}),
+    );
+}
+
+// An empty summary on either side of a merge must leave the other summary
+// unchanged, even if the empty summary has nonzero fields.
+@expects(vec4<bool>(true))
+fn test_online_moments_merge_empty_side_{{ t.name }}() -> vec4<bool> {
+    let full = OnlineMoments_{{ t.name }}(3u, {{ other }}, {{ m2 }}, {{ m3 }}, {{ m4 }});
+    let empty = online_moments_init_{{ t.name }}();
+    let stale = OnlineMoments_{{ t.name }}(0u, {{ value }}, {{ m4 }}, {{ m2 }}, {{ m3 }});
+    let left = online_moments_merge_{{ t.name }}(empty, full);
+    let right = online_moments_merge_{{ t.name }}(full, stale);
+    return vec4(
+        left.count == 3u && right.count == 3u,
+        all(left.mean == {{ other }}) && all(right.mean == {{ other }}),
+        all(left.m2 == {{ m2 }}) && all(left.m3 == {{ m3 }}) && all(left.m4 == {{ m4 }}),
+        all(right.m2 == {{ m2 }}) && all(right.m3 == {{ m3 }}) && all(right.m4 == {{ m4 }}),
+    );
+}
+
+// Merging two empty summaries must leave `count` zero. The next push must
+// start a fresh summary, ignoring any leftover fields.
+@expects(vec3<bool>(true))
+fn test_online_moments_merge_both_empty_{{ t.name }}() -> vec3<bool> {
+    let empty = online_moments_init_{{ t.name }}();
+    let stale = OnlineMoments_{{ t.name }}(0u, {{ other }}, {{ m2 }}, {{ m3 }}, {{ m4 }});
+    let merged = online_moments_merge_{{ t.name }}(empty, stale);
+    let moments = online_moments_push_{{ t.name }}(merged, {{ value }});
+    return vec3(
+        merged.count == 0u,
+        moments.count == 1u && all(moments.mean == {{ value }}),
+        all(moments.m2 == {{ t.zero }}) && all(moments.m3 == {{ t.zero }}) && all(moments.m4 == {{ t.zero }}),
+    );
+}
+
+// Conversion must carry over `count`, `mean` and `m2`, each from its own
+// field. Every field holds a different value so a mix-up is visible.
+@expects(vec3<bool>(true))
+fn test_online_moments_to_stats_{{ t.name }}() -> vec3<bool> {
+    let stats = online_moments_to_stats_{{ t.name }}(OnlineMoments_{{ t.name }}(6u, {{ other }}, {{ m2 }}, {{ m3 }}, {{ m4 }}));
+    return vec3(stats.count == 6u, all(stats.mean == {{ other }}), all(stats.m2 == {{ m2 }}));
+}
+{% endfor %}
+{% for n in [2, 3, 4] %}
+{% set t = named_types["vec" ~ n ~ "f"] %}
+{% set zero_lanes = [0, 2][:n - 1] %}
+
+// Components whose `m2` is zero must return zero skewness and kurtosis, while
+// the other components keep their values. Those components hold the sums of
+// samples `1, 2, 3, 10`: count `4`, `m2 = 50`, `m3 = 180`, `m4 = 1394`, so
+// skewness `1.0182338` and excess kurtosis `-0.7696`. Allow an absolute 2^-12.
+// The zero components accept a tiny range so either sign of zero passes.
+@expects(vec2<bool>(true))
+fn test_online_moments_zero_m2_component_{{ t.name }}() -> vec2<bool> {
+{% set lanes = range(n) %}
+    let moments = OnlineMoments_{{ t.name }}(
+        4u,
+        {{ t.wgsl }}(4.0),
+        {{ t.wgsl }}({% for i in lanes %}{{ "0.0" if i in zero_lanes else "50.0" }}{{ ", " if not loop.last }}{% endfor %}),
+        {{ t.wgsl }}({% for i in lanes %}{{ "7.0" if i in zero_lanes else "180.0" }}{{ ", " if not loop.last }}{% endfor %}),
+        {{ t.wgsl }}({% for i in lanes %}{{ "9.0" if i in zero_lanes else "1394.0" }}{{ ", " if not loop.last }}{% endfor %}),
+    );
+    return vec2(
+        within_{{ t.name }}(online_moments_skewness_{{ t.name }}(moments), {{ t.wgsl }}({% for i in lanes %}{{ "-0.000001" if i in zero_lanes else "1.0179896" }}{{ ", " if not loop.last }}{% endfor %}), {{ t.wgsl }}({% for i in lanes %}{{ "0.000001" if i in zero_lanes else "1.0184779" }}{{ ", " if not loop.last }}{% endfor %})),
+        within_{{ t.name }}(online_moments_excess_kurtosis_{{ t.name }}(moments), {{ t.wgsl }}({% for i in lanes %}{{ "-0.000001" if i in zero_lanes else "-0.7698441" }}{{ ", " if not loop.last }}{% endfor %}), {{ t.wgsl }}({% for i in lanes %}{{ "0.000001" if i in zero_lanes else "-0.7693559" }}{{ ", " if not loop.last }}{% endfor %})),
+    );
+}
+{% endfor %}
+
+// A hand-built summary with `m2` zero but nonzero `m3` and `m4` must still
+// return zero skewness and kurtosis.
+@expects(vec2<bool>(true))
+fn test_online_moments_zero_m2_f32() -> vec2<bool> {
+    let moments = OnlineMoments_f32(5u, 1.5, 0.0, 7.0, 9.0);
+    return vec2(online_moments_skewness_f32(moments) == 0.0, online_moments_excess_kurtosis_f32(moments) == 0.0);
+}

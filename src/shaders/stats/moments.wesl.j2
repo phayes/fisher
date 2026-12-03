@@ -1,0 +1,226 @@
+//! Running [skewness](https://en.wikipedia.org/wiki/Skewness) and
+//! [kurtosis](https://en.wikipedia.org/wiki/Kurtosis) without storing samples.
+//!
+//! This example merges two accumulators and returns the skewness and excess kurtosis of all
+//! four samples:
+//!
+//! ```wesl
+//! import nibe::stats::moments::{
+//!     online_moments_init_f32,
+//!     online_moments_push_f32,
+//!     online_moments_merge_f32,
+//!     online_moments_skewness_f32,
+//!     online_moments_excess_kurtosis_f32,
+//! };
+//!
+//! fn summarize() -> vec2f {
+//!     var first = online_moments_init_f32();
+//!     first = online_moments_push_f32(first, 1.0);
+//!     first = online_moments_push_f32(first, 2.0);
+//!
+//!     var second = online_moments_init_f32();
+//!     second = online_moments_push_f32(second, 3.0);
+//!     second = online_moments_push_f32(second, 10.0);
+//!
+//!     // Skewness about `1.018` and excess kurtosis `-0.7696`, up to rounding.
+//!     let total = online_moments_merge_f32(first, second);
+//!     return vec2f(online_moments_skewness_f32(total), online_moments_excess_kurtosis_f32(total));
+//! }
+//! ```
+//!
+//! Notes:
+//!
+//! - Names end in `_f32`, `_vec2f`, `_vec3f` or `_vec4f`; vector components are separate
+//!   statistics sharing one `count`.
+//! - For the mean and variance, convert with `online_moments_to_stats` and use the functions in
+//!   `nibe::stats::online`.
+//! - Accuracy drops when the mean is large compared with the spread. No error bound is promised.
+//! - Different push and merge orders can round differently.
+//! - Credits: Pébay, [Formulas for robust, one-pass parallel computation of covariances and arbitrary-order statistical moments](https://doi.org/10.2172/1028931)
+//!   (Sandia report SAND2008-6212, 2008) for merges; Terriberry, *Computing higher-order
+//!   moments online*, for pushes.
+
+import nibe::stats::online::{OnlineStats_f32, OnlineStats_vec2f, OnlineStats_vec3f, OnlineStats_vec4f};
+
+{% macro component_note() -%}
+/// Vector components are separate statistics that share one `count`.
+{%- endmacro %}
+{% macro requirements() -%}
+/// Requires:
+///
+/// - Running `m2`, `m3` and `m4` within the finite `f32` range. `m4` grows with the fourth
+///   power of the spread, so far smaller spreads are usable than for `OnlineStats`: samples
+///   within `2^20` of the mean keep every sum finite for any `count`.
+/// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
+///
+/// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
+/// below 2^-23.
+///
+/// When samples lie within about `2^-30` of the mean, `m3` and `m4` can fall below the normal
+/// `f32` range and may be flushed to zero, so skewness and kurtosis become unreliable.
+{%- endmacro %}
+{% for t in types(kind="float") %}
+
+/// Running mean, variance, skewness and kurtosis of a stream of samples.
+///
+/// Create one with `online_moments_init`, or build one from your own summary values: the fields
+/// are public and can be read or set directly.
+///
+{% if t.lanes > 1 -%}
+{{ component_note() }}
+///
+{% endif -%}
+{{ variant("OnlineMoments", type=t) }}
+public struct OnlineMoments_{{ t.name }} {
+    /// Number of samples. Zero marks an empty accumulator, whose other fields every function
+    /// ignores.
+    count: u32,
+
+    /// Mean of the samples. It has no statistical meaning while `count` is zero.
+    mean: {{ t.wgsl }},
+
+    /// Sum of squared differences between each sample and `mean`, up to rounding.
+    m2: {{ t.wgsl }},
+
+    /// Sum of cubed differences between each sample and `mean`, up to rounding.
+    m3: {{ t.wgsl }},
+
+    /// Sum of fourth powers of the differences between each sample and `mean`, up to rounding.
+    m4: {{ t.wgsl }},
+}
+
+/// Returns an empty accumulator, with every field zero.
+///
+{{ variant("online_moments_init", type=t) }}
+@must_use
+public fn online_moments_init_{{ t.name }}() -> OnlineMoments_{{ t.name }} {
+    return OnlineMoments_{{ t.name }}(0u, {{ t.zero }}, {{ t.zero }}, {{ t.zero }}, {{ t.zero }});
+}
+
+/// Returns `moments` with `value` added.
+///
+{{ requirements() }}
+///
+/// For an empty accumulator, returns `count` one, `mean` exactly `value`, and `m2`, `m3` and
+/// `m4` zero.
+///
+{% if t.lanes > 1 -%}
+{{ component_note() }}
+///
+{% endif -%}
+{{ variant("online_moments_push", type=t) }}
+@must_use
+public fn online_moments_push_{{ t.name }}(moments: OnlineMoments_{{ t.name }}, value: {{ t.wgsl }}) -> OnlineMoments_{{ t.name }} {
+    // Start with the sample itself as the mean and zero spread.
+    if moments.count == 0u {
+        return OnlineMoments_{{ t.name }}(1u, value, {{ t.zero }}, {{ t.zero }}, {{ t.zero }});
+    }
+
+    // Shift the mean by `delta / n`. `term` is the new sample's
+    // contribution to `m2`: `delta^2 * (n - 1) / n`.
+    let n = f32(moments.count + 1u);
+    let delta = value - moments.mean;
+    let delta_n = delta / n;
+    let term = delta * delta_n * f32(moments.count);
+    let mean = moments.mean + delta_n;
+
+    // Update the higher sums first, since they use the old lower sums.
+    // The factors `(n - 2) / n` and `1 - 3 / n + 3 / n^2` stay in [0, 1],
+    // which keeps intermediates within the range of the result.
+    let m4 = moments.m4 + term * delta * delta * (1.0 - 3.0 / n * (1.0 - 1.0 / n)) + 6.0 * delta_n * delta_n * moments.m2 - 4.0 * delta_n * moments.m3;
+    let m3 = moments.m3 + term * delta * ((n - 2.0) / n) - 3.0 * delta_n * moments.m2;
+    let m2 = moments.m2 + term;
+    return OnlineMoments_{{ t.name }}(moments.count + 1u, mean, m2, m3, m4);
+}
+
+/// Returns one accumulator holding the samples of both `a` and `b`.
+///
+{{ requirements() }}
+///
+/// If either side is empty, returns the other unchanged. Otherwise, matches pushing all samples
+/// into one accumulator, up to rounding.
+///
+{% if t.lanes > 1 -%}
+{{ component_note() }}
+///
+{% endif -%}
+{{ variant("online_moments_merge", type=t) }}
+@must_use
+public fn online_moments_merge_{{ t.name }}(a: OnlineMoments_{{ t.name }}, b: OnlineMoments_{{ t.name }}) -> OnlineMoments_{{ t.name }} {
+    // Ignore the other fields of an empty summary.
+    if a.count == 0u {
+        return b;
+    }
+    if b.count == 0u {
+        return a;
+    }
+
+    // Express the count ratios as weights in [0, 1], so no intermediate
+    // grows with a power of the count.
+    let count = a.count + b.count;
+    let weight_a = f32(a.count) / f32(count);
+    let weight_b = f32(b.count) / f32(count);
+    let delta = b.mean - a.mean;
+    let delta2 = delta * delta;
+    let mean = a.mean + delta * weight_b;
+
+    // Combine each sum, correcting for the difference between the two
+    // means. `cross` is `a.count * b.count / count`.
+    let cross = f32(a.count) * weight_b;
+    let m2 = a.m2 + b.m2 + delta2 * cross;
+    let m3 = a.m3 + b.m3 + delta2 * delta * cross * (weight_a - weight_b) + 3.0 * delta * (weight_a * b.m2 - weight_b * a.m2);
+    let m4 = a.m4 + b.m4 + delta2 * delta2 * cross * (weight_a * weight_a - weight_a * weight_b + weight_b * weight_b) + 6.0 * delta2 * (weight_a * weight_a * b.m2 + weight_b * weight_b * a.m2) + 4.0 * delta * (weight_a * b.m3 - weight_b * a.m3);
+    return OnlineMoments_{{ t.name }}(count, mean, m2, m3, m4);
+}
+
+/// Returns the population skewness, `sqrt(count) * m3 / m2^1.5`. Positive values mean a longer
+/// tail above the mean; negative values, below it.
+///
+/// Returns exactly zero for fewer than two samples or where `m2` is zero.
+///
+{% if t.lanes > 1 -%}
+{{ component_note() }}
+///
+{% endif -%}
+{{ variant("online_moments_skewness", type=t) }}
+@must_use
+public fn online_moments_skewness_{{ t.name }}(moments: OnlineMoments_{{ t.name }}) -> {{ t.wgsl }} {
+    // `select` evaluates both results, so replace a zero `m2` to keep the
+    // discarded division from dividing by zero. Dividing by `m2` twice
+    // avoids `m2^1.5`, which can overflow or underflow before the ratio.
+    let undefined = (moments.m2 == {{ t.zero }}) | {{ t.mask }}(moments.count < 2u);
+    let m2 = select(moments.m2, {{ t.one }}, undefined);
+    let skewness = moments.m3 / m2 * sqrt(f32(moments.count) / m2);
+    return select(skewness, {{ t.zero }}, undefined);
+}
+
+/// Returns the population excess kurtosis, `count * m4 / m2^2 - 3`. It is near zero for samples
+/// from a normal distribution; positive values mean heavier tails.
+///
+/// Returns exactly zero for fewer than two samples or where `m2` is zero.
+///
+{% if t.lanes > 1 -%}
+{{ component_note() }}
+///
+{% endif -%}
+{{ variant("online_moments_excess_kurtosis", type=t) }}
+@must_use
+public fn online_moments_excess_kurtosis_{{ t.name }}(moments: OnlineMoments_{{ t.name }}) -> {{ t.wgsl }} {
+    // `select` evaluates both results, so replace a zero `m2` to keep the
+    // discarded division from dividing by zero. Dividing by `m2` twice
+    // avoids `m2^2`, which can overflow or underflow before the ratio.
+    let undefined = (moments.m2 == {{ t.zero }}) | {{ t.mask }}(moments.count < 2u);
+    let m2 = select(moments.m2, {{ t.one }}, undefined);
+    let kurtosis = moments.m4 / m2 * (f32(moments.count) / m2) - 3.0;
+    return select(kurtosis, {{ t.zero }}, undefined);
+}
+
+/// Returns the `count`, `mean` and `m2` of `moments` as an `OnlineStats` from
+/// `nibe::stats::online`, for use with its variance functions.
+///
+{{ variant("online_moments_to_stats", type=t) }}
+@must_use
+public fn online_moments_to_stats_{{ t.name }}(moments: OnlineMoments_{{ t.name }}) -> OnlineStats_{{ t.name }} {
+    return OnlineStats_{{ t.name }}(moments.count, moments.mean, moments.m2);
+}
+{% endfor %}
