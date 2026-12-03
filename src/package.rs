@@ -1,7 +1,8 @@
 use anyhow::{Context, Result, bail, ensure};
+use minijinja::{AutoEscape, Environment, UndefinedBehavior, context};
+use serde::Serialize;
 use std::{
     collections::BTreeMap,
-    fmt::Write as _,
     fs,
     path::{Path, PathBuf},
     process::Command,
@@ -9,8 +10,8 @@ use std::{
 
 use crate::cli::PackageTarget;
 
-/// Short description written into both package manifests.
-const DESCRIPTION: &str = "A general-purpose GPU compute shader library built with WESL";
+/// Package name on crates.io and npm, and the name shaders import it by.
+const PACKAGE_NAME: &str = "nibe";
 
 /// License files copied into both packages.
 const LICENSE_FILES: &[&str] = &["LICENSE-MIT", "LICENSE-APACHE"];
@@ -18,8 +19,14 @@ const LICENSE_FILES: &[&str] = &["LICENSE-MIT", "LICENSE-APACHE"];
 /// README shipped in both packages.
 const README: &str = include_str!("package/README.md");
 
-/// `wesl` crate requirement for the Cargo package.
-const WESL_CRATE: &str = "0.6";
+/// Templates for the generated package files, by name.
+const TEMPLATES: &[(&str, &str)] = &[
+    ("metadata.j2", include_str!("package/metadata.j2")),
+    ("Cargo.toml.j2", include_str!("package/Cargo.toml.j2")),
+    ("lib.rs.j2", include_str!("package/lib.rs.j2")),
+    ("package.json.j2", include_str!("package/package.json.j2")),
+    ("wesl.toml.j2", include_str!("package/wesl.toml.j2")),
+];
 
 /// `wesl-packager` release used to build the npm bundles.
 const WESL_PACKAGER: &str = "wesl-packager@0.7.30";
@@ -50,6 +57,7 @@ pub fn run(root: &Path, target: PackageTarget) -> Result<()> {
 }
 
 /// Facts about the release shared by both package manifests.
+#[derive(Serialize)]
 struct Metadata {
     /// Package version, from `version` in the repository's `Cargo.toml`.
     version: String,
@@ -148,6 +156,27 @@ fn stage_common(root: &Path, modules: &[PathBuf], stage: &Path) -> Result<()> {
     Ok(())
 }
 
+/// Renders the package template `name` with the variables in `extra`, plus the
+/// package `name` and its `licenses`.
+fn render(name: &str, extra: minijinja::Value) -> Result<String> {
+    let mut env = Environment::new();
+    env.set_undefined_behavior(UndefinedBehavior::Strict);
+    env.set_keep_trailing_newline(true);
+    // The templates write TOML, JSON, and Rust, so nothing is escaped.
+    env.set_auto_escape_callback(|_| AutoEscape::None);
+    for (template, source) in TEMPLATES {
+        env.add_template(template, source)?;
+    }
+    let context = context! {
+        name => PACKAGE_NAME,
+        licenses => LICENSE_FILES,
+        ..extra
+    };
+    env.get_template(name)?
+        .render(context)
+        .with_context(|| format!("rendering src/package/{name}"))
+}
+
 /// Runs `command`, failing with `what` in the message if it cannot start or exits nonzero.
 fn run_command(command: &mut Command, what: &str) -> Result<()> {
     let status = command
@@ -165,7 +194,10 @@ fn cargo(root: &Path, metadata: &Metadata, modules: &[PathBuf], stage: &Path) ->
     // Stage the shaders, manifest, and generated library source.
     fresh_dir(stage)?;
     stage_common(root, modules, stage)?;
-    fs::write(stage.join("Cargo.toml"), cargo_manifest(metadata))?;
+    fs::write(
+        stage.join("Cargo.toml"),
+        render("Cargo.toml.j2", minijinja::Value::from_serialize(metadata))?,
+    )?;
     fs::create_dir_all(stage.join("src"))?;
     fs::write(stage.join("src/lib.rs"), cargo_lib(modules)?)?;
 
@@ -182,7 +214,10 @@ fn cargo(root: &Path, metadata: &Metadata, modules: &[PathBuf], stage: &Path) ->
         "Packaged {} WESL module(s) into {}",
         modules.len(),
         stage
-            .join(format!("target/package/nibe-{}.crate", metadata.version))
+            .join(format!(
+                "target/package/{PACKAGE_NAME}-{}.crate",
+                metadata.version
+            ))
             .display()
     );
     println!(
@@ -192,42 +227,24 @@ fn cargo(root: &Path, metadata: &Metadata, modules: &[PathBuf], stage: &Path) ->
     Ok(())
 }
 
-fn cargo_manifest(metadata: &Metadata) -> String {
-    format!(
-        r#"[package]
-name = "nibe"
-version = "{version}"
-edition = "2024"
-license = "MIT OR Apache-2.0"
-description = "{DESCRIPTION}"
-readme = "README.md"
-keywords = ["wesl", "wgsl", "shader", "gpu", "compute"]
-categories = ["graphics", "rendering"]
-include = ["/src", "/shaders", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE"]
-
-[dependencies]
-wesl = "{WESL_CRATE}"
-"#,
-        version = metadata.version,
-    )
+/// One WESL module, as `lib.rs.j2` reads it.
+#[derive(Default, Serialize)]
+struct Module {
+    /// The module's source file relative to `shaders/`, using `/`, if it has one.
+    source: Option<String>,
+    /// Submodules by name.
+    children: BTreeMap<String, Module>,
 }
 
-/// One node of the WESL module tree: a module's own source file, if any, and
-/// its submodules by name.
-#[derive(Default)]
-struct ModuleNode {
-    source: Option<PathBuf>,
-    children: BTreeMap<String, ModuleNode>,
-}
-
-impl ModuleNode {
-    /// Builds the tree for `modules`, given as paths relative to the library root.
+impl Module {
+    /// Builds the package's root module from `modules`, given as paths relative
+    /// to the library root. A file and a directory with the same stem are the
+    /// same module. Fails if a module name is not a Rust identifier.
     fn tree(modules: &[PathBuf]) -> Result<Self> {
         let mut root = Self::default();
         for module in modules {
             let mut node = &mut root;
-            let module_path = module.with_extension("");
-            for component in module_path.components() {
+            for component in module.with_extension("").components() {
                 let name = component
                     .as_os_str()
                     .to_str()
@@ -241,104 +258,18 @@ impl ModuleNode {
                 );
                 node = node.children.entry(name.to_owned()).or_default();
             }
-            node.source = Some(module.clone());
+            node.source = Some(module.to_str().unwrap().replace('\\', "/"));
         }
         Ok(root)
     }
 }
 
-/// Renders `src/lib.rs` for the Cargo package. It exposes `nibe::nibe::PACKAGE`,
-/// the shape the `wesl` crate's package generator gives dependency crates, and
-/// reads each module's source with `include_str!` from the staged `shaders/`.
+/// Renders `src/lib.rs` for the Cargo package. It exposes
+/// `<name>::<name>::PACKAGE` and reads each module's source with `include_str!`
+/// from the staged `shaders/`. Fails if a module name is not a Rust identifier.
 fn cargo_lib(modules: &[PathBuf]) -> Result<String> {
-    let tree = ModuleNode::tree(modules)?;
-    let mut out = String::new();
-
-    // Crate docs and the package root.
-    out.push_str(
-        "//! The Nibe WESL shader library, packaged for the Rust [`wesl`] crate.\n\
-         //!\n\
-         //! Add [`nibe::nibe::PACKAGE`](nibe::PACKAGE) to the compiler's dependencies, then import Nibe\n\
-         //! modules from your shaders as `nibe::...`:\n\
-         //!\n\
-         //! ```no_run\n\
-         //! let mut compiler = wesl::Compiler::default();\n\
-         //! compiler.options.dependencies.push(&nibe::nibe::PACKAGE);\n\
-         //! let wgsl = compiler.compile(\"src/shaders/main.wesl\").unwrap().to_string();\n\
-         //! ```\n\
-         \n\
-         // Generated by `nibe package cargo`. Do not edit.\n\
-         \n\
-         /// The `nibe` WESL package and its module tree.\n\
-         pub mod nibe {\n\
-         \x20   /// The Nibe package. Add it to `wesl::CompileOptions::dependencies`, or\n\
-         \x20   /// register it with `add_package` on a `wesl` resolver.\n\
-         \x20   pub static PACKAGE: wesl::package::StaticPackage = wesl::package::StaticPackage {\n\
-         \x20       crate_name: \"nibe\",\n\
-         \x20       root: &MODULE,\n\
-         \x20       dependencies: &[],\n\
-         \x20   };\n\n",
-    );
-    write_module(&mut out, "nibe", &tree, &[], 1)?;
-    out.push_str("}\n");
-    Ok(out)
-}
-
-/// Appends the `MODULE` static for `node` and a nested `mod` for each child.
-/// `path` is the module path below `nibe`; `depth` is the indentation level.
-fn write_module(
-    out: &mut String,
-    name: &str,
-    node: &ModuleNode,
-    path: &[&str],
-    depth: usize,
-) -> Result<()> {
-    let indent = "    ".repeat(depth);
-    let wesl_path = std::iter::once("nibe")
-        .chain(path.iter().copied())
-        .collect::<Vec<_>>()
-        .join("::");
-
-    // This module's own source and submodule list.
-    let source = match &node.source {
-        // `src/lib.rs` is one level below the staged `shaders/`.
-        Some(file) => format!(
-            "include_str!(\"../shaders/{}\")",
-            file.to_str().unwrap().replace('\\', "/")
-        ),
-        None => "\"\"".to_owned(),
-    };
-    let submodules = node
-        .children
-        .keys()
-        .map(|child| format!("&r#{child}::MODULE"))
-        .collect::<Vec<_>>()
-        .join(", ");
-    writeln!(out, "{indent}/// Source of the WESL module `{wesl_path}`.")?;
-    writeln!(
-        out,
-        "{indent}pub static MODULE: wesl::package::StaticPackageModule = \
-         wesl::package::StaticPackageModule {{"
-    )?;
-    writeln!(out, "{indent}    name: \"{name}\",")?;
-    writeln!(out, "{indent}    source: {source},")?;
-    writeln!(out, "{indent}    submodules: &[{submodules}],")?;
-    writeln!(out, "{indent}}};")?;
-
-    // One nested Rust module per submodule.
-    for (child, child_node) in &node.children {
-        let child_path = path
-            .iter()
-            .copied()
-            .chain([child.as_str()])
-            .collect::<Vec<_>>();
-        writeln!(out)?;
-        writeln!(out, "{indent}/// The WESL module `{wesl_path}::{child}`.")?;
-        writeln!(out, "{indent}pub mod r#{child} {{")?;
-        write_module(out, child, child_node, &child_path, depth + 1)?;
-        writeln!(out, "{indent}}}")?;
-    }
-    Ok(())
+    let root = Module::tree(modules)?;
+    render("lib.rs.j2", context! { root })
 }
 
 // ---------------------------------------------------------------------------
@@ -354,13 +285,14 @@ fn npm(root: &Path, metadata: &Metadata, modules: &[PathBuf], out: &Path) -> Res
     // `./*` so the packager can resolve imports between Nibe's own modules.
     fresh_dir(&stage)?;
     stage_common(root, modules, &stage)?;
-    fs::write(stage.join("package.json"), npm_manifest(metadata))?;
+    let metadata_value = minijinja::Value::from_serialize(metadata);
+    fs::write(
+        stage.join("package.json"),
+        render("package.json.j2", metadata_value.clone())?,
+    )?;
     fs::write(
         stage.join("wesl.toml"),
-        format!(
-            "edition = \"{}\"\npackage-manager = \"npm\"\nroot = \"shaders\"\n",
-            metadata.edition
-        ),
+        render("wesl.toml.j2", metadata_value)?,
     )?;
 
     // Bundle each module, then confirm every module got a bundle.
@@ -399,7 +331,7 @@ fn npm(root: &Path, metadata: &Metadata, modules: &[PathBuf], out: &Path) -> Res
             .current_dir(&stage),
         "npm pack",
     )?;
-    let archive = out.join(format!("nibe-{}.tgz", metadata.version));
+    let archive = out.join(format!("{PACKAGE_NAME}-{}.tgz", metadata.version));
     println!(
         "Packaged {} WESL module(s) into {}",
         modules.len(),
@@ -425,34 +357,6 @@ fn shell_quote(path: &Path) -> String {
     } else {
         format!("'{}'", text.replace('\'', r"'\''"))
     }
-}
-
-fn npm_manifest(metadata: &Metadata) -> String {
-    let files = std::iter::once("dist")
-        .chain(LICENSE_FILES.iter().copied())
-        .chain(["README.md"])
-        .map(|file| format!("\"{file}\""))
-        .collect::<Vec<_>>()
-        .join(", ");
-    format!(
-        r#"{{
-  "name": "nibe",
-  "version": "{version}",
-  "description": "{DESCRIPTION}",
-  "license": "MIT OR Apache-2.0",
-  "keywords": ["wesl", "wgsl", "shader", "webgpu", "gpu", "compute"],
-  "type": "module",
-  "files": [{files}],
-  "exports": {{
-    "./*": {{
-      "types": "./dist/weslBundle.d.ts",
-      "import": "./dist/*/weslBundle.js"
-    }}
-  }}
-}}
-"#,
-        version = metadata.version,
-    )
 }
 
 /// Fails unless `node` on `PATH` is at least [`MIN_NODE_MAJOR`].

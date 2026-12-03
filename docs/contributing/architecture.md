@@ -188,7 +188,10 @@ The packages contain only the shaders, so downstream applications need
 neither the CLI nor the template engine. Both take their version from
 `Cargo.toml` and ship `LICENSE-MIT`, `LICENSE-APACHE`, and the README in
 [`src/package/README.md`](../../src/package/README.md). Third-party notices
-stay in the module sources, which both packages ship unchanged.
+stay in the module sources, which both packages ship unchanged. The manifests,
+the npm `wesl.toml`, and the crate's `src/lib.rs` are rendered from the
+MiniJinja templates beside that README; `metadata.j2` holds the description and
+license both manifests share.
 
 - `nibe package cargo` stages a crate named `nibe` in
   `target/nibe-package/cargo/` and runs `cargo package`, which also builds it.

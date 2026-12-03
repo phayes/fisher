@@ -16,10 +16,10 @@ See [the Nibe book](https://phayes.github.io/nibe/) for tutorials and
 Add `nibe` and `wesl` to your dependencies (or build dependencies, when you
 link shaders in `build.rs`), then add Nibe to the compiler's packages:
 
-```rust
+```rust,no_run
 let mut compiler = wesl::Compiler::default();
 compiler.options.dependencies.push(&nibe::nibe::PACKAGE);
-let wgsl = compiler.compile("src/shaders/main.wesl")?.to_string();
+let wgsl = compiler.compile("src/shaders/main.wesl").unwrap().to_string();
 ```
 
 ## JavaScript

@@ -1,0 +1,14 @@
+{%- import "metadata.j2" as meta -%}
+[package]
+name = "{{ name }}"
+version = "{{ version }}"
+edition = "2024"
+license = "{{ meta.license }}"
+description = "{{ meta.description }}"
+readme = "README.md"
+keywords = ["wesl", "wgsl", "shader", "gpu", "compute"]
+categories = ["graphics", "rendering"]
+include = ["/src", "/shaders", "/README.md"{% for file in licenses %}, "/{{ file }}"{% endfor %}]
+
+[dependencies]
+wesl = "0.6"

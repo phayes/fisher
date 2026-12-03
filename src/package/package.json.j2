@@ -1,0 +1,16 @@
+{%- import "metadata.j2" as meta -%}
+{
+  "name": "{{ name }}",
+  "version": "{{ version }}",
+  "description": "{{ meta.description }}",
+  "license": "{{ meta.license }}",
+  "keywords": ["wesl", "wgsl", "shader", "webgpu", "gpu", "compute"],
+  "type": "module",
+  "files": ["dist"{% for file in licenses %}, "{{ file }}"{% endfor %}, "README.md"],
+  "exports": {
+    "./*": {
+      "types": "./dist/weslBundle.d.ts",
+      "import": "./dist/*/weslBundle.js"
+    }
+  }
+}
