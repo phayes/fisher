@@ -241,12 +241,21 @@ public fn reduce_online_moments_f32(
     // The combined mean is the count-weighted mean of the lane means. The divisor
     // is clamped so an all-empty workgroup gets a zero mean.
     let count = reduce_sum_u32(moments.count, ctx);
-    let mean = reduce_sum_f32(weight * lane_mean, ctx) / f32(max(count, 1u));
+    let divisor = f32(max(count, 1u));
+    let rough_mean = reduce_sum_f32(weight * lane_mean, ctx) / divisor;
+
+    // `rough_mean` can be off by about one unit in the last place of the mean,
+    // which can exceed the samples' spread and would overflow `d^4` below. Correct
+    // it with the count-weighted mean of the lanes' differences from it, which are
+    // small and nearly exact.
+    let offset = select(0.0, lane_mean - rough_mean, has_samples);
+    let correction = reduce_sum_f32(weight * offset, ctx) / divisor;
+    let mean = rough_mean + correction;
 
     // Shift each lane's central sums from its own mean to the combined mean, by
     // `d = lane_mean - mean`, using the binomial expansion of `(x - lane_mean + d)^p`.
-    // An empty lane adds zero, since all its sums and its weight are zero.
-    let d = lane_mean - mean;
+    // An empty lane adds zero, since all its sums, its weight and its `d` are zero.
+    let d = select(0.0, offset - correction, has_samples);
     let d2 = d * d;
     let m2 = reduce_sum_f32(lane_m2 + weight * d2, ctx);
     let m3 = reduce_sum_f32(lane_m3 + d * (3.0 * lane_m2 + weight * d2), ctx);
@@ -437,12 +446,21 @@ public fn reduce_online_moments_vec2f(
     // The combined mean is the count-weighted mean of the lane means. The divisor
     // is clamped so an all-empty workgroup gets a zero mean.
     let count = reduce_sum_u32(moments.count, ctx);
-    let mean = reduce_sum_vec2f(weight * lane_mean, ctx) / f32(max(count, 1u));
+    let divisor = f32(max(count, 1u));
+    let rough_mean = reduce_sum_vec2f(weight * lane_mean, ctx) / divisor;
+
+    // `rough_mean` can be off by about one unit in the last place of the mean,
+    // which can exceed the samples' spread and would overflow `d^4` below. Correct
+    // it with the count-weighted mean of the lanes' differences from it, which are
+    // small and nearly exact.
+    let offset = select(vec2f(0.0), lane_mean - rough_mean, has_samples);
+    let correction = reduce_sum_vec2f(weight * offset, ctx) / divisor;
+    let mean = rough_mean + correction;
 
     // Shift each lane's central sums from its own mean to the combined mean, by
     // `d = lane_mean - mean`, using the binomial expansion of `(x - lane_mean + d)^p`.
-    // An empty lane adds zero, since all its sums and its weight are zero.
-    let d = lane_mean - mean;
+    // An empty lane adds zero, since all its sums, its weight and its `d` are zero.
+    let d = select(vec2f(0.0), offset - correction, has_samples);
     let d2 = d * d;
     let m2 = reduce_sum_vec2f(lane_m2 + weight * d2, ctx);
     let m3 = reduce_sum_vec2f(lane_m3 + d * (3.0 * lane_m2 + weight * d2), ctx);
@@ -636,12 +654,21 @@ public fn reduce_online_moments_vec3f(
     // The combined mean is the count-weighted mean of the lane means. The divisor
     // is clamped so an all-empty workgroup gets a zero mean.
     let count = reduce_sum_u32(moments.count, ctx);
-    let mean = reduce_sum_vec3f(weight * lane_mean, ctx) / f32(max(count, 1u));
+    let divisor = f32(max(count, 1u));
+    let rough_mean = reduce_sum_vec3f(weight * lane_mean, ctx) / divisor;
+
+    // `rough_mean` can be off by about one unit in the last place of the mean,
+    // which can exceed the samples' spread and would overflow `d^4` below. Correct
+    // it with the count-weighted mean of the lanes' differences from it, which are
+    // small and nearly exact.
+    let offset = select(vec3f(0.0), lane_mean - rough_mean, has_samples);
+    let correction = reduce_sum_vec3f(weight * offset, ctx) / divisor;
+    let mean = rough_mean + correction;
 
     // Shift each lane's central sums from its own mean to the combined mean, by
     // `d = lane_mean - mean`, using the binomial expansion of `(x - lane_mean + d)^p`.
-    // An empty lane adds zero, since all its sums and its weight are zero.
-    let d = lane_mean - mean;
+    // An empty lane adds zero, since all its sums, its weight and its `d` are zero.
+    let d = select(vec3f(0.0), offset - correction, has_samples);
     let d2 = d * d;
     let m2 = reduce_sum_vec3f(lane_m2 + weight * d2, ctx);
     let m3 = reduce_sum_vec3f(lane_m3 + d * (3.0 * lane_m2 + weight * d2), ctx);
@@ -835,12 +862,21 @@ public fn reduce_online_moments_vec4f(
     // The combined mean is the count-weighted mean of the lane means. The divisor
     // is clamped so an all-empty workgroup gets a zero mean.
     let count = reduce_sum_u32(moments.count, ctx);
-    let mean = reduce_sum_vec4f(weight * lane_mean, ctx) / f32(max(count, 1u));
+    let divisor = f32(max(count, 1u));
+    let rough_mean = reduce_sum_vec4f(weight * lane_mean, ctx) / divisor;
+
+    // `rough_mean` can be off by about one unit in the last place of the mean,
+    // which can exceed the samples' spread and would overflow `d^4` below. Correct
+    // it with the count-weighted mean of the lanes' differences from it, which are
+    // small and nearly exact.
+    let offset = select(vec4f(0.0), lane_mean - rough_mean, has_samples);
+    let correction = reduce_sum_vec4f(weight * offset, ctx) / divisor;
+    let mean = rough_mean + correction;
 
     // Shift each lane's central sums from its own mean to the combined mean, by
     // `d = lane_mean - mean`, using the binomial expansion of `(x - lane_mean + d)^p`.
-    // An empty lane adds zero, since all its sums and its weight are zero.
-    let d = lane_mean - mean;
+    // An empty lane adds zero, since all its sums, its weight and its `d` are zero.
+    let d = select(vec4f(0.0), offset - correction, has_samples);
     let d2 = d * d;
     let m2 = reduce_sum_vec4f(lane_m2 + weight * d2, ctx);
     let m3 = reduce_sum_vec4f(lane_m3 + d * (3.0 * lane_m2 + weight * d2), ctx);

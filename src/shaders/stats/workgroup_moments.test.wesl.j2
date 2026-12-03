@@ -1,31 +1,42 @@
 import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
 {% for t in types(kind="float") %}
-import nibe::stats::moments::OnlineMoments_{{ t.name }};
+import nibe::stats::moments::{OnlineMoments_{{ t.name }}, online_moments_skewness_{{ t.name }}, online_moments_excess_kurtosis_{{ t.name }}};
 import nibe::stats::workgroup::reduce_online_moments_{{ t.name }};
 import nibe::math::float::comparison::approx_eq_{{ t.name }};
 {% endfor %}
 
-// Each lane holds a closed-form set of samples: `center + slope * offset`, where the
-// offsets of `count` samples are `0`; `-1, 1`; `-1, -1, 2`; or `-1, -1, -1, 3`.
-// Their mean is zero, so the lane's mean is `center`. Their sums of squares, cubes
-// and fourth powers are `OFFSET_M2[count]`, `OFFSET_M3[count]` and
-// `OFFSET_M4[count]`, so a lane's `m2`, `m3` and `m4` are those times `slope^2`,
-// `slope^3` and `slope^4`. The expected result comes from a two-pass loop over every
-// lane's raw samples, so neither side uses a merge.
+// Each lane holds a closed-form set of samples: `base + center + slope * offset`,
+// where the offsets of `count` samples are `0`; `-1, 1`; `-1, -1, 2`; or
+// `-1, -1, -1, 3`. Their mean is zero, so the lane's mean is `base + center`. Their
+// sums of squares, cubes and fourth powers are `OFFSET_M2[count]`,
+// `OFFSET_M3[count]` and `OFFSET_M4[count]`, so a lane's `m2`, `m3` and `m4` are
+// those times `slope^2`, `slope^3` and `slope^4`. The expected result comes from a
+// two-pass loop over every lane's raw samples, measured from `base`, so neither
+// side uses a merge.
 //
-// Two datasets, checked with exact rationals:
+// Datasets, by pattern, checked with exact rationals:
 //
-// - Skewed (pattern `0`): slopes `2` to `5`, all positive. The total `m3` is 15% to
-//   67% of the sum of `|sample - mean|^3`.
-// - Cancelling (pattern `1`): slopes `0.5` to `2`, with signs alternating by lane,
+// - `0`, skewed: base zero, slopes `2` to `5`, all positive. The total `m3` is 15%
+//   to 67% of the sum of `|sample - mean|^3`.
+// - `1`, cancelling: base zero, slopes `0.5` to `2`, with signs alternating by lane,
 //   so the lanes' `m3` terms take both signs. From 31 lanes up, the total `m3` is
 //   0.5% to 17% of that sum.
+// - `2`, small spread around a large base: base about 1.5 * 2^40, whose spacing
+//   between `f32` values is 2^17. Centers and slopes are multiples of 2^17 up to
+//   2^18, so a mean that is off by one spacing would visibly change every sum.
+// - `3`, no spread around a large base: base about 1.5 * 2^59, center and slope
+//   zero. A mean that is off by one spacing, 2^36, would overflow `m4`.
 //
-// Every sample is a multiple of 1/2 and every sum stays below 2^20 at 1024 lanes, so
-// the sums of samples are exact in `f32` in any order. The means then differ only
-// by one division. Each central sum is compared within 2^-10 of the sum of the
-// magnitudes of its terms, which the loop also computes: rounding scales with
-// those magnitudes, not with a total that cancels.
+// For patterns `2` and `3`, the count-weighted sum of the lane means, divided by
+// the count, rounds one spacing away from the true mean at most workgroup sizes
+// from 7 or 31 lanes up, in an `f32` simulation of the reduction without
+// subgroups. These tests therefore fail if the mean is used without correction.
+//
+// Measured from `base`, every sample is a multiple of 1/2 (patterns `0` and `1`) or
+// 2^17 (pattern `2`), and every sum of them stays exact in `f32` in any order. The
+// means then differ only by one division. Each central sum is compared within
+// 2^-10 of the sum of the magnitudes of its terms, which the loop also computes:
+// rounding scales with those magnitudes, not with a total that cancels.
 
 const OFFSET_M2 = array<f32, 5>(0.0, 0.0, 2.0, 6.0, 12.0);
 const OFFSET_M3 = array<f32, 5>(0.0, 0.0, 0.0, 6.0, 24.0);
@@ -58,31 +69,81 @@ const GARBAGE_MOMENT = 3e30;
 {% set garbage = "OnlineMoments_" ~ t.name ~ "(0u, " ~ t.wgsl ~ "(GARBAGE_MEAN), " ~ t.wgsl ~ "(GARBAGE_MOMENT), " ~ t.wgsl ~ "(-GARBAGE_MOMENT), " ~ t.wgsl ~ "(GARBAGE_MOMENT))" %}
 {% set last_lane = "OnlineMoments_" ~ t.name ~ "(5u, " ~ components(t, [1.5, -2.25, 3.75, -4.5]) ~ ", " ~ components(t, [10.0, 20.5, 30.25, 40.75]) ~ ", " ~ components(t, [-3.5, 7.25, 0.5, -12.0]) ~ ", " ~ components(t, [40.0, 90.5, 150.25, 330.75]) ~ ")" %}
 
-// Component `k` of a lane's center is `((lane * (k + 3) + k) % 11) - 4 + 10 * k`,
-// so components differ and a swapped component changes the result.
-fn center_{{ t.name }}(lane: u32) -> {{ t.wgsl }} {
-    return {{ t.wgsl }}(
+// Returns the base for `pattern`. Component `k` of a large base is
+// `(-1)^k * 12582915 * 2^e`, with `e` `17` for pattern `2` and `36` for `3`.
+fn base_{{ t.name }}(pattern: u32) -> {{ t.wgsl }} {
+    switch pattern {
+        case 2u: {
+            return {{ t.wgsl }}(
+{%- for k in range(t.lanes) -%}
+{{ "-" if k % 2 == 1 }}12582915.0 * 131072.0{{ ", " if not loop.last }}
+{%- endfor -%}
+);
+        }
+        case 3u: {
+            return {{ t.wgsl }}(
+{%- for k in range(t.lanes) -%}
+{{ "-" if k % 2 == 1 }}12582915.0 * 68719476736.0{{ ", " if not loop.last }}
+{%- endfor -%}
+);
+        }
+        default: {
+            return {{ t.zero }};
+        }
+    }
+}
+
+// Returns `lane`'s center, measured from the base, for `pattern`. Component `k` is
+// `((lane * (k + 3) + k) % 11) - 4 + 10 * k` for patterns `0` and `1`, and
+// `((lane * (k + 3) + k) % 3 - 1) * 2^18` for pattern `2`, so components differ and
+// a swapped component changes the result.
+fn center_{{ t.name }}(pattern: u32, lane: u32) -> {{ t.wgsl }} {
+    switch pattern {
+        case 0u, 1u: {
+            return {{ t.wgsl }}(
 {%- for k in range(t.lanes) -%}
 f32((lane * {{ k + 3 }}u + {{ k }}u) % 11u) - 4.0 + {{ 10 * k }}.0{{ ", " if not loop.last }}
 {%- endfor -%}
 );
+        }
+        case 2u: {
+            return {{ t.wgsl }}(
+{%- for k in range(t.lanes) -%}
+(f32((lane * {{ k + 3 }}u + {{ k }}u) % 3u) - 1.0) * 262144.0{{ ", " if not loop.last }}
+{%- endfor -%}
+);
+        }
+        default: {
+            return {{ t.zero }};
+        }
+    }
 }
 
-// Returns `lane`'s slope for `pattern`: `0` skewed, `1` cancelling.
+// Returns `lane`'s slope for `pattern`.
 fn slope_{{ t.name }}(pattern: u32, lane: u32) -> {{ t.wgsl }} {
-    if pattern == 0u {
-        return {{ components(t, [2.0, 3.0, 4.0, 5.0]) }};
-    }
-    return {{ components(t, [0.5, 1.0, 1.5, 2.0]) }} * {{ t.wgsl }}(
+    switch pattern {
+        case 0u: {
+            return {{ components(t, [2.0, 3.0, 4.0, 5.0]) }};
+        }
+        case 1u: {
+            return {{ components(t, [0.5, 1.0, 1.5, 2.0]) }} * {{ t.wgsl }}(
 {%- for k in range(t.lanes) -%}
 select(-1.0, 1.0, (lane + {{ k }}u) % 2u == 0u){{ ", " if not loop.last }}
 {%- endfor -%}
 );
+        }
+        case 2u: {
+            return {{ components(t, [131072.0, -131072.0, 131072.0, -131072.0]) }};
+        }
+        default: {
+            return {{ t.zero }};
+        }
+    }
 }
 
-// Returns sample `j` of `lane` for `pattern`.
+// Returns sample `j` of `lane` for `pattern`, measured from the base.
 fn sample_{{ t.name }}(pattern: u32, lane: u32, j: u32) -> {{ t.wgsl }} {
-    return center_{{ t.name }}(lane) + slope_{{ t.name }}(pattern, lane) * offset(j, lane_count(lane));
+    return center_{{ t.name }}(pattern, lane) + slope_{{ t.name }}(pattern, lane) * offset(j, lane_count(lane));
 }
 
 // Returns `lane`'s accumulator for `pattern`, built from closed forms, with garbage
@@ -94,7 +155,8 @@ fn lane_moments_{{ t.name }}(pattern: u32, lane: u32) -> OnlineMoments_{{ t.name
     }
     let slope = slope_{{ t.name }}(pattern, lane);
     let slope2 = slope * slope;
-    return OnlineMoments_{{ t.name }}(count, center_{{ t.name }}(lane), slope2 * OFFSET_M2[count], slope2 * slope * OFFSET_M3[count], slope2 * slope2 * OFFSET_M4[count]);
+    let mean = base_{{ t.name }}(pattern) + center_{{ t.name }}(pattern, lane);
+    return OnlineMoments_{{ t.name }}(count, mean, slope2 * OFFSET_M2[count], slope2 * slope * OFFSET_M3[count], slope2 * slope2 * OFFSET_M4[count]);
 }
 
 // The expected statistics for a pattern, and the sum of the magnitudes of the terms
@@ -115,6 +177,7 @@ fn expected_{{ t.name }}(pattern: u32) -> Expected_{{ t.name }} {
             count += 1u;
         }
     }
+    // `mean` is measured from the base, like the samples.
     let mean = sum / f32(max(count, 1u));
     var m2 = {{ t.zero }};
     var m3 = {{ t.zero }};
@@ -130,7 +193,8 @@ fn expected_{{ t.name }}(pattern: u32) -> Expected_{{ t.name }} {
             m3_magnitude += abs(e2 * e);
         }
     }
-    return Expected_{{ t.name }}(OnlineMoments_{{ t.name }}(count, mean, m2, m3, m4), m3_magnitude);
+    let total = OnlineMoments_{{ t.name }}(count, base_{{ t.name }}(pattern) + mean, m2, m3, m4);
+    return Expected_{{ t.name }}(total, m3_magnitude);
 }
 
 // Compares the count exactly, the mean within 2^-16 relative with the same
@@ -179,6 +243,28 @@ fn test_reduce_online_moments_skewed_{{ t.name }}(ctx: WorkgroupContext) -> vec4
 fn test_reduce_online_moments_cancelling_{{ t.name }}(ctx: WorkgroupContext) -> vec4<bool> {
     let total = reduce_online_moments_{{ t.name }}(lane_moments_{{ t.name }}(1u, ctx.index), ctx);
     return matches_{{ t.name }}(total, expected_{{ t.name }}(1u));
+}
+
+@expects(vec4<bool>(true))
+fn test_reduce_online_moments_small_spread_large_base_{{ t.name }}(ctx: WorkgroupContext) -> vec4<bool> {
+    let total = reduce_online_moments_{{ t.name }}(lane_moments_{{ t.name }}(2u, ctx.index), ctx);
+    return matches_{{ t.name }}(total, expected_{{ t.name }}(2u));
+}
+
+@expects(vec4<bool>(true))
+fn test_reduce_online_moments_no_spread_large_base_{{ t.name }}(ctx: WorkgroupContext) -> vec4<bool> {
+    // Lanes with different counts all hold samples equal to the base. The sums
+    // must stay near zero, far below the 2^72 to 2^144 that a mean off by one
+    // spacing would add, so skewness and excess kurtosis are zero.
+    let total = reduce_online_moments_{{ t.name }}(lane_moments_{{ t.name }}(3u, ctx.index), ctx);
+    let expected = expected_{{ t.name }}(3u).moments;
+    let near_zero = all(abs(total.m2) <= {{ t.one }}) & all(abs(total.m3) <= {{ t.one }}) & all(abs(total.m4) <= {{ t.one }});
+    return vec4(
+        (total.count == expected.count) & approx_eq_{{ t.name }}(total.mean, expected.mean, 0.0, 0.0000153),
+        near_zero,
+        all(online_moments_skewness_{{ t.name }}(total) == {{ t.zero }}),
+        all(online_moments_excess_kurtosis_{{ t.name }}(total) == {{ t.zero }}),
+    );
 }
 
 @expects(vec4<bool>(true))
