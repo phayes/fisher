@@ -86,7 +86,8 @@ fn active_lanes_lead_subgroup(lanes: u32) -> bool {
     // covers lanes `32 * w` to `32 * w + 31`.
     let ballot = subgroupBallot(true);
     let counts = min(vec4u(lanes) - min(vec4u(lanes), vec4u(0u, 32u, 64u, 96u)), vec4u(32u));
-    // A shift by 32 is undefined, so full words compare against all ones.
+    // A runtime shift by 32 wraps to a shift by 0, so full words compare
+    // against all ones instead.
     let low_bits = (vec4u(1u) << (counts & vec4u(31u))) - vec4u(1u);
     let expected = select(low_bits, vec4u(0xffffffffu), counts == vec4u(32u));
     return all(ballot == expected);

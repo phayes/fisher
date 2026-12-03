@@ -62,7 +62,12 @@
 //! - Cost: a scan takes `4 * ceil(log2(WORKGROUP_SIZE))` workgroup barriers, 24 at
 //!   64 lanes. An exclusive scan takes up to 2 more, and a reduction or
 //!   `segmented_inclusive_scan_sum_total_u32` 4 more. A one-lane workgroup takes
-//!   none. The `subgroups` feature doesn't change the cost.
+//!   none.
+//! - With `subgroups`, finding each segment's first lane takes 2 barriers
+//!   instead of `2 * ceil(log2(WORKGROUP_SIZE))` when the GPU numbers subgroup
+//!   lanes in `ctx.index` order, as Apple M1 Max does, so a scan takes
+//!   `2 * ceil(log2(WORKGROUP_SIZE)) + 2`, 14 at 64 lanes. Otherwise it falls
+//!   back to the cost above plus one barrier and the discarded subgroup work.
 
 import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
 import nibe::collectives::scratch::scratch_1a;
@@ -200,6 +205,9 @@ fn segmented_scan_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, lane: u32, start: u
 /// workgroup-uniform.
 {% endif -%}
 ///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
+///
 {{ variant(("segmented_reduce_" if kind == "reduce" else "segmented_" ~ kind ~ "_scan_") ~ op, type=t) }}
 {{ scratch("1a") }}
 public fn {{ "segmented_reduce_" if kind == "reduce" else "segmented_" ~ kind ~ "_scan_" }}{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, starts_segment: bool, ctx: WorkgroupContext) -> {{ t.wgsl }} {
@@ -257,6 +265,9 @@ public fn {{ "segmented_reduce_" if kind == "reduce" else "segmented_" ~ kind ~ 
 /// Sums wrap modulo 2^32. `through - value` is the sum before this lane, such
 /// as its offset within a row. `total` is the same on every lane of a segment
 /// but not workgroup-uniform.
+///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
 ///
 {{ scratch("1a") }}
 public fn segmented_inclusive_scan_sum_total_u32(value: u32, starts_segment: bool, ctx: WorkgroupContext) -> SegmentScanTotal {

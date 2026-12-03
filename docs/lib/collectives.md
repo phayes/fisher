@@ -4739,7 +4739,12 @@ Usage notes:
 - Cost: a scan takes `4 * ceil(log2(WORKGROUP_SIZE))` workgroup barriers, 24 at
   64 lanes. An exclusive scan takes up to 2 more, and a reduction or
   `segmented_inclusive_scan_sum_total_u32` 4 more. A one-lane workgroup takes
-  none. The `subgroups` feature doesn't change the cost.
+  none.
+- With `subgroups`, finding each segment's first lane takes 2 barriers
+  instead of `2 * ceil(log2(WORKGROUP_SIZE))` when the GPU numbers subgroup
+  lanes in `ctx.index` order, as Apple M1 Max does, so a scan takes
+  `2 * ceil(log2(WORKGROUP_SIZE)) + 2`, 14 at 64 lanes. Otherwise it falls
+  back to the cost above plus one barrier and the discarded subgroup work.
 
 ### SegmentScanTotal
 
@@ -4783,6 +4788,9 @@ runs from such a lane up to the next one in `ctx.index` order, or to the
 last lane. Lane `0` always starts a segment.
 
 The caller must:
+
+With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+which counts as 16 bytes toward the device's workgroup storage limit.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
 
@@ -4865,6 +4873,9 @@ last lane. Lane `0` always starts a segment.
 
 The caller must:
 
+With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+which counts as 16 bytes toward the device's workgroup storage limit.
+
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
 
 <div class="nibe-variants" data-family="segmented_exclusive_scan_min" data-axes="type">
@@ -4945,6 +4956,9 @@ runs from such a lane up to the next one in `ctx.index` order, or to the
 last lane. Lane `0` always starts a segment.
 
 The caller must:
+
+With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+which counts as 16 bytes toward the device's workgroup storage limit.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
 
@@ -5032,6 +5046,9 @@ The caller must:
 
 A lane that is its own segment receives its `value` unchanged.
 
+With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+which counts as 16 bytes toward the device's workgroup storage limit.
+
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
 
 <div class="nibe-variants" data-family="segmented_inclusive_scan_max" data-axes="type">
@@ -5109,6 +5126,9 @@ The caller must:
 
 A lane that is its own segment receives its `value` unchanged.
 
+With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+which counts as 16 bytes toward the device's workgroup storage limit.
+
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
 
 <div class="nibe-variants" data-family="segmented_inclusive_scan_min" data-axes="type">
@@ -5185,6 +5205,9 @@ last lane. Lane `0` always starts a segment.
 The caller must:
 
 A lane that is its own segment receives its `value` unchanged.
+
+With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+which counts as 16 bytes toward the device's workgroup storage limit.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
 
@@ -5276,6 +5299,9 @@ Sums wrap modulo 2^32. `through - value` is the sum before this lane, such
 as its offset within a row. `total` is the same on every lane of a segment
 but not workgroup-uniform.
 
+With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+which counts as 16 bytes toward the device's workgroup storage limit.
+
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
 
 <div class="nibe-variants" data-family="segmented_inclusive_scan_sum_total_u32" data-axes="">
@@ -5306,6 +5332,9 @@ The caller must:
 
 Every lane of a segment receives the same result, but the result is not
 workgroup-uniform.
+
+With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+which counts as 16 bytes toward the device's workgroup storage limit.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
 
@@ -5385,6 +5414,9 @@ The caller must:
 Every lane of a segment receives the same result, but the result is not
 workgroup-uniform.
 
+With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+which counts as 16 bytes toward the device's workgroup storage limit.
+
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
 
 <div class="nibe-variants" data-family="segmented_reduce_min" data-axes="type">
@@ -5462,6 +5494,9 @@ The caller must:
 
 Every lane of a segment receives the same result, but the result is not
 workgroup-uniform.
+
+With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+which counts as 16 bytes toward the device's workgroup storage limit.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
 

@@ -105,23 +105,13 @@ fn test_scan_components_{{ t.name }}(ctx: WorkgroupContext) -> bool {
 }
 
 @expects(true)
-fn test_scan_out_of_order_subgroups_use_workgroup_path_{{ t.name }}(ctx: WorkgroupContext) -> bool {
+fn test_scan_out_of_order_subgroups_give_correct_results_{{ t.name }}(ctx: WorkgroupContext) -> bool {
     // With `subgroups`, report every lane one subgroup later than it is. The
-    // scans must detect lanes out of `ctx.index` order and take the workgroup
-    // path. Later calls with the true context stay on that path.
+    // scans must still be correct, and so must later calls with the true
+    // context.
     let lane = ctx.index;
-    var shifted = ctx;
-    @if(subgroups) {
-        shifted.subgroup_id = (ctx.subgroup_id + 1u) % WORKGROUP_SIZE;
-    }
-    // A one-lane workgroup returns before touching scratch.
-    let one_lane = WORKGROUP_SIZE == 1u;
-    let workgroup_path = (vector_scan_rewrites_probe(lane, shifted, 0u) | one_lane)
-        & (vector_scan_rewrites_probe(lane, shifted, 1u) | one_lane)
-        & (vector_scan_rewrites_probe(lane, shifted, 2u) | one_lane);
-    let forced = every_scan_matches_{{ t.name }}(lane, shifted, 0u);
-    let after = every_scan_matches_{{ t.name }}(lane, ctx, 5u);
-    return workgroup_path & forced & after;
+    let shifted = shift_subgroups(ctx);
+    return every_scan_matches_{{ t.name }}(lane, shifted, 0u) & every_scan_matches_{{ t.name }}(lane, ctx, 5u);
 }
 
 @expects(true)
@@ -197,6 +187,31 @@ fn vector_scan_rewrites_probe(lane: u32, scan_ctx: WorkgroupContext, scan: u32) 
     workgroupBarrier();
     return rewritten;
 }
+
+// Returns `ctx` with every lane reported one subgroup later than it is, when
+// `subgroups` is enabled; otherwise returns `ctx` unchanged. Wrapping keeps
+// the shifted IDs distinct and below `WORKGROUP_SIZE`.
+fn shift_subgroups(ctx: WorkgroupContext) -> WorkgroupContext {
+    var shifted = ctx;
+    @if(subgroups) {
+        shifted.subgroup_id = (ctx.subgroup_id + 1u) % WORKGROUP_SIZE;
+    }
+    return shifted;
+}
+{% for name, probe in [("sum", 0), ("max", 1), ("min_exclusive", 2)] %}
+
+@expects(true)
+fn test_scan_vector_{{ name }}_out_of_order_subgroups_use_workgroup_path(ctx: WorkgroupContext) -> bool {
+    // This scan is the first collective call, so it must detect the shifted
+    // subgroup IDs itself and take the workgroup path. Vector minimums and
+    // maximums only reach their subgroup path above 128 lanes.
+    let lane = ctx.index;
+    let shifted = shift_subgroups(ctx);
+    // A one-lane workgroup returns before touching scratch.
+    let workgroup_path = vector_scan_rewrites_probe(lane, shifted, {{ probe }}u) | (WORKGROUP_SIZE == 1u);
+    return workgroup_path & every_scan_matches_vec2u(lane, shifted, 3u);
+}
+{% endfor %}
 
 // The builtins of `WorkgroupContext`, plus each lane's ID within its subgroup,
 // which the scans don't read.

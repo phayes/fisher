@@ -151,7 +151,7 @@ the same throughout a dispatch. The last subgroup of a workgroup may have fewer
 active invocations.
 
 Collectives that need lanes
-in `ctx.index` order, such as the workgroup sum scans, check the layout at run time
+in `ctx.index` order, such as the workgroup scans, check the layout at run time
 and fall back to their workgroup path when it does not match.
 
 `ctx.num_subgroups` counts the workgroup's subgroups;
@@ -176,8 +176,9 @@ With `subgroups`, reductions also use two 4-byte variables of private workgroup
 storage per entry point, separate from `nibe::collectives::scratch` banks.
 Vector reductions use one of those and a 16-byte variable. `reduce_argmin` and
 `reduce_argmax` use both 4-byte variables and the same 16-byte variable, so an
-entry point that calls both kinds pays for it once. The workgroup sum
-scans, and the collectives built on them, use another 4-byte variable. WebGPU
+entry point that calls both kinds pays for it once. The workgroup scans,
+and the collectives built on them such as the segmented scans, use another
+4-byte variable. WebGPU
 rounds each workgroup variable up to a multiple of 16 bytes when it checks the
 device's `maxComputeWorkgroupStorageSize` limit, so count each as 16 bytes.
 

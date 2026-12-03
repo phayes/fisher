@@ -63,7 +63,12 @@
 //! - Cost: a scan takes `4 * ceil(log2(WORKGROUP_SIZE))` workgroup barriers, 24 at
 //!   64 lanes. An exclusive scan takes up to 2 more, and a reduction or
 //!   `segmented_inclusive_scan_sum_total_u32` 4 more. A one-lane workgroup takes
-//!   none. The `subgroups` feature doesn't change the cost.
+//!   none.
+//! - With `subgroups`, finding each segment's first lane takes 2 barriers
+//!   instead of `2 * ceil(log2(WORKGROUP_SIZE))` when the GPU numbers subgroup
+//!   lanes in `ctx.index` order, as Apple M1 Max does, so a scan takes
+//!   `2 * ceil(log2(WORKGROUP_SIZE)) + 2`, 14 at 64 lanes. Otherwise it falls
+//!   back to the cost above plus one barrier and the discarded subgroup work.
 
 import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
 import nibe::collectives::scratch::scratch_1a;
@@ -164,6 +169,9 @@ fn segmented_scan_sum_f32(value: f32, lane: u32, start: u32, span: u32) -> f32 {
 ///
 /// A lane that is its own segment receives its `value` unchanged.
 ///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
+///
 /// @family segmented_inclusive_scan_sum
 /// @variant type=f32
 /// @scratch 1a
@@ -207,6 +215,9 @@ public fn segmented_inclusive_scan_sum_f32(
 /// left-to-right sum and from other workgroup sizes; no error bound is promised.
 ///
 /// The first lane of each segment receives `0.0`.
+///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
 ///
 /// @family segmented_exclusive_scan_sum
 /// @variant type=f32
@@ -263,6 +274,9 @@ public fn segmented_exclusive_scan_sum_f32(
 ///
 /// Every lane of a segment receives the same result, but the result is not
 /// workgroup-uniform.
+///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
 ///
 /// @family segmented_reduce_sum
 /// @variant type=f32
@@ -327,6 +341,9 @@ fn segmented_scan_sum_i32(value: i32, lane: u32, start: u32, span: u32) -> i32 {
 ///
 /// A lane that is its own segment receives its `value` unchanged.
 ///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
+///
 /// @family segmented_inclusive_scan_sum
 /// @variant type=i32
 /// @scratch 1a
@@ -367,6 +384,9 @@ public fn segmented_inclusive_scan_sum_i32(
 /// Integer sums wrap modulo 2^32.
 ///
 /// The first lane of each segment receives `0i`.
+///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
 ///
 /// @family segmented_exclusive_scan_sum
 /// @variant type=i32
@@ -420,6 +440,9 @@ public fn segmented_exclusive_scan_sum_i32(
 ///
 /// Every lane of a segment receives the same result, but the result is not
 /// workgroup-uniform.
+///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
 ///
 /// @family segmented_reduce_sum
 /// @variant type=i32
@@ -484,6 +507,9 @@ fn segmented_scan_sum_u32(value: u32, lane: u32, start: u32, span: u32) -> u32 {
 ///
 /// A lane that is its own segment receives its `value` unchanged.
 ///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
+///
 /// @family segmented_inclusive_scan_sum
 /// @variant type=u32
 /// @scratch 1a
@@ -524,6 +550,9 @@ public fn segmented_inclusive_scan_sum_u32(
 /// Integer sums wrap modulo 2^32.
 ///
 /// The first lane of each segment receives `0u`.
+///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
 ///
 /// @family segmented_exclusive_scan_sum
 /// @variant type=u32
@@ -577,6 +606,9 @@ public fn segmented_exclusive_scan_sum_u32(
 ///
 /// Every lane of a segment receives the same result, but the result is not
 /// workgroup-uniform.
+///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
 ///
 /// @family segmented_reduce_sum
 /// @variant type=u32
@@ -641,6 +673,9 @@ fn segmented_scan_min_f32(value: f32, lane: u32, start: u32, span: u32) -> f32 {
 ///
 /// A lane that is its own segment receives its `value` unchanged.
 ///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
+///
 /// @family segmented_inclusive_scan_min
 /// @variant type=f32
 /// @scratch 1a
@@ -681,6 +716,9 @@ public fn segmented_inclusive_scan_min_f32(
 /// Float comparisons are exact.
 ///
 /// The first lane of each segment receives `bitcast<f32>(0x7f7fffffu)`.
+///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
 ///
 /// @family segmented_exclusive_scan_min
 /// @variant type=f32
@@ -734,6 +772,9 @@ public fn segmented_exclusive_scan_min_f32(
 ///
 /// Every lane of a segment receives the same result, but the result is not
 /// workgroup-uniform.
+///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
 ///
 /// @family segmented_reduce_min
 /// @variant type=f32
@@ -798,6 +839,9 @@ fn segmented_scan_min_i32(value: i32, lane: u32, start: u32, span: u32) -> i32 {
 ///
 /// A lane that is its own segment receives its `value` unchanged.
 ///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
+///
 /// @family segmented_inclusive_scan_min
 /// @variant type=i32
 /// @scratch 1a
@@ -838,6 +882,9 @@ public fn segmented_inclusive_scan_min_i32(
 /// Integer comparisons are exact across the full input range.
 ///
 /// The first lane of each segment receives `2147483647i`.
+///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
 ///
 /// @family segmented_exclusive_scan_min
 /// @variant type=i32
@@ -891,6 +938,9 @@ public fn segmented_exclusive_scan_min_i32(
 ///
 /// Every lane of a segment receives the same result, but the result is not
 /// workgroup-uniform.
+///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
 ///
 /// @family segmented_reduce_min
 /// @variant type=i32
@@ -955,6 +1005,9 @@ fn segmented_scan_min_u32(value: u32, lane: u32, start: u32, span: u32) -> u32 {
 ///
 /// A lane that is its own segment receives its `value` unchanged.
 ///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
+///
 /// @family segmented_inclusive_scan_min
 /// @variant type=u32
 /// @scratch 1a
@@ -995,6 +1048,9 @@ public fn segmented_inclusive_scan_min_u32(
 /// Integer comparisons are exact across the full input range.
 ///
 /// The first lane of each segment receives `4294967295u`.
+///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
 ///
 /// @family segmented_exclusive_scan_min
 /// @variant type=u32
@@ -1048,6 +1104,9 @@ public fn segmented_exclusive_scan_min_u32(
 ///
 /// Every lane of a segment receives the same result, but the result is not
 /// workgroup-uniform.
+///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
 ///
 /// @family segmented_reduce_min
 /// @variant type=u32
@@ -1112,6 +1171,9 @@ fn segmented_scan_max_f32(value: f32, lane: u32, start: u32, span: u32) -> f32 {
 ///
 /// A lane that is its own segment receives its `value` unchanged.
 ///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
+///
 /// @family segmented_inclusive_scan_max
 /// @variant type=f32
 /// @scratch 1a
@@ -1152,6 +1214,9 @@ public fn segmented_inclusive_scan_max_f32(
 /// Float comparisons are exact.
 ///
 /// The first lane of each segment receives `-bitcast<f32>(0x7f7fffffu)`.
+///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
 ///
 /// @family segmented_exclusive_scan_max
 /// @variant type=f32
@@ -1205,6 +1270,9 @@ public fn segmented_exclusive_scan_max_f32(
 ///
 /// Every lane of a segment receives the same result, but the result is not
 /// workgroup-uniform.
+///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
 ///
 /// @family segmented_reduce_max
 /// @variant type=f32
@@ -1269,6 +1337,9 @@ fn segmented_scan_max_i32(value: i32, lane: u32, start: u32, span: u32) -> i32 {
 ///
 /// A lane that is its own segment receives its `value` unchanged.
 ///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
+///
 /// @family segmented_inclusive_scan_max
 /// @variant type=i32
 /// @scratch 1a
@@ -1309,6 +1380,9 @@ public fn segmented_inclusive_scan_max_i32(
 /// Integer comparisons are exact across the full input range.
 ///
 /// The first lane of each segment receives `(-2147483647i - 1i)`.
+///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
 ///
 /// @family segmented_exclusive_scan_max
 /// @variant type=i32
@@ -1362,6 +1436,9 @@ public fn segmented_exclusive_scan_max_i32(
 ///
 /// Every lane of a segment receives the same result, but the result is not
 /// workgroup-uniform.
+///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
 ///
 /// @family segmented_reduce_max
 /// @variant type=i32
@@ -1426,6 +1503,9 @@ fn segmented_scan_max_u32(value: u32, lane: u32, start: u32, span: u32) -> u32 {
 ///
 /// A lane that is its own segment receives its `value` unchanged.
 ///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
+///
 /// @family segmented_inclusive_scan_max
 /// @variant type=u32
 /// @scratch 1a
@@ -1466,6 +1546,9 @@ public fn segmented_inclusive_scan_max_u32(
 /// Integer comparisons are exact across the full input range.
 ///
 /// The first lane of each segment receives `0u`.
+///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
 ///
 /// @family segmented_exclusive_scan_max
 /// @variant type=u32
@@ -1520,6 +1603,9 @@ public fn segmented_exclusive_scan_max_u32(
 /// Every lane of a segment receives the same result, but the result is not
 /// workgroup-uniform.
 ///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
+///
 /// @family segmented_reduce_max
 /// @variant type=u32
 /// @scratch 1a
@@ -1558,6 +1644,9 @@ public fn segmented_reduce_max_u32(value: u32, starts_segment: bool, ctx: Workgr
 /// Sums wrap modulo 2^32. `through - value` is the sum before this lane, such
 /// as its offset within a row. `total` is the same on every lane of a segment
 /// but not workgroup-uniform.
+///
+/// With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+/// which counts as 16 bytes toward the device's workgroup storage limit.
 ///
 /// @scratch 1a
 public fn segmented_inclusive_scan_sum_total_u32(

@@ -199,9 +199,11 @@ fn test_scan_min_max_negative_values_{{ t.name }}(ctx: WorkgroupContext) -> bool
 // Runs every scan of `{{ t.name }}` with `scan_ctx` and checks each lane against
 // closed forms. Lane `0` holds the largest `max` input and the smallest `min`
 // input, so those results must carry lane `0`'s value to every later lane.
-fn every_scan_matches_{{ t.name }}(lane: u32, scan_ctx: WorkgroupContext) -> bool {
-    let ascending = {{ t.wgsl }}(lane + 1u);
-    let descending = {{ t.wgsl }}(WORKGROUP_SIZE - lane);
+// `shift` is added to every input; pass at most `7` so `f32` sums stay exact.
+fn every_scan_matches_{{ t.name }}(lane: u32, scan_ctx: WorkgroupContext, shift: u32) -> bool {
+    let offset = {{ t.wgsl }}(shift);
+    let ascending = {{ t.wgsl }}(lane + 1u) + offset;
+    let descending = {{ t.wgsl }}(WORKGROUP_SIZE - lane) + offset;
     {% if t.kind == "float" %}
     let max_identity = -bitcast<f32>(0x7f7fffffu);
     let min_identity = bitcast<f32>(0x7f7fffffu);
@@ -216,42 +218,57 @@ fn every_scan_matches_{{ t.name }}(lane: u32, scan_ctx: WorkgroupContext) -> boo
     let max_before = exclusive_scan_max_{{ t.name }}(descending, scan_ctx);
     let min_through = inclusive_scan_min_{{ t.name }}(ascending, scan_ctx);
     let min_before = exclusive_scan_min_{{ t.name }}(ascending, scan_ctx);
-    return (sum_through == {{ t.wgsl }}(triangle(lane + 2u)))
-        & (sum_before == {{ t.wgsl }}(triangle(lane + 1u)))
-        & (max_through == {{ t.wgsl }}(WORKGROUP_SIZE))
-        & (max_before == select({{ t.wgsl }}(WORKGROUP_SIZE), max_identity, first_lane))
-        & (min_through == {{ t.one }})
-        & (min_before == select({{ t.one }}, min_identity, first_lane));
+    return (sum_through == {{ t.wgsl }}(triangle(lane + 2u) + shift * (lane + 1u)))
+        & (sum_before == {{ t.wgsl }}(triangle(lane + 1u) + shift * lane))
+        & (max_through == {{ t.wgsl }}(WORKGROUP_SIZE + shift))
+        & (max_before == select({{ t.wgsl }}(WORKGROUP_SIZE + shift), max_identity, first_lane))
+        & (min_through == {{ t.wgsl }}(1u + shift))
+        & (min_before == select({{ t.wgsl }}(1u + shift), min_identity, first_lane));
 }
 
 @expects(true)
 fn test_scan_carries_first_lane_across_workgroup_{{ t.name }}(ctx: WorkgroupContext) -> bool {
     // Every lane's sum depends on all earlier lanes, and its `min` and `max` on
     // lane `0`, which lies in another subgroup for most lanes of a large
-    // workgroup. The second call checks scratch reuse.
+    // workgroup. The second call checks scratch reuse; its inputs differ, so a
+    // stale result from the first call fails it.
     let lane = ctx.index;
-    return every_scan_matches_{{ t.name }}(lane, ctx) & every_scan_matches_{{ t.name }}(lane, ctx);
+    return every_scan_matches_{{ t.name }}(lane, ctx, 0u) & every_scan_matches_{{ t.name }}(lane, ctx, 7u);
 }
 
 @expects(true)
-fn test_scan_out_of_order_subgroups_use_workgroup_path_{{ t.name }}(ctx: WorkgroupContext) -> bool {
-    // With `subgroups`, report every lane one subgroup later than it is. The
-    // scans must detect lanes out of `ctx.index` order and take the workgroup
-    // path. Wrapping keeps the shifted IDs distinct and below `WORKGROUP_SIZE`.
-    // Later calls with the true context stay on that path.
+fn test_scan_out_of_order_subgroups_give_correct_results_{{ t.name }}(ctx: WorkgroupContext) -> bool {
+    // With `subgroups`, report every lane one subgroup later than it is.
+    // Wrapping keeps the shifted IDs distinct and below `WORKGROUP_SIZE`. The
+    // scans must still be correct, and so must later calls with the true
+    // context.
     let lane = ctx.index;
+    let shifted = shift_subgroups(ctx);
+    return every_scan_matches_{{ t.name }}(lane, shifted, 0u) & every_scan_matches_{{ t.name }}(lane, ctx, 5u);
+}
+{% endfor %}
+
+// Returns `ctx` with every lane reported one subgroup later than it is, when
+// `subgroups` is enabled; otherwise returns `ctx` unchanged. Wrapping keeps
+// the shifted IDs distinct and below `WORKGROUP_SIZE`.
+fn shift_subgroups(ctx: WorkgroupContext) -> WorkgroupContext {
     var shifted = ctx;
     @if(subgroups) {
         shifted.subgroup_id = (ctx.subgroup_id + 1u) % WORKGROUP_SIZE;
     }
+    return shifted;
+}
+{% for name, probe in [("sum", "PROBE_SUM"), ("min", "PROBE_MIN"), ("max_exclusive", "PROBE_MAX_EXCLUSIVE")] %}
+
+@expects(true)
+fn test_scan_{{ name }}_out_of_order_subgroups_use_workgroup_path(ctx: WorkgroupContext) -> bool {
+    // This scan is the first collective call, so it must detect the shifted
+    // subgroup IDs itself and take the workgroup path.
+    let lane = ctx.index;
+    let shifted = shift_subgroups(ctx);
     // A one-lane workgroup returns before touching scratch.
-    let one_lane = WORKGROUP_SIZE == 1u;
-    let workgroup_path = (scan_rewrites_probe(lane, shifted, PROBE_SUM) | one_lane)
-        & (scan_rewrites_probe(lane, shifted, PROBE_MIN) | one_lane)
-        & (scan_rewrites_probe(lane, shifted, PROBE_MAX_EXCLUSIVE) | one_lane);
-    let forced = every_scan_matches_{{ t.name }}(lane, shifted);
-    let after = every_scan_matches_{{ t.name }}(lane, ctx);
-    return workgroup_path & forced & after;
+    let workgroup_path = scan_rewrites_probe(lane, shifted, {{ probe }}) | (WORKGROUP_SIZE == 1u);
+    return workgroup_path & every_scan_matches_u32(lane, shifted, 3u);
 }
 {% endfor %}
 
@@ -341,10 +358,7 @@ fn test_scan_sum_total_out_of_order_subgroups_use_workgroup_path(ctx: WorkgroupC
     // As for the other sums: shifted subgroup IDs must force the workgroup path,
     // and later calls with the true context stay on it.
     let lane = ctx.index;
-    var shifted = ctx;
-    @if(subgroups) {
-        shifted.subgroup_id = (ctx.subgroup_id + 1u) % WORKGROUP_SIZE;
-    }
+    let shifted = shift_subgroups(ctx);
     let workgroup_path = scan_rewrites_probe(lane, shifted, PROBE_SUM_TOTAL) | (WORKGROUP_SIZE == 1u);
     return workgroup_path & scan_total_matches(lane, shifted) & scan_total_matches(lane, ctx);
 }
@@ -390,7 +404,7 @@ fn test_scan_uses_subgroups_when_lanes_are_in_order(ids: LayoutContext) -> bool 
     let total_workgroup_path = scan_rewrites_probe(lane, ctx, PROBE_SUM_TOTAL);
     let min_workgroup_path = scan_rewrites_probe(lane, ctx, PROBE_MIN);
     let max_workgroup_path = scan_rewrites_probe(lane, ctx, PROBE_MAX_EXCLUSIVE);
-    let correct = every_scan_matches_u32(lane, ctx) & scan_total_matches(lane, ctx);
+    let correct = every_scan_matches_u32(lane, ctx, 0u) & scan_total_matches(lane, ctx);
     // With two lanes, the total function's probe can't tell the paths apart.
     return (workgroup_path == expect_workgroup_path)
         & ((total_workgroup_path == expect_workgroup_path) | (WORKGROUP_SIZE == 2u))
