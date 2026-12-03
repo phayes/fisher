@@ -107,7 +107,7 @@ fn test_scan_components_{{ t.name }}(ctx: WorkgroupContext) -> bool {
 @expects(true)
 fn test_scan_out_of_order_subgroups_use_workgroup_path_{{ t.name }}(ctx: WorkgroupContext) -> bool {
     // With `subgroups`, report every lane one subgroup later than it is. The
-    // sums must detect lanes out of `ctx.index` order and take the workgroup
+    // scans must detect lanes out of `ctx.index` order and take the workgroup
     // path. Later calls with the true context stay on that path.
     let lane = ctx.index;
     var shifted = ctx;
@@ -115,7 +115,10 @@ fn test_scan_out_of_order_subgroups_use_workgroup_path_{{ t.name }}(ctx: Workgro
         shifted.subgroup_id = (ctx.subgroup_id + 1u) % WORKGROUP_SIZE;
     }
     // A one-lane workgroup returns before touching scratch.
-    let workgroup_path = vector_scan_rewrites_probe(lane, shifted) | (WORKGROUP_SIZE == 1u);
+    let one_lane = WORKGROUP_SIZE == 1u;
+    let workgroup_path = (vector_scan_rewrites_probe(lane, shifted, 0u) | one_lane)
+        & (vector_scan_rewrites_probe(lane, shifted, 1u) | one_lane)
+        & (vector_scan_rewrites_probe(lane, shifted, 2u) | one_lane);
     let forced = every_scan_matches_{{ t.name }}(lane, shifted, 0u);
     let after = every_scan_matches_{{ t.name }}(lane, ctx, 5u);
     return workgroup_path & forced & after;
@@ -167,17 +170,29 @@ fn test_scan_sum_integer_overflow_wraps_{{ t.name }}(ctx: WorkgroupContext) -> b
 {% endif %}
 {% endfor %}
 
-// Fills `scratch_4a` with a marker, runs `inclusive_scan_sum_vec2u` with
-// `scan_ctx`, and returns whether its last slot changed.
+// Fills `scratch_4a` with a marker, runs one vector scan with `scan_ctx`, and
+// returns whether its last slot changed. `scan` picks the scan:
+// `0` for `inclusive_scan_sum_vec2u`, `1` for `inclusive_scan_max_vec3i` and
+// `2` for `exclusive_scan_min_vec4f`. Pass the same `scan` on every lane.
 //
 // The workgroup path writes every slot. The subgroup path writes one slot per
 // subgroup, from slot `0`. A subgroup has at least 4 lanes, so the last slot
 // keeps its marker on the subgroup path in a workgroup of 2 or more lanes.
-fn vector_scan_rewrites_probe(lane: u32, scan_ctx: WorkgroupContext) -> bool {
+fn vector_scan_rewrites_probe(lane: u32, scan_ctx: WorkgroupContext, scan: u32) -> bool {
     let marker = vec4u(0xa5a5a5a5u);
     scratch_4a[lane] = marker;
     workgroupBarrier();
-    _ = inclusive_scan_sum_vec2u(vec2u(1u, 2u), scan_ctx);
+    switch scan {
+        case 1u: {
+            _ = inclusive_scan_max_vec3i(vec3i(i32(lane)), scan_ctx);
+        }
+        case 2u: {
+            _ = exclusive_scan_min_vec4f(vec4f(f32(lane)), scan_ctx);
+        }
+        default: {
+            _ = inclusive_scan_sum_vec2u(vec2u(1u, 2u), scan_ctx);
+        }
+    }
     let rewritten = any(scratch_4a[WORKGROUP_SIZE - 1u] != marker);
     workgroupBarrier();
     return rewritten;
@@ -204,7 +219,7 @@ struct LayoutContext {
 
 @expects(true)
 fn test_scan_vector_uses_subgroups_when_lanes_are_in_order(ids: LayoutContext) -> bool {
-    // Vector sums must take the subgroup path exactly when every lane's
+    // Vector scans must take the subgroup path exactly when every lane's
     // `subgroup_invocation_id` places it at its `ctx.index`.
     let lane = ids.index;
     @if(!subgroups)
@@ -220,9 +235,16 @@ fn test_scan_vector_uses_subgroups_when_lanes_are_in_order(ids: LayoutContext) -
     @if(subgroups) {
         expect_workgroup_path = (WORKGROUP_SIZE > 1u) & (reduce_sum_u32(out_of_order, ctx) > 0u);
     }
-    let workgroup_path = vector_scan_rewrites_probe(lane, ctx);
+    let workgroup_path = vector_scan_rewrites_probe(lane, ctx, 0u);
+    let max_workgroup_path = vector_scan_rewrites_probe(lane, ctx, 1u);
+    let min_workgroup_path = vector_scan_rewrites_probe(lane, ctx, 2u);
     let correct = every_scan_matches_vec2u(lane, ctx, 0u) & every_scan_matches_vec4f(lane, ctx, 3u);
-    return (workgroup_path == expect_workgroup_path) & correct;
+    // Vector minimums and maximums use subgroups only above 128 lanes.
+    let expect_extrema_workgroup_path = expect_workgroup_path | ((WORKGROUP_SIZE > 1u) & (WORKGROUP_SIZE <= 128u));
+    return (workgroup_path == expect_workgroup_path)
+        & (max_workgroup_path == expect_extrema_workgroup_path)
+        & (min_workgroup_path == expect_extrema_workgroup_path)
+        & correct;
 }
 
 @expects(true)

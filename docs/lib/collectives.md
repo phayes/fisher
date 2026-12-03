@@ -2750,10 +2750,11 @@ Usage notes:
 - Cost: an inclusive scan takes `2 * ceil(log2(WORKGROUP_SIZE))` workgroup
   barriers, 12 at 64 lanes, and an exclusive scan up to 2 more. A one-lane
   workgroup takes none.
-- With `subgroups`, a sum takes 2 barriers when the GPU numbers subgroup lanes
+- With `subgroups`, a scan takes 2 barriers when the GPU numbers subgroup lanes
   in `ctx.index` order, as Apple M1 Max does. Otherwise it falls back to the
-  cost above plus one barrier and the discarded subgroup work. Minimums and
-  maximums cost the same in both modes.
+  cost above plus one barrier and the discarded subgroup work. Vector
+  minimums and maximums take this path only above 128 lanes, and cost the
+  same in both modes up to 128.
 
 ### ScanTotal
 
@@ -2795,6 +2796,9 @@ Returns the max of `value` over every lane before this one in `ctx.index` order.
 Workgroup collective; compute stage only.
 
 The caller must:
+
+With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+which counts as 16 bytes toward the device's workgroup storage limit.
 
 <div class="nibe-variants" data-family="exclusive_scan_max" data-axes="type">
 
@@ -3101,6 +3105,9 @@ Returns the min of `value` over every lane before this one in `ctx.index` order.
 Workgroup collective; compute stage only.
 
 The caller must:
+
+With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+which counts as 16 bytes toward the device's workgroup storage limit.
 
 <div class="nibe-variants" data-family="exclusive_scan_min" data-axes="type">
 
@@ -3735,6 +3742,9 @@ The caller must:
 
 With one invocation, returns `value` unchanged.
 
+With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+which counts as 16 bytes toward the device's workgroup storage limit.
+
 <div class="nibe-variants" data-family="inclusive_scan_max" data-axes="type">
 
 <div class="nibe-variant" data-type="f32" data-qualified-name="nibe::collectives::scan::inclusive_scan_max_f32">
@@ -4018,6 +4028,9 @@ Workgroup collective; compute stage only.
 The caller must:
 
 With one invocation, returns `value` unchanged.
+
+With `subgroups`, also uses one 4-byte workgroup variable per entry point,
+which counts as 16 bytes toward the device's workgroup storage limit.
 
 <div class="nibe-variants" data-family="inclusive_scan_min" data-axes="type">
 
