@@ -35,7 +35,8 @@
 //!   statistics sharing one `count`.
 //! - For the mean and variance, convert with `online_moments_to_stats` and use the functions in
 //!   `nibe::stats::online`.
-//! - Accuracy drops when the mean is large compared with the spread. No error bound is promised.
+//! - Accuracy drops when the mean is large compared with the spread; see the accuracy guide in
+//!   `nibe::stats::online`. Skewness and kurtosis can lose accuracy sooner than the variance.
 //! - Different push and merge orders can round differently.
 //! - Credits: Pébay, [Formulas for robust, one-pass parallel computation of covariances and arbitrary-order statistical moments](https://doi.org/10.2172/1028931)
 //!   (Sandia report SAND2008-6212, 2008) for merges; Terriberry, *Computing higher-order

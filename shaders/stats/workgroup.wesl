@@ -155,10 +155,10 @@ public fn reduce_online_stats_f32(
 /// faster but less accurately than `reduce_online_stats` for data far from zero.
 /// Workgroup collective; compute stage only.
 ///
-/// Accuracy drops, compared with `reduce_online_stats`, when the samples' spread is close to
-/// the rounding step of their mean, as with data far from zero such as timestamps or
-/// large coordinates. Subtracting a known rough center from the samples before pushing
-/// them avoids this.
+/// Matches `reduce_online_stats` closely while the mean divided by the spread stays below
+/// about 100,000; beyond that it can be several times less accurate. See the accuracy guide in
+/// `nibe::stats::online`; subtracting a rough center from the samples before pushing them
+/// helps both.
 ///
 /// The caller must:
 ///
@@ -294,10 +294,10 @@ public fn reduce_online_covariance_f32(
 /// faster but less accurately than `reduce_online_covariance` for data far from zero.
 /// Workgroup collective; compute stage only.
 ///
-/// Accuracy drops, compared with `reduce_online_covariance`, when the samples' spread is close to
-/// the rounding step of their means, as with data far from zero such as timestamps or
-/// large coordinates. Subtracting a known rough center from the samples before pushing
-/// them avoids this.
+/// Matches `reduce_online_covariance` closely while the means divided by the spread stays below
+/// about 100,000; beyond that it can be several times less accurate. See the accuracy guide in
+/// `nibe::stats::online`; subtracting a rough center from the samples before pushing them
+/// helps both.
 ///
 /// The caller must:
 ///
@@ -523,10 +523,10 @@ public fn reduce_online_stats_vec2f(
 /// faster but less accurately than `reduce_online_stats` for data far from zero.
 /// Workgroup collective; compute stage only.
 ///
-/// Accuracy drops, compared with `reduce_online_stats`, when the samples' spread is close to
-/// the rounding step of their mean, as with data far from zero such as timestamps or
-/// large coordinates. Subtracting a known rough center from the samples before pushing
-/// them avoids this.
+/// Matches `reduce_online_stats` closely while the mean divided by the spread stays below
+/// about 100,000; beyond that it can be several times less accurate. See the accuracy guide in
+/// `nibe::stats::online`; subtracting a rough center from the samples before pushing them
+/// helps both.
 ///
 /// The caller must:
 ///
@@ -666,10 +666,10 @@ public fn reduce_online_covariance_vec2f(
 /// faster but less accurately than `reduce_online_covariance` for data far from zero.
 /// Workgroup collective; compute stage only.
 ///
-/// Accuracy drops, compared with `reduce_online_covariance`, when the samples' spread is close to
-/// the rounding step of their means, as with data far from zero such as timestamps or
-/// large coordinates. Subtracting a known rough center from the samples before pushing
-/// them avoids this.
+/// Matches `reduce_online_covariance` closely while the means divided by the spread stays below
+/// about 100,000; beyond that it can be several times less accurate. See the accuracy guide in
+/// `nibe::stats::online`; subtracting a rough center from the samples before pushing them
+/// helps both.
 ///
 /// The caller must:
 ///
@@ -902,10 +902,10 @@ public fn reduce_online_stats_vec3f(
 /// faster but less accurately than `reduce_online_stats` for data far from zero.
 /// Workgroup collective; compute stage only.
 ///
-/// Accuracy drops, compared with `reduce_online_stats`, when the samples' spread is close to
-/// the rounding step of their mean, as with data far from zero such as timestamps or
-/// large coordinates. Subtracting a known rough center from the samples before pushing
-/// them avoids this.
+/// Matches `reduce_online_stats` closely while the mean divided by the spread stays below
+/// about 100,000; beyond that it can be several times less accurate. See the accuracy guide in
+/// `nibe::stats::online`; subtracting a rough center from the samples before pushing them
+/// helps both.
 ///
 /// The caller must:
 ///
@@ -1045,10 +1045,10 @@ public fn reduce_online_covariance_vec3f(
 /// faster but less accurately than `reduce_online_covariance` for data far from zero.
 /// Workgroup collective; compute stage only.
 ///
-/// Accuracy drops, compared with `reduce_online_covariance`, when the samples' spread is close to
-/// the rounding step of their means, as with data far from zero such as timestamps or
-/// large coordinates. Subtracting a known rough center from the samples before pushing
-/// them avoids this.
+/// Matches `reduce_online_covariance` closely while the means divided by the spread stays below
+/// about 100,000; beyond that it can be several times less accurate. See the accuracy guide in
+/// `nibe::stats::online`; subtracting a rough center from the samples before pushing them
+/// helps both.
 ///
 /// The caller must:
 ///
@@ -1281,10 +1281,10 @@ public fn reduce_online_stats_vec4f(
 /// faster but less accurately than `reduce_online_stats` for data far from zero.
 /// Workgroup collective; compute stage only.
 ///
-/// Accuracy drops, compared with `reduce_online_stats`, when the samples' spread is close to
-/// the rounding step of their mean, as with data far from zero such as timestamps or
-/// large coordinates. Subtracting a known rough center from the samples before pushing
-/// them avoids this.
+/// Matches `reduce_online_stats` closely while the mean divided by the spread stays below
+/// about 100,000; beyond that it can be several times less accurate. See the accuracy guide in
+/// `nibe::stats::online`; subtracting a rough center from the samples before pushing them
+/// helps both.
 ///
 /// The caller must:
 ///
@@ -1424,10 +1424,10 @@ public fn reduce_online_covariance_vec4f(
 /// faster but less accurately than `reduce_online_covariance` for data far from zero.
 /// Workgroup collective; compute stage only.
 ///
-/// Accuracy drops, compared with `reduce_online_covariance`, when the samples' spread is close to
-/// the rounding step of their means, as with data far from zero such as timestamps or
-/// large coordinates. Subtracting a known rough center from the samples before pushing
-/// them avoids this.
+/// Matches `reduce_online_covariance` closely while the means divided by the spread stays below
+/// about 100,000; beyond that it can be several times less accurate. See the accuracy guide in
+/// `nibe::stats::online`; subtracting a rough center from the samples before pushing them
+/// helps both.
 ///
 /// The caller must:
 ///

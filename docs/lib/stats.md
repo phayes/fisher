@@ -40,7 +40,8 @@ Notes:
   statistics sharing one `count`.
 - For the mean and variance, convert with `online_moments_to_stats` and use the functions in
   `nibe::stats::online`.
-- Accuracy drops when the mean is large compared with the spread. No error bound is promised.
+- Accuracy drops when the mean is large compared with the spread; see the accuracy guide in
+  `nibe::stats::online`. Skewness and kurtosis can lose accuracy sooner than the variance.
 - Different push and merge orders can round differently.
 - Credits: Pébay, [Formulas for robust, one-pass parallel computation of covariances and arbitrary-order statistical moments](https://doi.org/10.2172/1028931)
   (Sandia report SAND2008-6212, 2008) for merges; Terriberry, *Computing higher-order
@@ -628,7 +629,19 @@ Notes:
 
 - Names end in `_f32`, `_vec2f`, `_vec3f` or `_vec4f`; vector components are separate
   statistics sharing one `count`.
-- Accuracy drops when the mean is large compared with the spread. No error bound is promised.
+- Accuracy depends on how far the data sits from zero compared with its spread: the mean
+  divided by the standard deviation. As a rough guide from simulated, normally distributed
+  data (not a guarantee), the relative error of the variance is roughly:
+
+  | Mean ÷ spread | Example | Variance error |
+  | --- | --- | --- |
+  | 1,000 | 1,000 ± 1 | under 0.001% |
+  | 100,000 | 1,000 ± 0.01, or 1,000,000 ± 10 | under 0.1% |
+  | 1,000,000 | 1,000,000 ± 1 | about 1% |
+  | 10,000,000 | 1,000,000 ± 0.1 | 5 to 10% |
+
+  For data far from zero, such as timestamps or large coordinates, subtract a rough center
+  from every sample before pushing it.
 - Different push and merge orders can round differently.
 - To combine one accumulator per invocation across a workgroup, use
   `nibe::stats::workgroup`. For a plain sum or mean, use `reduce_sum` in
@@ -1713,10 +1726,10 @@ Returns one accumulator holding the pairs of every lane's `cov`, to every lane,
 faster but less accurately than `reduce_online_covariance` for data far from zero.
 Workgroup collective; compute stage only.
 
-Accuracy drops, compared with `reduce_online_covariance`, when the samples' spread is close to
-the rounding step of their means, as with data far from zero such as timestamps or
-large coordinates. Subtracting a known rough center from the samples before pushing
-them avoids this.
+Matches `reduce_online_covariance` closely while the means divided by the spread stays below
+about 100,000; beyond that it can be several times less accurate. See the accuracy guide in
+`nibe::stats::online`; subtracting a rough center from the samples before pushing them
+helps both.
 
 The caller must:
 
@@ -2050,10 +2063,10 @@ Returns one accumulator holding the samples of every lane's `stats`, to every la
 faster but less accurately than `reduce_online_stats` for data far from zero.
 Workgroup collective; compute stage only.
 
-Accuracy drops, compared with `reduce_online_stats`, when the samples' spread is close to
-the rounding step of their mean, as with data far from zero such as timestamps or
-large coordinates. Subtracting a known rough center from the samples before pushing
-them avoids this.
+Matches `reduce_online_stats` closely while the mean divided by the spread stays below
+about 100,000; beyond that it can be several times less accurate. See the accuracy guide in
+`nibe::stats::online`; subtracting a rough center from the samples before pushing them
+helps both.
 
 The caller must:
 

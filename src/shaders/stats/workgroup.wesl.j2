@@ -98,10 +98,10 @@ import nibe::stats::moments::OnlineMoments_{{ t.name }};
 
 {# What a fast variant gives up; `corrected` names the corrected function. #}
 {% macro fast_note(corrected, means) -%}
-/// Accuracy drops, compared with `{{ corrected }}`, when the samples' spread is close to
-/// the rounding step of their {{ means }}, as with data far from zero such as timestamps or
-/// large coordinates. Subtracting a known rough center from the samples before pushing
-/// them avoids this.
+/// Matches `{{ corrected }}` closely while the {{ means }} divided by the spread stays below
+/// about 100,000; beyond that it can be several times less accurate. See the accuracy guide in
+/// `nibe::stats::online`; subtracting a rough center from the samples before pushing them
+/// helps both.
 {%- endmacro %}
 
 {# The banks of the scalar count sum and of `t`'s sums. #}
