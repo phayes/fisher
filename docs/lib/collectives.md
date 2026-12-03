@@ -1408,8 +1408,8 @@ the identity, `index` is `0`.
 Both fields of the result are workgroup-uniform, so they can control a branch
 or loop that calls more collectives.
 
-With `subgroups`, also uses two 4-byte workgroup variables per entry point,
-which count as 16 bytes each toward the device's workgroup storage limit.
+With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
+entry point, which count as 16 bytes each toward the device's workgroup storage limit.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
 
@@ -1493,8 +1493,8 @@ the identity, `index` is `0`.
 Both fields of the result are workgroup-uniform, so they can control a branch
 or loop that calls more collectives.
 
-With `subgroups`, also uses two 4-byte workgroup variables per entry point,
-which count as 16 bytes each toward the device's workgroup storage limit.
+With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
+entry point, which count as 16 bytes each toward the device's workgroup storage limit.
 
 **Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
 

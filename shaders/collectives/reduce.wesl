@@ -26,7 +26,8 @@ var<workgroup> subgroup_count: u32;
 @if(subgroups)
 var<workgroup> subgroup_result: u32;
 
-// The same for vector results, padded to four words.
+// The same for vector results, padded to four words, and for the key and index
+// of an argmin or argmax.
 @if(subgroups)
 var<workgroup> subgroup_vector_result: vec4<u32>;
 
@@ -5766,6 +5767,154 @@ public struct LaneValue_u32 {
     index: u32,
 }
 
+// The winning order key of an argmin or argmax, and the lowest lane holding it.
+struct ArgKey {
+    key: u32,
+    index: u32,
+}
+
+// Returns the minimum of every lane's `key` and the lowest `ctx.index` holding
+// it. Both fields are workgroup-uniform. Uses `scratch_1a`; all lanes must call.
+fn argmin_key(key: u32, ctx: WorkgroupContext) -> ArgKey {
+    // With subgroups, each subgroup finds its own winner, then every subgroup
+    // combines all the winners itself, so key and index travel together and
+    // need no second reduction. On Apple M1 Max, with 32-lane subgroups, this
+    // was faster from 128 lanes up and slower below. `WORKGROUP_SIZE` is fixed
+    // at pipeline creation, so each pipeline compiles only one path.
+    @if(subgroups)
+    if WORKGROUP_SIZE >= 128u {
+        let subgroup_key = subgroupMin(key);
+        let subgroup_index = subgroupMin(select(0xffffffffu, ctx.index, key == subgroup_key));
+
+        // One lane per subgroup stores the key in `scratch_1a[subgroup_id]` and
+        // the index `num_subgroups` slots later. Only when both halves fit.
+        let fits = 2u * ctx.num_subgroups <= WORKGROUP_SIZE;
+        let leader = subgroupBroadcastFirst(ctx.index);
+        if (ctx.index == leader) & fits {
+            scratch_1a[ctx.subgroup_id] = subgroup_key;
+            scratch_1a[ctx.num_subgroups + ctx.subgroup_id] = subgroup_index;
+        }
+        // Read the count uniformly; its barrier also publishes the winners.
+        if ctx.index == 0u {
+            subgroup_count = ctx.num_subgroups;
+        }
+        let count = workgroupUniformLoad(&subgroup_count);
+
+        if 2u * count <= WORKGROUP_SIZE {
+            // Each lane combines every `lanes`-th winner, then its subgroup
+            // combines its lanes, so every subgroup holds the overall winner.
+            // Unused lanes keep an index above every real one, so they never
+            // win a tie.
+            let rank = subgroupExclusiveAdd(1u);
+            let lanes = subgroupAdd(1u);
+            var best_key = 0xffffffffu;
+            var best_index = 0xffffffffu;
+            for(var slot = rank; slot < count; slot += lanes) {
+                let slot_key = scratch_1a[slot];
+                let slot_index = scratch_1a[count + slot];
+                let better = (slot_key < best_key)
+                    | ((slot_key == best_key) & (slot_index < best_index));
+                best_key = select(best_key, slot_key, better);
+                best_index = select(best_index, slot_index, better);
+            }
+            let total_key = subgroupMin(best_key);
+            let total_index = subgroupMin(select(0xffffffffu, best_index, best_key == total_key));
+
+            // Publish the key and index together through the vector result
+            // variable, in `.x` and `.y`, for one workgroup-uniform read. Four
+            // words avoid two-word exchanges, which Apple Silicon can corrupt.
+            // The previous call's readers finished before its release barrier.
+            if ctx.index == 0u {
+                subgroup_vector_result = vec4<u32>(total_key, total_index, 0u, 0u);
+            }
+            let published = workgroupUniformLoad(&subgroup_vector_result);
+            // Let every lane finish reading before another call overwrites
+            // `subgroup_vector_result`; the load's barrier released `scratch_1a`.
+            workgroupBarrier();
+            return ArgKey(published.x, published.y);
+        }
+        // Too many subgroups to store both halves, as with one-lane subgroups.
+        // Let every lane read the count before the reductions below rewrite it.
+        workgroupBarrier();
+    }
+
+    // Reduce the key, then the lowest index among the lanes holding it.
+    let best = reduce_min_u32(key, ctx);
+    let index = reduce_min_u32(select(0xffffffffu, ctx.index, key == best), ctx);
+    return ArgKey(best, index);
+}
+
+// Returns the maximum of every lane's `key` and the lowest `ctx.index` holding
+// it. Both fields are workgroup-uniform. Uses `scratch_1a`; all lanes must call.
+fn argmax_key(key: u32, ctx: WorkgroupContext) -> ArgKey {
+    // With subgroups, each subgroup finds its own winner, then every subgroup
+    // combines all the winners itself, so key and index travel together and
+    // need no second reduction. On Apple M1 Max, with 32-lane subgroups, this
+    // was faster from 128 lanes up and slower below. `WORKGROUP_SIZE` is fixed
+    // at pipeline creation, so each pipeline compiles only one path.
+    @if(subgroups)
+    if WORKGROUP_SIZE >= 128u {
+        let subgroup_key = subgroupMax(key);
+        let subgroup_index = subgroupMin(select(0xffffffffu, ctx.index, key == subgroup_key));
+
+        // One lane per subgroup stores the key in `scratch_1a[subgroup_id]` and
+        // the index `num_subgroups` slots later. Only when both halves fit.
+        let fits = 2u * ctx.num_subgroups <= WORKGROUP_SIZE;
+        let leader = subgroupBroadcastFirst(ctx.index);
+        if (ctx.index == leader) & fits {
+            scratch_1a[ctx.subgroup_id] = subgroup_key;
+            scratch_1a[ctx.num_subgroups + ctx.subgroup_id] = subgroup_index;
+        }
+        // Read the count uniformly; its barrier also publishes the winners.
+        if ctx.index == 0u {
+            subgroup_count = ctx.num_subgroups;
+        }
+        let count = workgroupUniformLoad(&subgroup_count);
+
+        if 2u * count <= WORKGROUP_SIZE {
+            // Each lane combines every `lanes`-th winner, then its subgroup
+            // combines its lanes, so every subgroup holds the overall winner.
+            // Unused lanes keep an index above every real one, so they never
+            // win a tie.
+            let rank = subgroupExclusiveAdd(1u);
+            let lanes = subgroupAdd(1u);
+            var best_key = 0u;
+            var best_index = 0xffffffffu;
+            for(var slot = rank; slot < count; slot += lanes) {
+                let slot_key = scratch_1a[slot];
+                let slot_index = scratch_1a[count + slot];
+                let better = (slot_key > best_key)
+                    | ((slot_key == best_key) & (slot_index < best_index));
+                best_key = select(best_key, slot_key, better);
+                best_index = select(best_index, slot_index, better);
+            }
+            let total_key = subgroupMax(best_key);
+            let total_index = subgroupMin(select(0xffffffffu, best_index, best_key == total_key));
+
+            // Publish the key and index together through the vector result
+            // variable, in `.x` and `.y`, for one workgroup-uniform read. Four
+            // words avoid two-word exchanges, which Apple Silicon can corrupt.
+            // The previous call's readers finished before its release barrier.
+            if ctx.index == 0u {
+                subgroup_vector_result = vec4<u32>(total_key, total_index, 0u, 0u);
+            }
+            let published = workgroupUniformLoad(&subgroup_vector_result);
+            // Let every lane finish reading before another call overwrites
+            // `subgroup_vector_result`; the load's barrier released `scratch_1a`.
+            workgroupBarrier();
+            return ArgKey(published.x, published.y);
+        }
+        // Too many subgroups to store both halves, as with one-lane subgroups.
+        // Let every lane read the count before the reductions below rewrite it.
+        workgroupBarrier();
+    }
+
+    // Reduce the key, then the lowest index among the lanes holding it.
+    let best = reduce_max_u32(key, ctx);
+    let index = reduce_min_u32(select(0xffffffffu, ctx.index, key == best), ctx);
+    return ArgKey(best, index);
+}
+
 /// Returns the minimum of all lanes' `value` contributions, and the lowest
 /// `ctx.index` of a lane that passed it, to every lane.
 /// Workgroup collective; compute stage only.
@@ -5798,23 +5947,21 @@ public struct LaneValue_u32 {
 /// Both fields of the result are workgroup-uniform, so they can control a branch
 /// or loop that calls more collectives.
 ///
-/// With `subgroups`, also uses two 4-byte workgroup variables per entry point,
-/// which count as 16 bytes each toward the device's workgroup storage limit.
+/// With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
+/// entry point, which count as 16 bytes each toward the device's workgroup storage limit.
 ///
 /// @family reduce_argmin
 /// @variant type=f32
 /// @scratch 1a
 public fn reduce_argmin_f32(value: f32, ctx: WorkgroupContext) -> LaneValue_f32 {
-    // Compare order-preserving keys, so every lane agrees on the winner bit for
-    // bit. Map the negative-zero key onto positive zero's so the two tie.
+    // Compare `u32` keys whose unsigned order follows the value's order, so
+    // every lane agrees on the winner bit for bit.
+
+    // Map the negative-zero key onto positive zero's so the two tie.
     let encoded = encode_ordered_f32(value);
     let key = select(encoded, 0x80000000u, encoded == 0x7fffffffu);
-    let best = reduce_min_u32(key, ctx);
-
-    // Each lane holding the minimum offers its index; the lowest wins.
-    let index = reduce_min_u32(select(0xffffffffu, ctx.index, key == best), ctx);
-
-    return LaneValue_f32(decode_ordered_f32(best), index);
+    let best = argmin_key(key, ctx);
+    return LaneValue_f32(decode_ordered_f32(best.key), best.index);
 }
 
 /// Returns the minimum of all lanes' `value` contributions, and the lowest
@@ -5839,20 +5986,19 @@ public fn reduce_argmin_f32(value: f32, ctx: WorkgroupContext) -> LaneValue_f32 
 /// Both fields of the result are workgroup-uniform, so they can control a branch
 /// or loop that calls more collectives.
 ///
-/// With `subgroups`, also uses two 4-byte workgroup variables per entry point,
-/// which count as 16 bytes each toward the device's workgroup storage limit.
+/// With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
+/// entry point, which count as 16 bytes each toward the device's workgroup storage limit.
 ///
 /// @family reduce_argmin
 /// @variant type=i32
 /// @scratch 1a
 public fn reduce_argmin_i32(value: i32, ctx: WorkgroupContext) -> LaneValue_i32 {
-    let key = value;
-    let best = reduce_min_i32(value, ctx);
+    // Compare `u32` keys whose unsigned order follows the value's order, so
+    // every lane agrees on the winner bit for bit.
 
-    // Each lane holding the minimum offers its index; the lowest wins.
-    let index = reduce_min_u32(select(0xffffffffu, ctx.index, key == best), ctx);
-
-    return LaneValue_i32(best, index);
+    // Flipping the sign bit maps `i32` order onto `u32` order.
+    let best = argmin_key(bitcast<u32>(value) ^ 0x80000000u, ctx);
+    return LaneValue_i32(bitcast<i32>(best.key ^ 0x80000000u), best.index);
 }
 
 /// Returns the minimum of all lanes' `value` contributions, and the lowest
@@ -5877,20 +6023,18 @@ public fn reduce_argmin_i32(value: i32, ctx: WorkgroupContext) -> LaneValue_i32 
 /// Both fields of the result are workgroup-uniform, so they can control a branch
 /// or loop that calls more collectives.
 ///
-/// With `subgroups`, also uses two 4-byte workgroup variables per entry point,
-/// which count as 16 bytes each toward the device's workgroup storage limit.
+/// With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
+/// entry point, which count as 16 bytes each toward the device's workgroup storage limit.
 ///
 /// @family reduce_argmin
 /// @variant type=u32
 /// @scratch 1a
 public fn reduce_argmin_u32(value: u32, ctx: WorkgroupContext) -> LaneValue_u32 {
-    let key = value;
-    let best = reduce_min_u32(value, ctx);
+    // Compare `u32` keys whose unsigned order follows the value's order, so
+    // every lane agrees on the winner bit for bit.
 
-    // Each lane holding the minimum offers its index; the lowest wins.
-    let index = reduce_min_u32(select(0xffffffffu, ctx.index, key == best), ctx);
-
-    return LaneValue_u32(best, index);
+    let best = argmin_key(value, ctx);
+    return LaneValue_u32(best.key, best.index);
 }
 
 /// Returns the maximum of all lanes' `value` contributions, and the lowest
@@ -5925,23 +6069,21 @@ public fn reduce_argmin_u32(value: u32, ctx: WorkgroupContext) -> LaneValue_u32 
 /// Both fields of the result are workgroup-uniform, so they can control a branch
 /// or loop that calls more collectives.
 ///
-/// With `subgroups`, also uses two 4-byte workgroup variables per entry point,
-/// which count as 16 bytes each toward the device's workgroup storage limit.
+/// With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
+/// entry point, which count as 16 bytes each toward the device's workgroup storage limit.
 ///
 /// @family reduce_argmax
 /// @variant type=f32
 /// @scratch 1a
 public fn reduce_argmax_f32(value: f32, ctx: WorkgroupContext) -> LaneValue_f32 {
-    // Compare order-preserving keys, so every lane agrees on the winner bit for
-    // bit. Map the negative-zero key onto positive zero's so the two tie.
+    // Compare `u32` keys whose unsigned order follows the value's order, so
+    // every lane agrees on the winner bit for bit.
+
+    // Map the negative-zero key onto positive zero's so the two tie.
     let encoded = encode_ordered_f32(value);
     let key = select(encoded, 0x80000000u, encoded == 0x7fffffffu);
-    let best = reduce_max_u32(key, ctx);
-
-    // Each lane holding the maximum offers its index; the lowest wins.
-    let index = reduce_min_u32(select(0xffffffffu, ctx.index, key == best), ctx);
-
-    return LaneValue_f32(decode_ordered_f32(best), index);
+    let best = argmax_key(key, ctx);
+    return LaneValue_f32(decode_ordered_f32(best.key), best.index);
 }
 
 /// Returns the maximum of all lanes' `value` contributions, and the lowest
@@ -5966,20 +6108,19 @@ public fn reduce_argmax_f32(value: f32, ctx: WorkgroupContext) -> LaneValue_f32 
 /// Both fields of the result are workgroup-uniform, so they can control a branch
 /// or loop that calls more collectives.
 ///
-/// With `subgroups`, also uses two 4-byte workgroup variables per entry point,
-/// which count as 16 bytes each toward the device's workgroup storage limit.
+/// With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
+/// entry point, which count as 16 bytes each toward the device's workgroup storage limit.
 ///
 /// @family reduce_argmax
 /// @variant type=i32
 /// @scratch 1a
 public fn reduce_argmax_i32(value: i32, ctx: WorkgroupContext) -> LaneValue_i32 {
-    let key = value;
-    let best = reduce_max_i32(value, ctx);
+    // Compare `u32` keys whose unsigned order follows the value's order, so
+    // every lane agrees on the winner bit for bit.
 
-    // Each lane holding the maximum offers its index; the lowest wins.
-    let index = reduce_min_u32(select(0xffffffffu, ctx.index, key == best), ctx);
-
-    return LaneValue_i32(best, index);
+    // Flipping the sign bit maps `i32` order onto `u32` order.
+    let best = argmax_key(bitcast<u32>(value) ^ 0x80000000u, ctx);
+    return LaneValue_i32(bitcast<i32>(best.key ^ 0x80000000u), best.index);
 }
 
 /// Returns the maximum of all lanes' `value` contributions, and the lowest
@@ -6004,18 +6145,16 @@ public fn reduce_argmax_i32(value: i32, ctx: WorkgroupContext) -> LaneValue_i32 
 /// Both fields of the result are workgroup-uniform, so they can control a branch
 /// or loop that calls more collectives.
 ///
-/// With `subgroups`, also uses two 4-byte workgroup variables per entry point,
-/// which count as 16 bytes each toward the device's workgroup storage limit.
+/// With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
+/// entry point, which count as 16 bytes each toward the device's workgroup storage limit.
 ///
 /// @family reduce_argmax
 /// @variant type=u32
 /// @scratch 1a
 public fn reduce_argmax_u32(value: u32, ctx: WorkgroupContext) -> LaneValue_u32 {
-    let key = value;
-    let best = reduce_max_u32(value, ctx);
+    // Compare `u32` keys whose unsigned order follows the value's order, so
+    // every lane agrees on the winner bit for bit.
 
-    // Each lane holding the maximum offers its index; the lowest wins.
-    let index = reduce_min_u32(select(0xffffffffu, ctx.index, key == best), ctx);
-
-    return LaneValue_u32(best, index);
+    let best = argmax_key(value, ctx);
+    return LaneValue_u32(best.key, best.index);
 }
