@@ -238,54 +238,46 @@ fn arg{{ op }}_key(key: u32, ctx: WorkgroupContext) -> ArgKey {
         let subgroup_index = subgroupMin(select(0xffffffffu, ctx.index, key == subgroup_key));
 
         // One lane per subgroup stores the key in `scratch_1a[subgroup_id]` and
-        // the index `num_subgroups` slots later. Only when both halves fit.
-        let fits = 2u * ctx.num_subgroups <= WORKGROUP_SIZE;
+        // the index `num_subgroups` slots later. Subgroups have at least four
+        // lanes, so both halves fit in `WORKGROUP_SIZE` slots.
+        let count = ctx.num_subgroups;
         let leader = subgroupBroadcastFirst(ctx.index);
-        if (ctx.index == leader) & fits {
+        if ctx.index == leader {
             scratch_1a[ctx.subgroup_id] = subgroup_key;
-            scratch_1a[ctx.num_subgroups + ctx.subgroup_id] = subgroup_index;
+            scratch_1a[count + ctx.subgroup_id] = subgroup_index;
         }
-        // Read the count uniformly; its barrier also publishes the winners.
-        if ctx.index == 0u {
-            subgroup_count = ctx.num_subgroups;
-        }
-        let count = workgroupUniformLoad(&subgroup_count);
-
-        if 2u * count <= WORKGROUP_SIZE {
-            // Each lane combines every `lanes`-th winner, then its subgroup
-            // combines its lanes, so every subgroup holds the overall winner.
-            // Unused lanes keep an index above every real one, so they never
-            // win a tie.
-            let rank = subgroupExclusiveAdd(1u);
-            let lanes = subgroupAdd(1u);
-            var best_key = {{ "0xffffffffu" if op == "min" else "0u" }};
-            var best_index = 0xffffffffu;
-            for (var slot = rank; slot < count; slot += lanes) {
-                let slot_key = scratch_1a[slot];
-                let slot_index = scratch_1a[count + slot];
-                let better = (slot_key {{ "<" if op == "min" else ">" }} best_key) | ((slot_key == best_key) & (slot_index < best_index));
-                best_key = select(best_key, slot_key, better);
-                best_index = select(best_index, slot_index, better);
-            }
-            let total_key = subgroup{{ op | capitalize }}(best_key);
-            let total_index = subgroupMin(select(0xffffffffu, best_index, best_key == total_key));
-
-            // Publish the key and index together through the vector result
-            // variable, in `.x` and `.y`, for one workgroup-uniform read. Four
-            // words avoid two-word exchanges, which Apple Silicon can corrupt.
-            // The previous call's readers finished before its release barrier.
-            if ctx.index == 0u {
-                subgroup_vector_result = vec4<u32>(total_key, total_index, 0u, 0u);
-            }
-            let published = workgroupUniformLoad(&subgroup_vector_result);
-            // Let every lane finish reading before another call overwrites
-            // `subgroup_vector_result`; the load's barrier released `scratch_1a`.
-            workgroupBarrier();
-            return ArgKey(published.x, published.y);
-        }
-        // Too many subgroups to store both halves, as with one-lane subgroups.
-        // Let every lane read the count before the reductions below rewrite it.
+        // Every winner is stored before any lane reads them.
         workgroupBarrier();
+
+        // Each lane combines every `lanes`-th winner, then its subgroup combines
+        // its lanes, so every subgroup holds the overall winner. Lanes without a
+        // slot keep an index above every real one, so they never win a tie.
+        let rank = subgroupExclusiveAdd(1u);
+        let lanes = subgroupAdd(1u);
+        var best_key = {{ "0xffffffffu" if op == "min" else "0u" }};
+        var best_index = 0xffffffffu;
+        for (var slot = rank; slot < count; slot += lanes) {
+            let slot_key = scratch_1a[slot];
+            let slot_index = scratch_1a[count + slot];
+            let better = (slot_key {{ "<" if op == "min" else ">" }} best_key) | ((slot_key == best_key) & (slot_index < best_index));
+            best_key = select(best_key, slot_key, better);
+            best_index = select(best_index, slot_index, better);
+        }
+        let total_key = subgroup{{ op | capitalize }}(best_key);
+        let total_index = subgroupMin(select(0xffffffffu, best_index, best_key == total_key));
+
+        // Publish the key and index together through the vector result
+        // variable, in `.x` and `.y`, for one workgroup-uniform read. Four
+        // words avoid two-word exchanges, which Apple Silicon can corrupt.
+        // The previous call's readers finished before its release barrier.
+        if ctx.index == 0u {
+            subgroup_vector_result = vec4<u32>(total_key, total_index, 0u, 0u);
+        }
+        let published = workgroupUniformLoad(&subgroup_vector_result);
+        // Let every lane finish reading before another call overwrites
+        // `subgroup_vector_result`; the load's barrier released `scratch_1a`.
+        workgroupBarrier();
+        return ArgKey(published.x, published.y);
     }
 
     // Reduce the key, then the lowest index among the lanes holding it.

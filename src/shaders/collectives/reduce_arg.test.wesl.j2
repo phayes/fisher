@@ -1,5 +1,5 @@
 import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
-import nibe::collectives::reduce::reduce_sum_u32;
+import nibe::collectives::reduce::{reduce_sum_u32, reduce_sum_vec4u, reduce_max_vec4u};
 {% for t in types(lanes=1) %}
 import nibe::collectives::reduce::{reduce_argmin_{{ t.name }}, reduce_argmax_{{ t.name }}};
 {% endfor %}
@@ -100,6 +100,28 @@ fn test_argmin_argmax_reuse_scratch_{{ t.name }}(ctx: WorkgroupContext) -> vec4<
     );
 }
 {% endfor %}
+
+@expects(vec4<bool>(true))
+fn test_argmin_argmax_interleaved_with_vector_reductions(ctx: WorkgroupContext) -> vec4<bool> {
+    // Vector reductions and argmin/argmax alternate, each with its own
+    // distinct result, so a stale or overwritten shared result shows up.
+    let lane = ctx.index;
+    let last = WORKGROUP_SIZE - 1u;
+    let pivot = WORKGROUP_SIZE / 2u;
+    let distance = select(pivot - lane, lane - pivot, lane >= pivot);
+    let lane_total = WORKGROUP_SIZE * last / 2u;
+
+    let sum = reduce_sum_vec4u(vec4u(lane, 1u, 2u * lane, 7u), ctx);
+    let smallest = reduce_argmin_u32(5u + distance, ctx);
+    let largest = reduce_max_vec4u(vec4u(lane, last - lane, 3u, 2u * lane), ctx);
+    let peak = reduce_argmax_f32(-2.0 - f32(distance), ctx);
+    return vec4(
+        all(sum == vec4u(lane_total, WORKGROUP_SIZE, 2u * lane_total, 7u * WORKGROUP_SIZE)),
+        (smallest.value == 5u) & (smallest.index == pivot),
+        all(largest == vec4u(last, last, 3u, 2u * last)),
+        (peak.value == -2.0) & (peak.index == pivot),
+    );
+}
 
 @expects(vec4<bool>(true))
 fn test_argmin_argmax_signed_zeros_tie_f32(ctx: WorkgroupContext) -> vec4<bool> {
