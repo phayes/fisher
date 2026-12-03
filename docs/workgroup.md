@@ -147,8 +147,9 @@ Unsupported devices must use the disabled mode. For browser WebGPU, also check
 No subgroup-size pipeline override is needed. Hardware chooses the subgroup
 size, and reductions support partial subgroups and workgroups smaller than a
 subgroup. `ctx.subgroup_size` reports that size: a power of two from 4 to 128,
-the same throughout a dispatch. The last subgroup of a workgroup may have fewer
-active invocations.
+the same throughout a dispatch. A subgroup may have fewer active invocations
+than that size, usually only the last subgroup of a workgroup, but WGSL doesn't
+promise it; the collectives stay correct either way.
 
 Collectives that need lanes
 in `ctx.index` order, such as the workgroup scans, check the layout at run time
@@ -177,8 +178,8 @@ storage per entry point, separate from `nibe::collectives::scratch` banks.
 Vector reductions use one of those and a 16-byte variable. `reduce_argmin` and
 `reduce_argmax` use both 4-byte variables and the same 16-byte variable, so an
 entry point that calls both kinds pays for it once. The workgroup scans,
-and the collectives built on them such as the segmented scans, use another
-4-byte variable. WebGPU
+and the collectives built on them, use another 4-byte variable. The segmented
+scans and reductions use that one and a 4-byte variable of their own. WebGPU
 rounds each workgroup variable up to a multiple of 16 bytes when it checks the
 device's `maxComputeWorkgroupStorageSize` limit, so count each as 16 bytes.
 
