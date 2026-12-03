@@ -67,7 +67,9 @@
 //! - With `subgroups`, a scan takes 2 barriers and a reduction or
 //!   `segmented_inclusive_scan_sum_total_u32` 4, when the GPU numbers subgroup
 //!   lanes in `ctx.index` order, as Apple M1 Max does. Otherwise they fall back
-//!   to the cost above plus one barrier and the discarded subgroup work.
+//!   to the cost above plus two barriers, one for this check and one for the
+//!   rejected layout check inside the segment-start scan, and the discarded
+//!   subgroup work.
 
 import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
 import nibe::collectives::scratch::scratch_1a;
@@ -134,7 +136,8 @@ const NO_HEAD = 0xffffffffu;
 @if(subgroups)
 fn ballot_low_bits(count: u32) -> vec4u {
     let counts = min(vec4u(count) - min(vec4u(count), vec4u(0u, 32u, 64u, 96u)), vec4u(32u));
-    // A shift by 32 is undefined, so full words use all ones.
+    // A runtime shift by 32 wraps to a shift by 0, so full words use all ones
+    // instead.
     let low_bits = (vec4u(1u) << (counts & vec4u(31u))) - vec4u(1u);
     return select(low_bits, vec4u(0xffffffffu), counts == vec4u(32u));
 }
@@ -166,8 +169,8 @@ fn ballot_has(heads: vec4u, rank: u32) -> bool {
 // active lanes, `heads` the ballot of segment starts, `local_start` this
 // lane's `last_head_rank`, and `through` this lane's scan within its subgroup.
 //
-// The subgroup's last lane stores `through` in `scratch_1a[ctx.subgroup_id]`,
-// and a head word in `scratch_1a[WORKGROUP_SIZE - 1 - ctx.subgroup_id]`: one
+// When the subgroup is in order, its last lane stores `through` in
+// `scratch_1a[ctx.subgroup_id]`, and a head word in `scratch_1a[WORKGROUP_SIZE - 1 - ctx.subgroup_id]`: one
 // plus the `ctx.index` of the subgroup's last segment start, or `0` if it has
 // none, with bit 31 set when its first lane starts a segment.
 //
@@ -189,12 +192,15 @@ fn publish_segment_subgroup(
 ) -> bool {
     let leading = all(subgroupBallot(true) == ballot_low_bits(lanes));
     let in_order = subgroupAll(leading && ctx.index == ctx.subgroup_id * ctx.subgroup_size + rank);
+    // Store only from in-order subgroups: in other layouts two subgroups'
+    // slots can coincide, and the stores would race.
     if rank == lanes - 1u {
-        scratch_1a[ctx.subgroup_id] = through;
-        let last = select(ctx.index - rank + local_start + 1u, 0u, local_start == NO_HEAD);
-        let first = select(0u, 0x80000000u, ballot_has(heads, 0u));
-        scratch_1a[WORKGROUP_SIZE - 1u - ctx.subgroup_id] = last | first;
-        if !in_order {
+        if in_order {
+            scratch_1a[ctx.subgroup_id] = through;
+            let last = select(ctx.index - rank + local_start + 1u, 0u, local_start == NO_HEAD);
+            let first = select(0u, 0x80000000u, ballot_has(heads, 0u));
+            scratch_1a[WORKGROUP_SIZE - 1u - ctx.subgroup_id] = last | first;
+        } else {
             atomicStore(&segment_layout_mismatch, 1u);
         }
     }

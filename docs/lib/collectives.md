@@ -4743,7 +4743,9 @@ Usage notes:
 - With `subgroups`, a scan takes 2 barriers and a reduction or
   `segmented_inclusive_scan_sum_total_u32` 4, when the GPU numbers subgroup
   lanes in `ctx.index` order, as Apple M1 Max does. Otherwise they fall back
-  to the cost above plus one barrier and the discarded subgroup work.
+  to the cost above plus two barriers, one for this check and one for the
+  rejected layout check inside the segment-start scan, and the discarded
+  subgroup work.
 
 ### SegmentScanTotal
 
