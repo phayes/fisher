@@ -1,6 +1,6 @@
 import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
 {% for t in types(kind="float") %}
-import nibe::stats::moments::{OnlineMoments_{{ t.name }}, online_moments_skewness_{{ t.name }}, online_moments_excess_kurtosis_{{ t.name }}};
+import nibe::stats::moments::OnlineMoments_{{ t.name }};
 import nibe::stats::workgroup::reduce_online_moments_{{ t.name }};
 import nibe::math::float::comparison::approx_eq_{{ t.name }};
 {% endfor %}
@@ -224,6 +224,7 @@ fn last_lane_only_{{ t.name }}(lane: u32) -> OnlineMoments_{{ t.name }} {
 
 // Compares with the last lane's accumulator, each field within 2^-16 relative.
 fn matches_last_lane_{{ t.name }}(actual: OnlineMoments_{{ t.name }}) -> vec4<bool> {
+    // A function call, not a struct literal: see the Naga `process_overrides` issue (gfx-rs/wgpu#7793) in docs/known_issues.md.
     let want = last_lane_moments_{{ t.name }}();
     return vec4(
         (actual.count == want.count) & approx_eq_{{ t.name }}(actual.mean, want.mean, 0.0000153, 0.0000153),
@@ -253,17 +254,23 @@ fn test_reduce_online_moments_small_spread_large_base_{{ t.name }}(ctx: Workgrou
 
 @expects(vec4<bool>(true))
 fn test_reduce_online_moments_no_spread_large_base_{{ t.name }}(ctx: WorkgroupContext) -> vec4<bool> {
-    // Lanes with different counts all hold samples equal to the base. The sums
-    // must stay near zero, far below the 2^72 to 2^144 that a mean off by one
-    // spacing would add, so skewness and excess kurtosis are zero.
+    // Lanes with different counts all hold samples equal to the base, so the
+    // true sums are zero. WGSL division may be off by 2.5 ULP, so the reduction
+    // can leave each lane a small spurious difference `d` from the mean.
+    //
+    // The bound allows |d| <= 2^18: three ULP of a mean error up to 2^40, far
+    // more than the summation's rounding can reach. The sums then stay within
+    // `count * 2^36`, `count * 2^54` and `count * 2^72`. A mean one spacing off,
+    // with |d| = 2^36, adds at least `count * 2^72` to `m2` and overflows `m4`,
+    // so it fails. An infinite or NaN sum fails every comparison.
     let total = reduce_online_moments_{{ t.name }}(lane_moments_{{ t.name }}(3u, ctx.index), ctx);
     let expected = expected_{{ t.name }}(3u).moments;
-    let near_zero = all(abs(total.m2) <= {{ t.one }}) & all(abs(total.m3) <= {{ t.one }}) & all(abs(total.m4) <= {{ t.one }});
+    let n = f32(expected.count);
     return vec4(
         (total.count == expected.count) & approx_eq_{{ t.name }}(total.mean, expected.mean, 0.0, 0.0000153),
-        near_zero,
-        all(online_moments_skewness_{{ t.name }}(total) == {{ t.zero }}),
-        all(online_moments_excess_kurtosis_{{ t.name }}(total) == {{ t.zero }}),
+        all(abs(total.m2) <= {{ t.wgsl }}(n * 68719476736.0)),
+        all(abs(total.m3) <= {{ t.wgsl }}(n * 18014398509481984.0)),
+        all(abs(total.m4) <= {{ t.wgsl }}(n * 4722366482869645213696.0)),
     );
 }
 
