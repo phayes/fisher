@@ -274,8 +274,8 @@ fn cargo_lib(modules: &[PathBuf]) -> Result<String> {
 // ---------------------------------------------------------------------------
 // npm
 
-/// Stages the `nibe` npm package in `out/npm`, bundles it with
-/// `wesl-packager`, and archives it into `out` with `npm pack`.
+/// Stages the npm package in `out/npm`, bundles it with `wesl-packager`, and
+/// archives it into `out` with `npm pack`.
 fn npm(root: &Path, metadata: &Metadata, modules: &[PathBuf], out: &Path) -> Result<()> {
     require_node()?;
     let stage = out.join("npm");
@@ -284,6 +284,13 @@ fn npm(root: &Path, metadata: &Metadata, modules: &[PathBuf], out: &Path) -> Res
     // `./*` so the packager can resolve imports between Nibe's own modules.
     fresh_dir(&stage)?;
     stage_common(root, modules, &stage)?;
+    // wesl-js cannot parse visibility keywords and treats every declaration as
+    // public, so removing them leaves the npm sources meaning the same thing.
+    for module in modules {
+        let path = stage.join("shaders").join(module);
+        let source = fs::read_to_string(&path)?;
+        fs::write(&path, strip_visibility(&source))?;
+    }
     let metadata_value = minijinja::Value::from_serialize(metadata);
     fs::write(
         stage.join("package.json"),
@@ -341,6 +348,49 @@ fn npm(root: &Path, metadata: &Metadata, modules: &[PathBuf], out: &Path) -> Res
         shell_quote(&archive)
     );
     Ok(())
+}
+
+/// Returns `source` with the `public` and `private` keywords removed from every
+/// declaration and import, leaving the rest of each line unchanged. Lines that
+/// start with a comment are left alone.
+fn strip_visibility(source: &str) -> String {
+    const DECLARATIONS: &[&str] = &[
+        "fn", "struct", "const", "override", "var", "alias", "import",
+    ];
+    let mut out = String::with_capacity(source.len());
+    for line in source.split_inclusive('\n') {
+        if line.trim_start().starts_with("//") {
+            out.push_str(line);
+            continue;
+        }
+
+        // Copy the line, skipping each keyword that starts a word and is
+        // followed by a space and a declaration keyword.
+        let mut rest = line;
+        let mut at_word_start = true;
+        while !rest.is_empty() {
+            let keyword = ["public ", "private "]
+                .into_iter()
+                .find(|keyword| rest.starts_with(keyword));
+            if let Some(keyword) = keyword.filter(|_| at_word_start) {
+                let after = &rest[keyword.len()..];
+                let declares = DECLARATIONS.iter().any(|declaration| {
+                    after.strip_prefix(declaration).is_some_and(|tail| {
+                        !tail.starts_with(|c: char| c.is_ascii_alphanumeric() || c == '_')
+                    })
+                });
+                if declares {
+                    rest = after;
+                    continue;
+                }
+            }
+            let c = rest.chars().next().unwrap();
+            at_word_start = !(c.is_ascii_alphanumeric() || c == '_');
+            out.push(c);
+            rest = &rest[c.len_utf8()..];
+        }
+    }
+    out
 }
 
 /// Returns `path` as a POSIX shell word, single-quoted when it contains
@@ -470,6 +520,35 @@ mod tests {
         assert!(lib.contains(
             "name: \"geom\",\n            source: include_str!(\"../shaders/geom.wesl\"),\n            submodules: &[&r#aabb::MODULE],"
         ), "{lib}");
+    }
+
+    #[test]
+    fn strip_visibility_removes_keywords_from_declarations_only() {
+        let source = "//! A public domain note: public fn in prose stays.\n\
+            public import nibe_gpu::workgroup::{WORKGROUP_SIZE, WorkgroupContext};\n\
+            @if(subgroups)\n\
+            public import nibe_gpu::bits::mask;\n\
+            /// Keep public fn here too.\n\
+            public struct Pair { republic: u32, public_count: u32 }\n\
+            @must_use public fn f(publicity: u32) -> u32 { return publicity; } // public fn\n\
+            public const LIMIT = 3u;\n\
+            public override SIZE: u32 = 1u;\n\
+            public var<workgroup> scratch: array<u32, 4>;\n\
+            private alias Index = u32;\n\
+            fn public_helper() {}\n";
+        let expected = "//! A public domain note: public fn in prose stays.\n\
+            import nibe_gpu::workgroup::{WORKGROUP_SIZE, WorkgroupContext};\n\
+            @if(subgroups)\n\
+            import nibe_gpu::bits::mask;\n\
+            /// Keep public fn here too.\n\
+            struct Pair { republic: u32, public_count: u32 }\n\
+            @must_use fn f(publicity: u32) -> u32 { return publicity; } // fn\n\
+            const LIMIT = 3u;\n\
+            override SIZE: u32 = 1u;\n\
+            var<workgroup> scratch: array<u32, 4>;\n\
+            alias Index = u32;\n\
+            fn public_helper() {}\n";
+        assert_eq!(strip_visibility(source), expected);
     }
 
     #[test]

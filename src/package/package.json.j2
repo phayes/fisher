@@ -4,6 +4,12 @@
   "version": "{{ version }}",
   "description": "{{ meta.description }}",
   "license": "{{ meta.license }}",
+  "repository": {
+    "type": "git",
+    "url": "git+{{ meta.repository }}.git"
+  },
+  "homepage": "{{ meta.homepage }}",
+  "bugs": "{{ meta.repository }}/issues",
   "keywords": ["wesl", "wgsl", "shader", "webgpu", "gpu", "compute"],
   "type": "module",
   "files": ["dist"{% for file in licenses %}, "{{ file }}"{% endfor %}, "README.md"],

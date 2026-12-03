@@ -210,7 +210,9 @@ license both manifests share.
   the whole library (about 1.4 MB) because its formatter, Biome, ignores the
   output file; smaller subsets bundle fine. `package.json` declares its `./*` export
   before the packager runs, so bundles that import other Nibe modules import
-  those modules' bundles.
+  those modules' bundles. wesl-js 0.7.31 cannot parse `public` or `private`
+  and treats every declaration as public, so the staged copy drops those
+  keywords from declarations and imports. Comment lines are left unchanged.
 
-Neither package is yet tested in a clean consumer project. See the
+Neither package is tested automatically in a clean consumer project. See the
 [roadmap](../dev/roadmap.md) for outstanding distribution work.
