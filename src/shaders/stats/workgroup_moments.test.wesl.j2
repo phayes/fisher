@@ -1,0 +1,225 @@
+import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
+{% for t in types(kind="float") %}
+import nibe::stats::moments::OnlineMoments_{{ t.name }};
+import nibe::stats::workgroup::reduce_online_moments_{{ t.name }};
+import nibe::math::float::comparison::approx_eq_{{ t.name }};
+{% endfor %}
+
+// Each lane holds a closed-form set of samples: `center + slope * offset`, where the
+// offsets of `count` samples are `0`; `-1, 1`; `-1, -1, 2`; or `-1, -1, -1, 3`.
+// Their mean is zero, so the lane's mean is `center`. Their sums of squares, cubes
+// and fourth powers are `OFFSET_M2[count]`, `OFFSET_M3[count]` and
+// `OFFSET_M4[count]`, so a lane's `m2`, `m3` and `m4` are those times `slope^2`,
+// `slope^3` and `slope^4`. The expected result comes from a two-pass loop over every
+// lane's raw samples, so neither side uses a merge.
+//
+// Two datasets, checked with exact rationals:
+//
+// - Skewed (pattern `0`): slopes `2` to `5`, all positive. The total `m3` is 15% to
+//   67% of the sum of `|sample - mean|^3`.
+// - Cancelling (pattern `1`): slopes `0.5` to `2`, with signs alternating by lane,
+//   so the lanes' `m3` terms take both signs. From 31 lanes up, the total `m3` is
+//   0.5% to 17% of that sum.
+//
+// Every sample is a multiple of 1/2 and every sum stays below 2^20 at 1024 lanes, so
+// the sums of samples are exact in `f32` in any order. The means then differ only
+// by one division. Each central sum is compared within 2^-10 of the sum of the
+// magnitudes of its terms, which the loop also computes: rounding scales with
+// those magnitudes, not with a total that cancels.
+
+const OFFSET_M2 = array<f32, 5>(0.0, 0.0, 2.0, 6.0, 12.0);
+const OFFSET_M3 = array<f32, 5>(0.0, 0.0, 0.0, 6.0, 24.0);
+const OFFSET_M4 = array<f32, 5>(0.0, 0.0, 2.0, 18.0, 84.0);
+
+// Lanes whose `lane % 5` is `2` have no samples, starting with lane `2`. The
+// others hold one to four.
+fn lane_count(lane: u32) -> u32 {
+    return select(lane % 4u + 1u, 0u, lane % 5u == 2u);
+}
+
+// Returns offset `j` of a lane with `count` samples.
+fn offset(j: u32, count: u32) -> f32 {
+    if count == 2u {
+        return select(1.0, -1.0, j == 0u);
+    }
+    return select(-1.0, f32(count - 1u), j + 1u == count);
+}
+
+// Values that an empty accumulator's other fields carry. Any of them reaching a
+// sum makes the result non-finite or far from the expected value.
+const GARBAGE_MEAN = 1e30;
+const GARBAGE_MOMENT = 3e30;
+
+{# A literal of type `t` from the first `t.lanes` of `values`. #}
+{% macro components(t, values) -%}
+{{ literal(t, values[0] if t.lanes == 1 else values[:t.lanes]) }}
+{%- endmacro %}
+{% for t in types(kind="float") %}
+{% set garbage = "OnlineMoments_" ~ t.name ~ "(0u, " ~ t.wgsl ~ "(GARBAGE_MEAN), " ~ t.wgsl ~ "(GARBAGE_MOMENT), " ~ t.wgsl ~ "(-GARBAGE_MOMENT), " ~ t.wgsl ~ "(GARBAGE_MOMENT))" %}
+{% set last_lane = "OnlineMoments_" ~ t.name ~ "(5u, " ~ components(t, [1.5, -2.25, 3.75, -4.5]) ~ ", " ~ components(t, [10.0, 20.5, 30.25, 40.75]) ~ ", " ~ components(t, [-3.5, 7.25, 0.5, -12.0]) ~ ", " ~ components(t, [40.0, 90.5, 150.25, 330.75]) ~ ")" %}
+
+// Component `k` of a lane's center is `((lane * (k + 3) + k) % 11) - 4 + 10 * k`,
+// so components differ and a swapped component changes the result.
+fn center_{{ t.name }}(lane: u32) -> {{ t.wgsl }} {
+    return {{ t.wgsl }}(
+{%- for k in range(t.lanes) -%}
+f32((lane * {{ k + 3 }}u + {{ k }}u) % 11u) - 4.0 + {{ 10 * k }}.0{{ ", " if not loop.last }}
+{%- endfor -%}
+);
+}
+
+// Returns `lane`'s slope for `pattern`: `0` skewed, `1` cancelling.
+fn slope_{{ t.name }}(pattern: u32, lane: u32) -> {{ t.wgsl }} {
+    if pattern == 0u {
+        return {{ components(t, [2.0, 3.0, 4.0, 5.0]) }};
+    }
+    return {{ components(t, [0.5, 1.0, 1.5, 2.0]) }} * {{ t.wgsl }}(
+{%- for k in range(t.lanes) -%}
+select(-1.0, 1.0, (lane + {{ k }}u) % 2u == 0u){{ ", " if not loop.last }}
+{%- endfor -%}
+);
+}
+
+// Returns sample `j` of `lane` for `pattern`.
+fn sample_{{ t.name }}(pattern: u32, lane: u32, j: u32) -> {{ t.wgsl }} {
+    return center_{{ t.name }}(lane) + slope_{{ t.name }}(pattern, lane) * offset(j, lane_count(lane));
+}
+
+// Returns `lane`'s accumulator for `pattern`, built from closed forms, with garbage
+// in the other fields of an empty one.
+fn lane_moments_{{ t.name }}(pattern: u32, lane: u32) -> OnlineMoments_{{ t.name }} {
+    let count = lane_count(lane);
+    if count == 0u {
+        return {{ garbage }};
+    }
+    let slope = slope_{{ t.name }}(pattern, lane);
+    let slope2 = slope * slope;
+    return OnlineMoments_{{ t.name }}(count, center_{{ t.name }}(lane), slope2 * OFFSET_M2[count], slope2 * slope * OFFSET_M3[count], slope2 * slope2 * OFFSET_M4[count]);
+}
+
+// The expected statistics for a pattern, and the sum of the magnitudes of the terms
+// added into `m3`. The terms of `m2` and `m4` are never negative.
+struct Expected_{{ t.name }} {
+    moments: OnlineMoments_{{ t.name }},
+    m3_magnitude: {{ t.wgsl }},
+}
+
+// Returns the count, mean and central sums of every lane's samples for `pattern`,
+// by two passes over them.
+fn expected_{{ t.name }}(pattern: u32) -> Expected_{{ t.name }} {
+    var count = 0u;
+    var sum = {{ t.zero }};
+    for (var lane = 0u; lane < WORKGROUP_SIZE; lane++) {
+        for (var j = 0u; j < lane_count(lane); j++) {
+            sum += sample_{{ t.name }}(pattern, lane, j);
+            count += 1u;
+        }
+    }
+    let mean = sum / f32(max(count, 1u));
+    var m2 = {{ t.zero }};
+    var m3 = {{ t.zero }};
+    var m4 = {{ t.zero }};
+    var m3_magnitude = {{ t.zero }};
+    for (var lane = 0u; lane < WORKGROUP_SIZE; lane++) {
+        for (var j = 0u; j < lane_count(lane); j++) {
+            let e = sample_{{ t.name }}(pattern, lane, j) - mean;
+            let e2 = e * e;
+            m2 += e2;
+            m3 += e2 * e;
+            m4 += e2 * e2;
+            m3_magnitude += abs(e2 * e);
+        }
+    }
+    return Expected_{{ t.name }}(OnlineMoments_{{ t.name }}(count, mean, m2, m3, m4), m3_magnitude);
+}
+
+// Compares the count exactly, the mean within 2^-16 relative with the same
+// absolute floor, and each central sum within 2^-10 of its terms' magnitudes.
+fn matches_{{ t.name }}(actual: OnlineMoments_{{ t.name }}, expected: Expected_{{ t.name }}) -> vec4<bool> {
+    let want = expected.moments;
+    return vec4(
+        (actual.count == want.count) & approx_eq_{{ t.name }}(actual.mean, want.mean, 0.0000153, 0.0000153),
+        all(abs(actual.m2 - want.m2) <= want.m2 * 0.000977),
+        all(abs(actual.m3 - want.m3) <= expected.m3_magnitude * 0.000977),
+        all(abs(actual.m4 - want.m4) <= want.m4 * 0.000977),
+    );
+}
+
+// The accumulator of the only lane with samples in the one-lane tests.
+fn last_lane_moments_{{ t.name }}() -> OnlineMoments_{{ t.name }} {
+    return {{ last_lane }};
+}
+
+// Only the last lane holds samples, with fixed sums.
+fn last_lane_only_{{ t.name }}(lane: u32) -> OnlineMoments_{{ t.name }} {
+    if lane + 1u == WORKGROUP_SIZE {
+        return last_lane_moments_{{ t.name }}();
+    }
+    return {{ garbage }};
+}
+
+// Compares with the last lane's accumulator, each field within 2^-16 relative.
+fn matches_last_lane_{{ t.name }}(actual: OnlineMoments_{{ t.name }}) -> vec4<bool> {
+    let want = last_lane_moments_{{ t.name }}();
+    return vec4(
+        (actual.count == want.count) & approx_eq_{{ t.name }}(actual.mean, want.mean, 0.0000153, 0.0000153),
+        approx_eq_{{ t.name }}(actual.m2, want.m2, 0.0000153, 0.0000153),
+        approx_eq_{{ t.name }}(actual.m3, want.m3, 0.0000153, 0.0000153),
+        approx_eq_{{ t.name }}(actual.m4, want.m4, 0.0000153, 0.0000153),
+    );
+}
+
+@expects(vec4<bool>(true))
+fn test_reduce_online_moments_skewed_{{ t.name }}(ctx: WorkgroupContext) -> vec4<bool> {
+    let total = reduce_online_moments_{{ t.name }}(lane_moments_{{ t.name }}(0u, ctx.index), ctx);
+    return matches_{{ t.name }}(total, expected_{{ t.name }}(0u));
+}
+
+@expects(vec4<bool>(true))
+fn test_reduce_online_moments_cancelling_{{ t.name }}(ctx: WorkgroupContext) -> vec4<bool> {
+    let total = reduce_online_moments_{{ t.name }}(lane_moments_{{ t.name }}(1u, ctx.index), ctx);
+    return matches_{{ t.name }}(total, expected_{{ t.name }}(1u));
+}
+
+@expects(vec4<bool>(true))
+fn test_reduce_online_moments_all_empty_{{ t.name }}(ctx: WorkgroupContext) -> vec4<bool> {
+    // Every lane passes an empty accumulator with garbage fields.
+    let total = reduce_online_moments_{{ t.name }}({{ garbage }}, ctx);
+    return vec4(
+        (total.count == 0u) & all(total.mean == {{ t.zero }}),
+        all(total.m2 == {{ t.zero }}),
+        all(total.m3 == {{ t.zero }}),
+        all(total.m4 == {{ t.zero }}),
+    );
+}
+
+@expects(vec4<bool>(true))
+fn test_reduce_online_moments_one_lane_{{ t.name }}(ctx: WorkgroupContext) -> vec4<bool> {
+    let total = reduce_online_moments_{{ t.name }}(last_lane_only_{{ t.name }}(ctx.index), ctx);
+    return matches_last_lane_{{ t.name }}(total);
+}
+
+@expects(vec4<bool>(true))
+fn test_reduce_online_moments_repeated_calls_and_uniform_result_{{ t.name }}(ctx: WorkgroupContext) -> vec4<bool> {
+    // The result's fields control branches around more calls; only the first
+    // branch's condition holds. The last call repeats the first.
+    let lane = ctx.index;
+    let first = reduce_online_moments_{{ t.name }}(lane_moments_{{ t.name }}(0u, lane), ctx);
+    var inner = OnlineMoments_{{ t.name }}(0u, {{ t.zero }}, {{ t.zero }}, {{ t.zero }}, {{ t.zero }});
+    if first.count > 0u && all(first.m4 >= {{ t.zero }}) {
+        inner = reduce_online_moments_{{ t.name }}(last_lane_only_{{ t.name }}(lane), ctx);
+    }
+    var skipped = 7u;
+    if any(abs(first.m3) > {{ t.wgsl }}(1e30)) {
+        skipped = reduce_online_moments_{{ t.name }}(lane_moments_{{ t.name }}(0u, lane), ctx).count;
+    }
+    let again = reduce_online_moments_{{ t.name }}(lane_moments_{{ t.name }}(0u, lane), ctx);
+    let expected = expected_{{ t.name }}(0u);
+    return vec4(
+        all(matches_{{ t.name }}(first, expected)),
+        all(matches_last_lane_{{ t.name }}(inner)),
+        skipped == 7u,
+        all(matches_{{ t.name }}(again, expected)),
+    );
+}
+{% endfor %}

@@ -1,7 +1,8 @@
 //! Combine one running-statistics accumulator per invocation (lane) into one
 //! accumulator for the whole workgroup.
 //!
-//! Each lane summarizes its own samples with `nibe::stats::online`, then every
+//! Each lane summarizes its own samples with `nibe::stats::online` or
+//! `nibe::stats::moments`, then every
 //! lane calls a reduction here and receives the workgroup's combined
 //! accumulator. This example finds the mean and population variance of the
 //! samples in a buffer with one workgroup:
@@ -48,6 +49,7 @@ import nibe::collectives::reduce::reduce_sum_u32;
 {% for t in types(kind="float") %}
 import nibe::collectives::reduce::reduce_sum_{{ t.name }};
 import nibe::stats::online::{OnlineStats_{{ t.name }}, OnlineCovariance_{{ t.name }}};
+import nibe::stats::moments::OnlineMoments_{{ t.name }};
 {% endfor %}
 
 {# Caller duties shared by every reduction; `input` names its accumulator parameter. #}
@@ -180,5 +182,45 @@ public fn reduce_online_covariance_{{ t.name }}(cov: OnlineCovariance_{{ t.name 
     let delta_y = lane_mean_y - mean_y;
     let comoment = reduce_sum_{{ t.name }}(lane_comoment + weight * delta_x * delta_y, ctx);
     return OnlineCovariance_{{ t.name }}(count, mean_x, mean_y, comoment);
+}
+
+/// Returns one accumulator holding the samples of every lane's `moments`, to every lane.
+/// Workgroup collective; compute stage only.
+///
+{{ caller_duties("moments", "samples") }}
+///
+/// Requires:
+///
+/// - Every sample, across all lanes, within `2^20` of the mean of all samples. This keeps
+///   every intermediate sum finite for any `count`, as for `online_moments_merge`.
+{{ count_limits() }}
+///
+{{ result_contract("online_moments_merge", t) }}
+///
+{{ variant("reduce_online_moments", type=t) }}
+{{ banks(t) }}
+public fn reduce_online_moments_{{ t.name }}(moments: OnlineMoments_{{ t.name }}, ctx: WorkgroupContext) -> OnlineMoments_{{ t.name }} {
+    // Zero the fields of an empty accumulator so its contents can't reach the sums.
+    let has_samples = moments.count != 0u;
+    let lane_mean = select({{ t.zero }}, moments.mean, has_samples);
+    let lane_m2 = select({{ t.zero }}, moments.m2, has_samples);
+    let lane_m3 = select({{ t.zero }}, moments.m3, has_samples);
+    let lane_m4 = select({{ t.zero }}, moments.m4, has_samples);
+    let weight = f32(moments.count);
+
+    // The combined mean is the count-weighted mean of the lane means. The divisor
+    // is clamped so an all-empty workgroup gets a zero mean.
+    let count = reduce_sum_u32(moments.count, ctx);
+    let mean = reduce_sum_{{ t.name }}(weight * lane_mean, ctx) / f32(max(count, 1u));
+
+    // Shift each lane's central sums from its own mean to the combined mean, by
+    // `d = lane_mean - mean`, using the binomial expansion of `(x - lane_mean + d)^p`.
+    // An empty lane adds zero, since all its sums and its weight are zero.
+    let d = lane_mean - mean;
+    let d2 = d * d;
+    let m2 = reduce_sum_{{ t.name }}(lane_m2 + weight * d2, ctx);
+    let m3 = reduce_sum_{{ t.name }}(lane_m3 + d * (3.0 * lane_m2 + weight * d2), ctx);
+    let m4 = reduce_sum_{{ t.name }}(lane_m4 + d * (4.0 * lane_m3 + d * (6.0 * lane_m2 + weight * d2)), ctx);
+    return OnlineMoments_{{ t.name }}(count, mean, m2, m3, m4);
 }
 {% endfor %}

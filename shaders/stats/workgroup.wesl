@@ -2,7 +2,8 @@
 //! Combine one running-statistics accumulator per invocation (lane) into one
 //! accumulator for the whole workgroup.
 //!
-//! Each lane summarizes its own samples with `nibe::stats::online`, then every
+//! Each lane summarizes its own samples with `nibe::stats::online` or
+//! `nibe::stats::moments`, then every
 //! lane calls a reduction here and receives the workgroup's combined
 //! accumulator. This example finds the mean and population variance of the
 //! samples in a buffer with one workgroup:
@@ -49,15 +50,19 @@ import nibe::collectives::reduce::reduce_sum_u32;
 
 import nibe::collectives::reduce::reduce_sum_f32;
 import nibe::stats::online::{OnlineCovariance_f32, OnlineStats_f32};
+import nibe::stats::moments::OnlineMoments_f32;
 
 import nibe::collectives::reduce::reduce_sum_vec2f;
 import nibe::stats::online::{OnlineCovariance_vec2f, OnlineStats_vec2f};
+import nibe::stats::moments::OnlineMoments_vec2f;
 
 import nibe::collectives::reduce::reduce_sum_vec3f;
 import nibe::stats::online::{OnlineCovariance_vec3f, OnlineStats_vec3f};
+import nibe::stats::moments::OnlineMoments_vec3f;
 
 import nibe::collectives::reduce::reduce_sum_vec4f;
 import nibe::stats::online::{OnlineCovariance_vec4f, OnlineStats_vec4f};
+import nibe::stats::moments::OnlineMoments_vec4f;
 
 /// Returns one accumulator holding the samples of every lane's `stats`, to every lane.
 /// Workgroup collective; compute stage only.
@@ -182,6 +187,71 @@ public fn reduce_online_covariance_f32(
     let delta_y = lane_mean_y - mean_y;
     let comoment = reduce_sum_f32(lane_comoment + weight * delta_x * delta_y, ctx);
     return OnlineCovariance_f32(count, mean_x, mean_y, comoment);
+}
+
+/// Returns one accumulator holding the samples of every lane's `moments`, to every lane.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+///   size, including one and sizes that are not powers of two);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+/// - pass an empty `moments`, with `count` zero, from lanes with no samples; they
+///   must still call. The other fields of an empty accumulator are ignored.
+///
+/// Requires:
+///
+/// - Every sample, across all lanes, within `2^20` of the mean of all samples. This keeps
+///   every intermediate sum finite for any `count`, as for `online_moments_merge`.
+/// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
+///
+/// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
+/// below 2^-23.
+///
+/// Matches merging every lane's accumulator with `online_moments_merge`, up to rounding.
+/// Workgroup size, subgroup layout, lane order and the `subgroups` feature change
+/// only the rounding. When every lane's `count` is zero, returns an empty
+/// accumulator with every field zero.
+///
+/// Every field of the result is workgroup-uniform, so it can control a branch or
+/// loop that calls more collectives.
+///
+/// With `subgroups`, also uses two 4-byte workgroup variables per entry point,
+/// which count as 16 bytes each toward the device's workgroup storage limit.
+/// They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+/// entry point that also calls those reductions pays for them once.
+///
+/// @family reduce_online_moments
+/// @variant type=f32
+/// @scratch 1a
+public fn reduce_online_moments_f32(
+    moments: OnlineMoments_f32,
+    ctx: WorkgroupContext,
+) -> OnlineMoments_f32 {
+    // Zero the fields of an empty accumulator so its contents can't reach the sums.
+    let has_samples = moments.count != 0u;
+    let lane_mean = select(0.0, moments.mean, has_samples);
+    let lane_m2 = select(0.0, moments.m2, has_samples);
+    let lane_m3 = select(0.0, moments.m3, has_samples);
+    let lane_m4 = select(0.0, moments.m4, has_samples);
+    let weight = f32(moments.count);
+
+    // The combined mean is the count-weighted mean of the lane means. The divisor
+    // is clamped so an all-empty workgroup gets a zero mean.
+    let count = reduce_sum_u32(moments.count, ctx);
+    let mean = reduce_sum_f32(weight * lane_mean, ctx) / f32(max(count, 1u));
+
+    // Shift each lane's central sums from its own mean to the combined mean, by
+    // `d = lane_mean - mean`, using the binomial expansion of `(x - lane_mean + d)^p`.
+    // An empty lane adds zero, since all its sums and its weight are zero.
+    let d = lane_mean - mean;
+    let d2 = d * d;
+    let m2 = reduce_sum_f32(lane_m2 + weight * d2, ctx);
+    let m3 = reduce_sum_f32(lane_m3 + d * (3.0 * lane_m2 + weight * d2), ctx);
+    let m4 = reduce_sum_f32(lane_m4 + d * (4.0 * lane_m3 + d * (6.0 * lane_m2 + weight * d2)), ctx);
+    return OnlineMoments_f32(count, mean, m2, m3, m4);
 }
 
 /// Returns one accumulator holding the samples of every lane's `stats`, to every lane.
@@ -313,6 +383,76 @@ public fn reduce_online_covariance_vec2f(
     return OnlineCovariance_vec2f(count, mean_x, mean_y, comoment);
 }
 
+/// Returns one accumulator holding the samples of every lane's `moments`, to every lane.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+///   size, including one and sizes that are not powers of two);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+/// - pass an empty `moments`, with `count` zero, from lanes with no samples; they
+///   must still call. The other fields of an empty accumulator are ignored.
+///
+/// Requires:
+///
+/// - Every sample, across all lanes, within `2^20` of the mean of all samples. This keeps
+///   every intermediate sum finite for any `count`, as for `online_moments_merge`.
+/// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
+///
+/// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
+/// below 2^-23.
+///
+/// Matches merging every lane's accumulator with `online_moments_merge`, up to rounding.
+/// Workgroup size, subgroup layout, lane order and the `subgroups` feature change
+/// only the rounding. When every lane's `count` is zero, returns an empty
+/// accumulator with every field zero.
+///
+/// Vector components are separate statistics that share one `count`.
+///
+/// Every field of the result is workgroup-uniform, so it can control a branch or
+/// loop that calls more collectives.
+///
+/// With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
+/// entry point, which count as 16 bytes each toward the device's workgroup storage limit.
+/// They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+/// entry point that also calls those reductions pays for them once.
+///
+/// @family reduce_online_moments
+/// @variant type=vec2f
+/// @scratch 1a 4a
+public fn reduce_online_moments_vec2f(
+    moments: OnlineMoments_vec2f,
+    ctx: WorkgroupContext,
+) -> OnlineMoments_vec2f {
+    // Zero the fields of an empty accumulator so its contents can't reach the sums.
+    let has_samples = moments.count != 0u;
+    let lane_mean = select(vec2f(0.0), moments.mean, has_samples);
+    let lane_m2 = select(vec2f(0.0), moments.m2, has_samples);
+    let lane_m3 = select(vec2f(0.0), moments.m3, has_samples);
+    let lane_m4 = select(vec2f(0.0), moments.m4, has_samples);
+    let weight = f32(moments.count);
+
+    // The combined mean is the count-weighted mean of the lane means. The divisor
+    // is clamped so an all-empty workgroup gets a zero mean.
+    let count = reduce_sum_u32(moments.count, ctx);
+    let mean = reduce_sum_vec2f(weight * lane_mean, ctx) / f32(max(count, 1u));
+
+    // Shift each lane's central sums from its own mean to the combined mean, by
+    // `d = lane_mean - mean`, using the binomial expansion of `(x - lane_mean + d)^p`.
+    // An empty lane adds zero, since all its sums and its weight are zero.
+    let d = lane_mean - mean;
+    let d2 = d * d;
+    let m2 = reduce_sum_vec2f(lane_m2 + weight * d2, ctx);
+    let m3 = reduce_sum_vec2f(lane_m3 + d * (3.0 * lane_m2 + weight * d2), ctx);
+    let m4 = reduce_sum_vec2f(
+            lane_m4 + d * (4.0 * lane_m3 + d * (6.0 * lane_m2 + weight * d2)),
+            ctx,
+        );
+    return OnlineMoments_vec2f(count, mean, m2, m3, m4);
+}
+
 /// Returns one accumulator holding the samples of every lane's `stats`, to every lane.
 /// Workgroup collective; compute stage only.
 ///
@@ -442,6 +582,76 @@ public fn reduce_online_covariance_vec3f(
     return OnlineCovariance_vec3f(count, mean_x, mean_y, comoment);
 }
 
+/// Returns one accumulator holding the samples of every lane's `moments`, to every lane.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+///   size, including one and sizes that are not powers of two);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+/// - pass an empty `moments`, with `count` zero, from lanes with no samples; they
+///   must still call. The other fields of an empty accumulator are ignored.
+///
+/// Requires:
+///
+/// - Every sample, across all lanes, within `2^20` of the mean of all samples. This keeps
+///   every intermediate sum finite for any `count`, as for `online_moments_merge`.
+/// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
+///
+/// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
+/// below 2^-23.
+///
+/// Matches merging every lane's accumulator with `online_moments_merge`, up to rounding.
+/// Workgroup size, subgroup layout, lane order and the `subgroups` feature change
+/// only the rounding. When every lane's `count` is zero, returns an empty
+/// accumulator with every field zero.
+///
+/// Vector components are separate statistics that share one `count`.
+///
+/// Every field of the result is workgroup-uniform, so it can control a branch or
+/// loop that calls more collectives.
+///
+/// With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
+/// entry point, which count as 16 bytes each toward the device's workgroup storage limit.
+/// They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+/// entry point that also calls those reductions pays for them once.
+///
+/// @family reduce_online_moments
+/// @variant type=vec3f
+/// @scratch 1a 4a
+public fn reduce_online_moments_vec3f(
+    moments: OnlineMoments_vec3f,
+    ctx: WorkgroupContext,
+) -> OnlineMoments_vec3f {
+    // Zero the fields of an empty accumulator so its contents can't reach the sums.
+    let has_samples = moments.count != 0u;
+    let lane_mean = select(vec3f(0.0), moments.mean, has_samples);
+    let lane_m2 = select(vec3f(0.0), moments.m2, has_samples);
+    let lane_m3 = select(vec3f(0.0), moments.m3, has_samples);
+    let lane_m4 = select(vec3f(0.0), moments.m4, has_samples);
+    let weight = f32(moments.count);
+
+    // The combined mean is the count-weighted mean of the lane means. The divisor
+    // is clamped so an all-empty workgroup gets a zero mean.
+    let count = reduce_sum_u32(moments.count, ctx);
+    let mean = reduce_sum_vec3f(weight * lane_mean, ctx) / f32(max(count, 1u));
+
+    // Shift each lane's central sums from its own mean to the combined mean, by
+    // `d = lane_mean - mean`, using the binomial expansion of `(x - lane_mean + d)^p`.
+    // An empty lane adds zero, since all its sums and its weight are zero.
+    let d = lane_mean - mean;
+    let d2 = d * d;
+    let m2 = reduce_sum_vec3f(lane_m2 + weight * d2, ctx);
+    let m3 = reduce_sum_vec3f(lane_m3 + d * (3.0 * lane_m2 + weight * d2), ctx);
+    let m4 = reduce_sum_vec3f(
+            lane_m4 + d * (4.0 * lane_m3 + d * (6.0 * lane_m2 + weight * d2)),
+            ctx,
+        );
+    return OnlineMoments_vec3f(count, mean, m2, m3, m4);
+}
+
 /// Returns one accumulator holding the samples of every lane's `stats`, to every lane.
 /// Workgroup collective; compute stage only.
 ///
@@ -569,4 +779,74 @@ public fn reduce_online_covariance_vec4f(
     let delta_y = lane_mean_y - mean_y;
     let comoment = reduce_sum_vec4f(lane_comoment + weight * delta_x * delta_y, ctx);
     return OnlineCovariance_vec4f(count, mean_x, mean_y, comoment);
+}
+
+/// Returns one accumulator holding the samples of every lane's `moments`, to every lane.
+/// Workgroup collective; compute stage only.
+///
+/// The caller must:
+///
+/// - set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+///   size, including one and sizes that are not powers of two);
+/// - call from every lane, in workgroup-uniform control flow and in the same order;
+/// - pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+/// - pass an empty `moments`, with `count` zero, from lanes with no samples; they
+///   must still call. The other fields of an empty accumulator are ignored.
+///
+/// Requires:
+///
+/// - Every sample, across all lanes, within `2^20` of the mean of all samples. This keeps
+///   every intermediate sum finite for any `count`, as for `online_moments_merge`.
+/// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
+///
+/// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
+/// below 2^-23.
+///
+/// Matches merging every lane's accumulator with `online_moments_merge`, up to rounding.
+/// Workgroup size, subgroup layout, lane order and the `subgroups` feature change
+/// only the rounding. When every lane's `count` is zero, returns an empty
+/// accumulator with every field zero.
+///
+/// Vector components are separate statistics that share one `count`.
+///
+/// Every field of the result is workgroup-uniform, so it can control a branch or
+/// loop that calls more collectives.
+///
+/// With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
+/// entry point, which count as 16 bytes each toward the device's workgroup storage limit.
+/// They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+/// entry point that also calls those reductions pays for them once.
+///
+/// @family reduce_online_moments
+/// @variant type=vec4f
+/// @scratch 1a 4a
+public fn reduce_online_moments_vec4f(
+    moments: OnlineMoments_vec4f,
+    ctx: WorkgroupContext,
+) -> OnlineMoments_vec4f {
+    // Zero the fields of an empty accumulator so its contents can't reach the sums.
+    let has_samples = moments.count != 0u;
+    let lane_mean = select(vec4f(0.0), moments.mean, has_samples);
+    let lane_m2 = select(vec4f(0.0), moments.m2, has_samples);
+    let lane_m3 = select(vec4f(0.0), moments.m3, has_samples);
+    let lane_m4 = select(vec4f(0.0), moments.m4, has_samples);
+    let weight = f32(moments.count);
+
+    // The combined mean is the count-weighted mean of the lane means. The divisor
+    // is clamped so an all-empty workgroup gets a zero mean.
+    let count = reduce_sum_u32(moments.count, ctx);
+    let mean = reduce_sum_vec4f(weight * lane_mean, ctx) / f32(max(count, 1u));
+
+    // Shift each lane's central sums from its own mean to the combined mean, by
+    // `d = lane_mean - mean`, using the binomial expansion of `(x - lane_mean + d)^p`.
+    // An empty lane adds zero, since all its sums and its weight are zero.
+    let d = lane_mean - mean;
+    let d2 = d * d;
+    let m2 = reduce_sum_vec4f(lane_m2 + weight * d2, ctx);
+    let m3 = reduce_sum_vec4f(lane_m3 + d * (3.0 * lane_m2 + weight * d2), ctx);
+    let m4 = reduce_sum_vec4f(
+            lane_m4 + d * (4.0 * lane_m3 + d * (6.0 * lane_m2 + weight * d2)),
+            ctx,
+        );
+    return OnlineMoments_vec4f(count, mean, m2, m3, m4);
 }
