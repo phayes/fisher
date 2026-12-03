@@ -159,7 +159,10 @@ all invocations must reach a workgroup collective in uniform control flow, so
 all those subgroups participate. Logical padding contributes an identity value.
 
 Both modes use `scratch_1a`, still allocated with `WORKGROUP_SIZE` elements;
-vector reductions and scans use `scratch_4a` instead.
+vector reductions and scans use `scratch_4a` instead. At 1024 lanes,
+`scratch_4a` alone takes 16384 bytes, the WebGPU default
+`maxComputeWorkgroupStorageSize`. Vector collectives at that size need a raised
+storage limit, not just a raised invocation limit, or a smaller workgroup.
 A parent collective can retain state in `scratch_1b` across a reduction call.
 Even a workgroup with one invocation uses scratch storage and barriers.
 Floating-point operations may run in a different order in each mode, so their

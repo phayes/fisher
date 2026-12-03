@@ -43,8 +43,11 @@ Don't pass values between lanes through `scratch_2a` or `scratch_2b` for now.
 On Apple Silicon, a lane that reads a two-word element another lane wrote can get
 a wrong second word, in workgroups of 17 to 31 invocations; see
 [known issues](../known_issues.md#two-word-workgroup-exchanges-on-apple-silicon).
-Exchange such values one word at a time through a one-word bank instead. Each
-lane may still keep its own two-word value in its own slot.
+Exchange such values one word at a time through a one-word bank instead, or pad
+them into a four-word bank: four-word elements are
+[not affected](../dev/issues/metal-vec2-threadgroup-exchange/README.md). Padding
+doubles the memory but needs no extra barriers; the vector reductions and scans
+use it. Each lane may still keep its own two-word value in its own slot.
 
 An entry point pays for each bank it statically uses once. Both banks of a
 class count separately. Device limits must cover these banks and any other

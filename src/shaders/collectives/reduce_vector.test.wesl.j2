@@ -85,9 +85,12 @@ fn test_reduce_sum_sequential_calls_reuse_scratch_{{ t.name }}(ctx: WorkgroupCon
     let lane_total = WORKGROUP_SIZE * (WORKGROUP_SIZE - 1u) / 2u;
     let first = reduce_sum_{{ t.name }}({{ sum_input(t, "lane") }}, ctx);
     let count = reduce_sum_u32(1u, ctx);
-    let second = reduce_sum_{{ t.name }}({{ sum_input(t, "(WORKGROUP_SIZE - 1u - lane)") }}, ctx);
-    let expected = {{ sum_expected(t, "WORKGROUP_SIZE", "lane_total") }};
-    return all(first == expected) & (count == WORKGROUP_SIZE) & all(second == expected);
+    // The second call's inputs use `lane + 1`, so its total differs and a stale
+    // result from the first call fails.
+    let second = reduce_sum_{{ t.name }}({{ sum_input(t, "(lane + 1u)") }}, ctx);
+    return all(first == {{ sum_expected(t, "WORKGROUP_SIZE", "lane_total") }})
+        & (count == WORKGROUP_SIZE)
+        & all(second == {{ sum_expected(t, "WORKGROUP_SIZE", "(lane_total + WORKGROUP_SIZE)") }});
 }
 {% if t.kind == "integer" %}
 

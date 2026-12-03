@@ -72,31 +72,36 @@ import nibe::collectives::scan::{inclusive_scan_sum_{{ t.name }}, exclusive_scan
 {% set high = t.wgsl ~ "(bitcast<f32>(0x7f7fffffu))" if t.kind == "float" else literal(t, t.max) %}
 
 // Runs every scan of `{{ t.name }}` with `scan_ctx` and checks each lane
-// against closed forms. Results at most lanes depend on lane `0`, which lies
-// in another subgroup for most lanes of a large workgroup.
-fn every_scan_matches_{{ t.name }}(lane: u32, scan_ctx: WorkgroupContext) -> bool {
+// against closed forms. Every input component is raised by `shift`, so calls
+// with different shifts have different results. Results at most lanes depend
+// on lane `0`, which lies in another subgroup for most lanes of a large
+// workgroup.
+fn every_scan_matches_{{ t.name }}(lane: u32, scan_ctx: WorkgroupContext, shift: u32) -> bool {
     let first_lane = lane == 0u;
     let previous = lane - min(lane, 1u);
-    let sum_through = inclusive_scan_sum_{{ t.name }}({{ sum_input(t, "lane") }}, scan_ctx);
-    let sum_before = exclusive_scan_sum_{{ t.name }}({{ sum_input(t, "lane") }}, scan_ctx);
-    let value = {{ extrema_input(t, "lane") }};
+    let offset = {{ t.wgsl }}({{ t.scalar }}(shift));
+    let summand = {{ sum_input(t, "lane") }} + offset;
+    let sum_through = inclusive_scan_sum_{{ t.name }}(summand, scan_ctx);
+    let sum_before = exclusive_scan_sum_{{ t.name }}(summand, scan_ctx);
+    let value = {{ extrema_input(t, "lane") }} + offset;
     let min_through = inclusive_scan_min_{{ t.name }}(value, scan_ctx);
     let min_before = exclusive_scan_min_{{ t.name }}(value, scan_ctx);
     let max_through = inclusive_scan_max_{{ t.name }}(value, scan_ctx);
     let max_before = exclusive_scan_max_{{ t.name }}(value, scan_ctx);
-    return all(sum_through == {{ sum_expected(t, "(lane + 1u)") }})
-        & all(sum_before == {{ sum_expected(t, "lane") }})
-        & all(min_through == {{ extrema_expected(t, "min", "lane") }})
-        & all(min_before == select({{ extrema_expected(t, "min", "previous") }}, {{ high }}, first_lane))
-        & all(max_through == {{ extrema_expected(t, "max", "lane") }})
-        & all(max_before == select({{ extrema_expected(t, "max", "previous") }}, {{ low }}, first_lane));
+    return all(sum_through == {{ sum_expected(t, "(lane + 1u)") }} + offset * {{ t.scalar }}(lane + 1u))
+        & all(sum_before == {{ sum_expected(t, "lane") }} + offset * {{ t.scalar }}(lane))
+        & all(min_through == {{ extrema_expected(t, "min", "lane") }} + offset)
+        & all(min_before == select({{ extrema_expected(t, "min", "previous") }} + offset, {{ high }}, first_lane))
+        & all(max_through == {{ extrema_expected(t, "max", "lane") }} + offset)
+        & all(max_before == select({{ extrema_expected(t, "max", "previous") }} + offset, {{ low }}, first_lane));
 }
 
 @expects(true)
 fn test_scan_components_{{ t.name }}(ctx: WorkgroupContext) -> bool {
-    // The second call checks scratch reuse.
+    // The second call checks scratch reuse; its inputs differ, so a stale
+    // result from the first call fails it.
     let lane = ctx.index;
-    return every_scan_matches_{{ t.name }}(lane, ctx) & every_scan_matches_{{ t.name }}(lane, ctx);
+    return every_scan_matches_{{ t.name }}(lane, ctx, 0u) & every_scan_matches_{{ t.name }}(lane, ctx, 7u);
 }
 
 @expects(true)
@@ -111,8 +116,8 @@ fn test_scan_out_of_order_subgroups_use_workgroup_path_{{ t.name }}(ctx: Workgro
     }
     // A one-lane workgroup returns before touching scratch.
     let workgroup_path = vector_scan_rewrites_probe(lane, shifted) | (WORKGROUP_SIZE == 1u);
-    let forced = every_scan_matches_{{ t.name }}(lane, shifted);
-    let after = every_scan_matches_{{ t.name }}(lane, ctx);
+    let forced = every_scan_matches_{{ t.name }}(lane, shifted, 0u);
+    let after = every_scan_matches_{{ t.name }}(lane, ctx, 5u);
     return workgroup_path & forced & after;
 }
 
@@ -216,7 +221,7 @@ fn test_scan_vector_uses_subgroups_when_lanes_are_in_order(ids: LayoutContext) -
         expect_workgroup_path = (WORKGROUP_SIZE > 1u) & (reduce_sum_u32(out_of_order, ctx) > 0u);
     }
     let workgroup_path = vector_scan_rewrites_probe(lane, ctx);
-    let correct = every_scan_matches_vec2u(lane, ctx) & every_scan_matches_vec4f(lane, ctx);
+    let correct = every_scan_matches_vec2u(lane, ctx, 0u) & every_scan_matches_vec4f(lane, ctx, 3u);
     return (workgroup_path == expect_workgroup_path) & correct;
 }
 
