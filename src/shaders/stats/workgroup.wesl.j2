@@ -96,13 +96,12 @@ import nibe::stats::moments::OnlineMoments_{{ t.name }};
 {%- endif %}
 {%- endmacro %}
 
-{# What a fast variant gives up; `corrected` names the corrected function and `saved` what skipping saves. #}
-{% macro fast_note(corrected, saved, means) -%}
-/// Unlike `{{ corrected }}`, doesn't correct the combined {{ means }} for rounding. This
-/// saves {{ saved }}, but accuracy drops
-/// when the samples' spread is close to the rounding step of their {{ means }}, as with
-/// data far from zero such as timestamps or large coordinates. Subtracting a known
-/// rough center from the samples before pushing them avoids this.
+{# What a fast variant gives up; `corrected` names the corrected function. #}
+{% macro fast_note(corrected, means) -%}
+/// Accuracy drops, compared with `{{ corrected }}`, when the samples' spread is close to
+/// the rounding step of their {{ means }}, as with data far from zero such as timestamps or
+/// large coordinates. Subtracting a known rough center from the samples before pushing
+/// them avoids this.
 {%- endmacro %}
 
 {# The banks of the scalar count sum and of `t`'s sums. #}
@@ -232,7 +231,7 @@ public fn reduce_online_stats_{{ t.name }}(stats: OnlineStats_{{ t.name }}, ctx:
 /// faster but less accurately than `reduce_online_stats` for data far from zero.
 /// Workgroup collective; compute stage only.
 ///
-{{ fast_note("reduce_online_stats", "one `reduce_sum` workgroup reduction", "mean") }}
+{{ fast_note("reduce_online_stats", "mean") }}
 ///
 {{ caller_duties("stats", "samples") }}
 ///
@@ -265,7 +264,7 @@ public fn reduce_online_covariance_{{ t.name }}(cov: OnlineCovariance_{{ t.name 
 /// faster but less accurately than `reduce_online_covariance` for data far from zero.
 /// Workgroup collective; compute stage only.
 ///
-{{ fast_note("reduce_online_covariance", "two `reduce_sum` workgroup reductions", "means") }}
+{{ fast_note("reduce_online_covariance", "means") }}
 ///
 {{ caller_duties("cov", "pairs") }}
 ///

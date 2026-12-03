@@ -155,11 +155,10 @@ public fn reduce_online_stats_f32(
 /// faster but less accurately than `reduce_online_stats` for data far from zero.
 /// Workgroup collective; compute stage only.
 ///
-/// Unlike `reduce_online_stats`, doesn't correct the combined mean for rounding. This
-/// saves one `reduce_sum` workgroup reduction, but accuracy drops
-/// when the samples' spread is close to the rounding step of their mean, as with
-/// data far from zero such as timestamps or large coordinates. Subtracting a known
-/// rough center from the samples before pushing them avoids this.
+/// Accuracy drops, compared with `reduce_online_stats`, when the samples' spread is close to
+/// the rounding step of their mean, as with data far from zero such as timestamps or
+/// large coordinates. Subtracting a known rough center from the samples before pushing
+/// them avoids this.
 ///
 /// The caller must:
 ///
@@ -295,11 +294,10 @@ public fn reduce_online_covariance_f32(
 /// faster but less accurately than `reduce_online_covariance` for data far from zero.
 /// Workgroup collective; compute stage only.
 ///
-/// Unlike `reduce_online_covariance`, doesn't correct the combined means for rounding. This
-/// saves two `reduce_sum` workgroup reductions, but accuracy drops
-/// when the samples' spread is close to the rounding step of their means, as with
-/// data far from zero such as timestamps or large coordinates. Subtracting a known
-/// rough center from the samples before pushing them avoids this.
+/// Accuracy drops, compared with `reduce_online_covariance`, when the samples' spread is close to
+/// the rounding step of their means, as with data far from zero such as timestamps or
+/// large coordinates. Subtracting a known rough center from the samples before pushing
+/// them avoids this.
 ///
 /// The caller must:
 ///
@@ -525,11 +523,10 @@ public fn reduce_online_stats_vec2f(
 /// faster but less accurately than `reduce_online_stats` for data far from zero.
 /// Workgroup collective; compute stage only.
 ///
-/// Unlike `reduce_online_stats`, doesn't correct the combined mean for rounding. This
-/// saves one `reduce_sum` workgroup reduction, but accuracy drops
-/// when the samples' spread is close to the rounding step of their mean, as with
-/// data far from zero such as timestamps or large coordinates. Subtracting a known
-/// rough center from the samples before pushing them avoids this.
+/// Accuracy drops, compared with `reduce_online_stats`, when the samples' spread is close to
+/// the rounding step of their mean, as with data far from zero such as timestamps or
+/// large coordinates. Subtracting a known rough center from the samples before pushing
+/// them avoids this.
 ///
 /// The caller must:
 ///
@@ -669,11 +666,10 @@ public fn reduce_online_covariance_vec2f(
 /// faster but less accurately than `reduce_online_covariance` for data far from zero.
 /// Workgroup collective; compute stage only.
 ///
-/// Unlike `reduce_online_covariance`, doesn't correct the combined means for rounding. This
-/// saves two `reduce_sum` workgroup reductions, but accuracy drops
-/// when the samples' spread is close to the rounding step of their means, as with
-/// data far from zero such as timestamps or large coordinates. Subtracting a known
-/// rough center from the samples before pushing them avoids this.
+/// Accuracy drops, compared with `reduce_online_covariance`, when the samples' spread is close to
+/// the rounding step of their means, as with data far from zero such as timestamps or
+/// large coordinates. Subtracting a known rough center from the samples before pushing
+/// them avoids this.
 ///
 /// The caller must:
 ///
@@ -906,11 +902,10 @@ public fn reduce_online_stats_vec3f(
 /// faster but less accurately than `reduce_online_stats` for data far from zero.
 /// Workgroup collective; compute stage only.
 ///
-/// Unlike `reduce_online_stats`, doesn't correct the combined mean for rounding. This
-/// saves one `reduce_sum` workgroup reduction, but accuracy drops
-/// when the samples' spread is close to the rounding step of their mean, as with
-/// data far from zero such as timestamps or large coordinates. Subtracting a known
-/// rough center from the samples before pushing them avoids this.
+/// Accuracy drops, compared with `reduce_online_stats`, when the samples' spread is close to
+/// the rounding step of their mean, as with data far from zero such as timestamps or
+/// large coordinates. Subtracting a known rough center from the samples before pushing
+/// them avoids this.
 ///
 /// The caller must:
 ///
@@ -1050,11 +1045,10 @@ public fn reduce_online_covariance_vec3f(
 /// faster but less accurately than `reduce_online_covariance` for data far from zero.
 /// Workgroup collective; compute stage only.
 ///
-/// Unlike `reduce_online_covariance`, doesn't correct the combined means for rounding. This
-/// saves two `reduce_sum` workgroup reductions, but accuracy drops
-/// when the samples' spread is close to the rounding step of their means, as with
-/// data far from zero such as timestamps or large coordinates. Subtracting a known
-/// rough center from the samples before pushing them avoids this.
+/// Accuracy drops, compared with `reduce_online_covariance`, when the samples' spread is close to
+/// the rounding step of their means, as with data far from zero such as timestamps or
+/// large coordinates. Subtracting a known rough center from the samples before pushing
+/// them avoids this.
 ///
 /// The caller must:
 ///
@@ -1287,11 +1281,10 @@ public fn reduce_online_stats_vec4f(
 /// faster but less accurately than `reduce_online_stats` for data far from zero.
 /// Workgroup collective; compute stage only.
 ///
-/// Unlike `reduce_online_stats`, doesn't correct the combined mean for rounding. This
-/// saves one `reduce_sum` workgroup reduction, but accuracy drops
-/// when the samples' spread is close to the rounding step of their mean, as with
-/// data far from zero such as timestamps or large coordinates. Subtracting a known
-/// rough center from the samples before pushing them avoids this.
+/// Accuracy drops, compared with `reduce_online_stats`, when the samples' spread is close to
+/// the rounding step of their mean, as with data far from zero such as timestamps or
+/// large coordinates. Subtracting a known rough center from the samples before pushing
+/// them avoids this.
 ///
 /// The caller must:
 ///
@@ -1431,11 +1424,10 @@ public fn reduce_online_covariance_vec4f(
 /// faster but less accurately than `reduce_online_covariance` for data far from zero.
 /// Workgroup collective; compute stage only.
 ///
-/// Unlike `reduce_online_covariance`, doesn't correct the combined means for rounding. This
-/// saves two `reduce_sum` workgroup reductions, but accuracy drops
-/// when the samples' spread is close to the rounding step of their means, as with
-/// data far from zero such as timestamps or large coordinates. Subtracting a known
-/// rough center from the samples before pushing them avoids this.
+/// Accuracy drops, compared with `reduce_online_covariance`, when the samples' spread is close to
+/// the rounding step of their means, as with data far from zero such as timestamps or
+/// large coordinates. Subtracting a known rough center from the samples before pushing
+/// them avoids this.
 ///
 /// The caller must:
 ///
