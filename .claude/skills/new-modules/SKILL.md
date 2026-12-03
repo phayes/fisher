@@ -33,8 +33,18 @@ Do not decide those for it.
 
 ## 2. Spawn workers
 
-Start each worker with the Agent tool, `isolation: "worktree"`, in the
-background, all in one message. Use this brief, filling in the assignment:
+Start each worker as a full session of its own, in its own worktree, that the
+user can open, watch, and talk to directly. Do not use subagents (the Agent
+tool) for workers. In the Claude desktop app, that is
+`mcp__ccd_session__start_session` with `initiation: "user_asked"`,
+`context: "fresh"`, and `use_worktree: true`, one call per worker, with a
+short `name` taken from the assignment. If no tool for starting sessions is
+available, stop and tell the user.
+
+The user may steer a worker themself. Treat a worker's latest commit and
+report as the truth, even where they differ from the assignment you gave.
+
+Use this brief, filling in the assignment:
 
 > You are adding one new module to Nibe, working alone in your own worktree.
 >
@@ -73,15 +83,17 @@ background, all in one message. Use this brief, filling in the assignment:
 > If you hit a bug in Nibe, the toolchain, or the platform, stop and report it.
 > Do not work around it.
 >
-> When the module is done, commit it in your worktree and finish with a report:
-> the commit hash, the module path and public functions, the exact test
+> When the module is done, commit it in your worktree and finish with a report.
+> Put the commit hash on the first line, because the coordinator sees only the
+> start of your message. Then give the module path and public functions, the exact test
 > commands you ran with their results and the adapter and backend they ran on,
 > anything you could not do, and anything you are unsure of.
 
 ## Answering a worker that is waiting
 
 A worker that needs a file outside its own module changed will stop and ask
-you. Answer it with SendMessage; it is blocked until you do.
+you. Answer it with a message to its session (SendMessage, addressed by its
+session id); it is blocked until you do.
 
 - If the change is small and no other worker in this run touches or relies on
   that file, tell the worker to make it and include it in its commit. Review it
@@ -91,7 +103,9 @@ you. Answer it with SendMessage; it is blocked until you do.
 
 ## 3. Review each commit
 
-Handle each worker as it reports; do not wait for the others.
+Handle each worker as it reports; do not wait for the others. A worker's
+report reaches you as a short note that may be cut off, so rely on the commit
+itself, and ask the worker for anything the note leaves out.
 
 **Start the prior-art pass.** As soon as a worker reports its hash, send it
 this with SendMessage, so it works while you review:
