@@ -5,7 +5,7 @@
 //! four samples:
 //!
 //! ```wesl
-//! import nibe::stats::online::{
+//! import nibe_gpu::stats::online::{
 //!     online_stats_init_f32,
 //!     online_stats_push_f32,
 //!     online_stats_merge_f32,
@@ -46,8 +46,8 @@
 //!   from every sample before pushing it.
 //! - Different push and merge orders can round differently.
 //! - To combine one accumulator per invocation across a workgroup, use
-//!   `nibe::stats::workgroup`. For a plain sum or mean, use `reduce_sum` in
-//!   `nibe::collectives::reduce`.
+//!   `nibe_gpu::stats::workgroup`. For a plain sum or mean, use `reduce_sum` in
+//!   `nibe_gpu::collectives::reduce`.
 //! - Credits: Welford, [Note on a method for calculating corrected sums of squares and products](https://doi.org/10.1080/00401706.1962.10490022)
 //!   (Technometrics, 1962) for pushes; Chan, Golub and LeVeque,
 //!   [Updating formulae and a pairwise algorithm for computing sample variances](https://doi.org/10.1007/978-3-642-51461-6_3)

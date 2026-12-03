@@ -1,8 +1,8 @@
-import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
-import nibe::collectives::scratch::{scratch_4a, scratch_4b};
-import nibe::collectives::reduce::reduce_sum_u32;
+import nibe_gpu::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
+import nibe_gpu::collectives::scratch::{scratch_4a, scratch_4b};
+import nibe_gpu::collectives::reduce::reduce_sum_u32;
 {% for t in types() if t.lanes > 1 %}
-import nibe::collectives::reduce::{reduce_sum_{{ t.name }}, reduce_min_{{ t.name }}, reduce_max_{{ t.name }}};
+import nibe_gpu::collectives::reduce::{reduce_sum_{{ t.name }}, reduce_min_{{ t.name }}, reduce_max_{{ t.name }}};
 {% endfor %}
 
 // Expected values are closed forms in `u32`. Every component total stays below

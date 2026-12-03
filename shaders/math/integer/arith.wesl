@@ -13,21 +13,21 @@
 //! carry the input type, so `abs_diff_i32` returns `u32` and `unsigned_abs_vec3i`
 //! returns `vec3u`.
 
-import nibe::math::integer::wide::mul_hi_i32;
+import nibe_gpu::math::integer::wide::mul_hi_i32;
 
-import nibe::math::integer::wide::mul_hi_u32;
+import nibe_gpu::math::integer::wide::mul_hi_u32;
 
-import nibe::math::integer::wide::mul_hi_vec2i;
+import nibe_gpu::math::integer::wide::mul_hi_vec2i;
 
-import nibe::math::integer::wide::mul_hi_vec2u;
+import nibe_gpu::math::integer::wide::mul_hi_vec2u;
 
-import nibe::math::integer::wide::mul_hi_vec3i;
+import nibe_gpu::math::integer::wide::mul_hi_vec3i;
 
-import nibe::math::integer::wide::mul_hi_vec3u;
+import nibe_gpu::math::integer::wide::mul_hi_vec3u;
 
-import nibe::math::integer::wide::mul_hi_vec4i;
+import nibe_gpu::math::integer::wide::mul_hi_vec4i;
 
-import nibe::math::integer::wide::mul_hi_vec4u;
+import nibe_gpu::math::integer::wide::mul_hi_vec4u;
 
 /// Returns the average of `a` and `b`, rounded down toward negative infinity,
 /// without overflowing for any inputs. Signed and unsigned types round the same

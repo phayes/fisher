@@ -1,8 +1,8 @@
-import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
+import nibe_gpu::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
 {% for t in types(kind="float") %}
-import nibe::stats::moments::OnlineMoments_{{ t.name }};
-import nibe::stats::workgroup::reduce_online_moments_{{ t.name }};
-import nibe::math::float::comparison::approx_eq_{{ t.name }};
+import nibe_gpu::stats::moments::OnlineMoments_{{ t.name }};
+import nibe_gpu::stats::workgroup::reduce_online_moments_{{ t.name }};
+import nibe_gpu::math::float::comparison::approx_eq_{{ t.name }};
 {% endfor %}
 
 // Each lane holds a closed-form set of samples: `base + center + slope * offset`,

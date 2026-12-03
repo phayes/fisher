@@ -9,7 +9,7 @@
 //! colour or a normal:
 //!
 //! ```wesl
-//! import nibe::geom::barycentric::{barycentric_interpolate_vec3f, barycentric_vec2f};
+//! import nibe_gpu::geom::barycentric::{barycentric_interpolate_vec3f, barycentric_vec2f};
 //!
 //! let weights = barycentric_vec2f(p, a, b, c);
 //! let colour = barycentric_interpolate_vec3f(weights, colour_a, colour_b, colour_c);
@@ -24,8 +24,8 @@
 //! smallest normal `f32`. Nearly degenerate triangles give very large weights,
 //! which must stay within the finite `f32` range.
 
-import nibe::math::float::reciprocal::{div_or_zero_f32, div_or_zero_vec2f, div_or_zero_vec3f};
-import nibe::math::vector::cross_vec2f;
+import nibe_gpu::math::float::reciprocal::{div_or_zero_f32, div_or_zero_vec2f, div_or_zero_vec3f};
+import nibe_gpu::math::vector::cross_vec2f;
 
 // The smallest normal `f32`, 2^-126. Doubled areas below it count as zero.
 const min_normal = 1.1754943508222875e-38;
@@ -97,7 +97,7 @@ fn edge_areas(p: vec2f, a: vec2f, b: vec2f, c: vec2f) -> vec3f {
 /// below 2^-126 in magnitude, which covers zero-area triangles. A point on an
 /// edge shared by two triangles is inside both; for a tie rule that puts each
 /// point in exactly one triangle, use `orient2d_grid_i32` from
-/// `nibe::geom::predicates` on grid coordinates.
+/// `nibe_gpu::geom::predicates` on grid coordinates.
 ///
 /// Rounding can change the result for points within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of an edge.
 ///

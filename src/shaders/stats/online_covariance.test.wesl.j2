@@ -1,5 +1,5 @@
 {% for t in types(kind="float") %}
-import nibe::stats::online::{OnlineCovariance_{{ t.name }}, online_covariance_init_{{ t.name }}, online_covariance_push_{{ t.name }}, online_covariance_merge_{{ t.name }}, online_covariance_population_{{ t.name }}, online_covariance_sample_{{ t.name }}};
+import nibe_gpu::stats::online::{OnlineCovariance_{{ t.name }}, online_covariance_init_{{ t.name }}, online_covariance_push_{{ t.name }}, online_covariance_merge_{{ t.name }}, online_covariance_population_{{ t.name }}, online_covariance_sample_{{ t.name }}};
 {% endfor %}
 
 // Compare results with fixed ranges of `f32` bit patterns, calculated from

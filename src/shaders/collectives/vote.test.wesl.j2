@@ -1,6 +1,6 @@
-import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
-import nibe::collectives::vote::{any_true, all_true, count_true};
-import nibe::collectives::broadcast::{broadcast_i32, broadcast_u32, broadcast_vec2f, broadcast_vec4u};
+import nibe_gpu::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
+import nibe_gpu::collectives::vote::{any_true, all_true, count_true};
+import nibe_gpu::collectives::broadcast::{broadcast_i32, broadcast_u32, broadcast_vec2f, broadcast_vec4u};
 
 @expects(true)
 fn test_all_true_ends_loop_together(ctx: WorkgroupContext) -> bool {

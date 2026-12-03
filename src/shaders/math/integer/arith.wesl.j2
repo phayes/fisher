@@ -13,7 +13,7 @@
 //! returns `vec3u`.
 
 {% for t in types(kind="integer") %}
-import nibe::math::integer::wide::mul_hi_{{ t.name }};
+import nibe_gpu::math::integer::wide::mul_hi_{{ t.name }};
 {% endfor %}
 
 {% for t in types(kind="integer") %}

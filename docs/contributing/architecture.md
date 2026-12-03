@@ -18,7 +18,7 @@ The four main paths are:
 
 `wesl.toml` names `shaders/` as the WESL root. Specialization happens offline
 by type; workgroup sizes are supplied at pipeline creation through the shared
-`nibe::workgroup` module. See [writing templates](writing_shaders.md) for
+`nibe_gpu::workgroup` module. See [writing templates](writing_shaders.md) for
 module organization and helpers, and [workgroup integration](../workgroup.md)
 for the pipeline contract.
 
@@ -179,7 +179,7 @@ execution scope, resources, and synchronization across this boundary.
 
 ## Distribution boundary
 
-[`src/package.rs`](../../src/package.rs) builds the `nibe` WESL package for
+[`src/package.rs`](../../src/package.rs) builds the `nibe_gpu` WESL package for
 each package manager. Both commands first run `nibe check`, then package the
 committed `shaders/` tree under `target/nibe-package/`. Neither publishes;
 each ends by printing the exact `cargo publish` or `npm publish` command to
@@ -193,11 +193,11 @@ the npm `wesl.toml`, and the crate's `src/lib.rs` are rendered from the
 MiniJinja templates beside that README; `metadata.j2` holds the description and
 license both manifests share.
 
-- `nibe package cargo` stages a crate named `nibe` in
+- `nibe package cargo` stages a crate named `nibe_gpu` in
   `target/nibe-package/cargo/` and runs `cargo package`, which also builds it.
   The Rust `wesl` crate does not read dependencies from `wesl.toml`; it links
   only packages registered in code. So the crate's generated `src/lib.rs`
-  exposes `nibe::nibe::PACKAGE`, a `wesl::package::StaticPackage` whose
+  exposes `nibe_gpu::nibe_gpu::PACKAGE`, a `wesl::package::StaticPackage` whose
   modules read the staged `.wesl` files with `include_str!`. That path matches
   what `wesl`'s package generator emits for dependencies, so another WESL
   crate can depend on Nibe. The crate depends only on `wesl` and has no build
@@ -206,7 +206,7 @@ license both manifests share.
   `wesl-packager --multiBundle` through `npx`, and archives the result with
   `npm pack` into `target/nibe-package/`. It needs Node.js 20 or later and
   network access. Each module becomes its own bundle, exported as
-  `nibe/<module path>`. In single-bundle mode, `wesl-packager` 0.7.30 fails on
+  `nibe_gpu/<module path>`. In single-bundle mode, `wesl-packager` 0.7.30 fails on
   the whole library (about 1.4 MB) because its formatter, Biome, ignores the
   output file; smaller subsets bundle fine. `package.json` declares its `./*` export
   before the packager runs, so bundles that import other Nibe modules import

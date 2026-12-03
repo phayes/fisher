@@ -13,9 +13,9 @@
 //! output buffer:
 //!
 //! ```wesl
-//! public import nibe::workgroup::WORKGROUP_SIZE;
-//! import nibe::workgroup::WorkgroupContext;
-//! import nibe::collectives::scan::exclusive_scan_sum_u32;
+//! public import nibe_gpu::workgroup::WORKGROUP_SIZE;
+//! import nibe_gpu::workgroup::WorkgroupContext;
+//! import nibe_gpu::collectives::scan::exclusive_scan_sum_u32;
 //!
 //! @group(0) @binding(0) var<storage, read> counts: array<u32>;
 //! @group(0) @binding(1) var<storage, read_write> offsets: array<u32>;
@@ -45,9 +45,9 @@
 //!   `WORKGROUP_SIZE` counts in one dispatched workgroup, with `offsets` at
 //!   least as long as `counts`.
 //! - For a single total rather than a running value per lane, use the reductions
-//!   in `nibe::collectives::reduce`.
+//!   in `nibe_gpu::collectives::reduce`.
 //! - For `u32` offsets and their total from one call, use `allocate_ranges_ordered`
-//!   in `nibe::collectives::allocate`, or `inclusive_scan_sum_total_u32`.
+//!   in `nibe_gpu::collectives::allocate`, or `inclusive_scan_sum_total_u32`.
 //! - Cost: an inclusive scan takes `2 * ceil(log2(WORKGROUP_SIZE))` workgroup
 //!   barriers, 12 at 64 lanes, and an exclusive scan up to 2 more. A one-lane
 //!   workgroup takes none.
@@ -57,8 +57,8 @@
 //!   minimums and maximums take this path only above 128 lanes, and cost the
 //!   same in both modes up to 128.
 
-import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
-import nibe::collectives::scratch::{scratch_1a, scratch_4a};
+import nibe_gpu::workgroup::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
+import nibe_gpu::collectives::scratch::{scratch_1a, scratch_4a};
 
 /// One lane's result from `inclusive_scan_sum_total_u32`.
 public struct ScanTotal {
@@ -322,11 +322,11 @@ public fn {{ kind }}_scan_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, ctx: Workgr
 ///
 /// Sums wrap modulo 2^32. `through` may differ between lanes. `total` is the same
 /// on every lane but not workgroup-uniform; publish it with `broadcast_u32` from
-/// `nibe::collectives::broadcast` before branching on it around more
+/// `nibe_gpu::collectives::broadcast` before branching on it around more
 /// collectives.
 ///
 /// To get each lane's range of slots, use `allocate_ranges_ordered` in
-/// `nibe::collectives::allocate`, which returns `through - value` as the
+/// `nibe_gpu::collectives::allocate`, which returns `through - value` as the
 /// offset.
 ///
 /// Cost: the barriers of `inclusive_scan_sum_u32`, plus 2 more on its workgroup

@@ -1,14 +1,14 @@
 // Expected values are worked out by hand. Cases with integer coordinates keep every product and
 // most quotients exact; quotients that may become reciprocal multiplies, and square roots, are
 // compared within 1e-6.
-import nibe::geom::line::{
+import nibe_gpu::geom::line::{
     line_distance_vec2f,
     line_distance_vec3f,
     line_intersection_vec2f,
     line_signed_distance_vec2f,
     LineIntersection_vec2f,
 };
-import nibe::math::float::comparison::{approx_eq_abs_f32, approx_eq_rel_f32};
+import nibe_gpu::math::float::comparison::{approx_eq_abs_f32, approx_eq_rel_f32};
 
 const tol = 0.000001;
 

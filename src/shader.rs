@@ -20,7 +20,7 @@ pub struct Linker {
 }
 
 impl Linker {
-    /// Creates a linker where `nibe::...` imports come from `library` and
+    /// Creates a linker where `nibe_gpu::...` imports come from `library` and
     /// `package::...` imports come from `package`.
     pub fn new(library: &Path, package: &Path) -> Result<Self> {
         Self::with_features(library, package, &[])
@@ -50,7 +50,7 @@ impl Linker {
         keep_main: bool,
     ) -> Result<Self> {
         let mut router = Router::new();
-        router.mount_resolver("nibe".parse()?, FileResolver::new(library));
+        router.mount_resolver(crate::LIBRARY_PACKAGE.parse()?, FileResolver::new(library));
         router.mount_resolver("package".parse()?, FileResolver::new(package));
         let mut options = wesl::CompileOptions {
             keep_main,

@@ -6,10 +6,10 @@
 
 Turn random bits into random values with a chosen distribution.
 
-Pass well-mixed bits, such as a hash from `nibe::hash::integer`, not raw counters
+Pass well-mixed bits, such as a hash from `nibe_gpu::hash::integer`, not raw counters
 or coordinates. To draw from a `Pcg32` generator instead, use
-`pcg32_next_range_f32` and `pcg32_next_normal_pair_vec2f` in `nibe::rand::pcg`.
-For a value in [0, 1), use `nibe::hash::float::hash_to_unit`.
+`pcg32_next_range_f32` and `pcg32_next_normal_pair_vec2f` in `nibe_gpu::rand::pcg`.
+For a value in [0, 1), use `nibe_gpu::hash::float::hash_to_unit`.
 
 ### normal_pair
 
@@ -28,9 +28,9 @@ Returns two independent standard normal values (mean `0.0`, standard deviation
 
 <div class="nibe-variants" data-family="normal_pair" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::rand::distribution::normal_pair_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::rand::distribution::normal_pair_vec2f">
 
-#### `nibe::rand::distribution::normal_pair_vec2f`
+#### `nibe_gpu::rand::distribution::normal_pair_vec2f`
 
 ```wgsl
 @must_use
@@ -66,9 +66,9 @@ Results:
 
 <div class="nibe-variants" data-family="uniform_range" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::rand::distribution::uniform_range_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::rand::distribution::uniform_range_f32">
 
-#### `nibe::rand::distribution::uniform_range_f32`
+#### `nibe_gpu::rand::distribution::uniform_range_f32`
 
 ```wgsl
 @must_use
@@ -77,9 +77,9 @@ public fn uniform_range_f32(bits: u32, low: f32, high: f32) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::rand::distribution::uniform_range_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::rand::distribution::uniform_range_vec2f">
 
-#### `nibe::rand::distribution::uniform_range_vec2f`
+#### `nibe_gpu::rand::distribution::uniform_range_vec2f`
 
 ```wgsl
 @must_use
@@ -90,9 +90,9 @@ Samples each component using the matching components of `bits`, `low`, and `high
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::rand::distribution::uniform_range_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::rand::distribution::uniform_range_vec3f">
 
-#### `nibe::rand::distribution::uniform_range_vec3f`
+#### `nibe_gpu::rand::distribution::uniform_range_vec3f`
 
 ```wgsl
 @must_use
@@ -103,9 +103,9 @@ Samples each component using the matching components of `bits`, `low`, and `high
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::rand::distribution::uniform_range_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::rand::distribution::uniform_range_vec4f">
 
-#### `nibe::rand::distribution::uniform_range_vec4f`
+#### `nibe_gpu::rand::distribution::uniform_range_vec4f`
 
 ```wgsl
 @must_use
@@ -125,17 +125,17 @@ Samples each component using the matching components of `bits`, `low`, and `high
 `var` and pass `&rng` to draw or skip values.
 
 The same seed and stream always give the same sequence. For one or a few values
-derived from an index, use `pcg_u32` in `nibe::hash::integer`. Neither is
+derived from an index, use `pcg_u32` in `nibe_gpu::hash::integer`. Neither is
 cryptographic. To transform existing random bits into these distributions, use
-`nibe::rand::distribution`.
+`nibe_gpu::rand::distribution`.
 
 This example gives each invocation its own generator, seeded from a hash of its
 index and a caller-chosen seed, then draws a `u32`, a value in a range and a pair
 of normal values:
 
 ```wesl
-import nibe::hash::integer::hash_combine_u32;
-import nibe::rand::pcg::{
+import nibe_gpu::hash::integer::hash_combine_u32;
+import nibe_gpu::rand::pcg::{
     pcg32_from_seed,
     pcg32_next_normal_pair_vec2f,
     pcg32_next_range_f32,
@@ -160,9 +160,9 @@ the sequence.
 
 <div class="nibe-variants" data-family="Pcg32" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::rand::pcg::Pcg32">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::rand::pcg::Pcg32">
 
-#### `nibe::rand::pcg::Pcg32`
+#### `nibe_gpu::rand::pcg::Pcg32`
 
 ```wgsl
 public struct Pcg32 {
@@ -201,9 +201,9 @@ generator in each and advance it by `index * count`, keeping that product below
 
 <div class="nibe-variants" data-family="pcg32_advance" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::rand::pcg::pcg32_advance">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::rand::pcg::pcg32_advance">
 
-#### `nibe::rand::pcg::pcg32_advance`
+#### `nibe_gpu::rand::pcg::pcg32_advance`
 
 ```wgsl
 public fn pcg32_advance(rng: ptr<function, Pcg32>, steps: u32)
@@ -226,9 +226,9 @@ independent generators, use `pcg32_from_seed_stream`.
 
 <div class="nibe-variants" data-family="pcg32_from_seed" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::rand::pcg::pcg32_from_seed">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::rand::pcg::pcg32_from_seed">
 
-#### `nibe::rand::pcg::pcg32_from_seed`
+#### `nibe_gpu::rand::pcg::pcg32_from_seed`
 
 ```wgsl
 @must_use
@@ -255,9 +255,9 @@ the reference `pcg32` demonstration program does.
 
 <div class="nibe-variants" data-family="pcg32_from_seed_stream" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::rand::pcg::pcg32_from_seed_stream">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::rand::pcg::pcg32_from_seed_stream">
 
-#### `nibe::rand::pcg::pcg32_from_seed_stream`
+#### `nibe_gpu::rand::pcg::pcg32_from_seed_stream`
 
 ```wgsl
 @must_use
@@ -285,9 +285,9 @@ therefore end up at different points in their sequences.
 
 <div class="nibe-variants" data-family="pcg32_next_bounded_u32" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::rand::pcg::pcg32_next_bounded_u32">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::rand::pcg::pcg32_next_bounded_u32">
 
-#### `nibe::rand::pcg::pcg32_next_bounded_u32`
+#### `nibe_gpu::rand::pcg::pcg32_next_bounded_u32`
 
 ```wgsl
 @must_use
@@ -309,9 +309,9 @@ likely. The largest is `0.99999994`.
 
 <div class="nibe-variants" data-family="pcg32_next_f32" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::rand::pcg::pcg32_next_f32">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::rand::pcg::pcg32_next_f32">
 
-#### `nibe::rand::pcg::pcg32_next_f32`
+#### `nibe_gpu::rand::pcg::pcg32_next_f32`
 
 ```wgsl
 @must_use
@@ -335,9 +335,9 @@ with the same guarantees and error bound.
 
 <div class="nibe-variants" data-family="pcg32_next_normal_pair_vec2f" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::rand::pcg::pcg32_next_normal_pair_vec2f">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::rand::pcg::pcg32_next_normal_pair_vec2f">
 
-#### `nibe::rand::pcg::pcg32_next_normal_pair_vec2f`
+#### `nibe_gpu::rand::pcg::pcg32_next_normal_pair_vec2f`
 
 ```wgsl
 @must_use
@@ -361,9 +361,9 @@ treats subnormal endpoints.
 
 <div class="nibe-variants" data-family="pcg32_next_range_f32" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::rand::pcg::pcg32_next_range_f32">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::rand::pcg::pcg32_next_range_f32">
 
-#### `nibe::rand::pcg::pcg32_next_range_f32`
+#### `nibe_gpu::rand::pcg::pcg32_next_range_f32`
 
 ```wgsl
 @must_use
@@ -383,9 +383,9 @@ every `u32` occurs equally often.
 
 <div class="nibe-variants" data-family="pcg32_next_u32" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::rand::pcg::pcg32_next_u32">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::rand::pcg::pcg32_next_u32">
 
-#### `nibe::rand::pcg::pcg32_next_u32`
+#### `nibe_gpu::rand::pcg::pcg32_next_u32`
 
 ```wgsl
 @must_use
@@ -401,13 +401,13 @@ public fn pcg32_next_u32(rng: ptr<function, Pcg32>) -> u32
 Map uniform random numbers in [0, 1) to points on shapes and to choices.
 
 Each function takes its random inputs as `f32` values, so any source works: a
-`Pcg32` from `nibe::rand::pcg`, hashes through `nibe::hash::float::hash_to_unit`,
-or a low-discrepancy sequence from `nibe::rand::sequence`. For evenly spread
+`Pcg32` from `nibe_gpu::rand::pcg`, hashes through `nibe_gpu::hash::float::hash_to_unit`,
+or a low-discrepancy sequence from `nibe_gpu::rand::sequence`. For evenly spread
 directions without random inputs, use `fibonacci_sphere_vec3f` in
-`nibe::rand::sequence`.
+`nibe_gpu::rand::sequence`.
 
 Directions use `+z` as the polar axis, so they drop straight into a frame from
-`orthonormal_basis` in `nibe::transforms::frame`, which puts its normal on `+z`.
+`orthonormal_basis` in `nibe_gpu::transforms::frame`, which puts its normal on `+z`.
 
 To choose among categories:
 
@@ -422,10 +422,10 @@ This example places a point on a triangle with draws from a generator, then
 nudges it in a random direction chosen by a hash of the index and seed:
 
 ```wesl
-import nibe::hash::float::{hash_to_unit_f32, hash_to_unit_vec2f};
-import nibe::hash::integer::pcg3d_vec3u;
-import nibe::rand::pcg::{pcg32_from_seed, pcg32_next_f32};
-import nibe::rand::sample::{sphere_direction_vec3f, triangle_point_vec3f};
+import nibe_gpu::hash::float::{hash_to_unit_f32, hash_to_unit_vec2f};
+import nibe_gpu::hash::integer::pcg3d_vec3u;
+import nibe_gpu::rand::pcg::{pcg32_from_seed, pcg32_next_f32};
+import nibe_gpu::rand::sample::{sphere_direction_vec3f, triangle_point_vec3f};
 
 fn scatter(index: u32, seed: u32, a: vec3f, b: vec3f, c: vec3f) -> vec3f {
     var rng = pcg32_from_seed(vec2u(seed, index));
@@ -459,9 +459,9 @@ To choose with one draw per category, use `categorical_conditional`.
 
 <div class="nibe-variants" data-family="categorical" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::rand::sample::categorical_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::rand::sample::categorical_vec2f">
 
-#### `nibe::rand::sample::categorical_vec2f`
+#### `nibe_gpu::rand::sample::categorical_vec2f`
 
 ```wgsl
 @must_use
@@ -470,9 +470,9 @@ public fn categorical_vec2f(u: f32, weights: vec2f) -> u32
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::rand::sample::categorical_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::rand::sample::categorical_vec3f">
 
-#### `nibe::rand::sample::categorical_vec3f`
+#### `nibe_gpu::rand::sample::categorical_vec3f`
 
 ```wgsl
 @must_use
@@ -481,9 +481,9 @@ public fn categorical_vec3f(u: f32, weights: vec3f) -> u32
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::rand::sample::categorical_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::rand::sample::categorical_vec4f">
 
-#### `nibe::rand::sample::categorical_vec4f`
+#### `nibe_gpu::rand::sample::categorical_vec4f`
 
 ```wgsl
 @must_use
@@ -513,9 +513,9 @@ per category.
 
 <div class="nibe-variants" data-family="categorical_conditional" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::rand::sample::categorical_conditional_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::rand::sample::categorical_conditional_vec2f">
 
-#### `nibe::rand::sample::categorical_conditional_vec2f`
+#### `nibe_gpu::rand::sample::categorical_conditional_vec2f`
 
 ```wgsl
 @must_use
@@ -524,9 +524,9 @@ public fn categorical_conditional_vec2f(u: vec2f, conditional: vec2f) -> u32
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::rand::sample::categorical_conditional_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::rand::sample::categorical_conditional_vec3f">
 
-#### `nibe::rand::sample::categorical_conditional_vec3f`
+#### `nibe_gpu::rand::sample::categorical_conditional_vec3f`
 
 ```wgsl
 @must_use
@@ -535,9 +535,9 @@ public fn categorical_conditional_vec3f(u: vec3f, conditional: vec3f) -> u32
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::rand::sample::categorical_conditional_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::rand::sample::categorical_conditional_vec4f">
 
-#### `nibe::rand::sample::categorical_conditional_vec4f`
+#### `nibe_gpu::rand::sample::categorical_conditional_vec4f`
 
 ```wgsl
 @must_use
@@ -563,9 +563,9 @@ spread or stratified inputs, such as `r2_vec2f`, stay evenly spread.
 
 <div class="nibe-variants" data-family="disk_point" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::rand::sample::disk_point_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::rand::sample::disk_point_vec2f">
 
-#### `nibe::rand::sample::disk_point_vec2f`
+#### `nibe_gpu::rand::sample::disk_point_vec2f`
 
 ```wgsl
 @must_use
@@ -592,9 +592,9 @@ Pass `u` with both components in [0, 1].
 
 <div class="nibe-variants" data-family="sphere_direction" data-axes="type">
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::rand::sample::sphere_direction_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::rand::sample::sphere_direction_vec3f">
 
-#### `nibe::rand::sample::sphere_direction_vec3f`
+#### `nibe_gpu::rand::sample::sphere_direction_vec3f`
 
 ```wgsl
 @must_use
@@ -624,9 +624,9 @@ To rotate the whole set, add an offset in turns and take `fract`.
 
 <div class="nibe-variants" data-family="stratified" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::rand::sample::stratified_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::rand::sample::stratified_f32">
 
-#### `nibe::rand::sample::stratified_f32`
+#### `nibe_gpu::rand::sample::stratified_f32`
 
 ```wgsl
 @must_use
@@ -646,14 +646,14 @@ Uses `triangle_weights_vec3f(u)` as barycentric weights, with the same range
 for `u` and the same corners. The point lies in the triangle up to rounding.
 
 Requires corners within the domain of `barycentric_interpolate` in
-`nibe::geom::barycentric`: the weighted corners and their sum must stay within
+`nibe_gpu::geom::barycentric`: the weighted corners and their sum must stay within
 the finite `f32` range.
 
 <div class="nibe-variants" data-family="triangle_point" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::rand::sample::triangle_point_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::rand::sample::triangle_point_vec2f">
 
-#### `nibe::rand::sample::triangle_point_vec2f`
+#### `nibe_gpu::rand::sample::triangle_point_vec2f`
 
 ```wgsl
 @must_use
@@ -662,9 +662,9 @@ public fn triangle_point_vec2f(u: vec2f, a: vec2f, b: vec2f, c: vec2f) -> vec2f
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::rand::sample::triangle_point_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::rand::sample::triangle_point_vec3f">
 
-#### `nibe::rand::sample::triangle_point_vec3f`
+#### `nibe_gpu::rand::sample::triangle_point_vec3f`
 
 ```wgsl
 @must_use
@@ -698,13 +698,13 @@ Results:
   midpoint.
 
 To get a point, pass the weights to `barycentric_interpolate` in
-`nibe::geom::barycentric`, or call `triangle_point`.
+`nibe_gpu::geom::barycentric`, or call `triangle_point`.
 
 <div class="nibe-variants" data-family="triangle_weights" data-axes="type">
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::rand::sample::triangle_weights_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::rand::sample::triangle_weights_vec3f">
 
-#### `nibe::rand::sample::triangle_weights_vec3f`
+#### `nibe_gpu::rand::sample::triangle_weights_vec3f`
 
 ```wgsl
 @must_use
@@ -752,9 +752,9 @@ Requires `0 < count` and `index < count`.
 
 <div class="nibe-variants" data-family="fibonacci_sphere" data-axes="type">
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::rand::sequence::fibonacci_sphere_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::rand::sequence::fibonacci_sphere_vec3f">
 
-#### `nibe::rand::sequence::fibonacci_sphere_vec3f`
+#### `nibe_gpu::rand::sequence::fibonacci_sphere_vec3f`
 
 ```wgsl
 @must_use
@@ -773,9 +773,9 @@ Component `x` repeats soonest, every 2^24 indices.
 
 <div class="nibe-variants" data-family="halton" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::rand::sequence::halton_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::rand::sequence::halton_vec2f">
 
-#### `nibe::rand::sequence::halton_vec2f`
+#### `nibe_gpu::rand::sequence::halton_vec2f`
 
 ```wgsl
 @must_use
@@ -787,9 +787,9 @@ Returns sample `index` of the 2-dimensional [Halton sequence](https://en.wikiped
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::rand::sequence::halton_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::rand::sequence::halton_vec3f">
 
-#### `nibe::rand::sequence::halton_vec3f`
+#### `nibe_gpu::rand::sequence::halton_vec3f`
 
 ```wgsl
 @must_use
@@ -801,9 +801,9 @@ Returns sample `index` of the 3-dimensional [Halton sequence](https://en.wikiped
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::rand::sequence::halton_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::rand::sequence::halton_vec4f">
 
-#### `nibe::rand::sequence::halton_vec4f`
+#### `nibe_gpu::rand::sequence::halton_vec4f`
 
 ```wgsl
 @must_use
@@ -833,9 +833,9 @@ Kronecker sequence that starts at `offset` and moves by `step` per index.
 
 <div class="nibe-variants" data-family="kronecker" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::rand::sequence::kronecker_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::rand::sequence::kronecker_f32">
 
-#### `nibe::rand::sequence::kronecker_f32`
+#### `nibe_gpu::rand::sequence::kronecker_f32`
 
 ```wgsl
 @must_use
@@ -844,9 +844,9 @@ public fn kronecker_f32(index: u32, step: u32, offset: u32) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::rand::sequence::kronecker_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::rand::sequence::kronecker_vec2f">
 
-#### `nibe::rand::sequence::kronecker_vec2f`
+#### `nibe_gpu::rand::sequence::kronecker_vec2f`
 
 ```wgsl
 @must_use
@@ -857,9 +857,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::rand::sequence::kronecker_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::rand::sequence::kronecker_vec3f">
 
-#### `nibe::rand::sequence::kronecker_vec3f`
+#### `nibe_gpu::rand::sequence::kronecker_vec3f`
 
 ```wgsl
 @must_use
@@ -870,9 +870,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::rand::sequence::kronecker_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::rand::sequence::kronecker_vec4f">
 
-#### `nibe::rand::sequence::kronecker_vec4f`
+#### `nibe_gpu::rand::sequence::kronecker_vec4f`
 
 ```wgsl
 @must_use
@@ -892,9 +892,9 @@ whose step is the [golden ratio](https://en.wikipedia.org/wiki/Golden_ratio)'s f
 
 <div class="nibe-variants" data-family="r1" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::rand::sequence::r1_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::rand::sequence::r1_f32">
 
-#### `nibe::rand::sequence::r1_f32`
+#### `nibe_gpu::rand::sequence::r1_f32`
 
 ```wgsl
 @must_use
@@ -915,9 +915,9 @@ choose a sample count in advance. Its steps are about 0.754878 and 0.569840.
 
 <div class="nibe-variants" data-family="r2" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::rand::sequence::r2_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::rand::sequence::r2_vec2f">
 
-#### `nibe::rand::sequence::r2_vec2f`
+#### `nibe_gpu::rand::sequence::r2_vec2f`
 
 ```wgsl
 @must_use
@@ -942,9 +942,9 @@ gives 1/3, and `index = 3` gives 1/9.
 
 <div class="nibe-variants" data-family="radical_inverse_base3_f32" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::rand::sequence::radical_inverse_base3_f32">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::rand::sequence::radical_inverse_base3_f32">
 
-#### `nibe::rand::sequence::radical_inverse_base3_f32`
+#### `nibe_gpu::rand::sequence::radical_inverse_base3_f32`
 
 ```wgsl
 @must_use
@@ -969,9 +969,9 @@ gives 1/5, and `index = 5` gives 1/25.
 
 <div class="nibe-variants" data-family="radical_inverse_base5_f32" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::rand::sequence::radical_inverse_base5_f32">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::rand::sequence::radical_inverse_base5_f32">
 
-#### `nibe::rand::sequence::radical_inverse_base5_f32`
+#### `nibe_gpu::rand::sequence::radical_inverse_base5_f32`
 
 ```wgsl
 @must_use
@@ -996,9 +996,9 @@ gives 1/7, and `index = 7` gives 1/49.
 
 <div class="nibe-variants" data-family="radical_inverse_base7_f32" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::rand::sequence::radical_inverse_base7_f32">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::rand::sequence::radical_inverse_base7_f32">
 
-#### `nibe::rand::sequence::radical_inverse_base7_f32`
+#### `nibe_gpu::rand::sequence::radical_inverse_base7_f32`
 
 ```wgsl
 @must_use
@@ -1021,9 +1021,9 @@ binary `0.011`, which is `0.375`.
 
 <div class="nibe-variants" data-family="van_der_corput" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::rand::sequence::van_der_corput_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::rand::sequence::van_der_corput_f32">
 
-#### `nibe::rand::sequence::van_der_corput_f32`
+#### `nibe_gpu::rand::sequence::van_der_corput_f32`
 
 ```wgsl
 @must_use

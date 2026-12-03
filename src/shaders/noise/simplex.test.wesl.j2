@@ -11,8 +11,8 @@
 // gradient by below 3e-4. A wrong gradient, corner or kernel is off by more
 // than 0.01.
 
-import nibe::math::float::comparison::{approx_eq_abs_f32, approx_eq_abs_vec2f, approx_eq_abs_vec3f, approx_eq_abs_vec4f};
-import nibe::noise::simplex::{
+import nibe_gpu::math::float::comparison::{approx_eq_abs_f32, approx_eq_abs_vec2f, approx_eq_abs_vec3f, approx_eq_abs_vec4f};
+import nibe_gpu::noise::simplex::{
     SimplexGrad_vec4f,
     simplex_noise_grad_vec2f,
     simplex_noise_grad_vec3f,

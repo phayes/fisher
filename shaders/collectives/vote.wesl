@@ -5,9 +5,9 @@
 //! number of rounds that took:
 //!
 //! ```wesl
-//! public import nibe::workgroup::WORKGROUP_SIZE;
-//! import nibe::workgroup::WorkgroupContext;
-//! import nibe::collectives::vote::all_true;
+//! public import nibe_gpu::workgroup::WORKGROUP_SIZE;
+//! import nibe_gpu::workgroup::WorkgroupContext;
+//! import nibe_gpu::collectives::vote::all_true;
 //!
 //! @group(0) @binding(0) var<storage, read_write> values: array<u32>;
 //!
@@ -32,11 +32,11 @@
 //! - Every result is workgroup-uniform, so it can control a branch or loop that
 //!   contains more collectives, as `all_true` does in the example.
 //! - For the sum, product, minimum or maximum of numbers across the workgroup, use
-//!   `nibe::collectives::reduce`.
-//! - To share one lane's value with every lane, use `nibe::collectives::broadcast`.
+//!   `nibe_gpu::collectives::reduce`.
+//! - To share one lane's value with every lane, use `nibe_gpu::collectives::broadcast`.
 
-import nibe::workgroup::WorkgroupContext;
-import nibe::collectives::reduce::{reduce_max_u32, reduce_min_u32, reduce_sum_u32};
+import nibe_gpu::workgroup::WorkgroupContext;
+import nibe_gpu::collectives::reduce::{reduce_max_u32, reduce_min_u32, reduce_sum_u32};
 
 /// Every lane receives `true` if at least one lane passes `true` as `predicate`.
 /// Workgroup collective; compute stage only.

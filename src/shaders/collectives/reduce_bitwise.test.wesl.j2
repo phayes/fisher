@@ -1,7 +1,7 @@
-import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
-import nibe::collectives::reduce::reduce_sum_u32;
+import nibe_gpu::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
+import nibe_gpu::collectives::reduce::reduce_sum_u32;
 {% for t in types(kind="integer", lanes=1) %}
-import nibe::collectives::reduce::{reduce_and_{{ t.name }}, reduce_or_{{ t.name }}, reduce_xor_{{ t.name }}};
+import nibe_gpu::collectives::reduce::{reduce_and_{{ t.name }}, reduce_or_{{ t.name }}, reduce_xor_{{ t.name }}};
 {% endfor %}
 
 // Returns the bits lane `lane` contributes in the marker tests: bit 0 for lane

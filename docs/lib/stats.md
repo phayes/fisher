@@ -11,7 +11,7 @@ This example merges two accumulators and returns the skewness and excess kurtosi
 four samples:
 
 ```wesl
-import nibe::stats::moments::{
+import nibe_gpu::stats::moments::{
     online_moments_init_f32,
     online_moments_push_f32,
     online_moments_merge_f32,
@@ -39,9 +39,9 @@ Notes:
 - Names end in `_f32`, `_vec2f`, `_vec3f` or `_vec4f`; vector components are separate
   statistics sharing one `count`.
 - For the mean and variance, convert with `online_moments_to_stats` and use the functions in
-  `nibe::stats::online`.
+  `nibe_gpu::stats::online`.
 - Accuracy drops when the mean is large compared with the spread; see the accuracy guide in
-  `nibe::stats::online`. Skewness and kurtosis can lose accuracy sooner than the variance.
+  `nibe_gpu::stats::online`. Skewness and kurtosis can lose accuracy sooner than the variance.
 - Different push and merge orders can round differently.
 - Credits: Pébay, [Formulas for robust, one-pass parallel computation of covariances and arbitrary-order statistical moments](https://doi.org/10.2172/1028931)
   (Sandia report SAND2008-6212, 2008) for merges; Terriberry, *Computing higher-order
@@ -56,9 +56,9 @@ are public and can be read or set directly.
 
 <div class="nibe-variants" data-family="OnlineMoments" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::moments::OnlineMoments_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::stats::moments::OnlineMoments_f32">
 
-#### `nibe::stats::moments::OnlineMoments_f32`
+#### `nibe_gpu::stats::moments::OnlineMoments_f32`
 
 ```wgsl
 public struct OnlineMoments_f32 {
@@ -95,9 +95,9 @@ Fields:
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::moments::OnlineMoments_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::stats::moments::OnlineMoments_vec2f">
 
-#### `nibe::stats::moments::OnlineMoments_vec2f`
+#### `nibe_gpu::stats::moments::OnlineMoments_vec2f`
 
 ```wgsl
 public struct OnlineMoments_vec2f {
@@ -136,9 +136,9 @@ Fields:
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::moments::OnlineMoments_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::stats::moments::OnlineMoments_vec3f">
 
-#### `nibe::stats::moments::OnlineMoments_vec3f`
+#### `nibe_gpu::stats::moments::OnlineMoments_vec3f`
 
 ```wgsl
 public struct OnlineMoments_vec3f {
@@ -177,9 +177,9 @@ Fields:
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::moments::OnlineMoments_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::stats::moments::OnlineMoments_vec4f">
 
-#### `nibe::stats::moments::OnlineMoments_vec4f`
+#### `nibe_gpu::stats::moments::OnlineMoments_vec4f`
 
 ```wgsl
 public struct OnlineMoments_vec4f {
@@ -229,9 +229,9 @@ Returns exactly zero for fewer than two samples or where `m2` is zero.
 
 <div class="nibe-variants" data-family="online_moments_excess_kurtosis" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::moments::online_moments_excess_kurtosis_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::stats::moments::online_moments_excess_kurtosis_f32">
 
-#### `nibe::stats::moments::online_moments_excess_kurtosis_f32`
+#### `nibe_gpu::stats::moments::online_moments_excess_kurtosis_f32`
 
 ```wgsl
 @must_use
@@ -240,9 +240,9 @@ public fn online_moments_excess_kurtosis_f32(moments: OnlineMoments_f32) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::moments::online_moments_excess_kurtosis_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::stats::moments::online_moments_excess_kurtosis_vec2f">
 
-#### `nibe::stats::moments::online_moments_excess_kurtosis_vec2f`
+#### `nibe_gpu::stats::moments::online_moments_excess_kurtosis_vec2f`
 
 ```wgsl
 @must_use
@@ -253,9 +253,9 @@ Vector components are separate statistics that share one `count`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::moments::online_moments_excess_kurtosis_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::stats::moments::online_moments_excess_kurtosis_vec3f">
 
-#### `nibe::stats::moments::online_moments_excess_kurtosis_vec3f`
+#### `nibe_gpu::stats::moments::online_moments_excess_kurtosis_vec3f`
 
 ```wgsl
 @must_use
@@ -266,9 +266,9 @@ Vector components are separate statistics that share one `count`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::moments::online_moments_excess_kurtosis_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::stats::moments::online_moments_excess_kurtosis_vec4f">
 
-#### `nibe::stats::moments::online_moments_excess_kurtosis_vec4f`
+#### `nibe_gpu::stats::moments::online_moments_excess_kurtosis_vec4f`
 
 ```wgsl
 @must_use
@@ -287,9 +287,9 @@ Returns an empty accumulator, with every field zero.
 
 <div class="nibe-variants" data-family="online_moments_init" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::moments::online_moments_init_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::stats::moments::online_moments_init_f32">
 
-#### `nibe::stats::moments::online_moments_init_f32`
+#### `nibe_gpu::stats::moments::online_moments_init_f32`
 
 ```wgsl
 @must_use
@@ -298,9 +298,9 @@ public fn online_moments_init_f32() -> OnlineMoments_f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::moments::online_moments_init_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::stats::moments::online_moments_init_vec2f">
 
-#### `nibe::stats::moments::online_moments_init_vec2f`
+#### `nibe_gpu::stats::moments::online_moments_init_vec2f`
 
 ```wgsl
 @must_use
@@ -309,9 +309,9 @@ public fn online_moments_init_vec2f() -> OnlineMoments_vec2f
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::moments::online_moments_init_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::stats::moments::online_moments_init_vec3f">
 
-#### `nibe::stats::moments::online_moments_init_vec3f`
+#### `nibe_gpu::stats::moments::online_moments_init_vec3f`
 
 ```wgsl
 @must_use
@@ -320,9 +320,9 @@ public fn online_moments_init_vec3f() -> OnlineMoments_vec3f
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::moments::online_moments_init_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::stats::moments::online_moments_init_vec4f">
 
-#### `nibe::stats::moments::online_moments_init_vec4f`
+#### `nibe_gpu::stats::moments::online_moments_init_vec4f`
 
 ```wgsl
 @must_use
@@ -355,9 +355,9 @@ into one accumulator, up to rounding.
 
 <div class="nibe-variants" data-family="online_moments_merge" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::moments::online_moments_merge_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::stats::moments::online_moments_merge_f32">
 
-#### `nibe::stats::moments::online_moments_merge_f32`
+#### `nibe_gpu::stats::moments::online_moments_merge_f32`
 
 ```wgsl
 @must_use
@@ -366,9 +366,9 @@ public fn online_moments_merge_f32(a: OnlineMoments_f32, b: OnlineMoments_f32) -
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::moments::online_moments_merge_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::stats::moments::online_moments_merge_vec2f">
 
-#### `nibe::stats::moments::online_moments_merge_vec2f`
+#### `nibe_gpu::stats::moments::online_moments_merge_vec2f`
 
 ```wgsl
 @must_use
@@ -379,9 +379,9 @@ Vector components are separate statistics that share one `count`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::moments::online_moments_merge_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::stats::moments::online_moments_merge_vec3f">
 
-#### `nibe::stats::moments::online_moments_merge_vec3f`
+#### `nibe_gpu::stats::moments::online_moments_merge_vec3f`
 
 ```wgsl
 @must_use
@@ -392,9 +392,9 @@ Vector components are separate statistics that share one `count`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::moments::online_moments_merge_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::stats::moments::online_moments_merge_vec4f">
 
-#### `nibe::stats::moments::online_moments_merge_vec4f`
+#### `nibe_gpu::stats::moments::online_moments_merge_vec4f`
 
 ```wgsl
 @must_use
@@ -429,9 +429,9 @@ For an empty accumulator, returns `count` one, `mean` exactly `value`, and `m2`,
 
 <div class="nibe-variants" data-family="online_moments_push" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::moments::online_moments_push_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::stats::moments::online_moments_push_f32">
 
-#### `nibe::stats::moments::online_moments_push_f32`
+#### `nibe_gpu::stats::moments::online_moments_push_f32`
 
 ```wgsl
 @must_use
@@ -440,9 +440,9 @@ public fn online_moments_push_f32(moments: OnlineMoments_f32, value: f32) -> Onl
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::moments::online_moments_push_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::stats::moments::online_moments_push_vec2f">
 
-#### `nibe::stats::moments::online_moments_push_vec2f`
+#### `nibe_gpu::stats::moments::online_moments_push_vec2f`
 
 ```wgsl
 @must_use
@@ -453,9 +453,9 @@ Vector components are separate statistics that share one `count`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::moments::online_moments_push_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::stats::moments::online_moments_push_vec3f">
 
-#### `nibe::stats::moments::online_moments_push_vec3f`
+#### `nibe_gpu::stats::moments::online_moments_push_vec3f`
 
 ```wgsl
 @must_use
@@ -466,9 +466,9 @@ Vector components are separate statistics that share one `count`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::moments::online_moments_push_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::stats::moments::online_moments_push_vec4f">
 
-#### `nibe::stats::moments::online_moments_push_vec4f`
+#### `nibe_gpu::stats::moments::online_moments_push_vec4f`
 
 ```wgsl
 @must_use
@@ -490,9 +490,9 @@ Returns exactly zero for fewer than two samples or where `m2` is zero.
 
 <div class="nibe-variants" data-family="online_moments_skewness" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::moments::online_moments_skewness_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::stats::moments::online_moments_skewness_f32">
 
-#### `nibe::stats::moments::online_moments_skewness_f32`
+#### `nibe_gpu::stats::moments::online_moments_skewness_f32`
 
 ```wgsl
 @must_use
@@ -501,9 +501,9 @@ public fn online_moments_skewness_f32(moments: OnlineMoments_f32) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::moments::online_moments_skewness_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::stats::moments::online_moments_skewness_vec2f">
 
-#### `nibe::stats::moments::online_moments_skewness_vec2f`
+#### `nibe_gpu::stats::moments::online_moments_skewness_vec2f`
 
 ```wgsl
 @must_use
@@ -514,9 +514,9 @@ Vector components are separate statistics that share one `count`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::moments::online_moments_skewness_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::stats::moments::online_moments_skewness_vec3f">
 
-#### `nibe::stats::moments::online_moments_skewness_vec3f`
+#### `nibe_gpu::stats::moments::online_moments_skewness_vec3f`
 
 ```wgsl
 @must_use
@@ -527,9 +527,9 @@ Vector components are separate statistics that share one `count`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::moments::online_moments_skewness_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::stats::moments::online_moments_skewness_vec4f">
 
-#### `nibe::stats::moments::online_moments_skewness_vec4f`
+#### `nibe_gpu::stats::moments::online_moments_skewness_vec4f`
 
 ```wgsl
 @must_use
@@ -545,13 +545,13 @@ Vector components are separate statistics that share one `count`.
 ### online_moments_to_stats
 
 Returns the `count`, `mean` and `m2` of `moments` as an `OnlineStats` from
-`nibe::stats::online`, for use with its variance functions.
+`nibe_gpu::stats::online`, for use with its variance functions.
 
 <div class="nibe-variants" data-family="online_moments_to_stats" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::moments::online_moments_to_stats_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::stats::moments::online_moments_to_stats_f32">
 
-#### `nibe::stats::moments::online_moments_to_stats_f32`
+#### `nibe_gpu::stats::moments::online_moments_to_stats_f32`
 
 ```wgsl
 @must_use
@@ -560,9 +560,9 @@ public fn online_moments_to_stats_f32(moments: OnlineMoments_f32) -> OnlineStats
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::moments::online_moments_to_stats_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::stats::moments::online_moments_to_stats_vec2f">
 
-#### `nibe::stats::moments::online_moments_to_stats_vec2f`
+#### `nibe_gpu::stats::moments::online_moments_to_stats_vec2f`
 
 ```wgsl
 @must_use
@@ -571,9 +571,9 @@ public fn online_moments_to_stats_vec2f(moments: OnlineMoments_vec2f) -> OnlineS
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::moments::online_moments_to_stats_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::stats::moments::online_moments_to_stats_vec3f">
 
-#### `nibe::stats::moments::online_moments_to_stats_vec3f`
+#### `nibe_gpu::stats::moments::online_moments_to_stats_vec3f`
 
 ```wgsl
 @must_use
@@ -582,9 +582,9 @@ public fn online_moments_to_stats_vec3f(moments: OnlineMoments_vec3f) -> OnlineS
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::moments::online_moments_to_stats_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::stats::moments::online_moments_to_stats_vec4f">
 
-#### `nibe::stats::moments::online_moments_to_stats_vec4f`
+#### `nibe_gpu::stats::moments::online_moments_to_stats_vec4f`
 
 ```wgsl
 @must_use
@@ -603,7 +603,7 @@ This example merges two accumulators and returns the mean and population varianc
 four samples:
 
 ```wesl
-import nibe::stats::online::{
+import nibe_gpu::stats::online::{
     online_stats_init_f32,
     online_stats_push_f32,
     online_stats_merge_f32,
@@ -644,8 +644,8 @@ Notes:
   from every sample before pushing it.
 - Different push and merge orders can round differently.
 - To combine one accumulator per invocation across a workgroup, use
-  `nibe::stats::workgroup`. For a plain sum or mean, use `reduce_sum` in
-  `nibe::collectives::reduce`.
+  `nibe_gpu::stats::workgroup`. For a plain sum or mean, use `reduce_sum` in
+  `nibe_gpu::collectives::reduce`.
 - Credits: Welford, [Note on a method for calculating corrected sums of squares and products](https://doi.org/10.1080/00401706.1962.10490022)
   (Technometrics, 1962) for pushes; Chan, Golub and LeVeque,
   [Updating formulae and a pairwise algorithm for computing sample variances](https://doi.org/10.1007/978-3-642-51461-6_3)
@@ -660,9 +660,9 @@ fields are public and can be read or set directly.
 
 <div class="nibe-variants" data-family="OnlineCovariance" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::online::OnlineCovariance_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::stats::online::OnlineCovariance_f32">
 
-#### `nibe::stats::online::OnlineCovariance_f32`
+#### `nibe_gpu::stats::online::OnlineCovariance_f32`
 
 ```wgsl
 public struct OnlineCovariance_f32 {
@@ -694,9 +694,9 @@ Fields:
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::online::OnlineCovariance_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::stats::online::OnlineCovariance_vec2f">
 
-#### `nibe::stats::online::OnlineCovariance_vec2f`
+#### `nibe_gpu::stats::online::OnlineCovariance_vec2f`
 
 ```wgsl
 public struct OnlineCovariance_vec2f {
@@ -730,9 +730,9 @@ Fields:
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::online::OnlineCovariance_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::stats::online::OnlineCovariance_vec3f">
 
-#### `nibe::stats::online::OnlineCovariance_vec3f`
+#### `nibe_gpu::stats::online::OnlineCovariance_vec3f`
 
 ```wgsl
 public struct OnlineCovariance_vec3f {
@@ -766,9 +766,9 @@ Fields:
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::online::OnlineCovariance_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::stats::online::OnlineCovariance_vec4f">
 
-#### `nibe::stats::online::OnlineCovariance_vec4f`
+#### `nibe_gpu::stats::online::OnlineCovariance_vec4f`
 
 ```wgsl
 public struct OnlineCovariance_vec4f {
@@ -813,9 +813,9 @@ are public and can be read or set directly.
 
 <div class="nibe-variants" data-family="OnlineStats" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::online::OnlineStats_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::stats::online::OnlineStats_f32">
 
-#### `nibe::stats::online::OnlineStats_f32`
+#### `nibe_gpu::stats::online::OnlineStats_f32`
 
 ```wgsl
 public struct OnlineStats_f32 {
@@ -842,9 +842,9 @@ Fields:
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::online::OnlineStats_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::stats::online::OnlineStats_vec2f">
 
-#### `nibe::stats::online::OnlineStats_vec2f`
+#### `nibe_gpu::stats::online::OnlineStats_vec2f`
 
 ```wgsl
 public struct OnlineStats_vec2f {
@@ -873,9 +873,9 @@ Fields:
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::online::OnlineStats_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::stats::online::OnlineStats_vec3f">
 
-#### `nibe::stats::online::OnlineStats_vec3f`
+#### `nibe_gpu::stats::online::OnlineStats_vec3f`
 
 ```wgsl
 public struct OnlineStats_vec3f {
@@ -904,9 +904,9 @@ Fields:
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::online::OnlineStats_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::stats::online::OnlineStats_vec4f">
 
-#### `nibe::stats::online::OnlineStats_vec4f`
+#### `nibe_gpu::stats::online::OnlineStats_vec4f`
 
 ```wgsl
 public struct OnlineStats_vec4f {
@@ -943,9 +943,9 @@ Returns an empty accumulator, with every field zero.
 
 <div class="nibe-variants" data-family="online_covariance_init" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::online::online_covariance_init_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::stats::online::online_covariance_init_f32">
 
-#### `nibe::stats::online::online_covariance_init_f32`
+#### `nibe_gpu::stats::online::online_covariance_init_f32`
 
 ```wgsl
 @must_use
@@ -954,9 +954,9 @@ public fn online_covariance_init_f32() -> OnlineCovariance_f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::online::online_covariance_init_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::stats::online::online_covariance_init_vec2f">
 
-#### `nibe::stats::online::online_covariance_init_vec2f`
+#### `nibe_gpu::stats::online::online_covariance_init_vec2f`
 
 ```wgsl
 @must_use
@@ -965,9 +965,9 @@ public fn online_covariance_init_vec2f() -> OnlineCovariance_vec2f
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::online::online_covariance_init_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::stats::online::online_covariance_init_vec3f">
 
-#### `nibe::stats::online::online_covariance_init_vec3f`
+#### `nibe_gpu::stats::online::online_covariance_init_vec3f`
 
 ```wgsl
 @must_use
@@ -976,9 +976,9 @@ public fn online_covariance_init_vec3f() -> OnlineCovariance_vec3f
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::online::online_covariance_init_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::stats::online::online_covariance_init_vec4f">
 
-#### `nibe::stats::online::online_covariance_init_vec4f`
+#### `nibe_gpu::stats::online::online_covariance_init_vec4f`
 
 ```wgsl
 @must_use
@@ -1006,9 +1006,9 @@ into one accumulator, up to rounding.
 
 <div class="nibe-variants" data-family="online_covariance_merge" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::online::online_covariance_merge_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::stats::online::online_covariance_merge_f32">
 
-#### `nibe::stats::online::online_covariance_merge_f32`
+#### `nibe_gpu::stats::online::online_covariance_merge_f32`
 
 ```wgsl
 @must_use
@@ -1017,9 +1017,9 @@ public fn online_covariance_merge_f32(a: OnlineCovariance_f32, b: OnlineCovarian
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::online::online_covariance_merge_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::stats::online::online_covariance_merge_vec2f">
 
-#### `nibe::stats::online::online_covariance_merge_vec2f`
+#### `nibe_gpu::stats::online::online_covariance_merge_vec2f`
 
 ```wgsl
 @must_use
@@ -1030,9 +1030,9 @@ Vector components are separate statistics that share one `count`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::online::online_covariance_merge_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::stats::online::online_covariance_merge_vec3f">
 
-#### `nibe::stats::online::online_covariance_merge_vec3f`
+#### `nibe_gpu::stats::online::online_covariance_merge_vec3f`
 
 ```wgsl
 @must_use
@@ -1043,9 +1043,9 @@ Vector components are separate statistics that share one `count`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::online::online_covariance_merge_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::stats::online::online_covariance_merge_vec4f">
 
-#### `nibe::stats::online::online_covariance_merge_vec4f`
+#### `nibe_gpu::stats::online::online_covariance_merge_vec4f`
 
 ```wgsl
 @must_use
@@ -1067,9 +1067,9 @@ Returns exactly zero for fewer than two pairs.
 
 <div class="nibe-variants" data-family="online_covariance_population" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::online::online_covariance_population_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::stats::online::online_covariance_population_f32">
 
-#### `nibe::stats::online::online_covariance_population_f32`
+#### `nibe_gpu::stats::online::online_covariance_population_f32`
 
 ```wgsl
 @must_use
@@ -1078,9 +1078,9 @@ public fn online_covariance_population_f32(cov: OnlineCovariance_f32) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::online::online_covariance_population_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::stats::online::online_covariance_population_vec2f">
 
-#### `nibe::stats::online::online_covariance_population_vec2f`
+#### `nibe_gpu::stats::online::online_covariance_population_vec2f`
 
 ```wgsl
 @must_use
@@ -1091,9 +1091,9 @@ Vector components are separate statistics that share one `count`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::online::online_covariance_population_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::stats::online::online_covariance_population_vec3f">
 
-#### `nibe::stats::online::online_covariance_population_vec3f`
+#### `nibe_gpu::stats::online::online_covariance_population_vec3f`
 
 ```wgsl
 @must_use
@@ -1104,9 +1104,9 @@ Vector components are separate statistics that share one `count`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::online::online_covariance_population_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::stats::online::online_covariance_population_vec4f">
 
-#### `nibe::stats::online::online_covariance_population_vec4f`
+#### `nibe_gpu::stats::online::online_covariance_population_vec4f`
 
 ```wgsl
 @must_use
@@ -1135,9 +1135,9 @@ For an empty accumulator, returns `count` one, means exactly `x` and `y`, and `c
 
 <div class="nibe-variants" data-family="online_covariance_push" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::online::online_covariance_push_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::stats::online::online_covariance_push_f32">
 
-#### `nibe::stats::online::online_covariance_push_f32`
+#### `nibe_gpu::stats::online::online_covariance_push_f32`
 
 ```wgsl
 @must_use
@@ -1146,9 +1146,9 @@ public fn online_covariance_push_f32(cov: OnlineCovariance_f32, x: f32, y: f32) 
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::online::online_covariance_push_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::stats::online::online_covariance_push_vec2f">
 
-#### `nibe::stats::online::online_covariance_push_vec2f`
+#### `nibe_gpu::stats::online::online_covariance_push_vec2f`
 
 ```wgsl
 @must_use
@@ -1159,9 +1159,9 @@ Vector components are separate statistics that share one `count`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::online::online_covariance_push_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::stats::online::online_covariance_push_vec3f">
 
-#### `nibe::stats::online::online_covariance_push_vec3f`
+#### `nibe_gpu::stats::online::online_covariance_push_vec3f`
 
 ```wgsl
 @must_use
@@ -1172,9 +1172,9 @@ Vector components are separate statistics that share one `count`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::online::online_covariance_push_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::stats::online::online_covariance_push_vec4f">
 
-#### `nibe::stats::online::online_covariance_push_vec4f`
+#### `nibe_gpu::stats::online::online_covariance_push_vec4f`
 
 ```wgsl
 @must_use
@@ -1196,9 +1196,9 @@ Returns exactly zero for fewer than two pairs, where the estimate is undefined.
 
 <div class="nibe-variants" data-family="online_covariance_sample" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::online::online_covariance_sample_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::stats::online::online_covariance_sample_f32">
 
-#### `nibe::stats::online::online_covariance_sample_f32`
+#### `nibe_gpu::stats::online::online_covariance_sample_f32`
 
 ```wgsl
 @must_use
@@ -1207,9 +1207,9 @@ public fn online_covariance_sample_f32(cov: OnlineCovariance_f32) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::online::online_covariance_sample_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::stats::online::online_covariance_sample_vec2f">
 
-#### `nibe::stats::online::online_covariance_sample_vec2f`
+#### `nibe_gpu::stats::online::online_covariance_sample_vec2f`
 
 ```wgsl
 @must_use
@@ -1220,9 +1220,9 @@ Vector components are separate statistics that share one `count`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::online::online_covariance_sample_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::stats::online::online_covariance_sample_vec3f">
 
-#### `nibe::stats::online::online_covariance_sample_vec3f`
+#### `nibe_gpu::stats::online::online_covariance_sample_vec3f`
 
 ```wgsl
 @must_use
@@ -1233,9 +1233,9 @@ Vector components are separate statistics that share one `count`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::online::online_covariance_sample_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::stats::online::online_covariance_sample_vec4f">
 
-#### `nibe::stats::online::online_covariance_sample_vec4f`
+#### `nibe_gpu::stats::online::online_covariance_sample_vec4f`
 
 ```wgsl
 @must_use
@@ -1254,9 +1254,9 @@ Returns an empty accumulator, with every field zero.
 
 <div class="nibe-variants" data-family="online_stats_init" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::online::online_stats_init_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::stats::online::online_stats_init_f32">
 
-#### `nibe::stats::online::online_stats_init_f32`
+#### `nibe_gpu::stats::online::online_stats_init_f32`
 
 ```wgsl
 @must_use
@@ -1265,9 +1265,9 @@ public fn online_stats_init_f32() -> OnlineStats_f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::online::online_stats_init_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::stats::online::online_stats_init_vec2f">
 
-#### `nibe::stats::online::online_stats_init_vec2f`
+#### `nibe_gpu::stats::online::online_stats_init_vec2f`
 
 ```wgsl
 @must_use
@@ -1276,9 +1276,9 @@ public fn online_stats_init_vec2f() -> OnlineStats_vec2f
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::online::online_stats_init_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::stats::online::online_stats_init_vec3f">
 
-#### `nibe::stats::online::online_stats_init_vec3f`
+#### `nibe_gpu::stats::online::online_stats_init_vec3f`
 
 ```wgsl
 @must_use
@@ -1287,9 +1287,9 @@ public fn online_stats_init_vec3f() -> OnlineStats_vec3f
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::online::online_stats_init_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::stats::online::online_stats_init_vec4f">
 
-#### `nibe::stats::online::online_stats_init_vec4f`
+#### `nibe_gpu::stats::online::online_stats_init_vec4f`
 
 ```wgsl
 @must_use
@@ -1317,9 +1317,9 @@ into one accumulator, up to rounding.
 
 <div class="nibe-variants" data-family="online_stats_merge" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::online::online_stats_merge_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::stats::online::online_stats_merge_f32">
 
-#### `nibe::stats::online::online_stats_merge_f32`
+#### `nibe_gpu::stats::online::online_stats_merge_f32`
 
 ```wgsl
 @must_use
@@ -1328,9 +1328,9 @@ public fn online_stats_merge_f32(a: OnlineStats_f32, b: OnlineStats_f32) -> Onli
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::online::online_stats_merge_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::stats::online::online_stats_merge_vec2f">
 
-#### `nibe::stats::online::online_stats_merge_vec2f`
+#### `nibe_gpu::stats::online::online_stats_merge_vec2f`
 
 ```wgsl
 @must_use
@@ -1341,9 +1341,9 @@ Vector components are separate statistics that share one `count`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::online::online_stats_merge_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::stats::online::online_stats_merge_vec3f">
 
-#### `nibe::stats::online::online_stats_merge_vec3f`
+#### `nibe_gpu::stats::online::online_stats_merge_vec3f`
 
 ```wgsl
 @must_use
@@ -1354,9 +1354,9 @@ Vector components are separate statistics that share one `count`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::online::online_stats_merge_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::stats::online::online_stats_merge_vec4f">
 
-#### `nibe::stats::online::online_stats_merge_vec4f`
+#### `nibe_gpu::stats::online::online_stats_merge_vec4f`
 
 ```wgsl
 @must_use
@@ -1377,9 +1377,9 @@ Returns exactly zero for fewer than two samples.
 
 <div class="nibe-variants" data-family="online_stats_population_variance" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::online::online_stats_population_variance_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::stats::online::online_stats_population_variance_f32">
 
-#### `nibe::stats::online::online_stats_population_variance_f32`
+#### `nibe_gpu::stats::online::online_stats_population_variance_f32`
 
 ```wgsl
 @must_use
@@ -1388,9 +1388,9 @@ public fn online_stats_population_variance_f32(stats: OnlineStats_f32) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::online::online_stats_population_variance_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::stats::online::online_stats_population_variance_vec2f">
 
-#### `nibe::stats::online::online_stats_population_variance_vec2f`
+#### `nibe_gpu::stats::online::online_stats_population_variance_vec2f`
 
 ```wgsl
 @must_use
@@ -1401,9 +1401,9 @@ Vector components are separate statistics that share one `count`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::online::online_stats_population_variance_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::stats::online::online_stats_population_variance_vec3f">
 
-#### `nibe::stats::online::online_stats_population_variance_vec3f`
+#### `nibe_gpu::stats::online::online_stats_population_variance_vec3f`
 
 ```wgsl
 @must_use
@@ -1414,9 +1414,9 @@ Vector components are separate statistics that share one `count`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::online::online_stats_population_variance_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::stats::online::online_stats_population_variance_vec4f">
 
-#### `nibe::stats::online::online_stats_population_variance_vec4f`
+#### `nibe_gpu::stats::online::online_stats_population_variance_vec4f`
 
 ```wgsl
 @must_use
@@ -1445,9 +1445,9 @@ For an empty accumulator, returns `count` one, `mean` exactly `value`, and `m2` 
 
 <div class="nibe-variants" data-family="online_stats_push" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::online::online_stats_push_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::stats::online::online_stats_push_f32">
 
-#### `nibe::stats::online::online_stats_push_f32`
+#### `nibe_gpu::stats::online::online_stats_push_f32`
 
 ```wgsl
 @must_use
@@ -1456,9 +1456,9 @@ public fn online_stats_push_f32(stats: OnlineStats_f32, value: f32) -> OnlineSta
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::online::online_stats_push_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::stats::online::online_stats_push_vec2f">
 
-#### `nibe::stats::online::online_stats_push_vec2f`
+#### `nibe_gpu::stats::online::online_stats_push_vec2f`
 
 ```wgsl
 @must_use
@@ -1469,9 +1469,9 @@ Vector components are separate statistics that share one `count`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::online::online_stats_push_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::stats::online::online_stats_push_vec3f">
 
-#### `nibe::stats::online::online_stats_push_vec3f`
+#### `nibe_gpu::stats::online::online_stats_push_vec3f`
 
 ```wgsl
 @must_use
@@ -1482,9 +1482,9 @@ Vector components are separate statistics that share one `count`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::online::online_stats_push_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::stats::online::online_stats_push_vec4f">
 
-#### `nibe::stats::online::online_stats_push_vec4f`
+#### `nibe_gpu::stats::online::online_stats_push_vec4f`
 
 ```wgsl
 @must_use
@@ -1506,9 +1506,9 @@ Returns exactly zero for fewer than two samples, where the estimate is undefined
 
 <div class="nibe-variants" data-family="online_stats_sample_variance" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::online::online_stats_sample_variance_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::stats::online::online_stats_sample_variance_f32">
 
-#### `nibe::stats::online::online_stats_sample_variance_f32`
+#### `nibe_gpu::stats::online::online_stats_sample_variance_f32`
 
 ```wgsl
 @must_use
@@ -1517,9 +1517,9 @@ public fn online_stats_sample_variance_f32(stats: OnlineStats_f32) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::online::online_stats_sample_variance_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::stats::online::online_stats_sample_variance_vec2f">
 
-#### `nibe::stats::online::online_stats_sample_variance_vec2f`
+#### `nibe_gpu::stats::online::online_stats_sample_variance_vec2f`
 
 ```wgsl
 @must_use
@@ -1530,9 +1530,9 @@ Vector components are separate statistics that share one `count`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::online::online_stats_sample_variance_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::stats::online::online_stats_sample_variance_vec3f">
 
-#### `nibe::stats::online::online_stats_sample_variance_vec3f`
+#### `nibe_gpu::stats::online::online_stats_sample_variance_vec3f`
 
 ```wgsl
 @must_use
@@ -1543,9 +1543,9 @@ Vector components are separate statistics that share one `count`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::online::online_stats_sample_variance_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::stats::online::online_stats_sample_variance_vec4f">
 
-#### `nibe::stats::online::online_stats_sample_variance_vec4f`
+#### `nibe_gpu::stats::online::online_stats_sample_variance_vec4f`
 
 ```wgsl
 @must_use
@@ -1563,21 +1563,21 @@ Vector components are separate statistics that share one `count`.
 Combine one running-statistics accumulator per invocation (lane) into one
 accumulator for the whole workgroup.
 
-Each lane summarizes its own samples with `nibe::stats::online` or
-`nibe::stats::moments`, then every
+Each lane summarizes its own samples with `nibe_gpu::stats::online` or
+`nibe_gpu::stats::moments`, then every
 lane calls a reduction here and receives the workgroup's combined
 accumulator. This example finds the mean and population variance of the
 samples in a buffer with one workgroup:
 
 ```wesl
-public import nibe::workgroup::WORKGROUP_SIZE;
-import nibe::workgroup::WorkgroupContext;
-import nibe::stats::online::{
+public import nibe_gpu::workgroup::WORKGROUP_SIZE;
+import nibe_gpu::workgroup::WorkgroupContext;
+import nibe_gpu::stats::online::{
     online_stats_init_f32,
     online_stats_push_f32,
     online_stats_population_variance_f32,
 };
-import nibe::stats::workgroup::reduce_online_stats_f32;
+import nibe_gpu::stats::workgroup::reduce_online_stats_f32;
 
 @group(0) @binding(0) var<storage, read> samples: array<f32>;
 @group(0) @binding(1) var<storage, read_write> summary: vec2f;
@@ -1607,7 +1607,7 @@ Notes:
   lose accuracy for data whose spread is small next to its distance from zero. Use
   them when the samples are centered near zero.
 - For a plain sum or mean of one value per lane, `reduce_sum` in
-  `nibe::collectives::reduce` is cheaper.
+  `nibe_gpu::collectives::reduce` is cheaper.
 
 ### reduce_online_covariance
 
@@ -1644,9 +1644,9 @@ loop that calls more collectives.
 
 <div class="nibe-variants" data-family="reduce_online_covariance" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::workgroup::reduce_online_covariance_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::stats::workgroup::reduce_online_covariance_f32">
 
-#### `nibe::stats::workgroup::reduce_online_covariance_f32`
+#### `nibe_gpu::stats::workgroup::reduce_online_covariance_f32`
 
 ```wgsl
 public fn reduce_online_covariance_f32(cov: OnlineCovariance_f32, ctx: WorkgroupContext) -> OnlineCovariance_f32
@@ -1654,16 +1654,16 @@ public fn reduce_online_covariance_f32(cov: OnlineCovariance_f32, ctx: Workgroup
 
 With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 which count as 16 bytes each toward the device's workgroup storage limit.
-They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+They are the variables of `nibe_gpu::collectives::reduce`, shared by every type, so an
 entry point that also calls those reductions pays for them once.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::workgroup::reduce_online_covariance_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::stats::workgroup::reduce_online_covariance_vec2f">
 
-#### `nibe::stats::workgroup::reduce_online_covariance_vec2f`
+#### `nibe_gpu::stats::workgroup::reduce_online_covariance_vec2f`
 
 ```wgsl
 public fn reduce_online_covariance_vec2f(cov: OnlineCovariance_vec2f, ctx: WorkgroupContext) -> OnlineCovariance_vec2f
@@ -1673,16 +1673,16 @@ Vector components are separate statistics that share one `count`.
 
 With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
 entry point, which count as 16 bytes each toward the device's workgroup storage limit.
-They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+They are the variables of `nibe_gpu::collectives::reduce`, shared by every type, so an
 entry point that also calls those reductions pays for them once.
 
-**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`, `nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`, `nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::workgroup::reduce_online_covariance_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::stats::workgroup::reduce_online_covariance_vec3f">
 
-#### `nibe::stats::workgroup::reduce_online_covariance_vec3f`
+#### `nibe_gpu::stats::workgroup::reduce_online_covariance_vec3f`
 
 ```wgsl
 public fn reduce_online_covariance_vec3f(cov: OnlineCovariance_vec3f, ctx: WorkgroupContext) -> OnlineCovariance_vec3f
@@ -1692,16 +1692,16 @@ Vector components are separate statistics that share one `count`.
 
 With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
 entry point, which count as 16 bytes each toward the device's workgroup storage limit.
-They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+They are the variables of `nibe_gpu::collectives::reduce`, shared by every type, so an
 entry point that also calls those reductions pays for them once.
 
-**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`, `nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`, `nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::workgroup::reduce_online_covariance_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::stats::workgroup::reduce_online_covariance_vec4f">
 
-#### `nibe::stats::workgroup::reduce_online_covariance_vec4f`
+#### `nibe_gpu::stats::workgroup::reduce_online_covariance_vec4f`
 
 ```wgsl
 public fn reduce_online_covariance_vec4f(cov: OnlineCovariance_vec4f, ctx: WorkgroupContext) -> OnlineCovariance_vec4f
@@ -1711,10 +1711,10 @@ Vector components are separate statistics that share one `count`.
 
 With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
 entry point, which count as 16 bytes each toward the device's workgroup storage limit.
-They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+They are the variables of `nibe_gpu::collectives::reduce`, shared by every type, so an
 entry point that also calls those reductions pays for them once.
 
-**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`, `nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`, `nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
@@ -1728,7 +1728,7 @@ Workgroup collective; compute stage only.
 
 Matches `reduce_online_covariance` closely while the means divided by the spread stays below
 about 100,000; beyond that it can be several times less accurate. See the accuracy guide in
-`nibe::stats::online`; subtracting a rough center from the samples before pushing them
+`nibe_gpu::stats::online`; subtracting a rough center from the samples before pushing them
 helps both.
 
 The caller must:
@@ -1761,9 +1761,9 @@ loop that calls more collectives.
 
 <div class="nibe-variants" data-family="reduce_online_covariance_fast" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::workgroup::reduce_online_covariance_fast_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::stats::workgroup::reduce_online_covariance_fast_f32">
 
-#### `nibe::stats::workgroup::reduce_online_covariance_fast_f32`
+#### `nibe_gpu::stats::workgroup::reduce_online_covariance_fast_f32`
 
 ```wgsl
 public fn reduce_online_covariance_fast_f32(cov: OnlineCovariance_f32, ctx: WorkgroupContext) -> OnlineCovariance_f32
@@ -1771,16 +1771,16 @@ public fn reduce_online_covariance_fast_f32(cov: OnlineCovariance_f32, ctx: Work
 
 With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 which count as 16 bytes each toward the device's workgroup storage limit.
-They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+They are the variables of `nibe_gpu::collectives::reduce`, shared by every type, so an
 entry point that also calls those reductions pays for them once.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::workgroup::reduce_online_covariance_fast_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::stats::workgroup::reduce_online_covariance_fast_vec2f">
 
-#### `nibe::stats::workgroup::reduce_online_covariance_fast_vec2f`
+#### `nibe_gpu::stats::workgroup::reduce_online_covariance_fast_vec2f`
 
 ```wgsl
 public fn reduce_online_covariance_fast_vec2f(cov: OnlineCovariance_vec2f, ctx: WorkgroupContext) -> OnlineCovariance_vec2f
@@ -1790,16 +1790,16 @@ Vector components are separate statistics that share one `count`.
 
 With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
 entry point, which count as 16 bytes each toward the device's workgroup storage limit.
-They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+They are the variables of `nibe_gpu::collectives::reduce`, shared by every type, so an
 entry point that also calls those reductions pays for them once.
 
-**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`, `nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`, `nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::workgroup::reduce_online_covariance_fast_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::stats::workgroup::reduce_online_covariance_fast_vec3f">
 
-#### `nibe::stats::workgroup::reduce_online_covariance_fast_vec3f`
+#### `nibe_gpu::stats::workgroup::reduce_online_covariance_fast_vec3f`
 
 ```wgsl
 public fn reduce_online_covariance_fast_vec3f(cov: OnlineCovariance_vec3f, ctx: WorkgroupContext) -> OnlineCovariance_vec3f
@@ -1809,16 +1809,16 @@ Vector components are separate statistics that share one `count`.
 
 With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
 entry point, which count as 16 bytes each toward the device's workgroup storage limit.
-They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+They are the variables of `nibe_gpu::collectives::reduce`, shared by every type, so an
 entry point that also calls those reductions pays for them once.
 
-**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`, `nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`, `nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::workgroup::reduce_online_covariance_fast_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::stats::workgroup::reduce_online_covariance_fast_vec4f">
 
-#### `nibe::stats::workgroup::reduce_online_covariance_fast_vec4f`
+#### `nibe_gpu::stats::workgroup::reduce_online_covariance_fast_vec4f`
 
 ```wgsl
 public fn reduce_online_covariance_fast_vec4f(cov: OnlineCovariance_vec4f, ctx: WorkgroupContext) -> OnlineCovariance_vec4f
@@ -1828,10 +1828,10 @@ Vector components are separate statistics that share one `count`.
 
 With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
 entry point, which count as 16 bytes each toward the device's workgroup storage limit.
-They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+They are the variables of `nibe_gpu::collectives::reduce`, shared by every type, so an
 entry point that also calls those reductions pays for them once.
 
-**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`, `nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`, `nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
@@ -1870,9 +1870,9 @@ loop that calls more collectives.
 
 <div class="nibe-variants" data-family="reduce_online_moments" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::workgroup::reduce_online_moments_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::stats::workgroup::reduce_online_moments_f32">
 
-#### `nibe::stats::workgroup::reduce_online_moments_f32`
+#### `nibe_gpu::stats::workgroup::reduce_online_moments_f32`
 
 ```wgsl
 public fn reduce_online_moments_f32(moments: OnlineMoments_f32, ctx: WorkgroupContext) -> OnlineMoments_f32
@@ -1880,16 +1880,16 @@ public fn reduce_online_moments_f32(moments: OnlineMoments_f32, ctx: WorkgroupCo
 
 With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 which count as 16 bytes each toward the device's workgroup storage limit.
-They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+They are the variables of `nibe_gpu::collectives::reduce`, shared by every type, so an
 entry point that also calls those reductions pays for them once.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::workgroup::reduce_online_moments_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::stats::workgroup::reduce_online_moments_vec2f">
 
-#### `nibe::stats::workgroup::reduce_online_moments_vec2f`
+#### `nibe_gpu::stats::workgroup::reduce_online_moments_vec2f`
 
 ```wgsl
 public fn reduce_online_moments_vec2f(moments: OnlineMoments_vec2f, ctx: WorkgroupContext) -> OnlineMoments_vec2f
@@ -1899,16 +1899,16 @@ Vector components are separate statistics that share one `count`.
 
 With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
 entry point, which count as 16 bytes each toward the device's workgroup storage limit.
-They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+They are the variables of `nibe_gpu::collectives::reduce`, shared by every type, so an
 entry point that also calls those reductions pays for them once.
 
-**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`, `nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`, `nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::workgroup::reduce_online_moments_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::stats::workgroup::reduce_online_moments_vec3f">
 
-#### `nibe::stats::workgroup::reduce_online_moments_vec3f`
+#### `nibe_gpu::stats::workgroup::reduce_online_moments_vec3f`
 
 ```wgsl
 public fn reduce_online_moments_vec3f(moments: OnlineMoments_vec3f, ctx: WorkgroupContext) -> OnlineMoments_vec3f
@@ -1918,16 +1918,16 @@ Vector components are separate statistics that share one `count`.
 
 With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
 entry point, which count as 16 bytes each toward the device's workgroup storage limit.
-They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+They are the variables of `nibe_gpu::collectives::reduce`, shared by every type, so an
 entry point that also calls those reductions pays for them once.
 
-**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`, `nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`, `nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::workgroup::reduce_online_moments_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::stats::workgroup::reduce_online_moments_vec4f">
 
-#### `nibe::stats::workgroup::reduce_online_moments_vec4f`
+#### `nibe_gpu::stats::workgroup::reduce_online_moments_vec4f`
 
 ```wgsl
 public fn reduce_online_moments_vec4f(moments: OnlineMoments_vec4f, ctx: WorkgroupContext) -> OnlineMoments_vec4f
@@ -1937,10 +1937,10 @@ Vector components are separate statistics that share one `count`.
 
 With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
 entry point, which count as 16 bytes each toward the device's workgroup storage limit.
-They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+They are the variables of `nibe_gpu::collectives::reduce`, shared by every type, so an
 entry point that also calls those reductions pays for them once.
 
-**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`, `nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`, `nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
@@ -1981,9 +1981,9 @@ loop that calls more collectives.
 
 <div class="nibe-variants" data-family="reduce_online_stats" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::workgroup::reduce_online_stats_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::stats::workgroup::reduce_online_stats_f32">
 
-#### `nibe::stats::workgroup::reduce_online_stats_f32`
+#### `nibe_gpu::stats::workgroup::reduce_online_stats_f32`
 
 ```wgsl
 public fn reduce_online_stats_f32(stats: OnlineStats_f32, ctx: WorkgroupContext) -> OnlineStats_f32
@@ -1991,16 +1991,16 @@ public fn reduce_online_stats_f32(stats: OnlineStats_f32, ctx: WorkgroupContext)
 
 With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 which count as 16 bytes each toward the device's workgroup storage limit.
-They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+They are the variables of `nibe_gpu::collectives::reduce`, shared by every type, so an
 entry point that also calls those reductions pays for them once.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::workgroup::reduce_online_stats_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::stats::workgroup::reduce_online_stats_vec2f">
 
-#### `nibe::stats::workgroup::reduce_online_stats_vec2f`
+#### `nibe_gpu::stats::workgroup::reduce_online_stats_vec2f`
 
 ```wgsl
 public fn reduce_online_stats_vec2f(stats: OnlineStats_vec2f, ctx: WorkgroupContext) -> OnlineStats_vec2f
@@ -2010,16 +2010,16 @@ Vector components are separate statistics that share one `count`.
 
 With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
 entry point, which count as 16 bytes each toward the device's workgroup storage limit.
-They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+They are the variables of `nibe_gpu::collectives::reduce`, shared by every type, so an
 entry point that also calls those reductions pays for them once.
 
-**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`, `nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`, `nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::workgroup::reduce_online_stats_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::stats::workgroup::reduce_online_stats_vec3f">
 
-#### `nibe::stats::workgroup::reduce_online_stats_vec3f`
+#### `nibe_gpu::stats::workgroup::reduce_online_stats_vec3f`
 
 ```wgsl
 public fn reduce_online_stats_vec3f(stats: OnlineStats_vec3f, ctx: WorkgroupContext) -> OnlineStats_vec3f
@@ -2029,16 +2029,16 @@ Vector components are separate statistics that share one `count`.
 
 With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
 entry point, which count as 16 bytes each toward the device's workgroup storage limit.
-They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+They are the variables of `nibe_gpu::collectives::reduce`, shared by every type, so an
 entry point that also calls those reductions pays for them once.
 
-**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`, `nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`, `nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::workgroup::reduce_online_stats_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::stats::workgroup::reduce_online_stats_vec4f">
 
-#### `nibe::stats::workgroup::reduce_online_stats_vec4f`
+#### `nibe_gpu::stats::workgroup::reduce_online_stats_vec4f`
 
 ```wgsl
 public fn reduce_online_stats_vec4f(stats: OnlineStats_vec4f, ctx: WorkgroupContext) -> OnlineStats_vec4f
@@ -2048,10 +2048,10 @@ Vector components are separate statistics that share one `count`.
 
 With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
 entry point, which count as 16 bytes each toward the device's workgroup storage limit.
-They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+They are the variables of `nibe_gpu::collectives::reduce`, shared by every type, so an
 entry point that also calls those reductions pays for them once.
 
-**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`, `nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`, `nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
@@ -2065,7 +2065,7 @@ Workgroup collective; compute stage only.
 
 Matches `reduce_online_stats` closely while the mean divided by the spread stays below
 about 100,000; beyond that it can be several times less accurate. See the accuracy guide in
-`nibe::stats::online`; subtracting a rough center from the samples before pushing them
+`nibe_gpu::stats::online`; subtracting a rough center from the samples before pushing them
 helps both.
 
 The caller must:
@@ -2098,9 +2098,9 @@ loop that calls more collectives.
 
 <div class="nibe-variants" data-family="reduce_online_stats_fast" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::workgroup::reduce_online_stats_fast_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::stats::workgroup::reduce_online_stats_fast_f32">
 
-#### `nibe::stats::workgroup::reduce_online_stats_fast_f32`
+#### `nibe_gpu::stats::workgroup::reduce_online_stats_fast_f32`
 
 ```wgsl
 public fn reduce_online_stats_fast_f32(stats: OnlineStats_f32, ctx: WorkgroupContext) -> OnlineStats_f32
@@ -2108,16 +2108,16 @@ public fn reduce_online_stats_fast_f32(stats: OnlineStats_f32, ctx: WorkgroupCon
 
 With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 which count as 16 bytes each toward the device's workgroup storage limit.
-They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+They are the variables of `nibe_gpu::collectives::reduce`, shared by every type, so an
 entry point that also calls those reductions pays for them once.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::workgroup::reduce_online_stats_fast_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::stats::workgroup::reduce_online_stats_fast_vec2f">
 
-#### `nibe::stats::workgroup::reduce_online_stats_fast_vec2f`
+#### `nibe_gpu::stats::workgroup::reduce_online_stats_fast_vec2f`
 
 ```wgsl
 public fn reduce_online_stats_fast_vec2f(stats: OnlineStats_vec2f, ctx: WorkgroupContext) -> OnlineStats_vec2f
@@ -2127,16 +2127,16 @@ Vector components are separate statistics that share one `count`.
 
 With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
 entry point, which count as 16 bytes each toward the device's workgroup storage limit.
-They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+They are the variables of `nibe_gpu::collectives::reduce`, shared by every type, so an
 entry point that also calls those reductions pays for them once.
 
-**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`, `nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`, `nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::workgroup::reduce_online_stats_fast_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::stats::workgroup::reduce_online_stats_fast_vec3f">
 
-#### `nibe::stats::workgroup::reduce_online_stats_fast_vec3f`
+#### `nibe_gpu::stats::workgroup::reduce_online_stats_fast_vec3f`
 
 ```wgsl
 public fn reduce_online_stats_fast_vec3f(stats: OnlineStats_vec3f, ctx: WorkgroupContext) -> OnlineStats_vec3f
@@ -2146,16 +2146,16 @@ Vector components are separate statistics that share one `count`.
 
 With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
 entry point, which count as 16 bytes each toward the device's workgroup storage limit.
-They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+They are the variables of `nibe_gpu::collectives::reduce`, shared by every type, so an
 entry point that also calls those reductions pays for them once.
 
-**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`, `nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`, `nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::workgroup::reduce_online_stats_fast_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::stats::workgroup::reduce_online_stats_fast_vec4f">
 
-#### `nibe::stats::workgroup::reduce_online_stats_fast_vec4f`
+#### `nibe_gpu::stats::workgroup::reduce_online_stats_fast_vec4f`
 
 ```wgsl
 public fn reduce_online_stats_fast_vec4f(stats: OnlineStats_vec4f, ctx: WorkgroupContext) -> OnlineStats_vec4f
@@ -2165,10 +2165,10 @@ Vector components are separate statistics that share one `count`.
 
 With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
 entry point, which count as 16 bytes each toward the device's workgroup storage limit.
-They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+They are the variables of `nibe_gpu::collectives::reduce`, shared by every type, so an
 entry point that also calls those reductions pays for them once.
 
-**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`, `nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`, `nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 

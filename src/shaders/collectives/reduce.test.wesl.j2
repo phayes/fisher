@@ -1,7 +1,7 @@
-import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
-import nibe::collectives::scratch::scratch_1a;
+import nibe_gpu::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
+import nibe_gpu::collectives::scratch::scratch_1a;
 {% for t in types(lanes=1) %}
-import nibe::collectives::reduce::{reduce_sum_{{ t.name }}, reduce_product_{{ t.name }}, reduce_min_{{ t.name }}, reduce_max_{{ t.name }}};
+import nibe_gpu::collectives::reduce::{reduce_sum_{{ t.name }}, reduce_product_{{ t.name }}, reduce_min_{{ t.name }}, reduce_max_{{ t.name }}};
 {% endfor %}
 {% for t in types(lanes=1) %}
 

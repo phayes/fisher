@@ -14,20 +14,20 @@ return the cell's coordinates, from `0` at `low` to `cells_per_axis - 1` at
 
 `unbounded_grid_cell_2d` and `unbounded_grid_cell_3d` instead divide all of
 space into cells of a fixed size and return signed cell coordinates. Hash
-those cells with `nibe::spatial::hash` to store data only for occupied
+those cells with `nibe_gpu::spatial::hash` to store data only for occupied
 cells.
 
 `grid_cell_range_2d`, `grid_cell_range_3d`, and their `unbounded_` versions
 return the block of cells a query box touches, for example to find the
-points near a query. See `nibe::spatial::neighbourhood` for an example.
+points near a query. See `nibe_gpu::spatial::neighbourhood` for an example.
 
 To store per-cell data in a flat array, pass the cell to `flatten_2d` or
-`flatten_3d` in `nibe::memory::index`. To turn a point into a single
+`flatten_3d` in `nibe_gpu::memory::index`. To turn a point into a single
 sortable key, use `morton_code_2d` or `morton_code_3d` in
-`nibe::spatial::morton`.
+`nibe_gpu::spatial::morton`.
 
 To group points by cell within one workgroup, count each point's flattened
-cell with the accumulating steps of `nibe::collectives::histogram`,
+cell with the accumulating steps of `nibe_gpu::collectives::histogram`,
 then fill each cell's list with its `_claim` step; that module's example
 builds such lists. This fits grids of up to 256 cells, or up to
 `WORKGROUP_SIZE` cells with the `histogram_lanes` steps.
@@ -36,9 +36,9 @@ builds such lists. This fits grids of up to 256 cells, or up to
 
 <div class="nibe-variants" data-family="CellRange" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::spatial::grid::CellRange_vec2i">
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::spatial::grid::CellRange_vec2i">
 
-#### `nibe::spatial::grid::CellRange_vec2i`
+#### `nibe_gpu::spatial::grid::CellRange_vec2i`
 
 ```wgsl
 public struct CellRange_vec2i {
@@ -62,9 +62,9 @@ Fields:
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::spatial::grid::CellRange_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::spatial::grid::CellRange_vec2u">
 
-#### `nibe::spatial::grid::CellRange_vec2u`
+#### `nibe_gpu::spatial::grid::CellRange_vec2u`
 
 ```wgsl
 public struct CellRange_vec2u {
@@ -88,9 +88,9 @@ Fields:
 
 </div>
 
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::spatial::grid::CellRange_vec3i">
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::spatial::grid::CellRange_vec3i">
 
-#### `nibe::spatial::grid::CellRange_vec3i`
+#### `nibe_gpu::spatial::grid::CellRange_vec3i`
 
 ```wgsl
 public struct CellRange_vec3i {
@@ -114,9 +114,9 @@ Fields:
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::spatial::grid::CellRange_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::spatial::grid::CellRange_vec3u">
 
-#### `nibe::spatial::grid::CellRange_vec3u`
+#### `nibe_gpu::spatial::grid::CellRange_vec3u`
 
 ```wgsl
 public struct CellRange_vec3u {
@@ -172,9 +172,9 @@ are not affected. See
 
 <div class="nibe-variants" data-family="grid_cell" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::spatial::grid::grid_cell_2d">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::spatial::grid::grid_cell_2d">
 
-#### `nibe::spatial::grid::grid_cell_2d`
+#### `nibe_gpu::spatial::grid::grid_cell_2d`
 
 ```wgsl
 @must_use
@@ -183,9 +183,9 @@ public fn grid_cell_2d(point: vec2f, low: vec2f, high: vec2f, cells_per_axis: u3
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::spatial::grid::grid_cell_3d">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::spatial::grid::grid_cell_3d">
 
-#### `nibe::spatial::grid::grid_cell_3d`
+#### `nibe_gpu::spatial::grid::grid_cell_3d`
 
 ```wgsl
 @must_use
@@ -209,9 +209,9 @@ Requires:
 
 <div class="nibe-variants" data-family="grid_cell_range" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::spatial::grid::grid_cell_range_2d">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::spatial::grid::grid_cell_range_2d">
 
-#### `nibe::spatial::grid::grid_cell_range_2d`
+#### `nibe_gpu::spatial::grid::grid_cell_range_2d`
 
 ```wgsl
 @must_use
@@ -234,9 +234,9 @@ that `grid_cell_2d` returns for points in the query box. See
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::spatial::grid::grid_cell_range_3d">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::spatial::grid::grid_cell_range_3d">
 
-#### `nibe::spatial::grid::grid_cell_range_3d`
+#### `nibe_gpu::spatial::grid::grid_cell_range_3d`
 
 ```wgsl
 @must_use
@@ -286,9 +286,9 @@ guaranteed. See
 
 <div class="nibe-variants" data-family="unbounded_grid_cell" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::spatial::grid::unbounded_grid_cell_2d">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::spatial::grid::unbounded_grid_cell_2d">
 
-#### `nibe::spatial::grid::unbounded_grid_cell_2d`
+#### `nibe_gpu::spatial::grid::unbounded_grid_cell_2d`
 
 ```wgsl
 @must_use
@@ -297,9 +297,9 @@ public fn unbounded_grid_cell_2d(point: vec2f, cell_size: vec2f) -> vec2i
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::spatial::grid::unbounded_grid_cell_3d">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::spatial::grid::unbounded_grid_cell_3d">
 
-#### `nibe::spatial::grid::unbounded_grid_cell_3d`
+#### `nibe_gpu::spatial::grid::unbounded_grid_cell_3d`
 
 ```wgsl
 @must_use
@@ -316,9 +316,9 @@ Requires:
 
 <div class="nibe-variants" data-family="unbounded_grid_cell_range" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::spatial::grid::unbounded_grid_cell_range_2d">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::spatial::grid::unbounded_grid_cell_range_2d">
 
-#### `nibe::spatial::grid::unbounded_grid_cell_range_2d`
+#### `nibe_gpu::spatial::grid::unbounded_grid_cell_range_2d`
 
 ```wgsl
 @must_use
@@ -345,9 +345,9 @@ See
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::spatial::grid::unbounded_grid_cell_range_3d">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::spatial::grid::unbounded_grid_cell_range_3d">
 
-#### `nibe::spatial::grid::unbounded_grid_cell_range_3d`
+#### `nibe_gpu::spatial::grid::unbounded_grid_cell_range_3d`
 
 ```wgsl
 @must_use
@@ -383,10 +383,10 @@ hashing.
 
 A [spatial hash](https://en.wikipedia.org/wiki/Glossary_of_computer_graphics#spatial_hashing) stores data only for occupied cells of an unbounded grid:
 find a point's cell with `unbounded_grid_cell_2d` or `unbounded_grid_cell_3d`
-from `nibe::spatial::grid`, then hash the cell to find where its data lives.
+from `nibe_gpu::spatial::grid`, then hash the cell to find where its data lives.
 
 - `cell_hash_2d` and `cell_hash_3d` return a `u32` hash of a cell. Use it as
-  the key and starting point in a `nibe::collections::hash_probe` table.
+  the key and starting point in a `nibe_gpu::collections::hash_probe` table.
 - `cell_bucket_2d` and `cell_bucket_3d` return one of any number of
   buckets, for example to sort points by bucket.
 
@@ -399,14 +399,14 @@ count, so a count is an upper bound for each of its cells. Fill the key
 words with `probe_empty_key` and the counts with `0` first.
 
 ```wesl
-import nibe::collections::hash_probe::{
+import nibe_gpu::collections::hash_probe::{
     probe_empty_key,
     probe_entry_offset,
     probe_first,
     probe_next,
 };
-import nibe::spatial::grid::unbounded_grid_cell_3d;
-import nibe::spatial::hash::cell_hash_3d;
+import nibe_gpu::spatial::grid::unbounded_grid_cell_3d;
+import nibe_gpu::spatial::hash::cell_hash_3d;
 
 @group(0) @binding(0) var<storage, read_write> table: array<atomic<u32>>;
 
@@ -445,9 +445,9 @@ Requires `bucket_count` of at least `1`.
 
 <div class="nibe-variants" data-family="cell_bucket" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::spatial::hash::cell_bucket_2d">
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::spatial::hash::cell_bucket_2d">
 
-#### `nibe::spatial::hash::cell_bucket_2d`
+#### `nibe_gpu::spatial::hash::cell_bucket_2d`
 
 ```wgsl
 @must_use
@@ -461,9 +461,9 @@ don't mix the two: pass `cell_hash_2d(cell)` to `probe_first`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::spatial::hash::cell_bucket_3d">
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::spatial::hash::cell_bucket_3d">
 
-#### `nibe::spatial::hash::cell_bucket_3d`
+#### `nibe_gpu::spatial::hash::cell_bucket_3d`
 
 ```wgsl
 @must_use
@@ -485,32 +485,32 @@ Returns a `u32` hash of the grid cell `cell`.
 
 <div class="nibe-variants" data-family="cell_hash" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::spatial::hash::cell_hash_2d">
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::spatial::hash::cell_hash_2d">
 
-#### `nibe::spatial::hash::cell_hash_2d`
+#### `nibe_gpu::spatial::hash::cell_hash_2d`
 
 ```wgsl
 @must_use
 public fn cell_hash_2d(cell: vec2i) -> u32
 ```
 
-The result is `hash_vec2u` from `nibe::hash::vector` applied to the
+The result is `hash_vec2u` from `nibe_gpu::hash::vector` applied to the
 bits of `cell`, so negative coordinates hash like any others. Every
 device gives the same result. Changing one coordinate always changes the
 hash, but distinct cells can still share a hash.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::spatial::hash::cell_hash_3d">
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::spatial::hash::cell_hash_3d">
 
-#### `nibe::spatial::hash::cell_hash_3d`
+#### `nibe_gpu::spatial::hash::cell_hash_3d`
 
 ```wgsl
 @must_use
 public fn cell_hash_3d(cell: vec3i) -> u32
 ```
 
-The result is `hash_vec3u` from `nibe::hash::vector` applied to the
+The result is `hash_vec3u` from `nibe_gpu::hash::vector` applied to the
 bits of `cell`, so negative coordinates hash like any others. Every
 device gives the same result. Changing one coordinate always changes the
 hash, but distinct cells can still share a hash.
@@ -525,7 +525,7 @@ Find the tree structure of a linear [bounding volume hierarchy](https://en.wikip
 sorted [Morton codes](https://en.wikipedia.org/wiki/Z-order_curve), one internal node at a time.
 
 An LBVH over `count` keys sorted by Morton code (see
-`nibe::spatial::morton`) is a [binary tree](https://en.wikipedia.org/wiki/Binary_tree) with `count` leaves, one per
+`nibe_gpu::spatial::morton`) is a [binary tree](https://en.wikipedia.org/wiki/Binary_tree) with `count` leaves, one per
 key in sorted order, and `count - 1` internal nodes. Internal node `0` is
 the root. Each internal node can find its own key range and children
 independently of the others, so one invocation per node can build the
@@ -547,7 +547,7 @@ is leaf `split` or `split + 1`; otherwise it is internal node `split` or
 `split + 1`.
 
 ```wesl
-import nibe::spatial::lbvh::{
+import nibe_gpu::spatial::lbvh::{
     lbvh_common_prefix,
     lbvh_search_begin,
     lbvh_search_done,
@@ -578,7 +578,7 @@ fn build_node(node: u32, count: u32) {
 ```
 
 Each search loads at most about `3 * log2(count) + 5` codes. Node bounding
-boxes are a separate pass, for example bottom-up with `nibe::geom::aabb`.
+boxes are a separate pass, for example bottom-up with `nibe_gpu::geom::aabb`.
 
 ### LbvhNodeRange
 
@@ -588,9 +588,9 @@ An internal node's keys and split: the node covers keys `first` to
 
 <div class="nibe-variants" data-family="LbvhNodeRange" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::spatial::lbvh::LbvhNodeRange">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::spatial::lbvh::LbvhNodeRange">
 
-#### `nibe::spatial::lbvh::LbvhNodeRange`
+#### `nibe_gpu::spatial::lbvh::LbvhNodeRange`
 
 ```wgsl
 public struct LbvhNodeRange {
@@ -626,9 +626,9 @@ outcome with `lbvh_search_result`. Don't read or change its fields.
 
 <div class="nibe-variants" data-family="LbvhSearch" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::spatial::lbvh::LbvhSearch">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::spatial::lbvh::LbvhSearch">
 
-#### `nibe::spatial::lbvh::LbvhSearch`
+#### `nibe_gpu::spatial::lbvh::LbvhSearch`
 
 ```wgsl
 public struct LbvhSearch {
@@ -662,9 +662,9 @@ the sorted order.
 
 <div class="nibe-variants" data-family="lbvh_common_prefix" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::spatial::lbvh::lbvh_common_prefix">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::spatial::lbvh::lbvh_common_prefix">
 
-#### `nibe::spatial::lbvh::lbvh_common_prefix`
+#### `nibe_gpu::spatial::lbvh::lbvh_common_prefix`
 
 ```wgsl
 @must_use
@@ -684,9 +684,9 @@ sorted in non-decreasing order; duplicate codes are allowed.
 
 <div class="nibe-variants" data-family="lbvh_search_begin" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::spatial::lbvh::lbvh_search_begin">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::spatial::lbvh::lbvh_search_begin">
 
-#### `nibe::spatial::lbvh::lbvh_search_begin`
+#### `nibe_gpu::spatial::lbvh::lbvh_search_begin`
 
 ```wgsl
 @must_use
@@ -703,9 +703,9 @@ Returns whether `search` has finished, so `lbvh_search_result` is ready.
 
 <div class="nibe-variants" data-family="lbvh_search_done" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::spatial::lbvh::lbvh_search_done">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::spatial::lbvh::lbvh_search_done">
 
-#### `nibe::spatial::lbvh::lbvh_search_done`
+#### `nibe_gpu::spatial::lbvh::lbvh_search_done`
 
 ```wgsl
 @must_use
@@ -725,9 +725,9 @@ Requires a search that is not done.
 
 <div class="nibe-variants" data-family="lbvh_search_probe" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::spatial::lbvh::lbvh_search_probe">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::spatial::lbvh::lbvh_search_probe">
 
-#### `nibe::spatial::lbvh::lbvh_search_probe`
+#### `nibe_gpu::spatial::lbvh::lbvh_search_probe`
 
 ```wgsl
 @must_use
@@ -747,9 +747,9 @@ Requires a finished search.
 
 <div class="nibe-variants" data-family="lbvh_search_result" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::spatial::lbvh::lbvh_search_result">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::spatial::lbvh::lbvh_search_result">
 
-#### `nibe::spatial::lbvh::lbvh_search_result`
+#### `nibe_gpu::spatial::lbvh::lbvh_search_result`
 
 ```wgsl
 @must_use
@@ -771,9 +771,9 @@ Requires a search that is not done.
 
 <div class="nibe-variants" data-family="lbvh_search_step" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::spatial::lbvh::lbvh_search_step">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::spatial::lbvh::lbvh_search_step">
 
-#### `nibe::spatial::lbvh::lbvh_search_step`
+#### `nibe_gpu::spatial::lbvh::lbvh_search_step`
 
 ```wgsl
 @must_use
@@ -798,8 +798,8 @@ grid that fits in a `u32` code, then interleave the cell's coordinates with
 `bits::interleave`. `deinterleave_2d` and `deinterleave_3d` recover the cell.
 
 ```wesl
-import nibe::bits::interleave::deinterleave_3d;
-import nibe::spatial::morton::morton_code_3d;
+import nibe_gpu::bits::interleave::deinterleave_3d;
+import nibe_gpu::spatial::morton::morton_code_3d;
 
 // `low` and `high` bound every point, for example from a min/max reduction.
 let code = morton_code_3d(point, low, high);
@@ -831,9 +831,9 @@ are not affected. See
 
 <div class="nibe-variants" data-family="morton_code" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::spatial::morton::morton_code_2d">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::spatial::morton::morton_code_2d">
 
-#### `nibe::spatial::morton::morton_code_2d`
+#### `nibe_gpu::spatial::morton::morton_code_2d`
 
 ```wgsl
 @must_use
@@ -849,9 +849,9 @@ The cell follows `grid_cell_2d`:
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::spatial::morton::morton_code_3d">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::spatial::morton::morton_code_3d">
 
-#### `nibe::spatial::morton::morton_code_3d`
+#### `nibe_gpu::spatial::morton::morton_code_3d`
 
 ```wgsl
 @must_use
@@ -875,7 +875,7 @@ Visit the cells around a query point, for neighbour searches on a uniform
 grid.
 
 Points are first binned into cells with a function from
-`nibe::spatial::grid`. To find the points near a query, visit the cells
+`nibe_gpu::spatial::grid`. To find the points near a query, visit the cells
 that might hold them, then check each point's actual distance. There are
 two ways to choose the cells:
 
@@ -891,11 +891,11 @@ two ways to choose the cells:
   `cell_size` on every axis.
 
 ```wesl
-import nibe::spatial::grid::{unbounded_grid_cell_3d, unbounded_grid_cell_range_3d};
-import nibe::spatial::neighbourhood::neighbour_offset_3d;
+import nibe_gpu::spatial::grid::{unbounded_grid_cell_3d, unbounded_grid_cell_range_3d};
+import nibe_gpu::spatial::neighbourhood::neighbour_offset_3d;
 
 // Your storage: check the points stored for `cell`, for example found
-// through a spatial hash (`nibe::spatial::hash`).
+// through a spatial hash (`nibe_gpu::spatial::hash`).
 fn visit_cell(cell: vec3i, query: vec3f, radius: f32) {
     // Look up the cell's points and keep those within `radius` of `query`.
 }
@@ -937,9 +937,9 @@ Requires `k` below `9`.
 
 <div class="nibe-variants" data-family="neighbour_offset_2d" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::spatial::neighbourhood::neighbour_offset_2d">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::spatial::neighbourhood::neighbour_offset_2d">
 
-#### `nibe::spatial::neighbourhood::neighbour_offset_2d`
+#### `nibe_gpu::spatial::neighbourhood::neighbour_offset_2d`
 
 ```wgsl
 @must_use
@@ -960,9 +960,9 @@ Requires `k` below `27`.
 
 <div class="nibe-variants" data-family="neighbour_offset_3d" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::spatial::neighbourhood::neighbour_offset_3d">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::spatial::neighbourhood::neighbour_offset_3d">
 
-#### `nibe::spatial::neighbourhood::neighbour_offset_3d`
+#### `nibe_gpu::spatial::neighbourhood::neighbour_offset_3d`
 
 ```wgsl
 @must_use

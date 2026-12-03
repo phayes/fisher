@@ -1,5 +1,5 @@
 {% for t in types(kind="integer") %}
-import nibe::math::integer::arith::abs_diff_{{ t.name }};
+import nibe_gpu::math::integer::arith::abs_diff_{{ t.name }};
 {% endfor %}
 {% for t in types(kind="integer") %}
 {% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}

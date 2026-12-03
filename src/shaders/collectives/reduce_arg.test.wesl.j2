@@ -1,8 +1,8 @@
-import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
-import nibe::collectives::reduce::{reduce_sum_u32, reduce_sum_vec4u, reduce_max_vec4u, LaneValue_u32};
-import nibe::collectives::scratch::scratch_1a;
+import nibe_gpu::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
+import nibe_gpu::collectives::reduce::{reduce_sum_u32, reduce_sum_vec4u, reduce_max_vec4u, LaneValue_u32};
+import nibe_gpu::collectives::scratch::scratch_1a;
 {% for t in types(lanes=1) %}
-import nibe::collectives::reduce::{reduce_argmin_{{ t.name }}, reduce_argmax_{{ t.name }}};
+import nibe_gpu::collectives::reduce::{reduce_argmin_{{ t.name }}, reduce_argmax_{{ t.name }}};
 {% endfor %}
 {% for op in ["min", "max"] %}
 {% for t in types(lanes=1) %}

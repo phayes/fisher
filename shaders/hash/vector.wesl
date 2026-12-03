@@ -94,12 +94,12 @@
 // `XXH32` of one zero word with seed `p - 4`.
 //
 // `hash_vec2u`, `hash_vec3u` and `hash_vec4u` are Nibe's own composition of
-// `nibe::hash::integer::pcg_u32`. `hash_cell_vec2i`, `hash_cell_vec3i` and
+// `nibe_gpu::hash::integer::pcg_u32`. `hash_cell_vec2i`, `hash_cell_vec3i` and
 // `hash_cell_vec4i` are Nibe's own use of `pcg3d_vec3u` and `pcg4d_vec4u`.
 
-import nibe::hash::integer::pcg_u32;
-import nibe::hash::integer::hash_combine_u32;
-import nibe::hash::integer::{pcg3d_vec3u, pcg4d_vec4u};
+import nibe_gpu::hash::integer::pcg_u32;
+import nibe_gpu::hash::integer::hash_combine_u32;
+import nibe_gpu::hash::integer::{pcg3d_vec3u, pcg4d_vec4u};
 
 /// Returns two scrambled integers from `value` using the `pcg2d` hash.
 /// Both output components depend on both input components. Use it for 2D
@@ -128,7 +128,7 @@ import nibe::hash::integer::{pcg3d_vec3u, pcg4d_vec4u};
 /// is not a unique identifier for a vector.
 ///
 /// This is the same as `hash_combine_u32(value.x, value.y)` from
-/// `nibe::hash::integer`.
+/// `nibe_gpu::hash::integer`.
 ///
 /// @family hash
 /// @variant type=vec2u

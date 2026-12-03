@@ -24,6 +24,10 @@ mod workgroup_tests;
 use clap::Parser;
 use cli::{Cli, Command};
 
+/// The library's package name: shaders import it as `nibe_gpu::...`, and it is
+/// published under this name on crates.io and npm.
+const LIBRARY_PACKAGE: &str = "nibe_gpu";
+
 fn main() -> anyhow::Result<()> {
     let cli = Cli::parse();
     let root = repository::discover(&std::env::current_dir()?)?;

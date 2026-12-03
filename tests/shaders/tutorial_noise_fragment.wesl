@@ -1,5 +1,5 @@
-import nibe::math::interpolation::remap_f32;
-import nibe::noise::simplex::simplex_noise_vec2f;
+import nibe_gpu::math::interpolation::remap_f32;
+import nibe_gpu::noise::simplex::simplex_noise_vec2f;
 
 @fragment
 fn main(@location(0) uv: vec2f) -> @location(0) vec4f {

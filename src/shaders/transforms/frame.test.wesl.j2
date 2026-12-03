@@ -1,5 +1,5 @@
-import nibe::transforms::frame::{orthonormal_basis, frame_from_tangent, tangent_frame, look_at_basis};
-import nibe::math::float::comparison::{approx_eq_abs_f32, approx_eq_abs_vec3f, approx_eq_each_mat3x3f, approx_eq_mat3x3f};
+import nibe_gpu::transforms::frame::{orthonormal_basis, frame_from_tangent, tangent_frame, look_at_basis};
+import nibe_gpu::math::float::comparison::{approx_eq_abs_f32, approx_eq_abs_vec3f, approx_eq_each_mat3x3f, approx_eq_mat3x3f};
 
 // Results built with inexact steps (`inverseSqrt`, division) are within a few
 // ULP of values no larger than 1; 1e-6 allows about 8 ULP.

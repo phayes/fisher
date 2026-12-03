@@ -1,6 +1,6 @@
-public import nibe::workgroup::WORKGROUP_SIZE;
-import nibe::workgroup::WorkgroupContext;
-import nibe::collectives::histogram::histogram_16;
+public import nibe_gpu::workgroup::WORKGROUP_SIZE;
+import nibe_gpu::workgroup::WorkgroupContext;
+import nibe_gpu::collectives::histogram::histogram_16;
 
 @group(0) @binding(0) var<storage, read> keys: array<u32>;
 @group(0) @binding(1) var<storage, read_write> counts: array<u32, 16>;

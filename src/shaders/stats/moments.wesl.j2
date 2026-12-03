@@ -5,7 +5,7 @@
 //! four samples:
 //!
 //! ```wesl
-//! import nibe::stats::moments::{
+//! import nibe_gpu::stats::moments::{
 //!     online_moments_init_f32,
 //!     online_moments_push_f32,
 //!     online_moments_merge_f32,
@@ -33,15 +33,15 @@
 //! - Names end in `_f32`, `_vec2f`, `_vec3f` or `_vec4f`; vector components are separate
 //!   statistics sharing one `count`.
 //! - For the mean and variance, convert with `online_moments_to_stats` and use the functions in
-//!   `nibe::stats::online`.
+//!   `nibe_gpu::stats::online`.
 //! - Accuracy drops when the mean is large compared with the spread; see the accuracy guide in
-//!   `nibe::stats::online`. Skewness and kurtosis can lose accuracy sooner than the variance.
+//!   `nibe_gpu::stats::online`. Skewness and kurtosis can lose accuracy sooner than the variance.
 //! - Different push and merge orders can round differently.
 //! - Credits: Pébay, [Formulas for robust, one-pass parallel computation of covariances and arbitrary-order statistical moments](https://doi.org/10.2172/1028931)
 //!   (Sandia report SAND2008-6212, 2008) for merges; Terriberry, *Computing higher-order
 //!   moments online*, for pushes.
 
-import nibe::stats::online::{OnlineStats_f32, OnlineStats_vec2f, OnlineStats_vec3f, OnlineStats_vec4f};
+import nibe_gpu::stats::online::{OnlineStats_f32, OnlineStats_vec2f, OnlineStats_vec3f, OnlineStats_vec4f};
 
 {% from "stats/notes.j2" import component_note, count_limits %}
 {% macro requirements() -%}
@@ -212,7 +212,7 @@ public fn online_moments_excess_kurtosis_{{ t.name }}(moments: OnlineMoments_{{ 
 }
 
 /// Returns the `count`, `mean` and `m2` of `moments` as an `OnlineStats` from
-/// `nibe::stats::online`, for use with its variance functions.
+/// `nibe_gpu::stats::online`, for use with its variance functions.
 ///
 {{ variant("online_moments_to_stats", type=t) }}
 @must_use

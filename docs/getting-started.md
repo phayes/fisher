@@ -11,14 +11,14 @@ This tutorial builds a few small shaders with Nibe. It has three parts:
 
 ## Set up
 
-Nibe is a WESL package named `nibe`. Install it with your package manager:
+Nibe is a WESL package named `nibe_gpu`. Install it with your package manager:
 
 ```sh
-cargo add nibe
+cargo add nibe_gpu
 ```
 
 ```sh
-npm install nibe
+npm install nibe_gpu
 ```
 
 Then list it as a dependency in your project's `wesl.toml`:
@@ -28,7 +28,7 @@ edition = "2026_pre"
 package-manager = "cargo" # or "npm"
 
 [dependencies]
-nibe = {}
+nibe_gpu = {}
 ```
 
 In Rust, the `wesl` crate links only packages you register in code, so also
@@ -36,17 +36,17 @@ add Nibe to the compiler's dependencies:
 
 ```rust
 let mut compiler = wesl::Compiler::default();
-compiler.options.dependencies.push(&nibe::nibe::PACKAGE);
+compiler.options.dependencies.push(&nibe_gpu::nibe_gpu::PACKAGE);
 let wgsl = compiler.compile("src/shaders/main.wesl")?.to_string();
 ```
 
 ## A first shader
 
-Import Nibe functions by module path, starting with `nibe`. This compute shader
+Import Nibe functions by module path, starting with `nibe_gpu`. This compute shader
 eases each value in a buffer with `smootherstep_f32`:
 
 ```wesl
-import nibe::math::interpolation::smootherstep_f32;
+import nibe_gpu::math::interpolation::smootherstep_f32;
 
 @group(0) @binding(0) var<storage, read_write> values: array<f32>;
 

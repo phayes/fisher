@@ -1,11 +1,11 @@
-import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
-import nibe::collectives::scratch::scratch_1a;
-import nibe::collectives::reduce::reduce_sum_u32;
-import nibe::collectives::scan::inclusive_scan_sum_u32;
-import nibe::collectives::segmented::segmented_inclusive_scan_sum_total_u32;
+import nibe_gpu::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
+import nibe_gpu::collectives::scratch::scratch_1a;
+import nibe_gpu::collectives::reduce::reduce_sum_u32;
+import nibe_gpu::collectives::scan::inclusive_scan_sum_u32;
+import nibe_gpu::collectives::segmented::segmented_inclusive_scan_sum_total_u32;
 {% for t in types(lanes=1) %}
 {% for op in ["sum", "min", "max"] %}
-import nibe::collectives::segmented::{segmented_inclusive_scan_{{ op }}_{{ t.name }}, segmented_exclusive_scan_{{ op }}_{{ t.name }}, segmented_reduce_{{ op }}_{{ t.name }}};
+import nibe_gpu::collectives::segmented::{segmented_inclusive_scan_{{ op }}_{{ t.name }}, segmented_exclusive_scan_{{ op }}_{{ t.name }}, segmented_reduce_{{ op }}_{{ t.name }}};
 {% endfor %}
 {% endfor %}
 

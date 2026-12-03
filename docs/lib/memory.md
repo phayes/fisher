@@ -28,9 +28,9 @@ For arrays with padding or custom spacing, use WGSL's built-in
 
 <div class="nibe-variants" data-family="flatten" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::memory::index::flatten_2d">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::memory::index::flatten_2d">
 
-#### `nibe::memory::index::flatten_2d`
+#### `nibe_gpu::memory::index::flatten_2d`
 
 ```wgsl
 @must_use
@@ -47,9 +47,9 @@ of `dims` to fit in `u32`. The result is then less than that product.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::memory::index::flatten_3d">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::memory::index::flatten_3d">
 
-#### `nibe::memory::index::flatten_3d`
+#### `nibe_gpu::memory::index::flatten_3d`
 
 ```wgsl
 @must_use
@@ -66,9 +66,9 @@ of `dims` to fit in `u32`. The result is then less than that product.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::memory::index::flatten_4d">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::memory::index::flatten_4d">
 
-#### `nibe::memory::index::flatten_4d`
+#### `nibe_gpu::memory::index::flatten_4d`
 
 ```wgsl
 @must_use
@@ -93,9 +93,9 @@ must fit in `u32`. The returned index is less than that count.
 
 <div class="nibe-variants" data-family="unflatten" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::memory::index::unflatten_2d">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::memory::index::unflatten_2d">
 
-#### `nibe::memory::index::unflatten_2d`
+#### `nibe_gpu::memory::index::unflatten_2d`
 
 ```wgsl
 @must_use
@@ -111,9 +111,9 @@ range. The result is then less than `dims` in every component.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::memory::index::unflatten_3d">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::memory::index::unflatten_3d">
 
-#### `nibe::memory::index::unflatten_3d`
+#### `nibe_gpu::memory::index::unflatten_3d`
 
 ```wgsl
 @must_use
@@ -129,9 +129,9 @@ range. The result is then less than `dims` in every component.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::memory::index::unflatten_4d">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::memory::index::unflatten_4d">
 
-#### `nibe::memory::index::unflatten_4d`
+#### `nibe_gpu::memory::index::unflatten_4d`
 
 ```wgsl
 @must_use
@@ -161,7 +161,7 @@ a grid four elements wide has an `x` stride of `1` and a `y` stride of `4`.
 Use WGSL's built-in `dot(coord, strides)` to calculate an array index. Custom
 strides can account for padding between rows or gaps between elements.
 
-Grids without gaps use the same order as `nibe::memory::index`: `x` changes
+Grids without gaps use the same order as `nibe_gpu::memory::index`: `x` changes
 fastest, followed by `y`, `z`, then `w`. That module converts between grid
 coordinates and array indices.
 
@@ -183,9 +183,9 @@ Every component of `dims` must be positive. Supports every `i32` value in
 
 <div class="nibe-variants" data-family="clamp_index" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::memory::stride::clamp_index_2d">
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::memory::stride::clamp_index_2d">
 
-#### `nibe::memory::stride::clamp_index_2d`
+#### `nibe_gpu::memory::stride::clamp_index_2d`
 
 ```wgsl
 @must_use
@@ -194,9 +194,9 @@ public fn clamp_index_2d(coord: vec2i, dims: vec2u) -> vec2u
 
 </div>
 
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::memory::stride::clamp_index_3d">
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::memory::stride::clamp_index_3d">
 
-#### `nibe::memory::stride::clamp_index_3d`
+#### `nibe_gpu::memory::stride::clamp_index_3d`
 
 ```wgsl
 @must_use
@@ -223,9 +223,9 @@ of every later axis zero.
 
 <div class="nibe-variants" data-family="strides" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::memory::stride::strides_2d">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::memory::stride::strides_2d">
 
-#### `nibe::memory::stride::strides_2d`
+#### `nibe_gpu::memory::stride::strides_2d`
 
 ```wgsl
 @must_use
@@ -234,9 +234,9 @@ public fn strides_2d(dims: vec2u) -> vec2u
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::memory::stride::strides_3d">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::memory::stride::strides_3d">
 
-#### `nibe::memory::stride::strides_3d`
+#### `nibe_gpu::memory::stride::strides_3d`
 
 ```wgsl
 @must_use
@@ -245,9 +245,9 @@ public fn strides_3d(dims: vec3u) -> vec3u
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::memory::stride::strides_4d">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::memory::stride::strides_4d">
 
-#### `nibe::memory::stride::strides_4d`
+#### `nibe_gpu::memory::stride::strides_4d`
 
 ```wgsl
 @must_use
@@ -271,9 +271,9 @@ Every component of `dims` must be positive. Supports every `i32` value in
 
 <div class="nibe-variants" data-family="wrap_index" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::memory::stride::wrap_index_2d">
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::memory::stride::wrap_index_2d">
 
-#### `nibe::memory::stride::wrap_index_2d`
+#### `nibe_gpu::memory::stride::wrap_index_2d`
 
 ```wgsl
 @must_use
@@ -282,9 +282,9 @@ public fn wrap_index_2d(coord: vec2i, dims: vec2u) -> vec2u
 
 </div>
 
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::memory::stride::wrap_index_3d">
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::memory::stride::wrap_index_3d">
 
-#### `nibe::memory::stride::wrap_index_3d`
+#### `nibe_gpu::memory::stride::wrap_index_3d`
 
 ```wgsl
 @must_use

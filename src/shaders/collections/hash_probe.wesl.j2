@@ -8,7 +8,7 @@
 //! `probe_next`, wrapping from the last entry to entry `0` ([linear probing](https://en.wikipedia.org/wiki/Linear_probing)).
 //! You declare the buffer and do every load, store and atomic yourself.
 //!
-//! Hash keys with `lowbias32_u32` from `nibe::hash::integer` unless you have
+//! Hash keys with `lowbias32_u32` from `nibe_gpu::hash::integer` unless you have
 //! a reason to choose another hash. Only the hash's low bits pick the first
 //! entry. Every search and insert on one table must use the same hash.
 //!
@@ -23,13 +23,13 @@
 //! entries.
 //!
 //! ```wesl
-//! import nibe::collections::hash_probe::{
+//! import nibe_gpu::collections::hash_probe::{
 //!     probe_empty_key,
 //!     probe_entry_offset,
 //!     probe_first,
 //!     probe_next,
 //! };
-//! import nibe::hash::integer::lowbias32_u32;
+//! import nibe_gpu::hash::integer::lowbias32_u32;
 //!
 //! @group(0) @binding(0) var<storage, read_write> table: array<atomic<u32>>;
 //!

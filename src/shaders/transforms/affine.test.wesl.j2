@@ -1,4 +1,4 @@
-import nibe::transforms::affine::{
+import nibe_gpu::transforms::affine::{
     Similarity,
     similarity_point,
     similarity_vector,
@@ -14,7 +14,7 @@ import nibe::transforms::affine::{
     affine_inverse,
     transform_normal,
 };
-import nibe::math::float::comparison::{approx_eq_abs_f32, approx_eq_abs_vec3f, approx_eq_abs_vec4f, approx_eq_each_mat4x4f, approx_eq_mat4x4f};
+import nibe_gpu::math::float::comparison::{approx_eq_abs_f32, approx_eq_abs_vec3f, approx_eq_abs_vec4f, approx_eq_each_mat4x4f, approx_eq_mat4x4f};
 
 // Results are within a few ULP of values below 16 here; 1e-5 allows about
 // 10 ULP of 8.

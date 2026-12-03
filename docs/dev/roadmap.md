@@ -74,7 +74,7 @@ MOPMesh over, in order:
 
 A. **Packaging.** `nibe package cargo` and `nibe package npm` build the
    packages (see the [architecture guide](../contributing/architecture.md#distribution-boundary)).
-   Still to do: test that a clean consumer project can import `nibe::...`
+   Still to do: test that a clean consumer project can import `nibe_gpu::...`
    from each package, including that the npm per-module bundles link as one
    package, then publish. Blocks everything below.
 
@@ -165,7 +165,7 @@ mesh-specific and stay in MOPMesh.
 
 3. Workgroup configuration follow-ups:
 
-   - Extract `nibe::workgroup` into a standalone, dependency-free package
+   - Extract `nibe_gpu::workgroup` into a standalone, dependency-free package
      that independent compute libraries can share. Preserve one shared instance
      of its declarations across all consumers.
    - Extend subgroup-context coverage beyond the pinned Naga toolchain's 1D

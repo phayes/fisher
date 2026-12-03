@@ -1,5 +1,5 @@
 {% for t in types(kind="float") %}
-import nibe::math::float::rounding::round_half_away_{{ t.name }};
+import nibe_gpu::math::float::rounding::round_half_away_{{ t.name }};
 {% endfor %}
 
 // Each row contains (`value`, expected result) for one component. Expected

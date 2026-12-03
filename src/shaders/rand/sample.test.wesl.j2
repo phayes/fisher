@@ -1,8 +1,8 @@
-import nibe::bits::float::ordered::{encode_ordered_f32, encode_ordered_vec2f, encode_ordered_vec3f};
-import nibe::hash::float::{hash_to_unit_f32, hash_to_unit_vec2f};
-import nibe::hash::integer::pcg3d_vec3u;
-import nibe::rand::pcg::{pcg32_from_seed, pcg32_next_f32};
-import nibe::rand::sample::{
+import nibe_gpu::bits::float::ordered::{encode_ordered_f32, encode_ordered_vec2f, encode_ordered_vec3f};
+import nibe_gpu::hash::float::{hash_to_unit_f32, hash_to_unit_vec2f};
+import nibe_gpu::hash::integer::pcg3d_vec3u;
+import nibe_gpu::rand::pcg::{pcg32_from_seed, pcg32_next_f32};
+import nibe_gpu::rand::sample::{
     categorical_conditional_vec2f,
     categorical_conditional_vec3f,
     categorical_conditional_vec4f,

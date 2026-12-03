@@ -9,13 +9,13 @@
 //! on each component separately; `reverse_low_bits` takes a matching vector of
 //! bit counts so each component can use a different count.
 
-import nibe::bits::mask::low_mask_u32;
+import nibe_gpu::bits::mask::low_mask_u32;
 
-import nibe::bits::mask::low_mask_vec2u;
+import nibe_gpu::bits::mask::low_mask_vec2u;
 
-import nibe::bits::mask::low_mask_vec3u;
+import nibe_gpu::bits::mask::low_mask_vec3u;
 
-import nibe::bits::mask::low_mask_vec4u;
+import nibe_gpu::bits::mask::low_mask_vec4u;
 
 /// Returns `value` with its four bytes in reverse order. Each byte is a group of
 /// eight bits; the order of bits within each byte stays the same. For example,

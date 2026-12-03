@@ -13,7 +13,7 @@
 //! This includes coincident corners. Every function applies this rule before
 //! anything else. Near that area, rounding decides which way a triangle counts.
 
-import nibe::math::vector::cross_vec2f;
+import nibe_gpu::math::vector::cross_vec2f;
 
 // 2^-63. A computed doubled area below it counts as zero.
 const min_doubled_area = 1.0842021724855044e-19;

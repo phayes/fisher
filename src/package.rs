@@ -10,8 +10,7 @@ use std::{
 
 use crate::cli::PackageTarget;
 
-/// Package name on crates.io and npm, and the name shaders import it by.
-const PACKAGE_NAME: &str = "nibe";
+use crate::LIBRARY_PACKAGE as PACKAGE_NAME;
 
 /// License files copied into both packages.
 const LICENSE_FILES: &[&str] = &["LICENSE-MIT", "LICENSE-APACHE"];
@@ -394,43 +393,43 @@ mod tests {
         let mut sorted = modules.to_vec();
         sorted.sort();
         let lib = cargo_lib(&sorted).unwrap();
-        let body = lib.split_once("pub mod nibe {\n").unwrap().1;
+        let body = lib.split_once("pub mod nibe_gpu {\n").unwrap().1;
         let expected = r#"    /// The Nibe package. Add it to `wesl::CompileOptions::dependencies`, or
     /// register it with `add_package` on a `wesl` resolver.
     pub static PACKAGE: wesl::package::StaticPackage = wesl::package::StaticPackage {
-        crate_name: "nibe",
+        crate_name: "nibe_gpu",
         root: &MODULE,
         dependencies: &[],
     };
 
-    /// Source of the WESL module `nibe`.
+    /// Source of the WESL module `nibe_gpu`.
     pub static MODULE: wesl::package::StaticPackageModule = wesl::package::StaticPackageModule {
-        name: "nibe",
+        name: "nibe_gpu",
         source: "",
         submodules: &[&r#math::MODULE, &r#workgroup::MODULE],
     };
 
-    /// The WESL module `nibe::math`.
+    /// The WESL module `nibe_gpu::math`.
     pub mod r#math {
-        /// Source of the WESL module `nibe::math`.
+        /// Source of the WESL module `nibe_gpu::math`.
         pub static MODULE: wesl::package::StaticPackageModule = wesl::package::StaticPackageModule {
             name: "math",
             source: "",
             submodules: &[&r#float::MODULE, &r#integer::MODULE],
         };
 
-        /// The WESL module `nibe::math::float`.
+        /// The WESL module `nibe_gpu::math::float`.
         pub mod r#float {
-            /// Source of the WESL module `nibe::math::float`.
+            /// Source of the WESL module `nibe_gpu::math::float`.
             pub static MODULE: wesl::package::StaticPackageModule = wesl::package::StaticPackageModule {
                 name: "float",
                 source: "",
                 submodules: &[&r#comparison::MODULE],
             };
 
-            /// The WESL module `nibe::math::float::comparison`.
+            /// The WESL module `nibe_gpu::math::float::comparison`.
             pub mod r#comparison {
-                /// Source of the WESL module `nibe::math::float::comparison`.
+                /// Source of the WESL module `nibe_gpu::math::float::comparison`.
                 pub static MODULE: wesl::package::StaticPackageModule = wesl::package::StaticPackageModule {
                     name: "comparison",
                     source: include_str!("../shaders/math/float/comparison.wesl"),
@@ -439,9 +438,9 @@ mod tests {
             }
         }
 
-        /// The WESL module `nibe::math::integer`.
+        /// The WESL module `nibe_gpu::math::integer`.
         pub mod r#integer {
-            /// Source of the WESL module `nibe::math::integer`.
+            /// Source of the WESL module `nibe_gpu::math::integer`.
             pub static MODULE: wesl::package::StaticPackageModule = wesl::package::StaticPackageModule {
                 name: "integer",
                 source: include_str!("../shaders/math/integer.wesl"),
@@ -450,9 +449,9 @@ mod tests {
         }
     }
 
-    /// The WESL module `nibe::workgroup`.
+    /// The WESL module `nibe_gpu::workgroup`.
     pub mod r#workgroup {
-        /// Source of the WESL module `nibe::workgroup`.
+        /// Source of the WESL module `nibe_gpu::workgroup`.
         pub static MODULE: wesl::package::StaticPackageModule = wesl::package::StaticPackageModule {
             name: "workgroup",
             source: include_str!("../shaders/workgroup.wesl"),

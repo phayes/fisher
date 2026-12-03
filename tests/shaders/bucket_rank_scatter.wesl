@@ -1,6 +1,6 @@
-public import nibe::workgroup::WORKGROUP_SIZE;
-import nibe::workgroup::WorkgroupContext;
-import nibe::collectives::sort::bucket_rank_16;
+public import nibe_gpu::workgroup::WORKGROUP_SIZE;
+import nibe_gpu::workgroup::WorkgroupContext;
+import nibe_gpu::collectives::sort::bucket_rank_16;
 
 @group(0) @binding(0) var<storage, read> keys: array<u32>;
 @group(0) @binding(1) var<storage, read> digit_offsets: array<u32, 16>;

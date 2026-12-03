@@ -1,10 +1,10 @@
 {% set functions = ["reduce_online_stats", "reduce_online_stats_fast"] %}
-import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
-import nibe::stats::online::{online_stats_init_f32, online_stats_push_f32, online_stats_population_variance_f32};
+import nibe_gpu::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
+import nibe_gpu::stats::online::{online_stats_init_f32, online_stats_push_f32, online_stats_population_variance_f32};
 {% for t in types(kind="float") %}
-import nibe::stats::online::OnlineStats_{{ t.name }};
-import nibe::stats::workgroup::{reduce_online_stats_{{ t.name }}, reduce_online_stats_fast_{{ t.name }}};
-import nibe::math::float::comparison::approx_eq_{{ t.name }};
+import nibe_gpu::stats::online::OnlineStats_{{ t.name }};
+import nibe_gpu::stats::workgroup::{reduce_online_stats_{{ t.name }}, reduce_online_stats_fast_{{ t.name }}};
+import nibe_gpu::math::float::comparison::approx_eq_{{ t.name }};
 {% endfor %}
 
 // Each lane holds a closed-form set of samples: `lane_count` samples evenly spaced

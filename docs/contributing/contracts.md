@@ -144,16 +144,16 @@ share the storage correctly:
   guidance above: a successful exchange doesn't publish other writes.
 
 Give each module a short example of the caller's loop. This one inserts a key
-into an open-addressing hash table with `nibe::collections::hash_probe`:
+into an open-addressing hash table with `nibe_gpu::collections::hash_probe`:
 
 ```wesl
-import nibe::collections::hash_probe::{
+import nibe_gpu::collections::hash_probe::{
     probe_empty_key,
     probe_entry_offset,
     probe_first,
     probe_next,
 };
-import nibe::hash::integer::lowbias32_u32;
+import nibe_gpu::hash::integer::lowbias32_u32;
 
 @group(0) @binding(0) var<storage, read_write> table: array<atomic<u32>>;
 

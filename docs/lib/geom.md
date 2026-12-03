@@ -13,7 +13,7 @@ one by starting from `aabb_empty` and adding points with `aabb_expand` or
 boxes with `aabb_union`:
 
 ```wesl
-import nibe::geom::aabb::{aabb_empty_vec3f, aabb_expand_vec3f, aabb_ray_interval_vec3f};
+import nibe_gpu::geom::aabb::{aabb_empty_vec3f, aabb_expand_vec3f, aabb_ray_interval_vec3f};
 
 var bounds = aabb_empty_vec3f();
 bounds = aabb_expand_vec3f(bounds, a);
@@ -34,9 +34,9 @@ The box is empty when `low` is above `high` in any component.
 
 <div class="nibe-variants" data-family="Aabb" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::aabb::Aabb_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::aabb::Aabb_vec2f">
 
-#### `nibe::geom::aabb::Aabb_vec2f`
+#### `nibe_gpu::geom::aabb::Aabb_vec2f`
 
 ```wgsl
 public struct Aabb_vec2f {
@@ -57,9 +57,9 @@ Fields:
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::geom::aabb::Aabb_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::aabb::Aabb_vec3f">
 
-#### `nibe::geom::aabb::Aabb_vec3f`
+#### `nibe_gpu::geom::aabb::Aabb_vec3f`
 
 ```wgsl
 public struct Aabb_vec3f {
@@ -89,9 +89,9 @@ box contains no points.
 
 <div class="nibe-variants" data-family="aabb_contains_point" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::aabb::aabb_contains_point_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::aabb::aabb_contains_point_vec2f">
 
-#### `nibe::geom::aabb::aabb_contains_point_vec2f`
+#### `nibe_gpu::geom::aabb::aabb_contains_point_vec2f`
 
 ```wgsl
 @must_use
@@ -100,9 +100,9 @@ public fn aabb_contains_point_vec2f(box: Aabb_vec2f, point: vec2f) -> bool
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::geom::aabb::aabb_contains_point_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::aabb::aabb_contains_point_vec3f">
 
-#### `nibe::geom::aabb::aabb_contains_point_vec3f`
+#### `nibe_gpu::geom::aabb::aabb_contains_point_vec3f`
 
 ```wgsl
 @must_use
@@ -124,9 +124,9 @@ Requires a non-empty box.
 
 <div class="nibe-variants" data-family="aabb_distance_squared" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::aabb::aabb_distance_squared_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::aabb::aabb_distance_squared_vec2f">
 
-#### `nibe::geom::aabb::aabb_distance_squared_vec2f`
+#### `nibe_gpu::geom::aabb::aabb_distance_squared_vec2f`
 
 ```wgsl
 @must_use
@@ -135,9 +135,9 @@ public fn aabb_distance_squared_vec2f(box: Aabb_vec2f, point: vec2f) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::geom::aabb::aabb_distance_squared_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::aabb::aabb_distance_squared_vec3f">
 
-#### `nibe::geom::aabb::aabb_distance_squared_vec3f`
+#### `nibe_gpu::geom::aabb::aabb_distance_squared_vec3f`
 
 ```wgsl
 @must_use
@@ -157,9 +157,9 @@ Its `low` is the largest finite `f32` and its `high` the most negative.
 
 <div class="nibe-variants" data-family="aabb_empty" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::aabb::aabb_empty_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::aabb::aabb_empty_vec2f">
 
-#### `nibe::geom::aabb::aabb_empty_vec2f`
+#### `nibe_gpu::geom::aabb::aabb_empty_vec2f`
 
 ```wgsl
 @must_use
@@ -168,9 +168,9 @@ public fn aabb_empty_vec2f() -> Aabb_vec2f
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::geom::aabb::aabb_empty_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::aabb::aabb_empty_vec3f">
 
-#### `nibe::geom::aabb::aabb_empty_vec3f`
+#### `nibe_gpu::geom::aabb::aabb_empty_vec3f`
 
 ```wgsl
 @must_use
@@ -188,9 +188,9 @@ box gives the box containing only `point`.
 
 <div class="nibe-variants" data-family="aabb_expand" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::aabb::aabb_expand_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::aabb::aabb_expand_vec2f">
 
-#### `nibe::geom::aabb::aabb_expand_vec2f`
+#### `nibe_gpu::geom::aabb::aabb_expand_vec2f`
 
 ```wgsl
 @must_use
@@ -199,9 +199,9 @@ public fn aabb_expand_vec2f(box: Aabb_vec2f, point: vec2f) -> Aabb_vec2f
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::geom::aabb::aabb_expand_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::aabb::aabb_expand_vec3f">
 
-#### `nibe::geom::aabb::aabb_expand_vec3f`
+#### `nibe_gpu::geom::aabb::aabb_expand_vec3f`
 
 ```wgsl
 @must_use
@@ -218,9 +218,9 @@ Returns the box containing only `point`.
 
 <div class="nibe-variants" data-family="aabb_from_point" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::aabb::aabb_from_point_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::aabb::aabb_from_point_vec2f">
 
-#### `nibe::geom::aabb::aabb_from_point_vec2f`
+#### `nibe_gpu::geom::aabb::aabb_from_point_vec2f`
 
 ```wgsl
 @must_use
@@ -229,9 +229,9 @@ public fn aabb_from_point_vec2f(point: vec2f) -> Aabb_vec2f
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::geom::aabb::aabb_from_point_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::aabb::aabb_from_point_vec3f">
 
-#### `nibe::geom::aabb::aabb_from_point_vec3f`
+#### `nibe_gpu::geom::aabb::aabb_from_point_vec3f`
 
 ```wgsl
 @must_use
@@ -248,9 +248,9 @@ Returns whether `box` is empty: `low` is above `high` in some component.
 
 <div class="nibe-variants" data-family="aabb_is_empty" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::aabb::aabb_is_empty_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::aabb::aabb_is_empty_vec2f">
 
-#### `nibe::geom::aabb::aabb_is_empty_vec2f`
+#### `nibe_gpu::geom::aabb::aabb_is_empty_vec2f`
 
 ```wgsl
 @must_use
@@ -259,9 +259,9 @@ public fn aabb_is_empty_vec2f(box: Aabb_vec2f) -> bool
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::geom::aabb::aabb_is_empty_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::aabb::aabb_is_empty_vec3f">
 
-#### `nibe::geom::aabb::aabb_is_empty_vec3f`
+#### `nibe_gpu::geom::aabb::aabb_is_empty_vec3f`
 
 ```wgsl
 @must_use
@@ -279,9 +279,9 @@ touch on their boundaries overlap. An empty box overlaps nothing.
 
 <div class="nibe-variants" data-family="aabb_overlaps" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::aabb::aabb_overlaps_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::aabb::aabb_overlaps_vec2f">
 
-#### `nibe::geom::aabb::aabb_overlaps_vec2f`
+#### `nibe_gpu::geom::aabb::aabb_overlaps_vec2f`
 
 ```wgsl
 @must_use
@@ -290,9 +290,9 @@ public fn aabb_overlaps_vec2f(a: Aabb_vec2f, b: Aabb_vec2f) -> bool
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::geom::aabb::aabb_overlaps_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::aabb::aabb_overlaps_vec3f">
 
-#### `nibe::geom::aabb::aabb_overlaps_vec3f`
+#### `nibe_gpu::geom::aabb::aabb_overlaps_vec3f`
 
 ```wgsl
 @must_use
@@ -320,9 +320,9 @@ The ray hits the box when `t_enter <= t_exit`:
 
 <div class="nibe-variants" data-family="aabb_ray_interval" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::aabb::aabb_ray_interval_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::aabb::aabb_ray_interval_vec2f">
 
-#### `nibe::geom::aabb::aabb_ray_interval_vec2f`
+#### `nibe_gpu::geom::aabb::aabb_ray_interval_vec2f`
 
 ```wgsl
 @must_use
@@ -331,9 +331,9 @@ public fn aabb_ray_interval_vec2f(box: Aabb_vec2f, origin: vec2f, direction: vec
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::geom::aabb::aabb_ray_interval_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::aabb::aabb_ray_interval_vec3f">
 
-#### `nibe::geom::aabb::aabb_ray_interval_vec3f`
+#### `nibe_gpu::geom::aabb::aabb_ray_interval_vec3f`
 
 ```wgsl
 @must_use
@@ -351,9 +351,9 @@ nothing, and uniting two empty boxes gives an empty box.
 
 <div class="nibe-variants" data-family="aabb_union" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::aabb::aabb_union_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::aabb::aabb_union_vec2f">
 
-#### `nibe::geom::aabb::aabb_union_vec2f`
+#### `nibe_gpu::geom::aabb::aabb_union_vec2f`
 
 ```wgsl
 @must_use
@@ -362,9 +362,9 @@ public fn aabb_union_vec2f(a: Aabb_vec2f, b: Aabb_vec2f) -> Aabb_vec2f
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::geom::aabb::aabb_union_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::aabb::aabb_union_vec3f">
 
-#### `nibe::geom::aabb::aabb_union_vec3f`
+#### `nibe_gpu::geom::aabb::aabb_union_vec3f`
 
 ```wgsl
 @must_use
@@ -387,7 +387,7 @@ weights interpolate any value given at the corners, such as a height, a
 colour or a normal:
 
 ```wesl
-import nibe::geom::barycentric::{barycentric_interpolate_vec3f, barycentric_vec2f};
+import nibe_gpu::geom::barycentric::{barycentric_interpolate_vec3f, barycentric_vec2f};
 
 let weights = barycentric_vec2f(p, a, b, c);
 let colour = barycentric_interpolate_vec3f(weights, colour_a, colour_b, colour_c);
@@ -406,9 +406,9 @@ which must stay within the finite `f32` range.
 
 <div class="nibe-variants" data-family="barycentric" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::barycentric::barycentric_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::barycentric::barycentric_vec2f">
 
-#### `nibe::geom::barycentric::barycentric_vec2f`
+#### `nibe_gpu::geom::barycentric::barycentric_vec2f`
 
 ```wgsl
 @must_use
@@ -429,9 +429,9 @@ nearly degenerate triangle can exceed.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::geom::barycentric::barycentric_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::barycentric::barycentric_vec3f">
 
-#### `nibe::geom::barycentric::barycentric_vec3f`
+#### `nibe_gpu::geom::barycentric::barycentric_vec3f`
 
 ```wgsl
 @must_use
@@ -465,9 +465,9 @@ Requires results and intermediate products within the finite `f32` range.
 
 <div class="nibe-variants" data-family="barycentric_interpolate" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::geom::barycentric::barycentric_interpolate_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::geom::barycentric::barycentric_interpolate_f32">
 
-#### `nibe::geom::barycentric::barycentric_interpolate_f32`
+#### `nibe_gpu::geom::barycentric::barycentric_interpolate_f32`
 
 ```wgsl
 @must_use
@@ -476,9 +476,9 @@ public fn barycentric_interpolate_f32(weights: vec3f, a: f32, b: f32, c: f32) ->
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::barycentric::barycentric_interpolate_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::barycentric::barycentric_interpolate_vec2f">
 
-#### `nibe::geom::barycentric::barycentric_interpolate_vec2f`
+#### `nibe_gpu::geom::barycentric::barycentric_interpolate_vec2f`
 
 ```wgsl
 @must_use
@@ -489,9 +489,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::geom::barycentric::barycentric_interpolate_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::barycentric::barycentric_interpolate_vec3f">
 
-#### `nibe::geom::barycentric::barycentric_interpolate_vec3f`
+#### `nibe_gpu::geom::barycentric::barycentric_interpolate_vec3f`
 
 ```wgsl
 @must_use
@@ -502,9 +502,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::geom::barycentric::barycentric_interpolate_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::geom::barycentric::barycentric_interpolate_vec4f">
 
-#### `nibe::geom::barycentric::barycentric_interpolate_vec4f`
+#### `nibe_gpu::geom::barycentric::barycentric_interpolate_vec4f`
 
 ```wgsl
 @must_use
@@ -526,7 +526,7 @@ Returns `false` for every `p` when twice the triangle's computed area is
 below 2^-126 in magnitude, which covers zero-area triangles. A point on an
 edge shared by two triangles is inside both; for a tie rule that puts each
 point in exactly one triangle, use `orient2d_grid_i32` from
-`nibe::geom::predicates` on grid coordinates.
+`nibe_gpu::geom::predicates` on grid coordinates.
 
 Rounding can change the result for points within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of an edge.
 
@@ -536,9 +536,9 @@ points very close to an edge, so two backends may disagree there. See
 
 <div class="nibe-variants" data-family="point_in_triangle" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::barycentric::point_in_triangle_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::barycentric::point_in_triangle_vec2f">
 
-#### `nibe::geom::barycentric::point_in_triangle_vec2f`
+#### `nibe_gpu::geom::barycentric::point_in_triangle_vec2f`
 
 ```wgsl
 @must_use
@@ -564,9 +564,9 @@ triangles can exceed.
 
 <div class="nibe-variants" data-family="triangle_gradient" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::barycentric::triangle_gradient_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::barycentric::triangle_gradient_vec2f">
 
-#### `nibe::geom::barycentric::triangle_gradient_vec2f`
+#### `nibe_gpu::geom::barycentric::triangle_gradient_vec2f`
 
 ```wgsl
 @must_use
@@ -592,9 +592,9 @@ weights, within the finite `f32` range.
 
 <div class="nibe-variants" data-family="triangle_height" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::barycentric::triangle_height_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::barycentric::triangle_height_vec2f">
 
-#### `nibe::geom::barycentric::triangle_height_vec2f`
+#### `nibe_gpu::geom::barycentric::triangle_height_vec2f`
 
 ```wgsl
 @must_use
@@ -630,9 +630,9 @@ module defines it.
 
 <div class="nibe-variants" data-family="circumcentre" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::circumcircle::circumcentre_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::circumcircle::circumcentre_vec2f">
 
-#### `nibe::geom::circumcircle::circumcentre_vec2f`
+#### `nibe_gpu::geom::circumcircle::circumcentre_vec2f`
 
 ```wgsl
 @must_use
@@ -647,9 +647,9 @@ away.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::geom::circumcircle::circumcentre_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::circumcircle::circumcentre_vec3f">
 
-#### `nibe::geom::circumcircle::circumcentre_vec3f`
+#### `nibe_gpu::geom::circumcircle::circumcentre_vec3f`
 
 ```wgsl
 @must_use
@@ -675,9 +675,9 @@ module defines it.
 
 <div class="nibe-variants" data-family="circumradius" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::circumcircle::circumradius_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::circumcircle::circumradius_vec2f">
 
-#### `nibe::geom::circumcircle::circumradius_vec2f`
+#### `nibe_gpu::geom::circumcircle::circumradius_vec2f`
 
 ```wgsl
 @must_use
@@ -692,9 +692,9 @@ large.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::geom::circumcircle::circumradius_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::circumcircle::circumradius_vec3f">
 
-#### `nibe::geom::circumcircle::circumradius_vec3f`
+#### `nibe_gpu::geom::circumcircle::circumradius_vec3f`
 
 ```wgsl
 @must_use
@@ -748,9 +748,9 @@ Otherwise underflow can add error.
 
 <div class="nibe-variants" data-family="delaunay_flip_needed" data-axes="type">
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::geom::delaunay::delaunay_flip_needed_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::delaunay::delaunay_flip_needed_vec3f">
 
-#### `nibe::geom::delaunay::delaunay_flip_needed_vec3f`
+#### `nibe_gpu::geom::delaunay::delaunay_flip_needed_vec3f`
 
 ```wgsl
 @must_use
@@ -768,7 +768,7 @@ point is from a line.
 
 The line through `a` and `b` is the set of points `a + t * (b - a)` for every
 real `t`, not only `t` in [0, 1]; `t` is the point's parameter. For segments,
-which stop at their endpoints, see `nibe::geom::segment`.
+which stop at their endpoints, see `nibe_gpu::geom::segment`.
 
 Two points whose difference has a computed squared length below 2^-126, the
 smallest normal `f32`, define no line: roughly, points closer than 2^-63,
@@ -780,9 +780,9 @@ Where two 2D lines meet, as returned by `line_intersection_vec2f`.
 
 <div class="nibe-variants" data-family="LineIntersection" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::line::LineIntersection_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::line::LineIntersection_vec2f">
 
-#### `nibe::geom::line::LineIntersection_vec2f`
+#### `nibe_gpu::geom::line::LineIntersection_vec2f`
 
 ```wgsl
 public struct LineIntersection_vec2f {
@@ -828,9 +828,9 @@ distance from `p` to `a`.
 
 <div class="nibe-variants" data-family="line_distance" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::line::line_distance_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::line::line_distance_vec2f">
 
-#### `nibe::geom::line::line_distance_vec2f`
+#### `nibe_gpu::geom::line::line_distance_vec2f`
 
 ```wgsl
 @must_use
@@ -843,9 +843,9 @@ result. This covers some distances up to about 1.4 × 2^-63, sqrt(2) times that 
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::geom::line::line_distance_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::line::line_distance_vec3f">
 
-#### `nibe::geom::line::line_distance_vec3f`
+#### `nibe_gpu::geom::line::line_distance_vec3f`
 
 ```wgsl
 @must_use
@@ -879,7 +879,7 @@ directions is below 2^-126 in magnitude: when the product of the two point
 spacings and the sine of the angle between the lines is that small. Near
 that bound, rounding decides. Parallel lines count as coincident only when
 the computed cross product of `q0 - p0` with the first direction is exactly
-zero. Use `orient2d_grid_i32` from `nibe::geom::predicates` for exact
+zero. Use `orient2d_grid_i32` from `nibe_gpu::geom::predicates` for exact
 decisions on grid coordinates.
 
 Requires parameters within the finite `f32` range, which nearly parallel
@@ -887,9 +887,9 @@ lines can exceed.
 
 <div class="nibe-variants" data-family="line_intersection" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::line::line_intersection_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::line::line_intersection_vec2f">
 
-#### `nibe::geom::line::line_intersection_vec2f`
+#### `nibe_gpu::geom::line::line_intersection_vec2f`
 
 ```wgsl
 @must_use
@@ -910,14 +910,14 @@ When `a` and `b` define no line, as the module defines it, returns the
 distance from `p` to `a`, which is never negative.
 
 For points very close to the line, rounding can give the wrong sign; use
-`orient2d_grid_i32` from `nibe::geom::predicates` when the side must be
+`orient2d_grid_i32` from `nibe_gpu::geom::predicates` when the side must be
 exact.
 
 <div class="nibe-variants" data-family="line_signed_distance" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::line::line_signed_distance_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::line::line_signed_distance_vec2f">
 
-#### `nibe::geom::line::line_signed_distance_vec2f`
+#### `nibe_gpu::geom::line::line_signed_distance_vec2f`
 
 ```wgsl
 @must_use
@@ -985,9 +985,9 @@ No error bound is promised, so the sign of a small result can be wrong. Use
 
 <div class="nibe-variants" data-family="incircle_estimate" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::predicates::incircle_estimate_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::predicates::incircle_estimate_vec2f">
 
-#### `nibe::geom::predicates::incircle_estimate_vec2f`
+#### `nibe_gpu::geom::predicates::incircle_estimate_vec2f`
 
 ```wgsl
 @must_use
@@ -1021,9 +1021,9 @@ coordinate among `a`, `b`, `c` and `d` to differ by at most 2^31 - 1.
 
 <div class="nibe-variants" data-family="incircle_grid_i32" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::geom::predicates::incircle_grid_i32">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::geom::predicates::incircle_grid_i32">
 
-#### `nibe::geom::predicates::incircle_grid_i32`
+#### `nibe_gpu::geom::predicates::incircle_grid_i32`
 
 ```wgsl
 @must_use
@@ -1058,9 +1058,9 @@ coordinate among `a`, `b`, `c`, `d` and `e` to differ by at most 2^31 - 1.
 
 <div class="nibe-variants" data-family="insphere_grid_i32" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::geom::predicates::insphere_grid_i32">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::geom::predicates::insphere_grid_i32">
 
-#### `nibe::geom::predicates::insphere_grid_i32`
+#### `nibe_gpu::geom::predicates::insphere_grid_i32`
 
 ```wgsl
 @must_use
@@ -1082,9 +1082,9 @@ No error bound is promised, so the sign of a small result can be wrong. Use
 
 <div class="nibe-variants" data-family="orient2d_estimate" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::predicates::orient2d_estimate_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::predicates::orient2d_estimate_vec2f">
 
-#### `nibe::geom::predicates::orient2d_estimate_vec2f`
+#### `nibe_gpu::geom::predicates::orient2d_estimate_vec2f`
 
 ```wgsl
 @must_use
@@ -1109,9 +1109,9 @@ coordinate among `a`, `b` and `c` to differ by at most 2^31 - 1.
 
 <div class="nibe-variants" data-family="orient2d_grid_i32" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::geom::predicates::orient2d_grid_i32">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::geom::predicates::orient2d_grid_i32">
 
-#### `nibe::geom::predicates::orient2d_grid_i32`
+#### `nibe_gpu::geom::predicates::orient2d_grid_i32`
 
 ```wgsl
 @must_use
@@ -1137,9 +1137,9 @@ No error bound is promised, so the sign of a small result can be wrong. Use
 
 <div class="nibe-variants" data-family="orient3d_estimate" data-axes="type">
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::geom::predicates::orient3d_estimate_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::predicates::orient3d_estimate_vec3f">
 
-#### `nibe::geom::predicates::orient3d_estimate_vec3f`
+#### `nibe_gpu::geom::predicates::orient3d_estimate_vec3f`
 
 ```wgsl
 @must_use
@@ -1158,7 +1158,7 @@ other side, and `0` when the four points are coplanar, including when `a`,
 `b` and `c` are collinear.
 
 This is the sign of `dot(cross(b - a, c - a), d - a)`: `1` when `d` is on the
-side that `triangle_area_vector` from `nibe::geom::triangle` points to.
+side that `triangle_area_vector` from `nibe_gpu::geom::triangle` points to.
 Note that some libraries, including Shewchuk's predicates, use the opposite
 sign.
 
@@ -1167,9 +1167,9 @@ coordinate among `a`, `b`, `c` and `d` to differ by at most 2^31 - 1.
 
 <div class="nibe-variants" data-family="orient3d_grid_i32" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::geom::predicates::orient3d_grid_i32">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::geom::predicates::orient3d_grid_i32">
 
-#### `nibe::geom::predicates::orient3d_grid_i32`
+#### `nibe_gpu::geom::predicates::orient3d_grid_i32`
 
 ```wgsl
 @must_use
@@ -1194,7 +1194,7 @@ about 1.1e-19. It is the single point at its start, with parameter 0. Every
 function applies this rule before anything else.
 
 `segments_intersect_grid_i32` decides exactly whether two
-segments on integer grid coordinates meet; see `nibe::geom::predicates`
+segments on integer grid coordinates meet; see `nibe_gpu::geom::predicates`
 for the grid contract.
 
 ### SegmentIntersection
@@ -1203,9 +1203,9 @@ Where two 2D segments meet, as returned by `segment_intersection_vec2f`.
 
 <div class="nibe-variants" data-family="SegmentIntersection" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::segment::SegmentIntersection_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::segment::SegmentIntersection_vec2f">
 
-#### `nibe::geom::segment::SegmentIntersection_vec2f`
+#### `nibe_gpu::geom::segment::SegmentIntersection_vec2f`
 
 ```wgsl
 public struct SegmentIntersection_vec2f {
@@ -1245,9 +1245,9 @@ Returns 0 for a zero-length segment, as the module defines it.
 
 <div class="nibe-variants" data-family="segment_closest_parameter" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::segment::segment_closest_parameter_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::segment::segment_closest_parameter_vec2f">
 
-#### `nibe::geom::segment::segment_closest_parameter_vec2f`
+#### `nibe_gpu::geom::segment::segment_closest_parameter_vec2f`
 
 ```wgsl
 @must_use
@@ -1256,9 +1256,9 @@ public fn segment_closest_parameter_vec2f(p: vec2f, a: vec2f, b: vec2f) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::geom::segment::segment_closest_parameter_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::segment::segment_closest_parameter_vec3f">
 
-#### `nibe::geom::segment::segment_closest_parameter_vec3f`
+#### `nibe_gpu::geom::segment::segment_closest_parameter_vec3f`
 
 ```wgsl
 @must_use
@@ -1292,9 +1292,9 @@ products of four differences stay normal and their sums stay finite.
 
 <div class="nibe-variants" data-family="segment_closest_parameters" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::segment::segment_closest_parameters_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::segment::segment_closest_parameters_vec2f">
 
-#### `nibe::geom::segment::segment_closest_parameters_vec2f`
+#### `nibe_gpu::geom::segment::segment_closest_parameters_vec2f`
 
 ```wgsl
 @must_use
@@ -1306,9 +1306,9 @@ rounding. Use `segment_intersection_vec2f` to test whether they cross.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::geom::segment::segment_closest_parameters_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::segment::segment_closest_parameters_vec3f">
 
-#### `nibe::geom::segment::segment_closest_parameters_vec3f`
+#### `nibe_gpu::geom::segment::segment_closest_parameters_vec3f`
 
 ```wgsl
 @must_use
@@ -1327,9 +1327,9 @@ Returns `a` for a zero-length segment, as the module defines it.
 
 <div class="nibe-variants" data-family="segment_closest_point" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::segment::segment_closest_point_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::segment::segment_closest_point_vec2f">
 
-#### `nibe::geom::segment::segment_closest_point_vec2f`
+#### `nibe_gpu::geom::segment::segment_closest_point_vec2f`
 
 ```wgsl
 @must_use
@@ -1338,9 +1338,9 @@ public fn segment_closest_point_vec2f(p: vec2f, a: vec2f, b: vec2f) -> vec2f
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::geom::segment::segment_closest_point_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::segment::segment_closest_point_vec3f">
 
-#### `nibe::geom::segment::segment_closest_point_vec3f`
+#### `nibe_gpu::geom::segment::segment_closest_point_vec3f`
 
 ```wgsl
 @must_use
@@ -1358,9 +1358,9 @@ to `b`.
 
 <div class="nibe-variants" data-family="segment_distance" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::segment::segment_distance_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::segment::segment_distance_vec2f">
 
-#### `nibe::geom::segment::segment_distance_vec2f`
+#### `nibe_gpu::geom::segment::segment_distance_vec2f`
 
 ```wgsl
 @must_use
@@ -1373,9 +1373,9 @@ so may the result. This covers some distances up to about 1.4 × 2^-63, sqrt(2) 
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::geom::segment::segment_distance_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::segment::segment_distance_vec3f">
 
-#### `nibe::geom::segment::segment_distance_vec3f`
+#### `nibe_gpu::geom::segment::segment_distance_vec3f`
 
 ```wgsl
 @must_use
@@ -1400,9 +1400,9 @@ segment without a square root.
 
 <div class="nibe-variants" data-family="segment_distance_squared" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::segment::segment_distance_squared_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::segment::segment_distance_squared_vec2f">
 
-#### `nibe::geom::segment::segment_distance_squared_vec2f`
+#### `nibe_gpu::geom::segment::segment_distance_squared_vec2f`
 
 ```wgsl
 @must_use
@@ -1411,9 +1411,9 @@ public fn segment_distance_squared_vec2f(p: vec2f, a: vec2f, b: vec2f) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::geom::segment::segment_distance_squared_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::segment::segment_distance_squared_vec3f">
 
-#### `nibe::geom::segment::segment_distance_squared_vec3f`
+#### `nibe_gpu::geom::segment::segment_distance_squared_vec3f`
 
 ```wgsl
 @must_use
@@ -1453,9 +1453,9 @@ disagree there. See [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="segment_intersection" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::segment::segment_intersection_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::segment::segment_intersection_vec2f">
 
-#### `nibe::geom::segment::segment_intersection_vec2f`
+#### `nibe_gpu::geom::segment::segment_intersection_vec2f`
 
 ```wgsl
 @must_use
@@ -1480,9 +1480,9 @@ coordinate among the four points to differ by at most 2^31 - 1.
 
 <div class="nibe-variants" data-family="segments_intersect_grid_i32" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::geom::segment::segments_intersect_grid_i32">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::geom::segment::segments_intersect_grid_i32">
 
-#### `nibe::geom::segment::segments_intersect_grid_i32`
+#### `nibe_gpu::geom::segment::segments_intersect_grid_i32`
 
 ```wgsl
 @must_use
@@ -1526,9 +1526,9 @@ as squares underflow, and may compute as zero.
 
 <div class="nibe-variants" data-family="triangle_area" data-axes="type">
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::geom::triangle::triangle_area_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::triangle::triangle_area_vec3f">
 
-#### `nibe::geom::triangle::triangle_area_vec3f`
+#### `nibe_gpu::geom::triangle::triangle_area_vec3f`
 
 ```wgsl
 @must_use
@@ -1546,9 +1546,9 @@ with length twice its area. A zero-area triangle gives the zero vector.
 
 <div class="nibe-variants" data-family="triangle_area_vector" data-axes="type">
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::geom::triangle::triangle_area_vector_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::triangle::triangle_area_vector_vec3f">
 
-#### `nibe::geom::triangle::triangle_area_vector_vec3f`
+#### `nibe_gpu::geom::triangle::triangle_area_vector_vec3f`
 
 ```wgsl
 @must_use
@@ -1575,9 +1575,9 @@ can then give an infinite result. See
 
 <div class="nibe-variants" data-family="triangle_centroid" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::triangle::triangle_centroid_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::triangle::triangle_centroid_vec2f">
 
-#### `nibe::geom::triangle::triangle_centroid_vec2f`
+#### `nibe_gpu::geom::triangle::triangle_centroid_vec2f`
 
 ```wgsl
 @must_use
@@ -1586,9 +1586,9 @@ public fn triangle_centroid_vec2f(a: vec2f, b: vec2f, c: vec2f) -> vec2f
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::geom::triangle::triangle_centroid_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::triangle::triangle_centroid_vec3f">
 
-#### `nibe::geom::triangle::triangle_centroid_vec3f`
+#### `nibe_gpu::geom::triangle::triangle_centroid_vec3f`
 
 ```wgsl
 @must_use
@@ -1597,9 +1597,9 @@ public fn triangle_centroid_vec3f(a: vec3f, b: vec3f, c: vec3f) -> vec3f
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::geom::triangle::triangle_centroid_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::geom::triangle::triangle_centroid_vec4f">
 
-#### `nibe::geom::triangle::triangle_centroid_vec4f`
+#### `nibe_gpu::geom::triangle::triangle_centroid_vec4f`
 
 ```wgsl
 @must_use
@@ -1618,14 +1618,14 @@ Returns the interior angle at `corner` of the triangle with corners `corner`,
 Stays accurate near 0 and π. Returns 0 when `p` or `q` coincides with
 `corner`.
 
-The error is that of `angle_between` in `nibe::math::vector`: at most about
+The error is that of `angle_between` in `nibe_gpu::math::vector`: at most about
 2.5e-4 radians by the WGSL `atan` bound, and far smaller on most GPUs.
 
 <div class="nibe-variants" data-family="triangle_corner_angle" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::triangle::triangle_corner_angle_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::triangle::triangle_corner_angle_vec2f">
 
-#### `nibe::geom::triangle::triangle_corner_angle_vec2f`
+#### `nibe_gpu::geom::triangle::triangle_corner_angle_vec2f`
 
 ```wgsl
 @must_use
@@ -1637,9 +1637,9 @@ to be at least 2^-50, about 8.9e-16, in magnitude.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::geom::triangle::triangle_corner_angle_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::triangle::triangle_corner_angle_vec3f">
 
-#### `nibe::geom::triangle::triangle_corner_angle_vec3f`
+#### `nibe_gpu::geom::triangle::triangle_corner_angle_vec3f`
 
 ```wgsl
 @must_use
@@ -1666,9 +1666,9 @@ negative for an obtuse one.
 
 <div class="nibe-variants" data-family="triangle_corner_cotangent" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::triangle::triangle_corner_cotangent_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::triangle::triangle_corner_cotangent_vec2f">
 
-#### `nibe::geom::triangle::triangle_corner_cotangent_vec2f`
+#### `nibe_gpu::geom::triangle::triangle_corner_cotangent_vec2f`
 
 ```wgsl
 @must_use
@@ -1688,9 +1688,9 @@ corners can exceed. Its error relative to its size grows as the angle nears
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::geom::triangle::triangle_corner_cotangent_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::triangle::triangle_corner_cotangent_vec3f">
 
-#### `nibe::geom::triangle::triangle_corner_cotangent_vec3f`
+#### `nibe_gpu::geom::triangle::triangle_corner_cotangent_vec3f`
 
 ```wgsl
 @must_use
@@ -1736,9 +1736,9 @@ true area is small or zero.
 
 <div class="nibe-variants" data-family="triangle_normal" data-axes="type">
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::geom::triangle::triangle_normal_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::triangle::triangle_normal_vec3f">
 
-#### `nibe::geom::triangle::triangle_normal_vec3f`
+#### `nibe_gpu::geom::triangle::triangle_normal_vec3f`
 
 ```wgsl
 @must_use
@@ -1760,9 +1760,9 @@ order up to rounding.
 
 <div class="nibe-variants" data-family="triangle_quality" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::triangle::triangle_quality_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::triangle::triangle_quality_vec2f">
 
-#### `nibe::geom::triangle::triangle_quality_vec2f`
+#### `nibe_gpu::geom::triangle::triangle_quality_vec2f`
 
 ```wgsl
 @must_use
@@ -1775,9 +1775,9 @@ collinear triangles whose doubled area underflows.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::geom::triangle::triangle_quality_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::triangle::triangle_quality_vec3f">
 
-#### `nibe::geom::triangle::triangle_quality_vec3f`
+#### `nibe_gpu::geom::triangle::triangle_quality_vec3f`
 
 ```wgsl
 @must_use
@@ -1808,14 +1808,14 @@ To get the signed area of a simple polygon with corners `v[0]` to
 from 1 to `n - 2`. The polygon need not be convex.
 
 For nearly collinear corners, rounding can give the wrong sign or zero; use
-`orient2d_grid_i32` from `nibe::geom::predicates` when the sign must be
+`orient2d_grid_i32` from `nibe_gpu::geom::predicates` when the sign must be
 exact.
 
 <div class="nibe-variants" data-family="triangle_signed_area" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::geom::triangle::triangle_signed_area_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::triangle::triangle_signed_area_vec2f">
 
-#### `nibe::geom::triangle::triangle_signed_area_vec2f`
+#### `nibe_gpu::geom::triangle::triangle_signed_area_vec2f`
 
 ```wgsl
 @must_use

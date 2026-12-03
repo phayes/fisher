@@ -1,6 +1,6 @@
 {% for family in ["sigmoid", "sigmoid_derivative"] %}
 {% for t in types(kind="float") %}
-import nibe::math::float::stable::{{ family }}_{{ t.name }};
+import nibe_gpu::math::float::stable::{{ family }}_{{ t.name }};
 {% endfor %}
 {% endfor %}
 

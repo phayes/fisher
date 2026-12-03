@@ -10,9 +10,9 @@ This entry point packs the nonzero values of `input` into the start of `output`,
 in an unspecified order, and stores how many it kept:
 
 ```wesl
-public import nibe::workgroup::WORKGROUP_SIZE;
-import nibe::workgroup::WorkgroupContext;
-import nibe::collectives::allocate::allocate_ranges;
+public import nibe_gpu::workgroup::WORKGROUP_SIZE;
+import nibe_gpu::workgroup::WorkgroupContext;
+import nibe_gpu::collectives::allocate::allocate_ranges;
 
 @group(0) @binding(0) var<storage, read> input: array<u32>;
 @group(0) @binding(1) var<storage, read_write> output: array<u32>;
@@ -43,7 +43,7 @@ fn main(ctx: WorkgroupContext) {
   way; it is slower.
 - `total` is the same on every lane but not workgroup-uniform. Before branching
   on it around more collectives, publish it with `broadcast_u32` from
-  `nibe::collectives::broadcast`:
+  `nibe_gpu::collectives::broadcast`:
 
 ```wesl
 let total = broadcast_u32(range.total, 0u, ctx);
@@ -56,9 +56,9 @@ One lane's share of an allocation made by `allocate_ranges` or
 
 <div class="nibe-variants" data-family="RangeAllocation" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collectives::allocate::RangeAllocation">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collectives::allocate::RangeAllocation">
 
-#### `nibe::collectives::allocate::RangeAllocation`
+#### `nibe_gpu::collectives::allocate::RangeAllocation`
 
 ```wgsl
 public struct RangeAllocation {
@@ -106,7 +106,7 @@ is no guarantee of the same order between runs, feature settings or adapters.
 
 `offset` may differ between lanes. `total` is the same on every lane but not
 workgroup-uniform; publish it with `broadcast_u32(result.total, 0u, ctx)` from
-`nibe::collectives::broadcast` before branching on it around more
+`nibe_gpu::collectives::broadcast` before branching on it around more
 collectives.
 
 Uses one 4-byte workgroup variable per entry point, which counts as 16 bytes
@@ -114,9 +114,9 @@ toward the device's workgroup storage limit.
 
 <div class="nibe-variants" data-family="allocate_ranges" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collectives::allocate::allocate_ranges">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collectives::allocate::allocate_ranges">
 
-#### `nibe::collectives::allocate::allocate_ranges`
+#### `nibe_gpu::collectives::allocate::allocate_ranges`
 
 ```wgsl
 public fn allocate_ranges(count: u32, ctx: WorkgroupContext) -> RangeAllocation
@@ -152,24 +152,24 @@ modulo 2^32, and ranges overlap.
 
 `offset` may differ between lanes. `total` is the same on every lane but not
 workgroup-uniform; publish it with `broadcast_u32(result.total, 0u, ctx)` from
-`nibe::collectives::broadcast` before branching on it around more
+`nibe_gpu::collectives::broadcast` before branching on it around more
 collectives.
 
 For the running sum through each lane instead of before it, use
-`inclusive_scan_sum_total_u32` in `nibe::collectives::scan`.
+`inclusive_scan_sum_total_u32` in `nibe_gpu::collectives::scan`.
 
 Cost: that of `inclusive_scan_sum_total_u32`.
 
 With `subgroups`, also uses the workgroup scans' 4-byte workgroup variable,
 which counts as 16 bytes toward the device's workgroup storage limit.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 <div class="nibe-variants" data-family="allocate_ranges_ordered" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collectives::allocate::allocate_ranges_ordered">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collectives::allocate::allocate_ranges_ordered">
 
-#### `nibe::collectives::allocate::allocate_ranges_ordered`
+#### `nibe_gpu::collectives::allocate::allocate_ranges_ordered`
 
 ```wgsl
 public fn allocate_ranges_ordered(count: u32, ctx: WorkgroupContext) -> RangeAllocation
@@ -186,9 +186,9 @@ Workgroup collectives that share one lane's value with every lane.
 This example overwrites every lane's value with the value the last lane read:
 
 ```wesl
-public import nibe::workgroup::WORKGROUP_SIZE;
-import nibe::workgroup::WorkgroupContext;
-import nibe::collectives::broadcast::broadcast_u32;
+public import nibe_gpu::workgroup::WORKGROUP_SIZE;
+import nibe_gpu::workgroup::WorkgroupContext;
+import nibe_gpu::collectives::broadcast::broadcast_u32;
 
 @group(0) @binding(0) var<storage, read_write> values: array<u32>;
 
@@ -204,7 +204,7 @@ fn main(ctx: WorkgroupContext) {
   point's `ctx`. Lanes are numbered by `ctx.index`.
 - Every result is workgroup-uniform, so it can control a branch or loop that
   contains more collectives.
-- To combine a `bool` from every lane, use `nibe::collectives::vote`.
+- To combine a `bool` from every lane, use `nibe_gpu::collectives::vote`.
 
 ### broadcast
 
@@ -228,9 +228,9 @@ Uses one 16-byte workgroup variable per entry point.
 
 <div class="nibe-variants" data-family="broadcast" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::collectives::broadcast::broadcast_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::collectives::broadcast::broadcast_f32">
 
-#### `nibe::collectives::broadcast::broadcast_f32`
+#### `nibe_gpu::collectives::broadcast::broadcast_f32`
 
 ```wgsl
 public fn broadcast_f32(value: f32, source_lane: u32, ctx: WorkgroupContext) -> f32
@@ -241,9 +241,9 @@ or as zero; zeros may have either sign.
 
 </div>
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::broadcast::broadcast_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::collectives::broadcast::broadcast_i32">
 
-#### `nibe::collectives::broadcast::broadcast_i32`
+#### `nibe_gpu::collectives::broadcast::broadcast_i32`
 
 ```wgsl
 public fn broadcast_i32(value: i32, source_lane: u32, ctx: WorkgroupContext) -> i32
@@ -253,9 +253,9 @@ Every bit of `value` arrives unchanged.
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::broadcast::broadcast_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::collectives::broadcast::broadcast_u32">
 
-#### `nibe::collectives::broadcast::broadcast_u32`
+#### `nibe_gpu::collectives::broadcast::broadcast_u32`
 
 ```wgsl
 public fn broadcast_u32(value: u32, source_lane: u32, ctx: WorkgroupContext) -> u32
@@ -265,9 +265,9 @@ Every bit of `value` arrives unchanged.
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::collectives::broadcast::broadcast_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::collectives::broadcast::broadcast_vec2f">
 
-#### `nibe::collectives::broadcast::broadcast_vec2f`
+#### `nibe_gpu::collectives::broadcast::broadcast_vec2f`
 
 ```wgsl
 public fn broadcast_vec2f(value: vec2f, source_lane: u32, ctx: WorkgroupContext) -> vec2f
@@ -278,9 +278,9 @@ or as zero; zeros may have either sign.
 
 </div>
 
-<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::collectives::broadcast::broadcast_vec2i">
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::collectives::broadcast::broadcast_vec2i">
 
-#### `nibe::collectives::broadcast::broadcast_vec2i`
+#### `nibe_gpu::collectives::broadcast::broadcast_vec2i`
 
 ```wgsl
 public fn broadcast_vec2i(value: vec2i, source_lane: u32, ctx: WorkgroupContext) -> vec2i
@@ -290,9 +290,9 @@ Every bit of `value` arrives unchanged.
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::collectives::broadcast::broadcast_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::collectives::broadcast::broadcast_vec2u">
 
-#### `nibe::collectives::broadcast::broadcast_vec2u`
+#### `nibe_gpu::collectives::broadcast::broadcast_vec2u`
 
 ```wgsl
 public fn broadcast_vec2u(value: vec2u, source_lane: u32, ctx: WorkgroupContext) -> vec2u
@@ -302,9 +302,9 @@ Every bit of `value` arrives unchanged.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::collectives::broadcast::broadcast_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::collectives::broadcast::broadcast_vec3f">
 
-#### `nibe::collectives::broadcast::broadcast_vec3f`
+#### `nibe_gpu::collectives::broadcast::broadcast_vec3f`
 
 ```wgsl
 public fn broadcast_vec3f(value: vec3f, source_lane: u32, ctx: WorkgroupContext) -> vec3f
@@ -315,9 +315,9 @@ or as zero; zeros may have either sign.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::collectives::broadcast::broadcast_vec3i">
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::collectives::broadcast::broadcast_vec3i">
 
-#### `nibe::collectives::broadcast::broadcast_vec3i`
+#### `nibe_gpu::collectives::broadcast::broadcast_vec3i`
 
 ```wgsl
 public fn broadcast_vec3i(value: vec3i, source_lane: u32, ctx: WorkgroupContext) -> vec3i
@@ -327,9 +327,9 @@ Every bit of `value` arrives unchanged.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::collectives::broadcast::broadcast_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::collectives::broadcast::broadcast_vec3u">
 
-#### `nibe::collectives::broadcast::broadcast_vec3u`
+#### `nibe_gpu::collectives::broadcast::broadcast_vec3u`
 
 ```wgsl
 public fn broadcast_vec3u(value: vec3u, source_lane: u32, ctx: WorkgroupContext) -> vec3u
@@ -339,9 +339,9 @@ Every bit of `value` arrives unchanged.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::collectives::broadcast::broadcast_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::collectives::broadcast::broadcast_vec4f">
 
-#### `nibe::collectives::broadcast::broadcast_vec4f`
+#### `nibe_gpu::collectives::broadcast::broadcast_vec4f`
 
 ```wgsl
 public fn broadcast_vec4f(value: vec4f, source_lane: u32, ctx: WorkgroupContext) -> vec4f
@@ -352,9 +352,9 @@ or as zero; zeros may have either sign.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::collectives::broadcast::broadcast_vec4i">
+<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe_gpu::collectives::broadcast::broadcast_vec4i">
 
-#### `nibe::collectives::broadcast::broadcast_vec4i`
+#### `nibe_gpu::collectives::broadcast::broadcast_vec4i`
 
 ```wgsl
 public fn broadcast_vec4i(value: vec4i, source_lane: u32, ctx: WorkgroupContext) -> vec4i
@@ -364,9 +364,9 @@ Every bit of `value` arrives unchanged.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::collectives::broadcast::broadcast_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::collectives::broadcast::broadcast_vec4u">
 
-#### `nibe::collectives::broadcast::broadcast_vec4u`
+#### `nibe_gpu::collectives::broadcast::broadcast_vec4u`
 
 ```wgsl
 public fn broadcast_vec4u(value: vec4u, source_lane: u32, ctx: WorkgroupContext) -> vec4u
@@ -401,9 +401,9 @@ This entry point counts the low four bits of each key and stores all 16 counts,
 as one block of a [radix sort](https://en.wikipedia.org/wiki/Radix_sort) does:
 
 ```wesl
-public import nibe::workgroup::WORKGROUP_SIZE;
-import nibe::workgroup::WorkgroupContext;
-import nibe::collectives::histogram::histogram_16;
+public import nibe_gpu::workgroup::WORKGROUP_SIZE;
+import nibe_gpu::workgroup::WorkgroupContext;
+import nibe_gpu::collectives::histogram::histogram_16;
 
 @group(0) @binding(0) var<storage, read> keys: array<u32>;
 @group(0) @binding(1) var<storage, read_write> counts: array<u32, 16>;
@@ -441,9 +441,9 @@ bin's range. This entry point builds a list of neighbours for each vertex
 below 256, in [compressed sparse row](https://en.wikipedia.org/wiki/Sparse_matrix#Compressed_sparse_row_%28CSR,_CRS_or_Yale_format%29) (CSR) form:
 
 ```wesl
-public import nibe::workgroup::WORKGROUP_SIZE;
-import nibe::workgroup::WorkgroupContext;
-import nibe::collectives::histogram::{
+public import nibe_gpu::workgroup::WORKGROUP_SIZE;
+import nibe_gpu::workgroup::WorkgroupContext;
+import nibe_gpu::collectives::histogram::{
     histogram_256_add,
     histogram_256_begin,
     histogram_256_claim,
@@ -515,7 +515,7 @@ An accumulation of one size runs these steps in order:
 - Each size has one set of bins per entry point, so counts of the same size
   can't overlap. Finish every read of one count before beginning the next:
   another accumulation, the one-shot function, or a function that uses it,
-  such as `bucket_rank_16` in `nibe::collectives::sort`.
+  such as `bucket_rank_16` in `nibe_gpu::collectives::sort`.
 
 ### BinRange
 
@@ -523,9 +523,9 @@ The result of a histogram query for one bin.
 
 <div class="nibe-variants" data-family="BinRange" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collectives::histogram::BinRange">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collectives::histogram::BinRange">
 
-#### `nibe::collectives::histogram::BinRange`
+#### `nibe_gpu::collectives::histogram::BinRange`
 
 ```wgsl
 public struct BinRange {
@@ -585,9 +585,9 @@ With `subgroups`, also uses the 4-byte workgroup variable of
 
 <div class="nibe-variants" data-family="histogram_16" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collectives::histogram::histogram_16">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collectives::histogram::histogram_16">
 
-#### `nibe::collectives::histogram::histogram_16`
+#### `nibe_gpu::collectives::histogram::histogram_16`
 
 ```wgsl
 public fn histogram_16(bin: u32, query: u32, ctx: WorkgroupContext) -> BinRange
@@ -609,9 +609,9 @@ Invocation-local; compute stage only.
 
 <div class="nibe-variants" data-family="histogram_16_add" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collectives::histogram::histogram_16_add">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collectives::histogram::histogram_16_add">
 
-#### `nibe::collectives::histogram::histogram_16_add`
+#### `nibe_gpu::collectives::histogram::histogram_16_add`
 
 ```wgsl
 public fn histogram_16_add(bin: u32)
@@ -640,9 +640,9 @@ Uses the 64-byte workgroup variable of `histogram_16`.
 
 <div class="nibe-variants" data-family="histogram_16_begin" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collectives::histogram::histogram_16_begin">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collectives::histogram::histogram_16_begin">
 
-#### `nibe::collectives::histogram::histogram_16_begin`
+#### `nibe_gpu::collectives::histogram::histogram_16_begin`
 
 ```wgsl
 public fn histogram_16_begin(ctx: WorkgroupContext)
@@ -672,9 +672,9 @@ Invocation-local; compute stage only.
 
 <div class="nibe-variants" data-family="histogram_16_claim" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collectives::histogram::histogram_16_claim">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collectives::histogram::histogram_16_claim">
 
-#### `nibe::collectives::histogram::histogram_16_claim`
+#### `nibe_gpu::collectives::histogram::histogram_16_claim`
 
 ```wgsl
 public fn histogram_16_claim(bin: u32) -> u32
@@ -703,9 +703,9 @@ Uses a second 64-byte workgroup variable, shared with
 
 <div class="nibe-variants" data-family="histogram_16_claim_start" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collectives::histogram::histogram_16_claim_start">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collectives::histogram::histogram_16_claim_start">
 
-#### `nibe::collectives::histogram::histogram_16_claim_start`
+#### `nibe_gpu::collectives::histogram::histogram_16_claim_start`
 
 ```wgsl
 public fn histogram_16_claim_start(ctx: WorkgroupContext)
@@ -738,9 +738,9 @@ workgroup storage limit.
 
 <div class="nibe-variants" data-family="histogram_16_finish" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collectives::histogram::histogram_16_finish">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collectives::histogram::histogram_16_finish">
 
-#### `nibe::collectives::histogram::histogram_16_finish`
+#### `nibe_gpu::collectives::histogram::histogram_16_finish`
 
 ```wgsl
 public fn histogram_16_finish(ctx: WorkgroupContext)
@@ -769,9 +769,9 @@ than 2^32 adds; `start` is exact while the bins it covers receive fewer than
 
 <div class="nibe-variants" data-family="histogram_16_read" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collectives::histogram::histogram_16_read">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collectives::histogram::histogram_16_read">
 
-#### `nibe::collectives::histogram::histogram_16_read`
+#### `nibe_gpu::collectives::histogram::histogram_16_read`
 
 ```wgsl
 public fn histogram_16_read(query: u32) -> BinRange
@@ -817,9 +817,9 @@ With `subgroups`, also uses the 4-byte workgroup variable of
 
 <div class="nibe-variants" data-family="histogram_256" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collectives::histogram::histogram_256">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collectives::histogram::histogram_256">
 
-#### `nibe::collectives::histogram::histogram_256`
+#### `nibe_gpu::collectives::histogram::histogram_256`
 
 ```wgsl
 public fn histogram_256(bin: u32, query: u32, ctx: WorkgroupContext) -> BinRange
@@ -841,9 +841,9 @@ Invocation-local; compute stage only.
 
 <div class="nibe-variants" data-family="histogram_256_add" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collectives::histogram::histogram_256_add">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collectives::histogram::histogram_256_add">
 
-#### `nibe::collectives::histogram::histogram_256_add`
+#### `nibe_gpu::collectives::histogram::histogram_256_add`
 
 ```wgsl
 public fn histogram_256_add(bin: u32)
@@ -872,9 +872,9 @@ Uses the 1024-byte workgroup variable of `histogram_256`.
 
 <div class="nibe-variants" data-family="histogram_256_begin" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collectives::histogram::histogram_256_begin">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collectives::histogram::histogram_256_begin">
 
-#### `nibe::collectives::histogram::histogram_256_begin`
+#### `nibe_gpu::collectives::histogram::histogram_256_begin`
 
 ```wgsl
 public fn histogram_256_begin(ctx: WorkgroupContext)
@@ -904,9 +904,9 @@ Invocation-local; compute stage only.
 
 <div class="nibe-variants" data-family="histogram_256_claim" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collectives::histogram::histogram_256_claim">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collectives::histogram::histogram_256_claim">
 
-#### `nibe::collectives::histogram::histogram_256_claim`
+#### `nibe_gpu::collectives::histogram::histogram_256_claim`
 
 ```wgsl
 public fn histogram_256_claim(bin: u32) -> u32
@@ -935,9 +935,9 @@ Uses a second 1024-byte workgroup variable, shared with
 
 <div class="nibe-variants" data-family="histogram_256_claim_start" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collectives::histogram::histogram_256_claim_start">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collectives::histogram::histogram_256_claim_start">
 
-#### `nibe::collectives::histogram::histogram_256_claim_start`
+#### `nibe_gpu::collectives::histogram::histogram_256_claim_start`
 
 ```wgsl
 public fn histogram_256_claim_start(ctx: WorkgroupContext)
@@ -970,9 +970,9 @@ workgroup storage limit.
 
 <div class="nibe-variants" data-family="histogram_256_finish" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collectives::histogram::histogram_256_finish">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collectives::histogram::histogram_256_finish">
 
-#### `nibe::collectives::histogram::histogram_256_finish`
+#### `nibe_gpu::collectives::histogram::histogram_256_finish`
 
 ```wgsl
 public fn histogram_256_finish(ctx: WorkgroupContext)
@@ -1001,9 +1001,9 @@ than 2^32 adds; `start` is exact while the bins it covers receive fewer than
 
 <div class="nibe-variants" data-family="histogram_256_read" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collectives::histogram::histogram_256_read">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collectives::histogram::histogram_256_read">
 
-#### `nibe::collectives::histogram::histogram_256_read`
+#### `nibe_gpu::collectives::histogram::histogram_256_read`
 
 ```wgsl
 public fn histogram_256_read(query: u32) -> BinRange
@@ -1050,9 +1050,9 @@ With `subgroups`, also uses the 4-byte workgroup variable of
 
 <div class="nibe-variants" data-family="histogram_lanes" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collectives::histogram::histogram_lanes">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collectives::histogram::histogram_lanes">
 
-#### `nibe::collectives::histogram::histogram_lanes`
+#### `nibe_gpu::collectives::histogram::histogram_lanes`
 
 ```wgsl
 public fn histogram_lanes(bin: u32, query: u32, ctx: WorkgroupContext) -> BinRange
@@ -1074,9 +1074,9 @@ Invocation-local; compute stage only.
 
 <div class="nibe-variants" data-family="histogram_lanes_add" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collectives::histogram::histogram_lanes_add">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collectives::histogram::histogram_lanes_add">
 
-#### `nibe::collectives::histogram::histogram_lanes_add`
+#### `nibe_gpu::collectives::histogram::histogram_lanes_add`
 
 ```wgsl
 public fn histogram_lanes_add(bin: u32)
@@ -1105,9 +1105,9 @@ Uses the `4 * WORKGROUP_SIZE`-byte workgroup variable of `histogram_lanes`.
 
 <div class="nibe-variants" data-family="histogram_lanes_begin" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collectives::histogram::histogram_lanes_begin">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collectives::histogram::histogram_lanes_begin">
 
-#### `nibe::collectives::histogram::histogram_lanes_begin`
+#### `nibe_gpu::collectives::histogram::histogram_lanes_begin`
 
 ```wgsl
 public fn histogram_lanes_begin(ctx: WorkgroupContext)
@@ -1137,9 +1137,9 @@ Invocation-local; compute stage only.
 
 <div class="nibe-variants" data-family="histogram_lanes_claim" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collectives::histogram::histogram_lanes_claim">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collectives::histogram::histogram_lanes_claim">
 
-#### `nibe::collectives::histogram::histogram_lanes_claim`
+#### `nibe_gpu::collectives::histogram::histogram_lanes_claim`
 
 ```wgsl
 public fn histogram_lanes_claim(bin: u32) -> u32
@@ -1168,9 +1168,9 @@ Uses a second workgroup variable of `4 * WORKGROUP_SIZE` bytes, shared with
 
 <div class="nibe-variants" data-family="histogram_lanes_claim_start" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collectives::histogram::histogram_lanes_claim_start">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collectives::histogram::histogram_lanes_claim_start">
 
-#### `nibe::collectives::histogram::histogram_lanes_claim_start`
+#### `nibe_gpu::collectives::histogram::histogram_lanes_claim_start`
 
 ```wgsl
 public fn histogram_lanes_claim_start(ctx: WorkgroupContext)
@@ -1203,9 +1203,9 @@ workgroup storage limit.
 
 <div class="nibe-variants" data-family="histogram_lanes_finish" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collectives::histogram::histogram_lanes_finish">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collectives::histogram::histogram_lanes_finish">
 
-#### `nibe::collectives::histogram::histogram_lanes_finish`
+#### `nibe_gpu::collectives::histogram::histogram_lanes_finish`
 
 ```wgsl
 public fn histogram_lanes_finish(ctx: WorkgroupContext)
@@ -1234,9 +1234,9 @@ than 2^32 adds; `start` is exact while the bins it covers receive fewer than
 
 <div class="nibe-variants" data-family="histogram_lanes_read" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collectives::histogram::histogram_lanes_read">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collectives::histogram::histogram_lanes_read">
 
-#### `nibe::collectives::histogram::histogram_lanes_read`
+#### `nibe_gpu::collectives::histogram::histogram_lanes_read`
 
 ```wgsl
 public fn histogram_lanes_read(query: u32) -> BinRange
@@ -1268,9 +1268,9 @@ A workgroup's minimum or maximum `value` and the lane that holds it, from
 
 <div class="nibe-variants" data-family="LaneValue" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::collectives::reduce::LaneValue_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::collectives::reduce::LaneValue_f32">
 
-#### `nibe::collectives::reduce::LaneValue_f32`
+#### `nibe_gpu::collectives::reduce::LaneValue_f32`
 
 ```wgsl
 public struct LaneValue_f32 {
@@ -1291,9 +1291,9 @@ Fields:
 
 </div>
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::reduce::LaneValue_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::collectives::reduce::LaneValue_i32">
 
-#### `nibe::collectives::reduce::LaneValue_i32`
+#### `nibe_gpu::collectives::reduce::LaneValue_i32`
 
 ```wgsl
 public struct LaneValue_i32 {
@@ -1314,9 +1314,9 @@ Fields:
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::reduce::LaneValue_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::collectives::reduce::LaneValue_u32">
 
-#### `nibe::collectives::reduce::LaneValue_u32`
+#### `nibe_gpu::collectives::reduce::LaneValue_u32`
 
 ```wgsl
 public struct LaneValue_u32 {
@@ -1352,13 +1352,13 @@ calls more collectives.
 With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 which count as 16 bytes each toward the device's workgroup storage limit.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 <div class="nibe-variants" data-family="reduce_and" data-axes="type">
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::reduce::reduce_and_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::collectives::reduce::reduce_and_i32">
 
-#### `nibe::collectives::reduce::reduce_and_i32`
+#### `nibe_gpu::collectives::reduce::reduce_and_i32`
 
 ```wgsl
 public fn reduce_and_i32(value: i32, ctx: WorkgroupContext) -> i32
@@ -1372,9 +1372,9 @@ public fn reduce_and_i32(value: i32, ctx: WorkgroupContext) -> i32
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::reduce::reduce_and_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::collectives::reduce::reduce_and_u32">
 
-#### `nibe::collectives::reduce::reduce_and_u32`
+#### `nibe_gpu::collectives::reduce::reduce_and_u32`
 
 ```wgsl
 public fn reduce_and_u32(value: u32, ctx: WorkgroupContext) -> u32
@@ -1411,13 +1411,13 @@ or loop that calls more collectives.
 With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
 entry point, which count as 16 bytes each toward the device's workgroup storage limit.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 <div class="nibe-variants" data-family="reduce_argmax" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::collectives::reduce::reduce_argmax_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::collectives::reduce::reduce_argmax_f32">
 
-#### `nibe::collectives::reduce::reduce_argmax_f32`
+#### `nibe_gpu::collectives::reduce::reduce_argmax_f32`
 
 ```wgsl
 public fn reduce_argmax_f32(value: f32, ctx: WorkgroupContext) -> LaneValue_f32
@@ -1441,9 +1441,9 @@ Zeros and subnormals are subject to the library's
 
 </div>
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::reduce::reduce_argmax_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::collectives::reduce::reduce_argmax_i32">
 
-#### `nibe::collectives::reduce::reduce_argmax_i32`
+#### `nibe_gpu::collectives::reduce::reduce_argmax_i32`
 
 ```wgsl
 public fn reduce_argmax_i32(value: i32, ctx: WorkgroupContext) -> LaneValue_i32
@@ -1457,9 +1457,9 @@ public fn reduce_argmax_i32(value: i32, ctx: WorkgroupContext) -> LaneValue_i32
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::reduce::reduce_argmax_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::collectives::reduce::reduce_argmax_u32">
 
-#### `nibe::collectives::reduce::reduce_argmax_u32`
+#### `nibe_gpu::collectives::reduce::reduce_argmax_u32`
 
 ```wgsl
 public fn reduce_argmax_u32(value: u32, ctx: WorkgroupContext) -> LaneValue_u32
@@ -1496,13 +1496,13 @@ or loop that calls more collectives.
 With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
 entry point, which count as 16 bytes each toward the device's workgroup storage limit.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 <div class="nibe-variants" data-family="reduce_argmin" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::collectives::reduce::reduce_argmin_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::collectives::reduce::reduce_argmin_f32">
 
-#### `nibe::collectives::reduce::reduce_argmin_f32`
+#### `nibe_gpu::collectives::reduce::reduce_argmin_f32`
 
 ```wgsl
 public fn reduce_argmin_f32(value: f32, ctx: WorkgroupContext) -> LaneValue_f32
@@ -1526,9 +1526,9 @@ Zeros and subnormals are subject to the library's
 
 </div>
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::reduce::reduce_argmin_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::collectives::reduce::reduce_argmin_i32">
 
-#### `nibe::collectives::reduce::reduce_argmin_i32`
+#### `nibe_gpu::collectives::reduce::reduce_argmin_i32`
 
 ```wgsl
 public fn reduce_argmin_i32(value: i32, ctx: WorkgroupContext) -> LaneValue_i32
@@ -1542,9 +1542,9 @@ public fn reduce_argmin_i32(value: i32, ctx: WorkgroupContext) -> LaneValue_i32
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::reduce::reduce_argmin_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::collectives::reduce::reduce_argmin_u32">
 
-#### `nibe::collectives::reduce::reduce_argmin_u32`
+#### `nibe_gpu::collectives::reduce::reduce_argmin_u32`
 
 ```wgsl
 public fn reduce_argmin_u32(value: u32, ctx: WorkgroupContext) -> LaneValue_u32
@@ -1572,9 +1572,9 @@ calls more collectives.
 
 <div class="nibe-variants" data-family="reduce_max" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::collectives::reduce::reduce_max_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::collectives::reduce::reduce_max_f32">
 
-#### `nibe::collectives::reduce::reduce_max_f32`
+#### `nibe_gpu::collectives::reduce::reduce_max_f32`
 
 ```wgsl
 public fn reduce_max_f32(value: f32, ctx: WorkgroupContext) -> f32
@@ -1589,13 +1589,13 @@ public fn reduce_max_f32(value: f32, ctx: WorkgroupContext) -> f32
 With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 which count as 16 bytes each toward the device's workgroup storage limit.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 </div>
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::reduce::reduce_max_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::collectives::reduce::reduce_max_i32">
 
-#### `nibe::collectives::reduce::reduce_max_i32`
+#### `nibe_gpu::collectives::reduce::reduce_max_i32`
 
 ```wgsl
 public fn reduce_max_i32(value: i32, ctx: WorkgroupContext) -> i32
@@ -1612,13 +1612,13 @@ Compares integers exactly across the full input range.
 With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 which count as 16 bytes each toward the device's workgroup storage limit.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::reduce::reduce_max_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::collectives::reduce::reduce_max_u32">
 
-#### `nibe::collectives::reduce::reduce_max_u32`
+#### `nibe_gpu::collectives::reduce::reduce_max_u32`
 
 ```wgsl
 public fn reduce_max_u32(value: u32, ctx: WorkgroupContext) -> u32
@@ -1635,13 +1635,13 @@ Compares integers exactly across the full input range.
 With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 which count as 16 bytes each toward the device's workgroup storage limit.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::collectives::reduce::reduce_max_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::collectives::reduce::reduce_max_vec2f">
 
-#### `nibe::collectives::reduce::reduce_max_vec2f`
+#### `nibe_gpu::collectives::reduce::reduce_max_vec2f`
 
 ```wgsl
 public fn reduce_max_vec2f(value: vec2f, ctx: WorkgroupContext) -> vec2f
@@ -1659,13 +1659,13 @@ With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
 entry point, which count as 16 bytes each toward the device's workgroup
 storage limit.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::collectives::reduce::reduce_max_vec2i">
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::collectives::reduce::reduce_max_vec2i">
 
-#### `nibe::collectives::reduce::reduce_max_vec2i`
+#### `nibe_gpu::collectives::reduce::reduce_max_vec2i`
 
 ```wgsl
 public fn reduce_max_vec2i(value: vec2i, ctx: WorkgroupContext) -> vec2i
@@ -1685,13 +1685,13 @@ With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
 entry point, which count as 16 bytes each toward the device's workgroup
 storage limit.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::collectives::reduce::reduce_max_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::collectives::reduce::reduce_max_vec2u">
 
-#### `nibe::collectives::reduce::reduce_max_vec2u`
+#### `nibe_gpu::collectives::reduce::reduce_max_vec2u`
 
 ```wgsl
 public fn reduce_max_vec2u(value: vec2u, ctx: WorkgroupContext) -> vec2u
@@ -1711,13 +1711,13 @@ With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
 entry point, which count as 16 bytes each toward the device's workgroup
 storage limit.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::collectives::reduce::reduce_max_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::collectives::reduce::reduce_max_vec3f">
 
-#### `nibe::collectives::reduce::reduce_max_vec3f`
+#### `nibe_gpu::collectives::reduce::reduce_max_vec3f`
 
 ```wgsl
 public fn reduce_max_vec3f(value: vec3f, ctx: WorkgroupContext) -> vec3f
@@ -1735,13 +1735,13 @@ With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
 entry point, which count as 16 bytes each toward the device's workgroup
 storage limit.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::collectives::reduce::reduce_max_vec3i">
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::collectives::reduce::reduce_max_vec3i">
 
-#### `nibe::collectives::reduce::reduce_max_vec3i`
+#### `nibe_gpu::collectives::reduce::reduce_max_vec3i`
 
 ```wgsl
 public fn reduce_max_vec3i(value: vec3i, ctx: WorkgroupContext) -> vec3i
@@ -1761,13 +1761,13 @@ With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
 entry point, which count as 16 bytes each toward the device's workgroup
 storage limit.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::collectives::reduce::reduce_max_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::collectives::reduce::reduce_max_vec3u">
 
-#### `nibe::collectives::reduce::reduce_max_vec3u`
+#### `nibe_gpu::collectives::reduce::reduce_max_vec3u`
 
 ```wgsl
 public fn reduce_max_vec3u(value: vec3u, ctx: WorkgroupContext) -> vec3u
@@ -1787,13 +1787,13 @@ With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
 entry point, which count as 16 bytes each toward the device's workgroup
 storage limit.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::collectives::reduce::reduce_max_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::collectives::reduce::reduce_max_vec4f">
 
-#### `nibe::collectives::reduce::reduce_max_vec4f`
+#### `nibe_gpu::collectives::reduce::reduce_max_vec4f`
 
 ```wgsl
 public fn reduce_max_vec4f(value: vec4f, ctx: WorkgroupContext) -> vec4f
@@ -1811,13 +1811,13 @@ With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
 entry point, which count as 16 bytes each toward the device's workgroup
 storage limit.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::collectives::reduce::reduce_max_vec4i">
+<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe_gpu::collectives::reduce::reduce_max_vec4i">
 
-#### `nibe::collectives::reduce::reduce_max_vec4i`
+#### `nibe_gpu::collectives::reduce::reduce_max_vec4i`
 
 ```wgsl
 public fn reduce_max_vec4i(value: vec4i, ctx: WorkgroupContext) -> vec4i
@@ -1837,13 +1837,13 @@ With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
 entry point, which count as 16 bytes each toward the device's workgroup
 storage limit.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::collectives::reduce::reduce_max_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::collectives::reduce::reduce_max_vec4u">
 
-#### `nibe::collectives::reduce::reduce_max_vec4u`
+#### `nibe_gpu::collectives::reduce::reduce_max_vec4u`
 
 ```wgsl
 public fn reduce_max_vec4u(value: vec4u, ctx: WorkgroupContext) -> vec4u
@@ -1863,7 +1863,7 @@ With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
 entry point, which count as 16 bytes each toward the device's workgroup
 storage limit.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
@@ -1881,9 +1881,9 @@ calls more collectives.
 
 <div class="nibe-variants" data-family="reduce_min" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::collectives::reduce::reduce_min_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::collectives::reduce::reduce_min_f32">
 
-#### `nibe::collectives::reduce::reduce_min_f32`
+#### `nibe_gpu::collectives::reduce::reduce_min_f32`
 
 ```wgsl
 public fn reduce_min_f32(value: f32, ctx: WorkgroupContext) -> f32
@@ -1898,13 +1898,13 @@ public fn reduce_min_f32(value: f32, ctx: WorkgroupContext) -> f32
 With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 which count as 16 bytes each toward the device's workgroup storage limit.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 </div>
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::reduce::reduce_min_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::collectives::reduce::reduce_min_i32">
 
-#### `nibe::collectives::reduce::reduce_min_i32`
+#### `nibe_gpu::collectives::reduce::reduce_min_i32`
 
 ```wgsl
 public fn reduce_min_i32(value: i32, ctx: WorkgroupContext) -> i32
@@ -1921,13 +1921,13 @@ Compares integers exactly across the full input range.
 With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 which count as 16 bytes each toward the device's workgroup storage limit.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::reduce::reduce_min_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::collectives::reduce::reduce_min_u32">
 
-#### `nibe::collectives::reduce::reduce_min_u32`
+#### `nibe_gpu::collectives::reduce::reduce_min_u32`
 
 ```wgsl
 public fn reduce_min_u32(value: u32, ctx: WorkgroupContext) -> u32
@@ -1944,13 +1944,13 @@ Compares integers exactly across the full input range.
 With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 which count as 16 bytes each toward the device's workgroup storage limit.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::collectives::reduce::reduce_min_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::collectives::reduce::reduce_min_vec2f">
 
-#### `nibe::collectives::reduce::reduce_min_vec2f`
+#### `nibe_gpu::collectives::reduce::reduce_min_vec2f`
 
 ```wgsl
 public fn reduce_min_vec2f(value: vec2f, ctx: WorkgroupContext) -> vec2f
@@ -1968,13 +1968,13 @@ With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
 entry point, which count as 16 bytes each toward the device's workgroup
 storage limit.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::collectives::reduce::reduce_min_vec2i">
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::collectives::reduce::reduce_min_vec2i">
 
-#### `nibe::collectives::reduce::reduce_min_vec2i`
+#### `nibe_gpu::collectives::reduce::reduce_min_vec2i`
 
 ```wgsl
 public fn reduce_min_vec2i(value: vec2i, ctx: WorkgroupContext) -> vec2i
@@ -1994,13 +1994,13 @@ With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
 entry point, which count as 16 bytes each toward the device's workgroup
 storage limit.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::collectives::reduce::reduce_min_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::collectives::reduce::reduce_min_vec2u">
 
-#### `nibe::collectives::reduce::reduce_min_vec2u`
+#### `nibe_gpu::collectives::reduce::reduce_min_vec2u`
 
 ```wgsl
 public fn reduce_min_vec2u(value: vec2u, ctx: WorkgroupContext) -> vec2u
@@ -2020,13 +2020,13 @@ With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
 entry point, which count as 16 bytes each toward the device's workgroup
 storage limit.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::collectives::reduce::reduce_min_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::collectives::reduce::reduce_min_vec3f">
 
-#### `nibe::collectives::reduce::reduce_min_vec3f`
+#### `nibe_gpu::collectives::reduce::reduce_min_vec3f`
 
 ```wgsl
 public fn reduce_min_vec3f(value: vec3f, ctx: WorkgroupContext) -> vec3f
@@ -2044,13 +2044,13 @@ With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
 entry point, which count as 16 bytes each toward the device's workgroup
 storage limit.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::collectives::reduce::reduce_min_vec3i">
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::collectives::reduce::reduce_min_vec3i">
 
-#### `nibe::collectives::reduce::reduce_min_vec3i`
+#### `nibe_gpu::collectives::reduce::reduce_min_vec3i`
 
 ```wgsl
 public fn reduce_min_vec3i(value: vec3i, ctx: WorkgroupContext) -> vec3i
@@ -2070,13 +2070,13 @@ With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
 entry point, which count as 16 bytes each toward the device's workgroup
 storage limit.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::collectives::reduce::reduce_min_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::collectives::reduce::reduce_min_vec3u">
 
-#### `nibe::collectives::reduce::reduce_min_vec3u`
+#### `nibe_gpu::collectives::reduce::reduce_min_vec3u`
 
 ```wgsl
 public fn reduce_min_vec3u(value: vec3u, ctx: WorkgroupContext) -> vec3u
@@ -2096,13 +2096,13 @@ With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
 entry point, which count as 16 bytes each toward the device's workgroup
 storage limit.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::collectives::reduce::reduce_min_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::collectives::reduce::reduce_min_vec4f">
 
-#### `nibe::collectives::reduce::reduce_min_vec4f`
+#### `nibe_gpu::collectives::reduce::reduce_min_vec4f`
 
 ```wgsl
 public fn reduce_min_vec4f(value: vec4f, ctx: WorkgroupContext) -> vec4f
@@ -2120,13 +2120,13 @@ With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
 entry point, which count as 16 bytes each toward the device's workgroup
 storage limit.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::collectives::reduce::reduce_min_vec4i">
+<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe_gpu::collectives::reduce::reduce_min_vec4i">
 
-#### `nibe::collectives::reduce::reduce_min_vec4i`
+#### `nibe_gpu::collectives::reduce::reduce_min_vec4i`
 
 ```wgsl
 public fn reduce_min_vec4i(value: vec4i, ctx: WorkgroupContext) -> vec4i
@@ -2146,13 +2146,13 @@ With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
 entry point, which count as 16 bytes each toward the device's workgroup
 storage limit.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::collectives::reduce::reduce_min_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::collectives::reduce::reduce_min_vec4u">
 
-#### `nibe::collectives::reduce::reduce_min_vec4u`
+#### `nibe_gpu::collectives::reduce::reduce_min_vec4u`
 
 ```wgsl
 public fn reduce_min_vec4u(value: vec4u, ctx: WorkgroupContext) -> vec4u
@@ -2172,7 +2172,7 @@ With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
 entry point, which count as 16 bytes each toward the device's workgroup
 storage limit.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
@@ -2191,13 +2191,13 @@ calls more collectives.
 With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 which count as 16 bytes each toward the device's workgroup storage limit.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 <div class="nibe-variants" data-family="reduce_or" data-axes="type">
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::reduce::reduce_or_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::collectives::reduce::reduce_or_i32">
 
-#### `nibe::collectives::reduce::reduce_or_i32`
+#### `nibe_gpu::collectives::reduce::reduce_or_i32`
 
 ```wgsl
 public fn reduce_or_i32(value: i32, ctx: WorkgroupContext) -> i32
@@ -2211,9 +2211,9 @@ public fn reduce_or_i32(value: i32, ctx: WorkgroupContext) -> i32
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::reduce::reduce_or_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::collectives::reduce::reduce_or_u32">
 
-#### `nibe::collectives::reduce::reduce_or_u32`
+#### `nibe_gpu::collectives::reduce::reduce_or_u32`
 
 ```wgsl
 public fn reduce_or_u32(value: u32, ctx: WorkgroupContext) -> u32
@@ -2242,13 +2242,13 @@ calls more collectives.
 With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 which count as 16 bytes each toward the device's workgroup storage limit.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 <div class="nibe-variants" data-family="reduce_product" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::collectives::reduce::reduce_product_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::collectives::reduce::reduce_product_f32">
 
-#### `nibe::collectives::reduce::reduce_product_f32`
+#### `nibe_gpu::collectives::reduce::reduce_product_f32`
 
 ```wgsl
 public fn reduce_product_f32(value: f32, ctx: WorkgroupContext) -> f32
@@ -2269,9 +2269,9 @@ result may differ between settings.
 
 </div>
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::reduce::reduce_product_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::collectives::reduce::reduce_product_i32">
 
-#### `nibe::collectives::reduce::reduce_product_i32`
+#### `nibe_gpu::collectives::reduce::reduce_product_i32`
 
 ```wgsl
 public fn reduce_product_i32(value: i32, ctx: WorkgroupContext) -> i32
@@ -2287,9 +2287,9 @@ Integer products wrap modulo 2^32.
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::reduce::reduce_product_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::collectives::reduce::reduce_product_u32">
 
-#### `nibe::collectives::reduce::reduce_product_u32`
+#### `nibe_gpu::collectives::reduce::reduce_product_u32`
 
 ```wgsl
 public fn reduce_product_u32(value: u32, ctx: WorkgroupContext) -> u32
@@ -2319,9 +2319,9 @@ calls more collectives.
 
 <div class="nibe-variants" data-family="reduce_sum" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::collectives::reduce::reduce_sum_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::collectives::reduce::reduce_sum_f32">
 
-#### `nibe::collectives::reduce::reduce_sum_f32`
+#### `nibe_gpu::collectives::reduce::reduce_sum_f32`
 
 ```wgsl
 public fn reduce_sum_f32(value: f32, ctx: WorkgroupContext) -> f32
@@ -2343,13 +2343,13 @@ result may differ between settings.
 With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 which count as 16 bytes each toward the device's workgroup storage limit.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 </div>
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::reduce::reduce_sum_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::collectives::reduce::reduce_sum_i32">
 
-#### `nibe::collectives::reduce::reduce_sum_i32`
+#### `nibe_gpu::collectives::reduce::reduce_sum_i32`
 
 ```wgsl
 public fn reduce_sum_i32(value: i32, ctx: WorkgroupContext) -> i32
@@ -2366,13 +2366,13 @@ Integer sums wrap modulo 2^32.
 With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 which count as 16 bytes each toward the device's workgroup storage limit.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::reduce::reduce_sum_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::collectives::reduce::reduce_sum_u32">
 
-#### `nibe::collectives::reduce::reduce_sum_u32`
+#### `nibe_gpu::collectives::reduce::reduce_sum_u32`
 
 ```wgsl
 public fn reduce_sum_u32(value: u32, ctx: WorkgroupContext) -> u32
@@ -2389,13 +2389,13 @@ Integer sums wrap modulo 2^32.
 With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 which count as 16 bytes each toward the device's workgroup storage limit.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::collectives::reduce::reduce_sum_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::collectives::reduce::reduce_sum_vec2f">
 
-#### `nibe::collectives::reduce::reduce_sum_vec2f`
+#### `nibe_gpu::collectives::reduce::reduce_sum_vec2f`
 
 ```wgsl
 public fn reduce_sum_vec2f(value: vec2f, ctx: WorkgroupContext) -> vec2f
@@ -2420,13 +2420,13 @@ With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
 entry point, which count as 16 bytes each toward the device's workgroup
 storage limit.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::collectives::reduce::reduce_sum_vec2i">
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::collectives::reduce::reduce_sum_vec2i">
 
-#### `nibe::collectives::reduce::reduce_sum_vec2i`
+#### `nibe_gpu::collectives::reduce::reduce_sum_vec2i`
 
 ```wgsl
 public fn reduce_sum_vec2i(value: vec2i, ctx: WorkgroupContext) -> vec2i
@@ -2446,13 +2446,13 @@ With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
 entry point, which count as 16 bytes each toward the device's workgroup
 storage limit.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::collectives::reduce::reduce_sum_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::collectives::reduce::reduce_sum_vec2u">
 
-#### `nibe::collectives::reduce::reduce_sum_vec2u`
+#### `nibe_gpu::collectives::reduce::reduce_sum_vec2u`
 
 ```wgsl
 public fn reduce_sum_vec2u(value: vec2u, ctx: WorkgroupContext) -> vec2u
@@ -2472,13 +2472,13 @@ With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
 entry point, which count as 16 bytes each toward the device's workgroup
 storage limit.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::collectives::reduce::reduce_sum_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::collectives::reduce::reduce_sum_vec3f">
 
-#### `nibe::collectives::reduce::reduce_sum_vec3f`
+#### `nibe_gpu::collectives::reduce::reduce_sum_vec3f`
 
 ```wgsl
 public fn reduce_sum_vec3f(value: vec3f, ctx: WorkgroupContext) -> vec3f
@@ -2503,13 +2503,13 @@ With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
 entry point, which count as 16 bytes each toward the device's workgroup
 storage limit.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::collectives::reduce::reduce_sum_vec3i">
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::collectives::reduce::reduce_sum_vec3i">
 
-#### `nibe::collectives::reduce::reduce_sum_vec3i`
+#### `nibe_gpu::collectives::reduce::reduce_sum_vec3i`
 
 ```wgsl
 public fn reduce_sum_vec3i(value: vec3i, ctx: WorkgroupContext) -> vec3i
@@ -2529,13 +2529,13 @@ With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
 entry point, which count as 16 bytes each toward the device's workgroup
 storage limit.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::collectives::reduce::reduce_sum_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::collectives::reduce::reduce_sum_vec3u">
 
-#### `nibe::collectives::reduce::reduce_sum_vec3u`
+#### `nibe_gpu::collectives::reduce::reduce_sum_vec3u`
 
 ```wgsl
 public fn reduce_sum_vec3u(value: vec3u, ctx: WorkgroupContext) -> vec3u
@@ -2555,13 +2555,13 @@ With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
 entry point, which count as 16 bytes each toward the device's workgroup
 storage limit.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::collectives::reduce::reduce_sum_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::collectives::reduce::reduce_sum_vec4f">
 
-#### `nibe::collectives::reduce::reduce_sum_vec4f`
+#### `nibe_gpu::collectives::reduce::reduce_sum_vec4f`
 
 ```wgsl
 public fn reduce_sum_vec4f(value: vec4f, ctx: WorkgroupContext) -> vec4f
@@ -2586,13 +2586,13 @@ With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
 entry point, which count as 16 bytes each toward the device's workgroup
 storage limit.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::collectives::reduce::reduce_sum_vec4i">
+<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe_gpu::collectives::reduce::reduce_sum_vec4i">
 
-#### `nibe::collectives::reduce::reduce_sum_vec4i`
+#### `nibe_gpu::collectives::reduce::reduce_sum_vec4i`
 
 ```wgsl
 public fn reduce_sum_vec4i(value: vec4i, ctx: WorkgroupContext) -> vec4i
@@ -2612,13 +2612,13 @@ With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
 entry point, which count as 16 bytes each toward the device's workgroup
 storage limit.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::collectives::reduce::reduce_sum_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::collectives::reduce::reduce_sum_vec4u">
 
-#### `nibe::collectives::reduce::reduce_sum_vec4u`
+#### `nibe_gpu::collectives::reduce::reduce_sum_vec4u`
 
 ```wgsl
 public fn reduce_sum_vec4u(value: vec4u, ctx: WorkgroupContext) -> vec4u
@@ -2638,7 +2638,7 @@ With `subgroups`, also uses a 4-byte and a 16-byte workgroup variable per
 entry point, which count as 16 bytes each toward the device's workgroup
 storage limit.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
@@ -2657,13 +2657,13 @@ calls more collectives.
 With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 which count as 16 bytes each toward the device's workgroup storage limit.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 <div class="nibe-variants" data-family="reduce_xor" data-axes="type">
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::reduce::reduce_xor_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::collectives::reduce::reduce_xor_i32">
 
-#### `nibe::collectives::reduce::reduce_xor_i32`
+#### `nibe_gpu::collectives::reduce::reduce_xor_i32`
 
 ```wgsl
 public fn reduce_xor_i32(value: i32, ctx: WorkgroupContext) -> i32
@@ -2677,9 +2677,9 @@ public fn reduce_xor_i32(value: i32, ctx: WorkgroupContext) -> i32
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::reduce::reduce_xor_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::collectives::reduce::reduce_xor_u32">
 
-#### `nibe::collectives::reduce::reduce_xor_u32`
+#### `nibe_gpu::collectives::reduce::reduce_xor_u32`
 
 ```wgsl
 public fn reduce_xor_u32(value: u32, ctx: WorkgroupContext) -> u32
@@ -2712,9 +2712,9 @@ This example turns per-lane item counts into starting offsets in a packed
 output buffer:
 
 ```wesl
-public import nibe::workgroup::WORKGROUP_SIZE;
-import nibe::workgroup::WorkgroupContext;
-import nibe::collectives::scan::exclusive_scan_sum_u32;
+public import nibe_gpu::workgroup::WORKGROUP_SIZE;
+import nibe_gpu::workgroup::WorkgroupContext;
+import nibe_gpu::collectives::scan::exclusive_scan_sum_u32;
 
 @group(0) @binding(0) var<storage, read> counts: array<u32>;
 @group(0) @binding(1) var<storage, read_write> offsets: array<u32>;
@@ -2744,9 +2744,9 @@ Usage notes:
   `WORKGROUP_SIZE` counts in one dispatched workgroup, with `offsets` at
   least as long as `counts`.
 - For a single total rather than a running value per lane, use the reductions
-  in `nibe::collectives::reduce`.
+  in `nibe_gpu::collectives::reduce`.
 - For `u32` offsets and their total from one call, use `allocate_ranges_ordered`
-  in `nibe::collectives::allocate`, or `inclusive_scan_sum_total_u32`.
+  in `nibe_gpu::collectives::allocate`, or `inclusive_scan_sum_total_u32`.
 - Cost: an inclusive scan takes `2 * ceil(log2(WORKGROUP_SIZE))` workgroup
   barriers, 12 at 64 lanes, and an exclusive scan up to 2 more. A one-lane
   workgroup takes none.
@@ -2762,9 +2762,9 @@ One lane's result from `inclusive_scan_sum_total_u32`.
 
 <div class="nibe-variants" data-family="ScanTotal" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collectives::scan::ScanTotal">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collectives::scan::ScanTotal">
 
-#### `nibe::collectives::scan::ScanTotal`
+#### `nibe_gpu::collectives::scan::ScanTotal`
 
 ```wgsl
 public struct ScanTotal {
@@ -2802,9 +2802,9 @@ which counts as 16 bytes toward the device's workgroup storage limit.
 
 <div class="nibe-variants" data-family="exclusive_scan_max" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::collectives::scan::exclusive_scan_max_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::collectives::scan::exclusive_scan_max_f32">
 
-#### `nibe::collectives::scan::exclusive_scan_max_f32`
+#### `nibe_gpu::collectives::scan::exclusive_scan_max_f32`
 
 ```wgsl
 public fn exclusive_scan_max_f32(value: f32, ctx: WorkgroupContext) -> f32
@@ -2821,13 +2821,13 @@ Float comparisons are exact.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `-bitcast<f32>(0x7f7fffffu)`.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 </div>
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::scan::exclusive_scan_max_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::collectives::scan::exclusive_scan_max_i32">
 
-#### `nibe::collectives::scan::exclusive_scan_max_i32`
+#### `nibe_gpu::collectives::scan::exclusive_scan_max_i32`
 
 ```wgsl
 public fn exclusive_scan_max_i32(value: i32, ctx: WorkgroupContext) -> i32
@@ -2844,13 +2844,13 @@ Integer comparisons are exact across the full input range.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `(-2147483647i - 1i)`.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::scan::exclusive_scan_max_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::collectives::scan::exclusive_scan_max_u32">
 
-#### `nibe::collectives::scan::exclusive_scan_max_u32`
+#### `nibe_gpu::collectives::scan::exclusive_scan_max_u32`
 
 ```wgsl
 public fn exclusive_scan_max_u32(value: u32, ctx: WorkgroupContext) -> u32
@@ -2867,13 +2867,13 @@ Integer comparisons are exact across the full input range.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `0u`.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::collectives::scan::exclusive_scan_max_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::collectives::scan::exclusive_scan_max_vec2f">
 
-#### `nibe::collectives::scan::exclusive_scan_max_vec2f`
+#### `nibe_gpu::collectives::scan::exclusive_scan_max_vec2f`
 
 ```wgsl
 public fn exclusive_scan_max_vec2f(value: vec2f, ctx: WorkgroupContext) -> vec2f
@@ -2892,13 +2892,13 @@ Float comparisons are exact.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `vec2f(-bitcast<f32>(0x7f7fffffu))`.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::collectives::scan::exclusive_scan_max_vec2i">
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::collectives::scan::exclusive_scan_max_vec2i">
 
-#### `nibe::collectives::scan::exclusive_scan_max_vec2i`
+#### `nibe_gpu::collectives::scan::exclusive_scan_max_vec2i`
 
 ```wgsl
 public fn exclusive_scan_max_vec2i(value: vec2i, ctx: WorkgroupContext) -> vec2i
@@ -2917,13 +2917,13 @@ Integer comparisons are exact across the full input range.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `vec2i((-2147483647i - 1i))`.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::collectives::scan::exclusive_scan_max_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::collectives::scan::exclusive_scan_max_vec2u">
 
-#### `nibe::collectives::scan::exclusive_scan_max_vec2u`
+#### `nibe_gpu::collectives::scan::exclusive_scan_max_vec2u`
 
 ```wgsl
 public fn exclusive_scan_max_vec2u(value: vec2u, ctx: WorkgroupContext) -> vec2u
@@ -2942,13 +2942,13 @@ Integer comparisons are exact across the full input range.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `vec2u(0u)`.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::collectives::scan::exclusive_scan_max_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::collectives::scan::exclusive_scan_max_vec3f">
 
-#### `nibe::collectives::scan::exclusive_scan_max_vec3f`
+#### `nibe_gpu::collectives::scan::exclusive_scan_max_vec3f`
 
 ```wgsl
 public fn exclusive_scan_max_vec3f(value: vec3f, ctx: WorkgroupContext) -> vec3f
@@ -2967,13 +2967,13 @@ Float comparisons are exact.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `vec3f(-bitcast<f32>(0x7f7fffffu))`.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::collectives::scan::exclusive_scan_max_vec3i">
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::collectives::scan::exclusive_scan_max_vec3i">
 
-#### `nibe::collectives::scan::exclusive_scan_max_vec3i`
+#### `nibe_gpu::collectives::scan::exclusive_scan_max_vec3i`
 
 ```wgsl
 public fn exclusive_scan_max_vec3i(value: vec3i, ctx: WorkgroupContext) -> vec3i
@@ -2992,13 +2992,13 @@ Integer comparisons are exact across the full input range.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `vec3i((-2147483647i - 1i))`.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::collectives::scan::exclusive_scan_max_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::collectives::scan::exclusive_scan_max_vec3u">
 
-#### `nibe::collectives::scan::exclusive_scan_max_vec3u`
+#### `nibe_gpu::collectives::scan::exclusive_scan_max_vec3u`
 
 ```wgsl
 public fn exclusive_scan_max_vec3u(value: vec3u, ctx: WorkgroupContext) -> vec3u
@@ -3017,13 +3017,13 @@ Integer comparisons are exact across the full input range.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `vec3u(0u)`.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::collectives::scan::exclusive_scan_max_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::collectives::scan::exclusive_scan_max_vec4f">
 
-#### `nibe::collectives::scan::exclusive_scan_max_vec4f`
+#### `nibe_gpu::collectives::scan::exclusive_scan_max_vec4f`
 
 ```wgsl
 public fn exclusive_scan_max_vec4f(value: vec4f, ctx: WorkgroupContext) -> vec4f
@@ -3042,13 +3042,13 @@ Float comparisons are exact.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `vec4f(-bitcast<f32>(0x7f7fffffu))`.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::collectives::scan::exclusive_scan_max_vec4i">
+<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe_gpu::collectives::scan::exclusive_scan_max_vec4i">
 
-#### `nibe::collectives::scan::exclusive_scan_max_vec4i`
+#### `nibe_gpu::collectives::scan::exclusive_scan_max_vec4i`
 
 ```wgsl
 public fn exclusive_scan_max_vec4i(value: vec4i, ctx: WorkgroupContext) -> vec4i
@@ -3067,13 +3067,13 @@ Integer comparisons are exact across the full input range.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `vec4i((-2147483647i - 1i))`.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::collectives::scan::exclusive_scan_max_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::collectives::scan::exclusive_scan_max_vec4u">
 
-#### `nibe::collectives::scan::exclusive_scan_max_vec4u`
+#### `nibe_gpu::collectives::scan::exclusive_scan_max_vec4u`
 
 ```wgsl
 public fn exclusive_scan_max_vec4u(value: vec4u, ctx: WorkgroupContext) -> vec4u
@@ -3092,7 +3092,7 @@ Integer comparisons are exact across the full input range.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `vec4u(0u)`.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
@@ -3111,9 +3111,9 @@ which counts as 16 bytes toward the device's workgroup storage limit.
 
 <div class="nibe-variants" data-family="exclusive_scan_min" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::collectives::scan::exclusive_scan_min_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::collectives::scan::exclusive_scan_min_f32">
 
-#### `nibe::collectives::scan::exclusive_scan_min_f32`
+#### `nibe_gpu::collectives::scan::exclusive_scan_min_f32`
 
 ```wgsl
 public fn exclusive_scan_min_f32(value: f32, ctx: WorkgroupContext) -> f32
@@ -3130,13 +3130,13 @@ Float comparisons are exact.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `bitcast<f32>(0x7f7fffffu)`.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 </div>
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::scan::exclusive_scan_min_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::collectives::scan::exclusive_scan_min_i32">
 
-#### `nibe::collectives::scan::exclusive_scan_min_i32`
+#### `nibe_gpu::collectives::scan::exclusive_scan_min_i32`
 
 ```wgsl
 public fn exclusive_scan_min_i32(value: i32, ctx: WorkgroupContext) -> i32
@@ -3153,13 +3153,13 @@ Integer comparisons are exact across the full input range.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `2147483647i`.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::scan::exclusive_scan_min_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::collectives::scan::exclusive_scan_min_u32">
 
-#### `nibe::collectives::scan::exclusive_scan_min_u32`
+#### `nibe_gpu::collectives::scan::exclusive_scan_min_u32`
 
 ```wgsl
 public fn exclusive_scan_min_u32(value: u32, ctx: WorkgroupContext) -> u32
@@ -3176,13 +3176,13 @@ Integer comparisons are exact across the full input range.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `4294967295u`.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::collectives::scan::exclusive_scan_min_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::collectives::scan::exclusive_scan_min_vec2f">
 
-#### `nibe::collectives::scan::exclusive_scan_min_vec2f`
+#### `nibe_gpu::collectives::scan::exclusive_scan_min_vec2f`
 
 ```wgsl
 public fn exclusive_scan_min_vec2f(value: vec2f, ctx: WorkgroupContext) -> vec2f
@@ -3201,13 +3201,13 @@ Float comparisons are exact.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `vec2f(bitcast<f32>(0x7f7fffffu))`.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::collectives::scan::exclusive_scan_min_vec2i">
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::collectives::scan::exclusive_scan_min_vec2i">
 
-#### `nibe::collectives::scan::exclusive_scan_min_vec2i`
+#### `nibe_gpu::collectives::scan::exclusive_scan_min_vec2i`
 
 ```wgsl
 public fn exclusive_scan_min_vec2i(value: vec2i, ctx: WorkgroupContext) -> vec2i
@@ -3226,13 +3226,13 @@ Integer comparisons are exact across the full input range.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `vec2i(2147483647i)`.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::collectives::scan::exclusive_scan_min_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::collectives::scan::exclusive_scan_min_vec2u">
 
-#### `nibe::collectives::scan::exclusive_scan_min_vec2u`
+#### `nibe_gpu::collectives::scan::exclusive_scan_min_vec2u`
 
 ```wgsl
 public fn exclusive_scan_min_vec2u(value: vec2u, ctx: WorkgroupContext) -> vec2u
@@ -3251,13 +3251,13 @@ Integer comparisons are exact across the full input range.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `vec2u(4294967295u)`.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::collectives::scan::exclusive_scan_min_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::collectives::scan::exclusive_scan_min_vec3f">
 
-#### `nibe::collectives::scan::exclusive_scan_min_vec3f`
+#### `nibe_gpu::collectives::scan::exclusive_scan_min_vec3f`
 
 ```wgsl
 public fn exclusive_scan_min_vec3f(value: vec3f, ctx: WorkgroupContext) -> vec3f
@@ -3276,13 +3276,13 @@ Float comparisons are exact.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `vec3f(bitcast<f32>(0x7f7fffffu))`.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::collectives::scan::exclusive_scan_min_vec3i">
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::collectives::scan::exclusive_scan_min_vec3i">
 
-#### `nibe::collectives::scan::exclusive_scan_min_vec3i`
+#### `nibe_gpu::collectives::scan::exclusive_scan_min_vec3i`
 
 ```wgsl
 public fn exclusive_scan_min_vec3i(value: vec3i, ctx: WorkgroupContext) -> vec3i
@@ -3301,13 +3301,13 @@ Integer comparisons are exact across the full input range.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `vec3i(2147483647i)`.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::collectives::scan::exclusive_scan_min_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::collectives::scan::exclusive_scan_min_vec3u">
 
-#### `nibe::collectives::scan::exclusive_scan_min_vec3u`
+#### `nibe_gpu::collectives::scan::exclusive_scan_min_vec3u`
 
 ```wgsl
 public fn exclusive_scan_min_vec3u(value: vec3u, ctx: WorkgroupContext) -> vec3u
@@ -3326,13 +3326,13 @@ Integer comparisons are exact across the full input range.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `vec3u(4294967295u)`.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::collectives::scan::exclusive_scan_min_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::collectives::scan::exclusive_scan_min_vec4f">
 
-#### `nibe::collectives::scan::exclusive_scan_min_vec4f`
+#### `nibe_gpu::collectives::scan::exclusive_scan_min_vec4f`
 
 ```wgsl
 public fn exclusive_scan_min_vec4f(value: vec4f, ctx: WorkgroupContext) -> vec4f
@@ -3351,13 +3351,13 @@ Float comparisons are exact.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `vec4f(bitcast<f32>(0x7f7fffffu))`.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::collectives::scan::exclusive_scan_min_vec4i">
+<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe_gpu::collectives::scan::exclusive_scan_min_vec4i">
 
-#### `nibe::collectives::scan::exclusive_scan_min_vec4i`
+#### `nibe_gpu::collectives::scan::exclusive_scan_min_vec4i`
 
 ```wgsl
 public fn exclusive_scan_min_vec4i(value: vec4i, ctx: WorkgroupContext) -> vec4i
@@ -3376,13 +3376,13 @@ Integer comparisons are exact across the full input range.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `vec4i(2147483647i)`.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::collectives::scan::exclusive_scan_min_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::collectives::scan::exclusive_scan_min_vec4u">
 
-#### `nibe::collectives::scan::exclusive_scan_min_vec4u`
+#### `nibe_gpu::collectives::scan::exclusive_scan_min_vec4u`
 
 ```wgsl
 public fn exclusive_scan_min_vec4u(value: vec4u, ctx: WorkgroupContext) -> vec4u
@@ -3401,7 +3401,7 @@ Integer comparisons are exact across the full input range.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `vec4u(4294967295u)`.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
@@ -3420,9 +3420,9 @@ which counts as 16 bytes toward the device's workgroup storage limit.
 
 <div class="nibe-variants" data-family="exclusive_scan_sum" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::collectives::scan::exclusive_scan_sum_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::collectives::scan::exclusive_scan_sum_f32">
 
-#### `nibe::collectives::scan::exclusive_scan_sum_f32`
+#### `nibe_gpu::collectives::scan::exclusive_scan_sum_f32`
 
 ```wgsl
 public fn exclusive_scan_sum_f32(value: f32, ctx: WorkgroupContext) -> f32
@@ -3443,13 +3443,13 @@ between `subgroups` settings; no error bound is promised.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `0.0`.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 </div>
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::scan::exclusive_scan_sum_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::collectives::scan::exclusive_scan_sum_i32">
 
-#### `nibe::collectives::scan::exclusive_scan_sum_i32`
+#### `nibe_gpu::collectives::scan::exclusive_scan_sum_i32`
 
 ```wgsl
 public fn exclusive_scan_sum_i32(value: i32, ctx: WorkgroupContext) -> i32
@@ -3466,13 +3466,13 @@ Integer sums wrap modulo 2^32.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `0i`.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::scan::exclusive_scan_sum_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::collectives::scan::exclusive_scan_sum_u32">
 
-#### `nibe::collectives::scan::exclusive_scan_sum_u32`
+#### `nibe_gpu::collectives::scan::exclusive_scan_sum_u32`
 
 ```wgsl
 public fn exclusive_scan_sum_u32(value: u32, ctx: WorkgroupContext) -> u32
@@ -3489,13 +3489,13 @@ Integer sums wrap modulo 2^32.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `0u`.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::collectives::scan::exclusive_scan_sum_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::collectives::scan::exclusive_scan_sum_vec2f">
 
-#### `nibe::collectives::scan::exclusive_scan_sum_vec2f`
+#### `nibe_gpu::collectives::scan::exclusive_scan_sum_vec2f`
 
 ```wgsl
 public fn exclusive_scan_sum_vec2f(value: vec2f, ctx: WorkgroupContext) -> vec2f
@@ -3518,13 +3518,13 @@ between `subgroups` settings; no error bound is promised.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `vec2f(0.0)`.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::collectives::scan::exclusive_scan_sum_vec2i">
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::collectives::scan::exclusive_scan_sum_vec2i">
 
-#### `nibe::collectives::scan::exclusive_scan_sum_vec2i`
+#### `nibe_gpu::collectives::scan::exclusive_scan_sum_vec2i`
 
 ```wgsl
 public fn exclusive_scan_sum_vec2i(value: vec2i, ctx: WorkgroupContext) -> vec2i
@@ -3543,13 +3543,13 @@ Integer sums wrap modulo 2^32.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `vec2i(0i)`.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::collectives::scan::exclusive_scan_sum_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::collectives::scan::exclusive_scan_sum_vec2u">
 
-#### `nibe::collectives::scan::exclusive_scan_sum_vec2u`
+#### `nibe_gpu::collectives::scan::exclusive_scan_sum_vec2u`
 
 ```wgsl
 public fn exclusive_scan_sum_vec2u(value: vec2u, ctx: WorkgroupContext) -> vec2u
@@ -3568,13 +3568,13 @@ Integer sums wrap modulo 2^32.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `vec2u(0u)`.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::collectives::scan::exclusive_scan_sum_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::collectives::scan::exclusive_scan_sum_vec3f">
 
-#### `nibe::collectives::scan::exclusive_scan_sum_vec3f`
+#### `nibe_gpu::collectives::scan::exclusive_scan_sum_vec3f`
 
 ```wgsl
 public fn exclusive_scan_sum_vec3f(value: vec3f, ctx: WorkgroupContext) -> vec3f
@@ -3597,13 +3597,13 @@ between `subgroups` settings; no error bound is promised.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `vec3f(0.0)`.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::collectives::scan::exclusive_scan_sum_vec3i">
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::collectives::scan::exclusive_scan_sum_vec3i">
 
-#### `nibe::collectives::scan::exclusive_scan_sum_vec3i`
+#### `nibe_gpu::collectives::scan::exclusive_scan_sum_vec3i`
 
 ```wgsl
 public fn exclusive_scan_sum_vec3i(value: vec3i, ctx: WorkgroupContext) -> vec3i
@@ -3622,13 +3622,13 @@ Integer sums wrap modulo 2^32.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `vec3i(0i)`.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::collectives::scan::exclusive_scan_sum_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::collectives::scan::exclusive_scan_sum_vec3u">
 
-#### `nibe::collectives::scan::exclusive_scan_sum_vec3u`
+#### `nibe_gpu::collectives::scan::exclusive_scan_sum_vec3u`
 
 ```wgsl
 public fn exclusive_scan_sum_vec3u(value: vec3u, ctx: WorkgroupContext) -> vec3u
@@ -3647,13 +3647,13 @@ Integer sums wrap modulo 2^32.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `vec3u(0u)`.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::collectives::scan::exclusive_scan_sum_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::collectives::scan::exclusive_scan_sum_vec4f">
 
-#### `nibe::collectives::scan::exclusive_scan_sum_vec4f`
+#### `nibe_gpu::collectives::scan::exclusive_scan_sum_vec4f`
 
 ```wgsl
 public fn exclusive_scan_sum_vec4f(value: vec4f, ctx: WorkgroupContext) -> vec4f
@@ -3676,13 +3676,13 @@ between `subgroups` settings; no error bound is promised.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `vec4f(0.0)`.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::collectives::scan::exclusive_scan_sum_vec4i">
+<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe_gpu::collectives::scan::exclusive_scan_sum_vec4i">
 
-#### `nibe::collectives::scan::exclusive_scan_sum_vec4i`
+#### `nibe_gpu::collectives::scan::exclusive_scan_sum_vec4i`
 
 ```wgsl
 public fn exclusive_scan_sum_vec4i(value: vec4i, ctx: WorkgroupContext) -> vec4i
@@ -3701,13 +3701,13 @@ Integer sums wrap modulo 2^32.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `vec4i(0i)`.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::collectives::scan::exclusive_scan_sum_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::collectives::scan::exclusive_scan_sum_vec4u">
 
-#### `nibe::collectives::scan::exclusive_scan_sum_vec4u`
+#### `nibe_gpu::collectives::scan::exclusive_scan_sum_vec4u`
 
 ```wgsl
 public fn exclusive_scan_sum_vec4u(value: vec4u, ctx: WorkgroupContext) -> vec4u
@@ -3726,7 +3726,7 @@ Integer sums wrap modulo 2^32.
 
 Lane `0`, and the only lane of a one-invocation workgroup, receive `vec4u(0u)`.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
@@ -3747,9 +3747,9 @@ which counts as 16 bytes toward the device's workgroup storage limit.
 
 <div class="nibe-variants" data-family="inclusive_scan_max" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::collectives::scan::inclusive_scan_max_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::collectives::scan::inclusive_scan_max_f32">
 
-#### `nibe::collectives::scan::inclusive_scan_max_f32`
+#### `nibe_gpu::collectives::scan::inclusive_scan_max_f32`
 
 ```wgsl
 public fn inclusive_scan_max_f32(value: f32, ctx: WorkgroupContext) -> f32
@@ -3764,13 +3764,13 @@ public fn inclusive_scan_max_f32(value: f32, ctx: WorkgroupContext) -> f32
 
 Float comparisons are exact.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 </div>
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::scan::inclusive_scan_max_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::collectives::scan::inclusive_scan_max_i32">
 
-#### `nibe::collectives::scan::inclusive_scan_max_i32`
+#### `nibe_gpu::collectives::scan::inclusive_scan_max_i32`
 
 ```wgsl
 public fn inclusive_scan_max_i32(value: i32, ctx: WorkgroupContext) -> i32
@@ -3785,13 +3785,13 @@ public fn inclusive_scan_max_i32(value: i32, ctx: WorkgroupContext) -> i32
 
 Integer comparisons are exact across the full input range.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::scan::inclusive_scan_max_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::collectives::scan::inclusive_scan_max_u32">
 
-#### `nibe::collectives::scan::inclusive_scan_max_u32`
+#### `nibe_gpu::collectives::scan::inclusive_scan_max_u32`
 
 ```wgsl
 public fn inclusive_scan_max_u32(value: u32, ctx: WorkgroupContext) -> u32
@@ -3806,13 +3806,13 @@ public fn inclusive_scan_max_u32(value: u32, ctx: WorkgroupContext) -> u32
 
 Integer comparisons are exact across the full input range.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::collectives::scan::inclusive_scan_max_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::collectives::scan::inclusive_scan_max_vec2f">
 
-#### `nibe::collectives::scan::inclusive_scan_max_vec2f`
+#### `nibe_gpu::collectives::scan::inclusive_scan_max_vec2f`
 
 ```wgsl
 public fn inclusive_scan_max_vec2f(value: vec2f, ctx: WorkgroupContext) -> vec2f
@@ -3829,13 +3829,13 @@ Scans each component separately.
 
 Float comparisons are exact.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::collectives::scan::inclusive_scan_max_vec2i">
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::collectives::scan::inclusive_scan_max_vec2i">
 
-#### `nibe::collectives::scan::inclusive_scan_max_vec2i`
+#### `nibe_gpu::collectives::scan::inclusive_scan_max_vec2i`
 
 ```wgsl
 public fn inclusive_scan_max_vec2i(value: vec2i, ctx: WorkgroupContext) -> vec2i
@@ -3852,13 +3852,13 @@ Scans each component separately.
 
 Integer comparisons are exact across the full input range.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::collectives::scan::inclusive_scan_max_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::collectives::scan::inclusive_scan_max_vec2u">
 
-#### `nibe::collectives::scan::inclusive_scan_max_vec2u`
+#### `nibe_gpu::collectives::scan::inclusive_scan_max_vec2u`
 
 ```wgsl
 public fn inclusive_scan_max_vec2u(value: vec2u, ctx: WorkgroupContext) -> vec2u
@@ -3875,13 +3875,13 @@ Scans each component separately.
 
 Integer comparisons are exact across the full input range.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::collectives::scan::inclusive_scan_max_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::collectives::scan::inclusive_scan_max_vec3f">
 
-#### `nibe::collectives::scan::inclusive_scan_max_vec3f`
+#### `nibe_gpu::collectives::scan::inclusive_scan_max_vec3f`
 
 ```wgsl
 public fn inclusive_scan_max_vec3f(value: vec3f, ctx: WorkgroupContext) -> vec3f
@@ -3898,13 +3898,13 @@ Scans each component separately.
 
 Float comparisons are exact.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::collectives::scan::inclusive_scan_max_vec3i">
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::collectives::scan::inclusive_scan_max_vec3i">
 
-#### `nibe::collectives::scan::inclusive_scan_max_vec3i`
+#### `nibe_gpu::collectives::scan::inclusive_scan_max_vec3i`
 
 ```wgsl
 public fn inclusive_scan_max_vec3i(value: vec3i, ctx: WorkgroupContext) -> vec3i
@@ -3921,13 +3921,13 @@ Scans each component separately.
 
 Integer comparisons are exact across the full input range.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::collectives::scan::inclusive_scan_max_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::collectives::scan::inclusive_scan_max_vec3u">
 
-#### `nibe::collectives::scan::inclusive_scan_max_vec3u`
+#### `nibe_gpu::collectives::scan::inclusive_scan_max_vec3u`
 
 ```wgsl
 public fn inclusive_scan_max_vec3u(value: vec3u, ctx: WorkgroupContext) -> vec3u
@@ -3944,13 +3944,13 @@ Scans each component separately.
 
 Integer comparisons are exact across the full input range.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::collectives::scan::inclusive_scan_max_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::collectives::scan::inclusive_scan_max_vec4f">
 
-#### `nibe::collectives::scan::inclusive_scan_max_vec4f`
+#### `nibe_gpu::collectives::scan::inclusive_scan_max_vec4f`
 
 ```wgsl
 public fn inclusive_scan_max_vec4f(value: vec4f, ctx: WorkgroupContext) -> vec4f
@@ -3967,13 +3967,13 @@ Scans each component separately.
 
 Float comparisons are exact.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::collectives::scan::inclusive_scan_max_vec4i">
+<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe_gpu::collectives::scan::inclusive_scan_max_vec4i">
 
-#### `nibe::collectives::scan::inclusive_scan_max_vec4i`
+#### `nibe_gpu::collectives::scan::inclusive_scan_max_vec4i`
 
 ```wgsl
 public fn inclusive_scan_max_vec4i(value: vec4i, ctx: WorkgroupContext) -> vec4i
@@ -3990,13 +3990,13 @@ Scans each component separately.
 
 Integer comparisons are exact across the full input range.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::collectives::scan::inclusive_scan_max_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::collectives::scan::inclusive_scan_max_vec4u">
 
-#### `nibe::collectives::scan::inclusive_scan_max_vec4u`
+#### `nibe_gpu::collectives::scan::inclusive_scan_max_vec4u`
 
 ```wgsl
 public fn inclusive_scan_max_vec4u(value: vec4u, ctx: WorkgroupContext) -> vec4u
@@ -4013,7 +4013,7 @@ Scans each component separately.
 
 Integer comparisons are exact across the full input range.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
@@ -4034,9 +4034,9 @@ which counts as 16 bytes toward the device's workgroup storage limit.
 
 <div class="nibe-variants" data-family="inclusive_scan_min" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::collectives::scan::inclusive_scan_min_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::collectives::scan::inclusive_scan_min_f32">
 
-#### `nibe::collectives::scan::inclusive_scan_min_f32`
+#### `nibe_gpu::collectives::scan::inclusive_scan_min_f32`
 
 ```wgsl
 public fn inclusive_scan_min_f32(value: f32, ctx: WorkgroupContext) -> f32
@@ -4051,13 +4051,13 @@ public fn inclusive_scan_min_f32(value: f32, ctx: WorkgroupContext) -> f32
 
 Float comparisons are exact.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 </div>
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::scan::inclusive_scan_min_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::collectives::scan::inclusive_scan_min_i32">
 
-#### `nibe::collectives::scan::inclusive_scan_min_i32`
+#### `nibe_gpu::collectives::scan::inclusive_scan_min_i32`
 
 ```wgsl
 public fn inclusive_scan_min_i32(value: i32, ctx: WorkgroupContext) -> i32
@@ -4072,13 +4072,13 @@ public fn inclusive_scan_min_i32(value: i32, ctx: WorkgroupContext) -> i32
 
 Integer comparisons are exact across the full input range.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::scan::inclusive_scan_min_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::collectives::scan::inclusive_scan_min_u32">
 
-#### `nibe::collectives::scan::inclusive_scan_min_u32`
+#### `nibe_gpu::collectives::scan::inclusive_scan_min_u32`
 
 ```wgsl
 public fn inclusive_scan_min_u32(value: u32, ctx: WorkgroupContext) -> u32
@@ -4093,13 +4093,13 @@ public fn inclusive_scan_min_u32(value: u32, ctx: WorkgroupContext) -> u32
 
 Integer comparisons are exact across the full input range.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::collectives::scan::inclusive_scan_min_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::collectives::scan::inclusive_scan_min_vec2f">
 
-#### `nibe::collectives::scan::inclusive_scan_min_vec2f`
+#### `nibe_gpu::collectives::scan::inclusive_scan_min_vec2f`
 
 ```wgsl
 public fn inclusive_scan_min_vec2f(value: vec2f, ctx: WorkgroupContext) -> vec2f
@@ -4116,13 +4116,13 @@ Scans each component separately.
 
 Float comparisons are exact.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::collectives::scan::inclusive_scan_min_vec2i">
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::collectives::scan::inclusive_scan_min_vec2i">
 
-#### `nibe::collectives::scan::inclusive_scan_min_vec2i`
+#### `nibe_gpu::collectives::scan::inclusive_scan_min_vec2i`
 
 ```wgsl
 public fn inclusive_scan_min_vec2i(value: vec2i, ctx: WorkgroupContext) -> vec2i
@@ -4139,13 +4139,13 @@ Scans each component separately.
 
 Integer comparisons are exact across the full input range.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::collectives::scan::inclusive_scan_min_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::collectives::scan::inclusive_scan_min_vec2u">
 
-#### `nibe::collectives::scan::inclusive_scan_min_vec2u`
+#### `nibe_gpu::collectives::scan::inclusive_scan_min_vec2u`
 
 ```wgsl
 public fn inclusive_scan_min_vec2u(value: vec2u, ctx: WorkgroupContext) -> vec2u
@@ -4162,13 +4162,13 @@ Scans each component separately.
 
 Integer comparisons are exact across the full input range.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::collectives::scan::inclusive_scan_min_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::collectives::scan::inclusive_scan_min_vec3f">
 
-#### `nibe::collectives::scan::inclusive_scan_min_vec3f`
+#### `nibe_gpu::collectives::scan::inclusive_scan_min_vec3f`
 
 ```wgsl
 public fn inclusive_scan_min_vec3f(value: vec3f, ctx: WorkgroupContext) -> vec3f
@@ -4185,13 +4185,13 @@ Scans each component separately.
 
 Float comparisons are exact.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::collectives::scan::inclusive_scan_min_vec3i">
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::collectives::scan::inclusive_scan_min_vec3i">
 
-#### `nibe::collectives::scan::inclusive_scan_min_vec3i`
+#### `nibe_gpu::collectives::scan::inclusive_scan_min_vec3i`
 
 ```wgsl
 public fn inclusive_scan_min_vec3i(value: vec3i, ctx: WorkgroupContext) -> vec3i
@@ -4208,13 +4208,13 @@ Scans each component separately.
 
 Integer comparisons are exact across the full input range.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::collectives::scan::inclusive_scan_min_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::collectives::scan::inclusive_scan_min_vec3u">
 
-#### `nibe::collectives::scan::inclusive_scan_min_vec3u`
+#### `nibe_gpu::collectives::scan::inclusive_scan_min_vec3u`
 
 ```wgsl
 public fn inclusive_scan_min_vec3u(value: vec3u, ctx: WorkgroupContext) -> vec3u
@@ -4231,13 +4231,13 @@ Scans each component separately.
 
 Integer comparisons are exact across the full input range.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::collectives::scan::inclusive_scan_min_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::collectives::scan::inclusive_scan_min_vec4f">
 
-#### `nibe::collectives::scan::inclusive_scan_min_vec4f`
+#### `nibe_gpu::collectives::scan::inclusive_scan_min_vec4f`
 
 ```wgsl
 public fn inclusive_scan_min_vec4f(value: vec4f, ctx: WorkgroupContext) -> vec4f
@@ -4254,13 +4254,13 @@ Scans each component separately.
 
 Float comparisons are exact.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::collectives::scan::inclusive_scan_min_vec4i">
+<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe_gpu::collectives::scan::inclusive_scan_min_vec4i">
 
-#### `nibe::collectives::scan::inclusive_scan_min_vec4i`
+#### `nibe_gpu::collectives::scan::inclusive_scan_min_vec4i`
 
 ```wgsl
 public fn inclusive_scan_min_vec4i(value: vec4i, ctx: WorkgroupContext) -> vec4i
@@ -4277,13 +4277,13 @@ Scans each component separately.
 
 Integer comparisons are exact across the full input range.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::collectives::scan::inclusive_scan_min_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::collectives::scan::inclusive_scan_min_vec4u">
 
-#### `nibe::collectives::scan::inclusive_scan_min_vec4u`
+#### `nibe_gpu::collectives::scan::inclusive_scan_min_vec4u`
 
 ```wgsl
 public fn inclusive_scan_min_vec4u(value: vec4u, ctx: WorkgroupContext) -> vec4u
@@ -4300,7 +4300,7 @@ Scans each component separately.
 
 Integer comparisons are exact across the full input range.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
@@ -4321,9 +4321,9 @@ which counts as 16 bytes toward the device's workgroup storage limit.
 
 <div class="nibe-variants" data-family="inclusive_scan_sum" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::collectives::scan::inclusive_scan_sum_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::collectives::scan::inclusive_scan_sum_f32">
 
-#### `nibe::collectives::scan::inclusive_scan_sum_f32`
+#### `nibe_gpu::collectives::scan::inclusive_scan_sum_f32`
 
 ```wgsl
 public fn inclusive_scan_sum_f32(value: f32, ctx: WorkgroupContext) -> f32
@@ -4342,13 +4342,13 @@ Additions are grouped in parallel, so results can differ from a
 left-to-right sum, from other workgroup sizes, from other backends and
 between `subgroups` settings; no error bound is promised.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 </div>
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::scan::inclusive_scan_sum_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::collectives::scan::inclusive_scan_sum_i32">
 
-#### `nibe::collectives::scan::inclusive_scan_sum_i32`
+#### `nibe_gpu::collectives::scan::inclusive_scan_sum_i32`
 
 ```wgsl
 public fn inclusive_scan_sum_i32(value: i32, ctx: WorkgroupContext) -> i32
@@ -4363,13 +4363,13 @@ public fn inclusive_scan_sum_i32(value: i32, ctx: WorkgroupContext) -> i32
 
 Integer sums wrap modulo 2^32.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::scan::inclusive_scan_sum_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::collectives::scan::inclusive_scan_sum_u32">
 
-#### `nibe::collectives::scan::inclusive_scan_sum_u32`
+#### `nibe_gpu::collectives::scan::inclusive_scan_sum_u32`
 
 ```wgsl
 public fn inclusive_scan_sum_u32(value: u32, ctx: WorkgroupContext) -> u32
@@ -4384,13 +4384,13 @@ public fn inclusive_scan_sum_u32(value: u32, ctx: WorkgroupContext) -> u32
 
 Integer sums wrap modulo 2^32.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::collectives::scan::inclusive_scan_sum_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::collectives::scan::inclusive_scan_sum_vec2f">
 
-#### `nibe::collectives::scan::inclusive_scan_sum_vec2f`
+#### `nibe_gpu::collectives::scan::inclusive_scan_sum_vec2f`
 
 ```wgsl
 public fn inclusive_scan_sum_vec2f(value: vec2f, ctx: WorkgroupContext) -> vec2f
@@ -4411,13 +4411,13 @@ Additions are grouped in parallel, so results can differ from a
 left-to-right sum, from other workgroup sizes, from other backends and
 between `subgroups` settings; no error bound is promised.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::collectives::scan::inclusive_scan_sum_vec2i">
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::collectives::scan::inclusive_scan_sum_vec2i">
 
-#### `nibe::collectives::scan::inclusive_scan_sum_vec2i`
+#### `nibe_gpu::collectives::scan::inclusive_scan_sum_vec2i`
 
 ```wgsl
 public fn inclusive_scan_sum_vec2i(value: vec2i, ctx: WorkgroupContext) -> vec2i
@@ -4434,13 +4434,13 @@ Scans each component separately.
 
 Integer sums wrap modulo 2^32.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::collectives::scan::inclusive_scan_sum_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::collectives::scan::inclusive_scan_sum_vec2u">
 
-#### `nibe::collectives::scan::inclusive_scan_sum_vec2u`
+#### `nibe_gpu::collectives::scan::inclusive_scan_sum_vec2u`
 
 ```wgsl
 public fn inclusive_scan_sum_vec2u(value: vec2u, ctx: WorkgroupContext) -> vec2u
@@ -4457,13 +4457,13 @@ Scans each component separately.
 
 Integer sums wrap modulo 2^32.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::collectives::scan::inclusive_scan_sum_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::collectives::scan::inclusive_scan_sum_vec3f">
 
-#### `nibe::collectives::scan::inclusive_scan_sum_vec3f`
+#### `nibe_gpu::collectives::scan::inclusive_scan_sum_vec3f`
 
 ```wgsl
 public fn inclusive_scan_sum_vec3f(value: vec3f, ctx: WorkgroupContext) -> vec3f
@@ -4484,13 +4484,13 @@ Additions are grouped in parallel, so results can differ from a
 left-to-right sum, from other workgroup sizes, from other backends and
 between `subgroups` settings; no error bound is promised.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::collectives::scan::inclusive_scan_sum_vec3i">
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::collectives::scan::inclusive_scan_sum_vec3i">
 
-#### `nibe::collectives::scan::inclusive_scan_sum_vec3i`
+#### `nibe_gpu::collectives::scan::inclusive_scan_sum_vec3i`
 
 ```wgsl
 public fn inclusive_scan_sum_vec3i(value: vec3i, ctx: WorkgroupContext) -> vec3i
@@ -4507,13 +4507,13 @@ Scans each component separately.
 
 Integer sums wrap modulo 2^32.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::collectives::scan::inclusive_scan_sum_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::collectives::scan::inclusive_scan_sum_vec3u">
 
-#### `nibe::collectives::scan::inclusive_scan_sum_vec3u`
+#### `nibe_gpu::collectives::scan::inclusive_scan_sum_vec3u`
 
 ```wgsl
 public fn inclusive_scan_sum_vec3u(value: vec3u, ctx: WorkgroupContext) -> vec3u
@@ -4530,13 +4530,13 @@ Scans each component separately.
 
 Integer sums wrap modulo 2^32.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::collectives::scan::inclusive_scan_sum_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::collectives::scan::inclusive_scan_sum_vec4f">
 
-#### `nibe::collectives::scan::inclusive_scan_sum_vec4f`
+#### `nibe_gpu::collectives::scan::inclusive_scan_sum_vec4f`
 
 ```wgsl
 public fn inclusive_scan_sum_vec4f(value: vec4f, ctx: WorkgroupContext) -> vec4f
@@ -4557,13 +4557,13 @@ Additions are grouped in parallel, so results can differ from a
 left-to-right sum, from other workgroup sizes, from other backends and
 between `subgroups` settings; no error bound is promised.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::collectives::scan::inclusive_scan_sum_vec4i">
+<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe_gpu::collectives::scan::inclusive_scan_sum_vec4i">
 
-#### `nibe::collectives::scan::inclusive_scan_sum_vec4i`
+#### `nibe_gpu::collectives::scan::inclusive_scan_sum_vec4i`
 
 ```wgsl
 public fn inclusive_scan_sum_vec4i(value: vec4i, ctx: WorkgroupContext) -> vec4i
@@ -4580,13 +4580,13 @@ Scans each component separately.
 
 Integer sums wrap modulo 2^32.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::collectives::scan::inclusive_scan_sum_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::collectives::scan::inclusive_scan_sum_vec4u">
 
-#### `nibe::collectives::scan::inclusive_scan_sum_vec4u`
+#### `nibe_gpu::collectives::scan::inclusive_scan_sum_vec4u`
 
 ```wgsl
 public fn inclusive_scan_sum_vec4u(value: vec4u, ctx: WorkgroupContext) -> vec4u
@@ -4603,7 +4603,7 @@ Scans each component separately.
 
 Integer sums wrap modulo 2^32.
 
-**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_4a`).
+**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_4a`).
 
 </div>
 
@@ -4627,11 +4627,11 @@ The caller must:
 
 Sums wrap modulo 2^32. `through` may differ between lanes. `total` is the same
 on every lane but not workgroup-uniform; publish it with `broadcast_u32` from
-`nibe::collectives::broadcast` before branching on it around more
+`nibe_gpu::collectives::broadcast` before branching on it around more
 collectives.
 
 To get each lane's range of slots, use `allocate_ranges_ordered` in
-`nibe::collectives::allocate`, which returns `through - value` as the
+`nibe_gpu::collectives::allocate`, which returns `through - value` as the
 offset.
 
 Cost: the barriers of `inclusive_scan_sum_u32`, plus 2 more on its workgroup
@@ -4641,13 +4641,13 @@ order, the total costs 1 more barrier: 3 in all.
 With `subgroups`, also uses one 4-byte workgroup variable per entry point,
 which counts as 16 bytes toward the device's workgroup storage limit.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 <div class="nibe-variants" data-family="inclusive_scan_sum_total_u32" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collectives::scan::inclusive_scan_sum_total_u32">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collectives::scan::inclusive_scan_sum_total_u32">
 
-#### `nibe::collectives::scan::inclusive_scan_sum_total_u32`
+#### `nibe_gpu::collectives::scan::inclusive_scan_sum_total_u32`
 
 ```wgsl
 public fn inclusive_scan_sum_total_u32(value: u32, ctx: WorkgroupContext) -> ScanTotal
@@ -4698,9 +4698,9 @@ This example sums each row of entries stored row by row, where
 `entry_rows[e]` is the row of entry `e`:
 
 ```wesl
-public import nibe::workgroup::WORKGROUP_SIZE;
-import nibe::workgroup::WorkgroupContext;
-import nibe::collectives::segmented::segmented_reduce_sum_f32;
+public import nibe_gpu::workgroup::WORKGROUP_SIZE;
+import nibe_gpu::workgroup::WorkgroupContext;
+import nibe_gpu::collectives::segmented::segmented_reduce_sum_f32;
 
 @group(0) @binding(0) var<storage, read> entry_rows: array<u32>;
 @group(0) @binding(1) var<storage, read> entries: array<f32>;
@@ -4734,8 +4734,8 @@ Usage notes:
   workgroups gets one partial result from each.
 - An empty row owns no lanes, so it gets no result.
 - Results differ between segments, so they are not workgroup-uniform. For a
-  single value over the whole workgroup, use `nibe::collectives::reduce` or
-  `nibe::collectives::scan`.
+  single value over the whole workgroup, use `nibe_gpu::collectives::reduce` or
+  `nibe_gpu::collectives::scan`.
 - Cost: a scan takes `4 * ceil(log2(WORKGROUP_SIZE))` workgroup barriers, 24 at
   64 lanes. An exclusive scan takes up to 2 more, and a reduction or
   `segmented_inclusive_scan_sum_total_u32` 4 more. A one-lane workgroup takes
@@ -4753,9 +4753,9 @@ One lane's result from `segmented_inclusive_scan_sum_total_u32`.
 
 <div class="nibe-variants" data-family="SegmentScanTotal" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collectives::segmented::SegmentScanTotal">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collectives::segmented::SegmentScanTotal">
 
-#### `nibe::collectives::segmented::SegmentScanTotal`
+#### `nibe_gpu::collectives::segmented::SegmentScanTotal`
 
 ```wgsl
 public struct SegmentScanTotal {
@@ -4793,13 +4793,13 @@ The caller must:
 With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 which count as 16 bytes each toward the device's workgroup storage limit.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 <div class="nibe-variants" data-family="segmented_exclusive_scan_max" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::collectives::segmented::segmented_exclusive_scan_max_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::collectives::segmented::segmented_exclusive_scan_max_f32">
 
-#### `nibe::collectives::segmented::segmented_exclusive_scan_max_f32`
+#### `nibe_gpu::collectives::segmented::segmented_exclusive_scan_max_f32`
 
 ```wgsl
 public fn segmented_exclusive_scan_max_f32(value: f32, starts_segment: bool, ctx: WorkgroupContext) -> f32
@@ -4818,9 +4818,9 @@ The first lane of each segment receives `-bitcast<f32>(0x7f7fffffu)`.
 
 </div>
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::segmented::segmented_exclusive_scan_max_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::collectives::segmented::segmented_exclusive_scan_max_i32">
 
-#### `nibe::collectives::segmented::segmented_exclusive_scan_max_i32`
+#### `nibe_gpu::collectives::segmented::segmented_exclusive_scan_max_i32`
 
 ```wgsl
 public fn segmented_exclusive_scan_max_i32(value: i32, starts_segment: bool, ctx: WorkgroupContext) -> i32
@@ -4839,9 +4839,9 @@ The first lane of each segment receives `(-2147483647i - 1i)`.
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::segmented::segmented_exclusive_scan_max_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::collectives::segmented::segmented_exclusive_scan_max_u32">
 
-#### `nibe::collectives::segmented::segmented_exclusive_scan_max_u32`
+#### `nibe_gpu::collectives::segmented::segmented_exclusive_scan_max_u32`
 
 ```wgsl
 public fn segmented_exclusive_scan_max_u32(value: u32, starts_segment: bool, ctx: WorkgroupContext) -> u32
@@ -4877,13 +4877,13 @@ The caller must:
 With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 which count as 16 bytes each toward the device's workgroup storage limit.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 <div class="nibe-variants" data-family="segmented_exclusive_scan_min" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::collectives::segmented::segmented_exclusive_scan_min_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::collectives::segmented::segmented_exclusive_scan_min_f32">
 
-#### `nibe::collectives::segmented::segmented_exclusive_scan_min_f32`
+#### `nibe_gpu::collectives::segmented::segmented_exclusive_scan_min_f32`
 
 ```wgsl
 public fn segmented_exclusive_scan_min_f32(value: f32, starts_segment: bool, ctx: WorkgroupContext) -> f32
@@ -4902,9 +4902,9 @@ The first lane of each segment receives `bitcast<f32>(0x7f7fffffu)`.
 
 </div>
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::segmented::segmented_exclusive_scan_min_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::collectives::segmented::segmented_exclusive_scan_min_i32">
 
-#### `nibe::collectives::segmented::segmented_exclusive_scan_min_i32`
+#### `nibe_gpu::collectives::segmented::segmented_exclusive_scan_min_i32`
 
 ```wgsl
 public fn segmented_exclusive_scan_min_i32(value: i32, starts_segment: bool, ctx: WorkgroupContext) -> i32
@@ -4923,9 +4923,9 @@ The first lane of each segment receives `2147483647i`.
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::segmented::segmented_exclusive_scan_min_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::collectives::segmented::segmented_exclusive_scan_min_u32">
 
-#### `nibe::collectives::segmented::segmented_exclusive_scan_min_u32`
+#### `nibe_gpu::collectives::segmented::segmented_exclusive_scan_min_u32`
 
 ```wgsl
 public fn segmented_exclusive_scan_min_u32(value: u32, starts_segment: bool, ctx: WorkgroupContext) -> u32
@@ -4961,13 +4961,13 @@ The caller must:
 With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 which count as 16 bytes each toward the device's workgroup storage limit.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 <div class="nibe-variants" data-family="segmented_exclusive_scan_sum" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::collectives::segmented::segmented_exclusive_scan_sum_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::collectives::segmented::segmented_exclusive_scan_sum_f32">
 
-#### `nibe::collectives::segmented::segmented_exclusive_scan_sum_f32`
+#### `nibe_gpu::collectives::segmented::segmented_exclusive_scan_sum_f32`
 
 ```wgsl
 public fn segmented_exclusive_scan_sum_f32(value: f32, starts_segment: bool, ctx: WorkgroupContext) -> f32
@@ -4989,9 +4989,9 @@ The first lane of each segment receives `0.0`.
 
 </div>
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::segmented::segmented_exclusive_scan_sum_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::collectives::segmented::segmented_exclusive_scan_sum_i32">
 
-#### `nibe::collectives::segmented::segmented_exclusive_scan_sum_i32`
+#### `nibe_gpu::collectives::segmented::segmented_exclusive_scan_sum_i32`
 
 ```wgsl
 public fn segmented_exclusive_scan_sum_i32(value: i32, starts_segment: bool, ctx: WorkgroupContext) -> i32
@@ -5010,9 +5010,9 @@ The first lane of each segment receives `0i`.
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::segmented::segmented_exclusive_scan_sum_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::collectives::segmented::segmented_exclusive_scan_sum_u32">
 
-#### `nibe::collectives::segmented::segmented_exclusive_scan_sum_u32`
+#### `nibe_gpu::collectives::segmented::segmented_exclusive_scan_sum_u32`
 
 ```wgsl
 public fn segmented_exclusive_scan_sum_u32(value: u32, starts_segment: bool, ctx: WorkgroupContext) -> u32
@@ -5050,13 +5050,13 @@ A lane that is its own segment receives its `value` unchanged.
 With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 which count as 16 bytes each toward the device's workgroup storage limit.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 <div class="nibe-variants" data-family="segmented_inclusive_scan_max" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::collectives::segmented::segmented_inclusive_scan_max_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::collectives::segmented::segmented_inclusive_scan_max_f32">
 
-#### `nibe::collectives::segmented::segmented_inclusive_scan_max_f32`
+#### `nibe_gpu::collectives::segmented::segmented_inclusive_scan_max_f32`
 
 ```wgsl
 public fn segmented_inclusive_scan_max_f32(value: f32, starts_segment: bool, ctx: WorkgroupContext) -> f32
@@ -5073,9 +5073,9 @@ Float comparisons are exact.
 
 </div>
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::segmented::segmented_inclusive_scan_max_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::collectives::segmented::segmented_inclusive_scan_max_i32">
 
-#### `nibe::collectives::segmented::segmented_inclusive_scan_max_i32`
+#### `nibe_gpu::collectives::segmented::segmented_inclusive_scan_max_i32`
 
 ```wgsl
 public fn segmented_inclusive_scan_max_i32(value: i32, starts_segment: bool, ctx: WorkgroupContext) -> i32
@@ -5092,9 +5092,9 @@ Integer comparisons are exact across the full input range.
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::segmented::segmented_inclusive_scan_max_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::collectives::segmented::segmented_inclusive_scan_max_u32">
 
-#### `nibe::collectives::segmented::segmented_inclusive_scan_max_u32`
+#### `nibe_gpu::collectives::segmented::segmented_inclusive_scan_max_u32`
 
 ```wgsl
 public fn segmented_inclusive_scan_max_u32(value: u32, starts_segment: bool, ctx: WorkgroupContext) -> u32
@@ -5130,13 +5130,13 @@ A lane that is its own segment receives its `value` unchanged.
 With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 which count as 16 bytes each toward the device's workgroup storage limit.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 <div class="nibe-variants" data-family="segmented_inclusive_scan_min" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::collectives::segmented::segmented_inclusive_scan_min_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::collectives::segmented::segmented_inclusive_scan_min_f32">
 
-#### `nibe::collectives::segmented::segmented_inclusive_scan_min_f32`
+#### `nibe_gpu::collectives::segmented::segmented_inclusive_scan_min_f32`
 
 ```wgsl
 public fn segmented_inclusive_scan_min_f32(value: f32, starts_segment: bool, ctx: WorkgroupContext) -> f32
@@ -5153,9 +5153,9 @@ Float comparisons are exact.
 
 </div>
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::segmented::segmented_inclusive_scan_min_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::collectives::segmented::segmented_inclusive_scan_min_i32">
 
-#### `nibe::collectives::segmented::segmented_inclusive_scan_min_i32`
+#### `nibe_gpu::collectives::segmented::segmented_inclusive_scan_min_i32`
 
 ```wgsl
 public fn segmented_inclusive_scan_min_i32(value: i32, starts_segment: bool, ctx: WorkgroupContext) -> i32
@@ -5172,9 +5172,9 @@ Integer comparisons are exact across the full input range.
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::segmented::segmented_inclusive_scan_min_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::collectives::segmented::segmented_inclusive_scan_min_u32">
 
-#### `nibe::collectives::segmented::segmented_inclusive_scan_min_u32`
+#### `nibe_gpu::collectives::segmented::segmented_inclusive_scan_min_u32`
 
 ```wgsl
 public fn segmented_inclusive_scan_min_u32(value: u32, starts_segment: bool, ctx: WorkgroupContext) -> u32
@@ -5210,13 +5210,13 @@ A lane that is its own segment receives its `value` unchanged.
 With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 which count as 16 bytes each toward the device's workgroup storage limit.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 <div class="nibe-variants" data-family="segmented_inclusive_scan_sum" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::collectives::segmented::segmented_inclusive_scan_sum_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::collectives::segmented::segmented_inclusive_scan_sum_f32">
 
-#### `nibe::collectives::segmented::segmented_inclusive_scan_sum_f32`
+#### `nibe_gpu::collectives::segmented::segmented_inclusive_scan_sum_f32`
 
 ```wgsl
 public fn segmented_inclusive_scan_sum_f32(value: f32, starts_segment: bool, ctx: WorkgroupContext) -> f32
@@ -5236,9 +5236,9 @@ left-to-right sum and from other workgroup sizes; no error bound is promised.
 
 </div>
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::segmented::segmented_inclusive_scan_sum_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::collectives::segmented::segmented_inclusive_scan_sum_i32">
 
-#### `nibe::collectives::segmented::segmented_inclusive_scan_sum_i32`
+#### `nibe_gpu::collectives::segmented::segmented_inclusive_scan_sum_i32`
 
 ```wgsl
 public fn segmented_inclusive_scan_sum_i32(value: i32, starts_segment: bool, ctx: WorkgroupContext) -> i32
@@ -5255,9 +5255,9 @@ Integer sums wrap modulo 2^32.
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::segmented::segmented_inclusive_scan_sum_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::collectives::segmented::segmented_inclusive_scan_sum_u32">
 
-#### `nibe::collectives::segmented::segmented_inclusive_scan_sum_u32`
+#### `nibe_gpu::collectives::segmented::segmented_inclusive_scan_sum_u32`
 
 ```wgsl
 public fn segmented_inclusive_scan_sum_u32(value: u32, starts_segment: bool, ctx: WorkgroupContext) -> u32
@@ -5303,13 +5303,13 @@ but not workgroup-uniform.
 With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 which count as 16 bytes each toward the device's workgroup storage limit.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 <div class="nibe-variants" data-family="segmented_inclusive_scan_sum_total_u32" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collectives::segmented::segmented_inclusive_scan_sum_total_u32">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collectives::segmented::segmented_inclusive_scan_sum_total_u32">
 
-#### `nibe::collectives::segmented::segmented_inclusive_scan_sum_total_u32`
+#### `nibe_gpu::collectives::segmented::segmented_inclusive_scan_sum_total_u32`
 
 ```wgsl
 public fn segmented_inclusive_scan_sum_total_u32(value: u32, starts_segment: bool, ctx: WorkgroupContext) -> SegmentScanTotal
@@ -5337,13 +5337,13 @@ workgroup-uniform.
 With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 which count as 16 bytes each toward the device's workgroup storage limit.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 <div class="nibe-variants" data-family="segmented_reduce_max" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::collectives::segmented::segmented_reduce_max_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::collectives::segmented::segmented_reduce_max_f32">
 
-#### `nibe::collectives::segmented::segmented_reduce_max_f32`
+#### `nibe_gpu::collectives::segmented::segmented_reduce_max_f32`
 
 ```wgsl
 public fn segmented_reduce_max_f32(value: f32, starts_segment: bool, ctx: WorkgroupContext) -> f32
@@ -5360,9 +5360,9 @@ Float comparisons are exact.
 
 </div>
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::segmented::segmented_reduce_max_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::collectives::segmented::segmented_reduce_max_i32">
 
-#### `nibe::collectives::segmented::segmented_reduce_max_i32`
+#### `nibe_gpu::collectives::segmented::segmented_reduce_max_i32`
 
 ```wgsl
 public fn segmented_reduce_max_i32(value: i32, starts_segment: bool, ctx: WorkgroupContext) -> i32
@@ -5379,9 +5379,9 @@ Integer comparisons are exact across the full input range.
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::segmented::segmented_reduce_max_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::collectives::segmented::segmented_reduce_max_u32">
 
-#### `nibe::collectives::segmented::segmented_reduce_max_u32`
+#### `nibe_gpu::collectives::segmented::segmented_reduce_max_u32`
 
 ```wgsl
 public fn segmented_reduce_max_u32(value: u32, starts_segment: bool, ctx: WorkgroupContext) -> u32
@@ -5418,13 +5418,13 @@ workgroup-uniform.
 With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 which count as 16 bytes each toward the device's workgroup storage limit.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 <div class="nibe-variants" data-family="segmented_reduce_min" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::collectives::segmented::segmented_reduce_min_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::collectives::segmented::segmented_reduce_min_f32">
 
-#### `nibe::collectives::segmented::segmented_reduce_min_f32`
+#### `nibe_gpu::collectives::segmented::segmented_reduce_min_f32`
 
 ```wgsl
 public fn segmented_reduce_min_f32(value: f32, starts_segment: bool, ctx: WorkgroupContext) -> f32
@@ -5441,9 +5441,9 @@ Float comparisons are exact.
 
 </div>
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::segmented::segmented_reduce_min_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::collectives::segmented::segmented_reduce_min_i32">
 
-#### `nibe::collectives::segmented::segmented_reduce_min_i32`
+#### `nibe_gpu::collectives::segmented::segmented_reduce_min_i32`
 
 ```wgsl
 public fn segmented_reduce_min_i32(value: i32, starts_segment: bool, ctx: WorkgroupContext) -> i32
@@ -5460,9 +5460,9 @@ Integer comparisons are exact across the full input range.
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::segmented::segmented_reduce_min_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::collectives::segmented::segmented_reduce_min_u32">
 
-#### `nibe::collectives::segmented::segmented_reduce_min_u32`
+#### `nibe_gpu::collectives::segmented::segmented_reduce_min_u32`
 
 ```wgsl
 public fn segmented_reduce_min_u32(value: u32, starts_segment: bool, ctx: WorkgroupContext) -> u32
@@ -5499,13 +5499,13 @@ workgroup-uniform.
 With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 which count as 16 bytes each toward the device's workgroup storage limit.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 <div class="nibe-variants" data-family="segmented_reduce_sum" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::collectives::segmented::segmented_reduce_sum_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::collectives::segmented::segmented_reduce_sum_f32">
 
-#### `nibe::collectives::segmented::segmented_reduce_sum_f32`
+#### `nibe_gpu::collectives::segmented::segmented_reduce_sum_f32`
 
 ```wgsl
 public fn segmented_reduce_sum_f32(value: f32, starts_segment: bool, ctx: WorkgroupContext) -> f32
@@ -5525,9 +5525,9 @@ left-to-right sum and from other workgroup sizes; no error bound is promised.
 
 </div>
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::collectives::segmented::segmented_reduce_sum_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::collectives::segmented::segmented_reduce_sum_i32">
 
-#### `nibe::collectives::segmented::segmented_reduce_sum_i32`
+#### `nibe_gpu::collectives::segmented::segmented_reduce_sum_i32`
 
 ```wgsl
 public fn segmented_reduce_sum_i32(value: i32, starts_segment: bool, ctx: WorkgroupContext) -> i32
@@ -5544,9 +5544,9 @@ Integer sums wrap modulo 2^32.
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::collectives::segmented::segmented_reduce_sum_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::collectives::segmented::segmented_reduce_sum_u32">
 
-#### `nibe::collectives::segmented::segmented_reduce_sum_u32`
+#### `nibe_gpu::collectives::segmented::segmented_reduce_sum_u32`
 
 ```wgsl
 public fn segmented_reduce_sum_u32(value: u32, starts_segment: bool, ctx: WorkgroupContext) -> u32
@@ -5626,9 +5626,9 @@ Another pass has already stored in `digit_offsets` where each digit's keys
 begin in `sorted`:
 
 ```wesl
-public import nibe::workgroup::WORKGROUP_SIZE;
-import nibe::workgroup::WorkgroupContext;
-import nibe::collectives::sort::bucket_rank_16;
+public import nibe_gpu::workgroup::WORKGROUP_SIZE;
+import nibe_gpu::workgroup::WorkgroupContext;
+import nibe_gpu::collectives::sort::bucket_rank_16;
 
 @group(0) @binding(0) var<storage, read> keys: array<u32>;
 @group(0) @binding(1) var<storage, read> digit_offsets: array<u32, 16>;
@@ -5667,9 +5667,9 @@ Where a lane's key falls among the workgroup's keys sorted by bucket.
 
 <div class="nibe-variants" data-family="BucketRank" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collectives::sort::BucketRank">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collectives::sort::BucketRank">
 
-#### `nibe::collectives::sort::BucketRank`
+#### `nibe_gpu::collectives::sort::BucketRank`
 
 ```wgsl
 public struct BucketRank {
@@ -5734,13 +5734,13 @@ Also uses the 64-byte workgroup variable of `histogram_16`. With
 `histogram_16_finish`, which count as 16 bytes each toward the device's
 workgroup storage limit.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 <div class="nibe-variants" data-family="bucket_rank_16" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collectives::sort::bucket_rank_16">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collectives::sort::bucket_rank_16">
 
-#### `nibe::collectives::sort::bucket_rank_16`
+#### `nibe_gpu::collectives::sort::bucket_rank_16`
 
 ```wgsl
 public fn bucket_rank_16(key: u32, ctx: WorkgroupContext) -> BucketRank
@@ -5790,13 +5790,13 @@ Also uses the 1024-byte workgroup variable of `histogram_256`. With
 `histogram_256_finish`, which count as 16 bytes each toward the device's
 workgroup storage limit.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 <div class="nibe-variants" data-family="bucket_rank_256" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collectives::sort::bucket_rank_256">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collectives::sort::bucket_rank_256">
 
-#### `nibe::collectives::sort::bucket_rank_256`
+#### `nibe_gpu::collectives::sort::bucket_rank_256`
 
 ```wgsl
 public fn bucket_rank_256(key: u32, ctx: WorkgroupContext) -> BucketRank
@@ -5847,13 +5847,13 @@ rounding each variable up to a multiple of 16 bytes toward the device's
 workgroup storage limit. With `subgroups`, the variables of the workgroup
 scans and of `histogram_lanes_finish` add 16 bytes each.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 <div class="nibe-variants" data-family="bucket_rank_lanes" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collectives::sort::bucket_rank_lanes">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collectives::sort::bucket_rank_lanes">
 
-#### `nibe::collectives::sort::bucket_rank_lanes`
+#### `nibe_gpu::collectives::sort::bucket_rank_lanes`
 
 ```wgsl
 public fn bucket_rank_lanes(key: u32, ctx: WorkgroupContext) -> BucketRank
@@ -5899,13 +5899,13 @@ Cost: 2 workgroup barriers, and `WORKGROUP_SIZE` workgroup loads per lane. For
 large workgroups with keys below 16 or 256, `bucket_rank_16` or `bucket_rank_256`
 may cost less; see the module introduction.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 <div class="nibe-variants" data-family="count_bucket_rank_u32" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collectives::sort::count_bucket_rank_u32">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collectives::sort::count_bucket_rank_u32">
 
-#### `nibe::collectives::sort::count_bucket_rank_u32`
+#### `nibe_gpu::collectives::sort::count_bucket_rank_u32`
 
 ```wgsl
 public fn count_bucket_rank_u32(key: u32, ctx: WorkgroupContext) -> BucketRank
@@ -5946,13 +5946,13 @@ Cost: 2 workgroup barriers, and `WORKGROUP_SIZE` workgroup loads per lane.
 With `distinct_keys` as `true`, it ran about 20% faster in our measurements on
 one Apple M1 Max, at 32 to 256 lanes.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 <div class="nibe-variants" data-family="count_sort_rank_u32" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collectives::sort::count_sort_rank_u32">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collectives::sort::count_sort_rank_u32">
 
-#### `nibe::collectives::sort::count_sort_rank_u32`
+#### `nibe_gpu::collectives::sort::count_sort_rank_u32`
 
 ```wgsl
 public fn count_sort_rank_u32(key: u32, distinct_keys: bool, ctx: WorkgroupContext) -> u32
@@ -6001,13 +6001,13 @@ same result.
 With `subgroups`, also uses the workgroup scans' 4-byte workgroup variable,
 which counts as 16 bytes toward the device's workgroup storage limit.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 <div class="nibe-variants" data-family="sort_rank_bits_u32" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collectives::sort::sort_rank_bits_u32">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collectives::sort::sort_rank_bits_u32">
 
-#### `nibe::collectives::sort::sort_rank_bits_u32`
+#### `nibe_gpu::collectives::sort::sort_rank_bits_u32`
 
 ```wgsl
 public fn sort_rank_bits_u32(key: u32, bits: u32, ctx: WorkgroupContext) -> u32
@@ -6045,13 +6045,13 @@ on a GPU that numbers subgroup lanes in `ctx.index` order, each round takes
 With `subgroups`, also uses the workgroup scans' 4-byte workgroup variable,
 which counts as 16 bytes toward the device's workgroup storage limit.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 <div class="nibe-variants" data-family="sort_rank_u32" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collectives::sort::sort_rank_u32">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collectives::sort::sort_rank_u32">
 
-#### `nibe::collectives::sort::sort_rank_u32`
+#### `nibe_gpu::collectives::sort::sort_rank_u32`
 
 ```wgsl
 public fn sort_rank_u32(key: u32, ctx: WorkgroupContext) -> u32
@@ -6069,9 +6069,9 @@ This example halves every lane's value until all reach zero, then stores the
 number of rounds that took:
 
 ```wesl
-public import nibe::workgroup::WORKGROUP_SIZE;
-import nibe::workgroup::WorkgroupContext;
-import nibe::collectives::vote::all_true;
+public import nibe_gpu::workgroup::WORKGROUP_SIZE;
+import nibe_gpu::workgroup::WorkgroupContext;
+import nibe_gpu::collectives::vote::all_true;
 
 @group(0) @binding(0) var<storage, read_write> values: array<u32>;
 
@@ -6096,8 +6096,8 @@ fn main(ctx: WorkgroupContext) {
 - Every result is workgroup-uniform, so it can control a branch or loop that
   contains more collectives, as `all_true` does in the example.
 - For the sum, product, minimum or maximum of numbers across the workgroup, use
-  `nibe::collectives::reduce`.
-- To share one lane's value with every lane, use `nibe::collectives::broadcast`.
+  `nibe_gpu::collectives::reduce`.
+- To share one lane's value with every lane, use `nibe_gpu::collectives::broadcast`.
 
 ### all_true
 
@@ -6117,13 +6117,13 @@ contains more collectives.
 With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 which count as 16 bytes each toward the device's workgroup storage limit.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 <div class="nibe-variants" data-family="all_true" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collectives::vote::all_true">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collectives::vote::all_true">
 
-#### `nibe::collectives::vote::all_true`
+#### `nibe_gpu::collectives::vote::all_true`
 
 ```wgsl
 public fn all_true(predicate: bool, ctx: WorkgroupContext) -> bool
@@ -6151,13 +6151,13 @@ contains more collectives.
 With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 which count as 16 bytes each toward the device's workgroup storage limit.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 <div class="nibe-variants" data-family="any_true" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collectives::vote::any_true">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collectives::vote::any_true">
 
-#### `nibe::collectives::vote::any_true`
+#### `nibe_gpu::collectives::vote::any_true`
 
 ```wgsl
 public fn any_true(predicate: bool, ctx: WorkgroupContext) -> bool
@@ -6186,13 +6186,13 @@ contains more collectives.
 With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 which count as 16 bytes each toward the device's workgroup storage limit.
 
-**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe_gpu::collectives::scratch::scratch_1a`).
 
 <div class="nibe-variants" data-family="count_true" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collectives::vote::count_true">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collectives::vote::count_true">
 
-#### `nibe::collectives::vote::count_true`
+#### `nibe_gpu::collectives::vote::count_true`
 
 ```wgsl
 public fn count_true(predicate: bool, ctx: WorkgroupContext) -> u32

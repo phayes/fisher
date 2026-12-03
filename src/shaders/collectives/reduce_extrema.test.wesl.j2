@@ -1,6 +1,6 @@
-import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
+import nibe_gpu::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
 {% for t in types(lanes=1) %}
-import nibe::collectives::reduce::{reduce_min_{{ t.name }}, reduce_max_{{ t.name }}};
+import nibe_gpu::collectives::reduce::{reduce_min_{{ t.name }}, reduce_max_{{ t.name }}};
 {% endfor %}
 {% for op in ["min", "max"] %}
 {% for t in types(lanes=1) %}

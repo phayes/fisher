@@ -2,13 +2,13 @@
 //! Map uniform random numbers in [0, 1) to points on shapes and to choices.
 //!
 //! Each function takes its random inputs as `f32` values, so any source works: a
-//! `Pcg32` from `nibe::rand::pcg`, hashes through `nibe::hash::float::hash_to_unit`,
-//! or a low-discrepancy sequence from `nibe::rand::sequence`. For evenly spread
+//! `Pcg32` from `nibe_gpu::rand::pcg`, hashes through `nibe_gpu::hash::float::hash_to_unit`,
+//! or a low-discrepancy sequence from `nibe_gpu::rand::sequence`. For evenly spread
 //! directions without random inputs, use `fibonacci_sphere_vec3f` in
-//! `nibe::rand::sequence`.
+//! `nibe_gpu::rand::sequence`.
 //!
 //! Directions use `+z` as the polar axis, so they drop straight into a frame from
-//! `orthonormal_basis` in `nibe::transforms::frame`, which puts its normal on `+z`.
+//! `orthonormal_basis` in `nibe_gpu::transforms::frame`, which puts its normal on `+z`.
 //!
 //! To choose among categories:
 //!
@@ -23,10 +23,10 @@
 //! nudges it in a random direction chosen by a hash of the index and seed:
 //!
 //! ```wesl
-//! import nibe::hash::float::{hash_to_unit_f32, hash_to_unit_vec2f};
-//! import nibe::hash::integer::pcg3d_vec3u;
-//! import nibe::rand::pcg::{pcg32_from_seed, pcg32_next_f32};
-//! import nibe::rand::sample::{sphere_direction_vec3f, triangle_point_vec3f};
+//! import nibe_gpu::hash::float::{hash_to_unit_f32, hash_to_unit_vec2f};
+//! import nibe_gpu::hash::integer::pcg3d_vec3u;
+//! import nibe_gpu::rand::pcg::{pcg32_from_seed, pcg32_next_f32};
+//! import nibe_gpu::rand::sample::{sphere_direction_vec3f, triangle_point_vec3f};
 //!
 //! fn scatter(index: u32, seed: u32, a: vec3f, b: vec3f, c: vec3f) -> vec3f {
 //!     var rng = pcg32_from_seed(vec2u(seed, index));
@@ -39,8 +39,8 @@
 //! }
 //! ```
 
-import nibe::geom::barycentric::{barycentric_interpolate_vec2f, barycentric_interpolate_vec3f};
-import nibe::math::consts::{below_pi_f32, pi};
+import nibe_gpu::geom::barycentric::{barycentric_interpolate_vec2f, barycentric_interpolate_vec3f};
+import nibe_gpu::math::consts::{below_pi_f32, pi};
 
 // The largest `f32` below one.
 const below_one: f32 = 0.99999994;
@@ -66,7 +66,7 @@ const below_one: f32 = 0.99999994;
 ///   midpoint.
 ///
 /// To get a point, pass the weights to `barycentric_interpolate` in
-/// `nibe::geom::barycentric`, or call `triangle_point`.
+/// `nibe_gpu::geom::barycentric`, or call `triangle_point`.
 ///
 /// @family triangle_weights
 /// @variant type=vec3f
@@ -93,7 +93,7 @@ const below_one: f32 = 0.99999994;
 /// for `u` and the same corners. The point lies in the triangle up to rounding.
 ///
 /// Requires corners within the domain of `barycentric_interpolate` in
-/// `nibe::geom::barycentric`: the weighted corners and their sum must stay within
+/// `nibe_gpu::geom::barycentric`: the weighted corners and their sum must stay within
 /// the finite `f32` range.
 ///
 /// @family triangle_point
@@ -109,7 +109,7 @@ const below_one: f32 = 0.99999994;
 /// for `u` and the same corners. The point lies in the triangle up to rounding.
 ///
 /// Requires corners within the domain of `barycentric_interpolate` in
-/// `nibe::geom::barycentric`: the weighted corners and their sum must stay within
+/// `nibe_gpu::geom::barycentric`: the weighted corners and their sum must stay within
 /// the finite `f32` range.
 ///
 /// @family triangle_point

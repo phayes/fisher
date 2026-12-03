@@ -57,9 +57,9 @@
 //! begin in `sorted`:
 //!
 //! ```wesl
-//! public import nibe::workgroup::WORKGROUP_SIZE;
-//! import nibe::workgroup::WorkgroupContext;
-//! import nibe::collectives::sort::bucket_rank_16;
+//! public import nibe_gpu::workgroup::WORKGROUP_SIZE;
+//! import nibe_gpu::workgroup::WorkgroupContext;
+//! import nibe_gpu::collectives::sort::bucket_rank_16;
 //!
 //! @group(0) @binding(0) var<storage, read> keys: array<u32>;
 //! @group(0) @binding(1) var<storage, read> digit_offsets: array<u32, 16>;
@@ -92,10 +92,10 @@
 //!   `4294967295u` and skip the write. When they come after every lane with a
 //!   key, as at the end of the input, they rank last.
 
-import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
-import nibe::collectives::allocate::allocate_ranges_ordered;
-import nibe::collectives::histogram::{histogram_16, histogram_256, histogram_lanes};
-import nibe::collectives::scratch::scratch_1a;
+import nibe_gpu::workgroup::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
+import nibe_gpu::collectives::allocate::allocate_ranges_ordered;
+import nibe_gpu::collectives::histogram::{histogram_16, histogram_256, histogram_lanes};
+import nibe_gpu::collectives::scratch::scratch_1a;
 
 /// Where a lane's key falls among the workgroup's keys sorted by bucket.
 public struct BucketRank {

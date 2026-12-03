@@ -1,10 +1,10 @@
 {% for family in ["inverse_lerp", "remap"] %}
 {% for t in types(kind="float") %}
-import nibe::math::interpolation::{{ family }}_{{ t.name }};
+import nibe_gpu::math::interpolation::{{ family }}_{{ t.name }};
 {% endfor %}
 {% endfor %}
-import nibe::math::float::comparison::{approx_eq_f32, approx_eq_vec2f, approx_eq_vec3f, approx_eq_vec4f};
-import nibe::math::float::comparison::{approx_eq_abs_f32, approx_eq_abs_vec2f, approx_eq_abs_vec3f, approx_eq_abs_vec4f};
+import nibe_gpu::math::float::comparison::{approx_eq_f32, approx_eq_vec2f, approx_eq_vec3f, approx_eq_vec4f};
+import nibe_gpu::math::float::comparison::{approx_eq_abs_f32, approx_eq_abs_vec2f, approx_eq_abs_vec3f, approx_eq_abs_vec4f};
 
 // `inverse_lerp` tolerance. In these cases both subtractions are exact, so the
 // only error is the division's 2.5 ULP. One ULP is at most 2^-23 relative, so a

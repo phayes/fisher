@@ -15,14 +15,14 @@
 //! corners, rounding can make the computed area vector zero or point the wrong
 //! way.
 
-import nibe::math::vector::{
+import nibe_gpu::math::vector::{
     angle_between_vec2f,
     angle_between_vec3f,
     cross_vec2f,
     normalize_or_zero_vec3f
 };
-import nibe::math::float::reciprocal::div_or_zero_f32;
-import nibe::math::consts::sqrt_3;
+import nibe_gpu::math::float::reciprocal::div_or_zero_f32;
+import nibe_gpu::math::consts::sqrt_3;
 
 // The smallest normal `f32`, 2^-126. Doubled areas and squared normals below
 // it count as zero.
@@ -138,7 +138,7 @@ const min_normal = 1.1754943508222875e-38;
 /// Requires edge vectors `p - corner` and `q - corner` whose components are no
 /// larger than 2^31, about 2.1e9, in magnitude.
 ///
-/// The error is that of `angle_between` in `nibe::math::vector`: at most about
+/// The error is that of `angle_between` in `nibe_gpu::math::vector`: at most about
 /// 2.5e-4 radians by the WGSL `atan` bound, and far smaller on most GPUs.
 ///
 /// The accuracy bound holds when the product of the two edge lengths is at
@@ -192,7 +192,7 @@ const min_normal = 1.1754943508222875e-38;
 /// from 1 to `n - 2`. The polygon need not be convex.
 ///
 /// For nearly collinear corners, rounding can give the wrong sign or zero; use
-/// `orient2d_grid_i32` from `nibe::geom::predicates` when the sign must be
+/// `orient2d_grid_i32` from `nibe_gpu::geom::predicates` when the sign must be
 /// exact.
 ///
 /// @family triangle_signed_area
@@ -279,7 +279,7 @@ const min_normal = 1.1754943508222875e-38;
 /// Requires each nonzero coordinate difference between `corner`, `p` and `q`
 /// to be at least 2^-50, about 8.9e-16, in magnitude.
 ///
-/// The error is that of `angle_between` in `nibe::math::vector`: at most about
+/// The error is that of `angle_between` in `nibe_gpu::math::vector`: at most about
 /// 2.5e-4 radians by the WGSL `atan` bound, and far smaller on most GPUs.
 ///
 /// @family triangle_corner_angle

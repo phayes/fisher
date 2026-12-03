@@ -8,7 +8,7 @@
 //! packed coordinate:
 //!
 //! ```wesl
-//! import nibe::encoding::octahedral::{
+//! import nibe_gpu::encoding::octahedral::{
 //!     octahedral_decode, octahedral_encode, octahedral_pack, octahedral_unpack,
 //! };
 //!
@@ -30,13 +30,13 @@
 //! `vec3f(0.0, 0.6, -0.8)`; storing and recovering a direction can add rounding error.
 //!
 //! To store an encoded point without `octahedral_pack`, use `pack2x16snorm` or
-//! `nibe::encoding::quantize`.
+//! `nibe_gpu::encoding::quantize`.
 //!
 //! Octahedral mapping: [Meyer et al. (2010)](https://doi.org/10.1111/j.1467-8659.2010.01737.x);
 //! [Cigolle et al. (2014)](https://jcgt.org/published/0003/02/01/).
 
-import nibe::encoding::quantize::unpack_snorm_vec2f;
-import nibe::encoding::quantize::dequantize_snorm_vec2f;
+import nibe_gpu::encoding::quantize::unpack_snorm_vec2f;
+import nibe_gpu::encoding::quantize::dequantize_snorm_vec2f;
 
 // Return `1.0` for nonnegative components (including both zeros), else `-1.0`.
 fn sign_not_zero(value: vec2f) -> vec2f {

@@ -11,8 +11,8 @@
 //! another vector. For `vec2f`, `perp` turns a vector a quarter turn
 //! counter-clockwise, and `cross` returns the signed area spanned by two vectors.
 
-import nibe::math::consts::pi;
-import nibe::math::float::reciprocal::div_or_zero_f32;
+import nibe_gpu::math::consts::pi;
+import nibe_gpu::math::float::reciprocal::div_or_zero_f32;
 
 // The smallest squared length, 2^-102, that `normalize_or` scales to unit length.
 // At or above it, squares lost to subnormal flushing (each below 2^-126) change
@@ -405,7 +405,7 @@ fn angle_from_parts(sine: f32, cosine: f32) -> f32 {
 ///
 /// Counter-clockwise means from the +x axis toward the +y axis. The result has
 /// the same length as `v`. Treating `v` as a complex number, as
-/// `nibe::math::complex` does, this is multiplication by i.
+/// `nibe_gpu::math::complex` does, this is multiplication by i.
 ///
 /// @family perp
 /// @variant type=vec2f
@@ -420,7 +420,7 @@ fn angle_from_parts(sine: f32, cosine: f32) -> f32 {
 /// when `b` points counter-clockwise from `a`, negative when clockwise, and zero
 /// when they are parallel. Swapping the arguments negates the result.
 ///
-/// Treating `a` and `b` as complex numbers, as `nibe::math::complex` does,
+/// Treating `a` and `b` as complex numbers, as `nibe_gpu::math::complex` does,
 /// this is the imaginary part of `complex_mul_vec2f(complex_conj_vec2f(a), b)`.
 ///
 /// The error is a few ULP of the larger product. So nearly parallel vectors can

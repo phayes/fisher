@@ -1,4 +1,4 @@
-//! Oracle tests for `nibe::hash`: each hash runs on the GPU over edge values and
+//! Oracle tests for `nibe_gpu::hash`: each hash runs on the GPU over edge values and
 //! a deterministic pseudo-random batch, and every result must match a
 //! third-party Rust crate bit for bit.
 //!
@@ -142,7 +142,7 @@ fn test_module(subject: &Subject, cases: &[(Vec<u32>, u32)]) -> String {
     let function = subject.function;
 
     let mut source = String::new();
-    writeln!(source, "import nibe::hash::vector::{function};").unwrap();
+    writeln!(source, "import nibe_gpu::hash::vector::{function};").unwrap();
     writeln!(
         source,
         "var<private> inputs: array<{ty}, {count}> = array<{ty}, {count}>({});",
@@ -195,7 +195,7 @@ fn hashes_match_third_party_oracles() {
     // Compile against the committed library and run on the GPU.
     let library = Path::new(env!("CARGO_MANIFEST_DIR")).join("shaders");
     let mut resolver = Router::new();
-    resolver.mount_resolver("nibe".parse().unwrap(), FileResolver::new(library));
+    resolver.mount_resolver("nibe_gpu".parse().unwrap(), FileResolver::new(library));
     resolver.mount_resolver("package".parse().unwrap(), tests);
     let options = CompileOptions {
         workgroups: vec![Configuration::new(format!("workgroup_size={LANES}"), LANES)],

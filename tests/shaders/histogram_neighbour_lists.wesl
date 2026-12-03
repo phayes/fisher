@@ -1,6 +1,6 @@
-public import nibe::workgroup::WORKGROUP_SIZE;
-import nibe::workgroup::WorkgroupContext;
-import nibe::collectives::histogram::{
+public import nibe_gpu::workgroup::WORKGROUP_SIZE;
+import nibe_gpu::workgroup::WorkgroupContext;
+import nibe_gpu::collectives::histogram::{
     histogram_256_add,
     histogram_256_begin,
     histogram_256_claim,

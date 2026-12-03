@@ -21,9 +21,9 @@
 //! `entry_rows[e]` is the row of entry `e`:
 //!
 //! ```wesl
-//! public import nibe::workgroup::WORKGROUP_SIZE;
-//! import nibe::workgroup::WorkgroupContext;
-//! import nibe::collectives::segmented::segmented_reduce_sum_f32;
+//! public import nibe_gpu::workgroup::WORKGROUP_SIZE;
+//! import nibe_gpu::workgroup::WorkgroupContext;
+//! import nibe_gpu::collectives::segmented::segmented_reduce_sum_f32;
 //!
 //! @group(0) @binding(0) var<storage, read> entry_rows: array<u32>;
 //! @group(0) @binding(1) var<storage, read> entries: array<f32>;
@@ -57,8 +57,8 @@
 //!   workgroups gets one partial result from each.
 //! - An empty row owns no lanes, so it gets no result.
 //! - Results differ between segments, so they are not workgroup-uniform. For a
-//!   single value over the whole workgroup, use `nibe::collectives::reduce` or
-//!   `nibe::collectives::scan`.
+//!   single value over the whole workgroup, use `nibe_gpu::collectives::reduce` or
+//!   `nibe_gpu::collectives::scan`.
 //! - Cost: a scan takes `4 * ceil(log2(WORKGROUP_SIZE))` workgroup barriers, 24 at
 //!   64 lanes. An exclusive scan takes up to 2 more, and a reduction or
 //!   `segmented_inclusive_scan_sum_total_u32` 4 more. A one-lane workgroup takes
@@ -70,9 +70,9 @@
 //!   rejected layout check inside the segment-start scan, and the discarded
 //!   subgroup work.
 
-import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
-import nibe::collectives::scratch::scratch_1a;
-import nibe::collectives::scan::inclusive_scan_max_u32;
+import nibe_gpu::workgroup::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
+import nibe_gpu::collectives::scratch::scratch_1a;
+import nibe_gpu::collectives::scan::inclusive_scan_max_u32;
 
 /// One lane's result from `segmented_inclusive_scan_sum_total_u32`.
 public struct SegmentScanTotal {

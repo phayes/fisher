@@ -1,12 +1,12 @@
 # Workgroup integration
 
-`nibe::workgroup` gives an entry point and its libraries a shared workgroup and
+`nibe_gpu::workgroup` gives an entry point and its libraries a shared workgroup and
 subgroup context. The application sets workgroup sizes at pipeline creation;
 libraries use them to size scratch memory and declare algorithm requirements.
 `WorkgroupContext` carries actual invocation and subgroup IDs from the entry
 point to library functions.
 
-Import it from `nibe::workgroup`. All configuration imports must resolve
+Import it from `nibe_gpu::workgroup`. All configuration imports must resolve
 to the same module instance.
 
 ## Shader authors
@@ -20,7 +20,7 @@ Choose one mode per pipeline. Changing its values requires a new pipeline.
 For a one-dimensional workgroup, use `WORKGROUP_SIZE`:
 
 ```wesl
-public import nibe::workgroup::WORKGROUP_SIZE;
+public import nibe_gpu::workgroup::WORKGROUP_SIZE;
 
 @compute @workgroup_size(WORKGROUP_SIZE)
 fn main() {
@@ -33,7 +33,7 @@ fn main() {
 For a workgroup with a shape, use the three dimensions:
 
 ```wesl
-public import nibe::workgroup::{
+public import nibe_gpu::workgroup::{
     WORKGROUP_SIZE_X,
     WORKGROUP_SIZE_Y,
     WORKGROUP_SIZE_Z
@@ -62,13 +62,13 @@ application’s configuration and reject incompatible settings at pipeline creat
 A library that only needs the total can work with either mode:
 
 ```wesl
-import nibe::workgroup::WORKGROUP_SIZE;
+import nibe_gpu::workgroup::WORKGROUP_SIZE;
 
 var<workgroup> scratch: array<f32, WORKGROUP_SIZE>;
 ```
 
 Nibe's own collectives do not declare arrays like this. They share the
-one-, two-, and four-word size classes in `nibe::collectives::scratch`, each sized by
+one-, two-, and four-word size classes in `nibe_gpu::collectives::scratch`, each sized by
 `WORKGROUP_SIZE`, with independent **A**/**B** banks. An entry point pays for each
 bank it uses once, however many Nibe collectives it calls. See
 [synchronization and scratch reuse](contributing/collectives.md#synchronize-access-and-reuse)
@@ -89,7 +89,7 @@ The module provides three helpers:
 Call helpers wherever their guarantees are needed:
 
 ```wesl
-import nibe::workgroup::{
+import nibe_gpu::workgroup::{
     require_dimensional_config,
     require_power_of_two_workgroup
 };
@@ -115,9 +115,9 @@ to Nibe's workgroup collectives. The implementation supplies its builtin
 members; the application does not construct subgroup IDs or counts.
 
 ```wesl
-public import nibe::workgroup::WORKGROUP_SIZE;
-import nibe::workgroup::WorkgroupContext;
-import nibe::collectives::reduce::reduce_sum_u32;
+public import nibe_gpu::workgroup::WORKGROUP_SIZE;
+import nibe_gpu::workgroup::WorkgroupContext;
+import nibe_gpu::collectives::reduce::reduce_sum_u32;
 
 @group(0) @binding(0) var<storage, read_write> output: array<u32>;
 
@@ -174,7 +174,7 @@ analysis accepts it as workgroup-uniform, so it can control a branch or loop
 that calls more collectives.
 
 With `subgroups`, reductions also use two 4-byte variables of private workgroup
-storage per entry point, separate from `nibe::collectives::scratch` banks.
+storage per entry point, separate from `nibe_gpu::collectives::scratch` banks.
 Vector reductions use one of those and a 16-byte variable. `reduce_argmin` and
 `reduce_argmax` use both 4-byte variables and the same 16-byte variable, so an
 entry point that calls both kinds pays for it once. The workgroup scans,
@@ -200,7 +200,7 @@ Pipeline creation and dispatch share one `WORKGROUP_SIZE` constant. This wgpu 30
 example writes each invocation's index, skipping excess lanes in the last workgroup:
 
 ```wesl
-public import nibe::workgroup::WORKGROUP_SIZE;
+public import nibe_gpu::workgroup::WORKGROUP_SIZE;
 
 @group(0) @binding(0)
 var<storage, read_write> output: array<u32>;
@@ -225,7 +225,7 @@ fn create_compute_pipeline(
     linked_wgsl: &str,
 ) -> wgpu::ComputePipeline {
     // Use the declaration's defining module, not the entry point's module.
-    let config_module = "nibe::workgroup".parse().unwrap();
+    let config_module = "nibe_gpu::workgroup".parse().unwrap();
     let workgroup_size = EscapeMangler.mangle(&config_module, "WORKGROUP_SIZE");
     let constants = [(workgroup_size.as_str(), f64::from(WORKGROUP_SIZE))];
 
@@ -306,7 +306,7 @@ check skips 24 excess lanes. Dispatch must use the same size as pipeline creatio
 For the dimensional entry point, replace the scalar constant setup with:
 
 ```rust
-let config_module = "nibe::workgroup".parse().unwrap();
+let config_module = "nibe_gpu::workgroup".parse().unwrap();
 let size_x = EscapeMangler.mangle(&config_module, "WORKGROUP_SIZE_X");
 let size_y = EscapeMangler.mangle(&config_module, "WORKGROUP_SIZE_Y");
 let constants = [(size_x.as_str(), 16.0), (size_y.as_str(), 8.0)];
@@ -363,7 +363,7 @@ async fn create_subgroup_pipeline(
     }).await?;
 
     let mut resolver = Router::new();
-    resolver.mount_resolver("nibe".parse()?, FileResolver::new(nibe_shaders));
+    resolver.mount_resolver("nibe_gpu".parse()?, FileResolver::new(nibe_shaders));
     resolver.mount_resolver("package".parse()?, FileResolver::new(app_shaders));
     let mut options = wesl::CompileOptions::default();
     options.features.set("subgroups", true);
@@ -372,7 +372,7 @@ async fn create_subgroup_pipeline(
         .map_err(|error| anyhow::anyhow!("{error}"))?;
     let wgsl = linked.syntax.to_string();
 
-    let config_module = "nibe::workgroup".parse()?;
+    let config_module = "nibe_gpu::workgroup".parse()?;
     let workgroup_key = EscapeMangler.mangle(&config_module, "WORKGROUP_SIZE");
     let constants = [(workgroup_key.as_str(), f64::from(workgroup_size))];
 

@@ -1,4 +1,4 @@
-import nibe::math::interpolation::smootherstep_f32;
+import nibe_gpu::math::interpolation::smootherstep_f32;
 
 @group(0) @binding(0) var<storage, read_write> values: array<f32>;
 

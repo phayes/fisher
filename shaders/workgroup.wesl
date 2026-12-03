@@ -1,7 +1,7 @@
 // Generated from src/shaders/workgroup.wesl.j2. Do not edit.
 //! Shared pipeline configuration and invocation context for compute shaders.
 //!
-//! Import from `nibe::workgroup` so your entry point and the libraries it
+//! Import from `nibe_gpu::workgroup` so your entry point and the libraries it
 //! calls agree on one configuration.
 //!
 //! Choose one workgroup mode when creating the pipeline:

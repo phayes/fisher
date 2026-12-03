@@ -148,7 +148,7 @@ fn test_runs_every_assertion_on_the_gpu() {
     success(run(repo.path(), &["test"]));
     fs::write(
         repo.path().join("src/shaders/math/mixed.test.wesl.j2"),
-        "import nibe::workgroup::WORKGROUP_SIZE;
+        "import nibe_gpu::workgroup::WORKGROUP_SIZE;
          @expects(mat2x2f(vec2f(1.0), vec2f(1.0)))
          fn test_pass_matrix() -> mat2x2f { return mat2x2f(vec2f(1.0), vec2f(1.0)); }
          @expects(vec3<bool>(true)) fn test_fail_mask() -> vec3<bool> { return vec3(true, false, true); }
@@ -385,7 +385,7 @@ fn emit_wgsl_fails_when_a_shader_does_not_link() {
     let repo = fixture();
     fs::write(
         repo.path().join("tests/shaders/missing_import.wesl"),
-        "import nibe::no_such_module::nothing;\n@compute @workgroup_size(1) fn main() { nothing(); }",
+        "import nibe_gpu::no_such_module::nothing;\n@compute @workgroup_size(1) fn main() { nothing(); }",
     )
     .unwrap();
     let output = run(repo.path(), &["emit-wgsl", "out"]);

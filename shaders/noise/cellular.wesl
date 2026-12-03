@@ -17,7 +17,7 @@
 //! which is exact for small enough jitter; each function gives the limit.
 //!
 //! ```wesl
-//! import nibe::noise::cellular::cellular_noise_vec2f;
+//! import nibe_gpu::noise::cellular::cellular_noise_vec2f;
 //!
 //! // Returns a cobblestone pattern at `position`, in metres, with stones about
 //! // 0.4 metres across: 1 inside each stone, falling to 0 in the joints, and a
@@ -51,9 +51,9 @@
 //   `(3 - a) / 2` gives `a <= sqrt(40) - 6` in 2D and
 //   `a <= (sqrt(220) - 14) / 4` in 3D.
 
-import nibe::hash::float::{hash_to_unit_vec2f, hash_to_unit_vec3f};
-import nibe::hash::vector::{hash_cell_vec2i, hash_cell_vec3i};
-import nibe::noise::split::{Split_vec2f, Split_vec3f, split_from_vec2f, split_from_vec3f};
+import nibe_gpu::hash::float::{hash_to_unit_vec2f, hash_to_unit_vec3f};
+import nibe_gpu::hash::vector::{hash_cell_vec2i, hash_cell_vec3i};
+import nibe_gpu::noise::split::{Split_vec2f, Split_vec3f, split_from_vec2f, split_from_vec3f};
 
 /// Cellular noise at one position: the distances to the nearest and second
 /// nearest feature points, and which feature is nearest.

@@ -2,21 +2,21 @@
 //! Combine one running-statistics accumulator per invocation (lane) into one
 //! accumulator for the whole workgroup.
 //!
-//! Each lane summarizes its own samples with `nibe::stats::online` or
-//! `nibe::stats::moments`, then every
+//! Each lane summarizes its own samples with `nibe_gpu::stats::online` or
+//! `nibe_gpu::stats::moments`, then every
 //! lane calls a reduction here and receives the workgroup's combined
 //! accumulator. This example finds the mean and population variance of the
 //! samples in a buffer with one workgroup:
 //!
 //! ```wesl
-//! public import nibe::workgroup::WORKGROUP_SIZE;
-//! import nibe::workgroup::WorkgroupContext;
-//! import nibe::stats::online::{
+//! public import nibe_gpu::workgroup::WORKGROUP_SIZE;
+//! import nibe_gpu::workgroup::WorkgroupContext;
+//! import nibe_gpu::stats::online::{
 //!     online_stats_init_f32,
 //!     online_stats_push_f32,
 //!     online_stats_population_variance_f32,
 //! };
-//! import nibe::stats::workgroup::reduce_online_stats_f32;
+//! import nibe_gpu::stats::workgroup::reduce_online_stats_f32;
 //!
 //! @group(0) @binding(0) var<storage, read> samples: array<f32>;
 //! @group(0) @binding(1) var<storage, read_write> summary: vec2f;
@@ -46,26 +46,26 @@
 //!   lose accuracy for data whose spread is small next to its distance from zero. Use
 //!   them when the samples are centered near zero.
 //! - For a plain sum or mean of one value per lane, `reduce_sum` in
-//!   `nibe::collectives::reduce` is cheaper.
+//!   `nibe_gpu::collectives::reduce` is cheaper.
 
-import nibe::workgroup::WorkgroupContext;
-import nibe::collectives::reduce::reduce_sum_u32;
+import nibe_gpu::workgroup::WorkgroupContext;
+import nibe_gpu::collectives::reduce::reduce_sum_u32;
 
-import nibe::collectives::reduce::reduce_sum_f32;
-import nibe::stats::online::{OnlineCovariance_f32, OnlineStats_f32};
-import nibe::stats::moments::OnlineMoments_f32;
+import nibe_gpu::collectives::reduce::reduce_sum_f32;
+import nibe_gpu::stats::online::{OnlineCovariance_f32, OnlineStats_f32};
+import nibe_gpu::stats::moments::OnlineMoments_f32;
 
-import nibe::collectives::reduce::reduce_sum_vec2f;
-import nibe::stats::online::{OnlineCovariance_vec2f, OnlineStats_vec2f};
-import nibe::stats::moments::OnlineMoments_vec2f;
+import nibe_gpu::collectives::reduce::reduce_sum_vec2f;
+import nibe_gpu::stats::online::{OnlineCovariance_vec2f, OnlineStats_vec2f};
+import nibe_gpu::stats::moments::OnlineMoments_vec2f;
 
-import nibe::collectives::reduce::reduce_sum_vec3f;
-import nibe::stats::online::{OnlineCovariance_vec3f, OnlineStats_vec3f};
-import nibe::stats::moments::OnlineMoments_vec3f;
+import nibe_gpu::collectives::reduce::reduce_sum_vec3f;
+import nibe_gpu::stats::online::{OnlineCovariance_vec3f, OnlineStats_vec3f};
+import nibe_gpu::stats::moments::OnlineMoments_vec3f;
 
-import nibe::collectives::reduce::reduce_sum_vec4f;
-import nibe::stats::online::{OnlineCovariance_vec4f, OnlineStats_vec4f};
-import nibe::stats::moments::OnlineMoments_vec4f;
+import nibe_gpu::collectives::reduce::reduce_sum_vec4f;
+import nibe_gpu::stats::online::{OnlineCovariance_vec4f, OnlineStats_vec4f};
+import nibe_gpu::stats::moments::OnlineMoments_vec4f;
 
 // Returns the amount to add to `rough_mean`, the count-weighted mean of every
 // lane's `lane_mean` after one rounded division by `divisor`, to bring it close to
@@ -120,7 +120,7 @@ fn mean_correction_f32(
 ///
 /// With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 /// which count as 16 bytes each toward the device's workgroup storage limit.
-/// They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+/// They are the variables of `nibe_gpu::collectives::reduce`, shared by every type, so an
 /// entry point that also calls those reductions pays for them once.
 ///
 /// @family reduce_online_stats
@@ -157,7 +157,7 @@ public fn reduce_online_stats_f32(
 ///
 /// Matches `reduce_online_stats` closely while the mean divided by the spread stays below
 /// about 100,000; beyond that it can be several times less accurate. See the accuracy guide in
-/// `nibe::stats::online`; subtracting a rough center from the samples before pushing them
+/// `nibe_gpu::stats::online`; subtracting a rough center from the samples before pushing them
 /// helps both.
 ///
 /// The caller must:
@@ -190,7 +190,7 @@ public fn reduce_online_stats_f32(
 ///
 /// With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 /// which count as 16 bytes each toward the device's workgroup storage limit.
-/// They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+/// They are the variables of `nibe_gpu::collectives::reduce`, shared by every type, so an
 /// entry point that also calls those reductions pays for them once.
 ///
 /// @family reduce_online_stats_fast
@@ -253,7 +253,7 @@ public fn reduce_online_stats_fast_f32(
 ///
 /// With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 /// which count as 16 bytes each toward the device's workgroup storage limit.
-/// They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+/// They are the variables of `nibe_gpu::collectives::reduce`, shared by every type, so an
 /// entry point that also calls those reductions pays for them once.
 ///
 /// @family reduce_online_covariance
@@ -296,7 +296,7 @@ public fn reduce_online_covariance_f32(
 ///
 /// Matches `reduce_online_covariance` closely while the means divided by the spread stays below
 /// about 100,000; beyond that it can be several times less accurate. See the accuracy guide in
-/// `nibe::stats::online`; subtracting a rough center from the samples before pushing them
+/// `nibe_gpu::stats::online`; subtracting a rough center from the samples before pushing them
 /// helps both.
 ///
 /// The caller must:
@@ -329,7 +329,7 @@ public fn reduce_online_covariance_f32(
 ///
 /// With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 /// which count as 16 bytes each toward the device's workgroup storage limit.
-/// They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+/// They are the variables of `nibe_gpu::collectives::reduce`, shared by every type, so an
 /// entry point that also calls those reductions pays for them once.
 ///
 /// @family reduce_online_covariance_fast
@@ -395,7 +395,7 @@ public fn reduce_online_covariance_fast_f32(
 ///
 /// With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 /// which count as 16 bytes each toward the device's workgroup storage limit.
-/// They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+/// They are the variables of `nibe_gpu::collectives::reduce`, shared by every type, so an
 /// entry point that also calls those reductions pays for them once.
 ///
 /// @family reduce_online_moments
@@ -488,7 +488,7 @@ fn mean_correction_vec2f(
 ///
 /// With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
 /// entry point, which count as 16 bytes each toward the device's workgroup storage limit.
-/// They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+/// They are the variables of `nibe_gpu::collectives::reduce`, shared by every type, so an
 /// entry point that also calls those reductions pays for them once.
 ///
 /// @family reduce_online_stats
@@ -525,7 +525,7 @@ public fn reduce_online_stats_vec2f(
 ///
 /// Matches `reduce_online_stats` closely while the mean divided by the spread stays below
 /// about 100,000; beyond that it can be several times less accurate. See the accuracy guide in
-/// `nibe::stats::online`; subtracting a rough center from the samples before pushing them
+/// `nibe_gpu::stats::online`; subtracting a rough center from the samples before pushing them
 /// helps both.
 ///
 /// The caller must:
@@ -560,7 +560,7 @@ public fn reduce_online_stats_vec2f(
 ///
 /// With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
 /// entry point, which count as 16 bytes each toward the device's workgroup storage limit.
-/// They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+/// They are the variables of `nibe_gpu::collectives::reduce`, shared by every type, so an
 /// entry point that also calls those reductions pays for them once.
 ///
 /// @family reduce_online_stats_fast
@@ -625,7 +625,7 @@ public fn reduce_online_stats_fast_vec2f(
 ///
 /// With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
 /// entry point, which count as 16 bytes each toward the device's workgroup storage limit.
-/// They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+/// They are the variables of `nibe_gpu::collectives::reduce`, shared by every type, so an
 /// entry point that also calls those reductions pays for them once.
 ///
 /// @family reduce_online_covariance
@@ -668,7 +668,7 @@ public fn reduce_online_covariance_vec2f(
 ///
 /// Matches `reduce_online_covariance` closely while the means divided by the spread stays below
 /// about 100,000; beyond that it can be several times less accurate. See the accuracy guide in
-/// `nibe::stats::online`; subtracting a rough center from the samples before pushing them
+/// `nibe_gpu::stats::online`; subtracting a rough center from the samples before pushing them
 /// helps both.
 ///
 /// The caller must:
@@ -703,7 +703,7 @@ public fn reduce_online_covariance_vec2f(
 ///
 /// With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
 /// entry point, which count as 16 bytes each toward the device's workgroup storage limit.
-/// They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+/// They are the variables of `nibe_gpu::collectives::reduce`, shared by every type, so an
 /// entry point that also calls those reductions pays for them once.
 ///
 /// @family reduce_online_covariance_fast
@@ -771,7 +771,7 @@ public fn reduce_online_covariance_fast_vec2f(
 ///
 /// With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
 /// entry point, which count as 16 bytes each toward the device's workgroup storage limit.
-/// They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+/// They are the variables of `nibe_gpu::collectives::reduce`, shared by every type, so an
 /// entry point that also calls those reductions pays for them once.
 ///
 /// @family reduce_online_moments
@@ -867,7 +867,7 @@ fn mean_correction_vec3f(
 ///
 /// With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
 /// entry point, which count as 16 bytes each toward the device's workgroup storage limit.
-/// They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+/// They are the variables of `nibe_gpu::collectives::reduce`, shared by every type, so an
 /// entry point that also calls those reductions pays for them once.
 ///
 /// @family reduce_online_stats
@@ -904,7 +904,7 @@ public fn reduce_online_stats_vec3f(
 ///
 /// Matches `reduce_online_stats` closely while the mean divided by the spread stays below
 /// about 100,000; beyond that it can be several times less accurate. See the accuracy guide in
-/// `nibe::stats::online`; subtracting a rough center from the samples before pushing them
+/// `nibe_gpu::stats::online`; subtracting a rough center from the samples before pushing them
 /// helps both.
 ///
 /// The caller must:
@@ -939,7 +939,7 @@ public fn reduce_online_stats_vec3f(
 ///
 /// With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
 /// entry point, which count as 16 bytes each toward the device's workgroup storage limit.
-/// They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+/// They are the variables of `nibe_gpu::collectives::reduce`, shared by every type, so an
 /// entry point that also calls those reductions pays for them once.
 ///
 /// @family reduce_online_stats_fast
@@ -1004,7 +1004,7 @@ public fn reduce_online_stats_fast_vec3f(
 ///
 /// With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
 /// entry point, which count as 16 bytes each toward the device's workgroup storage limit.
-/// They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+/// They are the variables of `nibe_gpu::collectives::reduce`, shared by every type, so an
 /// entry point that also calls those reductions pays for them once.
 ///
 /// @family reduce_online_covariance
@@ -1047,7 +1047,7 @@ public fn reduce_online_covariance_vec3f(
 ///
 /// Matches `reduce_online_covariance` closely while the means divided by the spread stays below
 /// about 100,000; beyond that it can be several times less accurate. See the accuracy guide in
-/// `nibe::stats::online`; subtracting a rough center from the samples before pushing them
+/// `nibe_gpu::stats::online`; subtracting a rough center from the samples before pushing them
 /// helps both.
 ///
 /// The caller must:
@@ -1082,7 +1082,7 @@ public fn reduce_online_covariance_vec3f(
 ///
 /// With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
 /// entry point, which count as 16 bytes each toward the device's workgroup storage limit.
-/// They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+/// They are the variables of `nibe_gpu::collectives::reduce`, shared by every type, so an
 /// entry point that also calls those reductions pays for them once.
 ///
 /// @family reduce_online_covariance_fast
@@ -1150,7 +1150,7 @@ public fn reduce_online_covariance_fast_vec3f(
 ///
 /// With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
 /// entry point, which count as 16 bytes each toward the device's workgroup storage limit.
-/// They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+/// They are the variables of `nibe_gpu::collectives::reduce`, shared by every type, so an
 /// entry point that also calls those reductions pays for them once.
 ///
 /// @family reduce_online_moments
@@ -1246,7 +1246,7 @@ fn mean_correction_vec4f(
 ///
 /// With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
 /// entry point, which count as 16 bytes each toward the device's workgroup storage limit.
-/// They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+/// They are the variables of `nibe_gpu::collectives::reduce`, shared by every type, so an
 /// entry point that also calls those reductions pays for them once.
 ///
 /// @family reduce_online_stats
@@ -1283,7 +1283,7 @@ public fn reduce_online_stats_vec4f(
 ///
 /// Matches `reduce_online_stats` closely while the mean divided by the spread stays below
 /// about 100,000; beyond that it can be several times less accurate. See the accuracy guide in
-/// `nibe::stats::online`; subtracting a rough center from the samples before pushing them
+/// `nibe_gpu::stats::online`; subtracting a rough center from the samples before pushing them
 /// helps both.
 ///
 /// The caller must:
@@ -1318,7 +1318,7 @@ public fn reduce_online_stats_vec4f(
 ///
 /// With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
 /// entry point, which count as 16 bytes each toward the device's workgroup storage limit.
-/// They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+/// They are the variables of `nibe_gpu::collectives::reduce`, shared by every type, so an
 /// entry point that also calls those reductions pays for them once.
 ///
 /// @family reduce_online_stats_fast
@@ -1383,7 +1383,7 @@ public fn reduce_online_stats_fast_vec4f(
 ///
 /// With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
 /// entry point, which count as 16 bytes each toward the device's workgroup storage limit.
-/// They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+/// They are the variables of `nibe_gpu::collectives::reduce`, shared by every type, so an
 /// entry point that also calls those reductions pays for them once.
 ///
 /// @family reduce_online_covariance
@@ -1426,7 +1426,7 @@ public fn reduce_online_covariance_vec4f(
 ///
 /// Matches `reduce_online_covariance` closely while the means divided by the spread stays below
 /// about 100,000; beyond that it can be several times less accurate. See the accuracy guide in
-/// `nibe::stats::online`; subtracting a rough center from the samples before pushing them
+/// `nibe_gpu::stats::online`; subtracting a rough center from the samples before pushing them
 /// helps both.
 ///
 /// The caller must:
@@ -1461,7 +1461,7 @@ public fn reduce_online_covariance_vec4f(
 ///
 /// With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
 /// entry point, which count as 16 bytes each toward the device's workgroup storage limit.
-/// They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+/// They are the variables of `nibe_gpu::collectives::reduce`, shared by every type, so an
 /// entry point that also calls those reductions pays for them once.
 ///
 /// @family reduce_online_covariance_fast
@@ -1529,7 +1529,7 @@ public fn reduce_online_covariance_fast_vec4f(
 ///
 /// With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
 /// entry point, which count as 16 bytes each toward the device's workgroup storage limit.
-/// They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+/// They are the variables of `nibe_gpu::collectives::reduce`, shared by every type, so an
 /// entry point that also calls those reductions pays for them once.
 ///
 /// @family reduce_online_moments

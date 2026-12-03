@@ -29,7 +29,7 @@ substitutions belongs in a template. Never edit generated files directly.
 
 For example, `src/shaders/math/integer/division.wesl.j2` produces
 `shaders/math/integer/division.wesl`. Its functions are imported as
-`nibe::math::integer::division::div_ceil_u32`, with other suffixes for other types.
+`nibe_gpu::math::integer::division::div_ceil_u32`, with other suffixes for other types.
 Tests live beside the
 template in family-specific files such as `div_ceil.test.wesl.j2` and are excluded
 from the generated library.

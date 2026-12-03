@@ -2,7 +2,7 @@
 //! grid.
 //!
 //! Points are first binned into cells with a function from
-//! `nibe::spatial::grid`. To find the points near a query, visit the cells
+//! `nibe_gpu::spatial::grid`. To find the points near a query, visit the cells
 //! that might hold them, then check each point's actual distance. There are
 //! two ways to choose the cells:
 //!
@@ -18,11 +18,11 @@
 //!   `cell_size` on every axis.
 //!
 //! ```wesl
-//! import nibe::spatial::grid::{unbounded_grid_cell_3d, unbounded_grid_cell_range_3d};
-//! import nibe::spatial::neighbourhood::neighbour_offset_3d;
+//! import nibe_gpu::spatial::grid::{unbounded_grid_cell_3d, unbounded_grid_cell_range_3d};
+//! import nibe_gpu::spatial::neighbourhood::neighbour_offset_3d;
 //!
 //! // Your storage: check the points stored for `cell`, for example found
-//! // through a spatial hash (`nibe::spatial::hash`).
+//! // through a spatial hash (`nibe_gpu::spatial::hash`).
 //! fn visit_cell(cell: vec3i, query: vec3f, radius: f32) {
 //!     // Look up the cell's points and keep those within `radius` of `query`.
 //! }

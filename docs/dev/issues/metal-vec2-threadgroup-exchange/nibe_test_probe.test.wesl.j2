@@ -6,7 +6,7 @@
 // last slot), then reads its own slot. On the affected compiler, workgroups of
 // 17 to 31 invocations read a wrong second word at lane `16`.
 
-import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
+import nibe_gpu::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
 
 var<workgroup> pairs: array<vec2<u32>, WORKGROUP_SIZE>;
 

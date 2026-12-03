@@ -1,5 +1,5 @@
-public import nibe::workgroup::WORKGROUP_SIZE;
-import nibe::dispatch::{
+public import nibe_gpu::workgroup::WORKGROUP_SIZE;
+import nibe_gpu::dispatch::{
     dispatch_invocation_count,
     grid_stride_next,
     linear_invocation_index

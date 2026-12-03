@@ -1,7 +1,7 @@
-import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
-import nibe::collectives::scratch::{scratch_1a, scratch_4a};
+import nibe_gpu::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
+import nibe_gpu::collectives::scratch::{scratch_1a, scratch_4a};
 {% for t in types() %}
-import nibe::collectives::broadcast::broadcast_{{ t.name }};
+import nibe_gpu::collectives::broadcast::broadcast_{{ t.name }};
 {% endfor %}
 {% for t in types() %}
 

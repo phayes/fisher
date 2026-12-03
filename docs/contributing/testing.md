@@ -15,7 +15,7 @@ Create a file ending in `.test.wesl.j2` under `src/shaders/`, such as
 `src/shaders/math/integer/div_ceil.test.wesl.j2`:
 
 ```wesl
-import nibe::math::integer::division::div_ceil_u32;
+import nibe_gpu::math::integer::division::div_ceil_u32;
 
 @expects(4u)
 fn test_div_ceil_rounds_up() -> u32 {
@@ -23,7 +23,7 @@ fn test_div_ceil_rounds_up() -> u32 {
 }
 ```
 
-Import library functions through `nibe::...` and name each test function
+Import library functions through `nibe_gpu::...` and name each test function
 with a `test_` prefix. Helpers can live in the same file; give them names
 without that prefix. Each test file must contain at least one test.
 
@@ -87,7 +87,7 @@ Use `@expects` to set the expected return value from a test. Return the actual r
 function so a failure can show both the expected and received values.
 
 ```wesl
-import nibe::math::integer::division::div_ceil_vec2u;
+import nibe_gpu::math::integer::division::div_ceil_vec2u;
 
 @expects(vec2u(4u, 3u))
 fn test_div_ceil_components() -> vec2u {
@@ -127,7 +127,7 @@ is a separate comparison, and `@expects(vec2<bool>(true))` requires both
 comparisons to succeed.
 
 ```wesl
-import nibe::math::integer::division::div_ceil_u32;
+import nibe_gpu::math::integer::division::div_ceil_u32;
 
 @expects(vec2<bool>(true))
 fn test_div_ceil_rounding() -> vec2<bool> {
@@ -158,10 +158,10 @@ creation errors from non-finite constant expressions.
 negative zero compare equal; NaN never matches.
 
 For calculations that need a tolerance, use the
-`nibe::math::float::comparison` helpers and expect their boolean result to be true:
+`nibe_gpu::math::float::comparison` helpers and expect their boolean result to be true:
 
 ```wesl
-import nibe::math::float::comparison::approx_eq_abs_f32;
+import nibe_gpu::math::float::comparison::approx_eq_abs_f32;
 
 @expects(true)
 fn test_float_sum() -> bool {
@@ -187,7 +187,7 @@ mask, `1.0` for a match and `0.0` otherwise, so a failure report names each
 mismatched element. Expect an all-ones matrix when using one:
 
 ```wesl
-import nibe::math::float::comparison::approx_eq_each_mat2x2f;
+import nibe_gpu::math::float::comparison::approx_eq_each_mat2x2f;
 
 @expects(mat2x2f(vec2f(1.0), vec2f(1.0)))
 fn test_matrix_product() -> mat2x2f {
@@ -221,8 +221,8 @@ identifies the adapter/backend and the workgroup sizes actually executed.
 Skipped configurations do not establish correctness at those sizes.
 
 ```wesl
-import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
-import nibe::collectives::reduce::reduce_sum_u32;
+import nibe_gpu::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
+import nibe_gpu::collectives::reduce::reduce_sum_u32;
 
 @expects(true)
 fn test_reduce_sum_lane_indices(ctx: WorkgroupContext) -> bool {
@@ -251,7 +251,7 @@ bindings require an entry point that this test format cannot express.
 Tests start with fresh private and workgroup state. If you want to check that
 an operation can safely reuse scratch storage, call it more than once inside
 the same test, and call it back to back with other collectives that share its
-`nibe::collectives::scratch` bank. Do not rely on a previous test having run first.
+`nibe_gpu::collectives::scratch` bank. Do not rely on a previous test having run first.
 
 For nested algorithms, write distinctive parent state into bank **B**, call a real
 collective using bank **A**, and read the preserved state afterward, preferably
@@ -271,7 +271,7 @@ Test files are Jinja templates, just like library files. Use `types(...)` and
 
 ```jinja
 {% for t in types(kind="integer") %}
-import nibe::math::integer::division::div_ceil_{{ t.name }};
+import nibe_gpu::math::integer::division::div_ceil_{{ t.name }};
 {% endfor %}
 
 {% for t in types(kind="integer") %}

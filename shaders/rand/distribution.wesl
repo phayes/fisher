@@ -1,18 +1,18 @@
 // Generated from src/shaders/rand/distribution.wesl.j2. Do not edit.
 //! Turn random bits into random values with a chosen distribution.
 //!
-//! Pass well-mixed bits, such as a hash from `nibe::hash::integer`, not raw counters
+//! Pass well-mixed bits, such as a hash from `nibe_gpu::hash::integer`, not raw counters
 //! or coordinates. To draw from a `Pcg32` generator instead, use
-//! `pcg32_next_range_f32` and `pcg32_next_normal_pair_vec2f` in `nibe::rand::pcg`.
-//! For a value in [0, 1), use `nibe::hash::float::hash_to_unit`.
+//! `pcg32_next_range_f32` and `pcg32_next_normal_pair_vec2f` in `nibe_gpu::rand::pcg`.
+//! For a value in [0, 1), use `nibe_gpu::hash::float::hash_to_unit`.
 
-import nibe::hash::float::{
+import nibe_gpu::hash::float::{
     hash_to_unit_f32,
     hash_to_unit_vec2f,
     hash_to_unit_vec3f,
     hash_to_unit_vec4f
 };
-import nibe::math::consts::below_pi_f32;
+import nibe_gpu::math::consts::below_pi_f32;
 
 /// Returns a value chosen by `bits`, spread evenly from `low` to `high`.
 ///

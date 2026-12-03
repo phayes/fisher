@@ -3,13 +3,13 @@
 //!
 //! The line through `a` and `b` is the set of points `a + t * (b - a)` for every
 //! real `t`, not only `t` in [0, 1]; `t` is the point's parameter. For segments,
-//! which stop at their endpoints, see `nibe::geom::segment`.
+//! which stop at their endpoints, see `nibe_gpu::geom::segment`.
 //!
 //! Two points whose difference has a computed squared length below 2^-126, the
 //! smallest normal `f32`, define no line: roughly, points closer than 2^-63,
 //! about 1.1e-19. Every function applies this rule before anything else.
 
-import nibe::math::vector::cross_vec2f;
+import nibe_gpu::math::vector::cross_vec2f;
 
 // The smallest normal `f32`, 2^-126. Squared lengths and cross products below
 // it count as zero.
@@ -51,7 +51,7 @@ public struct LineIntersection_vec2f {
 /// spacings and the sine of the angle between the lines is that small. Near
 /// that bound, rounding decides. Parallel lines count as coincident only when
 /// the computed cross product of `q0 - p0` with the first direction is exactly
-/// zero. Use `orient2d_grid_i32` from `nibe::geom::predicates` for exact
+/// zero. Use `orient2d_grid_i32` from `nibe_gpu::geom::predicates` for exact
 /// decisions on grid coordinates.
 ///
 /// Requires parameters within the finite `f32` range, which nearly parallel
@@ -88,7 +88,7 @@ public fn line_intersection_vec2f(p0: vec2f, p1: vec2f, q0: vec2f, q1: vec2f) ->
 /// distance from `p` to `a`, which is never negative.
 ///
 /// For points very close to the line, rounding can give the wrong sign; use
-/// `orient2d_grid_i32` from `nibe::geom::predicates` when the side must be
+/// `orient2d_grid_i32` from `nibe_gpu::geom::predicates` when the side must be
 /// exact.
 ///
 {{ variant("line_signed_distance", type="vec2f") }}

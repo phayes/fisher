@@ -1,5 +1,5 @@
 {% for t in types(kind="float") %}
-import nibe::bits::float::ordered::{encode_ordered_{{ t.name }}, decode_ordered_{{ t.name }}};
+import nibe_gpu::bits::float::ordered::{encode_ordered_{{ t.name }}, decode_ordered_{{ t.name }}};
 {% endfor %}
 
 {#

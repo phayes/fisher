@@ -66,8 +66,8 @@ fn generates_sections_families_and_parsed_signatures_from_current_templates() {
     assert!(page.contains("### require_config\n"));
     assert!(page.contains("data-family=\"example\" data-axes=\"type\""));
     assert!(page.contains("data-type=\"mat4x4f\""));
-    assert!(page.contains("data-qualified-name=\"nibe::math::example::example_f32\""));
-    assert!(page.contains("data-qualified-name=\"nibe::math::example::require_config\""));
+    assert!(page.contains("data-qualified-name=\"nibe_gpu::math::example::example_f32\""));
+    assert!(page.contains("data-qualified-name=\"nibe_gpu::math::example::require_config\""));
     assert!(page.find("data-type=\"f32\"").unwrap() < page.find("data-type=\"i32\"").unwrap());
     assert!(page.find("data-type=\"i32\"").unwrap() < page.find("data-type=\"u32\"").unwrap());
     assert_eq!(page.matches("Shared description.").count(), 1);
@@ -167,13 +167,13 @@ public fn wide() { }
     let page = fs::read_to_string(repo.path().join("docs/lib/math.md")).unwrap();
     let one_word = "**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` \
                     bytes per workgroup. Shared with other Nibe collectives \
-                    (`nibe::collectives::scratch::scratch_1a`).";
+                    (`nibe_gpu::collectives::scratch::scratch_1a`).";
     assert_eq!(page.matches(one_word).count(), 1);
     assert!(page.find(one_word).unwrap() < page.find("data-type=\"f32\"").unwrap());
     assert!(page.contains(
         "**Workgroup scratch:** 4 words (16 bytes) per invocation, 16 × `WORKGROUP_SIZE` \
          bytes per workgroup. Shared with other Nibe collectives \
-         (`nibe::collectives::scratch::scratch_1a`, `nibe::collectives::scratch::scratch_1b`, `nibe::collectives::scratch::scratch_2b`)."
+         (`nibe_gpu::collectives::scratch::scratch_1a`, `nibe_gpu::collectives::scratch::scratch_1b`, `nibe_gpu::collectives::scratch::scratch_2b`)."
     ));
     assert!(!page.contains("@scratch"));
 }
@@ -232,7 +232,7 @@ public fn after() { }
          First paragraph.\n\nSecond paragraph.\n"
     ));
     assert!(page.contains("#### `bare`\n\n```wgsl\npublic const bare: u32 = 7u;\n```\n"));
-    assert!(page.contains("### Constants\n\nModule: `nibe::math::example`\n"));
+    assert!(page.contains("### Constants\n\nModule: `nibe_gpu::math::example`\n"));
     assert_eq!(page.matches("### Constants").count(), 1);
     // Constants come after the module introduction and before the functions.
     let constants = page.find("### Constants").unwrap();
@@ -270,12 +270,12 @@ fn families_stay_under_their_module_even_without_module_comments() {
             "# math",
             "## Module `math/example`",
             "### alpha",
-            "#### `nibe::math::example::alpha`",
+            "#### `nibe_gpu::math::example::alpha`",
             "### zebra",
-            "#### `nibe::math::example::zebra`",
+            "#### `nibe_gpu::math::example::zebra`",
             "## Module `math/other`",
             "### beta",
-            "#### `nibe::math::other::beta`",
+            "#### `nibe_gpu::math::other::beta`",
         ]
     );
     // Duplicate family names across modules still fail instead of creating ambiguous anchors.
@@ -311,9 +311,9 @@ A plain struct.
 
 <div class="nibe-variants" data-family="Plain" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::math::example::Plain">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::math::example::Plain">
 
-#### `nibe::math::example::Plain`
+#### `nibe_gpu::math::example::Plain`
 
 ```wgsl
 public struct Plain {
@@ -354,7 +354,7 @@ public struct Mixed {
     );
     success(run(repo.path(), "doc"));
     let page = fs::read_to_string(repo.path().join("docs/lib/math.md")).unwrap();
-    let expected = r#"#### `nibe::math::example::Mixed`
+    let expected = r#"#### `nibe_gpu::math::example::Mixed`
 
 ```wgsl
 @if(subgroups)
@@ -417,9 +417,9 @@ Shared description.
 
 <div class="nibe-variants" data-family="Pair" data-axes="type">
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::example::Pair_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::math::example::Pair_i32">
 
-#### `nibe::math::example::Pair_i32`
+#### `nibe_gpu::math::example::Pair_i32`
 
 ```wgsl
 public struct Pair_i32 {
@@ -440,9 +440,9 @@ Fields:
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::math::example::Pair_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::math::example::Pair_u32">
 
-#### `nibe::math::example::Pair_u32`
+#### `nibe_gpu::math::example::Pair_u32`
 
 ```wgsl
 public struct Pair_u32 {
@@ -499,11 +499,11 @@ public const first = 1u;
             "### Constants",
             "#### `first`",
             "### Beta",
-            "#### `nibe::math::example::Beta`",
+            "#### `nibe_gpu::math::example::Beta`",
             "### Zeta",
-            "#### `nibe::math::example::Zeta`",
+            "#### `nibe_gpu::math::example::Zeta`",
             "### alpha",
-            "#### `nibe::math::example::alpha`",
+            "#### `nibe_gpu::math::example::alpha`",
         ]
     );
     assert!(!page.contains("Hidden"));
@@ -594,9 +594,9 @@ Struct documentation.
 
 <div class="nibe-variants" data-family="Layout" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::math::example::Layout">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::math::example::Layout">
 
-#### `nibe::math::example::Layout`
+#### `nibe_gpu::math::example::Layout`
 
 ```wgsl
 public struct Layout {

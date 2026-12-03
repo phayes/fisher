@@ -1,12 +1,12 @@
 {% set families = ["recip_or", "recip_or_zero", "div_or", "div_or_zero"] %}
 {% for family in families %}
 {% for t in types(kind="float") %}
-import nibe::math::float::reciprocal::{{ family }}_{{ t.name }};
+import nibe_gpu::math::float::reciprocal::{{ family }}_{{ t.name }};
 {% endfor %}
 {% endfor %}
-import nibe::math::float::comparison::approx_eq_rel_f32;
+import nibe_gpu::math::float::comparison::approx_eq_rel_f32;
 {% for t in types(kind="float") if t.lanes > 1 %}
-import nibe::math::float::comparison::approx_eq_each_{{ t.name }};
+import nibe_gpu::math::float::comparison::approx_eq_each_{{ t.name }};
 {% endfor %}
 
 {% from "testing/f32_bits.j2" import define_f32_from_bits %}

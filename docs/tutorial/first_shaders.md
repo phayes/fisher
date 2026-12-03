@@ -9,8 +9,8 @@ A hash turns an index into scrambled bits. Nearby inputs give unrelated results.
 This compute shader fills a buffer with one random value per element:
 
 ```wesl
-import nibe::hash::float::hash_to_unit_f32;
-import nibe::hash::integer::pcg_u32;
+import nibe_gpu::hash::float::hash_to_unit_f32;
+import nibe_gpu::hash::integer::pcg_u32;
 
 @group(0) @binding(0) var<storage, read_write> values: array<f32>;
 
@@ -38,7 +38,7 @@ A hash gives one value per input. When an invocation needs many values, use a
 This shader writes four random points per invocation:
 
 ```wesl
-import nibe::rand::pcg::{pcg32_from_seed_stream, pcg32_next_range_f32};
+import nibe_gpu::rand::pcg::{pcg32_from_seed_stream, pcg32_next_range_f32};
 
 @group(0) @binding(0) var<storage, read_write> points: array<vec2f>;
 
@@ -70,8 +70,8 @@ points.
 This fragment shader draws grayscale noise:
 
 ```wesl
-import nibe::math::interpolation::remap_f32;
-import nibe::noise::simplex::simplex_noise_vec2f;
+import nibe_gpu::math::interpolation::remap_f32;
+import nibe_gpu::noise::simplex::simplex_noise_vec2f;
 
 @fragment
 fn main(@location(0) uv: vec2f) -> @location(0) vec4f {

@@ -1,4 +1,4 @@
-import nibe::rand::pcg::{pcg32_from_seed_stream, pcg32_next_range_f32};
+import nibe_gpu::rand::pcg::{pcg32_from_seed_stream, pcg32_next_range_f32};
 
 @group(0) @binding(0) var<storage, read_write> points: array<vec2f>;
 

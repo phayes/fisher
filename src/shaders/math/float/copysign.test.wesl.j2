@@ -1,5 +1,5 @@
 {% for t in types(kind="float") %}
-import nibe::math::float::sign::copysign_{{ t.name }};
+import nibe_gpu::math::float::sign::copysign_{{ t.name }};
 {% endfor %}
 
 // Each case is a lane: (`magnitude` bits, `sign_from` bits, expected result bits).

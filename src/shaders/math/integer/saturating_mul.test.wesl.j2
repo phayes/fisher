@@ -1,5 +1,5 @@
 {% for t in types(kind="integer") %}
-import nibe::math::integer::arith::saturating_mul_{{ t.name }};
+import nibe_gpu::math::integer::arith::saturating_mul_{{ t.name }};
 {% endfor %}
 {# Expected results come from hand-calculated exact products, clamped to the type's range. #}
 {% for t in types(kind="integer") %}

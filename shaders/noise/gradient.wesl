@@ -11,7 +11,7 @@
 //! - `gradient_noise` takes an `f32` position. It's convenient near the
 //!   origin, but loses detail as the position grows.
 //! - `gradient_noise_split` takes a split coordinate from
-//!   `nibe::noise::split`, and keeps full detail at any distance from the
+//!   `nibe_gpu::noise::split`, and keeps full detail at any distance from the
 //!   origin.
 //! - The `_periodic` versions repeat every whole number of cells you choose
 //!   along each axis, for textures that tile seamlessly.
@@ -20,8 +20,8 @@
 //!   curvature without extra samples.
 //!
 //! ```wesl
-//! import nibe::noise::gradient::gradient_noise_split_grad_vec2f;
-//! import nibe::noise::split::split_from_parts_vec2f;
+//! import nibe_gpu::noise::gradient::gradient_noise_split_grad_vec2f;
+//! import nibe_gpu::noise::split::split_from_parts_vec2f;
 //!
 //! // Terrain chunks are 256 metres square, and features about 64 metres across,
 //! // so each chunk is 256 / 64 = 4 noise cells across.
@@ -54,20 +54,20 @@
 // is a sum over axes of `(1 - u) t^2 + u (1 - t)^2 <= 1/4`. So the magnitude is
 // at most `sqrt(N) / 2`.
 
-import nibe::hash::vector::{hash_cell_vec2i, hash_cell_vec3i};
-import nibe::math::consts::frac_1_sqrt_2;
-import nibe::math::interpolation::{
+import nibe_gpu::hash::vector::{hash_cell_vec2i, hash_cell_vec3i};
+import nibe_gpu::math::consts::frac_1_sqrt_2;
+import nibe_gpu::math::interpolation::{
     fade_quintic_derivative_vec2f,
     fade_quintic_derivative_vec3f,
     fade_quintic_second_derivative_vec2f,
     fade_quintic_vec2f,
     fade_quintic_vec3f
 };
-import nibe::math::integer::division::{rem_euclid_vec2i, rem_euclid_vec3i};
-import nibe::noise::split::{Split_vec2f, Split_vec3f, split_from_vec2f, split_from_vec3f};
+import nibe_gpu::math::integer::division::{rem_euclid_vec2i, rem_euclid_vec3i};
+import nibe_gpu::noise::split::{Split_vec2f, Split_vec3f, split_from_vec2f, split_from_vec3f};
 
-// Lattice gradients, shared by `nibe::noise::gradient` and
-// `nibe::noise::simplex`:
+// Lattice gradients, shared by `nibe_gpu::noise::gradient` and
+// `nibe_gpu::noise::simplex`:
 // - 2D: one of 16 unit directions at multiples of 22.5 degrees, number
 //   `hash_cell_vec2i(cell, seed).x >> 28`, counting anticlockwise from +x.
 //   This is procgena's terrain table and index.

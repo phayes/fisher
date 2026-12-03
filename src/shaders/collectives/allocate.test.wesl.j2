@@ -1,9 +1,9 @@
-import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
-import nibe::collectives::scratch::scratch_2b;
-import nibe::collectives::allocate::allocate_ranges;
-import nibe::collectives::broadcast::broadcast_u32;
-import nibe::collectives::vote::count_true;
-import nibe::collectives::reduce::reduce_sum_u32;
+import nibe_gpu::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
+import nibe_gpu::collectives::scratch::scratch_2b;
+import nibe_gpu::collectives::allocate::allocate_ranges;
+import nibe_gpu::collectives::broadcast::broadcast_u32;
+import nibe_gpu::collectives::vote::count_true;
+import nibe_gpu::collectives::reduce::reduce_sum_u32;
 {% from "testing/sums.j2" import define_triangle %}
 
 {{ define_triangle() }}

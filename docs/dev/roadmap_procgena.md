@@ -362,7 +362,7 @@ matrix and interleaved gradient noise next to Bayer 4×4.
 - **Fractal sums:** `noise::fractal` has per-octave seed and offset helpers that work with any base noise. Complete fBm, ridged, turbulence and eroded functions exist only for 2D gradient noise, procgena's terrain base. Eroded fBm has an exact gradient, computed from the 2D Hessian.
 - **Polygon signed area:** there is no separate function. The docs say to sum `triangle_signed_area` over a fan of triangles, which is the shoelace sum.
 - **`transforms::projection`:** the standard-depth perspective constructors require far/near ≤ 2^16, which rules out settings like near 0.1 m with far 10 km. Reversed-Z, or infinite reversed-Z, is the documented choice for larger ratios.
-- **Names:** the 2D vector helpers are `perp_vec2f` and `cross_vec2f`, not `perp_2d`/`cross_2d`. The matrix module is `nibe::linalg::matrix`.
+- **Names:** the 2D vector helpers are `perp_vec2f` and `cross_vec2f`, not `perp_2d`/`cross_2d`. The matrix module is `nibe_gpu::linalg::matrix`.
 - **`incircle_grid_i32`:** keeps the full 2^31 − 1 span, backed by a written proof that `|det| ≤ L^4 < 2^124`.
 - **Segment and circumcircle:**
   - They use the direct formulas with bounded domains, after a rescaling attempt was dropped.

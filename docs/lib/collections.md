@@ -16,7 +16,7 @@ It also claims any free bit in one word, retrying when another invocation
 takes the same bit first.
 
 ```wesl
-import nibe::collections::bitset::{
+import nibe_gpu::collections::bitset::{
     bitset_first_clear, bitset_mask, bitset_test, bitset_word_index,
 };
 
@@ -58,9 +58,9 @@ word had that bit clear.
 
 <div class="nibe-variants" data-family="bitset_first_clear" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collections::bitset::bitset_first_clear">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collections::bitset::bitset_first_clear">
 
-#### `nibe::collections::bitset::bitset_first_clear`
+#### `nibe_gpu::collections::bitset::bitset_first_clear`
 
 ```wgsl
 @must_use
@@ -80,9 +80,9 @@ to clear it.
 
 <div class="nibe-variants" data-family="bitset_mask" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collections::bitset::bitset_mask">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collections::bitset::bitset_mask">
 
-#### `nibe::collections::bitset::bitset_mask`
+#### `nibe_gpu::collections::bitset::bitset_mask`
 
 ```wgsl
 @must_use
@@ -102,9 +102,9 @@ Only `bit % 32` is used to pick the bit; the bitset's length is not checked.
 
 <div class="nibe-variants" data-family="bitset_test" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collections::bitset::bitset_test">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collections::bitset::bitset_test">
 
-#### `nibe::collections::bitset::bitset_test`
+#### `nibe_gpu::collections::bitset::bitset_test`
 
 ```wgsl
 @must_use
@@ -124,9 +124,9 @@ Doesn't overflow: `bits = 4294967295` returns `134217728`.
 
 <div class="nibe-variants" data-family="bitset_word_count" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collections::bitset::bitset_word_count">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collections::bitset::bitset_word_count">
 
-#### `nibe::collections::bitset::bitset_word_count`
+#### `nibe_gpu::collections::bitset::bitset_word_count`
 
 ```wgsl
 @must_use
@@ -146,9 +146,9 @@ Requires `first_word + bit / 32` to fit in `u32`.
 
 <div class="nibe-variants" data-family="bitset_word_index" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collections::bitset::bitset_word_index">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collections::bitset::bitset_word_index">
 
-#### `nibe::collections::bitset::bitset_word_index`
+#### `nibe_gpu::collections::bitset::bitset_word_index`
 
 ```wgsl
 @must_use
@@ -172,7 +172,7 @@ a `CsrRow` holds one row's range of entry indices.
 This example sums one row's entries:
 
 ```wesl
-import nibe::collections::csr::csr_row_from_offsets;
+import nibe_gpu::collections::csr::csr_row_from_offsets;
 
 @group(0) @binding(0) var<storage, read> offsets: array<u32>;
 @group(0) @binding(1) var<storage, read> entries: array<u32>;
@@ -196,9 +196,9 @@ Requires `start <= end`. An empty row has `start == end`.
 
 <div class="nibe-variants" data-family="CsrRow" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collections::csr::CsrRow">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collections::csr::CsrRow">
 
-#### `nibe::collections::csr::CsrRow`
+#### `nibe_gpu::collections::csr::CsrRow`
 
 ```wgsl
 public struct CsrRow {
@@ -229,9 +229,9 @@ Requires `start + count` to fit in `u32`.
 
 <div class="nibe-variants" data-family="csr_row_from_count" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collections::csr::csr_row_from_count">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collections::csr::csr_row_from_count">
 
-#### `nibe::collections::csr::csr_row_from_count`
+#### `nibe_gpu::collections::csr::csr_row_from_count`
 
 ```wgsl
 @must_use
@@ -256,9 +256,9 @@ Requires `offsets.x <= offsets.y` and `first_entry + offsets.y` to fit in
 
 <div class="nibe-variants" data-family="csr_row_from_offsets" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collections::csr::csr_row_from_offsets">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collections::csr::csr_row_from_offsets">
 
-#### `nibe::collections::csr::csr_row_from_offsets`
+#### `nibe_gpu::collections::csr::csr_row_from_offsets`
 
 ```wgsl
 @must_use
@@ -277,9 +277,9 @@ Requires `row.start <= row.end`.
 
 <div class="nibe-variants" data-family="csr_row_length" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collections::csr::csr_row_length">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collections::csr::csr_row_length">
 
-#### `nibe::collections::csr::csr_row_length`
+#### `nibe_gpu::collections::csr::csr_row_length`
 
 ```wgsl
 @must_use
@@ -302,7 +302,7 @@ An open-addressing table is an array of `capacity` entries, where
 `probe_next`, wrapping from the last entry to entry `0` ([linear probing](https://en.wikipedia.org/wiki/Linear_probing)).
 You declare the buffer and do every load, store and atomic yourself.
 
-Hash keys with `lowbias32_u32` from `nibe::hash::integer` unless you have
+Hash keys with `lowbias32_u32` from `nibe_gpu::hash::integer` unless you have
 a reason to choose another hash. Only the hash's low bits pick the first
 entry. Every search and insert on one table must use the same hash.
 
@@ -317,13 +317,13 @@ two concurrent inserts of the same key could then claim two different
 entries.
 
 ```wesl
-import nibe::collections::hash_probe::{
+import nibe_gpu::collections::hash_probe::{
     probe_empty_key,
     probe_entry_offset,
     probe_first,
     probe_next,
 };
-import nibe::hash::integer::lowbias32_u32;
+import nibe_gpu::hash::integer::lowbias32_u32;
 
 @group(0) @binding(0) var<storage, read_write> table: array<atomic<u32>>;
 
@@ -376,7 +376,7 @@ later dispatch.
 
 ### Constants
 
-Module: `nibe::collections::hash_probe`
+Module: `nibe_gpu::collections::hash_probe`
 
 #### `probe_empty_key`
 
@@ -407,9 +407,9 @@ Requires `table_offset + slot * words_per_entry` to fit in `u32`.
 
 <div class="nibe-variants" data-family="probe_entry_offset" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collections::hash_probe::probe_entry_offset">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collections::hash_probe::probe_entry_offset">
 
-#### `nibe::collections::hash_probe::probe_entry_offset`
+#### `nibe_gpu::collections::hash_probe::probe_entry_offset`
 
 ```wgsl
 @must_use
@@ -430,9 +430,9 @@ Requires `capacity`, the table's entry count, to be a power of two from
 
 <div class="nibe-variants" data-family="probe_first" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collections::hash_probe::probe_first">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collections::hash_probe::probe_first">
 
-#### `nibe::collections::hash_probe::probe_first`
+#### `nibe_gpu::collections::hash_probe::probe_first`
 
 ```wgsl
 @must_use
@@ -453,9 +453,9 @@ every other entry once.
 
 <div class="nibe-variants" data-family="probe_next" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::collections::hash_probe::probe_next">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::collections::hash_probe::probe_next">
 
-#### `nibe::collections::hash_probe::probe_next`
+#### `nibe_gpu::collections::hash_probe::probe_next`
 
 ```wgsl
 @must_use

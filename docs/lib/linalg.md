@@ -19,9 +19,9 @@ For an invertible `m`, the adjugate is `determinant(m) * inverse(m)`.
 
 <div class="nibe-variants" data-family="adjugate" data-axes="type">
 
-<div class="nibe-variant" data-type="mat2x2f" data-qualified-name="nibe::linalg::matrix::adjugate_mat2x2f">
+<div class="nibe-variant" data-type="mat2x2f" data-qualified-name="nibe_gpu::linalg::matrix::adjugate_mat2x2f">
 
-#### `nibe::linalg::matrix::adjugate_mat2x2f`
+#### `nibe_gpu::linalg::matrix::adjugate_mat2x2f`
 
 ```wgsl
 @must_use
@@ -30,9 +30,9 @@ public fn adjugate_mat2x2f(m: mat2x2f) -> mat2x2f
 
 </div>
 
-<div class="nibe-variant" data-type="mat3x3f" data-qualified-name="nibe::linalg::matrix::adjugate_mat3x3f">
+<div class="nibe-variant" data-type="mat3x3f" data-qualified-name="nibe_gpu::linalg::matrix::adjugate_mat3x3f">
 
-#### `nibe::linalg::matrix::adjugate_mat3x3f`
+#### `nibe_gpu::linalg::matrix::adjugate_mat3x3f`
 
 ```wgsl
 @must_use
@@ -41,9 +41,9 @@ public fn adjugate_mat3x3f(m: mat3x3f) -> mat3x3f
 
 </div>
 
-<div class="nibe-variant" data-type="mat4x4f" data-qualified-name="nibe::linalg::matrix::adjugate_mat4x4f">
+<div class="nibe-variant" data-type="mat4x4f" data-qualified-name="nibe_gpu::linalg::matrix::adjugate_mat4x4f">
 
-#### `nibe::linalg::matrix::adjugate_mat4x4f`
+#### `nibe_gpu::linalg::matrix::adjugate_mat4x4f`
 
 ```wgsl
 @must_use
@@ -69,9 +69,9 @@ the adjugate; see `adjugate`.
 
 <div class="nibe-variants" data-family="cofactor" data-axes="type">
 
-<div class="nibe-variant" data-type="mat2x2f" data-qualified-name="nibe::linalg::matrix::cofactor_mat2x2f">
+<div class="nibe-variant" data-type="mat2x2f" data-qualified-name="nibe_gpu::linalg::matrix::cofactor_mat2x2f">
 
-#### `nibe::linalg::matrix::cofactor_mat2x2f`
+#### `nibe_gpu::linalg::matrix::cofactor_mat2x2f`
 
 ```wgsl
 @must_use
@@ -80,9 +80,9 @@ public fn cofactor_mat2x2f(m: mat2x2f) -> mat2x2f
 
 </div>
 
-<div class="nibe-variant" data-type="mat3x3f" data-qualified-name="nibe::linalg::matrix::cofactor_mat3x3f">
+<div class="nibe-variant" data-type="mat3x3f" data-qualified-name="nibe_gpu::linalg::matrix::cofactor_mat3x3f">
 
-#### `nibe::linalg::matrix::cofactor_mat3x3f`
+#### `nibe_gpu::linalg::matrix::cofactor_mat3x3f`
 
 ```wgsl
 @must_use
@@ -95,9 +95,9 @@ winding of transformed triangles.
 
 </div>
 
-<div class="nibe-variant" data-type="mat4x4f" data-qualified-name="nibe::linalg::matrix::cofactor_mat4x4f">
+<div class="nibe-variant" data-type="mat4x4f" data-qualified-name="nibe_gpu::linalg::matrix::cofactor_mat4x4f">
 
-#### `nibe::linalg::matrix::cofactor_mat4x4f`
+#### `nibe_gpu::linalg::matrix::cofactor_mat4x4f`
 
 ```wgsl
 @must_use
@@ -121,9 +121,9 @@ The matrix is skew-symmetric: `transpose(k)` is `-k`, so `w * k` equals
 
 <div class="nibe-variants" data-family="cross_matrix" data-axes="type">
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::linalg::matrix::cross_matrix_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::linalg::matrix::cross_matrix_vec3f">
 
-#### `nibe::linalg::matrix::cross_matrix_vec3f`
+#### `nibe_gpu::linalg::matrix::cross_matrix_vec3f`
 
 ```wgsl
 @must_use
@@ -152,9 +152,9 @@ For a rotation, `transpose` gives the inverse more cheaply.
 
 <div class="nibe-variants" data-family="inverse" data-axes="type">
 
-<div class="nibe-variant" data-type="mat2x2f" data-qualified-name="nibe::linalg::matrix::inverse_mat2x2f">
+<div class="nibe-variant" data-type="mat2x2f" data-qualified-name="nibe_gpu::linalg::matrix::inverse_mat2x2f">
 
-#### `nibe::linalg::matrix::inverse_mat2x2f`
+#### `nibe_gpu::linalg::matrix::inverse_mat2x2f`
 
 ```wgsl
 @must_use
@@ -163,9 +163,9 @@ public fn inverse_mat2x2f(m: mat2x2f) -> mat2x2f
 
 </div>
 
-<div class="nibe-variant" data-type="mat3x3f" data-qualified-name="nibe::linalg::matrix::inverse_mat3x3f">
+<div class="nibe-variant" data-type="mat3x3f" data-qualified-name="nibe_gpu::linalg::matrix::inverse_mat3x3f">
 
-#### `nibe::linalg::matrix::inverse_mat3x3f`
+#### `nibe_gpu::linalg::matrix::inverse_mat3x3f`
 
 ```wgsl
 @must_use
@@ -177,9 +177,9 @@ every product of 3 entries and its sums stay finite.
 
 </div>
 
-<div class="nibe-variant" data-type="mat4x4f" data-qualified-name="nibe::linalg::matrix::inverse_mat4x4f">
+<div class="nibe-variant" data-type="mat4x4f" data-qualified-name="nibe_gpu::linalg::matrix::inverse_mat4x4f">
 
-#### `nibe::linalg::matrix::inverse_mat4x4f`
+#### `nibe_gpu::linalg::matrix::inverse_mat4x4f`
 
 ```wgsl
 @must_use
@@ -199,9 +199,9 @@ Multiplying the result by a vector `v` gives `a * dot(b, v)`.
 
 <div class="nibe-variants" data-family="outer_product" data-axes="type">
 
-<div class="nibe-variant" data-type="mat2x2f" data-qualified-name="nibe::linalg::matrix::outer_product_mat2x2f">
+<div class="nibe-variant" data-type="mat2x2f" data-qualified-name="nibe_gpu::linalg::matrix::outer_product_mat2x2f">
 
-#### `nibe::linalg::matrix::outer_product_mat2x2f`
+#### `nibe_gpu::linalg::matrix::outer_product_mat2x2f`
 
 ```wgsl
 @must_use
@@ -213,9 +213,9 @@ matrix whose entry at row `i`, column `j` is `a[i] * b[j]`.
 
 </div>
 
-<div class="nibe-variant" data-type="mat2x3f" data-qualified-name="nibe::linalg::matrix::outer_product_mat2x3f">
+<div class="nibe-variant" data-type="mat2x3f" data-qualified-name="nibe_gpu::linalg::matrix::outer_product_mat2x3f">
 
-#### `nibe::linalg::matrix::outer_product_mat2x3f`
+#### `nibe_gpu::linalg::matrix::outer_product_mat2x3f`
 
 ```wgsl
 @must_use
@@ -227,9 +227,9 @@ matrix whose entry at row `i`, column `j` is `a[i] * b[j]`.
 
 </div>
 
-<div class="nibe-variant" data-type="mat2x4f" data-qualified-name="nibe::linalg::matrix::outer_product_mat2x4f">
+<div class="nibe-variant" data-type="mat2x4f" data-qualified-name="nibe_gpu::linalg::matrix::outer_product_mat2x4f">
 
-#### `nibe::linalg::matrix::outer_product_mat2x4f`
+#### `nibe_gpu::linalg::matrix::outer_product_mat2x4f`
 
 ```wgsl
 @must_use
@@ -241,9 +241,9 @@ matrix whose entry at row `i`, column `j` is `a[i] * b[j]`.
 
 </div>
 
-<div class="nibe-variant" data-type="mat3x2f" data-qualified-name="nibe::linalg::matrix::outer_product_mat3x2f">
+<div class="nibe-variant" data-type="mat3x2f" data-qualified-name="nibe_gpu::linalg::matrix::outer_product_mat3x2f">
 
-#### `nibe::linalg::matrix::outer_product_mat3x2f`
+#### `nibe_gpu::linalg::matrix::outer_product_mat3x2f`
 
 ```wgsl
 @must_use
@@ -255,9 +255,9 @@ matrix whose entry at row `i`, column `j` is `a[i] * b[j]`.
 
 </div>
 
-<div class="nibe-variant" data-type="mat3x3f" data-qualified-name="nibe::linalg::matrix::outer_product_mat3x3f">
+<div class="nibe-variant" data-type="mat3x3f" data-qualified-name="nibe_gpu::linalg::matrix::outer_product_mat3x3f">
 
-#### `nibe::linalg::matrix::outer_product_mat3x3f`
+#### `nibe_gpu::linalg::matrix::outer_product_mat3x3f`
 
 ```wgsl
 @must_use
@@ -269,9 +269,9 @@ matrix whose entry at row `i`, column `j` is `a[i] * b[j]`.
 
 </div>
 
-<div class="nibe-variant" data-type="mat3x4f" data-qualified-name="nibe::linalg::matrix::outer_product_mat3x4f">
+<div class="nibe-variant" data-type="mat3x4f" data-qualified-name="nibe_gpu::linalg::matrix::outer_product_mat3x4f">
 
-#### `nibe::linalg::matrix::outer_product_mat3x4f`
+#### `nibe_gpu::linalg::matrix::outer_product_mat3x4f`
 
 ```wgsl
 @must_use
@@ -283,9 +283,9 @@ matrix whose entry at row `i`, column `j` is `a[i] * b[j]`.
 
 </div>
 
-<div class="nibe-variant" data-type="mat4x2f" data-qualified-name="nibe::linalg::matrix::outer_product_mat4x2f">
+<div class="nibe-variant" data-type="mat4x2f" data-qualified-name="nibe_gpu::linalg::matrix::outer_product_mat4x2f">
 
-#### `nibe::linalg::matrix::outer_product_mat4x2f`
+#### `nibe_gpu::linalg::matrix::outer_product_mat4x2f`
 
 ```wgsl
 @must_use
@@ -297,9 +297,9 @@ matrix whose entry at row `i`, column `j` is `a[i] * b[j]`.
 
 </div>
 
-<div class="nibe-variant" data-type="mat4x3f" data-qualified-name="nibe::linalg::matrix::outer_product_mat4x3f">
+<div class="nibe-variant" data-type="mat4x3f" data-qualified-name="nibe_gpu::linalg::matrix::outer_product_mat4x3f">
 
-#### `nibe::linalg::matrix::outer_product_mat4x3f`
+#### `nibe_gpu::linalg::matrix::outer_product_mat4x3f`
 
 ```wgsl
 @must_use
@@ -311,9 +311,9 @@ matrix whose entry at row `i`, column `j` is `a[i] * b[j]`.
 
 </div>
 
-<div class="nibe-variant" data-type="mat4x4f" data-qualified-name="nibe::linalg::matrix::outer_product_mat4x4f">
+<div class="nibe-variant" data-type="mat4x4f" data-qualified-name="nibe_gpu::linalg::matrix::outer_product_mat4x4f">
 
-#### `nibe::linalg::matrix::outer_product_mat4x4f`
+#### `nibe_gpu::linalg::matrix::outer_product_mat4x4f`
 
 ```wgsl
 @must_use

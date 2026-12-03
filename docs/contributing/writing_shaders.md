@@ -13,7 +13,11 @@ would add no useful grouping. Shared infrastructure such as
 
 For example, `math/integer/division.wesl.j2` groups ceiling, floor, and
 Euclidean division. Callers import its functions as
-`nibe::math::integer::division::div_ceil_u32`.
+`nibe_gpu::math::integer::division::div_ceil_u32`.
+
+Library modules import each other by the same path, `nibe_gpu::...`, not
+`package::...`. The npm packager links each module's bundle to the bundles it
+imports only through imports that name the package.
 
 - Group related operations by purpose. They can have separate implementations,
   supported types, and test files.

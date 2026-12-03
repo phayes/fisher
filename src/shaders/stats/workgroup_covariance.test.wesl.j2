@@ -1,9 +1,9 @@
 {% set functions = ["reduce_online_covariance", "reduce_online_covariance_fast"] %}
-import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
+import nibe_gpu::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
 {% for t in types(kind="float") %}
-import nibe::stats::online::OnlineCovariance_{{ t.name }};
-import nibe::stats::workgroup::{reduce_online_covariance_{{ t.name }}, reduce_online_covariance_fast_{{ t.name }}};
-import nibe::math::float::comparison::approx_eq_{{ t.name }};
+import nibe_gpu::stats::online::OnlineCovariance_{{ t.name }};
+import nibe_gpu::stats::workgroup::{reduce_online_covariance_{{ t.name }}, reduce_online_covariance_fast_{{ t.name }}};
+import nibe_gpu::math::float::comparison::approx_eq_{{ t.name }};
 {% endfor %}
 
 // Each lane holds a closed-form set of pairs: `lane_count` pairs whose `x` values

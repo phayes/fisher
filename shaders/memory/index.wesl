@@ -19,7 +19,7 @@
 //! For arrays with padding or custom spacing, use WGSL's built-in
 //! `dot(coord, strides)` with strides measured in array elements.
 
-import nibe::math::integer::division::div_floor_u32;
+import nibe_gpu::math::integer::division::div_floor_u32;
 
 /// Returns the linear index of `coord` in a grid of size `dims`, with `x` varying
 /// fastest: `coord.x + coord.y * dims.x`.

@@ -13,10 +13,10 @@
 //! `lcm_vec3i` returns `vec3u`.
 
 {% for t in types(kind="integer", signed=true) %}
-import nibe::math::integer::arith::unsigned_abs_{{ t.name }};
+import nibe_gpu::math::integer::arith::unsigned_abs_{{ t.name }};
 {% endfor %}
 {% for t in types(kind="integer", signed=false) %}
-import nibe::math::integer::division::div_floor_{{ t.name }};
+import nibe_gpu::math::integer::division::div_floor_{{ t.name }};
 {% endfor %}
 
 {% for t in types(kind="integer") %}

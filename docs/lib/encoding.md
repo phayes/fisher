@@ -13,7 +13,7 @@ These examples store and recover a normal using two floats or 16 bits per
 packed coordinate:
 
 ```wesl
-import nibe::encoding::octahedral::{
+import nibe_gpu::encoding::octahedral::{
     octahedral_decode, octahedral_encode, octahedral_pack, octahedral_unpack,
 };
 
@@ -35,7 +35,7 @@ For the example input, both functions recover approximately
 `vec3f(0.0, 0.6, -0.8)`; storing and recovering a direction can add rounding error.
 
 To store an encoded point without `octahedral_pack`, use `pack2x16snorm` or
-`nibe::encoding::quantize`.
+`nibe_gpu::encoding::quantize`.
 
 Octahedral mapping: [Meyer et al. (2010)](https://doi.org/10.1111/j.1467-8659.2010.01737.x);
 [Cigolle et al. (2014)](https://jcgt.org/published/0003/02/01/).
@@ -54,9 +54,9 @@ both poles.
 
 <div class="nibe-variants" data-family="octahedral_decode" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::encoding::octahedral::octahedral_decode">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::encoding::octahedral::octahedral_decode">
 
-#### `nibe::encoding::octahedral::octahedral_decode`
+#### `nibe_gpu::encoding::octahedral::octahedral_decode`
 
 ```wgsl
 @must_use
@@ -88,9 +88,9 @@ boundaries and a grid of 8,320 directions over the sphere.
 
 <div class="nibe-variants" data-family="octahedral_encode" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::encoding::octahedral::octahedral_encode">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::encoding::octahedral::octahedral_encode">
 
-#### `nibe::encoding::octahedral::octahedral_encode`
+#### `nibe_gpu::encoding::octahedral::octahedral_encode`
 
 ```wgsl
 @must_use
@@ -131,9 +131,9 @@ two candidates decode to nearly equally accurate directions. See
 
 <div class="nibe-variants" data-family="octahedral_pack" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::encoding::octahedral::octahedral_pack">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::encoding::octahedral::octahedral_pack">
 
-#### `nibe::encoding::octahedral::octahedral_pack`
+#### `nibe_gpu::encoding::octahedral::octahedral_pack`
 
 ```wgsl
 @must_use
@@ -158,9 +158,9 @@ Code `-2^(bits - 1)` reads as `-1.0`, though `octahedral_pack` never writes it.
 
 <div class="nibe-variants" data-family="octahedral_unpack" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::encoding::octahedral::octahedral_unpack">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::encoding::octahedral::octahedral_unpack">
 
-#### `nibe::encoding::octahedral::octahedral_unpack`
+#### `nibe_gpu::encoding::octahedral::octahedral_unpack`
 
 ```wgsl
 @must_use
@@ -184,7 +184,7 @@ but reduce precision. Packed widths must sum to at most 32 bits.
 These examples store and recover an 8-bit roughness and a 10-10-10-2 [RGBA](https://en.wikipedia.org/wiki/RGBA_color_model) colour:
 
 ```wesl
-import nibe::encoding::quantize::{
+import nibe_gpu::encoding::quantize::{
     dequantize_unorm_f32, pack_unorm_vec4f, quantize_unorm_f32, unpack_unorm_vec4f,
 };
 
@@ -229,9 +229,9 @@ comes back as `-(2^(bits - 1) - 1)`.
 
 <div class="nibe-variants" data-family="dequantize_snorm" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::encoding::quantize::dequantize_snorm_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::encoding::quantize::dequantize_snorm_f32">
 
-#### `nibe::encoding::quantize::dequantize_snorm_f32`
+#### `nibe_gpu::encoding::quantize::dequantize_snorm_f32`
 
 ```wgsl
 @must_use
@@ -240,9 +240,9 @@ public fn dequantize_snorm_f32(code: i32, bits: u32) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::encoding::quantize::dequantize_snorm_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::encoding::quantize::dequantize_snorm_vec2f">
 
-#### `nibe::encoding::quantize::dequantize_snorm_vec2f`
+#### `nibe_gpu::encoding::quantize::dequantize_snorm_vec2f`
 
 ```wgsl
 @must_use
@@ -253,9 +253,9 @@ Converts each component using the matching component of `bits`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::encoding::quantize::dequantize_snorm_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::encoding::quantize::dequantize_snorm_vec3f">
 
-#### `nibe::encoding::quantize::dequantize_snorm_vec3f`
+#### `nibe_gpu::encoding::quantize::dequantize_snorm_vec3f`
 
 ```wgsl
 @must_use
@@ -266,9 +266,9 @@ Converts each component using the matching component of `bits`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::encoding::quantize::dequantize_snorm_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::encoding::quantize::dequantize_snorm_vec4f">
 
-#### `nibe::encoding::quantize::dequantize_snorm_vec4f`
+#### `nibe_gpu::encoding::quantize::dequantize_snorm_vec4f`
 
 ```wgsl
 @must_use
@@ -299,9 +299,9 @@ With the same `bits`, `quantize_unorm` recovers every code from `0` to
 
 <div class="nibe-variants" data-family="dequantize_unorm" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::encoding::quantize::dequantize_unorm_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::encoding::quantize::dequantize_unorm_f32">
 
-#### `nibe::encoding::quantize::dequantize_unorm_f32`
+#### `nibe_gpu::encoding::quantize::dequantize_unorm_f32`
 
 ```wgsl
 @must_use
@@ -310,9 +310,9 @@ public fn dequantize_unorm_f32(code: u32, bits: u32) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::encoding::quantize::dequantize_unorm_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::encoding::quantize::dequantize_unorm_vec2f">
 
-#### `nibe::encoding::quantize::dequantize_unorm_vec2f`
+#### `nibe_gpu::encoding::quantize::dequantize_unorm_vec2f`
 
 ```wgsl
 @must_use
@@ -323,9 +323,9 @@ Converts each component using the matching component of `bits`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::encoding::quantize::dequantize_unorm_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::encoding::quantize::dequantize_unorm_vec3f">
 
-#### `nibe::encoding::quantize::dequantize_unorm_vec3f`
+#### `nibe_gpu::encoding::quantize::dequantize_unorm_vec3f`
 
 ```wgsl
 @must_use
@@ -336,9 +336,9 @@ Converts each component using the matching component of `bits`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::encoding::quantize::dequantize_unorm_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::encoding::quantize::dequantize_unorm_vec4f">
 
-#### `nibe::encoding::quantize::dequantize_unorm_vec4f`
+#### `nibe_gpu::encoding::quantize::dequantize_unorm_vec4f`
 
 ```wgsl
 @must_use
@@ -368,9 +368,9 @@ last field; unpacking ignores them.
 
 <div class="nibe-variants" data-family="pack_snorm" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::encoding::quantize::pack_snorm_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::encoding::quantize::pack_snorm_vec2f">
 
-#### `nibe::encoding::quantize::pack_snorm_vec2f`
+#### `nibe_gpu::encoding::quantize::pack_snorm_vec2f`
 
 ```wgsl
 @must_use
@@ -383,9 +383,9 @@ For example, with `bits` of
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::encoding::quantize::pack_snorm_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::encoding::quantize::pack_snorm_vec3f">
 
-#### `nibe::encoding::quantize::pack_snorm_vec3f`
+#### `nibe_gpu::encoding::quantize::pack_snorm_vec3f`
 
 ```wgsl
 @must_use
@@ -398,9 +398,9 @@ For example, with `bits` of
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::encoding::quantize::pack_snorm_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::encoding::quantize::pack_snorm_vec4f">
 
-#### `nibe::encoding::quantize::pack_snorm_vec4f`
+#### `nibe_gpu::encoding::quantize::pack_snorm_vec4f`
 
 ```wgsl
 @must_use
@@ -431,9 +431,9 @@ last field; unpacking ignores them.
 
 <div class="nibe-variants" data-family="pack_unorm" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::encoding::quantize::pack_unorm_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::encoding::quantize::pack_unorm_vec2f">
 
-#### `nibe::encoding::quantize::pack_unorm_vec2f`
+#### `nibe_gpu::encoding::quantize::pack_unorm_vec2f`
 
 ```wgsl
 @must_use
@@ -446,9 +446,9 @@ For example, with `bits` of
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::encoding::quantize::pack_unorm_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::encoding::quantize::pack_unorm_vec3f">
 
-#### `nibe::encoding::quantize::pack_unorm_vec3f`
+#### `nibe_gpu::encoding::quantize::pack_unorm_vec3f`
 
 ```wgsl
 @must_use
@@ -461,9 +461,9 @@ For example, with `bits` of
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::encoding::quantize::pack_unorm_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::encoding::quantize::pack_unorm_vec4f">
 
-#### `nibe::encoding::quantize::pack_unorm_vec4f`
+#### `nibe_gpu::encoding::quantize::pack_unorm_vec4f`
 
 ```wgsl
 @must_use
@@ -498,9 +498,9 @@ Values below `-1.0` give `-(2^(bits - 1) - 1)`; values above `1.0` give
 
 <div class="nibe-variants" data-family="quantize_snorm" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::encoding::quantize::quantize_snorm_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::encoding::quantize::quantize_snorm_f32">
 
-#### `nibe::encoding::quantize::quantize_snorm_f32`
+#### `nibe_gpu::encoding::quantize::quantize_snorm_f32`
 
 ```wgsl
 @must_use
@@ -509,9 +509,9 @@ public fn quantize_snorm_f32(value: f32, bits: u32) -> i32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::encoding::quantize::quantize_snorm_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::encoding::quantize::quantize_snorm_vec2f">
 
-#### `nibe::encoding::quantize::quantize_snorm_vec2f`
+#### `nibe_gpu::encoding::quantize::quantize_snorm_vec2f`
 
 ```wgsl
 @must_use
@@ -522,9 +522,9 @@ Encodes each component using the matching component of `bits`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::encoding::quantize::quantize_snorm_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::encoding::quantize::quantize_snorm_vec3f">
 
-#### `nibe::encoding::quantize::quantize_snorm_vec3f`
+#### `nibe_gpu::encoding::quantize::quantize_snorm_vec3f`
 
 ```wgsl
 @must_use
@@ -535,9 +535,9 @@ Encodes each component using the matching component of `bits`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::encoding::quantize::quantize_snorm_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::encoding::quantize::quantize_snorm_vec4f">
 
-#### `nibe::encoding::quantize::quantize_snorm_vec4f`
+#### `nibe_gpu::encoding::quantize::quantize_snorm_vec4f`
 
 ```wgsl
 @must_use
@@ -567,9 +567,9 @@ fixes clamping and the endpoint codes.
 
 <div class="nibe-variants" data-family="quantize_unorm" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::encoding::quantize::quantize_unorm_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::encoding::quantize::quantize_unorm_f32">
 
-#### `nibe::encoding::quantize::quantize_unorm_f32`
+#### `nibe_gpu::encoding::quantize::quantize_unorm_f32`
 
 ```wgsl
 @must_use
@@ -578,9 +578,9 @@ public fn quantize_unorm_f32(value: f32, bits: u32) -> u32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::encoding::quantize::quantize_unorm_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::encoding::quantize::quantize_unorm_vec2f">
 
-#### `nibe::encoding::quantize::quantize_unorm_vec2f`
+#### `nibe_gpu::encoding::quantize::quantize_unorm_vec2f`
 
 ```wgsl
 @must_use
@@ -591,9 +591,9 @@ Encodes each component using the matching component of `bits`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::encoding::quantize::quantize_unorm_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::encoding::quantize::quantize_unorm_vec3f">
 
-#### `nibe::encoding::quantize::quantize_unorm_vec3f`
+#### `nibe_gpu::encoding::quantize::quantize_unorm_vec3f`
 
 ```wgsl
 @must_use
@@ -604,9 +604,9 @@ Encodes each component using the matching component of `bits`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::encoding::quantize::quantize_unorm_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::encoding::quantize::quantize_unorm_vec4f">
 
-#### `nibe::encoding::quantize::quantize_unorm_vec4f`
+#### `nibe_gpu::encoding::quantize::quantize_unorm_vec4f`
 
 ```wgsl
 @must_use
@@ -638,9 +638,9 @@ last field; unpacking ignores them.
 
 <div class="nibe-variants" data-family="unpack_snorm" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::encoding::quantize::unpack_snorm_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::encoding::quantize::unpack_snorm_vec2f">
 
-#### `nibe::encoding::quantize::unpack_snorm_vec2f`
+#### `nibe_gpu::encoding::quantize::unpack_snorm_vec2f`
 
 ```wgsl
 @must_use
@@ -653,9 +653,9 @@ For example, with `bits` of
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::encoding::quantize::unpack_snorm_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::encoding::quantize::unpack_snorm_vec3f">
 
-#### `nibe::encoding::quantize::unpack_snorm_vec3f`
+#### `nibe_gpu::encoding::quantize::unpack_snorm_vec3f`
 
 ```wgsl
 @must_use
@@ -668,9 +668,9 @@ For example, with `bits` of
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::encoding::quantize::unpack_snorm_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::encoding::quantize::unpack_snorm_vec4f">
 
-#### `nibe::encoding::quantize::unpack_snorm_vec4f`
+#### `nibe_gpu::encoding::quantize::unpack_snorm_vec4f`
 
 ```wgsl
 @must_use
@@ -702,9 +702,9 @@ last field; unpacking ignores them.
 
 <div class="nibe-variants" data-family="unpack_unorm" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::encoding::quantize::unpack_unorm_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::encoding::quantize::unpack_unorm_vec2f">
 
-#### `nibe::encoding::quantize::unpack_unorm_vec2f`
+#### `nibe_gpu::encoding::quantize::unpack_unorm_vec2f`
 
 ```wgsl
 @must_use
@@ -717,9 +717,9 @@ For example, with `bits` of
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::encoding::quantize::unpack_unorm_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::encoding::quantize::unpack_unorm_vec3f">
 
-#### `nibe::encoding::quantize::unpack_unorm_vec3f`
+#### `nibe_gpu::encoding::quantize::unpack_unorm_vec3f`
 
 ```wgsl
 @must_use
@@ -732,9 +732,9 @@ For example, with `bits` of
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::encoding::quantize::unpack_unorm_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::encoding::quantize::unpack_unorm_vec4f">
 
-#### `nibe::encoding::quantize::unpack_unorm_vec4f`
+#### `nibe_gpu::encoding::quantize::unpack_unorm_vec4f`
 
 ```wgsl
 @must_use

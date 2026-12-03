@@ -5,13 +5,13 @@
 //! to `1`, with features about one lattice cell across. It samples a lattice of
 //! triangles (2D), [tetrahedra](https://en.wikipedia.org/wiki/Tetrahedron) (3D) or their 4D counterparts instead of squares
 //! or cubes, so it shows fewer axis-aligned artefacts than
-//! `nibe::noise::gradient`, and each sample blends only 3, 4 or 5 lattice
+//! `nibe_gpu::noise::gradient`, and each sample blends only 3, 4 or 5 lattice
 //! points. 4D noise suits 3D noise that changes smoothly over time.
 //!
 //! Different seeds give unrelated noise, and the noise doesn't repeat.
 //!
 //! ```wesl
-//! import nibe::noise::simplex::simplex_noise_vec3f;
+//! import nibe_gpu::noise::simplex::simplex_noise_vec3f;
 //!
 //! // Returns a wind gust strength from about 0 to 1 at `position`, in metres,
 //! // and time `t`, in seconds: gusts about 20 metres across that change over
@@ -57,7 +57,7 @@
 // Differences from webgl-noise:
 // - Corner gradients come from `hash_cell` of each corner's integer lattice
 //   cell and a seed, through the lattice gradients shared with
-//   `nibe::noise::gradient`, instead of the `mod289` permutation polynomial
+//   `nibe_gpu::noise::gradient`, instead of the `mod289` permutation polynomial
 //   and its 41-point and 7x7 gradient grids. The noise therefore takes a seed
 //   and doesn't repeat every 289 cells. In 4D the gradient is one of the 32
 //   directions `(0, +-1, +-1, +-1)` and their permutations, scaled to unit
@@ -92,11 +92,11 @@
 // components up to 2^21 in 2D and 3D, or 2^20 in 4D, those are whole numbers
 // below 2^24, exact in `f32`, and the cells and the `+1` corners fit in `i32`.
 
-import nibe::hash::vector::{hash_cell_vec2i, hash_cell_vec3i, hash_cell_vec4i};
-import nibe::math::consts::frac_1_sqrt_2;
+import nibe_gpu::hash::vector::{hash_cell_vec2i, hash_cell_vec3i, hash_cell_vec4i};
+import nibe_gpu::math::consts::frac_1_sqrt_2;
 
-// Lattice gradients, shared by `nibe::noise::gradient` and
-// `nibe::noise::simplex`:
+// Lattice gradients, shared by `nibe_gpu::noise::gradient` and
+// `nibe_gpu::noise::simplex`:
 // - 2D: one of 16 unit directions at multiples of 22.5 degrees, number
 //   `hash_cell_vec2i(cell, seed).x >> 28`, counting anticlockwise from +x.
 //   This is procgena's terrain table and index.

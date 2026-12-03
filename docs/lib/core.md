@@ -9,8 +9,8 @@ Size a dispatch for a one-dimensional job and find which item each invocation ha
 Size a dispatch on the GPU from an earlier pass's item count, then launch it indirectly:
 
 ```wesl
-public import nibe::workgroup::WORKGROUP_SIZE;
-import nibe::dispatch::{dispatch_size_1d, linear_invocation_index};
+public import nibe_gpu::workgroup::WORKGROUP_SIZE;
+import nibe_gpu::dispatch::{dispatch_size_1d, linear_invocation_index};
 
 @group(0) @binding(0) var<storage, read_write> items: array<u32>;
 @group(0) @binding(1) var<storage, read> item_count: u32;
@@ -42,8 +42,8 @@ fn process(
 Cover the job with any nonzero dispatch size using a grid-stride loop:
 
 ```wesl
-public import nibe::workgroup::WORKGROUP_SIZE;
-import nibe::dispatch::{
+public import nibe_gpu::workgroup::WORKGROUP_SIZE;
+import nibe_gpu::dispatch::{
     dispatch_invocation_count,
     grid_stride_next,
     linear_invocation_index
@@ -75,14 +75,14 @@ fn process_all(
 For a 2D or 3D grid of items, use these instead:
 
 - Workgroup counts per axis: `div_ceil_vec2u(item_dims, workgroup_dims)` or
-  `div_ceil_vec3u` in `nibe::math::integer::division`.
+  `div_ceil_vec3u` in `nibe_gpu::math::integer::division`.
 - Grid coordinate: the `global_invocation_id` builtin.
 - Bounds check: `all(global_invocation_id.xy < item_dims)`, or
   `all(global_invocation_id < item_dims)` in 3D, before using an item. A
   linear `index < count` check is not enough: rounding up pads every row, so
   a padding coordinate can flatten onto a real item's index.
 - Linear index of a coordinate inside the grid: `flatten_2d` or `flatten_3d`
-  in `nibe::memory::index`.
+  in `nibe_gpu::memory::index`.
 
 ### dispatch_invocation_count
 
@@ -98,9 +98,9 @@ Returns `0` if any count is zero. A total above
 
 <div class="nibe-variants" data-family="dispatch_invocation_count" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::dispatch::dispatch_invocation_count">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::dispatch::dispatch_invocation_count">
 
-#### `nibe::dispatch::dispatch_invocation_count`
+#### `nibe_gpu::dispatch::dispatch_invocation_count`
 
 ```wgsl
 @must_use
@@ -136,9 +136,9 @@ Results:
 
 <div class="nibe-variants" data-family="dispatch_size_1d" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::dispatch::dispatch_size_1d">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::dispatch::dispatch_size_1d">
 
-#### `nibe::dispatch::dispatch_size_1d`
+#### `nibe_gpu::dispatch::dispatch_size_1d`
 
 ```wgsl
 @must_use
@@ -166,9 +166,9 @@ Edge cases:
 
 <div class="nibe-variants" data-family="grid_stride_next" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::dispatch::grid_stride_next">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::dispatch::grid_stride_next">
 
-#### `nibe::dispatch::grid_stride_next`
+#### `nibe_gpu::dispatch::grid_stride_next`
 
 ```wgsl
 @must_use
@@ -201,9 +201,9 @@ extra invocations never land on a real item.
 
 <div class="nibe-variants" data-family="linear_invocation_index" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::dispatch::linear_invocation_index">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::dispatch::linear_invocation_index">
 
-#### `nibe::dispatch::linear_invocation_index`
+#### `nibe_gpu::dispatch::linear_invocation_index`
 
 ```wgsl
 @must_use
@@ -218,7 +218,7 @@ public fn linear_invocation_index(workgroup_id: vec3u, num_workgroups: vec3u, lo
 
 Shared pipeline configuration and invocation context for compute shaders.
 
-Import from `nibe::workgroup` so your entry point and the libraries it
+Import from `nibe_gpu::workgroup` so your entry point and the libraries it
 calls agree on one configuration.
 
 Choose one workgroup mode when creating the pipeline:
@@ -266,9 +266,9 @@ requires a one-dimensional workgroup. No subgroup-size override is needed.
 
 <div class="nibe-variants" data-family="WorkgroupContext" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::workgroup::WorkgroupContext">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::workgroup::WorkgroupContext">
 
-#### `nibe::workgroup::WorkgroupContext`
+#### `nibe_gpu::workgroup::WorkgroupContext`
 
 ```wgsl
 public struct WorkgroupContext {
@@ -313,9 +313,9 @@ A reachable call rejects scalar-only configuration at pipeline creation.
 
 <div class="nibe-variants" data-family="require_dimensional_config" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::workgroup::require_dimensional_config">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::workgroup::require_dimensional_config">
 
-#### `nibe::workgroup::require_dimensional_config`
+#### `nibe_gpu::workgroup::require_dimensional_config`
 
 ```wgsl
 public fn require_dimensional_config()
@@ -332,9 +332,9 @@ A reachable call rejects an incompatible total at pipeline creation.
 
 <div class="nibe-variants" data-family="require_power_of_two_workgroup" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::workgroup::require_power_of_two_workgroup">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::workgroup::require_power_of_two_workgroup">
 
-#### `nibe::workgroup::require_power_of_two_workgroup`
+#### `nibe_gpu::workgroup::require_power_of_two_workgroup`
 
 ```wgsl
 public fn require_power_of_two_workgroup()
@@ -352,9 +352,9 @@ even when the entry point does not use `WORKGROUP_SIZE` in its attributes.
 
 <div class="nibe-variants" data-family="require_workgroup_config" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::workgroup::require_workgroup_config">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::workgroup::require_workgroup_config">
 
-#### `nibe::workgroup::require_workgroup_config`
+#### `nibe_gpu::workgroup::require_workgroup_config`
 
 ```wgsl
 public fn require_workgroup_config()

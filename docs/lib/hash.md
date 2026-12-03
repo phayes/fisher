@@ -16,7 +16,7 @@ Convert integer hashes to [floating-point](https://en.wikipedia.org/wiki/Floatin
 Vector inputs are converted one component at a time.
 
 These conversions do not scramble the input. For pseudo-random results,
-pass a hash, such as one from `nibe::hash::integer`, rather than a raw
+pass a hash, such as one from `nibe_gpu::hash::integer`, rather than a raw
 counter or coordinate. Both ignore the low 8 bits, so inputs from `0`
 through `255` all map to `0.0`.
 
@@ -34,9 +34,9 @@ possible results, so the mean is `-2^-24` rather than exactly zero.
 
 <div class="nibe-variants" data-family="hash_to_signed_unit" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::hash::float::hash_to_signed_unit_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::hash::float::hash_to_signed_unit_f32">
 
-#### `nibe::hash::float::hash_to_signed_unit_f32`
+#### `nibe_gpu::hash::float::hash_to_signed_unit_f32`
 
 ```wgsl
 @must_use
@@ -45,9 +45,9 @@ public fn hash_to_signed_unit_f32(bits: u32) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::hash::float::hash_to_signed_unit_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::hash::float::hash_to_signed_unit_vec2f">
 
-#### `nibe::hash::float::hash_to_signed_unit_vec2f`
+#### `nibe_gpu::hash::float::hash_to_signed_unit_vec2f`
 
 ```wgsl
 @must_use
@@ -58,9 +58,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::hash::float::hash_to_signed_unit_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::hash::float::hash_to_signed_unit_vec3f">
 
-#### `nibe::hash::float::hash_to_signed_unit_vec3f`
+#### `nibe_gpu::hash::float::hash_to_signed_unit_vec3f`
 
 ```wgsl
 @must_use
@@ -71,9 +71,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::hash::float::hash_to_signed_unit_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::hash::float::hash_to_signed_unit_vec4f">
 
-#### `nibe::hash::float::hash_to_signed_unit_vec4f`
+#### `nibe_gpu::hash::float::hash_to_signed_unit_vec4f`
 
 ```wgsl
 @must_use
@@ -100,9 +100,9 @@ possible results.
 
 <div class="nibe-variants" data-family="hash_to_unit" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::hash::float::hash_to_unit_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::hash::float::hash_to_unit_f32">
 
-#### `nibe::hash::float::hash_to_unit_f32`
+#### `nibe_gpu::hash::float::hash_to_unit_f32`
 
 ```wgsl
 @must_use
@@ -111,9 +111,9 @@ public fn hash_to_unit_f32(bits: u32) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::hash::float::hash_to_unit_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::hash::float::hash_to_unit_vec2f">
 
-#### `nibe::hash::float::hash_to_unit_vec2f`
+#### `nibe_gpu::hash::float::hash_to_unit_vec2f`
 
 ```wgsl
 @must_use
@@ -124,9 +124,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::hash::float::hash_to_unit_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::hash::float::hash_to_unit_vec3f">
 
-#### `nibe::hash::float::hash_to_unit_vec3f`
+#### `nibe_gpu::hash::float::hash_to_unit_vec3f`
 
 ```wgsl
 @must_use
@@ -137,9 +137,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::hash::float::hash_to_unit_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::hash::float::hash_to_unit_vec4f">
 
-#### `nibe::hash::float::hash_to_unit_vec4f`
+#### `nibe_gpu::hash::float::hash_to_unit_vec4f`
 
 ```wgsl
 @must_use
@@ -180,9 +180,9 @@ results, and for a fixed value, distinct seeds do too. The result equals
 
 <div class="nibe-variants" data-family="hash_combine" data-axes="type">
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::hash::integer::hash_combine_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::hash::integer::hash_combine_u32">
 
-#### `nibe::hash::integer::hash_combine_u32`
+#### `nibe_gpu::hash::integer::hash_combine_u32`
 
 ```wgsl
 @must_use
@@ -204,9 +204,9 @@ add or combine a nonzero constant first if a zero input must not give zero.
 
 <div class="nibe-variants" data-family="lowbias32" data-axes="type">
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::hash::integer::lowbias32_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::hash::integer::lowbias32_u32">
 
-#### `nibe::hash::integer::lowbias32_u32`
+#### `nibe_gpu::hash::integer::lowbias32_u32`
 
 ```wgsl
 @must_use
@@ -225,9 +225,9 @@ Distinct values always give distinct results.
 
 <div class="nibe-variants" data-family="pcg" data-axes="type">
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::hash::integer::pcg_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::hash::integer::pcg_u32">
 
-#### `nibe::hash::integer::pcg_u32`
+#### `nibe_gpu::hash::integer::pcg_u32`
 
 ```wgsl
 @must_use
@@ -248,9 +248,9 @@ Distinct values always give distinct results.
 
 <div class="nibe-variants" data-family="pcg3d" data-axes="type">
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::hash::integer::pcg3d_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::hash::integer::pcg3d_vec3u">
 
-#### `nibe::hash::integer::pcg3d_vec3u`
+#### `nibe_gpu::hash::integer::pcg3d_vec3u`
 
 ```wgsl
 @must_use
@@ -271,9 +271,9 @@ Distinct values always give distinct results.
 
 <div class="nibe-variants" data-family="pcg4d" data-axes="type">
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::hash::integer::pcg4d_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::hash::integer::pcg4d_vec4u">
 
-#### `nibe::hash::integer::pcg4d_vec4u`
+#### `nibe_gpu::hash::integer::pcg4d_vec4u`
 
 ```wgsl
 @must_use
@@ -313,9 +313,9 @@ combine a nonzero constant first if a zero input must give a nonzero result.
 
 <div class="nibe-variants" data-family="fmix32" data-axes="type">
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::hash::vector::fmix32_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::hash::vector::fmix32_u32">
 
-#### `nibe::hash::vector::fmix32_u32`
+#### `nibe_gpu::hash::vector::fmix32_u32`
 
 ```wgsl
 @must_use
@@ -334,9 +334,9 @@ is not a unique identifier for a vector.
 
 <div class="nibe-variants" data-family="hash" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::hash::vector::hash_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::hash::vector::hash_vec2u">
 
-#### `nibe::hash::vector::hash_vec2u`
+#### `nibe_gpu::hash::vector::hash_vec2u`
 
 ```wgsl
 @must_use
@@ -346,13 +346,13 @@ public fn hash_vec2u(value: vec2u) -> u32
 Returns one `u32` hash combining both components of `value`.
 
 This is the same as `hash_combine_u32(value.x, value.y)` from
-`nibe::hash::integer`.
+`nibe_gpu::hash::integer`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::hash::vector::hash_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::hash::vector::hash_vec3u">
 
-#### `nibe::hash::vector::hash_vec3u`
+#### `nibe_gpu::hash::vector::hash_vec3u`
 
 ```wgsl
 @must_use
@@ -363,9 +363,9 @@ Returns one `u32` hash combining all three components of `value`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::hash::vector::hash_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::hash::vector::hash_vec4u">
 
-#### `nibe::hash::vector::hash_vec4u`
+#### `nibe_gpu::hash::vector::hash_vec4u`
 
 ```wgsl
 @must_use
@@ -382,9 +382,9 @@ Returns one `u32` hash combining all four components of `value`.
 
 <div class="nibe-variants" data-family="hash_cell" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::hash::vector::hash_cell_vec2i">
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::hash::vector::hash_cell_vec2i">
 
-#### `nibe::hash::vector::hash_cell_vec2i`
+#### `nibe_gpu::hash::vector::hash_cell_vec2i`
 
 ```wgsl
 @must_use
@@ -402,9 +402,9 @@ Distinct `(cell, seed)` pairs always give distinct results.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::hash::vector::hash_cell_vec3i">
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::hash::vector::hash_cell_vec3i">
 
-#### `nibe::hash::vector::hash_cell_vec3i`
+#### `nibe_gpu::hash::vector::hash_cell_vec3i`
 
 ```wgsl
 @must_use
@@ -422,9 +422,9 @@ Distinct `(cell, seed)` pairs always give distinct results.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::hash::vector::hash_cell_vec4i">
+<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe_gpu::hash::vector::hash_cell_vec4i">
 
-#### `nibe::hash::vector::hash_cell_vec4i`
+#### `nibe_gpu::hash::vector::hash_cell_vec4i`
 
 ```wgsl
 @must_use
@@ -455,9 +455,9 @@ Distinct input vectors always give distinct output vectors.
 
 <div class="nibe-variants" data-family="pcg2d" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::hash::vector::pcg2d_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::hash::vector::pcg2d_vec2u">
 
-#### `nibe::hash::vector::pcg2d_vec2u`
+#### `nibe_gpu::hash::vector::pcg2d_vec2u`
 
 ```wgsl
 @must_use
@@ -480,9 +480,9 @@ a host `XXH32` call.
 
 <div class="nibe-variants" data-family="xxhash32" data-axes="type">
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::hash::vector::xxhash32_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::hash::vector::xxhash32_u32">
 
-#### `nibe::hash::vector::xxhash32_u32`
+#### `nibe_gpu::hash::vector::xxhash32_u32`
 
 ```wgsl
 @must_use
@@ -493,9 +493,9 @@ Distinct values always give distinct results.
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::hash::vector::xxhash32_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::hash::vector::xxhash32_vec2u">
 
-#### `nibe::hash::vector::xxhash32_vec2u`
+#### `nibe_gpu::hash::vector::xxhash32_vec2u`
 
 ```wgsl
 @must_use
@@ -510,9 +510,9 @@ When `value.x` is `0`, the result equals `xxhash32_u32(value.y)`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::hash::vector::xxhash32_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::hash::vector::xxhash32_vec3u">
 
-#### `nibe::hash::vector::xxhash32_vec3u`
+#### `nibe_gpu::hash::vector::xxhash32_vec3u`
 
 ```wgsl
 @must_use
@@ -525,9 +525,9 @@ is not a unique identifier for a vector.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::hash::vector::xxhash32_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::hash::vector::xxhash32_vec4u">
 
-#### `nibe::hash::vector::xxhash32_vec4u`
+#### `nibe_gpu::hash::vector::xxhash32_vec4u`
 
 ```wgsl
 @must_use

@@ -441,7 +441,7 @@ mod tests {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
         let mut resolver = Router::new();
         resolver.mount_resolver(
-            "nibe".parse().unwrap(),
+            "nibe_gpu".parse().unwrap(),
             FileResolver::new(root.join("shaders")),
         );
         resolver.mount_resolver(
@@ -466,7 +466,7 @@ mod tests {
                 .map(|(name, value)| {
                     (
                         wesl::mangler::EscapeMangler
-                            .mangle(&"nibe::workgroup".parse().unwrap(), name),
+                            .mangle(&"nibe_gpu::workgroup".parse().unwrap(), name),
                         f64::from(value),
                     )
                 })

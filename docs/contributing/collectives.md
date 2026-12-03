@@ -13,7 +13,7 @@ participation and result visibility in the [public contract](contracts.md).
 
 ## Choose scratch banks
 
-`nibe::collectives::scratch` provides three size classes, each with independent **A**/**B** banks:
+`nibe_gpu::collectives::scratch` provides three size classes, each with independent **A**/**B** banks:
 
 - `scratch_1a` and `scratch_1b`: one `u32` per invocation.
 - `scratch_2a` and `scratch_2b`: one `vec2<u32>` per invocation.

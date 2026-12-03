@@ -26,7 +26,7 @@ the [branch cut](https://en.wikipedia.org/wiki/Branch_point#Branch_cuts) along t
 `complex_root_of_unity` gives the [twiddle factors](https://en.wikipedia.org/wiki/Twiddle_factor) of a [Fourier transform](https://en.wikipedia.org/wiki/Discrete_Fourier_transform).
 
 ```wesl
-import nibe::math::complex::{complex_conj_vec2f, complex_mul_vec2f, complex_root_of_unity};
+import nibe_gpu::math::complex::{complex_conj_vec2f, complex_mul_vec2f, complex_root_of_unity};
 
 // One term of a forward discrete Fourier transform of size `n`:
 // sample `x` at index `j`, weighted for output bin `k`.
@@ -41,15 +41,15 @@ fn dft_term(x: vec2f, j: u32, k: u32, n: u32) -> vec2f {
 ### complex_abs
 
 Unlike `length`, avoids overflow and underflow from squaring very large or
-very small components. This is `hypot` from `nibe::math::float::stable`
+very small components. This is `hypot` from `nibe_gpu::math::float::stable`
 applied to the real and imaginary parts; its requirements, accuracy and
 known issue apply.
 
 <div class="nibe-variants" data-family="complex_abs" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::complex::complex_abs_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::complex::complex_abs_vec2f">
 
-#### `nibe::math::complex::complex_abs_vec2f`
+#### `nibe_gpu::math::complex::complex_abs_vec2f`
 
 ```wgsl
 @must_use
@@ -60,9 +60,9 @@ Returns |z|, the distance of `z` from zero.
 
 </div>
 
-<div class="nibe-variant" data-type="mat2x2f" data-qualified-name="nibe::math::complex::complex_abs_mat2x2f">
+<div class="nibe-variant" data-type="mat2x2f" data-qualified-name="nibe_gpu::math::complex::complex_abs_mat2x2f">
 
-#### `nibe::math::complex::complex_abs_mat2x2f`
+#### `nibe_gpu::math::complex::complex_abs_mat2x2f`
 
 ```wgsl
 @must_use
@@ -73,9 +73,9 @@ Returns |z|, the distance of `z` from zero, for each column.
 
 </div>
 
-<div class="nibe-variant" data-type="mat3x2f" data-qualified-name="nibe::math::complex::complex_abs_mat3x2f">
+<div class="nibe-variant" data-type="mat3x2f" data-qualified-name="nibe_gpu::math::complex::complex_abs_mat3x2f">
 
-#### `nibe::math::complex::complex_abs_mat3x2f`
+#### `nibe_gpu::math::complex::complex_abs_mat3x2f`
 
 ```wgsl
 @must_use
@@ -86,9 +86,9 @@ Returns |z|, the distance of `z` from zero, for each column.
 
 </div>
 
-<div class="nibe-variant" data-type="mat4x2f" data-qualified-name="nibe::math::complex::complex_abs_mat4x2f">
+<div class="nibe-variant" data-type="mat4x2f" data-qualified-name="nibe_gpu::math::complex::complex_abs_mat4x2f">
 
-#### `nibe::math::complex::complex_abs_mat4x2f`
+#### `nibe_gpu::math::complex::complex_abs_mat4x2f`
 
 ```wgsl
 @must_use
@@ -121,9 +121,9 @@ accuracy is not guaranteed. See
 
 <div class="nibe-variants" data-family="complex_arg" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::math::complex::complex_arg">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::math::complex::complex_arg">
 
-#### `nibe::math::complex::complex_arg`
+#### `nibe_gpu::math::complex::complex_arg`
 
 ```wgsl
 @must_use
@@ -140,9 +140,9 @@ Returns the complex conjugate: the imaginary part negated.
 
 <div class="nibe-variants" data-family="complex_conj" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::complex::complex_conj_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::complex::complex_conj_vec2f">
 
-#### `nibe::math::complex::complex_conj_vec2f`
+#### `nibe_gpu::math::complex::complex_conj_vec2f`
 
 ```wgsl
 @must_use
@@ -151,9 +151,9 @@ public fn complex_conj_vec2f(z: vec2f) -> vec2f
 
 </div>
 
-<div class="nibe-variant" data-type="mat2x2f" data-qualified-name="nibe::math::complex::complex_conj_mat2x2f">
+<div class="nibe-variant" data-type="mat2x2f" data-qualified-name="nibe_gpu::math::complex::complex_conj_mat2x2f">
 
-#### `nibe::math::complex::complex_conj_mat2x2f`
+#### `nibe_gpu::math::complex::complex_conj_mat2x2f`
 
 ```wgsl
 @must_use
@@ -165,9 +165,9 @@ each column.
 
 </div>
 
-<div class="nibe-variant" data-type="mat3x2f" data-qualified-name="nibe::math::complex::complex_conj_mat3x2f">
+<div class="nibe-variant" data-type="mat3x2f" data-qualified-name="nibe_gpu::math::complex::complex_conj_mat3x2f">
 
-#### `nibe::math::complex::complex_conj_mat3x2f`
+#### `nibe_gpu::math::complex::complex_conj_mat3x2f`
 
 ```wgsl
 @must_use
@@ -179,9 +179,9 @@ each column.
 
 </div>
 
-<div class="nibe-variant" data-type="mat4x2f" data-qualified-name="nibe::math::complex::complex_conj_mat4x2f">
+<div class="nibe-variant" data-type="mat4x2f" data-qualified-name="nibe_gpu::math::complex::complex_conj_mat4x2f">
 
-#### `nibe::math::complex::complex_conj_mat4x2f`
+#### `nibe_gpu::math::complex::complex_conj_mat4x2f`
 
 ```wgsl
 @must_use
@@ -213,9 +213,9 @@ can add error.
 
 <div class="nibe-variants" data-family="complex_div" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::complex::complex_div_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::complex::complex_div_vec2f">
 
-#### `nibe::math::complex::complex_div_vec2f`
+#### `nibe_gpu::math::complex::complex_div_vec2f`
 
 ```wgsl
 @must_use
@@ -224,9 +224,9 @@ public fn complex_div_vec2f(a: vec2f, b: vec2f) -> vec2f
 
 </div>
 
-<div class="nibe-variant" data-type="mat2x2f" data-qualified-name="nibe::math::complex::complex_div_mat2x2f">
+<div class="nibe-variant" data-type="mat2x2f" data-qualified-name="nibe_gpu::math::complex::complex_div_mat2x2f">
 
-#### `nibe::math::complex::complex_div_mat2x2f`
+#### `nibe_gpu::math::complex::complex_div_mat2x2f`
 
 ```wgsl
 @must_use
@@ -238,9 +238,9 @@ each column.
 
 </div>
 
-<div class="nibe-variant" data-type="mat3x2f" data-qualified-name="nibe::math::complex::complex_div_mat3x2f">
+<div class="nibe-variant" data-type="mat3x2f" data-qualified-name="nibe_gpu::math::complex::complex_div_mat3x2f">
 
-#### `nibe::math::complex::complex_div_mat3x2f`
+#### `nibe_gpu::math::complex::complex_div_mat3x2f`
 
 ```wgsl
 @must_use
@@ -252,9 +252,9 @@ each column.
 
 </div>
 
-<div class="nibe-variant" data-type="mat4x2f" data-qualified-name="nibe::math::complex::complex_div_mat4x2f">
+<div class="nibe-variant" data-type="mat4x2f" data-qualified-name="nibe_gpu::math::complex::complex_div_mat4x2f">
 
-#### `nibe::math::complex::complex_div_mat4x2f`
+#### `nibe_gpu::math::complex::complex_div_mat4x2f`
 
 ```wgsl
 @must_use
@@ -283,9 +283,9 @@ relative error can be large.
 
 <div class="nibe-variants" data-family="complex_dot" data-axes="type">
 
-<div class="nibe-variant" data-type="mat2x2f" data-qualified-name="nibe::math::complex::complex_dot_mat2x2f">
+<div class="nibe-variant" data-type="mat2x2f" data-qualified-name="nibe_gpu::math::complex::complex_dot_mat2x2f">
 
-#### `nibe::math::complex::complex_dot_mat2x2f`
+#### `nibe_gpu::math::complex::complex_dot_mat2x2f`
 
 ```wgsl
 @must_use
@@ -294,9 +294,9 @@ public fn complex_dot_mat2x2f(a: mat2x2f, b: mat2x2f) -> vec2f
 
 </div>
 
-<div class="nibe-variant" data-type="mat3x2f" data-qualified-name="nibe::math::complex::complex_dot_mat3x2f">
+<div class="nibe-variant" data-type="mat3x2f" data-qualified-name="nibe_gpu::math::complex::complex_dot_mat3x2f">
 
-#### `nibe::math::complex::complex_dot_mat3x2f`
+#### `nibe_gpu::math::complex::complex_dot_mat3x2f`
 
 ```wgsl
 @must_use
@@ -305,9 +305,9 @@ public fn complex_dot_mat3x2f(a: mat3x2f, b: mat3x2f) -> vec2f
 
 </div>
 
-<div class="nibe-variant" data-type="mat4x2f" data-qualified-name="nibe::math::complex::complex_dot_mat4x2f">
+<div class="nibe-variant" data-type="mat4x2f" data-qualified-name="nibe_gpu::math::complex::complex_dot_mat4x2f">
 
-#### `nibe::math::complex::complex_dot_mat4x2f`
+#### `nibe_gpu::math::complex::complex_dot_mat4x2f`
 
 ```wgsl
 @must_use
@@ -331,9 +331,9 @@ more accurate.
 
 <div class="nibe-variants" data-family="complex_exp" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::math::complex::complex_exp">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::math::complex::complex_exp">
 
-#### `nibe::math::complex::complex_exp`
+#### `nibe_gpu::math::complex::complex_exp`
 
 ```wgsl
 @must_use
@@ -356,9 +356,9 @@ stays inside the bounded range for every input.
 
 <div class="nibe-variants" data-family="complex_from_angle" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::math::complex::complex_from_angle">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::math::complex::complex_from_angle">
 
-#### `nibe::math::complex::complex_from_angle`
+#### `nibe_gpu::math::complex::complex_from_angle`
 
 ```wgsl
 @must_use
@@ -382,9 +382,9 @@ and `cos`. Most GPUs are far more accurate.
 
 <div class="nibe-variants" data-family="complex_from_polar" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::math::complex::complex_from_polar">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::math::complex::complex_from_polar">
 
-#### `nibe::math::complex::complex_from_polar`
+#### `nibe_gpu::math::complex::complex_from_polar`
 
 ```wgsl
 @must_use
@@ -417,9 +417,9 @@ accuracy is not guaranteed. See
 
 <div class="nibe-variants" data-family="complex_log" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::math::complex::complex_log">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::math::complex::complex_log">
 
-#### `nibe::math::complex::complex_log`
+#### `nibe_gpu::math::complex::complex_log`
 
 ```wgsl
 @must_use
@@ -440,9 +440,9 @@ component can be large.
 
 <div class="nibe-variants" data-family="complex_mul" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::complex::complex_mul_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::complex::complex_mul_vec2f">
 
-#### `nibe::math::complex::complex_mul_vec2f`
+#### `nibe_gpu::math::complex::complex_mul_vec2f`
 
 ```wgsl
 @must_use
@@ -451,9 +451,9 @@ public fn complex_mul_vec2f(a: vec2f, b: vec2f) -> vec2f
 
 </div>
 
-<div class="nibe-variant" data-type="mat2x2f" data-qualified-name="nibe::math::complex::complex_mul_mat2x2f">
+<div class="nibe-variant" data-type="mat2x2f" data-qualified-name="nibe_gpu::math::complex::complex_mul_mat2x2f">
 
-#### `nibe::math::complex::complex_mul_mat2x2f`
+#### `nibe_gpu::math::complex::complex_mul_mat2x2f`
 
 ```wgsl
 @must_use
@@ -465,9 +465,9 @@ each column.
 
 </div>
 
-<div class="nibe-variant" data-type="mat3x2f" data-qualified-name="nibe::math::complex::complex_mul_mat3x2f">
+<div class="nibe-variant" data-type="mat3x2f" data-qualified-name="nibe_gpu::math::complex::complex_mul_mat3x2f">
 
-#### `nibe::math::complex::complex_mul_mat3x2f`
+#### `nibe_gpu::math::complex::complex_mul_mat3x2f`
 
 ```wgsl
 @must_use
@@ -479,9 +479,9 @@ each column.
 
 </div>
 
-<div class="nibe-variant" data-type="mat4x2f" data-qualified-name="nibe::math::complex::complex_mul_mat4x2f">
+<div class="nibe-variant" data-type="mat4x2f" data-qualified-name="nibe_gpu::math::complex::complex_mul_mat4x2f">
 
-#### `nibe::math::complex::complex_mul_mat4x2f`
+#### `nibe_gpu::math::complex::complex_mul_mat4x2f`
 
 ```wgsl
 @must_use
@@ -517,9 +517,9 @@ accuracy is not guaranteed. See
 
 <div class="nibe-variants" data-family="complex_pow" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::math::complex::complex_pow">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::math::complex::complex_pow">
 
-#### `nibe::math::complex::complex_pow`
+#### `nibe_gpu::math::complex::complex_pow`
 
 ```wgsl
 @must_use
@@ -540,9 +540,9 @@ of 1 / |z| of the exact value.
 
 <div class="nibe-variants" data-family="complex_recip" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::math::complex::complex_recip">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::math::complex::complex_recip">
 
-#### `nibe::math::complex::complex_recip`
+#### `nibe_gpu::math::complex::complex_recip`
 
 ```wgsl
 @must_use
@@ -570,9 +570,9 @@ them never exceeds π/4. Most GPUs are far more accurate.
 
 <div class="nibe-variants" data-family="complex_root_of_unity" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::math::complex::complex_root_of_unity">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::math::complex::complex_root_of_unity">
 
-#### `nibe::math::complex::complex_root_of_unity`
+#### `nibe_gpu::math::complex::complex_root_of_unity`
 
 ```wgsl
 @must_use
@@ -593,9 +593,9 @@ component can be large.
 
 <div class="nibe-variants" data-family="complex_scale" data-axes="type">
 
-<div class="nibe-variant" data-type="mat2x2f" data-qualified-name="nibe::math::complex::complex_scale_mat2x2f">
+<div class="nibe-variant" data-type="mat2x2f" data-qualified-name="nibe_gpu::math::complex::complex_scale_mat2x2f">
 
-#### `nibe::math::complex::complex_scale_mat2x2f`
+#### `nibe_gpu::math::complex::complex_scale_mat2x2f`
 
 ```wgsl
 @must_use
@@ -604,9 +604,9 @@ public fn complex_scale_mat2x2f(m: mat2x2f, w: vec2f) -> mat2x2f
 
 </div>
 
-<div class="nibe-variant" data-type="mat3x2f" data-qualified-name="nibe::math::complex::complex_scale_mat3x2f">
+<div class="nibe-variant" data-type="mat3x2f" data-qualified-name="nibe_gpu::math::complex::complex_scale_mat3x2f">
 
-#### `nibe::math::complex::complex_scale_mat3x2f`
+#### `nibe_gpu::math::complex::complex_scale_mat3x2f`
 
 ```wgsl
 @must_use
@@ -615,9 +615,9 @@ public fn complex_scale_mat3x2f(m: mat3x2f, w: vec2f) -> mat3x2f
 
 </div>
 
-<div class="nibe-variant" data-type="mat4x2f" data-qualified-name="nibe::math::complex::complex_scale_mat4x2f">
+<div class="nibe-variant" data-type="mat4x2f" data-qualified-name="nibe_gpu::math::complex::complex_scale_mat4x2f">
 
-#### `nibe::math::complex::complex_scale_mat4x2f`
+#### `nibe_gpu::math::complex::complex_scale_mat4x2f`
 
 ```wgsl
 @must_use
@@ -647,9 +647,9 @@ accuracy is not guaranteed. See
 
 <div class="nibe-variants" data-family="complex_sqrt" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::math::complex::complex_sqrt">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::math::complex::complex_sqrt">
 
-#### `nibe::math::complex::complex_sqrt`
+#### `nibe_gpu::math::complex::complex_sqrt`
 
 ```wgsl
 @must_use
@@ -671,9 +671,9 @@ For a unit `z` it is the rotation matrix for the angle `complex_arg(z)`.
 
 <div class="nibe-variants" data-family="complex_to_real_matrix" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::math::complex::complex_to_real_matrix">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::math::complex::complex_to_real_matrix">
 
-#### `nibe::math::complex::complex_to_real_matrix`
+#### `nibe_gpu::math::complex::complex_to_real_matrix`
 
 ```wgsl
 @must_use
@@ -696,7 +696,7 @@ value directly.
 
 ### Constants
 
-Module: `nibe::math::consts`
+Module: `nibe_gpu::math::consts`
 
 #### `pi`
 
@@ -870,9 +870,9 @@ the comparison's arithmetic. See
 
 <div class="nibe-variants" data-family="approx_eq" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::float::comparison::approx_eq_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_f32">
 
-#### `nibe::math::float::comparison::approx_eq_f32`
+#### `nibe_gpu::math::float::comparison::approx_eq_f32`
 
 ```wgsl
 @must_use
@@ -881,9 +881,9 @@ public fn approx_eq_f32(a: f32, b: f32, abs_tol: f32, rel_tol: f32) -> bool
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::float::comparison::approx_eq_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_vec2f">
 
-#### `nibe::math::float::comparison::approx_eq_vec2f`
+#### `nibe_gpu::math::float::comparison::approx_eq_vec2f`
 
 ```wgsl
 @must_use
@@ -892,9 +892,9 @@ public fn approx_eq_vec2f(a: vec2f, b: vec2f, abs_tol: f32, rel_tol: f32) -> boo
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::float::comparison::approx_eq_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_vec3f">
 
-#### `nibe::math::float::comparison::approx_eq_vec3f`
+#### `nibe_gpu::math::float::comparison::approx_eq_vec3f`
 
 ```wgsl
 @must_use
@@ -903,9 +903,9 @@ public fn approx_eq_vec3f(a: vec3f, b: vec3f, abs_tol: f32, rel_tol: f32) -> boo
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::float::comparison::approx_eq_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_vec4f">
 
-#### `nibe::math::float::comparison::approx_eq_vec4f`
+#### `nibe_gpu::math::float::comparison::approx_eq_vec4f`
 
 ```wgsl
 @must_use
@@ -914,9 +914,9 @@ public fn approx_eq_vec4f(a: vec4f, b: vec4f, abs_tol: f32, rel_tol: f32) -> boo
 
 </div>
 
-<div class="nibe-variant" data-type="mat2x2f" data-qualified-name="nibe::math::float::comparison::approx_eq_mat2x2f">
+<div class="nibe-variant" data-type="mat2x2f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_mat2x2f">
 
-#### `nibe::math::float::comparison::approx_eq_mat2x2f`
+#### `nibe_gpu::math::float::comparison::approx_eq_mat2x2f`
 
 ```wgsl
 @must_use
@@ -925,9 +925,9 @@ public fn approx_eq_mat2x2f(a: mat2x2f, b: mat2x2f, abs_tol: f32, rel_tol: f32) 
 
 </div>
 
-<div class="nibe-variant" data-type="mat2x3f" data-qualified-name="nibe::math::float::comparison::approx_eq_mat2x3f">
+<div class="nibe-variant" data-type="mat2x3f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_mat2x3f">
 
-#### `nibe::math::float::comparison::approx_eq_mat2x3f`
+#### `nibe_gpu::math::float::comparison::approx_eq_mat2x3f`
 
 ```wgsl
 @must_use
@@ -936,9 +936,9 @@ public fn approx_eq_mat2x3f(a: mat2x3f, b: mat2x3f, abs_tol: f32, rel_tol: f32) 
 
 </div>
 
-<div class="nibe-variant" data-type="mat2x4f" data-qualified-name="nibe::math::float::comparison::approx_eq_mat2x4f">
+<div class="nibe-variant" data-type="mat2x4f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_mat2x4f">
 
-#### `nibe::math::float::comparison::approx_eq_mat2x4f`
+#### `nibe_gpu::math::float::comparison::approx_eq_mat2x4f`
 
 ```wgsl
 @must_use
@@ -947,9 +947,9 @@ public fn approx_eq_mat2x4f(a: mat2x4f, b: mat2x4f, abs_tol: f32, rel_tol: f32) 
 
 </div>
 
-<div class="nibe-variant" data-type="mat3x2f" data-qualified-name="nibe::math::float::comparison::approx_eq_mat3x2f">
+<div class="nibe-variant" data-type="mat3x2f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_mat3x2f">
 
-#### `nibe::math::float::comparison::approx_eq_mat3x2f`
+#### `nibe_gpu::math::float::comparison::approx_eq_mat3x2f`
 
 ```wgsl
 @must_use
@@ -958,9 +958,9 @@ public fn approx_eq_mat3x2f(a: mat3x2f, b: mat3x2f, abs_tol: f32, rel_tol: f32) 
 
 </div>
 
-<div class="nibe-variant" data-type="mat3x3f" data-qualified-name="nibe::math::float::comparison::approx_eq_mat3x3f">
+<div class="nibe-variant" data-type="mat3x3f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_mat3x3f">
 
-#### `nibe::math::float::comparison::approx_eq_mat3x3f`
+#### `nibe_gpu::math::float::comparison::approx_eq_mat3x3f`
 
 ```wgsl
 @must_use
@@ -969,9 +969,9 @@ public fn approx_eq_mat3x3f(a: mat3x3f, b: mat3x3f, abs_tol: f32, rel_tol: f32) 
 
 </div>
 
-<div class="nibe-variant" data-type="mat3x4f" data-qualified-name="nibe::math::float::comparison::approx_eq_mat3x4f">
+<div class="nibe-variant" data-type="mat3x4f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_mat3x4f">
 
-#### `nibe::math::float::comparison::approx_eq_mat3x4f`
+#### `nibe_gpu::math::float::comparison::approx_eq_mat3x4f`
 
 ```wgsl
 @must_use
@@ -980,9 +980,9 @@ public fn approx_eq_mat3x4f(a: mat3x4f, b: mat3x4f, abs_tol: f32, rel_tol: f32) 
 
 </div>
 
-<div class="nibe-variant" data-type="mat4x2f" data-qualified-name="nibe::math::float::comparison::approx_eq_mat4x2f">
+<div class="nibe-variant" data-type="mat4x2f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_mat4x2f">
 
-#### `nibe::math::float::comparison::approx_eq_mat4x2f`
+#### `nibe_gpu::math::float::comparison::approx_eq_mat4x2f`
 
 ```wgsl
 @must_use
@@ -991,9 +991,9 @@ public fn approx_eq_mat4x2f(a: mat4x2f, b: mat4x2f, abs_tol: f32, rel_tol: f32) 
 
 </div>
 
-<div class="nibe-variant" data-type="mat4x3f" data-qualified-name="nibe::math::float::comparison::approx_eq_mat4x3f">
+<div class="nibe-variant" data-type="mat4x3f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_mat4x3f">
 
-#### `nibe::math::float::comparison::approx_eq_mat4x3f`
+#### `nibe_gpu::math::float::comparison::approx_eq_mat4x3f`
 
 ```wgsl
 @must_use
@@ -1002,9 +1002,9 @@ public fn approx_eq_mat4x3f(a: mat4x3f, b: mat4x3f, abs_tol: f32, rel_tol: f32) 
 
 </div>
 
-<div class="nibe-variant" data-type="mat4x4f" data-qualified-name="nibe::math::float::comparison::approx_eq_mat4x4f">
+<div class="nibe-variant" data-type="mat4x4f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_mat4x4f">
 
-#### `nibe::math::float::comparison::approx_eq_mat4x4f`
+#### `nibe_gpu::math::float::comparison::approx_eq_mat4x4f`
 
 ```wgsl
 @must_use
@@ -1033,9 +1033,9 @@ the comparison's arithmetic. See
 
 <div class="nibe-variants" data-family="approx_eq_abs" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::float::comparison::approx_eq_abs_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_abs_f32">
 
-#### `nibe::math::float::comparison::approx_eq_abs_f32`
+#### `nibe_gpu::math::float::comparison::approx_eq_abs_f32`
 
 ```wgsl
 @must_use
@@ -1044,9 +1044,9 @@ public fn approx_eq_abs_f32(a: f32, b: f32, tol: f32) -> bool
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::float::comparison::approx_eq_abs_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_abs_vec2f">
 
-#### `nibe::math::float::comparison::approx_eq_abs_vec2f`
+#### `nibe_gpu::math::float::comparison::approx_eq_abs_vec2f`
 
 ```wgsl
 @must_use
@@ -1055,9 +1055,9 @@ public fn approx_eq_abs_vec2f(a: vec2f, b: vec2f, tol: f32) -> bool
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::float::comparison::approx_eq_abs_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_abs_vec3f">
 
-#### `nibe::math::float::comparison::approx_eq_abs_vec3f`
+#### `nibe_gpu::math::float::comparison::approx_eq_abs_vec3f`
 
 ```wgsl
 @must_use
@@ -1066,9 +1066,9 @@ public fn approx_eq_abs_vec3f(a: vec3f, b: vec3f, tol: f32) -> bool
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::float::comparison::approx_eq_abs_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_abs_vec4f">
 
-#### `nibe::math::float::comparison::approx_eq_abs_vec4f`
+#### `nibe_gpu::math::float::comparison::approx_eq_abs_vec4f`
 
 ```wgsl
 @must_use
@@ -1077,9 +1077,9 @@ public fn approx_eq_abs_vec4f(a: vec4f, b: vec4f, tol: f32) -> bool
 
 </div>
 
-<div class="nibe-variant" data-type="mat2x2f" data-qualified-name="nibe::math::float::comparison::approx_eq_abs_mat2x2f">
+<div class="nibe-variant" data-type="mat2x2f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_abs_mat2x2f">
 
-#### `nibe::math::float::comparison::approx_eq_abs_mat2x2f`
+#### `nibe_gpu::math::float::comparison::approx_eq_abs_mat2x2f`
 
 ```wgsl
 @must_use
@@ -1088,9 +1088,9 @@ public fn approx_eq_abs_mat2x2f(a: mat2x2f, b: mat2x2f, tol: f32) -> bool
 
 </div>
 
-<div class="nibe-variant" data-type="mat2x3f" data-qualified-name="nibe::math::float::comparison::approx_eq_abs_mat2x3f">
+<div class="nibe-variant" data-type="mat2x3f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_abs_mat2x3f">
 
-#### `nibe::math::float::comparison::approx_eq_abs_mat2x3f`
+#### `nibe_gpu::math::float::comparison::approx_eq_abs_mat2x3f`
 
 ```wgsl
 @must_use
@@ -1099,9 +1099,9 @@ public fn approx_eq_abs_mat2x3f(a: mat2x3f, b: mat2x3f, tol: f32) -> bool
 
 </div>
 
-<div class="nibe-variant" data-type="mat2x4f" data-qualified-name="nibe::math::float::comparison::approx_eq_abs_mat2x4f">
+<div class="nibe-variant" data-type="mat2x4f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_abs_mat2x4f">
 
-#### `nibe::math::float::comparison::approx_eq_abs_mat2x4f`
+#### `nibe_gpu::math::float::comparison::approx_eq_abs_mat2x4f`
 
 ```wgsl
 @must_use
@@ -1110,9 +1110,9 @@ public fn approx_eq_abs_mat2x4f(a: mat2x4f, b: mat2x4f, tol: f32) -> bool
 
 </div>
 
-<div class="nibe-variant" data-type="mat3x2f" data-qualified-name="nibe::math::float::comparison::approx_eq_abs_mat3x2f">
+<div class="nibe-variant" data-type="mat3x2f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_abs_mat3x2f">
 
-#### `nibe::math::float::comparison::approx_eq_abs_mat3x2f`
+#### `nibe_gpu::math::float::comparison::approx_eq_abs_mat3x2f`
 
 ```wgsl
 @must_use
@@ -1121,9 +1121,9 @@ public fn approx_eq_abs_mat3x2f(a: mat3x2f, b: mat3x2f, tol: f32) -> bool
 
 </div>
 
-<div class="nibe-variant" data-type="mat3x3f" data-qualified-name="nibe::math::float::comparison::approx_eq_abs_mat3x3f">
+<div class="nibe-variant" data-type="mat3x3f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_abs_mat3x3f">
 
-#### `nibe::math::float::comparison::approx_eq_abs_mat3x3f`
+#### `nibe_gpu::math::float::comparison::approx_eq_abs_mat3x3f`
 
 ```wgsl
 @must_use
@@ -1132,9 +1132,9 @@ public fn approx_eq_abs_mat3x3f(a: mat3x3f, b: mat3x3f, tol: f32) -> bool
 
 </div>
 
-<div class="nibe-variant" data-type="mat3x4f" data-qualified-name="nibe::math::float::comparison::approx_eq_abs_mat3x4f">
+<div class="nibe-variant" data-type="mat3x4f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_abs_mat3x4f">
 
-#### `nibe::math::float::comparison::approx_eq_abs_mat3x4f`
+#### `nibe_gpu::math::float::comparison::approx_eq_abs_mat3x4f`
 
 ```wgsl
 @must_use
@@ -1143,9 +1143,9 @@ public fn approx_eq_abs_mat3x4f(a: mat3x4f, b: mat3x4f, tol: f32) -> bool
 
 </div>
 
-<div class="nibe-variant" data-type="mat4x2f" data-qualified-name="nibe::math::float::comparison::approx_eq_abs_mat4x2f">
+<div class="nibe-variant" data-type="mat4x2f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_abs_mat4x2f">
 
-#### `nibe::math::float::comparison::approx_eq_abs_mat4x2f`
+#### `nibe_gpu::math::float::comparison::approx_eq_abs_mat4x2f`
 
 ```wgsl
 @must_use
@@ -1154,9 +1154,9 @@ public fn approx_eq_abs_mat4x2f(a: mat4x2f, b: mat4x2f, tol: f32) -> bool
 
 </div>
 
-<div class="nibe-variant" data-type="mat4x3f" data-qualified-name="nibe::math::float::comparison::approx_eq_abs_mat4x3f">
+<div class="nibe-variant" data-type="mat4x3f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_abs_mat4x3f">
 
-#### `nibe::math::float::comparison::approx_eq_abs_mat4x3f`
+#### `nibe_gpu::math::float::comparison::approx_eq_abs_mat4x3f`
 
 ```wgsl
 @must_use
@@ -1165,9 +1165,9 @@ public fn approx_eq_abs_mat4x3f(a: mat4x3f, b: mat4x3f, tol: f32) -> bool
 
 </div>
 
-<div class="nibe-variant" data-type="mat4x4f" data-qualified-name="nibe::math::float::comparison::approx_eq_abs_mat4x4f">
+<div class="nibe-variant" data-type="mat4x4f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_abs_mat4x4f">
 
-#### `nibe::math::float::comparison::approx_eq_abs_mat4x4f`
+#### `nibe_gpu::math::float::comparison::approx_eq_abs_mat4x4f`
 
 ```wgsl
 @must_use
@@ -1192,9 +1192,9 @@ the comparison's arithmetic. See
 
 <div class="nibe-variants" data-family="approx_eq_each" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::float::comparison::approx_eq_each_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_each_f32">
 
-#### `nibe::math::float::comparison::approx_eq_each_f32`
+#### `nibe_gpu::math::float::comparison::approx_eq_each_f32`
 
 ```wgsl
 @must_use
@@ -1208,9 +1208,9 @@ Returns `true` when `a` and `b` match.
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::float::comparison::approx_eq_each_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_each_vec2f">
 
-#### `nibe::math::float::comparison::approx_eq_each_vec2f`
+#### `nibe_gpu::math::float::comparison::approx_eq_each_vec2f`
 
 ```wgsl
 @must_use
@@ -1224,9 +1224,9 @@ Returns a mask that is `true` in each component where `a` and `b` match.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::float::comparison::approx_eq_each_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_each_vec3f">
 
-#### `nibe::math::float::comparison::approx_eq_each_vec3f`
+#### `nibe_gpu::math::float::comparison::approx_eq_each_vec3f`
 
 ```wgsl
 @must_use
@@ -1240,9 +1240,9 @@ Returns a mask that is `true` in each component where `a` and `b` match.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::float::comparison::approx_eq_each_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_each_vec4f">
 
-#### `nibe::math::float::comparison::approx_eq_each_vec4f`
+#### `nibe_gpu::math::float::comparison::approx_eq_each_vec4f`
 
 ```wgsl
 @must_use
@@ -1256,9 +1256,9 @@ Returns a mask that is `true` in each component where `a` and `b` match.
 
 </div>
 
-<div class="nibe-variant" data-type="mat2x2f" data-qualified-name="nibe::math::float::comparison::approx_eq_each_mat2x2f">
+<div class="nibe-variant" data-type="mat2x2f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_each_mat2x2f">
 
-#### `nibe::math::float::comparison::approx_eq_each_mat2x2f`
+#### `nibe_gpu::math::float::comparison::approx_eq_each_mat2x2f`
 
 ```wgsl
 @must_use
@@ -1273,9 +1273,9 @@ element where `a` and `b` match and `0.0` elsewhere.
 
 </div>
 
-<div class="nibe-variant" data-type="mat2x3f" data-qualified-name="nibe::math::float::comparison::approx_eq_each_mat2x3f">
+<div class="nibe-variant" data-type="mat2x3f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_each_mat2x3f">
 
-#### `nibe::math::float::comparison::approx_eq_each_mat2x3f`
+#### `nibe_gpu::math::float::comparison::approx_eq_each_mat2x3f`
 
 ```wgsl
 @must_use
@@ -1290,9 +1290,9 @@ element where `a` and `b` match and `0.0` elsewhere.
 
 </div>
 
-<div class="nibe-variant" data-type="mat2x4f" data-qualified-name="nibe::math::float::comparison::approx_eq_each_mat2x4f">
+<div class="nibe-variant" data-type="mat2x4f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_each_mat2x4f">
 
-#### `nibe::math::float::comparison::approx_eq_each_mat2x4f`
+#### `nibe_gpu::math::float::comparison::approx_eq_each_mat2x4f`
 
 ```wgsl
 @must_use
@@ -1307,9 +1307,9 @@ element where `a` and `b` match and `0.0` elsewhere.
 
 </div>
 
-<div class="nibe-variant" data-type="mat3x2f" data-qualified-name="nibe::math::float::comparison::approx_eq_each_mat3x2f">
+<div class="nibe-variant" data-type="mat3x2f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_each_mat3x2f">
 
-#### `nibe::math::float::comparison::approx_eq_each_mat3x2f`
+#### `nibe_gpu::math::float::comparison::approx_eq_each_mat3x2f`
 
 ```wgsl
 @must_use
@@ -1324,9 +1324,9 @@ element where `a` and `b` match and `0.0` elsewhere.
 
 </div>
 
-<div class="nibe-variant" data-type="mat3x3f" data-qualified-name="nibe::math::float::comparison::approx_eq_each_mat3x3f">
+<div class="nibe-variant" data-type="mat3x3f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_each_mat3x3f">
 
-#### `nibe::math::float::comparison::approx_eq_each_mat3x3f`
+#### `nibe_gpu::math::float::comparison::approx_eq_each_mat3x3f`
 
 ```wgsl
 @must_use
@@ -1341,9 +1341,9 @@ element where `a` and `b` match and `0.0` elsewhere.
 
 </div>
 
-<div class="nibe-variant" data-type="mat3x4f" data-qualified-name="nibe::math::float::comparison::approx_eq_each_mat3x4f">
+<div class="nibe-variant" data-type="mat3x4f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_each_mat3x4f">
 
-#### `nibe::math::float::comparison::approx_eq_each_mat3x4f`
+#### `nibe_gpu::math::float::comparison::approx_eq_each_mat3x4f`
 
 ```wgsl
 @must_use
@@ -1358,9 +1358,9 @@ element where `a` and `b` match and `0.0` elsewhere.
 
 </div>
 
-<div class="nibe-variant" data-type="mat4x2f" data-qualified-name="nibe::math::float::comparison::approx_eq_each_mat4x2f">
+<div class="nibe-variant" data-type="mat4x2f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_each_mat4x2f">
 
-#### `nibe::math::float::comparison::approx_eq_each_mat4x2f`
+#### `nibe_gpu::math::float::comparison::approx_eq_each_mat4x2f`
 
 ```wgsl
 @must_use
@@ -1375,9 +1375,9 @@ element where `a` and `b` match and `0.0` elsewhere.
 
 </div>
 
-<div class="nibe-variant" data-type="mat4x3f" data-qualified-name="nibe::math::float::comparison::approx_eq_each_mat4x3f">
+<div class="nibe-variant" data-type="mat4x3f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_each_mat4x3f">
 
-#### `nibe::math::float::comparison::approx_eq_each_mat4x3f`
+#### `nibe_gpu::math::float::comparison::approx_eq_each_mat4x3f`
 
 ```wgsl
 @must_use
@@ -1392,9 +1392,9 @@ element where `a` and `b` match and `0.0` elsewhere.
 
 </div>
 
-<div class="nibe-variant" data-type="mat4x4f" data-qualified-name="nibe::math::float::comparison::approx_eq_each_mat4x4f">
+<div class="nibe-variant" data-type="mat4x4f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_each_mat4x4f">
 
-#### `nibe::math::float::comparison::approx_eq_each_mat4x4f`
+#### `nibe_gpu::math::float::comparison::approx_eq_each_mat4x4f`
 
 ```wgsl
 @must_use
@@ -1432,9 +1432,9 @@ the comparison's arithmetic. See
 
 <div class="nibe-variants" data-family="approx_eq_rel" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::float::comparison::approx_eq_rel_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_rel_f32">
 
-#### `nibe::math::float::comparison::approx_eq_rel_f32`
+#### `nibe_gpu::math::float::comparison::approx_eq_rel_f32`
 
 ```wgsl
 @must_use
@@ -1443,9 +1443,9 @@ public fn approx_eq_rel_f32(a: f32, b: f32, tol: f32) -> bool
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::float::comparison::approx_eq_rel_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_rel_vec2f">
 
-#### `nibe::math::float::comparison::approx_eq_rel_vec2f`
+#### `nibe_gpu::math::float::comparison::approx_eq_rel_vec2f`
 
 ```wgsl
 @must_use
@@ -1454,9 +1454,9 @@ public fn approx_eq_rel_vec2f(a: vec2f, b: vec2f, tol: f32) -> bool
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::float::comparison::approx_eq_rel_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_rel_vec3f">
 
-#### `nibe::math::float::comparison::approx_eq_rel_vec3f`
+#### `nibe_gpu::math::float::comparison::approx_eq_rel_vec3f`
 
 ```wgsl
 @must_use
@@ -1465,9 +1465,9 @@ public fn approx_eq_rel_vec3f(a: vec3f, b: vec3f, tol: f32) -> bool
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::float::comparison::approx_eq_rel_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_rel_vec4f">
 
-#### `nibe::math::float::comparison::approx_eq_rel_vec4f`
+#### `nibe_gpu::math::float::comparison::approx_eq_rel_vec4f`
 
 ```wgsl
 @must_use
@@ -1476,9 +1476,9 @@ public fn approx_eq_rel_vec4f(a: vec4f, b: vec4f, tol: f32) -> bool
 
 </div>
 
-<div class="nibe-variant" data-type="mat2x2f" data-qualified-name="nibe::math::float::comparison::approx_eq_rel_mat2x2f">
+<div class="nibe-variant" data-type="mat2x2f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_rel_mat2x2f">
 
-#### `nibe::math::float::comparison::approx_eq_rel_mat2x2f`
+#### `nibe_gpu::math::float::comparison::approx_eq_rel_mat2x2f`
 
 ```wgsl
 @must_use
@@ -1487,9 +1487,9 @@ public fn approx_eq_rel_mat2x2f(a: mat2x2f, b: mat2x2f, tol: f32) -> bool
 
 </div>
 
-<div class="nibe-variant" data-type="mat2x3f" data-qualified-name="nibe::math::float::comparison::approx_eq_rel_mat2x3f">
+<div class="nibe-variant" data-type="mat2x3f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_rel_mat2x3f">
 
-#### `nibe::math::float::comparison::approx_eq_rel_mat2x3f`
+#### `nibe_gpu::math::float::comparison::approx_eq_rel_mat2x3f`
 
 ```wgsl
 @must_use
@@ -1498,9 +1498,9 @@ public fn approx_eq_rel_mat2x3f(a: mat2x3f, b: mat2x3f, tol: f32) -> bool
 
 </div>
 
-<div class="nibe-variant" data-type="mat2x4f" data-qualified-name="nibe::math::float::comparison::approx_eq_rel_mat2x4f">
+<div class="nibe-variant" data-type="mat2x4f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_rel_mat2x4f">
 
-#### `nibe::math::float::comparison::approx_eq_rel_mat2x4f`
+#### `nibe_gpu::math::float::comparison::approx_eq_rel_mat2x4f`
 
 ```wgsl
 @must_use
@@ -1509,9 +1509,9 @@ public fn approx_eq_rel_mat2x4f(a: mat2x4f, b: mat2x4f, tol: f32) -> bool
 
 </div>
 
-<div class="nibe-variant" data-type="mat3x2f" data-qualified-name="nibe::math::float::comparison::approx_eq_rel_mat3x2f">
+<div class="nibe-variant" data-type="mat3x2f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_rel_mat3x2f">
 
-#### `nibe::math::float::comparison::approx_eq_rel_mat3x2f`
+#### `nibe_gpu::math::float::comparison::approx_eq_rel_mat3x2f`
 
 ```wgsl
 @must_use
@@ -1520,9 +1520,9 @@ public fn approx_eq_rel_mat3x2f(a: mat3x2f, b: mat3x2f, tol: f32) -> bool
 
 </div>
 
-<div class="nibe-variant" data-type="mat3x3f" data-qualified-name="nibe::math::float::comparison::approx_eq_rel_mat3x3f">
+<div class="nibe-variant" data-type="mat3x3f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_rel_mat3x3f">
 
-#### `nibe::math::float::comparison::approx_eq_rel_mat3x3f`
+#### `nibe_gpu::math::float::comparison::approx_eq_rel_mat3x3f`
 
 ```wgsl
 @must_use
@@ -1531,9 +1531,9 @@ public fn approx_eq_rel_mat3x3f(a: mat3x3f, b: mat3x3f, tol: f32) -> bool
 
 </div>
 
-<div class="nibe-variant" data-type="mat3x4f" data-qualified-name="nibe::math::float::comparison::approx_eq_rel_mat3x4f">
+<div class="nibe-variant" data-type="mat3x4f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_rel_mat3x4f">
 
-#### `nibe::math::float::comparison::approx_eq_rel_mat3x4f`
+#### `nibe_gpu::math::float::comparison::approx_eq_rel_mat3x4f`
 
 ```wgsl
 @must_use
@@ -1542,9 +1542,9 @@ public fn approx_eq_rel_mat3x4f(a: mat3x4f, b: mat3x4f, tol: f32) -> bool
 
 </div>
 
-<div class="nibe-variant" data-type="mat4x2f" data-qualified-name="nibe::math::float::comparison::approx_eq_rel_mat4x2f">
+<div class="nibe-variant" data-type="mat4x2f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_rel_mat4x2f">
 
-#### `nibe::math::float::comparison::approx_eq_rel_mat4x2f`
+#### `nibe_gpu::math::float::comparison::approx_eq_rel_mat4x2f`
 
 ```wgsl
 @must_use
@@ -1553,9 +1553,9 @@ public fn approx_eq_rel_mat4x2f(a: mat4x2f, b: mat4x2f, tol: f32) -> bool
 
 </div>
 
-<div class="nibe-variant" data-type="mat4x3f" data-qualified-name="nibe::math::float::comparison::approx_eq_rel_mat4x3f">
+<div class="nibe-variant" data-type="mat4x3f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_rel_mat4x3f">
 
-#### `nibe::math::float::comparison::approx_eq_rel_mat4x3f`
+#### `nibe_gpu::math::float::comparison::approx_eq_rel_mat4x3f`
 
 ```wgsl
 @must_use
@@ -1564,9 +1564,9 @@ public fn approx_eq_rel_mat4x3f(a: mat4x3f, b: mat4x3f, tol: f32) -> bool
 
 </div>
 
-<div class="nibe-variant" data-type="mat4x4f" data-qualified-name="nibe::math::float::comparison::approx_eq_rel_mat4x4f">
+<div class="nibe-variant" data-type="mat4x4f" data-qualified-name="nibe_gpu::math::float::comparison::approx_eq_rel_mat4x4f">
 
-#### `nibe::math::float::comparison::approx_eq_rel_mat4x4f`
+#### `nibe_gpu::math::float::comparison::approx_eq_rel_mat4x4f`
 
 ```wgsl
 @must_use
@@ -1613,9 +1613,9 @@ above 2^126, WGSL gives no accuracy bound.
 
 <div class="nibe-variants" data-family="div_or" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::float::reciprocal::div_or_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::math::float::reciprocal::div_or_f32">
 
-#### `nibe::math::float::reciprocal::div_or_f32`
+#### `nibe_gpu::math::float::reciprocal::div_or_f32`
 
 ```wgsl
 @must_use
@@ -1624,9 +1624,9 @@ public fn div_or_f32(numerator: f32, denominator: f32, fallback: f32) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::float::reciprocal::div_or_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::float::reciprocal::div_or_vec2f">
 
-#### `nibe::math::float::reciprocal::div_or_vec2f`
+#### `nibe_gpu::math::float::reciprocal::div_or_vec2f`
 
 ```wgsl
 @must_use
@@ -1638,9 +1638,9 @@ or returns the matching component of `fallback`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::float::reciprocal::div_or_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::math::float::reciprocal::div_or_vec3f">
 
-#### `nibe::math::float::reciprocal::div_or_vec3f`
+#### `nibe_gpu::math::float::reciprocal::div_or_vec3f`
 
 ```wgsl
 @must_use
@@ -1652,9 +1652,9 @@ or returns the matching component of `fallback`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::float::reciprocal::div_or_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::math::float::reciprocal::div_or_vec4f">
 
-#### `nibe::math::float::reciprocal::div_or_vec4f`
+#### `nibe_gpu::math::float::reciprocal::div_or_vec4f`
 
 ```wgsl
 @must_use
@@ -1690,9 +1690,9 @@ above 2^126, WGSL gives no accuracy bound.
 
 <div class="nibe-variants" data-family="div_or_zero" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::float::reciprocal::div_or_zero_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::math::float::reciprocal::div_or_zero_f32">
 
-#### `nibe::math::float::reciprocal::div_or_zero_f32`
+#### `nibe_gpu::math::float::reciprocal::div_or_zero_f32`
 
 ```wgsl
 @must_use
@@ -1701,9 +1701,9 @@ public fn div_or_zero_f32(numerator: f32, denominator: f32) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::float::reciprocal::div_or_zero_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::float::reciprocal::div_or_zero_vec2f">
 
-#### `nibe::math::float::reciprocal::div_or_zero_vec2f`
+#### `nibe_gpu::math::float::reciprocal::div_or_zero_vec2f`
 
 ```wgsl
 @must_use
@@ -1714,9 +1714,9 @@ Divides each component using the matching component of `denominator`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::float::reciprocal::div_or_zero_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::math::float::reciprocal::div_or_zero_vec3f">
 
-#### `nibe::math::float::reciprocal::div_or_zero_vec3f`
+#### `nibe_gpu::math::float::reciprocal::div_or_zero_vec3f`
 
 ```wgsl
 @must_use
@@ -1727,9 +1727,9 @@ Divides each component using the matching component of `denominator`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::float::reciprocal::div_or_zero_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::math::float::reciprocal::div_or_zero_vec4f">
 
-#### `nibe::math::float::reciprocal::div_or_zero_vec4f`
+#### `nibe_gpu::math::float::reciprocal::div_or_zero_vec4f`
 
 ```wgsl
 @must_use
@@ -1764,9 +1764,9 @@ provides no accuracy bound; the reciprocal is subnormal and may become zero.
 
 <div class="nibe-variants" data-family="recip_or" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::float::reciprocal::recip_or_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::math::float::reciprocal::recip_or_f32">
 
-#### `nibe::math::float::reciprocal::recip_or_f32`
+#### `nibe_gpu::math::float::reciprocal::recip_or_f32`
 
 ```wgsl
 @must_use
@@ -1775,9 +1775,9 @@ public fn recip_or_f32(value: f32, fallback: f32) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::float::reciprocal::recip_or_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::float::reciprocal::recip_or_vec2f">
 
-#### `nibe::math::float::reciprocal::recip_or_vec2f`
+#### `nibe_gpu::math::float::reciprocal::recip_or_vec2f`
 
 ```wgsl
 @must_use
@@ -1788,9 +1788,9 @@ Works on each component separately, using the matching component of `fallback`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::float::reciprocal::recip_or_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::math::float::reciprocal::recip_or_vec3f">
 
-#### `nibe::math::float::reciprocal::recip_or_vec3f`
+#### `nibe_gpu::math::float::reciprocal::recip_or_vec3f`
 
 ```wgsl
 @must_use
@@ -1801,9 +1801,9 @@ Works on each component separately, using the matching component of `fallback`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::float::reciprocal::recip_or_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::math::float::reciprocal::recip_or_vec4f">
 
-#### `nibe::math::float::reciprocal::recip_or_vec4f`
+#### `nibe_gpu::math::float::reciprocal::recip_or_vec4f`
 
 ```wgsl
 @must_use
@@ -1835,9 +1835,9 @@ provides no accuracy bound; the reciprocal is subnormal and may become zero.
 
 <div class="nibe-variants" data-family="recip_or_zero" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::float::reciprocal::recip_or_zero_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::math::float::reciprocal::recip_or_zero_f32">
 
-#### `nibe::math::float::reciprocal::recip_or_zero_f32`
+#### `nibe_gpu::math::float::reciprocal::recip_or_zero_f32`
 
 ```wgsl
 @must_use
@@ -1846,9 +1846,9 @@ public fn recip_or_zero_f32(value: f32) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::float::reciprocal::recip_or_zero_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::float::reciprocal::recip_or_zero_vec2f">
 
-#### `nibe::math::float::reciprocal::recip_or_zero_vec2f`
+#### `nibe_gpu::math::float::reciprocal::recip_or_zero_vec2f`
 
 ```wgsl
 @must_use
@@ -1859,9 +1859,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::float::reciprocal::recip_or_zero_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::math::float::reciprocal::recip_or_zero_vec3f">
 
-#### `nibe::math::float::reciprocal::recip_or_zero_vec3f`
+#### `nibe_gpu::math::float::reciprocal::recip_or_zero_vec3f`
 
 ```wgsl
 @must_use
@@ -1872,9 +1872,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::float::reciprocal::recip_or_zero_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::math::float::reciprocal::recip_or_zero_vec4f">
 
-#### `nibe::math::float::reciprocal::recip_or_zero_vec4f`
+#### `nibe_gpu::math::float::reciprocal::recip_or_zero_vec4f`
 
 ```wgsl
 @must_use
@@ -1936,9 +1936,9 @@ See [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="ceil_to_multiple" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::float::rounding::ceil_to_multiple_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::math::float::rounding::ceil_to_multiple_f32">
 
-#### `nibe::math::float::rounding::ceil_to_multiple_f32`
+#### `nibe_gpu::math::float::rounding::ceil_to_multiple_f32`
 
 ```wgsl
 @must_use
@@ -1947,9 +1947,9 @@ public fn ceil_to_multiple_f32(value: f32, step: f32) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::float::rounding::ceil_to_multiple_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::float::rounding::ceil_to_multiple_vec2f">
 
-#### `nibe::math::float::rounding::ceil_to_multiple_vec2f`
+#### `nibe_gpu::math::float::rounding::ceil_to_multiple_vec2f`
 
 ```wgsl
 @must_use
@@ -1960,9 +1960,9 @@ Rounds each component using the matching component of `step`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::float::rounding::ceil_to_multiple_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::math::float::rounding::ceil_to_multiple_vec3f">
 
-#### `nibe::math::float::rounding::ceil_to_multiple_vec3f`
+#### `nibe_gpu::math::float::rounding::ceil_to_multiple_vec3f`
 
 ```wgsl
 @must_use
@@ -1973,9 +1973,9 @@ Rounds each component using the matching component of `step`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::float::rounding::ceil_to_multiple_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::math::float::rounding::ceil_to_multiple_vec4f">
 
-#### `nibe::math::float::rounding::ceil_to_multiple_vec4f`
+#### `nibe_gpu::math::float::rounding::ceil_to_multiple_vec4f`
 
 ```wgsl
 @must_use
@@ -2018,9 +2018,9 @@ See [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="floor_to_multiple" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::float::rounding::floor_to_multiple_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::math::float::rounding::floor_to_multiple_f32">
 
-#### `nibe::math::float::rounding::floor_to_multiple_f32`
+#### `nibe_gpu::math::float::rounding::floor_to_multiple_f32`
 
 ```wgsl
 @must_use
@@ -2029,9 +2029,9 @@ public fn floor_to_multiple_f32(value: f32, step: f32) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::float::rounding::floor_to_multiple_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::float::rounding::floor_to_multiple_vec2f">
 
-#### `nibe::math::float::rounding::floor_to_multiple_vec2f`
+#### `nibe_gpu::math::float::rounding::floor_to_multiple_vec2f`
 
 ```wgsl
 @must_use
@@ -2042,9 +2042,9 @@ Rounds each component using the matching component of `step`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::float::rounding::floor_to_multiple_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::math::float::rounding::floor_to_multiple_vec3f">
 
-#### `nibe::math::float::rounding::floor_to_multiple_vec3f`
+#### `nibe_gpu::math::float::rounding::floor_to_multiple_vec3f`
 
 ```wgsl
 @must_use
@@ -2055,9 +2055,9 @@ Rounds each component using the matching component of `step`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::float::rounding::floor_to_multiple_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::math::float::rounding::floor_to_multiple_vec4f">
 
-#### `nibe::math::float::rounding::floor_to_multiple_vec4f`
+#### `nibe_gpu::math::float::rounding::floor_to_multiple_vec4f`
 
 ```wgsl
 @must_use
@@ -2081,9 +2081,9 @@ The result is exact for every finite input. Values with magnitude at least
 
 <div class="nibe-variants" data-family="round_half_away" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::float::rounding::round_half_away_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::math::float::rounding::round_half_away_f32">
 
-#### `nibe::math::float::rounding::round_half_away_f32`
+#### `nibe_gpu::math::float::rounding::round_half_away_f32`
 
 ```wgsl
 @must_use
@@ -2092,9 +2092,9 @@ public fn round_half_away_f32(value: f32) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::float::rounding::round_half_away_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::float::rounding::round_half_away_vec2f">
 
-#### `nibe::math::float::rounding::round_half_away_vec2f`
+#### `nibe_gpu::math::float::rounding::round_half_away_vec2f`
 
 ```wgsl
 @must_use
@@ -2105,9 +2105,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::float::rounding::round_half_away_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::math::float::rounding::round_half_away_vec3f">
 
-#### `nibe::math::float::rounding::round_half_away_vec3f`
+#### `nibe_gpu::math::float::rounding::round_half_away_vec3f`
 
 ```wgsl
 @must_use
@@ -2118,9 +2118,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::float::rounding::round_half_away_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::math::float::rounding::round_half_away_vec4f">
 
-#### `nibe::math::float::rounding::round_half_away_vec4f`
+#### `nibe_gpu::math::float::rounding::round_half_away_vec4f`
 
 ```wgsl
 @must_use
@@ -2165,9 +2165,9 @@ See [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="round_to_multiple" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::float::rounding::round_to_multiple_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::math::float::rounding::round_to_multiple_f32">
 
-#### `nibe::math::float::rounding::round_to_multiple_f32`
+#### `nibe_gpu::math::float::rounding::round_to_multiple_f32`
 
 ```wgsl
 @must_use
@@ -2176,9 +2176,9 @@ public fn round_to_multiple_f32(value: f32, step: f32) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::float::rounding::round_to_multiple_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::float::rounding::round_to_multiple_vec2f">
 
-#### `nibe::math::float::rounding::round_to_multiple_vec2f`
+#### `nibe_gpu::math::float::rounding::round_to_multiple_vec2f`
 
 ```wgsl
 @must_use
@@ -2189,9 +2189,9 @@ Rounds each component using the matching component of `step`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::float::rounding::round_to_multiple_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::math::float::rounding::round_to_multiple_vec3f">
 
-#### `nibe::math::float::rounding::round_to_multiple_vec3f`
+#### `nibe_gpu::math::float::rounding::round_to_multiple_vec3f`
 
 ```wgsl
 @must_use
@@ -2202,9 +2202,9 @@ Rounds each component using the matching component of `step`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::float::rounding::round_to_multiple_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::math::float::rounding::round_to_multiple_vec4f">
 
-#### `nibe::math::float::rounding::round_to_multiple_vec4f`
+#### `nibe_gpu::math::float::rounding::round_to_multiple_vec4f`
 
 ```wgsl
 @must_use
@@ -2242,9 +2242,9 @@ itself be returned as zero.
 
 <div class="nibe-variants" data-family="copysign" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::float::sign::copysign_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::math::float::sign::copysign_f32">
 
-#### `nibe::math::float::sign::copysign_f32`
+#### `nibe_gpu::math::float::sign::copysign_f32`
 
 ```wgsl
 @must_use
@@ -2253,9 +2253,9 @@ public fn copysign_f32(magnitude: f32, sign_from: f32) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::float::sign::copysign_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::float::sign::copysign_vec2f">
 
-#### `nibe::math::float::sign::copysign_vec2f`
+#### `nibe_gpu::math::float::sign::copysign_vec2f`
 
 ```wgsl
 @must_use
@@ -2266,9 +2266,9 @@ Copies the sign to each component using the matching component of `sign_from`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::float::sign::copysign_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::math::float::sign::copysign_vec3f">
 
-#### `nibe::math::float::sign::copysign_vec3f`
+#### `nibe_gpu::math::float::sign::copysign_vec3f`
 
 ```wgsl
 @must_use
@@ -2279,9 +2279,9 @@ Copies the sign to each component using the matching component of `sign_from`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::float::sign::copysign_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::math::float::sign::copysign_vec4f">
 
-#### `nibe::math::float::sign::copysign_vec4f`
+#### `nibe_gpu::math::float::sign::copysign_vec4f`
 
 ```wgsl
 @must_use
@@ -2339,9 +2339,9 @@ See
 
 <div class="nibe-variants" data-family="expm1" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::float::stable::expm1_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::math::float::stable::expm1_f32">
 
-#### `nibe::math::float::stable::expm1_f32`
+#### `nibe_gpu::math::float::stable::expm1_f32`
 
 ```wgsl
 @must_use
@@ -2350,9 +2350,9 @@ public fn expm1_f32(x: f32) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::float::stable::expm1_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::float::stable::expm1_vec2f">
 
-#### `nibe::math::float::stable::expm1_vec2f`
+#### `nibe_gpu::math::float::stable::expm1_vec2f`
 
 ```wgsl
 @must_use
@@ -2363,9 +2363,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::float::stable::expm1_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::math::float::stable::expm1_vec3f">
 
-#### `nibe::math::float::stable::expm1_vec3f`
+#### `nibe_gpu::math::float::stable::expm1_vec3f`
 
 ```wgsl
 @must_use
@@ -2376,9 +2376,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::float::stable::expm1_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::math::float::stable::expm1_vec4f">
 
-#### `nibe::math::float::stable::expm1_vec4f`
+#### `nibe_gpu::math::float::stable::expm1_vec4f`
 
 ```wgsl
 @must_use
@@ -2422,9 +2422,9 @@ overflow or lose accuracy as the direct formula does. See
 
 <div class="nibe-variants" data-family="hypot" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::float::stable::hypot_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::math::float::stable::hypot_f32">
 
-#### `nibe::math::float::stable::hypot_f32`
+#### `nibe_gpu::math::float::stable::hypot_f32`
 
 ```wgsl
 @must_use
@@ -2433,9 +2433,9 @@ public fn hypot_f32(x: f32, y: f32) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::float::stable::hypot_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::float::stable::hypot_vec2f">
 
-#### `nibe::math::float::stable::hypot_vec2f`
+#### `nibe_gpu::math::float::stable::hypot_vec2f`
 
 ```wgsl
 @must_use
@@ -2446,9 +2446,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::float::stable::hypot_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::math::float::stable::hypot_vec3f">
 
-#### `nibe::math::float::stable::hypot_vec3f`
+#### `nibe_gpu::math::float::stable::hypot_vec3f`
 
 ```wgsl
 @must_use
@@ -2459,9 +2459,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::float::stable::hypot_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::math::float::stable::hypot_vec4f">
 
-#### `nibe::math::float::stable::hypot_vec4f`
+#### `nibe_gpu::math::float::stable::hypot_vec4f`
 
 ```wgsl
 @must_use
@@ -2496,9 +2496,9 @@ See [known issues](../known_issues.md#fast-math-on-metal).
 
 <div class="nibe-variants" data-family="log1p" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::float::stable::log1p_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::math::float::stable::log1p_f32">
 
-#### `nibe::math::float::stable::log1p_f32`
+#### `nibe_gpu::math::float::stable::log1p_f32`
 
 ```wgsl
 @must_use
@@ -2507,9 +2507,9 @@ public fn log1p_f32(x: f32) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::float::stable::log1p_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::float::stable::log1p_vec2f">
 
-#### `nibe::math::float::stable::log1p_vec2f`
+#### `nibe_gpu::math::float::stable::log1p_vec2f`
 
 ```wgsl
 @must_use
@@ -2520,9 +2520,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::float::stable::log1p_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::math::float::stable::log1p_vec3f">
 
-#### `nibe::math::float::stable::log1p_vec3f`
+#### `nibe_gpu::math::float::stable::log1p_vec3f`
 
 ```wgsl
 @must_use
@@ -2533,9 +2533,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::float::stable::log1p_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::math::float::stable::log1p_vec4f">
 
-#### `nibe::math::float::stable::log1p_vec4f`
+#### `nibe_gpu::math::float::stable::log1p_vec4f`
 
 ```wgsl
 @must_use
@@ -2568,9 +2568,9 @@ evaluates the operations in the order written in the source:
 
 <div class="nibe-variants" data-family="sigmoid" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::float::stable::sigmoid_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::math::float::stable::sigmoid_f32">
 
-#### `nibe::math::float::stable::sigmoid_f32`
+#### `nibe_gpu::math::float::stable::sigmoid_f32`
 
 ```wgsl
 @must_use
@@ -2579,9 +2579,9 @@ public fn sigmoid_f32(x: f32) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::float::stable::sigmoid_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::float::stable::sigmoid_vec2f">
 
-#### `nibe::math::float::stable::sigmoid_vec2f`
+#### `nibe_gpu::math::float::stable::sigmoid_vec2f`
 
 ```wgsl
 @must_use
@@ -2592,9 +2592,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::float::stable::sigmoid_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::math::float::stable::sigmoid_vec3f">
 
-#### `nibe::math::float::stable::sigmoid_vec3f`
+#### `nibe_gpu::math::float::stable::sigmoid_vec3f`
 
 ```wgsl
 @must_use
@@ -2605,9 +2605,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::float::stable::sigmoid_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::math::float::stable::sigmoid_vec4f">
 
-#### `nibe::math::float::stable::sigmoid_vec4f`
+#### `nibe_gpu::math::float::stable::sigmoid_vec4f`
 
 ```wgsl
 @must_use
@@ -2641,9 +2641,9 @@ evaluates the operations in the order written in the source:
 
 <div class="nibe-variants" data-family="sigmoid_derivative" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::float::stable::sigmoid_derivative_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::math::float::stable::sigmoid_derivative_f32">
 
-#### `nibe::math::float::stable::sigmoid_derivative_f32`
+#### `nibe_gpu::math::float::stable::sigmoid_derivative_f32`
 
 ```wgsl
 @must_use
@@ -2652,9 +2652,9 @@ public fn sigmoid_derivative_f32(x: f32) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::float::stable::sigmoid_derivative_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::float::stable::sigmoid_derivative_vec2f">
 
-#### `nibe::math::float::stable::sigmoid_derivative_vec2f`
+#### `nibe_gpu::math::float::stable::sigmoid_derivative_vec2f`
 
 ```wgsl
 @must_use
@@ -2665,9 +2665,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::float::stable::sigmoid_derivative_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::math::float::stable::sigmoid_derivative_vec3f">
 
-#### `nibe::math::float::stable::sigmoid_derivative_vec3f`
+#### `nibe_gpu::math::float::stable::sigmoid_derivative_vec3f`
 
 ```wgsl
 @must_use
@@ -2678,9 +2678,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::float::stable::sigmoid_derivative_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::math::float::stable::sigmoid_derivative_vec4f">
 
-#### `nibe::math::float::stable::sigmoid_derivative_vec4f`
+#### `nibe_gpu::math::float::stable::sigmoid_derivative_vec4f`
 
 ```wgsl
 @must_use
@@ -2715,9 +2715,9 @@ Returns the distance between `a` and `b`, `|a - b|`, without overflow.
 
 <div class="nibe-variants" data-family="abs_diff" data-axes="type">
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::integer::arith::abs_diff_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::math::integer::arith::abs_diff_i32">
 
-#### `nibe::math::integer::arith::abs_diff_i32`
+#### `nibe_gpu::math::integer::arith::abs_diff_i32`
 
 ```wgsl
 @must_use
@@ -2729,9 +2729,9 @@ Returns `u32`, because the distance can exceed `2147483647`: the distance from
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::math::integer::arith::abs_diff_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::math::integer::arith::abs_diff_u32">
 
-#### `nibe::math::integer::arith::abs_diff_u32`
+#### `nibe_gpu::math::integer::arith::abs_diff_u32`
 
 ```wgsl
 @must_use
@@ -2740,9 +2740,9 @@ public fn abs_diff_u32(a: u32, b: u32) -> u32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::math::integer::arith::abs_diff_vec2i">
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::math::integer::arith::abs_diff_vec2i">
 
-#### `nibe::math::integer::arith::abs_diff_vec2i`
+#### `nibe_gpu::math::integer::arith::abs_diff_vec2i`
 
 ```wgsl
 @must_use
@@ -2756,9 +2756,9 @@ Returns `vec2u`, because the distance can exceed `2147483647`: the distance from
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::math::integer::arith::abs_diff_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::math::integer::arith::abs_diff_vec2u">
 
-#### `nibe::math::integer::arith::abs_diff_vec2u`
+#### `nibe_gpu::math::integer::arith::abs_diff_vec2u`
 
 ```wgsl
 @must_use
@@ -2769,9 +2769,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::math::integer::arith::abs_diff_vec3i">
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::math::integer::arith::abs_diff_vec3i">
 
-#### `nibe::math::integer::arith::abs_diff_vec3i`
+#### `nibe_gpu::math::integer::arith::abs_diff_vec3i`
 
 ```wgsl
 @must_use
@@ -2785,9 +2785,9 @@ Returns `vec3u`, because the distance can exceed `2147483647`: the distance from
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::math::integer::arith::abs_diff_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::math::integer::arith::abs_diff_vec3u">
 
-#### `nibe::math::integer::arith::abs_diff_vec3u`
+#### `nibe_gpu::math::integer::arith::abs_diff_vec3u`
 
 ```wgsl
 @must_use
@@ -2798,9 +2798,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::math::integer::arith::abs_diff_vec4i">
+<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe_gpu::math::integer::arith::abs_diff_vec4i">
 
-#### `nibe::math::integer::arith::abs_diff_vec4i`
+#### `nibe_gpu::math::integer::arith::abs_diff_vec4i`
 
 ```wgsl
 @must_use
@@ -2814,9 +2814,9 @@ Returns `vec4u`, because the distance can exceed `2147483647`: the distance from
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::math::integer::arith::abs_diff_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::math::integer::arith::abs_diff_vec4u">
 
-#### `nibe::math::integer::arith::abs_diff_vec4u`
+#### `nibe_gpu::math::integer::arith::abs_diff_vec4u`
 
 ```wgsl
 @must_use
@@ -2837,9 +2837,9 @@ way, so a midpoint of `-1` and `0` is `-1`.
 
 <div class="nibe-variants" data-family="midpoint" data-axes="type">
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::integer::arith::midpoint_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::math::integer::arith::midpoint_i32">
 
-#### `nibe::math::integer::arith::midpoint_i32`
+#### `nibe_gpu::math::integer::arith::midpoint_i32`
 
 ```wgsl
 @must_use
@@ -2848,9 +2848,9 @@ public fn midpoint_i32(a: i32, b: i32) -> i32
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::math::integer::arith::midpoint_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::math::integer::arith::midpoint_u32">
 
-#### `nibe::math::integer::arith::midpoint_u32`
+#### `nibe_gpu::math::integer::arith::midpoint_u32`
 
 ```wgsl
 @must_use
@@ -2859,9 +2859,9 @@ public fn midpoint_u32(a: u32, b: u32) -> u32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::math::integer::arith::midpoint_vec2i">
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::math::integer::arith::midpoint_vec2i">
 
-#### `nibe::math::integer::arith::midpoint_vec2i`
+#### `nibe_gpu::math::integer::arith::midpoint_vec2i`
 
 ```wgsl
 @must_use
@@ -2872,9 +2872,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::math::integer::arith::midpoint_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::math::integer::arith::midpoint_vec2u">
 
-#### `nibe::math::integer::arith::midpoint_vec2u`
+#### `nibe_gpu::math::integer::arith::midpoint_vec2u`
 
 ```wgsl
 @must_use
@@ -2885,9 +2885,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::math::integer::arith::midpoint_vec3i">
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::math::integer::arith::midpoint_vec3i">
 
-#### `nibe::math::integer::arith::midpoint_vec3i`
+#### `nibe_gpu::math::integer::arith::midpoint_vec3i`
 
 ```wgsl
 @must_use
@@ -2898,9 +2898,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::math::integer::arith::midpoint_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::math::integer::arith::midpoint_vec3u">
 
-#### `nibe::math::integer::arith::midpoint_vec3u`
+#### `nibe_gpu::math::integer::arith::midpoint_vec3u`
 
 ```wgsl
 @must_use
@@ -2911,9 +2911,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::math::integer::arith::midpoint_vec4i">
+<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe_gpu::math::integer::arith::midpoint_vec4i">
 
-#### `nibe::math::integer::arith::midpoint_vec4i`
+#### `nibe_gpu::math::integer::arith::midpoint_vec4i`
 
 ```wgsl
 @must_use
@@ -2924,9 +2924,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::math::integer::arith::midpoint_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::math::integer::arith::midpoint_vec4u">
 
-#### `nibe::math::integer::arith::midpoint_vec4u`
+#### `nibe_gpu::math::integer::arith::midpoint_vec4u`
 
 ```wgsl
 @must_use
@@ -2945,9 +2945,9 @@ Returns `a + b`, clamped to the type's range instead of wrapping around.
 
 <div class="nibe-variants" data-family="saturating_add" data-axes="type">
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::integer::arith::saturating_add_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::math::integer::arith::saturating_add_i32">
 
-#### `nibe::math::integer::arith::saturating_add_i32`
+#### `nibe_gpu::math::integer::arith::saturating_add_i32`
 
 ```wgsl
 @must_use
@@ -2959,9 +2959,9 @@ below `-2147483648` return `-2147483648`.
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::math::integer::arith::saturating_add_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::math::integer::arith::saturating_add_u32">
 
-#### `nibe::math::integer::arith::saturating_add_u32`
+#### `nibe_gpu::math::integer::arith::saturating_add_u32`
 
 ```wgsl
 @must_use
@@ -2972,9 +2972,9 @@ Sums above `4294967295` return `4294967295`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::math::integer::arith::saturating_add_vec2i">
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::math::integer::arith::saturating_add_vec2i">
 
-#### `nibe::math::integer::arith::saturating_add_vec2i`
+#### `nibe_gpu::math::integer::arith::saturating_add_vec2i`
 
 ```wgsl
 @must_use
@@ -2988,9 +2988,9 @@ below `-2147483648` return `-2147483648`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::math::integer::arith::saturating_add_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::math::integer::arith::saturating_add_vec2u">
 
-#### `nibe::math::integer::arith::saturating_add_vec2u`
+#### `nibe_gpu::math::integer::arith::saturating_add_vec2u`
 
 ```wgsl
 @must_use
@@ -3003,9 +3003,9 @@ Sums above `4294967295` return `4294967295`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::math::integer::arith::saturating_add_vec3i">
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::math::integer::arith::saturating_add_vec3i">
 
-#### `nibe::math::integer::arith::saturating_add_vec3i`
+#### `nibe_gpu::math::integer::arith::saturating_add_vec3i`
 
 ```wgsl
 @must_use
@@ -3019,9 +3019,9 @@ below `-2147483648` return `-2147483648`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::math::integer::arith::saturating_add_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::math::integer::arith::saturating_add_vec3u">
 
-#### `nibe::math::integer::arith::saturating_add_vec3u`
+#### `nibe_gpu::math::integer::arith::saturating_add_vec3u`
 
 ```wgsl
 @must_use
@@ -3034,9 +3034,9 @@ Sums above `4294967295` return `4294967295`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::math::integer::arith::saturating_add_vec4i">
+<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe_gpu::math::integer::arith::saturating_add_vec4i">
 
-#### `nibe::math::integer::arith::saturating_add_vec4i`
+#### `nibe_gpu::math::integer::arith::saturating_add_vec4i`
 
 ```wgsl
 @must_use
@@ -3050,9 +3050,9 @@ below `-2147483648` return `-2147483648`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::math::integer::arith::saturating_add_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::math::integer::arith::saturating_add_vec4u">
 
-#### `nibe::math::integer::arith::saturating_add_vec4u`
+#### `nibe_gpu::math::integer::arith::saturating_add_vec4u`
 
 ```wgsl
 @must_use
@@ -3073,9 +3073,9 @@ Returns `a * b`, clamped to the type's range instead of wrapping around.
 
 <div class="nibe-variants" data-family="saturating_mul" data-axes="type">
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::integer::arith::saturating_mul_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::math::integer::arith::saturating_mul_i32">
 
-#### `nibe::math::integer::arith::saturating_mul_i32`
+#### `nibe_gpu::math::integer::arith::saturating_mul_i32`
 
 ```wgsl
 @must_use
@@ -3087,9 +3087,9 @@ below `-2147483648` return `-2147483648`.
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::math::integer::arith::saturating_mul_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::math::integer::arith::saturating_mul_u32">
 
-#### `nibe::math::integer::arith::saturating_mul_u32`
+#### `nibe_gpu::math::integer::arith::saturating_mul_u32`
 
 ```wgsl
 @must_use
@@ -3100,9 +3100,9 @@ Products above `4294967295` return `4294967295`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::math::integer::arith::saturating_mul_vec2i">
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::math::integer::arith::saturating_mul_vec2i">
 
-#### `nibe::math::integer::arith::saturating_mul_vec2i`
+#### `nibe_gpu::math::integer::arith::saturating_mul_vec2i`
 
 ```wgsl
 @must_use
@@ -3116,9 +3116,9 @@ below `-2147483648` return `-2147483648`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::math::integer::arith::saturating_mul_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::math::integer::arith::saturating_mul_vec2u">
 
-#### `nibe::math::integer::arith::saturating_mul_vec2u`
+#### `nibe_gpu::math::integer::arith::saturating_mul_vec2u`
 
 ```wgsl
 @must_use
@@ -3131,9 +3131,9 @@ Products above `4294967295` return `4294967295`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::math::integer::arith::saturating_mul_vec3i">
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::math::integer::arith::saturating_mul_vec3i">
 
-#### `nibe::math::integer::arith::saturating_mul_vec3i`
+#### `nibe_gpu::math::integer::arith::saturating_mul_vec3i`
 
 ```wgsl
 @must_use
@@ -3147,9 +3147,9 @@ below `-2147483648` return `-2147483648`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::math::integer::arith::saturating_mul_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::math::integer::arith::saturating_mul_vec3u">
 
-#### `nibe::math::integer::arith::saturating_mul_vec3u`
+#### `nibe_gpu::math::integer::arith::saturating_mul_vec3u`
 
 ```wgsl
 @must_use
@@ -3162,9 +3162,9 @@ Products above `4294967295` return `4294967295`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::math::integer::arith::saturating_mul_vec4i">
+<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe_gpu::math::integer::arith::saturating_mul_vec4i">
 
-#### `nibe::math::integer::arith::saturating_mul_vec4i`
+#### `nibe_gpu::math::integer::arith::saturating_mul_vec4i`
 
 ```wgsl
 @must_use
@@ -3178,9 +3178,9 @@ below `-2147483648` return `-2147483648`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::math::integer::arith::saturating_mul_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::math::integer::arith::saturating_mul_vec4u">
 
-#### `nibe::math::integer::arith::saturating_mul_vec4u`
+#### `nibe_gpu::math::integer::arith::saturating_mul_vec4u`
 
 ```wgsl
 @must_use
@@ -3201,9 +3201,9 @@ Returns `a - b`, clamped to the type's range instead of wrapping around.
 
 <div class="nibe-variants" data-family="saturating_sub" data-axes="type">
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::integer::arith::saturating_sub_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::math::integer::arith::saturating_sub_i32">
 
-#### `nibe::math::integer::arith::saturating_sub_i32`
+#### `nibe_gpu::math::integer::arith::saturating_sub_i32`
 
 ```wgsl
 @must_use
@@ -3215,9 +3215,9 @@ below `-2147483648` return `-2147483648`.
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::math::integer::arith::saturating_sub_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::math::integer::arith::saturating_sub_u32">
 
-#### `nibe::math::integer::arith::saturating_sub_u32`
+#### `nibe_gpu::math::integer::arith::saturating_sub_u32`
 
 ```wgsl
 @must_use
@@ -3228,9 +3228,9 @@ Differences below `0` return `0`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::math::integer::arith::saturating_sub_vec2i">
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::math::integer::arith::saturating_sub_vec2i">
 
-#### `nibe::math::integer::arith::saturating_sub_vec2i`
+#### `nibe_gpu::math::integer::arith::saturating_sub_vec2i`
 
 ```wgsl
 @must_use
@@ -3244,9 +3244,9 @@ below `-2147483648` return `-2147483648`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::math::integer::arith::saturating_sub_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::math::integer::arith::saturating_sub_vec2u">
 
-#### `nibe::math::integer::arith::saturating_sub_vec2u`
+#### `nibe_gpu::math::integer::arith::saturating_sub_vec2u`
 
 ```wgsl
 @must_use
@@ -3259,9 +3259,9 @@ Differences below `0` return `0`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::math::integer::arith::saturating_sub_vec3i">
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::math::integer::arith::saturating_sub_vec3i">
 
-#### `nibe::math::integer::arith::saturating_sub_vec3i`
+#### `nibe_gpu::math::integer::arith::saturating_sub_vec3i`
 
 ```wgsl
 @must_use
@@ -3275,9 +3275,9 @@ below `-2147483648` return `-2147483648`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::math::integer::arith::saturating_sub_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::math::integer::arith::saturating_sub_vec3u">
 
-#### `nibe::math::integer::arith::saturating_sub_vec3u`
+#### `nibe_gpu::math::integer::arith::saturating_sub_vec3u`
 
 ```wgsl
 @must_use
@@ -3290,9 +3290,9 @@ Differences below `0` return `0`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::math::integer::arith::saturating_sub_vec4i">
+<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe_gpu::math::integer::arith::saturating_sub_vec4i">
 
-#### `nibe::math::integer::arith::saturating_sub_vec4i`
+#### `nibe_gpu::math::integer::arith::saturating_sub_vec4i`
 
 ```wgsl
 @must_use
@@ -3306,9 +3306,9 @@ below `-2147483648` return `-2147483648`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::math::integer::arith::saturating_sub_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::math::integer::arith::saturating_sub_vec4u">
 
-#### `nibe::math::integer::arith::saturating_sub_vec4u`
+#### `nibe_gpu::math::integer::arith::saturating_sub_vec4u`
 
 ```wgsl
 @must_use
@@ -3330,9 +3330,9 @@ Unlike `abs`, it is correct for the most negative value.
 
 <div class="nibe-variants" data-family="unsigned_abs" data-axes="type">
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::integer::arith::unsigned_abs_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::math::integer::arith::unsigned_abs_i32">
 
-#### `nibe::math::integer::arith::unsigned_abs_i32`
+#### `nibe_gpu::math::integer::arith::unsigned_abs_i32`
 
 ```wgsl
 @must_use
@@ -3344,9 +3344,9 @@ doesn't fit in `i32`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::math::integer::arith::unsigned_abs_vec2i">
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::math::integer::arith::unsigned_abs_vec2i">
 
-#### `nibe::math::integer::arith::unsigned_abs_vec2i`
+#### `nibe_gpu::math::integer::arith::unsigned_abs_vec2i`
 
 ```wgsl
 @must_use
@@ -3360,9 +3360,9 @@ doesn't fit in `i32`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::math::integer::arith::unsigned_abs_vec3i">
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::math::integer::arith::unsigned_abs_vec3i">
 
-#### `nibe::math::integer::arith::unsigned_abs_vec3i`
+#### `nibe_gpu::math::integer::arith::unsigned_abs_vec3i`
 
 ```wgsl
 @must_use
@@ -3376,9 +3376,9 @@ doesn't fit in `i32`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::math::integer::arith::unsigned_abs_vec4i">
+<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe_gpu::math::integer::arith::unsigned_abs_vec4i">
 
-#### `nibe::math::integer::arith::unsigned_abs_vec4i`
+#### `nibe_gpu::math::integer::arith::unsigned_abs_vec4i`
 
 ```wgsl
 @must_use
@@ -3414,9 +3414,9 @@ Preconditions: every component of `divisor` must be nonzero.
 
 <div class="nibe-variants" data-family="div_ceil" data-axes="type">
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::integer::division::div_ceil_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::math::integer::division::div_ceil_i32">
 
-#### `nibe::math::integer::division::div_ceil_i32`
+#### `nibe_gpu::math::integer::division::div_ceil_i32`
 
 ```wgsl
 @must_use
@@ -3428,9 +3428,9 @@ The one quotient that doesn't fit in `i32`, `-2147483648 / -1`, returns
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::math::integer::division::div_ceil_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::math::integer::division::div_ceil_u32">
 
-#### `nibe::math::integer::division::div_ceil_u32`
+#### `nibe_gpu::math::integer::division::div_ceil_u32`
 
 ```wgsl
 @must_use
@@ -3439,9 +3439,9 @@ public fn div_ceil_u32(value: u32, divisor: u32) -> u32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::math::integer::division::div_ceil_vec2i">
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::math::integer::division::div_ceil_vec2i">
 
-#### `nibe::math::integer::division::div_ceil_vec2i`
+#### `nibe_gpu::math::integer::division::div_ceil_vec2i`
 
 ```wgsl
 @must_use
@@ -3455,9 +3455,9 @@ The one quotient that doesn't fit in `i32`, `-2147483648 / -1`, returns
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::math::integer::division::div_ceil_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::math::integer::division::div_ceil_vec2u">
 
-#### `nibe::math::integer::division::div_ceil_vec2u`
+#### `nibe_gpu::math::integer::division::div_ceil_vec2u`
 
 ```wgsl
 @must_use
@@ -3468,9 +3468,9 @@ Divides each component using the matching component of `divisor`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::math::integer::division::div_ceil_vec3i">
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::math::integer::division::div_ceil_vec3i">
 
-#### `nibe::math::integer::division::div_ceil_vec3i`
+#### `nibe_gpu::math::integer::division::div_ceil_vec3i`
 
 ```wgsl
 @must_use
@@ -3484,9 +3484,9 @@ The one quotient that doesn't fit in `i32`, `-2147483648 / -1`, returns
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::math::integer::division::div_ceil_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::math::integer::division::div_ceil_vec3u">
 
-#### `nibe::math::integer::division::div_ceil_vec3u`
+#### `nibe_gpu::math::integer::division::div_ceil_vec3u`
 
 ```wgsl
 @must_use
@@ -3497,9 +3497,9 @@ Divides each component using the matching component of `divisor`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::math::integer::division::div_ceil_vec4i">
+<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe_gpu::math::integer::division::div_ceil_vec4i">
 
-#### `nibe::math::integer::division::div_ceil_vec4i`
+#### `nibe_gpu::math::integer::division::div_ceil_vec4i`
 
 ```wgsl
 @must_use
@@ -3513,9 +3513,9 @@ The one quotient that doesn't fit in `i32`, `-2147483648 / -1`, returns
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::math::integer::division::div_ceil_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::math::integer::division::div_ceil_vec4u">
 
-#### `nibe::math::integer::division::div_ceil_vec4u`
+#### `nibe_gpu::math::integer::division::div_ceil_vec4u`
 
 ```wgsl
 @must_use
@@ -3540,9 +3540,9 @@ The one quotient that doesn't fit in `i32`, `-2147483648 / -1`, returns
 
 <div class="nibe-variants" data-family="div_euclid" data-axes="type">
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::integer::division::div_euclid_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::math::integer::division::div_euclid_i32">
 
-#### `nibe::math::integer::division::div_euclid_i32`
+#### `nibe_gpu::math::integer::division::div_euclid_i32`
 
 ```wgsl
 @must_use
@@ -3551,9 +3551,9 @@ public fn div_euclid_i32(value: i32, divisor: i32) -> i32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::math::integer::division::div_euclid_vec2i">
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::math::integer::division::div_euclid_vec2i">
 
-#### `nibe::math::integer::division::div_euclid_vec2i`
+#### `nibe_gpu::math::integer::division::div_euclid_vec2i`
 
 ```wgsl
 @must_use
@@ -3564,9 +3564,9 @@ Divides each component using the matching component of `divisor`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::math::integer::division::div_euclid_vec3i">
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::math::integer::division::div_euclid_vec3i">
 
-#### `nibe::math::integer::division::div_euclid_vec3i`
+#### `nibe_gpu::math::integer::division::div_euclid_vec3i`
 
 ```wgsl
 @must_use
@@ -3577,9 +3577,9 @@ Divides each component using the matching component of `divisor`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::math::integer::division::div_euclid_vec4i">
+<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe_gpu::math::integer::division::div_euclid_vec4i">
 
-#### `nibe::math::integer::division::div_euclid_vec4i`
+#### `nibe_gpu::math::integer::division::div_euclid_vec4i`
 
 ```wgsl
 @must_use
@@ -3600,9 +3600,9 @@ Requires every component of `divisor` to be nonzero.
 
 <div class="nibe-variants" data-family="div_floor" data-axes="type">
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::integer::division::div_floor_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::math::integer::division::div_floor_i32">
 
-#### `nibe::math::integer::division::div_floor_i32`
+#### `nibe_gpu::math::integer::division::div_floor_i32`
 
 ```wgsl
 @must_use
@@ -3614,9 +3614,9 @@ WGSL's signed division rule. All other quotients are representable.
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::math::integer::division::div_floor_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::math::integer::division::div_floor_u32">
 
-#### `nibe::math::integer::division::div_floor_u32`
+#### `nibe_gpu::math::integer::division::div_floor_u32`
 
 ```wgsl
 @must_use
@@ -3625,9 +3625,9 @@ public fn div_floor_u32(value: u32, divisor: u32) -> u32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::math::integer::division::div_floor_vec2i">
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::math::integer::division::div_floor_vec2i">
 
-#### `nibe::math::integer::division::div_floor_vec2i`
+#### `nibe_gpu::math::integer::division::div_floor_vec2i`
 
 ```wgsl
 @must_use
@@ -3641,9 +3641,9 @@ WGSL's signed division rule. All other quotients are representable.
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::math::integer::division::div_floor_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::math::integer::division::div_floor_vec2u">
 
-#### `nibe::math::integer::division::div_floor_vec2u`
+#### `nibe_gpu::math::integer::division::div_floor_vec2u`
 
 ```wgsl
 @must_use
@@ -3654,9 +3654,9 @@ Divides each component using the matching component of `divisor`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::math::integer::division::div_floor_vec3i">
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::math::integer::division::div_floor_vec3i">
 
-#### `nibe::math::integer::division::div_floor_vec3i`
+#### `nibe_gpu::math::integer::division::div_floor_vec3i`
 
 ```wgsl
 @must_use
@@ -3670,9 +3670,9 @@ WGSL's signed division rule. All other quotients are representable.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::math::integer::division::div_floor_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::math::integer::division::div_floor_vec3u">
 
-#### `nibe::math::integer::division::div_floor_vec3u`
+#### `nibe_gpu::math::integer::division::div_floor_vec3u`
 
 ```wgsl
 @must_use
@@ -3683,9 +3683,9 @@ Divides each component using the matching component of `divisor`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::math::integer::division::div_floor_vec4i">
+<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe_gpu::math::integer::division::div_floor_vec4i">
 
-#### `nibe::math::integer::division::div_floor_vec4i`
+#### `nibe_gpu::math::integer::division::div_floor_vec4i`
 
 ```wgsl
 @must_use
@@ -3699,9 +3699,9 @@ WGSL's signed division rule. All other quotients are representable.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::math::integer::division::div_floor_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::math::integer::division::div_floor_vec4u">
 
-#### `nibe::math::integer::division::div_floor_vec4u`
+#### `nibe_gpu::math::integer::division::div_floor_vec4u`
 
 ```wgsl
 @must_use
@@ -3724,9 +3724,9 @@ Preconditions: every component of `divisor` must be nonzero.
 
 <div class="nibe-variants" data-family="rem_euclid" data-axes="type">
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::integer::division::rem_euclid_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::math::integer::division::rem_euclid_i32">
 
-#### `nibe::math::integer::division::rem_euclid_i32`
+#### `nibe_gpu::math::integer::division::rem_euclid_i32`
 
 ```wgsl
 @must_use
@@ -3735,9 +3735,9 @@ public fn rem_euclid_i32(value: i32, divisor: i32) -> i32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::math::integer::division::rem_euclid_vec2i">
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::math::integer::division::rem_euclid_vec2i">
 
-#### `nibe::math::integer::division::rem_euclid_vec2i`
+#### `nibe_gpu::math::integer::division::rem_euclid_vec2i`
 
 ```wgsl
 @must_use
@@ -3748,9 +3748,9 @@ Computes each remainder using the matching component of `divisor`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::math::integer::division::rem_euclid_vec3i">
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::math::integer::division::rem_euclid_vec3i">
 
-#### `nibe::math::integer::division::rem_euclid_vec3i`
+#### `nibe_gpu::math::integer::division::rem_euclid_vec3i`
 
 ```wgsl
 @must_use
@@ -3761,9 +3761,9 @@ Computes each remainder using the matching component of `divisor`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::math::integer::division::rem_euclid_vec4i">
+<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe_gpu::math::integer::division::rem_euclid_vec4i">
 
-#### `nibe::math::integer::division::rem_euclid_vec4i`
+#### `nibe_gpu::math::integer::division::rem_euclid_vec4i`
 
 ```wgsl
 @must_use
@@ -3804,9 +3804,9 @@ Runs a loop of at most 46 steps per component.
 
 <div class="nibe-variants" data-family="gcd" data-axes="type">
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::integer::numeric::gcd_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::math::integer::numeric::gcd_i32">
 
-#### `nibe::math::integer::numeric::gcd_i32`
+#### `nibe_gpu::math::integer::numeric::gcd_i32`
 
 ```wgsl
 @must_use
@@ -3820,9 +3820,9 @@ the greatest common divisor of `-2147483648` and `0` is `2147483648`.
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::math::integer::numeric::gcd_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::math::integer::numeric::gcd_u32">
 
-#### `nibe::math::integer::numeric::gcd_u32`
+#### `nibe_gpu::math::integer::numeric::gcd_u32`
 
 ```wgsl
 @must_use
@@ -3839,9 +3839,9 @@ See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-s
 
 </div>
 
-<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::math::integer::numeric::gcd_vec2i">
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::math::integer::numeric::gcd_vec2i">
 
-#### `nibe::math::integer::numeric::gcd_vec2i`
+#### `nibe_gpu::math::integer::numeric::gcd_vec2i`
 
 ```wgsl
 @must_use
@@ -3857,9 +3857,9 @@ the greatest common divisor of `-2147483648` and `0` is `2147483648`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::math::integer::numeric::gcd_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::math::integer::numeric::gcd_vec2u">
 
-#### `nibe::math::integer::numeric::gcd_vec2u`
+#### `nibe_gpu::math::integer::numeric::gcd_vec2u`
 
 ```wgsl
 @must_use
@@ -3878,9 +3878,9 @@ See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-s
 
 </div>
 
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::math::integer::numeric::gcd_vec3i">
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::math::integer::numeric::gcd_vec3i">
 
-#### `nibe::math::integer::numeric::gcd_vec3i`
+#### `nibe_gpu::math::integer::numeric::gcd_vec3i`
 
 ```wgsl
 @must_use
@@ -3896,9 +3896,9 @@ the greatest common divisor of `-2147483648` and `0` is `2147483648`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::math::integer::numeric::gcd_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::math::integer::numeric::gcd_vec3u">
 
-#### `nibe::math::integer::numeric::gcd_vec3u`
+#### `nibe_gpu::math::integer::numeric::gcd_vec3u`
 
 ```wgsl
 @must_use
@@ -3917,9 +3917,9 @@ See [known issues](../known_issues.md#unsigned-division-and-remainder-on-apple-s
 
 </div>
 
-<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::math::integer::numeric::gcd_vec4i">
+<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe_gpu::math::integer::numeric::gcd_vec4i">
 
-#### `nibe::math::integer::numeric::gcd_vec4i`
+#### `nibe_gpu::math::integer::numeric::gcd_vec4i`
 
 ```wgsl
 @must_use
@@ -3935,9 +3935,9 @@ the greatest common divisor of `-2147483648` and `0` is `2147483648`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::math::integer::numeric::gcd_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::math::integer::numeric::gcd_vec4u">
 
-#### `nibe::math::integer::numeric::gcd_vec4u`
+#### `nibe_gpu::math::integer::numeric::gcd_vec4u`
 
 ```wgsl
 @must_use
@@ -3967,9 +3967,9 @@ Uses no loop.
 
 <div class="nibe-variants" data-family="ilog10" data-axes="type">
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::integer::numeric::ilog10_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::math::integer::numeric::ilog10_i32">
 
-#### `nibe::math::integer::numeric::ilog10_i32`
+#### `nibe_gpu::math::integer::numeric::ilog10_i32`
 
 ```wgsl
 @must_use
@@ -3980,9 +3980,9 @@ Returns `0` for zero and negative inputs, whose real logarithms are undefined.
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::math::integer::numeric::ilog10_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::math::integer::numeric::ilog10_u32">
 
-#### `nibe::math::integer::numeric::ilog10_u32`
+#### `nibe_gpu::math::integer::numeric::ilog10_u32`
 
 ```wgsl
 @must_use
@@ -3993,9 +3993,9 @@ Returns `0` for zero, whose logarithm is undefined.
 
 </div>
 
-<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::math::integer::numeric::ilog10_vec2i">
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::math::integer::numeric::ilog10_vec2i">
 
-#### `nibe::math::integer::numeric::ilog10_vec2i`
+#### `nibe_gpu::math::integer::numeric::ilog10_vec2i`
 
 ```wgsl
 @must_use
@@ -4008,9 +4008,9 @@ Returns `0` for zero and negative inputs, whose real logarithms are undefined.
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::math::integer::numeric::ilog10_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::math::integer::numeric::ilog10_vec2u">
 
-#### `nibe::math::integer::numeric::ilog10_vec2u`
+#### `nibe_gpu::math::integer::numeric::ilog10_vec2u`
 
 ```wgsl
 @must_use
@@ -4023,9 +4023,9 @@ Returns `0` for zero, whose logarithm is undefined.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::math::integer::numeric::ilog10_vec3i">
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::math::integer::numeric::ilog10_vec3i">
 
-#### `nibe::math::integer::numeric::ilog10_vec3i`
+#### `nibe_gpu::math::integer::numeric::ilog10_vec3i`
 
 ```wgsl
 @must_use
@@ -4038,9 +4038,9 @@ Returns `0` for zero and negative inputs, whose real logarithms are undefined.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::math::integer::numeric::ilog10_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::math::integer::numeric::ilog10_vec3u">
 
-#### `nibe::math::integer::numeric::ilog10_vec3u`
+#### `nibe_gpu::math::integer::numeric::ilog10_vec3u`
 
 ```wgsl
 @must_use
@@ -4053,9 +4053,9 @@ Returns `0` for zero, whose logarithm is undefined.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::math::integer::numeric::ilog10_vec4i">
+<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe_gpu::math::integer::numeric::ilog10_vec4i">
 
-#### `nibe::math::integer::numeric::ilog10_vec4i`
+#### `nibe_gpu::math::integer::numeric::ilog10_vec4i`
 
 ```wgsl
 @must_use
@@ -4068,9 +4068,9 @@ Returns `0` for zero and negative inputs, whose real logarithms are undefined.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::math::integer::numeric::ilog10_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::math::integer::numeric::ilog10_vec4u">
 
-#### `nibe::math::integer::numeric::ilog10_vec4u`
+#### `nibe_gpu::math::integer::numeric::ilog10_vec4u`
 
 ```wgsl
 @must_use
@@ -4095,9 +4095,9 @@ Runs a loop of at most 32 steps per component.
 
 <div class="nibe-variants" data-family="ipow" data-axes="type">
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::integer::numeric::ipow_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::math::integer::numeric::ipow_i32">
 
-#### `nibe::math::integer::numeric::ipow_i32`
+#### `nibe_gpu::math::integer::numeric::ipow_i32`
 
 ```wgsl
 @must_use
@@ -4110,9 +4110,9 @@ For example, `2` to the power `31` returns `-2147483648`.
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::math::integer::numeric::ipow_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::math::integer::numeric::ipow_u32">
 
-#### `nibe::math::integer::numeric::ipow_u32`
+#### `nibe_gpu::math::integer::numeric::ipow_u32`
 
 ```wgsl
 @must_use
@@ -4124,9 +4124,9 @@ If the power exceeds `4294967295`, returns its remainder after division by
 
 </div>
 
-<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::math::integer::numeric::ipow_vec2i">
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::math::integer::numeric::ipow_vec2i">
 
-#### `nibe::math::integer::numeric::ipow_vec2i`
+#### `nibe_gpu::math::integer::numeric::ipow_vec2i`
 
 ```wgsl
 @must_use
@@ -4141,9 +4141,9 @@ For example, `2` to the power `31` returns `-2147483648`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::math::integer::numeric::ipow_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::math::integer::numeric::ipow_vec2u">
 
-#### `nibe::math::integer::numeric::ipow_vec2u`
+#### `nibe_gpu::math::integer::numeric::ipow_vec2u`
 
 ```wgsl
 @must_use
@@ -4157,9 +4157,9 @@ If the power exceeds `4294967295`, returns its remainder after division by
 
 </div>
 
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::math::integer::numeric::ipow_vec3i">
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::math::integer::numeric::ipow_vec3i">
 
-#### `nibe::math::integer::numeric::ipow_vec3i`
+#### `nibe_gpu::math::integer::numeric::ipow_vec3i`
 
 ```wgsl
 @must_use
@@ -4174,9 +4174,9 @@ For example, `2` to the power `31` returns `-2147483648`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::math::integer::numeric::ipow_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::math::integer::numeric::ipow_vec3u">
 
-#### `nibe::math::integer::numeric::ipow_vec3u`
+#### `nibe_gpu::math::integer::numeric::ipow_vec3u`
 
 ```wgsl
 @must_use
@@ -4190,9 +4190,9 @@ If the power exceeds `4294967295`, returns its remainder after division by
 
 </div>
 
-<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::math::integer::numeric::ipow_vec4i">
+<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe_gpu::math::integer::numeric::ipow_vec4i">
 
-#### `nibe::math::integer::numeric::ipow_vec4i`
+#### `nibe_gpu::math::integer::numeric::ipow_vec4i`
 
 ```wgsl
 @must_use
@@ -4207,9 +4207,9 @@ For example, `2` to the power `31` returns `-2147483648`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::math::integer::numeric::ipow_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::math::integer::numeric::ipow_vec4u">
 
-#### `nibe::math::integer::numeric::ipow_vec4u`
+#### `nibe_gpu::math::integer::numeric::ipow_vec4u`
 
 ```wgsl
 @must_use
@@ -4234,9 +4234,9 @@ Runs a loop of exactly 16 steps.
 
 <div class="nibe-variants" data-family="isqrt" data-axes="type">
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::integer::numeric::isqrt_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::math::integer::numeric::isqrt_i32">
 
-#### `nibe::math::integer::numeric::isqrt_i32`
+#### `nibe_gpu::math::integer::numeric::isqrt_i32`
 
 ```wgsl
 @must_use
@@ -4247,9 +4247,9 @@ Requires `n` to be zero or positive in every component.
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::math::integer::numeric::isqrt_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::math::integer::numeric::isqrt_u32">
 
-#### `nibe::math::integer::numeric::isqrt_u32`
+#### `nibe_gpu::math::integer::numeric::isqrt_u32`
 
 ```wgsl
 @must_use
@@ -4258,9 +4258,9 @@ public fn isqrt_u32(n: u32) -> u32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::math::integer::numeric::isqrt_vec2i">
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::math::integer::numeric::isqrt_vec2i">
 
-#### `nibe::math::integer::numeric::isqrt_vec2i`
+#### `nibe_gpu::math::integer::numeric::isqrt_vec2i`
 
 ```wgsl
 @must_use
@@ -4273,9 +4273,9 @@ Requires `n` to be zero or positive in every component.
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::math::integer::numeric::isqrt_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::math::integer::numeric::isqrt_vec2u">
 
-#### `nibe::math::integer::numeric::isqrt_vec2u`
+#### `nibe_gpu::math::integer::numeric::isqrt_vec2u`
 
 ```wgsl
 @must_use
@@ -4286,9 +4286,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::math::integer::numeric::isqrt_vec3i">
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::math::integer::numeric::isqrt_vec3i">
 
-#### `nibe::math::integer::numeric::isqrt_vec3i`
+#### `nibe_gpu::math::integer::numeric::isqrt_vec3i`
 
 ```wgsl
 @must_use
@@ -4301,9 +4301,9 @@ Requires `n` to be zero or positive in every component.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::math::integer::numeric::isqrt_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::math::integer::numeric::isqrt_vec3u">
 
-#### `nibe::math::integer::numeric::isqrt_vec3u`
+#### `nibe_gpu::math::integer::numeric::isqrt_vec3u`
 
 ```wgsl
 @must_use
@@ -4314,9 +4314,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::math::integer::numeric::isqrt_vec4i">
+<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe_gpu::math::integer::numeric::isqrt_vec4i">
 
-#### `nibe::math::integer::numeric::isqrt_vec4i`
+#### `nibe_gpu::math::integer::numeric::isqrt_vec4i`
 
 ```wgsl
 @must_use
@@ -4329,9 +4329,9 @@ Requires `n` to be zero or positive in every component.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::math::integer::numeric::isqrt_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::math::integer::numeric::isqrt_vec4u">
 
-#### `nibe::math::integer::numeric::isqrt_vec4u`
+#### `nibe_gpu::math::integer::numeric::isqrt_vec4u`
 
 ```wgsl
 @must_use
@@ -4359,9 +4359,9 @@ Runs a loop of at most 46 steps per component.
 
 <div class="nibe-variants" data-family="lcm" data-axes="type">
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::integer::numeric::lcm_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::math::integer::numeric::lcm_i32">
 
-#### `nibe::math::integer::numeric::lcm_i32`
+#### `nibe_gpu::math::integer::numeric::lcm_i32`
 
 ```wgsl
 @must_use
@@ -4375,9 +4375,9 @@ the least common multiple of `-2147483648` and `1` is `2147483648`.
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::math::integer::numeric::lcm_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::math::integer::numeric::lcm_u32">
 
-#### `nibe::math::integer::numeric::lcm_u32`
+#### `nibe_gpu::math::integer::numeric::lcm_u32`
 
 ```wgsl
 @must_use
@@ -4386,9 +4386,9 @@ public fn lcm_u32(a: u32, b: u32) -> u32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::math::integer::numeric::lcm_vec2i">
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::math::integer::numeric::lcm_vec2i">
 
-#### `nibe::math::integer::numeric::lcm_vec2i`
+#### `nibe_gpu::math::integer::numeric::lcm_vec2i`
 
 ```wgsl
 @must_use
@@ -4404,9 +4404,9 @@ the least common multiple of `-2147483648` and `1` is `2147483648`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::math::integer::numeric::lcm_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::math::integer::numeric::lcm_vec2u">
 
-#### `nibe::math::integer::numeric::lcm_vec2u`
+#### `nibe_gpu::math::integer::numeric::lcm_vec2u`
 
 ```wgsl
 @must_use
@@ -4417,9 +4417,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::math::integer::numeric::lcm_vec3i">
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::math::integer::numeric::lcm_vec3i">
 
-#### `nibe::math::integer::numeric::lcm_vec3i`
+#### `nibe_gpu::math::integer::numeric::lcm_vec3i`
 
 ```wgsl
 @must_use
@@ -4435,9 +4435,9 @@ the least common multiple of `-2147483648` and `1` is `2147483648`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::math::integer::numeric::lcm_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::math::integer::numeric::lcm_vec3u">
 
-#### `nibe::math::integer::numeric::lcm_vec3u`
+#### `nibe_gpu::math::integer::numeric::lcm_vec3u`
 
 ```wgsl
 @must_use
@@ -4448,9 +4448,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::math::integer::numeric::lcm_vec4i">
+<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe_gpu::math::integer::numeric::lcm_vec4i">
 
-#### `nibe::math::integer::numeric::lcm_vec4i`
+#### `nibe_gpu::math::integer::numeric::lcm_vec4i`
 
 ```wgsl
 @must_use
@@ -4466,9 +4466,9 @@ the least common multiple of `-2147483648` and `1` is `2147483648`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::math::integer::numeric::lcm_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::math::integer::numeric::lcm_vec4u">
 
-#### `nibe::math::integer::numeric::lcm_vec4u`
+#### `nibe_gpu::math::integer::numeric::lcm_vec4u`
 
 ```wgsl
 @must_use
@@ -4521,7 +4521,7 @@ For example, this returns the sign of `a * b - c * d` exactly for every `i32` in
 products lie in [-2^62, 2^62], so their difference cannot wrap:
 
 ```wesl
-import nibe::math::integer::wide::{mul_wide_i32, sign_i64, sub_i64};
+import nibe_gpu::math::integer::wide::{mul_wide_i32, sign_i64, sub_i64};
 
 fn sign_of_difference(a: i32, b: i32, c: i32, d: i32) -> i32 {
     return sign_i64(sub_i64(mul_wide_i32(a, b), mul_wide_i32(c, d)));
@@ -4534,9 +4534,9 @@ A signed 192-bit two's-complement number.
 
 <div class="nibe-variants" data-family="Int192" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::math::integer::wide::Int192">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::math::integer::wide::Int192">
 
-#### `nibe::math::integer::wide::Int192`
+#### `nibe_gpu::math::integer::wide::Int192`
 
 ```wgsl
 public struct Int192 {
@@ -4572,9 +4572,9 @@ each call's `carry_out` as the next call's `carry_in`, and `0` for the first wor
 
 <div class="nibe-variants" data-family="add_carry" data-axes="type">
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::math::integer::wide::add_carry_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::math::integer::wide::add_carry_u32">
 
-#### `nibe::math::integer::wide::add_carry_u32`
+#### `nibe_gpu::math::integer::wide::add_carry_u32`
 
 ```wgsl
 @must_use
@@ -4594,9 +4594,9 @@ Gives the same bits for signed and unsigned operands. A signed sum outside
 
 <div class="nibe-variants" data-family="add_i128" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::math::integer::wide::add_i128">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::math::integer::wide::add_i128">
 
-#### `nibe::math::integer::wide::add_i128`
+#### `nibe_gpu::math::integer::wide::add_i128`
 
 ```wgsl
 @must_use
@@ -4616,9 +4616,9 @@ Gives the same bits for signed and unsigned operands. A signed sum outside
 
 <div class="nibe-variants" data-family="add_i192" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::math::integer::wide::add_i192">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::math::integer::wide::add_i192">
 
-#### `nibe::math::integer::wide::add_i192`
+#### `nibe_gpu::math::integer::wide::add_i192`
 
 ```wgsl
 @must_use
@@ -4638,9 +4638,9 @@ Gives the same bits for signed and unsigned operands. A signed sum outside
 
 <div class="nibe-variants" data-family="add_i64" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::math::integer::wide::add_i64">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::math::integer::wide::add_i64">
 
-#### `nibe::math::integer::wide::add_i64`
+#### `nibe_gpu::math::integer::wide::add_i64`
 
 ```wgsl
 @must_use
@@ -4660,9 +4660,9 @@ Use `cmp_u64` for unsigned numbers.
 
 <div class="nibe-variants" data-family="cmp_i64" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::math::integer::wide::cmp_i64">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::math::integer::wide::cmp_i64">
 
-#### `nibe::math::integer::wide::cmp_i64`
+#### `nibe_gpu::math::integer::wide::cmp_i64`
 
 ```wgsl
 @must_use
@@ -4682,9 +4682,9 @@ Use `cmp_i64` for signed numbers.
 
 <div class="nibe-variants" data-family="cmp_u64" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::math::integer::wide::cmp_u64">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::math::integer::wide::cmp_u64">
 
-#### `nibe::math::integer::wide::cmp_u64`
+#### `nibe_gpu::math::integer::wide::cmp_u64`
 
 ```wgsl
 @must_use
@@ -4701,9 +4701,9 @@ Returns the signed 64-bit `value` sign-extended to a signed 128-bit `vec4u`.
 
 <div class="nibe-variants" data-family="i128_from_i64" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::math::integer::wide::i128_from_i64">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::math::integer::wide::i128_from_i64">
 
-#### `nibe::math::integer::wide::i128_from_i64`
+#### `nibe_gpu::math::integer::wide::i128_from_i64`
 
 ```wgsl
 @must_use
@@ -4720,9 +4720,9 @@ Returns the signed 64-bit value of `value`, sign-extended to `vec2u(lo, hi)`.
 
 <div class="nibe-variants" data-family="i64_from_i32" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::math::integer::wide::i64_from_i32">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::math::integer::wide::i64_from_i32">
 
-#### `nibe::math::integer::wide::i64_from_i32`
+#### `nibe_gpu::math::integer::wide::i64_from_i32`
 
 ```wgsl
 @must_use
@@ -4739,9 +4739,9 @@ Returns the high 32 bits of the full 64-bit product `a * b`, the part that `a * 
 
 <div class="nibe-variants" data-family="mul_hi" data-axes="type">
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::integer::wide::mul_hi_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::math::integer::wide::mul_hi_i32">
 
-#### `nibe::math::integer::wide::mul_hi_i32`
+#### `nibe_gpu::math::integer::wide::mul_hi_i32`
 
 ```wgsl
 @must_use
@@ -4753,9 +4753,9 @@ for example, `-1 * 1` returns `-1` and `-2147483648 * -1` returns `0`.
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::math::integer::wide::mul_hi_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::math::integer::wide::mul_hi_u32">
 
-#### `nibe::math::integer::wide::mul_hi_u32`
+#### `nibe_gpu::math::integer::wide::mul_hi_u32`
 
 ```wgsl
 @must_use
@@ -4764,9 +4764,9 @@ public fn mul_hi_u32(a: u32, b: u32) -> u32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::math::integer::wide::mul_hi_vec2i">
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::math::integer::wide::mul_hi_vec2i">
 
-#### `nibe::math::integer::wide::mul_hi_vec2i`
+#### `nibe_gpu::math::integer::wide::mul_hi_vec2i`
 
 ```wgsl
 @must_use
@@ -4780,9 +4780,9 @@ for example, `-1 * 1` returns `-1` and `-2147483648 * -1` returns `0`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::math::integer::wide::mul_hi_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::math::integer::wide::mul_hi_vec2u">
 
-#### `nibe::math::integer::wide::mul_hi_vec2u`
+#### `nibe_gpu::math::integer::wide::mul_hi_vec2u`
 
 ```wgsl
 @must_use
@@ -4793,9 +4793,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::math::integer::wide::mul_hi_vec3i">
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::math::integer::wide::mul_hi_vec3i">
 
-#### `nibe::math::integer::wide::mul_hi_vec3i`
+#### `nibe_gpu::math::integer::wide::mul_hi_vec3i`
 
 ```wgsl
 @must_use
@@ -4809,9 +4809,9 @@ for example, `-1 * 1` returns `-1` and `-2147483648 * -1` returns `0`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::math::integer::wide::mul_hi_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::math::integer::wide::mul_hi_vec3u">
 
-#### `nibe::math::integer::wide::mul_hi_vec3u`
+#### `nibe_gpu::math::integer::wide::mul_hi_vec3u`
 
 ```wgsl
 @must_use
@@ -4822,9 +4822,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::math::integer::wide::mul_hi_vec4i">
+<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe_gpu::math::integer::wide::mul_hi_vec4i">
 
-#### `nibe::math::integer::wide::mul_hi_vec4i`
+#### `nibe_gpu::math::integer::wide::mul_hi_vec4i`
 
 ```wgsl
 @must_use
@@ -4838,9 +4838,9 @@ for example, `-1 * 1` returns `-1` and `-2147483648 * -1` returns `0`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::math::integer::wide::mul_hi_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::math::integer::wide::mul_hi_vec4u">
 
-#### `nibe::math::integer::wide::mul_hi_vec4u`
+#### `nibe_gpu::math::integer::wide::mul_hi_vec4u`
 
 ```wgsl
 @must_use
@@ -4857,9 +4857,9 @@ Works on each component separately.
 
 <div class="nibe-variants" data-family="mul_wide" data-axes="type">
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::math::integer::wide::mul_wide_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::math::integer::wide::mul_wide_i32">
 
-#### `nibe::math::integer::wide::mul_wide_i32`
+#### `nibe_gpu::math::integer::wide::mul_wide_i32`
 
 ```wgsl
 @must_use
@@ -4875,9 +4875,9 @@ signed high word, which is negative exactly when the product is negative. For ex
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::math::integer::wide::mul_wide_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::math::integer::wide::mul_wide_u32">
 
-#### `nibe::math::integer::wide::mul_wide_u32`
+#### `nibe_gpu::math::integer::wide::mul_wide_u32`
 
 ```wgsl
 @must_use
@@ -4900,9 +4900,9 @@ The product is exact for every input: it lies within [-2^190, 2^190].
 
 <div class="nibe-variants" data-family="mul_wide_i128_i64" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::math::integer::wide::mul_wide_i128_i64">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::math::integer::wide::mul_wide_i128_i64">
 
-#### `nibe::math::integer::wide::mul_wide_i128_i64`
+#### `nibe_gpu::math::integer::wide::mul_wide_i128_i64`
 
 ```wgsl
 @must_use
@@ -4922,9 +4922,9 @@ The product is exact for every input: it lies in [-2^126 + 2^63, 2^126].
 
 <div class="nibe-variants" data-family="mul_wide_i64" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::math::integer::wide::mul_wide_i64">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::math::integer::wide::mul_wide_i64">
 
-#### `nibe::math::integer::wide::mul_wide_i64`
+#### `nibe_gpu::math::integer::wide::mul_wide_i64`
 
 ```wgsl
 @must_use
@@ -4941,9 +4941,9 @@ Returns the full 128-bit product of the unsigned 64-bit `a` and `b`.
 
 <div class="nibe-variants" data-family="mul_wide_u64" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::math::integer::wide::mul_wide_u64">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::math::integer::wide::mul_wide_u64">
 
-#### `nibe::math::integer::wide::mul_wide_u64`
+#### `nibe_gpu::math::integer::wide::mul_wide_u64`
 
 ```wgsl
 @must_use
@@ -4962,9 +4962,9 @@ The minimum, -2^127, has no positive counterpart and is returned unchanged.
 
 <div class="nibe-variants" data-family="neg_i128" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::math::integer::wide::neg_i128">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::math::integer::wide::neg_i128">
 
-#### `nibe::math::integer::wide::neg_i128`
+#### `nibe_gpu::math::integer::wide::neg_i128`
 
 ```wgsl
 @must_use
@@ -4983,9 +4983,9 @@ The minimum, -2^63, has no positive counterpart and is returned unchanged.
 
 <div class="nibe-variants" data-family="neg_i64" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::math::integer::wide::neg_i64">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::math::integer::wide::neg_i64">
 
-#### `nibe::math::integer::wide::neg_i64`
+#### `nibe_gpu::math::integer::wide::neg_i64`
 
 ```wgsl
 @must_use
@@ -5003,9 +5003,9 @@ or positive.
 
 <div class="nibe-variants" data-family="sign_i128" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::math::integer::wide::sign_i128">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::math::integer::wide::sign_i128">
 
-#### `nibe::math::integer::wide::sign_i128`
+#### `nibe_gpu::math::integer::wide::sign_i128`
 
 ```wgsl
 @must_use
@@ -5023,9 +5023,9 @@ or positive.
 
 <div class="nibe-variants" data-family="sign_i192" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::math::integer::wide::sign_i192">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::math::integer::wide::sign_i192">
 
-#### `nibe::math::integer::wide::sign_i192`
+#### `nibe_gpu::math::integer::wide::sign_i192`
 
 ```wgsl
 @must_use
@@ -5043,9 +5043,9 @@ or positive.
 
 <div class="nibe-variants" data-family="sign_i64" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::math::integer::wide::sign_i64">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::math::integer::wide::sign_i64">
 
-#### `nibe::math::integer::wide::sign_i64`
+#### `nibe_gpu::math::integer::wide::sign_i64`
 
 ```wgsl
 @must_use
@@ -5070,9 +5070,9 @@ passing each call's `borrow_out` as the next call's `borrow_in`, and `0` for the
 
 <div class="nibe-variants" data-family="sub_borrow" data-axes="type">
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::math::integer::wide::sub_borrow_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::math::integer::wide::sub_borrow_u32">
 
-#### `nibe::math::integer::wide::sub_borrow_u32`
+#### `nibe_gpu::math::integer::wide::sub_borrow_u32`
 
 ```wgsl
 @must_use
@@ -5092,9 +5092,9 @@ outside [-2^127, 2^127) wraps to the other end of the range.
 
 <div class="nibe-variants" data-family="sub_i128" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::math::integer::wide::sub_i128">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::math::integer::wide::sub_i128">
 
-#### `nibe::math::integer::wide::sub_i128`
+#### `nibe_gpu::math::integer::wide::sub_i128`
 
 ```wgsl
 @must_use
@@ -5114,9 +5114,9 @@ outside [-2^63, 2^63) wraps to the other end of the range.
 
 <div class="nibe-variants" data-family="sub_i64" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::math::integer::wide::sub_i64">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::math::integer::wide::sub_i64">
 
-#### `nibe::math::integer::wide::sub_i64`
+#### `nibe_gpu::math::integer::wide::sub_i64`
 
 ```wgsl
 @must_use
@@ -5166,9 +5166,9 @@ greatly in magnitude, `a + (b - a) * s` can lose the smaller one.
 
 <div class="nibe-variants" data-family="bilinear" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::interpolation::bilinear_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::math::interpolation::bilinear_f32">
 
-#### `nibe::math::interpolation::bilinear_f32`
+#### `nibe_gpu::math::interpolation::bilinear_f32`
 
 ```wgsl
 @must_use
@@ -5177,9 +5177,9 @@ public fn bilinear_f32(c00: f32, c10: f32, c01: f32, c11: f32, t: vec2f) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::interpolation::bilinear_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::interpolation::bilinear_vec2f">
 
-#### `nibe::math::interpolation::bilinear_vec2f`
+#### `nibe_gpu::math::interpolation::bilinear_vec2f`
 
 ```wgsl
 @must_use
@@ -5191,9 +5191,9 @@ Each component blends the matching components of the corners, with the same
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::interpolation::bilinear_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::math::interpolation::bilinear_vec3f">
 
-#### `nibe::math::interpolation::bilinear_vec3f`
+#### `nibe_gpu::math::interpolation::bilinear_vec3f`
 
 ```wgsl
 @must_use
@@ -5205,9 +5205,9 @@ Each component blends the matching components of the corners, with the same
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::interpolation::bilinear_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::math::interpolation::bilinear_vec4f">
 
-#### `nibe::math::interpolation::bilinear_vec4f`
+#### `nibe_gpu::math::interpolation::bilinear_vec4f`
 
 ```wgsl
 @must_use
@@ -5236,9 +5236,9 @@ rounding error relative to the polynomial's largest term.
 
 <div class="nibe-variants" data-family="fade_cubic" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::interpolation::fade_cubic_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::math::interpolation::fade_cubic_f32">
 
-#### `nibe::math::interpolation::fade_cubic_f32`
+#### `nibe_gpu::math::interpolation::fade_cubic_f32`
 
 ```wgsl
 @must_use
@@ -5247,9 +5247,9 @@ public fn fade_cubic_f32(t: f32) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::interpolation::fade_cubic_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::interpolation::fade_cubic_vec2f">
 
-#### `nibe::math::interpolation::fade_cubic_vec2f`
+#### `nibe_gpu::math::interpolation::fade_cubic_vec2f`
 
 ```wgsl
 @must_use
@@ -5260,9 +5260,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::interpolation::fade_cubic_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::math::interpolation::fade_cubic_vec3f">
 
-#### `nibe::math::interpolation::fade_cubic_vec3f`
+#### `nibe_gpu::math::interpolation::fade_cubic_vec3f`
 
 ```wgsl
 @must_use
@@ -5273,9 +5273,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::interpolation::fade_cubic_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::math::interpolation::fade_cubic_vec4f">
 
-#### `nibe::math::interpolation::fade_cubic_vec4f`
+#### `nibe_gpu::math::interpolation::fade_cubic_vec4f`
 
 ```wgsl
 @must_use
@@ -5300,9 +5300,9 @@ rounding error relative to the polynomial's largest term.
 
 <div class="nibe-variants" data-family="fade_cubic_derivative" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::interpolation::fade_cubic_derivative_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::math::interpolation::fade_cubic_derivative_f32">
 
-#### `nibe::math::interpolation::fade_cubic_derivative_f32`
+#### `nibe_gpu::math::interpolation::fade_cubic_derivative_f32`
 
 ```wgsl
 @must_use
@@ -5311,9 +5311,9 @@ public fn fade_cubic_derivative_f32(t: f32) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::interpolation::fade_cubic_derivative_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::interpolation::fade_cubic_derivative_vec2f">
 
-#### `nibe::math::interpolation::fade_cubic_derivative_vec2f`
+#### `nibe_gpu::math::interpolation::fade_cubic_derivative_vec2f`
 
 ```wgsl
 @must_use
@@ -5324,9 +5324,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::interpolation::fade_cubic_derivative_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::math::interpolation::fade_cubic_derivative_vec3f">
 
-#### `nibe::math::interpolation::fade_cubic_derivative_vec3f`
+#### `nibe_gpu::math::interpolation::fade_cubic_derivative_vec3f`
 
 ```wgsl
 @must_use
@@ -5337,9 +5337,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::interpolation::fade_cubic_derivative_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::math::interpolation::fade_cubic_derivative_vec4f">
 
-#### `nibe::math::interpolation::fade_cubic_derivative_vec4f`
+#### `nibe_gpu::math::interpolation::fade_cubic_derivative_vec4f`
 
 ```wgsl
 @must_use
@@ -5366,9 +5366,9 @@ rounding error relative to the polynomial's largest term.
 
 <div class="nibe-variants" data-family="fade_cubic_second_derivative" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::interpolation::fade_cubic_second_derivative_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::math::interpolation::fade_cubic_second_derivative_f32">
 
-#### `nibe::math::interpolation::fade_cubic_second_derivative_f32`
+#### `nibe_gpu::math::interpolation::fade_cubic_second_derivative_f32`
 
 ```wgsl
 @must_use
@@ -5377,9 +5377,9 @@ public fn fade_cubic_second_derivative_f32(t: f32) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::interpolation::fade_cubic_second_derivative_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::interpolation::fade_cubic_second_derivative_vec2f">
 
-#### `nibe::math::interpolation::fade_cubic_second_derivative_vec2f`
+#### `nibe_gpu::math::interpolation::fade_cubic_second_derivative_vec2f`
 
 ```wgsl
 @must_use
@@ -5390,9 +5390,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::interpolation::fade_cubic_second_derivative_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::math::interpolation::fade_cubic_second_derivative_vec3f">
 
-#### `nibe::math::interpolation::fade_cubic_second_derivative_vec3f`
+#### `nibe_gpu::math::interpolation::fade_cubic_second_derivative_vec3f`
 
 ```wgsl
 @must_use
@@ -5403,9 +5403,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::interpolation::fade_cubic_second_derivative_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::math::interpolation::fade_cubic_second_derivative_vec4f">
 
-#### `nibe::math::interpolation::fade_cubic_second_derivative_vec4f`
+#### `nibe_gpu::math::interpolation::fade_cubic_second_derivative_vec4f`
 
 ```wgsl
 @must_use
@@ -5433,9 +5433,9 @@ rounding error relative to the polynomial's largest term.
 
 <div class="nibe-variants" data-family="fade_quintic" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::interpolation::fade_quintic_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::math::interpolation::fade_quintic_f32">
 
-#### `nibe::math::interpolation::fade_quintic_f32`
+#### `nibe_gpu::math::interpolation::fade_quintic_f32`
 
 ```wgsl
 @must_use
@@ -5444,9 +5444,9 @@ public fn fade_quintic_f32(t: f32) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::interpolation::fade_quintic_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::interpolation::fade_quintic_vec2f">
 
-#### `nibe::math::interpolation::fade_quintic_vec2f`
+#### `nibe_gpu::math::interpolation::fade_quintic_vec2f`
 
 ```wgsl
 @must_use
@@ -5457,9 +5457,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::interpolation::fade_quintic_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::math::interpolation::fade_quintic_vec3f">
 
-#### `nibe::math::interpolation::fade_quintic_vec3f`
+#### `nibe_gpu::math::interpolation::fade_quintic_vec3f`
 
 ```wgsl
 @must_use
@@ -5470,9 +5470,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::interpolation::fade_quintic_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::math::interpolation::fade_quintic_vec4f">
 
-#### `nibe::math::interpolation::fade_quintic_vec4f`
+#### `nibe_gpu::math::interpolation::fade_quintic_vec4f`
 
 ```wgsl
 @must_use
@@ -5497,9 +5497,9 @@ rounding error relative to the polynomial's largest term.
 
 <div class="nibe-variants" data-family="fade_quintic_derivative" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::interpolation::fade_quintic_derivative_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::math::interpolation::fade_quintic_derivative_f32">
 
-#### `nibe::math::interpolation::fade_quintic_derivative_f32`
+#### `nibe_gpu::math::interpolation::fade_quintic_derivative_f32`
 
 ```wgsl
 @must_use
@@ -5508,9 +5508,9 @@ public fn fade_quintic_derivative_f32(t: f32) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::interpolation::fade_quintic_derivative_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::interpolation::fade_quintic_derivative_vec2f">
 
-#### `nibe::math::interpolation::fade_quintic_derivative_vec2f`
+#### `nibe_gpu::math::interpolation::fade_quintic_derivative_vec2f`
 
 ```wgsl
 @must_use
@@ -5521,9 +5521,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::interpolation::fade_quintic_derivative_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::math::interpolation::fade_quintic_derivative_vec3f">
 
-#### `nibe::math::interpolation::fade_quintic_derivative_vec3f`
+#### `nibe_gpu::math::interpolation::fade_quintic_derivative_vec3f`
 
 ```wgsl
 @must_use
@@ -5534,9 +5534,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::interpolation::fade_quintic_derivative_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::math::interpolation::fade_quintic_derivative_vec4f">
 
-#### `nibe::math::interpolation::fade_quintic_derivative_vec4f`
+#### `nibe_gpu::math::interpolation::fade_quintic_derivative_vec4f`
 
 ```wgsl
 @must_use
@@ -5562,9 +5562,9 @@ rounding error relative to the polynomial's largest term.
 
 <div class="nibe-variants" data-family="fade_quintic_second_derivative" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::interpolation::fade_quintic_second_derivative_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::math::interpolation::fade_quintic_second_derivative_f32">
 
-#### `nibe::math::interpolation::fade_quintic_second_derivative_f32`
+#### `nibe_gpu::math::interpolation::fade_quintic_second_derivative_f32`
 
 ```wgsl
 @must_use
@@ -5573,9 +5573,9 @@ public fn fade_quintic_second_derivative_f32(t: f32) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::interpolation::fade_quintic_second_derivative_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::interpolation::fade_quintic_second_derivative_vec2f">
 
-#### `nibe::math::interpolation::fade_quintic_second_derivative_vec2f`
+#### `nibe_gpu::math::interpolation::fade_quintic_second_derivative_vec2f`
 
 ```wgsl
 @must_use
@@ -5586,9 +5586,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::interpolation::fade_quintic_second_derivative_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::math::interpolation::fade_quintic_second_derivative_vec3f">
 
-#### `nibe::math::interpolation::fade_quintic_second_derivative_vec3f`
+#### `nibe_gpu::math::interpolation::fade_quintic_second_derivative_vec3f`
 
 ```wgsl
 @must_use
@@ -5599,9 +5599,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::interpolation::fade_quintic_second_derivative_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::math::interpolation::fade_quintic_second_derivative_vec4f">
 
-#### `nibe::math::interpolation::fade_quintic_second_derivative_vec4f`
+#### `nibe_gpu::math::interpolation::fade_quintic_second_derivative_vec4f`
 
 ```wgsl
 @must_use
@@ -5627,9 +5627,9 @@ guaranteed to equal, `0` and `1`.
 
 <div class="nibe-variants" data-family="inverse_lerp" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::interpolation::inverse_lerp_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::math::interpolation::inverse_lerp_f32">
 
-#### `nibe::math::interpolation::inverse_lerp_f32`
+#### `nibe_gpu::math::interpolation::inverse_lerp_f32`
 
 ```wgsl
 @must_use
@@ -5638,9 +5638,9 @@ public fn inverse_lerp_f32(a: f32, b: f32, value: f32) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::interpolation::inverse_lerp_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::interpolation::inverse_lerp_vec2f">
 
-#### `nibe::math::interpolation::inverse_lerp_vec2f`
+#### `nibe_gpu::math::interpolation::inverse_lerp_vec2f`
 
 ```wgsl
 @must_use
@@ -5651,9 +5651,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::interpolation::inverse_lerp_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::math::interpolation::inverse_lerp_vec3f">
 
-#### `nibe::math::interpolation::inverse_lerp_vec3f`
+#### `nibe_gpu::math::interpolation::inverse_lerp_vec3f`
 
 ```wgsl
 @must_use
@@ -5664,9 +5664,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::interpolation::inverse_lerp_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::math::interpolation::inverse_lerp_vec4f">
 
-#### `nibe::math::interpolation::inverse_lerp_vec4f`
+#### `nibe_gpu::math::interpolation::inverse_lerp_vec4f`
 
 ```wgsl
 @must_use
@@ -5701,9 +5701,9 @@ not guaranteed to equal, `out_a` and `out_b`.
 
 <div class="nibe-variants" data-family="remap" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::interpolation::remap_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::math::interpolation::remap_f32">
 
-#### `nibe::math::interpolation::remap_f32`
+#### `nibe_gpu::math::interpolation::remap_f32`
 
 ```wgsl
 @must_use
@@ -5712,9 +5712,9 @@ public fn remap_f32(value: f32, in_a: f32, in_b: f32, out_a: f32, out_b: f32) ->
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::interpolation::remap_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::interpolation::remap_vec2f">
 
-#### `nibe::math::interpolation::remap_vec2f`
+#### `nibe_gpu::math::interpolation::remap_vec2f`
 
 ```wgsl
 @must_use
@@ -5725,9 +5725,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::interpolation::remap_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::math::interpolation::remap_vec3f">
 
-#### `nibe::math::interpolation::remap_vec3f`
+#### `nibe_gpu::math::interpolation::remap_vec3f`
 
 ```wgsl
 @must_use
@@ -5738,9 +5738,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::interpolation::remap_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::math::interpolation::remap_vec4f">
 
-#### `nibe::math::interpolation::remap_vec4f`
+#### `nibe_gpu::math::interpolation::remap_vec4f`
 
 ```wgsl
 @must_use
@@ -5768,9 +5768,9 @@ Requires `edge0` to differ from `edge1` in every component.
 
 <div class="nibe-variants" data-family="smootherstep" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::math::interpolation::smootherstep_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::math::interpolation::smootherstep_f32">
 
-#### `nibe::math::interpolation::smootherstep_f32`
+#### `nibe_gpu::math::interpolation::smootherstep_f32`
 
 ```wgsl
 @must_use
@@ -5779,9 +5779,9 @@ public fn smootherstep_f32(edge0: f32, edge1: f32, x: f32) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::interpolation::smootherstep_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::interpolation::smootherstep_vec2f">
 
-#### `nibe::math::interpolation::smootherstep_vec2f`
+#### `nibe_gpu::math::interpolation::smootherstep_vec2f`
 
 ```wgsl
 @must_use
@@ -5792,9 +5792,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::interpolation::smootherstep_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::math::interpolation::smootherstep_vec3f">
 
-#### `nibe::math::interpolation::smootherstep_vec3f`
+#### `nibe_gpu::math::interpolation::smootherstep_vec3f`
 
 ```wgsl
 @must_use
@@ -5805,9 +5805,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::interpolation::smootherstep_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::math::interpolation::smootherstep_vec4f">
 
-#### `nibe::math::interpolation::smootherstep_vec4f`
+#### `nibe_gpu::math::interpolation::smootherstep_vec4f`
 
 ```wgsl
 @must_use
@@ -5848,9 +5848,9 @@ accurate.
 
 <div class="nibe-variants" data-family="angle_between" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::vector::angle_between_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::vector::angle_between_vec2f">
 
-#### `nibe::math::vector::angle_between_vec2f`
+#### `nibe_gpu::math::vector::angle_between_vec2f`
 
 ```wgsl
 @must_use
@@ -5863,9 +5863,9 @@ the cross and dot products both compute below 2^-126.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::vector::angle_between_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::math::vector::angle_between_vec3f">
 
-#### `nibe::math::vector::angle_between_vec3f`
+#### `nibe_gpu::math::vector::angle_between_vec3f`
 
 ```wgsl
 @must_use
@@ -5891,7 +5891,7 @@ zero z, and the signed area of the parallelogram they span. It is positive
 when `b` points counter-clockwise from `a`, negative when clockwise, and zero
 when they are parallel. Swapping the arguments negates the result.
 
-Treating `a` and `b` as complex numbers, as `nibe::math::complex` does,
+Treating `a` and `b` as complex numbers, as `nibe_gpu::math::complex` does,
 this is the imaginary part of `complex_mul_vec2f(complex_conj_vec2f(a), b)`.
 
 The error is a few ULP of the larger product. So nearly parallel vectors can
@@ -5899,9 +5899,9 @@ give a result of the wrong sign, and parallel ones a nonzero result.
 
 <div class="nibe-variants" data-family="cross" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::vector::cross_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::vector::cross_vec2f">
 
-#### `nibe::math::vector::cross_vec2f`
+#### `nibe_gpu::math::vector::cross_vec2f`
 
 ```wgsl
 @must_use
@@ -5921,9 +5921,9 @@ exactly representable, as for small integer components, the result is exact.
 
 <div class="nibe-variants" data-family="distance_squared" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::vector::distance_squared_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::vector::distance_squared_vec2f">
 
-#### `nibe::math::vector::distance_squared_vec2f`
+#### `nibe_gpu::math::vector::distance_squared_vec2f`
 
 ```wgsl
 @must_use
@@ -5932,9 +5932,9 @@ public fn distance_squared_vec2f(a: vec2f, b: vec2f) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::vector::distance_squared_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::math::vector::distance_squared_vec3f">
 
-#### `nibe::math::vector::distance_squared_vec3f`
+#### `nibe_gpu::math::vector::distance_squared_vec3f`
 
 ```wgsl
 @must_use
@@ -5943,9 +5943,9 @@ public fn distance_squared_vec3f(a: vec3f, b: vec3f) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::vector::distance_squared_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::math::vector::distance_squared_vec4f">
 
-#### `nibe::math::vector::distance_squared_vec4f`
+#### `nibe_gpu::math::vector::distance_squared_vec4f`
 
 ```wgsl
 @must_use
@@ -5965,9 +5965,9 @@ exactly representable, as for small integer components, the result is exact.
 
 <div class="nibe-variants" data-family="length_squared" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::vector::length_squared_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::vector::length_squared_vec2f">
 
-#### `nibe::math::vector::length_squared_vec2f`
+#### `nibe_gpu::math::vector::length_squared_vec2f`
 
 ```wgsl
 @must_use
@@ -5976,9 +5976,9 @@ public fn length_squared_vec2f(value: vec2f) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::vector::length_squared_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::math::vector::length_squared_vec3f">
 
-#### `nibe::math::vector::length_squared_vec3f`
+#### `nibe_gpu::math::vector::length_squared_vec3f`
 
 ```wgsl
 @must_use
@@ -5987,9 +5987,9 @@ public fn length_squared_vec3f(value: vec3f) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::vector::length_squared_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::math::vector::length_squared_vec4f">
 
-#### `nibe::math::vector::length_squared_vec4f`
+#### `nibe_gpu::math::vector::length_squared_vec4f`
 
 ```wgsl
 @must_use
@@ -6017,9 +6017,9 @@ squared length with correctly rounded steps and `inverseSqrt` within 2 ULP.
 
 <div class="nibe-variants" data-family="normalize_or" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::vector::normalize_or_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::vector::normalize_or_vec2f">
 
-#### `nibe::math::vector::normalize_or_vec2f`
+#### `nibe_gpu::math::vector::normalize_or_vec2f`
 
 ```wgsl
 @must_use
@@ -6028,9 +6028,9 @@ public fn normalize_or_vec2f(value: vec2f, fallback: vec2f) -> vec2f
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::vector::normalize_or_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::math::vector::normalize_or_vec3f">
 
-#### `nibe::math::vector::normalize_or_vec3f`
+#### `nibe_gpu::math::vector::normalize_or_vec3f`
 
 ```wgsl
 @must_use
@@ -6039,9 +6039,9 @@ public fn normalize_or_vec3f(value: vec3f, fallback: vec3f) -> vec3f
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::vector::normalize_or_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::math::vector::normalize_or_vec4f">
 
-#### `nibe::math::vector::normalize_or_vec4f`
+#### `nibe_gpu::math::vector::normalize_or_vec4f`
 
 ```wgsl
 @must_use
@@ -6067,9 +6067,9 @@ squared length with correctly rounded steps and `inverseSqrt` within 2 ULP.
 
 <div class="nibe-variants" data-family="normalize_or_zero" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::vector::normalize_or_zero_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::vector::normalize_or_zero_vec2f">
 
-#### `nibe::math::vector::normalize_or_zero_vec2f`
+#### `nibe_gpu::math::vector::normalize_or_zero_vec2f`
 
 ```wgsl
 @must_use
@@ -6078,9 +6078,9 @@ public fn normalize_or_zero_vec2f(value: vec2f) -> vec2f
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::vector::normalize_or_zero_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::math::vector::normalize_or_zero_vec3f">
 
-#### `nibe::math::vector::normalize_or_zero_vec3f`
+#### `nibe_gpu::math::vector::normalize_or_zero_vec3f`
 
 ```wgsl
 @must_use
@@ -6089,9 +6089,9 @@ public fn normalize_or_zero_vec3f(value: vec3f) -> vec3f
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::vector::normalize_or_zero_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::math::vector::normalize_or_zero_vec4f">
 
-#### `nibe::math::vector::normalize_or_zero_vec4f`
+#### `nibe_gpu::math::vector::normalize_or_zero_vec4f`
 
 ```wgsl
 @must_use
@@ -6108,13 +6108,13 @@ Returns `v` turned a quarter turn counter-clockwise: `vec2f(-v.y, v.x)`.
 
 Counter-clockwise means from the +x axis toward the +y axis. The result has
 the same length as `v`. Treating `v` as a complex number, as
-`nibe::math::complex` does, this is multiplication by i.
+`nibe_gpu::math::complex` does, this is multiplication by i.
 
 <div class="nibe-variants" data-family="perp" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::vector::perp_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::vector::perp_vec2f">
 
-#### `nibe::math::vector::perp_vec2f`
+#### `nibe_gpu::math::vector::perp_vec2f`
 
 ```wgsl
 @must_use
@@ -6144,9 +6144,9 @@ less work.
 
 <div class="nibe-variants" data-family="project" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::vector::project_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::vector::project_vec2f">
 
-#### `nibe::math::vector::project_vec2f`
+#### `nibe_gpu::math::vector::project_vec2f`
 
 ```wgsl
 @must_use
@@ -6155,9 +6155,9 @@ public fn project_vec2f(v: vec2f, onto: vec2f) -> vec2f
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::vector::project_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::math::vector::project_vec3f">
 
-#### `nibe::math::vector::project_vec3f`
+#### `nibe_gpu::math::vector::project_vec3f`
 
 ```wgsl
 @must_use
@@ -6166,9 +6166,9 @@ public fn project_vec3f(v: vec3f, onto: vec3f) -> vec3f
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::vector::project_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::math::vector::project_vec4f">
 
-#### `nibe::math::vector::project_vec4f`
+#### `nibe_gpu::math::vector::project_vec4f`
 
 ```wgsl
 @must_use
@@ -6199,9 +6199,9 @@ relative error is large when `v` is nearly parallel to `onto`.
 
 <div class="nibe-variants" data-family="reject" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::math::vector::reject_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::math::vector::reject_vec2f">
 
-#### `nibe::math::vector::reject_vec2f`
+#### `nibe_gpu::math::vector::reject_vec2f`
 
 ```wgsl
 @must_use
@@ -6210,9 +6210,9 @@ public fn reject_vec2f(v: vec2f, onto: vec2f) -> vec2f
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::math::vector::reject_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::math::vector::reject_vec3f">
 
-#### `nibe::math::vector::reject_vec3f`
+#### `nibe_gpu::math::vector::reject_vec3f`
 
 ```wgsl
 @must_use
@@ -6221,9 +6221,9 @@ public fn reject_vec3f(v: vec3f, onto: vec3f) -> vec3f
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::math::vector::reject_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::math::vector::reject_vec4f">
 
-#### `nibe::math::vector::reject_vec4f`
+#### `nibe_gpu::math::vector::reject_vec4f`
 
 ```wgsl
 @must_use

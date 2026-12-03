@@ -1,6 +1,6 @@
 {% set bit_types = types(kind="integer", signed=false) %}
 {% for u in bit_types %}
-import nibe::bits::float::compare::same_value_bits_{{ u.name }};
+import nibe_gpu::bits::float::compare::same_value_bits_{{ u.name }};
 {% endfor %}
 
 // Each case lists two encodings and whether they hold the same `f32` value.

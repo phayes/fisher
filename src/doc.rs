@@ -512,7 +512,8 @@ fn render_section(section: &str, modules: Vec<Module>, names: &[String]) -> Resu
         if !module.constants.is_empty() {
             writeln!(
                 output,
-                "### Constants\n\nModule: `nibe::{}`\n",
+                "### Constants\n\nModule: `{}::{}`\n",
+                crate::LIBRARY_PACKAGE,
                 module.path.replace('/', "::")
             )?;
         }
@@ -610,8 +611,12 @@ fn render_section(section: &str, modules: Vec<Module>, names: &[String]) -> Resu
                     .ty
                     .map(|ty| format!(" data-type=\"{ty}\""))
                     .unwrap_or_default();
-                let qualified_name =
-                    format!("nibe::{}::{}", module.path.replace('/', "::"), entry.name);
+                let qualified_name = format!(
+                    "{}::{}::{}",
+                    crate::LIBRARY_PACKAGE,
+                    module.path.replace('/', "::"),
+                    entry.name
+                );
                 writeln!(
                     output,
                     "<div class=\"nibe-variant\"{attr} data-qualified-name=\"{qualified_name}\">\n\n#### `{qualified_name}`\n\n```wgsl\n{}\n```\n",

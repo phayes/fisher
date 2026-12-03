@@ -7,10 +7,10 @@
 //! `t` runs from 0 at the first control point to 1 at the last. Derivatives are
 //! with respect to `t`.
 //!
-//! For an accurate length, see `nibe::curve::arc_length`.
+//! For an accurate length, see `nibe_gpu::curve::arc_length`.
 //!
 //! ```wesl
-//! import nibe::curve::bezier::{CubicBezier_vec3f, cubic_bezier_point_vec3f, cubic_bezier_tangent_vec3f};
+//! import nibe_gpu::curve::bezier::{CubicBezier_vec3f, cubic_bezier_point_vec3f, cubic_bezier_tangent_vec3f};
 //!
 //! // Moves a point `along` units forward from where `curve` is at `t`.
 //! fn ahead(p0: vec3f, p1: vec3f, p2: vec3f, p3: vec3f, t: f32, along: f32) -> vec3f {
@@ -19,7 +19,7 @@
 //! }
 //! ```
 
-import nibe::math::vector::{
+import nibe_gpu::math::vector::{
     normalize_or_vec2f,
     normalize_or_vec3f,
     normalize_or_vec4f,
@@ -763,7 +763,7 @@ public fn cubic_bezier_split_vec4f(
 /// 2^-51, including when they coincide, the result is the zero vector.
 ///
 /// Requires `t` from 0 to 1. The result has the accuracy of `normalize_or` in
-/// `nibe::math::vector`.
+/// `nibe_gpu::math::vector`.
 ///
 /// @family quadratic_bezier_tangent
 /// @variant type=vec2f
@@ -781,7 +781,7 @@ public fn cubic_bezier_split_vec4f(
 /// 2^-51, including when they coincide, the result is the zero vector.
 ///
 /// Requires `t` from 0 to 1. The result has the accuracy of `normalize_or` in
-/// `nibe::math::vector`.
+/// `nibe_gpu::math::vector`.
 ///
 /// @family cubic_bezier_tangent
 /// @variant type=vec2f
@@ -805,7 +805,7 @@ public fn cubic_bezier_split_vec4f(
 ///
 /// These are measured, not proven, bounds. Sharper turns, where the curve
 /// doubles back, can be off by a third. For an
-/// accurate length use `quadratic_bezier_arc_length` in `nibe::curve::arc_length`.
+/// accurate length use `quadratic_bezier_arc_length` in `nibe_gpu::curve::arc_length`.
 ///
 /// @family quadratic_bezier_length_estimate
 /// @variant type=vec2f
@@ -824,7 +824,7 @@ public fn cubic_bezier_split_vec4f(
 /// 2^-51, including when they coincide, the result is the zero vector.
 ///
 /// Requires `t` from 0 to 1. The result has the accuracy of `normalize_or` in
-/// `nibe::math::vector`.
+/// `nibe_gpu::math::vector`.
 ///
 /// @family quadratic_bezier_tangent
 /// @variant type=vec3f
@@ -842,7 +842,7 @@ public fn cubic_bezier_split_vec4f(
 /// 2^-51, including when they coincide, the result is the zero vector.
 ///
 /// Requires `t` from 0 to 1. The result has the accuracy of `normalize_or` in
-/// `nibe::math::vector`.
+/// `nibe_gpu::math::vector`.
 ///
 /// @family cubic_bezier_tangent
 /// @variant type=vec3f
@@ -866,7 +866,7 @@ public fn cubic_bezier_split_vec4f(
 ///
 /// These are measured, not proven, bounds. Sharper turns, where the curve
 /// doubles back, can be off by a third. For an
-/// accurate length use `quadratic_bezier_arc_length` in `nibe::curve::arc_length`.
+/// accurate length use `quadratic_bezier_arc_length` in `nibe_gpu::curve::arc_length`.
 ///
 /// @family quadratic_bezier_length_estimate
 /// @variant type=vec3f
@@ -885,7 +885,7 @@ public fn cubic_bezier_split_vec4f(
 /// 2^-51, including when they coincide, the result is the zero vector.
 ///
 /// Requires `t` from 0 to 1. The result has the accuracy of `normalize_or` in
-/// `nibe::math::vector`.
+/// `nibe_gpu::math::vector`.
 ///
 /// @family quadratic_bezier_tangent
 /// @variant type=vec4f
@@ -903,7 +903,7 @@ public fn cubic_bezier_split_vec4f(
 /// 2^-51, including when they coincide, the result is the zero vector.
 ///
 /// Requires `t` from 0 to 1. The result has the accuracy of `normalize_or` in
-/// `nibe::math::vector`.
+/// `nibe_gpu::math::vector`.
 ///
 /// @family cubic_bezier_tangent
 /// @variant type=vec4f
@@ -927,7 +927,7 @@ public fn cubic_bezier_split_vec4f(
 ///
 /// These are measured, not proven, bounds. Sharper turns, where the curve
 /// doubles back, can be off by a third. For an
-/// accurate length use `quadratic_bezier_arc_length` in `nibe::curve::arc_length`.
+/// accurate length use `quadratic_bezier_arc_length` in `nibe_gpu::curve::arc_length`.
 ///
 /// @family quadratic_bezier_length_estimate
 /// @variant type=vec4f

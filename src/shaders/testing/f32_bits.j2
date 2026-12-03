@@ -33,7 +33,7 @@ fn bits_within(value: f32, lowest: u32, highest: u32) -> bool {
 {#
   Adds `within(value: f32, low: f32, high: f32) -> bool`, an inclusive range
   check on values of any sign. The test file must import `encode_ordered_f32`
-  from `nibe::bits::float::ordered`.
+  from `nibe_gpu::bits::float::ordered`.
 #}
 {% macro define_within() -%}
 // Returns whether `value` is between `low` and `high`, inclusive. It compares
@@ -49,7 +49,7 @@ fn within(value: f32, low: f32, high: f32) -> bool {
 {#
   Adds `within_{{ t.name }}` for the float vector type record `t`: true when
   every component is in its range. The test file must import the matching
-  `encode_ordered_{{ t.name }}` from `nibe::bits::float::ordered`.
+  `encode_ordered_{{ t.name }}` from `nibe_gpu::bits::float::ordered`.
 #}
 {% macro define_within_for(t) -%}
 // Returns whether every component of `value` is between the matching components

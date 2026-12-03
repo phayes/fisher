@@ -1,7 +1,7 @@
 //! Fractal sums of noise ([fBm](https://en.wikipedia.org/wiki/Fractional_Brownian_motion)): several octaves of noise at doubling
 //! frequencies and shrinking amplitudes, for detail at many scales.
 //!
-//! - `fbm_gradient_split` sums 2D [gradient noise](https://en.wikipedia.org/wiki/Gradient_noise) from `nibe::noise::gradient`
+//! - `fbm_gradient_split` sums 2D [gradient noise](https://en.wikipedia.org/wiki/Gradient_noise) from `nibe_gpu::noise::gradient`
 //!   at a split coordinate, doubling the frequency exactly each octave, so
 //!   detail doesn't fade far from the origin.
 //! - `fbm_gradient` sums 2D gradient noise at an `f32` position, with any
@@ -19,9 +19,9 @@
 //!   them to sum any other noise the same way:
 //!
 //! ```wesl
-//! import nibe::noise::fractal::{fractal_octave_offset_vec2f, fractal_octave_seed};
-//! import nibe::noise::split::{Split_vec2f, split_double_vec2f, split_translate_vec2f};
-//! import nibe::noise::value::value_noise_split_vec2f;
+//! import nibe_gpu::noise::fractal::{fractal_octave_offset_vec2f, fractal_octave_seed};
+//! import nibe_gpu::noise::split::{Split_vec2f, split_double_vec2f, split_translate_vec2f};
+//! import nibe_gpu::noise::value::value_noise_split_vec2f;
 //!
 //! // Returns five octaves of value noise at `p`, each half the amplitude of the
 //! // one before, scaled back to the range of a single octave.
@@ -63,17 +63,17 @@
 // any association, then stays below 2^124 for `erosion` up to 2^90, and
 // `erosion * |S|^2` below 2^102.
 
-import nibe::hash::float::{hash_to_unit_vec2f, hash_to_unit_vec3f};
-import nibe::hash::integer::pcg3d_vec3u;
-import nibe::math::consts::sqrt_2;
-import nibe::noise::gradient::{
+import nibe_gpu::hash::float::{hash_to_unit_vec2f, hash_to_unit_vec3f};
+import nibe_gpu::hash::integer::pcg3d_vec3u;
+import nibe_gpu::math::consts::sqrt_2;
+import nibe_gpu::noise::gradient::{
     gradient_noise_grad_vec2f,
     gradient_noise_split_grad_vec2f,
     gradient_noise_split_hessian_vec2f,
     gradient_noise_split_vec2f,
     gradient_noise_vec2f,
 };
-import nibe::noise::split::{Split_vec2f, split_double_vec2f, split_translate_vec2f};
+import nibe_gpu::noise::split::{Split_vec2f, split_double_vec2f, split_translate_vec2f};
 
 // The most octaves a sum takes. With lacunarity 2, the 24th octave's frequency
 // is 2^23, where a split fraction's 24 bits are used up.

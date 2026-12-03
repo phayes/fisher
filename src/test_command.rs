@@ -13,7 +13,7 @@ use wesl::{
 const WORKGROUP_SIZES: &[u32] = &[1, 2, 3, 7, 8, 31, 32, 64, 127, 128, 255, 256];
 
 /// Compiles repository tests at the baseline workgroup sizes without subgroups.
-/// `library` supplies generated WESL for `nibe::` imports; `root` supplies test
+/// `library` supplies generated WESL for `nibe_gpu::` imports; `root` supplies test
 /// templates. Requires no GPU and does not execute assertions.
 pub fn compile(root: &Path, library: &Path) -> Result<TestPlan> {
     compile_mode(root, library, WORKGROUP_SIZES, false)
@@ -41,7 +41,7 @@ pub fn compile_subgroups(root: &Path, library: &Path) -> Result<TestPlan> {
 /// Returns a compiled test plan for the requested workgroup `sizes`.
 ///
 /// As in [`compile`], `root` supplies test templates and `library` supplies
-/// generated WESL for `nibe::` imports. Each size is the number of invocations
+/// generated WESL for `nibe_gpu::` imports. Each size is the number of invocations
 /// per workgroup and must be positive and unique. At least one size is required
 /// if any test takes a workgroup argument. Tests without one compile once at
 /// size 1, independently of `sizes`.
@@ -56,7 +56,7 @@ pub fn compile_mode(
 ) -> Result<TestPlan> {
     let tests = generate::render(root, Templates::Tests)?;
     let mut resolver = Router::new();
-    resolver.mount_resolver("nibe".parse()?, FileResolver::new(library));
+    resolver.mount_resolver(crate::LIBRARY_PACKAGE.parse()?, FileResolver::new(library));
     resolver.mount_resolver("package".parse()?, FileResolver::new(tests.path()));
     let modules = generate::files(tests.path())?
         .iter()
@@ -70,7 +70,10 @@ pub fn compile_mode(
             .parse()
         })
         .collect::<std::result::Result<Vec<_>, _>>()?;
-    let key = wesl::mangler::EscapeMangler.mangle(&"nibe::workgroup".parse()?, "WORKGROUP_SIZE");
+    let key = wesl::mangler::EscapeMangler.mangle(
+        &format!("{}::workgroup", crate::LIBRARY_PACKAGE).parse()?,
+        "WORKGROUP_SIZE",
+    );
     let configuration = |name: String, size| {
         let mut config = Configuration::new(name, size);
         config.constants.insert(key.clone(), f64::from(size));

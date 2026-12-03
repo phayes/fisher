@@ -7,7 +7,7 @@
 // reference XORs the cell's bits with `pcg4d(seed, seed, seed, seed)` before
 // hashing, as documented.
 
-import nibe::hash::vector::{hash_cell_vec2i, hash_cell_vec3i, hash_cell_vec4i};
+import nibe_gpu::hash::vector::{hash_cell_vec2i, hash_cell_vec3i, hash_cell_vec4i};
 
 @expects(vec4u(267744773u, 3278819533u, 2801861996u, 1536464157u))
 fn test_hash_cell_negative_vec4i() -> vec4u {

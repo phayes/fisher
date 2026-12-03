@@ -1,10 +1,10 @@
-import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
-import nibe::collectives::scratch::{scratch_1b, scratch_2b};
-import nibe::collectives::allocate::allocate_ranges_ordered;
-import nibe::collectives::histogram::histogram_256;
-import nibe::collectives::scan::exclusive_scan_sum_u32;
-import nibe::collectives::sort::{bucket_rank_16, bucket_rank_256, bucket_rank_lanes};
-import nibe::collectives::reduce::reduce_sum_u32;
+import nibe_gpu::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
+import nibe_gpu::collectives::scratch::{scratch_1b, scratch_2b};
+import nibe_gpu::collectives::allocate::allocate_ranges_ordered;
+import nibe_gpu::collectives::histogram::histogram_256;
+import nibe_gpu::collectives::scan::exclusive_scan_sum_u32;
+import nibe_gpu::collectives::sort::{bucket_rank_16, bucket_rank_256, bucket_rank_lanes};
+import nibe_gpu::collectives::reduce::reduce_sum_u32;
 
 {#
   Each size has a function-name suffix, a WESL expression for its bucket count

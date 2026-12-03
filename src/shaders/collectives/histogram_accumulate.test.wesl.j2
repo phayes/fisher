@@ -1,6 +1,6 @@
-import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
-import nibe::collectives::scratch::scratch_1a;
-import nibe::collectives::histogram::{
+import nibe_gpu::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
+import nibe_gpu::collectives::scratch::scratch_1a;
+import nibe_gpu::collectives::histogram::{
     histogram_16,
     histogram_16_add,
     histogram_16_begin,
@@ -17,7 +17,7 @@ import nibe::collectives::histogram::{
     histogram_lanes_finish,
     histogram_lanes_read,
 };
-import nibe::collectives::reduce::reduce_sum_u32;
+import nibe_gpu::collectives::reduce::reduce_sum_u32;
 
 {#
   Each size has a function-name suffix, a WESL expression for its bin count (`n`)

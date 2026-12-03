@@ -7,12 +7,12 @@
 // term of the 16x16-bit decomposition (`p0 >> 16`, `p1 >> 16`, `p2 >> 16`, or a middle carry of
 // `1` or `2`), confusing `p1` with `p2`, or swapping `lo` and `hi` changes some expected value.
 {% for t in types(kind="integer") %}
-import nibe::math::integer::wide::mul_hi_{{ t.name }};
+import nibe_gpu::math::integer::wide::mul_hi_{{ t.name }};
 {% endfor %}
-import nibe::math::integer::wide::mul_wide_u32;
-import nibe::math::integer::wide::mul_wide_i32;
-import nibe::math::integer::wide::add_carry_u32;
-import nibe::math::integer::wide::sub_borrow_u32;
+import nibe_gpu::math::integer::wide::mul_wide_u32;
+import nibe_gpu::math::integer::wide::mul_wide_i32;
+import nibe_gpu::math::integer::wide::add_carry_u32;
+import nibe_gpu::math::integer::wide::sub_borrow_u32;
 
 // `mul_wide_u32`
 

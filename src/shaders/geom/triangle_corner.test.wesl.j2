@@ -1,5 +1,5 @@
-import nibe::geom::triangle::{triangle_corner_angle_vec3f, triangle_corner_cotangent_vec3f};
-import nibe::math::float::comparison::{approx_eq_abs_f32, approx_eq_rel_f32};
+import nibe_gpu::geom::triangle::{triangle_corner_angle_vec3f, triangle_corner_cotangent_vec3f};
+import nibe_gpu::math::float::comparison::{approx_eq_abs_f32, approx_eq_rel_f32};
 
 // Angle tolerances follow the documented bound: 4096 ULP of the distance to the
 // nearest of 0, pi/2 and pi, plus a few multiples of 2^-24.

@@ -21,7 +21,7 @@
 //! `complex_root_of_unity` gives the [twiddle factors](https://en.wikipedia.org/wiki/Twiddle_factor) of a [Fourier transform](https://en.wikipedia.org/wiki/Discrete_Fourier_transform).
 //!
 //! ```wesl
-//! import nibe::math::complex::{complex_conj_vec2f, complex_mul_vec2f, complex_root_of_unity};
+//! import nibe_gpu::math::complex::{complex_conj_vec2f, complex_mul_vec2f, complex_root_of_unity};
 //!
 //! // One term of a forward discrete Fourier transform of size `n`:
 //! // sample `x` at index `j`, weighted for output bin `k`.
@@ -33,10 +33,10 @@
 //! }
 //! ```
 
-import nibe::math::consts::pi;
-import nibe::math::float::sign::copysign_f32;
-import nibe::math::float::stable::{hypot_f32, hypot_vec2f, hypot_vec3f, hypot_vec4f, log1p_f32};
-import nibe::math::integer::division::div_floor_u32;
+import nibe_gpu::math::consts::pi;
+import nibe_gpu::math::float::sign::copysign_f32;
+import nibe_gpu::math::float::stable::{hypot_f32, hypot_vec2f, hypot_vec3f, hypot_vec4f, log1p_f32};
+import nibe_gpu::math::integer::division::div_floor_u32;
 
 // The smallest normal `f32`, 2^-126.
 const min_normal = 1.1754943508222875e-38;
@@ -375,7 +375,7 @@ const sqrt_half = 0.70710678118654752440084436210484903;
 /// Returns |z|, the distance of `z` from zero.
 ///
 /// Unlike `length`, avoids overflow and underflow from squaring very large or
-/// very small components. This is `hypot` from `nibe::math::float::stable`
+/// very small components. This is `hypot` from `nibe_gpu::math::float::stable`
 /// applied to the real and imaginary parts; its requirements, accuracy and
 /// known issue apply.
 ///
@@ -390,7 +390,7 @@ const sqrt_half = 0.70710678118654752440084436210484903;
 /// Returns |z|, the distance of `z` from zero, for each column.
 ///
 /// Unlike `length`, avoids overflow and underflow from squaring very large or
-/// very small components. This is `hypot` from `nibe::math::float::stable`
+/// very small components. This is `hypot` from `nibe_gpu::math::float::stable`
 /// applied to the real and imaginary parts; its requirements, accuracy and
 /// known issue apply.
 ///
@@ -406,7 +406,7 @@ const sqrt_half = 0.70710678118654752440084436210484903;
 /// Returns |z|, the distance of `z` from zero, for each column.
 ///
 /// Unlike `length`, avoids overflow and underflow from squaring very large or
-/// very small components. This is `hypot` from `nibe::math::float::stable`
+/// very small components. This is `hypot` from `nibe_gpu::math::float::stable`
 /// applied to the real and imaginary parts; its requirements, accuracy and
 /// known issue apply.
 ///
@@ -422,7 +422,7 @@ const sqrt_half = 0.70710678118654752440084436210484903;
 /// Returns |z|, the distance of `z` from zero, for each column.
 ///
 /// Unlike `length`, avoids overflow and underflow from squaring very large or
-/// very small components. This is `hypot` from `nibe::math::float::stable`
+/// very small components. This is `hypot` from `nibe_gpu::math::float::stable`
 /// applied to the real and imaginary parts; its requirements, accuracy and
 /// known issue apply.
 ///

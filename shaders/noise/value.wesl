@@ -4,18 +4,18 @@
 //! [Value noise](https://en.wikipedia.org/wiki/Value_noise) gives smoothly varying [pseudo-random](https://en.wikipedia.org/wiki/Pseudorandom_number_generator) values: every integer
 //! lattice point gets a pseudo-random value from `seed`, from `-1` to just
 //! below `1`, and the noise blends smoothly between them. It's cheaper than
-//! [gradient noise](https://en.wikipedia.org/wiki/Gradient_noise) from `nibe::noise::gradient`, but its features line up
+//! [gradient noise](https://en.wikipedia.org/wiki/Gradient_noise) from `nibe_gpu::noise::gradient`, but its features line up
 //! more visibly with the lattice. Features are about one cell across, so scale
 //! the position to choose their size.
 //!
 //! - `value_noise` takes an `f32` position. It's convenient near the origin,
 //!   but loses detail as the position grows.
-//! - `value_noise_split` takes a split coordinate from `nibe::noise::split`,
+//! - `value_noise_split` takes a split coordinate from `nibe_gpu::noise::split`,
 //!   and keeps full detail at any distance from the origin.
 //! - The `_grad` versions also return the [gradient](https://en.wikipedia.org/wiki/Gradient).
 //!
 //! ```wesl
-//! import nibe::noise::value::value_noise_grad_vec3f;
+//! import nibe_gpu::noise::value::value_noise_grad_vec3f;
 //!
 //! // Returns a density from 0 to 1 at `position`, varying over about 8 units,
 //! // and the direction in which it increases fastest.
@@ -35,15 +35,15 @@
 // the quintic fade. Every blend weight is from 0 to 1 and they sum to 1, so the
 // result lies between the smallest and largest corner value.
 
-import nibe::hash::float::hash_to_signed_unit_f32;
-import nibe::hash::vector::{hash_cell_vec2i, hash_cell_vec3i};
-import nibe::math::interpolation::{
+import nibe_gpu::hash::float::hash_to_signed_unit_f32;
+import nibe_gpu::hash::vector::{hash_cell_vec2i, hash_cell_vec3i};
+import nibe_gpu::math::interpolation::{
     fade_quintic_derivative_vec2f,
     fade_quintic_derivative_vec3f,
     fade_quintic_vec2f,
     fade_quintic_vec3f
 };
-import nibe::noise::split::{Split_vec2f, Split_vec3f, split_from_vec2f, split_from_vec3f};
+import nibe_gpu::noise::split::{Split_vec2f, Split_vec3f, split_from_vec2f, split_from_vec3f};
 
 fn lattice_value_vec2f(cell: vec2i, seed: u32) -> f32 {
     return hash_to_signed_unit_f32(hash_cell_vec2i(cell, seed).x);

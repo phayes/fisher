@@ -7,21 +7,21 @@
 //! Each `rotate_*` function rotates a vector; the matching `rotation_matrix_*`
 //! returns the matrix that does the same, so that `m * v` rotates `v`.
 //!
-//! For quaternions, see `nibe::transforms::quaternion`.
+//! For quaternions, see `nibe_gpu::transforms::quaternion`.
 //!
 //! The `sin` and `cos` that these functions use are accurate to about 2^-11 by
 //! WGSL's bound for angles from -π to π, and have no bound outside that range.
 //! Most GPUs are far more accurate.
 
-import nibe::transforms::quaternion::{quat_from_to, quat_to_mat3};
+import nibe_gpu::transforms::quaternion::{quat_from_to, quat_to_mat3};
 
 /// Returns `v` rotated counter-clockwise by `angle` radians.
 ///
 /// A quarter turn, `angle` = π/2, matches `perp_vec2f` from
-/// `nibe::math::vector` up to rounding of `sin` and `cos`. Treating `v` as a
+/// `nibe_gpu::math::vector` up to rounding of `sin` and `cos`. Treating `v` as a
 /// complex number, this matches
 /// `complex_mul_vec2f(complex_from_angle(angle), v)` from
-/// `nibe::math::complex`.
+/// `nibe_gpu::math::complex`.
 ///
 /// Requires an `angle` from -π to π for the accuracy bound above. Each
 /// component of the result is within about 2^-10 times the length of `v` of
@@ -80,7 +80,7 @@ import nibe::transforms::quaternion::{quat_from_to, quat_to_mat3};
 /// Returns the matrix of the shortest rotation that takes the unit vector
 /// `from_dir` to the unit vector `to_dir`.
 ///
-/// This is the matrix of `quat_from_to` from `nibe::transforms::quaternion`, whose
+/// This is the matrix of `quat_from_to` from `nibe_gpu::transforms::quaternion`, whose
 /// contract applies, including the half turn used when `to_dir` is `-from_dir`. It uses
 /// no `sin` or `cos`, so the bound above does not apply: entries are within a
 /// few ULP of 1 of the exact rotation.

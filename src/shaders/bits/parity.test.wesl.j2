@@ -1,5 +1,5 @@
 {% for t in types(kind="integer", signed=false) %}
-import nibe::bits::field::parity_{{ t.name }};
+import nibe_gpu::bits::field::parity_{{ t.name }};
 {% endfor %}
 
 {#

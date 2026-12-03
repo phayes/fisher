@@ -24,14 +24,14 @@
 // root of `x^3 = x + 1`. R1 uses the golden ratio. To store these steps as
 // fixed-point integers, multiply by 2^32 and round to the nearest integer.
 
-import nibe::hash::float::{
+import nibe_gpu::hash::float::{
     hash_to_signed_unit_f32,
     hash_to_unit_f32,
     hash_to_unit_vec2f,
     hash_to_unit_vec3f,
     hash_to_unit_vec4f,
 };
-import nibe::math::consts::below_pi_f32;
+import nibe_gpu::math::consts::below_pi_f32;
 
 /// Returns sample `index` of the base 2 [van der Corput sequence](https://en.wikipedia.org/wiki/Van_der_Corput_sequence): the binary digits of
 /// `index` mirrored after the binary point. For example, `6` (binary `110`) gives

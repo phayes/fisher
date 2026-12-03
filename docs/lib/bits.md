@@ -22,9 +22,9 @@ bits unchanged. For example, `0x58` (binary `0101_1000`) returns `0x50`
 
 <div class="nibe-variants" data-family="clear_lowest_set" data-axes="type">
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::field::clear_lowest_set_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::bits::field::clear_lowest_set_u32">
 
-#### `nibe::bits::field::clear_lowest_set_u32`
+#### `nibe_gpu::bits::field::clear_lowest_set_u32`
 
 ```wgsl
 @must_use
@@ -33,9 +33,9 @@ public fn clear_lowest_set_u32(value: u32) -> u32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::field::clear_lowest_set_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::bits::field::clear_lowest_set_vec2u">
 
-#### `nibe::bits::field::clear_lowest_set_vec2u`
+#### `nibe_gpu::bits::field::clear_lowest_set_vec2u`
 
 ```wgsl
 @must_use
@@ -46,9 +46,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::field::clear_lowest_set_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::bits::field::clear_lowest_set_vec3u">
 
-#### `nibe::bits::field::clear_lowest_set_vec3u`
+#### `nibe_gpu::bits::field::clear_lowest_set_vec3u`
 
 ```wgsl
 @must_use
@@ -59,9 +59,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::field::clear_lowest_set_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::bits::field::clear_lowest_set_vec4u">
 
-#### `nibe::bits::field::clear_lowest_set_vec4u`
+#### `nibe_gpu::bits::field::clear_lowest_set_vec4u`
 
 ```wgsl
 @must_use
@@ -82,9 +82,9 @@ Returns `0` when `value` is `0`.
 
 <div class="nibe-variants" data-family="isolate_lowest_set" data-axes="type">
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::field::isolate_lowest_set_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::bits::field::isolate_lowest_set_u32">
 
-#### `nibe::bits::field::isolate_lowest_set_u32`
+#### `nibe_gpu::bits::field::isolate_lowest_set_u32`
 
 ```wgsl
 @must_use
@@ -93,9 +93,9 @@ public fn isolate_lowest_set_u32(value: u32) -> u32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::field::isolate_lowest_set_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::bits::field::isolate_lowest_set_vec2u">
 
-#### `nibe::bits::field::isolate_lowest_set_vec2u`
+#### `nibe_gpu::bits::field::isolate_lowest_set_vec2u`
 
 ```wgsl
 @must_use
@@ -106,9 +106,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::field::isolate_lowest_set_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::bits::field::isolate_lowest_set_vec3u">
 
-#### `nibe::bits::field::isolate_lowest_set_vec3u`
+#### `nibe_gpu::bits::field::isolate_lowest_set_vec3u`
 
 ```wgsl
 @must_use
@@ -119,9 +119,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::field::isolate_lowest_set_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::bits::field::isolate_lowest_set_vec4u">
 
-#### `nibe::bits::field::isolate_lowest_set_vec4u`
+#### `nibe_gpu::bits::field::isolate_lowest_set_vec4u`
 
 ```wgsl
 @must_use
@@ -142,9 +142,9 @@ an even number. This odd-or-even result is called [parity](https://en.wikipedia.
 
 <div class="nibe-variants" data-family="parity" data-axes="type">
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::field::parity_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::bits::field::parity_u32">
 
-#### `nibe::bits::field::parity_u32`
+#### `nibe_gpu::bits::field::parity_u32`
 
 ```wgsl
 @must_use
@@ -153,9 +153,9 @@ public fn parity_u32(value: u32) -> u32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::field::parity_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::bits::field::parity_vec2u">
 
-#### `nibe::bits::field::parity_vec2u`
+#### `nibe_gpu::bits::field::parity_vec2u`
 
 ```wgsl
 @must_use
@@ -166,9 +166,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::field::parity_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::bits::field::parity_vec3u">
 
-#### `nibe::bits::field::parity_vec3u`
+#### `nibe_gpu::bits::field::parity_vec3u`
 
 ```wgsl
 @must_use
@@ -179,9 +179,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::field::parity_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::bits::field::parity_vec4u">
 
-#### `nibe::bits::field::parity_vec4u`
+#### `nibe_gpu::bits::field::parity_vec4u`
 
 ```wgsl
 @must_use
@@ -211,9 +211,9 @@ reverses all 32 bits.
 
 <div class="nibe-variants" data-family="reverse_low_bits" data-axes="type">
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::field::reverse_low_bits_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::bits::field::reverse_low_bits_u32">
 
-#### `nibe::bits::field::reverse_low_bits_u32`
+#### `nibe_gpu::bits::field::reverse_low_bits_u32`
 
 ```wgsl
 @must_use
@@ -222,9 +222,9 @@ public fn reverse_low_bits_u32(value: u32, count: u32) -> u32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::field::reverse_low_bits_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::bits::field::reverse_low_bits_vec2u">
 
-#### `nibe::bits::field::reverse_low_bits_vec2u`
+#### `nibe_gpu::bits::field::reverse_low_bits_vec2u`
 
 ```wgsl
 @must_use
@@ -235,9 +235,9 @@ Reverses each component using the matching component of `count`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::field::reverse_low_bits_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::bits::field::reverse_low_bits_vec3u">
 
-#### `nibe::bits::field::reverse_low_bits_vec3u`
+#### `nibe_gpu::bits::field::reverse_low_bits_vec3u`
 
 ```wgsl
 @must_use
@@ -248,9 +248,9 @@ Reverses each component using the matching component of `count`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::field::reverse_low_bits_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::bits::field::reverse_low_bits_vec4u">
 
-#### `nibe::bits::field::reverse_low_bits_vec4u`
+#### `nibe_gpu::bits::field::reverse_low_bits_vec4u`
 
 ```wgsl
 @must_use
@@ -272,9 +272,9 @@ big-endian byte order when reading or writing data.
 
 <div class="nibe-variants" data-family="swap_bytes" data-axes="type">
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::field::swap_bytes_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::bits::field::swap_bytes_u32">
 
-#### `nibe::bits::field::swap_bytes_u32`
+#### `nibe_gpu::bits::field::swap_bytes_u32`
 
 ```wgsl
 @must_use
@@ -283,9 +283,9 @@ public fn swap_bytes_u32(value: u32) -> u32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::field::swap_bytes_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::bits::field::swap_bytes_vec2u">
 
-#### `nibe::bits::field::swap_bytes_vec2u`
+#### `nibe_gpu::bits::field::swap_bytes_vec2u`
 
 ```wgsl
 @must_use
@@ -296,9 +296,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::field::swap_bytes_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::bits::field::swap_bytes_vec3u">
 
-#### `nibe::bits::field::swap_bytes_vec3u`
+#### `nibe_gpu::bits::field::swap_bytes_vec3u`
 
 ```wgsl
 @must_use
@@ -309,9 +309,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::field::swap_bytes_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::bits::field::swap_bytes_vec4u">
 
-#### `nibe::bits::field::swap_bytes_vec4u`
+#### `nibe_gpu::bits::field::swap_bytes_vec4u`
 
 ```wgsl
 @must_use
@@ -353,9 +353,9 @@ Uses only integer operations.
 
 <div class="nibe-variants" data-family="is_finite_bits" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::bits::float::classify::is_finite_bits_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::bits::float::classify::is_finite_bits_f32">
 
-#### `nibe::bits::float::classify::is_finite_bits_f32`
+#### `nibe_gpu::bits::float::classify::is_finite_bits_f32`
 
 ```wgsl
 @must_use
@@ -377,9 +377,9 @@ use the `u32` variant. See
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::float::classify::is_finite_bits_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::bits::float::classify::is_finite_bits_u32">
 
-#### `nibe::bits::float::classify::is_finite_bits_u32`
+#### `nibe_gpu::bits::float::classify::is_finite_bits_u32`
 
 ```wgsl
 @must_use
@@ -393,9 +393,9 @@ bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::bits::float::classify::is_finite_bits_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::bits::float::classify::is_finite_bits_vec2f">
 
-#### `nibe::bits::float::classify::is_finite_bits_vec2f`
+#### `nibe_gpu::bits::float::classify::is_finite_bits_vec2f`
 
 ```wgsl
 @must_use
@@ -417,9 +417,9 @@ use the `vec2u` variant. See
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::float::classify::is_finite_bits_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::bits::float::classify::is_finite_bits_vec2u">
 
-#### `nibe::bits::float::classify::is_finite_bits_vec2u`
+#### `nibe_gpu::bits::float::classify::is_finite_bits_vec2u`
 
 ```wgsl
 @must_use
@@ -433,9 +433,9 @@ bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::bits::float::classify::is_finite_bits_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::bits::float::classify::is_finite_bits_vec3f">
 
-#### `nibe::bits::float::classify::is_finite_bits_vec3f`
+#### `nibe_gpu::bits::float::classify::is_finite_bits_vec3f`
 
 ```wgsl
 @must_use
@@ -457,9 +457,9 @@ use the `vec3u` variant. See
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::float::classify::is_finite_bits_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::bits::float::classify::is_finite_bits_vec3u">
 
-#### `nibe::bits::float::classify::is_finite_bits_vec3u`
+#### `nibe_gpu::bits::float::classify::is_finite_bits_vec3u`
 
 ```wgsl
 @must_use
@@ -473,9 +473,9 @@ bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::bits::float::classify::is_finite_bits_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::bits::float::classify::is_finite_bits_vec4f">
 
-#### `nibe::bits::float::classify::is_finite_bits_vec4f`
+#### `nibe_gpu::bits::float::classify::is_finite_bits_vec4f`
 
 ```wgsl
 @must_use
@@ -497,9 +497,9 @@ use the `vec4u` variant. See
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::float::classify::is_finite_bits_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::bits::float::classify::is_finite_bits_vec4u">
 
-#### `nibe::bits::float::classify::is_finite_bits_vec4u`
+#### `nibe_gpu::bits::float::classify::is_finite_bits_vec4u`
 
 ```wgsl
 @must_use
@@ -524,9 +524,9 @@ Uses only integer operations.
 
 <div class="nibe-variants" data-family="is_inf_bits" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::bits::float::classify::is_inf_bits_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::bits::float::classify::is_inf_bits_f32">
 
-#### `nibe::bits::float::classify::is_inf_bits_f32`
+#### `nibe_gpu::bits::float::classify::is_inf_bits_f32`
 
 ```wgsl
 @must_use
@@ -548,9 +548,9 @@ use the `u32` variant. See
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::float::classify::is_inf_bits_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::bits::float::classify::is_inf_bits_u32">
 
-#### `nibe::bits::float::classify::is_inf_bits_u32`
+#### `nibe_gpu::bits::float::classify::is_inf_bits_u32`
 
 ```wgsl
 @must_use
@@ -564,9 +564,9 @@ bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::bits::float::classify::is_inf_bits_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::bits::float::classify::is_inf_bits_vec2f">
 
-#### `nibe::bits::float::classify::is_inf_bits_vec2f`
+#### `nibe_gpu::bits::float::classify::is_inf_bits_vec2f`
 
 ```wgsl
 @must_use
@@ -588,9 +588,9 @@ use the `vec2u` variant. See
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::float::classify::is_inf_bits_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::bits::float::classify::is_inf_bits_vec2u">
 
-#### `nibe::bits::float::classify::is_inf_bits_vec2u`
+#### `nibe_gpu::bits::float::classify::is_inf_bits_vec2u`
 
 ```wgsl
 @must_use
@@ -604,9 +604,9 @@ bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::bits::float::classify::is_inf_bits_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::bits::float::classify::is_inf_bits_vec3f">
 
-#### `nibe::bits::float::classify::is_inf_bits_vec3f`
+#### `nibe_gpu::bits::float::classify::is_inf_bits_vec3f`
 
 ```wgsl
 @must_use
@@ -628,9 +628,9 @@ use the `vec3u` variant. See
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::float::classify::is_inf_bits_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::bits::float::classify::is_inf_bits_vec3u">
 
-#### `nibe::bits::float::classify::is_inf_bits_vec3u`
+#### `nibe_gpu::bits::float::classify::is_inf_bits_vec3u`
 
 ```wgsl
 @must_use
@@ -644,9 +644,9 @@ bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::bits::float::classify::is_inf_bits_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::bits::float::classify::is_inf_bits_vec4f">
 
-#### `nibe::bits::float::classify::is_inf_bits_vec4f`
+#### `nibe_gpu::bits::float::classify::is_inf_bits_vec4f`
 
 ```wgsl
 @must_use
@@ -668,9 +668,9 @@ use the `vec4u` variant. See
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::float::classify::is_inf_bits_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::bits::float::classify::is_inf_bits_vec4u">
 
-#### `nibe::bits::float::classify::is_inf_bits_vec4u`
+#### `nibe_gpu::bits::float::classify::is_inf_bits_vec4u`
 
 ```wgsl
 @must_use
@@ -695,9 +695,9 @@ Uses only integer operations.
 
 <div class="nibe-variants" data-family="is_nan_bits" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::bits::float::classify::is_nan_bits_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::bits::float::classify::is_nan_bits_f32">
 
-#### `nibe::bits::float::classify::is_nan_bits_f32`
+#### `nibe_gpu::bits::float::classify::is_nan_bits_f32`
 
 ```wgsl
 @must_use
@@ -719,9 +719,9 @@ use the `u32` variant. See
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::float::classify::is_nan_bits_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::bits::float::classify::is_nan_bits_u32">
 
-#### `nibe::bits::float::classify::is_nan_bits_u32`
+#### `nibe_gpu::bits::float::classify::is_nan_bits_u32`
 
 ```wgsl
 @must_use
@@ -735,9 +735,9 @@ bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::bits::float::classify::is_nan_bits_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::bits::float::classify::is_nan_bits_vec2f">
 
-#### `nibe::bits::float::classify::is_nan_bits_vec2f`
+#### `nibe_gpu::bits::float::classify::is_nan_bits_vec2f`
 
 ```wgsl
 @must_use
@@ -759,9 +759,9 @@ use the `vec2u` variant. See
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::float::classify::is_nan_bits_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::bits::float::classify::is_nan_bits_vec2u">
 
-#### `nibe::bits::float::classify::is_nan_bits_vec2u`
+#### `nibe_gpu::bits::float::classify::is_nan_bits_vec2u`
 
 ```wgsl
 @must_use
@@ -775,9 +775,9 @@ bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::bits::float::classify::is_nan_bits_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::bits::float::classify::is_nan_bits_vec3f">
 
-#### `nibe::bits::float::classify::is_nan_bits_vec3f`
+#### `nibe_gpu::bits::float::classify::is_nan_bits_vec3f`
 
 ```wgsl
 @must_use
@@ -799,9 +799,9 @@ use the `vec3u` variant. See
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::float::classify::is_nan_bits_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::bits::float::classify::is_nan_bits_vec3u">
 
-#### `nibe::bits::float::classify::is_nan_bits_vec3u`
+#### `nibe_gpu::bits::float::classify::is_nan_bits_vec3u`
 
 ```wgsl
 @must_use
@@ -815,9 +815,9 @@ bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::bits::float::classify::is_nan_bits_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::bits::float::classify::is_nan_bits_vec4f">
 
-#### `nibe::bits::float::classify::is_nan_bits_vec4f`
+#### `nibe_gpu::bits::float::classify::is_nan_bits_vec4f`
 
 ```wgsl
 @must_use
@@ -839,9 +839,9 @@ use the `vec4u` variant. See
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::float::classify::is_nan_bits_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::bits::float::classify::is_nan_bits_vec4u">
 
-#### `nibe::bits::float::classify::is_nan_bits_vec4u`
+#### `nibe_gpu::bits::float::classify::is_nan_bits_vec4u`
 
 ```wgsl
 @must_use
@@ -866,9 +866,9 @@ Uses only integer operations.
 
 <div class="nibe-variants" data-family="is_subnormal_bits" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::bits::float::classify::is_subnormal_bits_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::bits::float::classify::is_subnormal_bits_f32">
 
-#### `nibe::bits::float::classify::is_subnormal_bits_f32`
+#### `nibe_gpu::bits::float::classify::is_subnormal_bits_f32`
 
 ```wgsl
 @must_use
@@ -884,9 +884,9 @@ subnormals survive arithmetic without being flushed to zero.
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::float::classify::is_subnormal_bits_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::bits::float::classify::is_subnormal_bits_u32">
 
-#### `nibe::bits::float::classify::is_subnormal_bits_u32`
+#### `nibe_gpu::bits::float::classify::is_subnormal_bits_u32`
 
 ```wgsl
 @must_use
@@ -900,9 +900,9 @@ bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::bits::float::classify::is_subnormal_bits_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::bits::float::classify::is_subnormal_bits_vec2f">
 
-#### `nibe::bits::float::classify::is_subnormal_bits_vec2f`
+#### `nibe_gpu::bits::float::classify::is_subnormal_bits_vec2f`
 
 ```wgsl
 @must_use
@@ -918,9 +918,9 @@ subnormals survive arithmetic without being flushed to zero.
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::float::classify::is_subnormal_bits_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::bits::float::classify::is_subnormal_bits_vec2u">
 
-#### `nibe::bits::float::classify::is_subnormal_bits_vec2u`
+#### `nibe_gpu::bits::float::classify::is_subnormal_bits_vec2u`
 
 ```wgsl
 @must_use
@@ -934,9 +934,9 @@ bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::bits::float::classify::is_subnormal_bits_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::bits::float::classify::is_subnormal_bits_vec3f">
 
-#### `nibe::bits::float::classify::is_subnormal_bits_vec3f`
+#### `nibe_gpu::bits::float::classify::is_subnormal_bits_vec3f`
 
 ```wgsl
 @must_use
@@ -952,9 +952,9 @@ subnormals survive arithmetic without being flushed to zero.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::float::classify::is_subnormal_bits_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::bits::float::classify::is_subnormal_bits_vec3u">
 
-#### `nibe::bits::float::classify::is_subnormal_bits_vec3u`
+#### `nibe_gpu::bits::float::classify::is_subnormal_bits_vec3u`
 
 ```wgsl
 @must_use
@@ -968,9 +968,9 @@ bits `30` to `23`, and mantissa in bits `22` to `0`. Exact for every bit pattern
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::bits::float::classify::is_subnormal_bits_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::bits::float::classify::is_subnormal_bits_vec4f">
 
-#### `nibe::bits::float::classify::is_subnormal_bits_vec4f`
+#### `nibe_gpu::bits::float::classify::is_subnormal_bits_vec4f`
 
 ```wgsl
 @must_use
@@ -986,9 +986,9 @@ subnormals survive arithmetic without being flushed to zero.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::float::classify::is_subnormal_bits_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::bits::float::classify::is_subnormal_bits_vec4u">
 
-#### `nibe::bits::float::classify::is_subnormal_bits_vec4u`
+#### `nibe_gpu::bits::float::classify::is_subnormal_bits_vec4u`
 
 ```wgsl
 @must_use
@@ -1032,9 +1032,9 @@ Uses only integer operations.
 
 <div class="nibe-variants" data-family="same_value_bits" data-axes="type">
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::float::compare::same_value_bits_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::bits::float::compare::same_value_bits_u32">
 
-#### `nibe::bits::float::compare::same_value_bits_u32`
+#### `nibe_gpu::bits::float::compare::same_value_bits_u32`
 
 ```wgsl
 @must_use
@@ -1045,9 +1045,9 @@ Returns `true` when `a` and `b` encode the same `f32` value.
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::float::compare::same_value_bits_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::bits::float::compare::same_value_bits_vec2u">
 
-#### `nibe::bits::float::compare::same_value_bits_vec2u`
+#### `nibe_gpu::bits::float::compare::same_value_bits_vec2u`
 
 ```wgsl
 @must_use
@@ -1061,9 +1061,9 @@ are equal.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::float::compare::same_value_bits_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::bits::float::compare::same_value_bits_vec3u">
 
-#### `nibe::bits::float::compare::same_value_bits_vec3u`
+#### `nibe_gpu::bits::float::compare::same_value_bits_vec3u`
 
 ```wgsl
 @must_use
@@ -1077,9 +1077,9 @@ are equal.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::float::compare::same_value_bits_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::bits::float::compare::same_value_bits_vec4u">
 
-#### `nibe::bits::float::compare::same_value_bits_vec4u`
+#### `nibe_gpu::bits::float::compare::same_value_bits_vec4u`
 
 ```wgsl
 @must_use
@@ -1128,9 +1128,9 @@ guarantee that such an `f32` result keeps its bits.
 
 <div class="nibe-variants" data-family="decode_ordered" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::bits::float::ordered::decode_ordered_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::bits::float::ordered::decode_ordered_f32">
 
-#### `nibe::bits::float::ordered::decode_ordered_f32`
+#### `nibe_gpu::bits::float::ordered::decode_ordered_f32`
 
 ```wgsl
 @must_use
@@ -1139,9 +1139,9 @@ public fn decode_ordered_f32(key: u32) -> f32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::bits::float::ordered::decode_ordered_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::bits::float::ordered::decode_ordered_vec2f">
 
-#### `nibe::bits::float::ordered::decode_ordered_vec2f`
+#### `nibe_gpu::bits::float::ordered::decode_ordered_vec2f`
 
 ```wgsl
 @must_use
@@ -1152,9 +1152,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::bits::float::ordered::decode_ordered_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::bits::float::ordered::decode_ordered_vec3f">
 
-#### `nibe::bits::float::ordered::decode_ordered_vec3f`
+#### `nibe_gpu::bits::float::ordered::decode_ordered_vec3f`
 
 ```wgsl
 @must_use
@@ -1165,9 +1165,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::bits::float::ordered::decode_ordered_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::bits::float::ordered::decode_ordered_vec4f">
 
-#### `nibe::bits::float::ordered::decode_ordered_vec4f`
+#### `nibe_gpu::bits::float::ordered::decode_ordered_vec4f`
 
 ```wgsl
 @must_use
@@ -1206,9 +1206,9 @@ sentinels: `0x00000000` sorts below every finite key and `0xffffffff` above.
 
 <div class="nibe-variants" data-family="encode_ordered" data-axes="type">
 
-<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::bits::float::ordered::encode_ordered_f32">
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe_gpu::bits::float::ordered::encode_ordered_f32">
 
-#### `nibe::bits::float::ordered::encode_ordered_f32`
+#### `nibe_gpu::bits::float::ordered::encode_ordered_f32`
 
 ```wgsl
 @must_use
@@ -1217,9 +1217,9 @@ public fn encode_ordered_f32(value: f32) -> u32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::bits::float::ordered::encode_ordered_vec2f">
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::bits::float::ordered::encode_ordered_vec2f">
 
-#### `nibe::bits::float::ordered::encode_ordered_vec2f`
+#### `nibe_gpu::bits::float::ordered::encode_ordered_vec2f`
 
 ```wgsl
 @must_use
@@ -1230,9 +1230,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::bits::float::ordered::encode_ordered_vec3f">
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::bits::float::ordered::encode_ordered_vec3f">
 
-#### `nibe::bits::float::ordered::encode_ordered_vec3f`
+#### `nibe_gpu::bits::float::ordered::encode_ordered_vec3f`
 
 ```wgsl
 @must_use
@@ -1243,9 +1243,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::bits::float::ordered::encode_ordered_vec4f">
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::bits::float::ordered::encode_ordered_vec4f">
 
-#### `nibe::bits::float::ordered::encode_ordered_vec4f`
+#### `nibe_gpu::bits::float::ordered::encode_ordered_vec4f`
 
 ```wgsl
 @must_use
@@ -1287,9 +1287,9 @@ Compacting a value returned by `spread_bits_2d` recovers the original low
 
 <div class="nibe-variants" data-family="compact_bits_2d" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::bits::interleave::compact_bits_2d">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::bits::interleave::compact_bits_2d">
 
-#### `nibe::bits::interleave::compact_bits_2d`
+#### `nibe_gpu::bits::interleave::compact_bits_2d`
 
 ```wgsl
 @must_use
@@ -1316,9 +1316,9 @@ Compacting a value returned by `spread_bits_3d` recovers the original low
 
 <div class="nibe-variants" data-family="compact_bits_3d" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::bits::interleave::compact_bits_3d">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::bits::interleave::compact_bits_3d">
 
-#### `nibe::bits::interleave::compact_bits_3d`
+#### `nibe_gpu::bits::interleave::compact_bits_3d`
 
 ```wgsl
 @must_use
@@ -1333,9 +1333,9 @@ public fn compact_bits_3d(value: u32) -> u32
 
 <div class="nibe-variants" data-family="deinterleave" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::interleave::deinterleave_2d">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::bits::interleave::deinterleave_2d">
 
-#### `nibe::bits::interleave::deinterleave_2d`
+#### `nibe_gpu::bits::interleave::deinterleave_2d`
 
 ```wgsl
 @must_use
@@ -1356,9 +1356,9 @@ of each original component. Interleaving this function's result recovers
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::interleave::deinterleave_3d">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::bits::interleave::deinterleave_3d">
 
-#### `nibe::bits::interleave::deinterleave_3d`
+#### `nibe_gpu::bits::interleave::deinterleave_3d`
 
 ```wgsl
 @must_use
@@ -1385,9 +1385,9 @@ only bits `0` to `29` of `value`.
 
 <div class="nibe-variants" data-family="interleave" data-axes="type">
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::interleave::interleave_2d">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::bits::interleave::interleave_2d">
 
-#### `nibe::bits::interleave::interleave_2d`
+#### `nibe_gpu::bits::interleave::interleave_2d`
 
 ```wgsl
 @must_use
@@ -1404,9 +1404,9 @@ need not be zero. Any of the 32 output bits can be set.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::interleave::interleave_3d">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::bits::interleave::interleave_3d">
 
-#### `nibe::bits::interleave::interleave_3d`
+#### `nibe_gpu::bits::interleave::interleave_3d`
 
 ```wgsl
 @must_use
@@ -1438,9 +1438,9 @@ where `x` owns the least significant bit and `y` owns the next bit.
 
 <div class="nibe-variants" data-family="spread_bits_2d" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::bits::interleave::spread_bits_2d">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::bits::interleave::spread_bits_2d">
 
-#### `nibe::bits::interleave::spread_bits_2d`
+#### `nibe_gpu::bits::interleave::spread_bits_2d`
 
 ```wgsl
 @must_use
@@ -1463,9 +1463,9 @@ where `x` owns the least significant bit, followed by `y`, then `z`.
 
 <div class="nibe-variants" data-family="spread_bits_3d" data-axes="">
 
-<div class="nibe-variant" data-qualified-name="nibe::bits::interleave::spread_bits_3d">
+<div class="nibe-variant" data-qualified-name="nibe_gpu::bits::interleave::spread_bits_3d">
 
-#### `nibe::bits::interleave::spread_bits_3d`
+#### `nibe_gpu::bits::interleave::spread_bits_3d`
 
 ```wgsl
 @must_use
@@ -1501,9 +1501,9 @@ division; `align_down_pow2` is cheaper when the alignment is a power of two.
 
 <div class="nibe-variants" data-family="align_down" data-axes="type">
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::mask::align_down_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::bits::mask::align_down_u32">
 
-#### `nibe::bits::mask::align_down_u32`
+#### `nibe_gpu::bits::mask::align_down_u32`
 
 ```wgsl
 @must_use
@@ -1512,9 +1512,9 @@ public fn align_down_u32(value: u32, alignment: u32) -> u32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::mask::align_down_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::bits::mask::align_down_vec2u">
 
-#### `nibe::bits::mask::align_down_vec2u`
+#### `nibe_gpu::bits::mask::align_down_vec2u`
 
 ```wgsl
 @must_use
@@ -1525,9 +1525,9 @@ Rounds each component to the matching component of `alignment`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::mask::align_down_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::bits::mask::align_down_vec3u">
 
-#### `nibe::bits::mask::align_down_vec3u`
+#### `nibe_gpu::bits::mask::align_down_vec3u`
 
 ```wgsl
 @must_use
@@ -1538,9 +1538,9 @@ Rounds each component to the matching component of `alignment`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::mask::align_down_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::bits::mask::align_down_vec4u">
 
-#### `nibe::bits::mask::align_down_vec4u`
+#### `nibe_gpu::bits::mask::align_down_vec4u`
 
 ```wgsl
 @must_use
@@ -1565,9 +1565,9 @@ is not checked. Use `align_down` for alignments that are not powers of two.
 
 <div class="nibe-variants" data-family="align_down_pow2" data-axes="type">
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::mask::align_down_pow2_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::bits::mask::align_down_pow2_u32">
 
-#### `nibe::bits::mask::align_down_pow2_u32`
+#### `nibe_gpu::bits::mask::align_down_pow2_u32`
 
 ```wgsl
 @must_use
@@ -1576,9 +1576,9 @@ public fn align_down_pow2_u32(value: u32, alignment: u32) -> u32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::mask::align_down_pow2_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::bits::mask::align_down_pow2_vec2u">
 
-#### `nibe::bits::mask::align_down_pow2_vec2u`
+#### `nibe_gpu::bits::mask::align_down_pow2_vec2u`
 
 ```wgsl
 @must_use
@@ -1589,9 +1589,9 @@ Rounds each component to the matching component of `alignment`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::mask::align_down_pow2_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::bits::mask::align_down_pow2_vec3u">
 
-#### `nibe::bits::mask::align_down_pow2_vec3u`
+#### `nibe_gpu::bits::mask::align_down_pow2_vec3u`
 
 ```wgsl
 @must_use
@@ -1602,9 +1602,9 @@ Rounds each component to the matching component of `alignment`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::mask::align_down_pow2_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::bits::mask::align_down_pow2_vec4u">
 
-#### `nibe::bits::mask::align_down_pow2_vec4u`
+#### `nibe_gpu::bits::mask::align_down_pow2_vec4u`
 
 ```wgsl
 @must_use
@@ -1633,9 +1633,9 @@ than `value` signals this overflow.
 
 <div class="nibe-variants" data-family="align_up" data-axes="type">
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::mask::align_up_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::bits::mask::align_up_u32">
 
-#### `nibe::bits::mask::align_up_u32`
+#### `nibe_gpu::bits::mask::align_up_u32`
 
 ```wgsl
 @must_use
@@ -1644,9 +1644,9 @@ public fn align_up_u32(value: u32, alignment: u32) -> u32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::mask::align_up_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::bits::mask::align_up_vec2u">
 
-#### `nibe::bits::mask::align_up_vec2u`
+#### `nibe_gpu::bits::mask::align_up_vec2u`
 
 ```wgsl
 @must_use
@@ -1657,9 +1657,9 @@ Rounds each component to the matching component of `alignment`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::mask::align_up_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::bits::mask::align_up_vec3u">
 
-#### `nibe::bits::mask::align_up_vec3u`
+#### `nibe_gpu::bits::mask::align_up_vec3u`
 
 ```wgsl
 @must_use
@@ -1670,9 +1670,9 @@ Rounds each component to the matching component of `alignment`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::mask::align_up_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::bits::mask::align_up_vec4u">
 
-#### `nibe::bits::mask::align_up_vec4u`
+#### `nibe_gpu::bits::mask::align_up_vec4u`
 
 ```wgsl
 @must_use
@@ -1701,9 +1701,9 @@ When the rounded value would exceed `4294967295`, the result [wraps around](http
 
 <div class="nibe-variants" data-family="align_up_pow2" data-axes="type">
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::mask::align_up_pow2_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::bits::mask::align_up_pow2_u32">
 
-#### `nibe::bits::mask::align_up_pow2_u32`
+#### `nibe_gpu::bits::mask::align_up_pow2_u32`
 
 ```wgsl
 @must_use
@@ -1712,9 +1712,9 @@ public fn align_up_pow2_u32(value: u32, alignment: u32) -> u32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::mask::align_up_pow2_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::bits::mask::align_up_pow2_vec2u">
 
-#### `nibe::bits::mask::align_up_pow2_vec2u`
+#### `nibe_gpu::bits::mask::align_up_pow2_vec2u`
 
 ```wgsl
 @must_use
@@ -1725,9 +1725,9 @@ Rounds each component to the matching component of `alignment`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::mask::align_up_pow2_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::bits::mask::align_up_pow2_vec3u">
 
-#### `nibe::bits::mask::align_up_pow2_vec3u`
+#### `nibe_gpu::bits::mask::align_up_pow2_vec3u`
 
 ```wgsl
 @must_use
@@ -1738,9 +1738,9 @@ Rounds each component to the matching component of `alignment`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::mask::align_up_pow2_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::bits::mask::align_up_pow2_vec4u">
 
-#### `nibe::bits::mask::align_up_pow2_vec4u`
+#### `nibe_gpu::bits::mask::align_up_pow2_vec4u`
 
 ```wgsl
 @must_use
@@ -1762,9 +1762,9 @@ Values of `n` above 32 also return `0xFFFFFFFF`.
 
 <div class="nibe-variants" data-family="low_mask" data-axes="type">
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::mask::low_mask_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::bits::mask::low_mask_u32">
 
-#### `nibe::bits::mask::low_mask_u32`
+#### `nibe_gpu::bits::mask::low_mask_u32`
 
 ```wgsl
 @must_use
@@ -1773,9 +1773,9 @@ public fn low_mask_u32(n: u32) -> u32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::mask::low_mask_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::bits::mask::low_mask_vec2u">
 
-#### `nibe::bits::mask::low_mask_vec2u`
+#### `nibe_gpu::bits::mask::low_mask_vec2u`
 
 ```wgsl
 @must_use
@@ -1786,9 +1786,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::mask::low_mask_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::bits::mask::low_mask_vec3u">
 
-#### `nibe::bits::mask::low_mask_vec3u`
+#### `nibe_gpu::bits::mask::low_mask_vec3u`
 
 ```wgsl
 @must_use
@@ -1799,9 +1799,9 @@ Works on each component separately.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::mask::low_mask_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::bits::mask::low_mask_vec4u">
 
-#### `nibe::bits::mask::low_mask_vec4u`
+#### `nibe_gpu::bits::mask::low_mask_vec4u`
 
 ```wgsl
 @must_use
@@ -1825,9 +1825,9 @@ Rotation repeats every 32 bits, so an amount of `32` or more rotates by
 
 <div class="nibe-variants" data-family="rotate_left" data-axes="type">
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::mask::rotate_left_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::bits::mask::rotate_left_u32">
 
-#### `nibe::bits::mask::rotate_left_u32`
+#### `nibe_gpu::bits::mask::rotate_left_u32`
 
 ```wgsl
 @must_use
@@ -1836,9 +1836,9 @@ public fn rotate_left_u32(value: u32, amount: u32) -> u32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::mask::rotate_left_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::bits::mask::rotate_left_vec2u">
 
-#### `nibe::bits::mask::rotate_left_vec2u`
+#### `nibe_gpu::bits::mask::rotate_left_vec2u`
 
 ```wgsl
 @must_use
@@ -1849,9 +1849,9 @@ Rotates each component using the matching component of `amount`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::mask::rotate_left_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::bits::mask::rotate_left_vec3u">
 
-#### `nibe::bits::mask::rotate_left_vec3u`
+#### `nibe_gpu::bits::mask::rotate_left_vec3u`
 
 ```wgsl
 @must_use
@@ -1862,9 +1862,9 @@ Rotates each component using the matching component of `amount`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::mask::rotate_left_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::bits::mask::rotate_left_vec4u">
 
-#### `nibe::bits::mask::rotate_left_vec4u`
+#### `nibe_gpu::bits::mask::rotate_left_vec4u`
 
 ```wgsl
 @must_use
@@ -1888,9 +1888,9 @@ Rotation repeats every 32 bits, so an amount of `32` or more rotates by
 
 <div class="nibe-variants" data-family="rotate_right" data-axes="type">
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::mask::rotate_right_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::bits::mask::rotate_right_u32">
 
-#### `nibe::bits::mask::rotate_right_u32`
+#### `nibe_gpu::bits::mask::rotate_right_u32`
 
 ```wgsl
 @must_use
@@ -1899,9 +1899,9 @@ public fn rotate_right_u32(value: u32, amount: u32) -> u32
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::mask::rotate_right_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::bits::mask::rotate_right_vec2u">
 
-#### `nibe::bits::mask::rotate_right_vec2u`
+#### `nibe_gpu::bits::mask::rotate_right_vec2u`
 
 ```wgsl
 @must_use
@@ -1912,9 +1912,9 @@ Rotates each component using the matching component of `amount`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::mask::rotate_right_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::bits::mask::rotate_right_vec3u">
 
-#### `nibe::bits::mask::rotate_right_vec3u`
+#### `nibe_gpu::bits::mask::rotate_right_vec3u`
 
 ```wgsl
 @must_use
@@ -1925,9 +1925,9 @@ Rotates each component using the matching component of `amount`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::mask::rotate_right_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::bits::mask::rotate_right_vec4u">
 
-#### `nibe::bits::mask::rotate_right_vec4u`
+#### `nibe_gpu::bits::mask::rotate_right_vec4u`
 
 ```wgsl
 @must_use
@@ -1970,9 +1970,9 @@ greater than or equal to `value`.
 
 <div class="nibe-variants" data-family="ceil_log2" data-axes="type">
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::bits::power_of_two::ceil_log2_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::bits::power_of_two::ceil_log2_i32">
 
-#### `nibe::bits::power_of_two::ceil_log2_i32`
+#### `nibe_gpu::bits::power_of_two::ceil_log2_i32`
 
 ```wgsl
 @must_use
@@ -1984,9 +1984,9 @@ The result for zero or a negative value is unspecified.
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::power_of_two::ceil_log2_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::bits::power_of_two::ceil_log2_u32">
 
-#### `nibe::bits::power_of_two::ceil_log2_u32`
+#### `nibe_gpu::bits::power_of_two::ceil_log2_u32`
 
 ```wgsl
 @must_use
@@ -1999,9 +1999,9 @@ The result for zero is unspecified.
 
 </div>
 
-<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::bits::power_of_two::ceil_log2_vec2i">
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::bits::power_of_two::ceil_log2_vec2i">
 
-#### `nibe::bits::power_of_two::ceil_log2_vec2i`
+#### `nibe_gpu::bits::power_of_two::ceil_log2_vec2i`
 
 ```wgsl
 @must_use
@@ -2015,9 +2015,9 @@ The result for zero or a negative value is unspecified.
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::power_of_two::ceil_log2_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::bits::power_of_two::ceil_log2_vec2u">
 
-#### `nibe::bits::power_of_two::ceil_log2_vec2u`
+#### `nibe_gpu::bits::power_of_two::ceil_log2_vec2u`
 
 ```wgsl
 @must_use
@@ -2032,9 +2032,9 @@ The result for zero is unspecified.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::bits::power_of_two::ceil_log2_vec3i">
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::bits::power_of_two::ceil_log2_vec3i">
 
-#### `nibe::bits::power_of_two::ceil_log2_vec3i`
+#### `nibe_gpu::bits::power_of_two::ceil_log2_vec3i`
 
 ```wgsl
 @must_use
@@ -2048,9 +2048,9 @@ The result for zero or a negative value is unspecified.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::power_of_two::ceil_log2_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::bits::power_of_two::ceil_log2_vec3u">
 
-#### `nibe::bits::power_of_two::ceil_log2_vec3u`
+#### `nibe_gpu::bits::power_of_two::ceil_log2_vec3u`
 
 ```wgsl
 @must_use
@@ -2065,9 +2065,9 @@ The result for zero is unspecified.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::bits::power_of_two::ceil_log2_vec4i">
+<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe_gpu::bits::power_of_two::ceil_log2_vec4i">
 
-#### `nibe::bits::power_of_two::ceil_log2_vec4i`
+#### `nibe_gpu::bits::power_of_two::ceil_log2_vec4i`
 
 ```wgsl
 @must_use
@@ -2081,9 +2081,9 @@ The result for zero or a negative value is unspecified.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::power_of_two::ceil_log2_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::bits::power_of_two::ceil_log2_vec4u">
 
-#### `nibe::bits::power_of_two::ceil_log2_vec4u`
+#### `nibe_gpu::bits::power_of_two::ceil_log2_vec4u`
 
 ```wgsl
 @must_use
@@ -2107,9 +2107,9 @@ from `0` for the lowest bit.
 
 <div class="nibe-variants" data-family="floor_log2" data-axes="type">
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::bits::power_of_two::floor_log2_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::bits::power_of_two::floor_log2_i32">
 
-#### `nibe::bits::power_of_two::floor_log2_i32`
+#### `nibe_gpu::bits::power_of_two::floor_log2_i32`
 
 ```wgsl
 @must_use
@@ -2121,9 +2121,9 @@ The result for zero or a negative value is unspecified.
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::power_of_two::floor_log2_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::bits::power_of_two::floor_log2_u32">
 
-#### `nibe::bits::power_of_two::floor_log2_u32`
+#### `nibe_gpu::bits::power_of_two::floor_log2_u32`
 
 ```wgsl
 @must_use
@@ -2135,9 +2135,9 @@ The result for zero is unspecified.
 
 </div>
 
-<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::bits::power_of_two::floor_log2_vec2i">
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::bits::power_of_two::floor_log2_vec2i">
 
-#### `nibe::bits::power_of_two::floor_log2_vec2i`
+#### `nibe_gpu::bits::power_of_two::floor_log2_vec2i`
 
 ```wgsl
 @must_use
@@ -2151,9 +2151,9 @@ The result for zero or a negative value is unspecified.
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::power_of_two::floor_log2_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::bits::power_of_two::floor_log2_vec2u">
 
-#### `nibe::bits::power_of_two::floor_log2_vec2u`
+#### `nibe_gpu::bits::power_of_two::floor_log2_vec2u`
 
 ```wgsl
 @must_use
@@ -2167,9 +2167,9 @@ The result for zero is unspecified.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::bits::power_of_two::floor_log2_vec3i">
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::bits::power_of_two::floor_log2_vec3i">
 
-#### `nibe::bits::power_of_two::floor_log2_vec3i`
+#### `nibe_gpu::bits::power_of_two::floor_log2_vec3i`
 
 ```wgsl
 @must_use
@@ -2183,9 +2183,9 @@ The result for zero or a negative value is unspecified.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::power_of_two::floor_log2_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::bits::power_of_two::floor_log2_vec3u">
 
-#### `nibe::bits::power_of_two::floor_log2_vec3u`
+#### `nibe_gpu::bits::power_of_two::floor_log2_vec3u`
 
 ```wgsl
 @must_use
@@ -2199,9 +2199,9 @@ The result for zero is unspecified.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::bits::power_of_two::floor_log2_vec4i">
+<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe_gpu::bits::power_of_two::floor_log2_vec4i">
 
-#### `nibe::bits::power_of_two::floor_log2_vec4i`
+#### `nibe_gpu::bits::power_of_two::floor_log2_vec4i`
 
 ```wgsl
 @must_use
@@ -2215,9 +2215,9 @@ The result for zero or a negative value is unspecified.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::power_of_two::floor_log2_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::bits::power_of_two::floor_log2_vec4u">
 
-#### `nibe::bits::power_of_two::floor_log2_vec4u`
+#### `nibe_gpu::bits::power_of_two::floor_log2_vec4u`
 
 ```wgsl
 @must_use
@@ -2240,9 +2240,9 @@ value with exactly one bit set. Zero is not a power of two.
 
 <div class="nibe-variants" data-family="is_power_of_two" data-axes="type">
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::bits::power_of_two::is_power_of_two_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::bits::power_of_two::is_power_of_two_i32">
 
-#### `nibe::bits::power_of_two::is_power_of_two_i32`
+#### `nibe_gpu::bits::power_of_two::is_power_of_two_i32`
 
 ```wgsl
 @must_use
@@ -2253,9 +2253,9 @@ Zero and negative values, including `-2147483648`, return `false`.
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::power_of_two::is_power_of_two_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::bits::power_of_two::is_power_of_two_u32">
 
-#### `nibe::bits::power_of_two::is_power_of_two_u32`
+#### `nibe_gpu::bits::power_of_two::is_power_of_two_u32`
 
 ```wgsl
 @must_use
@@ -2264,9 +2264,9 @@ public fn is_power_of_two_u32(value: u32) -> bool
 
 </div>
 
-<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::bits::power_of_two::is_power_of_two_vec2i">
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::bits::power_of_two::is_power_of_two_vec2i">
 
-#### `nibe::bits::power_of_two::is_power_of_two_vec2i`
+#### `nibe_gpu::bits::power_of_two::is_power_of_two_vec2i`
 
 ```wgsl
 @must_use
@@ -2279,9 +2279,9 @@ Zero and negative values, including `-2147483648`, return `false`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::power_of_two::is_power_of_two_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::bits::power_of_two::is_power_of_two_vec2u">
 
-#### `nibe::bits::power_of_two::is_power_of_two_vec2u`
+#### `nibe_gpu::bits::power_of_two::is_power_of_two_vec2u`
 
 ```wgsl
 @must_use
@@ -2292,9 +2292,9 @@ Works on each component separately, returning a vector of `bool`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::bits::power_of_two::is_power_of_two_vec3i">
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::bits::power_of_two::is_power_of_two_vec3i">
 
-#### `nibe::bits::power_of_two::is_power_of_two_vec3i`
+#### `nibe_gpu::bits::power_of_two::is_power_of_two_vec3i`
 
 ```wgsl
 @must_use
@@ -2307,9 +2307,9 @@ Zero and negative values, including `-2147483648`, return `false`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::power_of_two::is_power_of_two_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::bits::power_of_two::is_power_of_two_vec3u">
 
-#### `nibe::bits::power_of_two::is_power_of_two_vec3u`
+#### `nibe_gpu::bits::power_of_two::is_power_of_two_vec3u`
 
 ```wgsl
 @must_use
@@ -2320,9 +2320,9 @@ Works on each component separately, returning a vector of `bool`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::bits::power_of_two::is_power_of_two_vec4i">
+<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe_gpu::bits::power_of_two::is_power_of_two_vec4i">
 
-#### `nibe::bits::power_of_two::is_power_of_two_vec4i`
+#### `nibe_gpu::bits::power_of_two::is_power_of_two_vec4i`
 
 ```wgsl
 @must_use
@@ -2335,9 +2335,9 @@ Zero and negative values, including `-2147483648`, return `false`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::power_of_two::is_power_of_two_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::bits::power_of_two::is_power_of_two_vec4u">
 
-#### `nibe::bits::power_of_two::is_power_of_two_vec4u`
+#### `nibe_gpu::bits::power_of_two::is_power_of_two_vec4u`
 
 ```wgsl
 @must_use
@@ -2358,9 +2358,9 @@ Returns `0` when the result doesn't fit in the type.
 
 <div class="nibe-variants" data-family="next_power_of_two" data-axes="type">
 
-<div class="nibe-variant" data-type="i32" data-qualified-name="nibe::bits::power_of_two::next_power_of_two_i32">
+<div class="nibe-variant" data-type="i32" data-qualified-name="nibe_gpu::bits::power_of_two::next_power_of_two_i32">
 
-#### `nibe::bits::power_of_two::next_power_of_two_i32`
+#### `nibe_gpu::bits::power_of_two::next_power_of_two_i32`
 
 ```wgsl
 @must_use
@@ -2372,9 +2372,9 @@ Values above 2^30 = `1073741824` return `0`, because 2^31 doesn't fit in `i32`.
 
 </div>
 
-<div class="nibe-variant" data-type="u32" data-qualified-name="nibe::bits::power_of_two::next_power_of_two_u32">
+<div class="nibe-variant" data-type="u32" data-qualified-name="nibe_gpu::bits::power_of_two::next_power_of_two_u32">
 
-#### `nibe::bits::power_of_two::next_power_of_two_u32`
+#### `nibe_gpu::bits::power_of_two::next_power_of_two_u32`
 
 ```wgsl
 @must_use
@@ -2386,9 +2386,9 @@ doesn't fit in `u32`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe::bits::power_of_two::next_power_of_two_vec2i">
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::bits::power_of_two::next_power_of_two_vec2i">
 
-#### `nibe::bits::power_of_two::next_power_of_two_vec2i`
+#### `nibe_gpu::bits::power_of_two::next_power_of_two_vec2i`
 
 ```wgsl
 @must_use
@@ -2402,9 +2402,9 @@ Values above 2^30 = `1073741824` return `0`, because 2^31 doesn't fit in `i32`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe::bits::power_of_two::next_power_of_two_vec2u">
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::bits::power_of_two::next_power_of_two_vec2u">
 
-#### `nibe::bits::power_of_two::next_power_of_two_vec2u`
+#### `nibe_gpu::bits::power_of_two::next_power_of_two_vec2u`
 
 ```wgsl
 @must_use
@@ -2418,9 +2418,9 @@ doesn't fit in `u32`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe::bits::power_of_two::next_power_of_two_vec3i">
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::bits::power_of_two::next_power_of_two_vec3i">
 
-#### `nibe::bits::power_of_two::next_power_of_two_vec3i`
+#### `nibe_gpu::bits::power_of_two::next_power_of_two_vec3i`
 
 ```wgsl
 @must_use
@@ -2434,9 +2434,9 @@ Values above 2^30 = `1073741824` return `0`, because 2^31 doesn't fit in `i32`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe::bits::power_of_two::next_power_of_two_vec3u">
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::bits::power_of_two::next_power_of_two_vec3u">
 
-#### `nibe::bits::power_of_two::next_power_of_two_vec3u`
+#### `nibe_gpu::bits::power_of_two::next_power_of_two_vec3u`
 
 ```wgsl
 @must_use
@@ -2450,9 +2450,9 @@ doesn't fit in `u32`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe::bits::power_of_two::next_power_of_two_vec4i">
+<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe_gpu::bits::power_of_two::next_power_of_two_vec4i">
 
-#### `nibe::bits::power_of_two::next_power_of_two_vec4i`
+#### `nibe_gpu::bits::power_of_two::next_power_of_two_vec4i`
 
 ```wgsl
 @must_use
@@ -2466,9 +2466,9 @@ Values above 2^30 = `1073741824` return `0`, because 2^31 doesn't fit in `i32`.
 
 </div>
 
-<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe::bits::power_of_two::next_power_of_two_vec4u">
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::bits::power_of_two::next_power_of_two_vec4u">
 
-#### `nibe::bits::power_of_two::next_power_of_two_vec4u`
+#### `nibe_gpu::bits::power_of_two::next_power_of_two_vec4u`
 
 ```wgsl
 @must_use

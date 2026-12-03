@@ -1,5 +1,5 @@
 {% for t in types(kind="integer", signed=true) %}
-import nibe::math::integer::division::{div_euclid_{{ t.name }}, rem_euclid_{{ t.name }}};
+import nibe_gpu::math::integer::division::{div_euclid_{{ t.name }}, rem_euclid_{{ t.name }}};
 {% endfor %}
 {% for t in types(kind="integer", signed=true) %}
 {% set all_true = "true" if t.lanes == 1 else t.mask ~ "(true)" %}

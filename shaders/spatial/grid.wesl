@@ -9,20 +9,20 @@
 //!
 //! `unbounded_grid_cell_2d` and `unbounded_grid_cell_3d` instead divide all of
 //! space into cells of a fixed size and return signed cell coordinates. Hash
-//! those cells with `nibe::spatial::hash` to store data only for occupied
+//! those cells with `nibe_gpu::spatial::hash` to store data only for occupied
 //! cells.
 //!
 //! `grid_cell_range_2d`, `grid_cell_range_3d`, and their `unbounded_` versions
 //! return the block of cells a query box touches, for example to find the
-//! points near a query. See `nibe::spatial::neighbourhood` for an example.
+//! points near a query. See `nibe_gpu::spatial::neighbourhood` for an example.
 //!
 //! To store per-cell data in a flat array, pass the cell to `flatten_2d` or
-//! `flatten_3d` in `nibe::memory::index`. To turn a point into a single
+//! `flatten_3d` in `nibe_gpu::memory::index`. To turn a point into a single
 //! sortable key, use `morton_code_2d` or `morton_code_3d` in
-//! `nibe::spatial::morton`.
+//! `nibe_gpu::spatial::morton`.
 //!
 //! To group points by cell within one workgroup, count each point's flattened
-//! cell with the accumulating steps of `nibe::collectives::histogram`,
+//! cell with the accumulating steps of `nibe_gpu::collectives::histogram`,
 //! then fill each cell's list with its `_claim` step; that module's example
 //! builds such lists. This fits grids of up to 256 cells, or up to
 //! `WORKGROUP_SIZE` cells with the `histogram_lanes` steps.

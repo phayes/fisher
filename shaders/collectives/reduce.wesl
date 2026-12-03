@@ -12,9 +12,9 @@
 //! `reduce_argmin` and `reduce_argmax` also return the lowest `ctx.index` of a
 //! lane that holds the result, as a `LaneValue`.
 
-import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
-import nibe::collectives::scratch::{scratch_1a, scratch_4a};
-import nibe::bits::float::ordered::{decode_ordered_f32, encode_ordered_f32};
+import nibe_gpu::workgroup::{WORKGROUP_SIZE, WorkgroupContext, require_workgroup_config};
+import nibe_gpu::collectives::scratch::{scratch_1a, scratch_4a};
+import nibe_gpu::bits::float::ordered::{decode_ordered_f32, encode_ordered_f32};
 
 // In workgroups of up to 128 lanes, lane `0` stores the subgroup count here for
 // a workgroup-uniform read.

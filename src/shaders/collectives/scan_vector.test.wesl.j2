@@ -1,9 +1,9 @@
-import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
-import nibe::collectives::scratch::{scratch_4a, scratch_4b};
-import nibe::collectives::reduce::reduce_sum_u32;
-import nibe::collectives::scan::{inclusive_scan_sum_u32, exclusive_scan_sum_i32};
+import nibe_gpu::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
+import nibe_gpu::collectives::scratch::{scratch_4a, scratch_4b};
+import nibe_gpu::collectives::reduce::reduce_sum_u32;
+import nibe_gpu::collectives::scan::{inclusive_scan_sum_u32, exclusive_scan_sum_i32};
 {% for t in types() if t.lanes > 1 %}
-import nibe::collectives::scan::{inclusive_scan_sum_{{ t.name }}, exclusive_scan_sum_{{ t.name }}, inclusive_scan_min_{{ t.name }}, exclusive_scan_min_{{ t.name }}, inclusive_scan_max_{{ t.name }}, exclusive_scan_max_{{ t.name }}};
+import nibe_gpu::collectives::scan::{inclusive_scan_sum_{{ t.name }}, exclusive_scan_sum_{{ t.name }}, inclusive_scan_min_{{ t.name }}, exclusive_scan_min_{{ t.name }}, inclusive_scan_max_{{ t.name }}, exclusive_scan_max_{{ t.name }}};
 {% endfor %}
 
 // Expected values are closed forms in `u32`. Every component total stays below

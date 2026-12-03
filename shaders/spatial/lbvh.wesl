@@ -3,7 +3,7 @@
 //! sorted [Morton codes](https://en.wikipedia.org/wiki/Z-order_curve), one internal node at a time.
 //!
 //! An LBVH over `count` keys sorted by Morton code (see
-//! `nibe::spatial::morton`) is a [binary tree](https://en.wikipedia.org/wiki/Binary_tree) with `count` leaves, one per
+//! `nibe_gpu::spatial::morton`) is a [binary tree](https://en.wikipedia.org/wiki/Binary_tree) with `count` leaves, one per
 //! key in sorted order, and `count - 1` internal nodes. Internal node `0` is
 //! the root. Each internal node can find its own key range and children
 //! independently of the others, so one invocation per node can build the
@@ -25,7 +25,7 @@
 //! `split + 1`.
 //!
 //! ```wesl
-//! import nibe::spatial::lbvh::{
+//! import nibe_gpu::spatial::lbvh::{
 //!     lbvh_common_prefix,
 //!     lbvh_search_begin,
 //!     lbvh_search_done,
@@ -56,7 +56,7 @@
 //! ```
 //!
 //! Each search loads at most about `3 * log2(count) + 5` codes. Node bounding
-//! boxes are a separate pass, for example bottom-up with `nibe::geom::aabb`.
+//! boxes are a separate pass, for example bottom-up with `nibe_gpu::geom::aabb`.
 
 // Provenance: original Nibe code implementing the node search in Figure 4 of
 // Tero Karras, "Maximizing Parallelism in the Construction of BVHs, Octrees,

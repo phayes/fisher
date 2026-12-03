@@ -13,7 +13,7 @@
 //! only for banks it statically uses, regardless of the number of functions or
 //! value types sharing them. Two live banks of the same class cost two arrays.
 
-import nibe::workgroup::WORKGROUP_SIZE;
+import nibe_gpu::workgroup::WORKGROUP_SIZE;
 
 /// Bank a: 1 32-bit word per invocation, `4 * WORKGROUP_SIZE` bytes.
 public var<workgroup> scratch_1a: array<u32, WORKGROUP_SIZE>;

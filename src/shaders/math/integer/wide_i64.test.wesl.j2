@@ -1,7 +1,7 @@
 // Tests for 64-bit numbers stored as `vec2u(lo, hi)`. Expected words were computed on the host
 // with Python's arbitrary-precision integers, reducing each result modulo 2^64; small cases were
 // also checked by hand.
-import nibe::math::integer::wide::{
+import nibe_gpu::math::integer::wide::{
     add_i64,
     cmp_i64,
     cmp_u64,
