@@ -63,38 +63,7 @@ import nibe::stats::online::{OnlineCovariance_{{ t.name }}, online_covariance_in
 // pair, in that order; merge four two-pair groups in a tree; or merge the first
 // six pairs and then push the last two.
 {% set builds = ["pushed", "merged_3_5", "merged_7_1_reversed", "merged_tree", "pushed_after_merge"] %}
-{#
-  `pushes` expands to nested `online_covariance_push` calls that add the pairs
-  `xs[start], ys[start]` to `xs[end - 1], ys[end - 1]` to `base`, each with a
-  constant index. Keep the indices constant: a loop that indexes a local array
-  at run time is miscompiled by Apple's Metal compiler
-  (docs/dev/issues/metal-local-array).
-#}
-{% macro pushes(base, start, end, t) -%}
-{%- set ns = namespace(e=base) -%}
-{%- for i in range(start, end) -%}
-{%- set ns.e = "online_covariance_push_" ~ t.name ~ "(" ~ ns.e ~ ", xs[" ~ i ~ "], ys[" ~ i ~ "])" -%}
-{%- endfor -%}
-{{ ns.e }}
-{%- endmacro %}
-{# A fresh summary of the pairs at indices `start` to `end - 1`. #}
-{% macro over(start, end, t) -%}
-{{ pushes("online_covariance_init_" ~ t.name ~ "()", start, end, t) }}
-{%- endmacro %}
-{% macro build(name, t) -%}
-{%- set merge = "online_covariance_merge_" ~ t.name ~ "(" -%}
-{%- if name == "pushed" -%}
-{{ over(0, 8, t) }}
-{%- elif name == "merged_3_5" -%}
-{{ merge }}{{ over(0, 3, t) }}, {{ over(3, 8, t) }})
-{%- elif name == "merged_7_1_reversed" -%}
-{{ merge }}{{ over(1, 8, t) }}, {{ over(0, 1, t) }})
-{%- elif name == "merged_tree" -%}
-{{ merge }}{{ merge }}{{ over(0, 2, t) }}, {{ over(2, 4, t) }}), {{ merge }}{{ over(4, 6, t) }}, {{ over(6, 8, t) }}))
-{%- elif name == "pushed_after_merge" -%}
-{{ pushes(merge ~ over(0, 3, t) ~ ", " ~ over(3, 6, t) ~ ")", 6, 8, t) }}
-{%- endif -%}
-{%- endmacro %}
+{% from "testing/accumulators.j2" import build %}
 {% macro sample(sets, key, i, t) -%}
 {%- if t.lanes == 1 -%}
 {{ literal(t, datasets[sets[0]][key][i]) }}
@@ -141,7 +110,7 @@ fn test_online_covariance_{{ build_name }}_{{ case[1] }}_{{ t.name }}() -> vec4<
         {{ sample(case[2], "y", i, t) }},
 {% endfor %}
     );
-    let cov = {{ build(build_name, t) }};
+    let cov = {{ build(build_name, "online_covariance", "xs[{i}], ys[{i}]", t) }};
     return check_eight_{{ t.name }}(cov, {{ bounds(case[2], "mean_x", 0) }}, {{ bounds(case[2], "mean_x", 1) }}, {{ bounds(case[2], "mean_y", 0) }}, {{ bounds(case[2], "mean_y", 1) }}, {{ bounds(case[2], "pcov", 0) }}, {{ bounds(case[2], "pcov", 1) }}, {{ bounds(case[2], "scov", 0) }}, {{ bounds(case[2], "scov", 1) }});
 }
 {% endfor %}

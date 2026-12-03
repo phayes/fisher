@@ -1,0 +1,61 @@
+{#
+  Helpers for tests of `stats` accumulators. The build macros build an
+  accumulator of eight inputs in different push and merge orders; each takes:
+
+  - `prefix`: the function family, such as `online_stats`; the macros call
+    `{prefix}_init_{t}`, `{prefix}_push_{t}` and `{prefix}_merge_{t}`.
+  - `args`: the push arguments for input `{i}`, such as `samples[{i}]` or
+    `xs[{i}], ys[{i}]`.
+
+  Indices are written out as constants: a loop that indexes a local array at
+  run time is miscompiled by Apple's Metal compiler
+  (docs/dev/issues/metal-local-array).
+#}
+
+{# Nested pushes adding inputs `start` to `end - 1` to the expression `base`. #}
+{% macro pushes(prefix, args, base, start, end, t) -%}
+{%- set ns = namespace(e=base) -%}
+{%- for i in range(start, end) -%}
+{%- set ns.e = prefix ~ "_push_" ~ t.name ~ "(" ~ ns.e ~ ", " ~ (args | replace("{i}", i | string)) ~ ")" -%}
+{%- endfor -%}
+{{ ns.e }}
+{%- endmacro %}
+
+{# A fresh accumulator of inputs `start` to `end - 1`. #}
+{% macro over(prefix, args, start, end, t) -%}
+{{ pushes(prefix, args, prefix ~ "_init_" ~ t.name ~ "()", start, end, t) }}
+{%- endmacro %}
+
+{#
+  An accumulator of all eight inputs, built in the order `name` names:
+  - `pushed`: push all eight in order;
+  - `merged_1_7`, `merged_3_5`: merge the first one or three with the rest;
+  - `merged_5_3_reversed`: merge the last three with the first five, in that order;
+  - `merged_7_1_reversed`: merge the last seven with the first one, in that order;
+  - `merged_tree`: merge four two-input groups in a tree;
+  - `pushed_after_merge`: merge the first three with the next three, then push
+    the last two.
+#}
+{% macro build(name, prefix, args, t) -%}
+{%- set merge = prefix ~ "_merge_" ~ t.name ~ "(" -%}
+{%- if name == "pushed" -%}
+{{ over(prefix, args, 0, 8, t) }}
+{%- elif name == "merged_1_7" -%}
+{{ merge }}{{ over(prefix, args, 0, 1, t) }}, {{ over(prefix, args, 1, 8, t) }})
+{%- elif name == "merged_3_5" -%}
+{{ merge }}{{ over(prefix, args, 0, 3, t) }}, {{ over(prefix, args, 3, 8, t) }})
+{%- elif name == "merged_5_3_reversed" -%}
+{{ merge }}{{ over(prefix, args, 5, 8, t) }}, {{ over(prefix, args, 0, 5, t) }})
+{%- elif name == "merged_7_1_reversed" -%}
+{{ merge }}{{ over(prefix, args, 1, 8, t) }}, {{ over(prefix, args, 0, 1, t) }})
+{%- elif name == "merged_tree" -%}
+{{ merge }}{{ merge }}{{ over(prefix, args, 0, 2, t) }}, {{ over(prefix, args, 2, 4, t) }}), {{ merge }}{{ over(prefix, args, 4, 6, t) }}, {{ over(prefix, args, 6, 8, t) }}))
+{%- elif name == "pushed_after_merge" -%}
+{{ pushes(prefix, args, merge ~ over(prefix, args, 0, 3, t) ~ ", " ~ over(prefix, args, 3, 6, t) ~ ")", 6, 8, t) }}
+{%- endif -%}
+{%- endmacro %}
+
+{# A literal of type `t` from the first `t.lanes` of `values`. #}
+{% macro components(t, values) -%}
+{{ literal(t, values[0] if t.lanes == 1 else values[:t.lanes]) }}
+{%- endmacro %}

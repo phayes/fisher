@@ -61,39 +61,7 @@ import nibe::stats::online::{OnlineStats_{{ t.name }}, online_stats_init_{{ t.na
 // last three with the first five, in that order; merge four two-sample groups
 // in a tree; or merge the first six samples and then push the last two.
 {% set builds = ["pushed", "merged_1_7", "merged_3_5", "merged_5_3_reversed", "merged_tree", "pushed_after_merge"] %}
-{#
-  `pushes` expands to nested `online_stats_push` calls that add `samples[start]`
-  to `samples[end - 1]` to `base`, each with a constant index. Keep the indices
-  constant: a loop that indexes a local array at run time is miscompiled by
-  Apple's Metal compiler (docs/dev/issues/metal-local-array).
-#}
-{% macro pushes(base, start, end, t) -%}
-{%- set ns = namespace(e=base) -%}
-{%- for i in range(start, end) -%}
-{%- set ns.e = "online_stats_push_" ~ t.name ~ "(" ~ ns.e ~ ", samples[" ~ i ~ "])" -%}
-{%- endfor -%}
-{{ ns.e }}
-{%- endmacro %}
-{# A fresh summary of `samples[start]` to `samples[end - 1]`. #}
-{% macro over(start, end, t) -%}
-{{ pushes("online_stats_init_" ~ t.name ~ "()", start, end, t) }}
-{%- endmacro %}
-{% macro build(name, t) -%}
-{%- set merge = "online_stats_merge_" ~ t.name ~ "(" -%}
-{%- if name == "pushed" -%}
-{{ over(0, 8, t) }}
-{%- elif name == "merged_1_7" -%}
-{{ merge }}{{ over(0, 1, t) }}, {{ over(1, 8, t) }})
-{%- elif name == "merged_3_5" -%}
-{{ merge }}{{ over(0, 3, t) }}, {{ over(3, 8, t) }})
-{%- elif name == "merged_5_3_reversed" -%}
-{{ merge }}{{ over(5, 8, t) }}, {{ over(0, 5, t) }})
-{%- elif name == "merged_tree" -%}
-{{ merge }}{{ merge }}{{ over(0, 2, t) }}, {{ over(2, 4, t) }}), {{ merge }}{{ over(4, 6, t) }}, {{ over(6, 8, t) }}))
-{%- elif name == "pushed_after_merge" -%}
-{{ pushes(merge ~ over(0, 3, t) ~ ", " ~ over(3, 6, t) ~ ")", 6, 8, t) }}
-{%- endif -%}
-{%- endmacro %}
+{% from "testing/accumulators.j2" import build %}
 {% macro sample(sets, i, t) -%}
 {%- if t.lanes == 1 -%}
 {{ literal(t, datasets[sets[0]].samples[i]) }}
@@ -133,7 +101,7 @@ fn test_online_stats_{{ build_name }}_{{ case[1] }}_{{ t.name }}() -> vec4<bool>
         {{ sample(case[2], i, t) }},
 {% endfor %}
     );
-    let stats = {{ build(build_name, t) }};
+    let stats = {{ build(build_name, "online_stats", "samples[{i}]", t) }};
     return check_eight_{{ t.name }}(stats, {{ bounds(case[2], "mean", 0) }}, {{ bounds(case[2], "mean", 1) }}, {{ bounds(case[2], "pvar", 0) }}, {{ bounds(case[2], "pvar", 1) }}, {{ bounds(case[2], "svar", 0) }}, {{ bounds(case[2], "svar", 1) }});
 }
 {% endfor %}

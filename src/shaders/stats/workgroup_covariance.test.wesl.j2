@@ -18,10 +18,7 @@ import nibe::math::float::comparison::approx_eq_{{ t.name }};
 // their `comoment` is negative; within a component every term has the same sign,
 // so the total doesn't cancel.
 
-{# A literal of type `t` from the first `t.lanes` of `values`. #}
-{% macro components(t, values) -%}
-{{ literal(t, values[0] if t.lanes == 1 else values[:t.lanes]) }}
-{%- endmacro %}
+{% from "testing/accumulators.j2" import components %}
 
 // Lanes whose `lane % 5` is `2` have no pairs, starting with lane `2`.
 fn lane_count(lane: u32) -> u32 {
