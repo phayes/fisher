@@ -1590,6 +1590,9 @@ Notes:
 - A lane with no samples passes an empty accumulator, with `count` zero.
 - Every result is workgroup-uniform, so it can control a branch or loop that
   calls more collectives.
+- `reduce_online_stats_fast` and `reduce_online_covariance_fast` are cheaper, but
+  lose accuracy for data whose spread is small next to its distance from zero. Use
+  them when the samples are centered near zero.
 - For a plain sum or mean of one value per lane, `reduce_sum` in
   `nibe::collectives::reduce` is cheaper.
 
@@ -1689,6 +1692,123 @@ entry point that also calls those reductions pays for them once.
 
 ```wgsl
 public fn reduce_online_covariance_vec4f(cov: OnlineCovariance_vec4f, ctx: WorkgroupContext) -> OnlineCovariance_vec4f
+```
+
+Vector components are separate statistics that share one `count`.
+
+With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
+entry point, which count as 16 bytes each toward the device's workgroup storage limit.
+They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+entry point that also calls those reductions pays for them once.
+
+**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`, `nibe::collectives::scratch::scratch_4a`).
+
+</div>
+
+</div>
+
+### reduce_online_covariance_fast
+
+Returns one accumulator holding the pairs of every lane's `cov`, to every lane,
+faster but less accurately than `reduce_online_covariance` for data far from zero.
+Workgroup collective; compute stage only.
+
+Accuracy drops, compared with `reduce_online_covariance`, when the samples' spread is close to
+the rounding step of their means, as with data far from zero such as timestamps or
+large coordinates. Subtracting a known rough center from the samples before pushing
+them avoids this.
+
+The caller must:
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+  size, including one and sizes that are not powers of two);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- pass an empty `cov`, with `count` zero, from lanes with no pairs; they
+  must still call. The other fields of an empty accumulator are ignored.
+
+Requires:
+
+- Each lane's `count * mean_x`, and the sum of any subset of them, within the
+  finite `f32` range. The same for `count * mean_y`.
+- Each lane's `comoment + count * (mean_x - result.mean_x) * (mean_y - result.mean_y)`,
+  and the sum of any subset of them, within the finite `f32` range.
+- A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
+
+Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
+below 2^-23.
+
+Matches merging every lane's accumulator with `online_covariance_merge`, up to rounding.
+Workgroup size, subgroup layout, lane order and the `subgroups` feature change
+only the rounding. When every lane's `count` is zero, returns an empty
+accumulator with every field zero.
+
+Every field of the result is workgroup-uniform, so it can control a branch or
+loop that calls more collectives.
+
+<div class="nibe-variants" data-family="reduce_online_covariance_fast" data-axes="type">
+
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::workgroup::reduce_online_covariance_fast_f32">
+
+#### `nibe::stats::workgroup::reduce_online_covariance_fast_f32`
+
+```wgsl
+public fn reduce_online_covariance_fast_f32(cov: OnlineCovariance_f32, ctx: WorkgroupContext) -> OnlineCovariance_f32
+```
+
+With `subgroups`, also uses two 4-byte workgroup variables per entry point,
+which count as 16 bytes each toward the device's workgroup storage limit.
+They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+entry point that also calls those reductions pays for them once.
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+
+</div>
+
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::workgroup::reduce_online_covariance_fast_vec2f">
+
+#### `nibe::stats::workgroup::reduce_online_covariance_fast_vec2f`
+
+```wgsl
+public fn reduce_online_covariance_fast_vec2f(cov: OnlineCovariance_vec2f, ctx: WorkgroupContext) -> OnlineCovariance_vec2f
+```
+
+Vector components are separate statistics that share one `count`.
+
+With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
+entry point, which count as 16 bytes each toward the device's workgroup storage limit.
+They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+entry point that also calls those reductions pays for them once.
+
+**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`, `nibe::collectives::scratch::scratch_4a`).
+
+</div>
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::workgroup::reduce_online_covariance_fast_vec3f">
+
+#### `nibe::stats::workgroup::reduce_online_covariance_fast_vec3f`
+
+```wgsl
+public fn reduce_online_covariance_fast_vec3f(cov: OnlineCovariance_vec3f, ctx: WorkgroupContext) -> OnlineCovariance_vec3f
+```
+
+Vector components are separate statistics that share one `count`.
+
+With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
+entry point, which count as 16 bytes each toward the device's workgroup storage limit.
+They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+entry point that also calls those reductions pays for them once.
+
+**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`, `nibe::collectives::scratch::scratch_4a`).
+
+</div>
+
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::workgroup::reduce_online_covariance_fast_vec4f">
+
+#### `nibe::stats::workgroup::reduce_online_covariance_fast_vec4f`
+
+```wgsl
+public fn reduce_online_covariance_fast_vec4f(cov: OnlineCovariance_vec4f, ctx: WorkgroupContext) -> OnlineCovariance_vec4f
 ```
 
 Vector components are separate statistics that share one `count`.
@@ -1909,6 +2029,123 @@ entry point that also calls those reductions pays for them once.
 
 ```wgsl
 public fn reduce_online_stats_vec4f(stats: OnlineStats_vec4f, ctx: WorkgroupContext) -> OnlineStats_vec4f
+```
+
+Vector components are separate statistics that share one `count`.
+
+With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
+entry point, which count as 16 bytes each toward the device's workgroup storage limit.
+They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+entry point that also calls those reductions pays for them once.
+
+**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`, `nibe::collectives::scratch::scratch_4a`).
+
+</div>
+
+</div>
+
+### reduce_online_stats_fast
+
+Returns one accumulator holding the samples of every lane's `stats`, to every lane,
+faster but less accurately than `reduce_online_stats` for data far from zero.
+Workgroup collective; compute stage only.
+
+Accuracy drops, compared with `reduce_online_stats`, when the samples' spread is close to
+the rounding step of their mean, as with data far from zero such as timestamps or
+large coordinates. Subtracting a known rough center from the samples before pushing
+them avoids this.
+
+The caller must:
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+  size, including one and sizes that are not powers of two);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- pass an empty `stats`, with `count` zero, from lanes with no samples; they
+  must still call. The other fields of an empty accumulator are ignored.
+
+Requires:
+
+- Each lane's `count * mean`, and the sum of any subset of them, within the
+  finite `f32` range.
+- Each lane's `m2 + count * (mean - result.mean)^2`, and the sum of any subset
+  of them, within the finite `f32` range.
+- A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
+
+Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
+below 2^-23.
+
+Matches merging every lane's accumulator with `online_stats_merge`, up to rounding.
+Workgroup size, subgroup layout, lane order and the `subgroups` feature change
+only the rounding. When every lane's `count` is zero, returns an empty
+accumulator with every field zero.
+
+Every field of the result is workgroup-uniform, so it can control a branch or
+loop that calls more collectives.
+
+<div class="nibe-variants" data-family="reduce_online_stats_fast" data-axes="type">
+
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::workgroup::reduce_online_stats_fast_f32">
+
+#### `nibe::stats::workgroup::reduce_online_stats_fast_f32`
+
+```wgsl
+public fn reduce_online_stats_fast_f32(stats: OnlineStats_f32, ctx: WorkgroupContext) -> OnlineStats_f32
+```
+
+With `subgroups`, also uses two 4-byte workgroup variables per entry point,
+which count as 16 bytes each toward the device's workgroup storage limit.
+They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+entry point that also calls those reductions pays for them once.
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+
+</div>
+
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::workgroup::reduce_online_stats_fast_vec2f">
+
+#### `nibe::stats::workgroup::reduce_online_stats_fast_vec2f`
+
+```wgsl
+public fn reduce_online_stats_fast_vec2f(stats: OnlineStats_vec2f, ctx: WorkgroupContext) -> OnlineStats_vec2f
+```
+
+Vector components are separate statistics that share one `count`.
+
+With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
+entry point, which count as 16 bytes each toward the device's workgroup storage limit.
+They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+entry point that also calls those reductions pays for them once.
+
+**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`, `nibe::collectives::scratch::scratch_4a`).
+
+</div>
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::workgroup::reduce_online_stats_fast_vec3f">
+
+#### `nibe::stats::workgroup::reduce_online_stats_fast_vec3f`
+
+```wgsl
+public fn reduce_online_stats_fast_vec3f(stats: OnlineStats_vec3f, ctx: WorkgroupContext) -> OnlineStats_vec3f
+```
+
+Vector components are separate statistics that share one `count`.
+
+With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
+entry point, which count as 16 bytes each toward the device's workgroup storage limit.
+They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+entry point that also calls those reductions pays for them once.
+
+**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`, `nibe::collectives::scratch::scratch_4a`).
+
+</div>
+
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::workgroup::reduce_online_stats_fast_vec4f">
+
+#### `nibe::stats::workgroup::reduce_online_stats_fast_vec4f`
+
+```wgsl
+public fn reduce_online_stats_fast_vec4f(stats: OnlineStats_vec4f, ctx: WorkgroupContext) -> OnlineStats_vec4f
 ```
 
 Vector components are separate statistics that share one `count`.
