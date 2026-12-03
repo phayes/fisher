@@ -59,7 +59,7 @@ Nibe is built around several principles:
 | SDF | Signed distance functions, geometric primitives, composition, and smooth unions. |  |
 | Signal | Fourier transforms, convolution, correlation, and window functions. |  |
 | [Spatial](https://phayes.github.io/nibe/lib/spatial.html) | Morton codes, spatial hashing, grids, bounding volume hierarchies, and neighbourhood queries. | 🚧 |
-| [Stats](https://phayes.github.io/nibe/lib/stats.html) | Statistical moments, mean, variance, covariance, and online statistics. | 🚧 |
+| [Stats](https://phayes.github.io/nibe/lib/stats.html) | Statistical moments, mean, variance, covariance, and online statistics. | ✅ |
 | [Transforms](https://phayes.github.io/nibe/lib/transforms.html) | Quaternions, rotations, projections, affine transformations, and coordinate systems. | 🚧 |
 
 ✅ Done · 🚧 Work in progress · Blank: not started.
