@@ -288,3 +288,39 @@ value.
 
 The [investigation](dev/issues/naga-select-override-let/README.md) has the
 reduced shader and the cases that fail.
+
+## Constant struct field passed to a function in Naga `process_overrides`
+
+**Platforms:** every backend, when Naga specializes pipeline overrides, as wgpu
+does when it creates a pipeline. Found in Naga 30.0.2, the version pinned in
+`Cargo.lock`. No fixed version is known.
+
+**Status:** open in Naga, as
+[gfx-rs/wgpu#7793](https://github.com/gfx-rs/wgpu/issues/7793), the same issue
+as the `select` case above. Nibe's library doesn't use the pattern, so its
+functions are not affected.
+
+Pipeline creation fails for a valid shader that binds a constant struct to a
+`let` and passes one of its fields to a user function, in a module that uses an
+override:
+
+```wgsl
+fn matches(actual: Pair) -> bool {
+    let want = Pair(5u, 1.0);
+    return near(actual.b, want.b);
+}
+```
+
+The shader parses and validates, then fails when the override is specialized:
+
+```text
+Function [1] 'matches' is invalid: Call to [0] is invalid: Argument 0 expression is invalid:
+Used by a statement before it was introduced into the scope by any of the dominating blocks
+```
+
+**What callers can do.** Return the struct from a helper function instead of
+writing it as a literal, or compare the field with builtins instead of passing
+it to a function.
+
+The [investigation](dev/issues/naga-struct-field-override/README.md) has the
+reduced shader and the cases that fail.
