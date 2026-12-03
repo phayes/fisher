@@ -32,26 +32,17 @@ var<workgroup> subgroup_vector_result: vec4<u32>;
 
 {% from "identity.j2" import collective_identity %}
 {% from "collectives/scratch_words.j2" import scratch_bank, pack_words, unpack_words %}
+{% from "collectives/ops.j2" import combine, subgroup_builtin %}
 {% for op in ["sum", "product", "min", "max", "and", "or", "xor"] %}
 {% set bitwise = op in ["and", "or", "xor"] %}
 {% for t in (types(kind="integer", lanes=1) if bitwise else types(lanes=1) if op == "product" else types()) %}
 {# `identity` is the value a lane passes when it has nothing to contribute. #}
-{# The shared identity is scalar for float extrema; splat it for vectors. #}
 {% set identity = collective_identity(op, t) %}
-{% set identity = t.wgsl ~ "(" ~ identity ~ ")" if t.lanes > 1 and t.kind == "float" and op in ["min", "max"] else identity %}
 {# `bank` holds one value per lane; `published` is the workgroup variable for the large-workgroup subgroup result. #}
 {% set bank = scratch_bank(t) %}
 {% set published = "subgroup_result" if t.lanes == 1 else "subgroup_vector_result" %}
 {# `combined` is the expression that combines `lower` and `upper` in one reduction step using `op`. #}
-{% set combined = {
-    "sum": "lower + upper",
-    "product": "lower * upper",
-    "min": "min(lower, upper)",
-    "max": "max(lower, upper)",
-    "and": "lower & upper",
-    "or": "lower | upper",
-    "xor": "lower ^ upper",
-}[op] %}
+{% set combined = combine(op, "lower", "upper") %}
 
 /// Returns the {{ {"sum": "sum", "product": "product", "min": "minimum", "max": "maximum", "and": "bitwise AND", "or": "bitwise OR", "xor": "bitwise XOR"}[op] }} of all lanes' `value` contributions to every lane.
 /// Workgroup collective; compute stage only.
@@ -103,7 +94,7 @@ public fn reduce_{{ op }}_{{ t.name }}(value: {{ t.wgsl }}, ctx: WorkgroupContex
     require_workgroup_config();
     let lane = ctx.index;
 
-{% set subgroup_op = {"sum": "subgroupAdd", "product": "subgroupMul", "min": "subgroupMin", "max": "subgroupMax", "and": "subgroupAnd", "or": "subgroupOr", "xor": "subgroupXor"}[op] %}
+{% set subgroup_op = subgroup_builtin(op) %}
     // In large workgroups, every subgroup combines all the partials itself
     // instead of halving them over several barrier rounds. On Apple M1 Max, with
     // 32-lane subgroups, this was faster from 256 lanes up and slower up to 128.
@@ -234,7 +225,7 @@ fn arg{{ op }}_key(key: u32, ctx: WorkgroupContext) -> ArgKey {
     // at pipeline creation, so each pipeline compiles only one path.
     @if(subgroups)
     if WORKGROUP_SIZE >= 128u {
-        let subgroup_key = subgroup{{ op | capitalize }}(key);
+        let subgroup_key = {{ subgroup_builtin(op) }}(key);
         let subgroup_index = subgroupMin(select(0xffffffffu, ctx.index, key == subgroup_key));
 
         // One lane per subgroup stores the key in `scratch_1a[subgroup_id]` and
@@ -269,7 +260,7 @@ fn arg{{ op }}_key(key: u32, ctx: WorkgroupContext) -> ArgKey {
                 best_key = select(best_key, slot_key, better);
                 best_index = select(best_index, slot_index, better);
             }
-            total_key = subgroup{{ op | capitalize }}(best_key);
+            total_key = {{ subgroup_builtin(op) }}(best_key);
             total_index = subgroupMin(select(0xffffffffu, best_index, best_key == total_key));
         } else {
             // Too many subgroups for both halves: exchange the keys, then the
@@ -283,7 +274,7 @@ fn arg{{ op }}_key(key: u32, ctx: WorkgroupContext) -> ArgKey {
             for (var slot = rank; slot < count; slot += lanes) {
                 best_key = {{ op }}(best_key, scratch_1a[slot]);
             }
-            total_key = subgroup{{ op | capitalize }}(best_key);
+            total_key = {{ subgroup_builtin(op) }}(best_key);
             // Every lane reads the keys before they are overwritten.
             workgroupBarrier();
             if ctx.index == leader {

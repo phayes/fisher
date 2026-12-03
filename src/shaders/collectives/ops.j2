@@ -1,0 +1,58 @@
+{#
+  Shared pieces for the collective templates: how each operation combines two
+  values, which subgroup built-in combines them across a subgroup, and the
+  ballot helpers that check a subgroup's lane layout. Import what you need:
+
+      {% from "collectives/ops.j2" import combine, subgroup_builtin, ballot_helpers %}
+
+  `op` is `"sum"`, `"product"`, `"min"`, `"max"`, `"and"`, `"or"` or `"xor"`.
+#}
+
+{# Emits an expression that combines the WESL expressions `a` and `b` with operation `op`. #}
+{% macro combine(op, a, b) -%}
+{%- if op == "sum" -%}
+{{ a }} + {{ b }}
+{%- elif op == "product" -%}
+{{ a }} * {{ b }}
+{%- elif op in ["min", "max"] -%}
+{{ op }}({{ a }}, {{ b }})
+{%- elif op == "and" -%}
+{{ a }} & {{ b }}
+{%- elif op == "or" -%}
+{{ a }} | {{ b }}
+{%- else -%}
+{{ a }} ^ {{ b }}
+{%- endif -%}
+{%- endmacro %}
+
+{# Emits the name of the subgroup built-in that combines a value across a subgroup's active lanes with operation `op`. #}
+{% macro subgroup_builtin(op) -%}
+{{ {"sum": "subgroupAdd", "product": "subgroupMul", "min": "subgroupMin", "max": "subgroupMax", "and": "subgroupAnd", "or": "subgroupOr", "xor": "subgroupXor"}[op] }}
+{%- endmacro %}
+
+{#
+  Emits two private module functions for subgroup paths that need lanes in a
+  known layout: `ballot_low_bits(count)` and `active_lanes_lead_subgroup(lanes)`.
+  Emit it once per module, at module scope.
+#}
+{% macro ballot_helpers() %}
+// Returns a subgroup ballot mask with the bits of the lowest `count` lanes
+// set. Word `w` of a ballot covers lanes `32 * w` to `32 * w + 31`.
+@if(subgroups)
+fn ballot_low_bits(count: u32) -> vec4u {
+    let counts = min(vec4u(count) - min(vec4u(count), vec4u(0u, 32u, 64u, 96u)), vec4u(32u));
+    // A runtime shift by 32 wraps to a shift by 0, so full words use all ones
+    // instead.
+    let low_bits = (vec4u(1u) << (counts & vec4u(31u))) - vec4u(1u);
+    return select(low_bits, vec4u(0xffffffffu), counts == vec4u(32u));
+}
+
+// Returns `true` when this subgroup's active lanes are its first `lanes`
+// lanes, so that each lane's `rank` among them equals its subgroup invocation
+// ID, the lane numbering that shuffles and ballots use. `lanes` is the number
+// of active lanes. All lanes of the subgroup must call together.
+@if(subgroups)
+fn active_lanes_lead_subgroup(lanes: u32) -> bool {
+    return all(subgroupBallot(true) == ballot_low_bits(lanes));
+}
+{% endmacro %}

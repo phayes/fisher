@@ -142,6 +142,15 @@ fn ballot_low_bits(count: u32) -> vec4u {
     return select(low_bits, vec4u(0xffffffffu), counts == vec4u(32u));
 }
 
+// Returns `true` when this subgroup's active lanes are its first `lanes`
+// lanes, so that each lane's `rank` among them equals its subgroup invocation
+// ID, the lane numbering that shuffles and ballots use. `lanes` is the number
+// of active lanes. All lanes of the subgroup must call together.
+@if(subgroups)
+fn active_lanes_lead_subgroup(lanes: u32) -> bool {
+    return all(subgroupBallot(true) == ballot_low_bits(lanes));
+}
+
 // Returns the highest subgroup lane at or below `rank` whose bit is set in
 // the ballot `heads`, or `NO_HEAD` when there is none.
 @if(subgroups)
@@ -190,7 +199,7 @@ fn publish_segment_subgroup(
     lanes: u32,
     ctx: WorkgroupContext,
 ) -> bool {
-    let leading = all(subgroupBallot(true) == ballot_low_bits(lanes));
+    let leading = active_lanes_lead_subgroup(lanes);
     let in_order = subgroupAll(leading && ctx.index == ctx.subgroup_id * ctx.subgroup_size + rank);
     // Store only from in-order subgroups: in other layouts two subgroups'
     // slots can coincide, and the stores would race.

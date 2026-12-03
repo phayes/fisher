@@ -9,7 +9,8 @@
       {{ collective_identity_doc(op, t) }}
 
   `op` is `"sum"`, `"product"`, `"min"`, `"max"`, `"and"`, `"or"` or `"xor"`,
-  and `t` is a scalar type from the registry. The bitwise operations
+  and `t` is a scalar or vector type from the registry; a vector identity
+  repeats the scalar one in every component. The bitwise operations
   `"and"`, `"or"` and `"xor"` accept integer types only.
 #}
 
@@ -29,8 +30,22 @@
 bitcast<f32>(0x7f7fffffu)
 {%- endmacro %}
 
-{# Emits the WESL value to use when a lane has no input for operation `op` and scalar type `t`. #}
+{# Emits the WESL value to use when a lane has no input for operation `op` and type `t`. #}
 {% macro collective_identity(op, t) -%}
+{%- if t.kind == "float" and t.lanes > 1 and op in ["min", "max"] -%}
+{#- The `f32` extremes are expressions, not literals, so vectors splat them. -#}
+{{ t.wgsl }}({{ scalar_identity(op, t) }})
+{%- else -%}
+{{ scalar_identity(op, t) }}
+{%- endif -%}
+{%- endmacro %}
+
+{#
+  Emits the identity for operation `op` and type `t` as `collective_identity`
+  does, except that a float vector's minimum and maximum come out as the scalar
+  value.
+#}
+{% macro scalar_identity(op, t) -%}
 {%- if op == "sum" -%}
 {{ t.zero }}
 {%- elif op == "product" -%}

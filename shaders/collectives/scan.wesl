@@ -76,21 +76,24 @@ public struct ScanTotal {
 @if(subgroups)
 var<workgroup> subgroup_layout_mismatch: atomic<u32>;
 
+// Returns a subgroup ballot mask with the bits of the lowest `count` lanes
+// set. Word `w` of a ballot covers lanes `32 * w` to `32 * w + 31`.
+@if(subgroups)
+fn ballot_low_bits(count: u32) -> vec4u {
+    let counts = min(vec4u(count) - min(vec4u(count), vec4u(0u, 32u, 64u, 96u)), vec4u(32u));
+    // A runtime shift by 32 wraps to a shift by 0, so full words use all ones
+    // instead.
+    let low_bits = (vec4u(1u) << (counts & vec4u(31u))) - vec4u(1u);
+    return select(low_bits, vec4u(0xffffffffu), counts == vec4u(32u));
+}
+
 // Returns `true` when this subgroup's active lanes are its first `lanes`
 // lanes, so that each lane's `rank` among them equals its subgroup invocation
-// ID, the lane numbering that shuffles use. `lanes` is the number of active
-// lanes. All lanes of the subgroup must call together.
+// ID, the lane numbering that shuffles and ballots use. `lanes` is the number
+// of active lanes. All lanes of the subgroup must call together.
 @if(subgroups)
 fn active_lanes_lead_subgroup(lanes: u32) -> bool {
-    // Bit `i` of the ballot is set when subgroup lane `i` is active; word `w`
-    // covers lanes `32 * w` to `32 * w + 31`.
-    let ballot = subgroupBallot(true);
-    let counts = min(vec4u(lanes) - min(vec4u(lanes), vec4u(0u, 32u, 64u, 96u)), vec4u(32u));
-    // A runtime shift by 32 wraps to a shift by 0, so full words compare
-    // against all ones instead.
-    let low_bits = (vec4u(1u) << (counts & vec4u(31u))) - vec4u(1u);
-    let expected = select(low_bits, vec4u(0xffffffffu), counts == vec4u(32u));
-    return all(ballot == expected);
+    return all(subgroupBallot(true) == ballot_low_bits(lanes));
 }
 
 // Checks that this subgroup's lanes follow `ctx.index` order, and stores

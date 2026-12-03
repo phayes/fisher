@@ -24,6 +24,7 @@ fn fixture() -> TempDir {
         "src/shaders/collectives/reduce.wesl.j2",
         "src/shaders/collectives/reduce.test.wesl.j2",
         "src/shaders/collectives/scratch_words.j2",
+        "src/shaders/collectives/ops.j2",
         "src/shaders/bits/float/ordered.wesl.j2",
         "src/shaders/testing/f32_bits.j2",
         "src/shaders/testing/long_division.j2",

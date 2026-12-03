@@ -74,23 +74,8 @@ public struct ScanTotal {
 // layout is fixed for the whole dispatch, so the flag is never cleared.
 @if(subgroups)
 var<workgroup> subgroup_layout_mismatch: atomic<u32>;
-
-// Returns `true` when this subgroup's active lanes are its first `lanes`
-// lanes, so that each lane's `rank` among them equals its subgroup invocation
-// ID, the lane numbering that shuffles use. `lanes` is the number of active
-// lanes. All lanes of the subgroup must call together.
-@if(subgroups)
-fn active_lanes_lead_subgroup(lanes: u32) -> bool {
-    // Bit `i` of the ballot is set when subgroup lane `i` is active; word `w`
-    // covers lanes `32 * w` to `32 * w + 31`.
-    let ballot = subgroupBallot(true);
-    let counts = min(vec4u(lanes) - min(vec4u(lanes), vec4u(0u, 32u, 64u, 96u)), vec4u(32u));
-    // A runtime shift by 32 wraps to a shift by 0, so full words compare
-    // against all ones instead.
-    let low_bits = (vec4u(1u) << (counts & vec4u(31u))) - vec4u(1u);
-    let expected = select(low_bits, vec4u(0xffffffffu), counts == vec4u(32u));
-    return all(ballot == expected);
-}
+{% from "collectives/ops.j2" import ballot_helpers %}
+{{ ballot_helpers() }}
 {#
   `publish_subgroup_total` stores scalar bits in `scratch_1a`;
   `publish_subgroup_total_vector` stores vector bits, padded to four words, in
@@ -124,24 +109,19 @@ fn publish_subgroup_total{{ suffix }}(through: {{ word }}, rank: u32, lanes: u32
 
 {% from "identity.j2" import collective_identity %}
 {% from "collectives/scratch_words.j2" import scratch_bank, pack_words, unpack_words %}
+{% from "collectives/ops.j2" import combine, subgroup_builtin %}
 {% for op in ["sum", "min", "max"] %}
 {% for t in types() %}
 {#
   `identity` is the scan result when there are no preceding values (an empty
-  prefix); the shared identity is scalar for float extrema, so splat it for
-  vectors. `combined` applies the selected operation to `earlier` and `running`.
+  prefix). `combined` applies the selected operation to `earlier` and `running`.
   `bank` holds one value per lane, and `publish` stores a subgroup's value in it.
 #}
 {% set identity = collective_identity(op, t) %}
-{% set identity = t.wgsl ~ "(" ~ identity ~ ")" if t.lanes > 1 and t.kind == "float" and op in ["min", "max"] else identity %}
 {% set bank = scratch_bank(t) %}
 {% set publish = "publish_subgroup_total" if t.lanes == 1 else "publish_subgroup_total_vector" %}
-{% set combined = {
-    "sum": "earlier + running",
-    "min": "min(earlier, running)",
-    "max": "max(earlier, running)",
-}[op] %}
-{% set subgroup_op = {"sum": "subgroupAdd", "min": "subgroupMin", "max": "subgroupMax"}[op] %}
+{% set combined = combine(op, "earlier", "running") %}
+{% set subgroup_op = subgroup_builtin(op) %}
 
 // Computes an inclusive prefix for each `lane`, combining at most `span`
 // values: each lane covers itself and up to `span - 1` lanes below it. Pass

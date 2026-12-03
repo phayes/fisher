@@ -129,18 +129,8 @@ var<workgroup> segment_layout_mismatch: atomic<u32>;
 // The result of `last_head_rank` when no lane at or below the given rank
 // starts a segment.
 const NO_HEAD = 0xffffffffu;
-
-// Returns a subgroup ballot mask with the bits of the lowest `count` lanes
-// set. Word `w` of a ballot covers lanes `32 * w` to `32 * w + 31`.
-@if(subgroups)
-fn ballot_low_bits(count: u32) -> vec4u {
-    let counts = min(vec4u(count) - min(vec4u(count), vec4u(0u, 32u, 64u, 96u)), vec4u(32u));
-    // A runtime shift by 32 wraps to a shift by 0, so full words use all ones
-    // instead.
-    let low_bits = (vec4u(1u) << (counts & vec4u(31u))) - vec4u(1u);
-    return select(low_bits, vec4u(0xffffffffu), counts == vec4u(32u));
-}
-
+{% from "collectives/ops.j2" import ballot_helpers, combine, subgroup_builtin %}
+{{ ballot_helpers() }}
 // Returns the highest subgroup lane at or below `rank` whose bit is set in
 // the ballot `heads`, or `NO_HEAD` when there is none.
 @if(subgroups)
@@ -182,8 +172,8 @@ fn ballot_has(heads: vec4u, rank: u32) -> bool {
 // must release `scratch_1a` after its last read.
 @if(subgroups)
 fn publish_segment_subgroup(through: u32, heads: vec4u, local_start: u32, rank: u32, lanes: u32, ctx: WorkgroupContext) -> bool {
-    let leading = all(subgroupBallot(true) == ballot_low_bits(lanes));
-    let in_order = subgroupAll(leading && ctx.index == ctx.subgroup_id * ctx.subgroup_size + rank);
+    let leading = active_lanes_lead_subgroup(lanes);
+    let in_order = subgroupAll(leading &&ctx.index == ctx.subgroup_id * ctx.subgroup_size + rank);
     // Store only from in-order subgroups: in other layouts two subgroups'
     // slots can coincide, and the stores would race.
     if rank == lanes - 1u {
@@ -293,11 +283,7 @@ fn subgroup_segment_end(heads: vec4u, rank: u32, lanes: u32, ctx: WorkgroupConte
   selected operation to `earlier` and `running`.
 #}
 {% set identity = collective_identity(op, t) %}
-{% set combined = {
-    "sum": "earlier + running",
-    "min": "min(earlier, running)",
-    "max": "max(earlier, running)",
-}[op] %}
+{% set combined = combine(op, "earlier", "running") %}
 
 // Computes an inclusive prefix within each segment, combining at most `span`
 // values: each lane covers itself and up to `span - 1` lanes below it, but
@@ -362,7 +348,7 @@ fn subgroup_segment_carry_{{ op }}_{{ t.name }}(first: u32, rank: u32, lanes: u3
         let earlier = bitcast<{{ t.wgsl }}>(scratch_1a[slot]);
         running = {{ combined }};
     }
-    return {{ {"sum": "subgroupAdd", "min": "subgroupMin", "max": "subgroupMax"}[op] }}(running);
+    return {{ subgroup_builtin(op) }}(running);
 }
 
 {% for kind in ["inclusive", "exclusive", "reduce"] %}
@@ -486,7 +472,7 @@ public fn segmented_inclusive_scan_sum_total_u32(value: u32, starts_segment: boo
     if WORKGROUP_SIZE == 1u {
         return SegmentScanTotal(value, value);
     }
-{{ subgroup_path("sum", {"name": "u32", "wgsl": "u32"}, "total", "0u", "earlier + running") }}
+{{ subgroup_path("sum", {"name": "u32", "wgsl": "u32"}, "total", "0u", combine("sum", "earlier", "running")) }}
 
     let start = segment_start(starts_segment, ctx);
     let through = segmented_scan_sum_u32(value, lane, start, WORKGROUP_SIZE);
