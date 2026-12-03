@@ -4,8 +4,8 @@
 //!
 //! Each lane summarizes its own samples with `nibe::stats::online`, then every
 //! lane calls a reduction here and receives the workgroup's combined
-//! accumulator. This example finds the mean and population variance of up to a
-//! few thousand samples in one workgroup:
+//! accumulator. This example finds the mean and population variance of the
+//! samples in a buffer with one workgroup:
 //!
 //! ```wesl
 //! public import nibe::workgroup::WORKGROUP_SIZE;
@@ -73,9 +73,10 @@ import nibe::stats::online::{OnlineCovariance_vec4f, OnlineStats_vec4f};
 ///
 /// Requires:
 ///
-/// - Each lane's `count * mean`, and their sum, within the finite `f32` range.
-/// - Each lane's `m2 + count * (mean - result.mean)^2`, and their sum, within the
+/// - Each lane's `count * mean`, and the sum of any subset of them, within the
 ///   finite `f32` range.
+/// - Each lane's `m2 + count * (mean - result.mean)^2`, and the sum of any subset
+///   of them, within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -91,6 +92,8 @@ import nibe::stats::online::{OnlineCovariance_vec4f, OnlineStats_vec4f};
 ///
 /// With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 /// which count as 16 bytes each toward the device's workgroup storage limit.
+/// They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+/// entry point that also calls those reductions pays for them once.
 ///
 /// @family reduce_online_stats
 /// @variant type=f32
@@ -130,10 +133,10 @@ public fn reduce_online_stats_f32(
 ///
 /// Requires:
 ///
-/// - Each lane's `count * mean_x` and `count * mean_y`, and their sums, within the
-///   finite `f32` range.
+/// - Each lane's `count * mean_x`, and the sum of any subset of them, within the
+///   finite `f32` range. The same for `count * mean_y`.
 /// - Each lane's `comoment + count * (mean_x - result.mean_x) * (mean_y - result.mean_y)`,
-///   and their sum, within the finite `f32` range.
+///   and the sum of any subset of them, within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -149,6 +152,8 @@ public fn reduce_online_stats_f32(
 ///
 /// With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 /// which count as 16 bytes each toward the device's workgroup storage limit.
+/// They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+/// entry point that also calls those reductions pays for them once.
 ///
 /// @family reduce_online_covariance
 /// @variant type=f32
@@ -193,9 +198,10 @@ public fn reduce_online_covariance_f32(
 ///
 /// Requires:
 ///
-/// - Each lane's `count * mean`, and their sum, within the finite `f32` range.
-/// - Each lane's `m2 + count * (mean - result.mean)^2`, and their sum, within the
+/// - Each lane's `count * mean`, and the sum of any subset of them, within the
 ///   finite `f32` range.
+/// - Each lane's `m2 + count * (mean - result.mean)^2`, and the sum of any subset
+///   of them, within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -213,6 +219,8 @@ public fn reduce_online_covariance_f32(
 ///
 /// With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
 /// entry point, which count as 16 bytes each toward the device's workgroup storage limit.
+/// They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+/// entry point that also calls those reductions pays for them once.
 ///
 /// @family reduce_online_stats
 /// @variant type=vec2f
@@ -252,10 +260,10 @@ public fn reduce_online_stats_vec2f(
 ///
 /// Requires:
 ///
-/// - Each lane's `count * mean_x` and `count * mean_y`, and their sums, within the
-///   finite `f32` range.
+/// - Each lane's `count * mean_x`, and the sum of any subset of them, within the
+///   finite `f32` range. The same for `count * mean_y`.
 /// - Each lane's `comoment + count * (mean_x - result.mean_x) * (mean_y - result.mean_y)`,
-///   and their sum, within the finite `f32` range.
+///   and the sum of any subset of them, within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -273,6 +281,8 @@ public fn reduce_online_stats_vec2f(
 ///
 /// With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
 /// entry point, which count as 16 bytes each toward the device's workgroup storage limit.
+/// They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+/// entry point that also calls those reductions pays for them once.
 ///
 /// @family reduce_online_covariance
 /// @variant type=vec2f
@@ -317,9 +327,10 @@ public fn reduce_online_covariance_vec2f(
 ///
 /// Requires:
 ///
-/// - Each lane's `count * mean`, and their sum, within the finite `f32` range.
-/// - Each lane's `m2 + count * (mean - result.mean)^2`, and their sum, within the
+/// - Each lane's `count * mean`, and the sum of any subset of them, within the
 ///   finite `f32` range.
+/// - Each lane's `m2 + count * (mean - result.mean)^2`, and the sum of any subset
+///   of them, within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -337,6 +348,8 @@ public fn reduce_online_covariance_vec2f(
 ///
 /// With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
 /// entry point, which count as 16 bytes each toward the device's workgroup storage limit.
+/// They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+/// entry point that also calls those reductions pays for them once.
 ///
 /// @family reduce_online_stats
 /// @variant type=vec3f
@@ -376,10 +389,10 @@ public fn reduce_online_stats_vec3f(
 ///
 /// Requires:
 ///
-/// - Each lane's `count * mean_x` and `count * mean_y`, and their sums, within the
-///   finite `f32` range.
+/// - Each lane's `count * mean_x`, and the sum of any subset of them, within the
+///   finite `f32` range. The same for `count * mean_y`.
 /// - Each lane's `comoment + count * (mean_x - result.mean_x) * (mean_y - result.mean_y)`,
-///   and their sum, within the finite `f32` range.
+///   and the sum of any subset of them, within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -397,6 +410,8 @@ public fn reduce_online_stats_vec3f(
 ///
 /// With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
 /// entry point, which count as 16 bytes each toward the device's workgroup storage limit.
+/// They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+/// entry point that also calls those reductions pays for them once.
 ///
 /// @family reduce_online_covariance
 /// @variant type=vec3f
@@ -441,9 +456,10 @@ public fn reduce_online_covariance_vec3f(
 ///
 /// Requires:
 ///
-/// - Each lane's `count * mean`, and their sum, within the finite `f32` range.
-/// - Each lane's `m2 + count * (mean - result.mean)^2`, and their sum, within the
+/// - Each lane's `count * mean`, and the sum of any subset of them, within the
 ///   finite `f32` range.
+/// - Each lane's `m2 + count * (mean - result.mean)^2`, and the sum of any subset
+///   of them, within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -461,6 +477,8 @@ public fn reduce_online_covariance_vec3f(
 ///
 /// With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
 /// entry point, which count as 16 bytes each toward the device's workgroup storage limit.
+/// They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+/// entry point that also calls those reductions pays for them once.
 ///
 /// @family reduce_online_stats
 /// @variant type=vec4f
@@ -500,10 +518,10 @@ public fn reduce_online_stats_vec4f(
 ///
 /// Requires:
 ///
-/// - Each lane's `count * mean_x` and `count * mean_y`, and their sums, within the
-///   finite `f32` range.
+/// - Each lane's `count * mean_x`, and the sum of any subset of them, within the
+///   finite `f32` range. The same for `count * mean_y`.
 /// - Each lane's `comoment + count * (mean_x - result.mean_x) * (mean_y - result.mean_y)`,
-///   and their sum, within the finite `f32` range.
+///   and the sum of any subset of them, within the finite `f32` range.
 /// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
 ///
 /// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
@@ -521,6 +539,8 @@ public fn reduce_online_stats_vec4f(
 ///
 /// With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
 /// entry point, which count as 16 bytes each toward the device's workgroup storage limit.
+/// They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+/// entry point that also calls those reductions pays for them once.
 ///
 /// @family reduce_online_covariance
 /// @variant type=vec4f

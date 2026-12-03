@@ -3,8 +3,8 @@
 //!
 //! Each lane summarizes its own samples with `nibe::stats::online`, then every
 //! lane calls a reduction here and receives the workgroup's combined
-//! accumulator. This example finds the mean and population variance of up to a
-//! few thousand samples in one workgroup:
+//! accumulator. This example finds the mean and population variance of the
+//! samples in a buffer with one workgroup:
 //!
 //! ```wesl
 //! public import nibe::workgroup::WORKGROUP_SIZE;
@@ -87,9 +87,13 @@ import nibe::stats::online::{OnlineStats_{{ t.name }}, OnlineCovariance_{{ t.nam
 {% if t.lanes == 1 -%}
 /// With `subgroups`, also uses two 4-byte workgroup variables per entry point,
 /// which count as 16 bytes each toward the device's workgroup storage limit.
+/// They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+/// entry point that also calls those reductions pays for them once.
 {%- else -%}
 /// With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
 /// entry point, which count as 16 bytes each toward the device's workgroup storage limit.
+/// They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+/// entry point that also calls those reductions pays for them once.
 {%- endif %}
 {%- endmacro %}
 
@@ -110,9 +114,10 @@ import nibe::stats::online::{OnlineStats_{{ t.name }}, OnlineCovariance_{{ t.nam
 ///
 /// Requires:
 ///
-/// - Each lane's `count * mean`, and their sum, within the finite `f32` range.
-/// - Each lane's `m2 + count * (mean - result.mean)^2`, and their sum, within the
+/// - Each lane's `count * mean`, and the sum of any subset of them, within the
 ///   finite `f32` range.
+/// - Each lane's `m2 + count * (mean - result.mean)^2`, and the sum of any subset
+///   of them, within the finite `f32` range.
 {{ count_limits() }}
 ///
 {{ result_contract("online_stats_merge", t) }}
@@ -144,10 +149,10 @@ public fn reduce_online_stats_{{ t.name }}(stats: OnlineStats_{{ t.name }}, ctx:
 ///
 /// Requires:
 ///
-/// - Each lane's `count * mean_x` and `count * mean_y`, and their sums, within the
-///   finite `f32` range.
+/// - Each lane's `count * mean_x`, and the sum of any subset of them, within the
+///   finite `f32` range. The same for `count * mean_y`.
 /// - Each lane's `comoment + count * (mean_x - result.mean_x) * (mean_y - result.mean_y)`,
-///   and their sum, within the finite `f32` range.
+///   and the sum of any subset of them, within the finite `f32` range.
 {{ count_limits() }}
 ///
 {{ result_contract("online_covariance_merge", t) }}

@@ -173,4 +173,90 @@ fn test_reduce_online_covariance_repeated_calls_and_uniform_result_{{ t.name }}(
         all(matches_{{ t.name }}(again, expected)),
     );
 }
+
+// A second dataset whose lanes' co-spreads cancel. The `x` values are as above. A
+// lane's `y` values have slope `(-1)^(lane + k) * 4^((lane + k) % 4) / 4`, from
+// `0.25` to `16` with alternating signs, around a `y` center that doesn't follow
+// the `x` center. So the lanes' own `comoment` values and the spreads of their
+// means around the combined means are positive and negative, of different sizes.
+// From 31 lanes up, the total is 3% to 31% of the summed magnitudes of the terms,
+// depending on the component and workgroup size (checked with exact rationals). Every `y` is a multiple of 1/8 and
+// stays below 32 in magnitude, so the sums of samples are exact in `f32`.
+
+// Component `k` of a lane's `y` center is `((lane * (k + 5) + 2 * k) % 9) - 4`.
+fn cancel_center_y_{{ t.name }}(lane: u32) -> {{ t.wgsl }} {
+    return {{ t.wgsl }}(
+{%- for k in range(t.lanes) -%}
+f32((lane * {{ k + 5 }}u + {{ 2 * k }}u) % 9u) - 4.0{{ ", " if not loop.last }}
+{%- endfor -%}
+);
+}
+
+fn cancel_slope_{{ t.name }}(lane: u32) -> {{ t.wgsl }} {
+    return {{ t.wgsl }}(
+{%- for k in range(t.lanes) -%}
+select(-0.25, 0.25, (lane + {{ k }}u) % 2u == 0u) * f32(1u << (2u * ((lane + {{ k }}u) % 4u))){{ ", " if not loop.last }}
+{%- endfor -%}
+);
+}
+
+fn cancel_sample_y_{{ t.name }}(lane: u32, j: u32) -> {{ t.wgsl }} {
+    return cancel_center_y_{{ t.name }}(lane) + cancel_slope_{{ t.name }}(lane) * spacing(j, lane_count(lane));
+}
+
+// Returns `lane`'s accumulator for the cancelling dataset, built from closed forms.
+fn cancel_lane_cov_{{ t.name }}(lane: u32) -> OnlineCovariance_{{ t.name }} {
+    let count = lane_count(lane);
+    if count == 0u {
+        return {{ garbage }};
+    }
+    let comoment = {{ step_x }} * cancel_slope_{{ t.name }}(lane) * spacing_m2(count);
+    return OnlineCovariance_{{ t.name }}(count, center_x_{{ t.name }}(lane), cancel_center_y_{{ t.name }}(lane), comoment);
+}
+
+// The cancelling dataset's statistics, by two passes over its pairs, and the sum
+// of the magnitudes of the terms added into `comoment`.
+struct CancelExpected_{{ t.name }} {
+    cov: OnlineCovariance_{{ t.name }},
+    magnitude: {{ t.wgsl }},
+}
+
+fn cancel_expected_{{ t.name }}() -> CancelExpected_{{ t.name }} {
+    var count = 0u;
+    var sum_x = {{ t.zero }};
+    var sum_y = {{ t.zero }};
+    for (var lane = 0u; lane < WORKGROUP_SIZE; lane++) {
+        for (var j = 0u; j < lane_count(lane); j++) {
+            sum_x += sample_x_{{ t.name }}(lane, j);
+            sum_y += cancel_sample_y_{{ t.name }}(lane, j);
+            count += 1u;
+        }
+    }
+    let mean_x = sum_x / f32(max(count, 1u));
+    let mean_y = sum_y / f32(max(count, 1u));
+    var comoment = {{ t.zero }};
+    var magnitude = {{ t.zero }};
+    for (var lane = 0u; lane < WORKGROUP_SIZE; lane++) {
+        for (var j = 0u; j < lane_count(lane); j++) {
+            let term = (sample_x_{{ t.name }}(lane, j) - mean_x) * (cancel_sample_y_{{ t.name }}(lane, j) - mean_y);
+            comoment += term;
+            magnitude += abs(term);
+        }
+    }
+    return CancelExpected_{{ t.name }}(OnlineCovariance_{{ t.name }}(count, mean_x, mean_y, comoment), magnitude);
+}
+
+@expects(vec4<bool>(true))
+fn test_reduce_online_covariance_cancelling_lanes_{{ t.name }}(ctx: WorkgroupContext) -> vec4<bool> {
+    // Rounding errors scale with the magnitudes of the cancelling terms, not with
+    // the small total, so `comoment` allows 2^-10 of their summed magnitude.
+    let total = reduce_online_covariance_{{ t.name }}(cancel_lane_cov_{{ t.name }}(ctx.index), ctx);
+    let expected = cancel_expected_{{ t.name }}();
+    return vec4(
+        total.count == expected.cov.count,
+        approx_eq_{{ t.name }}(total.mean_x, expected.cov.mean_x, 0.0000153, 0.0000153),
+        approx_eq_{{ t.name }}(total.mean_y, expected.cov.mean_y, 0.0000153, 0.0000153),
+        all(abs(total.comoment - expected.cov.comoment) <= expected.magnitude * 0.000977),
+    );
+}
 {% endfor %}
