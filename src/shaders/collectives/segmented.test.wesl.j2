@@ -1,4 +1,5 @@
 import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
+import nibe::collectives::scratch::scratch_1a;
 import nibe::collectives::reduce::reduce_sum_u32;
 import nibe::collectives::scan::inclusive_scan_sum_u32;
 import nibe::collectives::segmented::segmented_inclusive_scan_sum_total_u32;
@@ -17,6 +18,7 @@ const ONE_SEGMENT = 0u;
 const EVERY_LANE = 1u;
 const GROWING = 2u;
 const LONG_AND_SINGLE = 3u;
+const SUBGROUP_EDGES = 4u;
 
 // Returns the flag that `lane` passes for `arrangement`:
 //
@@ -25,6 +27,9 @@ const LONG_AND_SINGLE = 3u;
 // - `GROWING`: segments of 1, 2, 3, ... lanes, starting at `0`, `1`, `3`, `6`,
 //   `10`, ...; lane `0` passes `false`. Long segments cross subgroup boundaries.
 // - `LONG_AND_SINGLE`: per 37 lanes, a one-lane segment then a 36-lane segment.
+// - `SUBGROUP_EDGES`: starts on multiples of 32 except every fourth one, so
+//   segments end just before a 32-lane boundary or run across one, plus a
+//   start on the last lane of every 128.
 fn starts(arrangement: u32, lane: u32) -> bool {
     switch arrangement {
         case 0u: {
@@ -43,8 +48,11 @@ fn starts(arrangement: u32, lane: u32) -> bool {
             }
             return lane != 0u && first == lane;
         }
-        default: {
+        case 3u: {
             return lane % 37u <= 1u;
+        }
+        default: {
+            return (lane % 32u == 0u && (lane / 32u) % 4u != 2u) || lane % 128u == 127u;
         }
     }
 }
@@ -190,7 +198,98 @@ fn test_segmented_long_and_single_lane_{{ t.name }}(ctx: WorkgroupContext) -> ma
     // segments; a reduction must carry the total back to each first lane.
     return segmented_all_match_{{ t.name }}(LONG_AND_SINGLE, ctx);
 }
+
+@expects(mat3x3f(vec3f(1.0), vec3f(1.0), vec3f(1.0)))
+fn test_segmented_subgroup_edges_{{ t.name }}(ctx: WorkgroupContext) -> mat3x3f {
+    // Segments that end or start on 32-lane boundaries, and one-lane segments
+    // on a 128-lane block's last lane.
+    return segmented_all_match_{{ t.name }}(SUBGROUP_EDGES, ctx);
+}
+
+@expects(mat3x3f(vec3f(1.0), vec3f(1.0), vec3f(1.0)))
+fn test_segmented_out_of_order_subgroups_use_workgroup_path_{{ t.name }}(ctx: WorkgroupContext) -> mat3x3f {
+    // With `subgroups`, report every lane one subgroup later than it is. The
+    // functions must detect lanes out of `ctx.index` order and take the
+    // workgroup path. Wrapping keeps the shifted IDs distinct and below
+    // `WORKGROUP_SIZE`. Later calls with the true context stay on that path.
+    let lane = ctx.index;
+    var shifted = ctx;
+    @if(subgroups) {
+        shifted.subgroup_id = (ctx.subgroup_id + 1u) % WORKGROUP_SIZE;
+    }
+    // A one-lane workgroup returns before touching scratch.
+    let workgroup_path = segmented_rewrites_probe(lane, shifted) | (WORKGROUP_SIZE == 1u);
+    let forced = segmented_all_match_{{ t.name }}(LONG_AND_SINGLE, shifted);
+    let after = segmented_all_match_{{ t.name }}(SUBGROUP_EDGES, ctx);
+    // Each entry is `1.0` only when both calls matched and the path was the workgroup's.
+    let path = f32(workgroup_path);
+    return mat3x3f(forced[0] * after[0] * path, forced[1] * after[1] * path, forced[2] * after[2] * path);
+}
 {% endfor %}
+
+// Fills `scratch_1a` with a marker, runs `segmented_inclusive_scan_sum_u32`
+// with `scan_ctx`, and returns whether slot `ceil(WORKGROUP_SIZE / 4)` changed.
+// The scan's results are checked elsewhere.
+//
+// The workgroup path writes every slot. The subgroup path writes one slot per
+// subgroup from slot `0`, and one per subgroup down from the last slot. Lanes in
+// `ctx.index` order use at most `ceil(WORKGROUP_SIZE / 4)` subgroups, so the
+// probe keeps its marker on the subgroup path in a workgroup of 3 or more lanes.
+fn segmented_rewrites_probe(lane: u32, scan_ctx: WorkgroupContext) -> bool {
+    let marker = 0xa5a5a5a5u;
+    scratch_1a[lane] = marker;
+    workgroupBarrier();
+    _ = segmented_inclusive_scan_sum_u32(1u, starts(GROWING, lane), scan_ctx);
+    let probe = min((WORKGROUP_SIZE + 3u) / 4u, WORKGROUP_SIZE - 1u);
+    let rewritten = scratch_1a[probe] != marker;
+    workgroupBarrier();
+    return rewritten;
+}
+
+// The builtins of `WorkgroupContext`, plus each lane's ID within its subgroup,
+// which the segmented functions don't read.
+struct LayoutContext {
+    @builtin(local_invocation_index)
+    index: u32,
+    @if(subgroups)
+    @builtin(subgroup_id)
+    subgroup_id: u32,
+    @if(subgroups)
+    @builtin(num_subgroups)
+    num_subgroups: u32,
+    @if(subgroups)
+    @builtin(subgroup_size)
+    subgroup_size: u32,
+    @if(subgroups)
+    @builtin(subgroup_invocation_id)
+    subgroup_invocation_id: u32,
+}
+
+@expects(true)
+fn test_segmented_uses_subgroups_when_lanes_are_in_order(ids: LayoutContext) -> bool {
+    // The segmented functions must take the subgroup path exactly when every
+    // lane's `subgroup_invocation_id` places it at its `ctx.index`, as on Apple
+    // M1 Max, and still return correct results.
+    let lane = ids.index;
+    @if(!subgroups)
+    let ctx = WorkgroupContext(ids.index);
+    @if(subgroups)
+    let ctx = WorkgroupContext(ids.index, ids.subgroup_id, ids.num_subgroups, ids.subgroup_size);
+    var out_of_order = 0u;
+    @if(subgroups) {
+        let position = ids.subgroup_id * ids.subgroup_size + ids.subgroup_invocation_id;
+        out_of_order = select(0u, 1u, position != lane);
+    }
+    var expect_workgroup_path = WORKGROUP_SIZE > 1u;
+    @if(subgroups) {
+        expect_workgroup_path = (WORKGROUP_SIZE > 1u) & (reduce_sum_u32(out_of_order, ctx) > 0u);
+    }
+    let workgroup_path = segmented_rewrites_probe(lane, ctx);
+    let matches = segmented_all_match_u32(SUBGROUP_EDGES, ctx);
+    let correct = all(matches[0] == vec3f(1.0)) & all(matches[1] == vec3f(1.0)) & all(matches[2] == vec3f(1.0));
+    // With two lanes, the probe can't tell the paths apart.
+    return ((workgroup_path == expect_workgroup_path) | (WORKGROUP_SIZE == 2u)) & correct;
+}
 
 @expects(vec2<bool>(true))
 fn test_segmented_sum_total_u32(ctx: WorkgroupContext) -> vec2<bool> {
