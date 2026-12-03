@@ -1,7 +1,8 @@
+{% set functions = ["reduce_online_covariance", "reduce_online_covariance_fast"] %}
 import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
 {% for t in types(kind="float") %}
 import nibe::stats::online::OnlineCovariance_{{ t.name }};
-import nibe::stats::workgroup::reduce_online_covariance_{{ t.name }};
+import nibe::stats::workgroup::{reduce_online_covariance_{{ t.name }}, reduce_online_covariance_fast_{{ t.name }}};
 import nibe::math::float::comparison::approx_eq_{{ t.name }};
 {% endfor %}
 
@@ -123,16 +124,160 @@ fn last_lane_only_{{ t.name }}(lane: u32) -> OnlineCovariance_{{ t.name }} {
     return {{ garbage }};
 }
 
+// Two more datasets whose `comoment` terms take both signs, by pattern. Their `x`
+// and `y` values are `base + center + slope * spacing`, measured from `base`.
+//
+// - `0`, cancelling lanes: `x` as above, with base zero. A lane's `y` values have
+//   slope `(-1)^(lane + k) * 4^((lane + k) % 4) / 4`, from `0.25` to `16` with
+//   alternating signs, around a `y` center that doesn't follow the `x` center. So
+//   the lanes' own `comoment` values and the spreads of their means around the
+//   combined means are positive and negative, of different sizes. From 31 lanes
+//   up, the total is 3% to 31% of the summed magnitudes of the terms, depending on
+//   the component and workgroup size (checked with exact rationals). Every `y` is
+//   a multiple of 1/8 and stays below 32 in magnitude.
+// - `1`, small spread around large bases: bases `12582915 * 2^17` for `x` and its
+//   negation for `y`, about 1.5 * 2^40, whose spacing between `f32` values is 2^17.
+//   Centers are multiples of 2^18 up to 2^18, and slopes 2^17 to 2^19 for `x` and
+//   2^18 to 5 * 2^17 with alternating signs for `y`. In an `f32` simulation of the
+//   reduction without subgroups, the count-weighted means round one spacing away
+//   at most workgroup sizes from 7 or 31 lanes up, so only functions that correct
+//   the means for rounding pass. The fast variants get no test with this pattern.
+//
+// Measured from the bases, every sum of values is exact in `f32` in any order.
+// Rounding errors scale with the magnitudes of the terms, not with a total that
+// cancels, so `comoment` allows 2^-10 of their summed magnitude.
+
+// Returns the bases of `x` and of `y` for `pattern`.
+fn base_x_{{ t.name }}(pattern: u32) -> {{ t.wgsl }} {
+    return select({{ t.zero }}, {{ t.wgsl }}(12582915.0 * 131072.0), pattern == 1u);
+}
+
+fn base_y_{{ t.name }}(pattern: u32) -> {{ t.wgsl }} {
+    return -base_x_{{ t.name }}(pattern);
+}
+
+// Returns `lane`'s `x` and `y` centers, measured from the bases, for `pattern`.
+fn signed_center_x_{{ t.name }}(pattern: u32, lane: u32) -> {{ t.wgsl }} {
+    if pattern == 1u {
+        return {{ t.wgsl }}(
+{%- for k in range(t.lanes) -%}
+(f32((lane * {{ k + 3 }}u + {{ k }}u) % 3u) - 1.0) * 262144.0{{ ", " if not loop.last }}
+{%- endfor -%}
+);
+    }
+    return center_x_{{ t.name }}(lane);
+}
+
+fn signed_center_y_{{ t.name }}(pattern: u32, lane: u32) -> {{ t.wgsl }} {
+    if pattern == 1u {
+        return {{ t.wgsl }}(
+{%- for k in range(t.lanes) -%}
+(f32((lane * {{ k + 5 }}u + {{ 2 * k }}u) % 3u) - 1.0) * {{ "-" if k % 2 == 1 }}262144.0{{ ", " if not loop.last }}
+{%- endfor -%}
+);
+    }
+    return {{ t.wgsl }}(
+{%- for k in range(t.lanes) -%}
+f32((lane * {{ k + 5 }}u + {{ 2 * k }}u) % 9u) - 4.0{{ ", " if not loop.last }}
+{%- endfor -%}
+);
+}
+
+// Returns `lane`'s `x` and `y` slopes for `pattern`.
+fn signed_slope_x_{{ t.name }}(pattern: u32) -> {{ t.wgsl }} {
+    return select({{ step_x }}, {{ components(t, [131072.0, 262144.0, 393216.0, 524288.0]) }}, pattern == 1u);
+}
+
+fn signed_slope_y_{{ t.name }}(pattern: u32, lane: u32) -> {{ t.wgsl }} {
+    if pattern == 1u {
+        return {{ components(t, [262144.0, -393216.0, 524288.0, -655360.0]) }};
+    }
+    return {{ t.wgsl }}(
+{%- for k in range(t.lanes) -%}
+select(-0.25, 0.25, (lane + {{ k }}u) % 2u == 0u) * f32(1u << (2u * ((lane + {{ k }}u) % 4u))){{ ", " if not loop.last }}
+{%- endfor -%}
+);
+}
+
+// Returns pair `j` of `lane` for `pattern`, measured from the bases: `x` then `y`.
+fn signed_sample_x_{{ t.name }}(pattern: u32, lane: u32, j: u32) -> {{ t.wgsl }} {
+    return signed_center_x_{{ t.name }}(pattern, lane) + signed_slope_x_{{ t.name }}(pattern) * spacing(j, lane_count(lane));
+}
+
+fn signed_sample_y_{{ t.name }}(pattern: u32, lane: u32, j: u32) -> {{ t.wgsl }} {
+    return signed_center_y_{{ t.name }}(pattern, lane) + signed_slope_y_{{ t.name }}(pattern, lane) * spacing(j, lane_count(lane));
+}
+
+// Returns `lane`'s accumulator for `pattern`, built from closed forms.
+fn signed_lane_cov_{{ t.name }}(pattern: u32, lane: u32) -> OnlineCovariance_{{ t.name }} {
+    let count = lane_count(lane);
+    if count == 0u {
+        return {{ garbage }};
+    }
+    let comoment = signed_slope_x_{{ t.name }}(pattern) * signed_slope_y_{{ t.name }}(pattern, lane) * spacing_m2(count);
+    let mean_x = base_x_{{ t.name }}(pattern) + signed_center_x_{{ t.name }}(pattern, lane);
+    let mean_y = base_y_{{ t.name }}(pattern) + signed_center_y_{{ t.name }}(pattern, lane);
+    return OnlineCovariance_{{ t.name }}(count, mean_x, mean_y, comoment);
+}
+
+// The statistics of a pattern, by two passes over its pairs, and the sum of the
+// magnitudes of the terms added into `comoment`.
+struct SignedExpected_{{ t.name }} {
+    cov: OnlineCovariance_{{ t.name }},
+    magnitude: {{ t.wgsl }},
+}
+
+fn signed_expected_{{ t.name }}(pattern: u32) -> SignedExpected_{{ t.name }} {
+    var count = 0u;
+    var sum_x = {{ t.zero }};
+    var sum_y = {{ t.zero }};
+    for (var lane = 0u; lane < WORKGROUP_SIZE; lane++) {
+        for (var j = 0u; j < lane_count(lane); j++) {
+            sum_x += signed_sample_x_{{ t.name }}(pattern, lane, j);
+            sum_y += signed_sample_y_{{ t.name }}(pattern, lane, j);
+            count += 1u;
+        }
+    }
+    // The means are measured from the bases, like the pairs.
+    let mean_x = sum_x / f32(max(count, 1u));
+    let mean_y = sum_y / f32(max(count, 1u));
+    var comoment = {{ t.zero }};
+    var magnitude = {{ t.zero }};
+    for (var lane = 0u; lane < WORKGROUP_SIZE; lane++) {
+        for (var j = 0u; j < lane_count(lane); j++) {
+            let term = (signed_sample_x_{{ t.name }}(pattern, lane, j) - mean_x) * (signed_sample_y_{{ t.name }}(pattern, lane, j) - mean_y);
+            comoment += term;
+            magnitude += abs(term);
+        }
+    }
+    let cov = OnlineCovariance_{{ t.name }}(count, base_x_{{ t.name }}(pattern) + mean_x, base_y_{{ t.name }}(pattern) + mean_y, comoment);
+    return SignedExpected_{{ t.name }}(cov, magnitude);
+}
+
+// Compares with a pattern's expected statistics: the count exactly, the means within
+// 2^-16 relative with the same absolute floor, and `comoment` within 2^-10 of the
+// summed magnitude of its terms.
+fn matches_signed_{{ t.name }}(actual: OnlineCovariance_{{ t.name }}, expected: SignedExpected_{{ t.name }}) -> vec4<bool> {
+    return vec4(
+        actual.count == expected.cov.count,
+        approx_eq_{{ t.name }}(actual.mean_x, expected.cov.mean_x, 0.0000153, 0.0000153),
+        approx_eq_{{ t.name }}(actual.mean_y, expected.cov.mean_y, 0.0000153, 0.0000153),
+        all(abs(actual.comoment - expected.cov.comoment) <= expected.magnitude * 0.000977),
+    );
+}
+{% for name in functions %}
+{% set reduce = name ~ "_" ~ t.name %}
+
 @expects(vec4<bool>(true))
-fn test_reduce_online_covariance_mixed_counts_{{ t.name }}(ctx: WorkgroupContext) -> vec4<bool> {
-    let total = reduce_online_covariance_{{ t.name }}(lane_cov_{{ t.name }}(ctx.index), ctx);
+fn test_{{ name }}_mixed_counts_{{ t.name }}(ctx: WorkgroupContext) -> vec4<bool> {
+    let total = {{ reduce }}(lane_cov_{{ t.name }}(ctx.index), ctx);
     return matches_{{ t.name }}(total, expected_cov_{{ t.name }}());
 }
 
 @expects(vec4<bool>(true))
-fn test_reduce_online_covariance_all_empty_{{ t.name }}(ctx: WorkgroupContext) -> vec4<bool> {
+fn test_{{ name }}_all_empty_{{ t.name }}(ctx: WorkgroupContext) -> vec4<bool> {
     // Every lane passes an empty accumulator with garbage fields.
-    let total = reduce_online_covariance_{{ t.name }}({{ garbage }}, ctx);
+    let total = {{ reduce }}({{ garbage }}, ctx);
     return vec4(
         total.count == 0u,
         all(total.mean_x == {{ t.zero }}),
@@ -142,26 +287,26 @@ fn test_reduce_online_covariance_all_empty_{{ t.name }}(ctx: WorkgroupContext) -
 }
 
 @expects(vec4<bool>(true))
-fn test_reduce_online_covariance_one_lane_{{ t.name }}(ctx: WorkgroupContext) -> vec4<bool> {
-    let total = reduce_online_covariance_{{ t.name }}(last_lane_only_{{ t.name }}(ctx.index), ctx);
+fn test_{{ name }}_one_lane_{{ t.name }}(ctx: WorkgroupContext) -> vec4<bool> {
+    let total = {{ reduce }}(last_lane_only_{{ t.name }}(ctx.index), ctx);
     return matches_{{ t.name }}(total, {{ last_lane }});
 }
 
 @expects(vec4<bool>(true))
-fn test_reduce_online_covariance_repeated_calls_and_uniform_result_{{ t.name }}(ctx: WorkgroupContext) -> vec4<bool> {
+fn test_{{ name }}_repeated_calls_and_uniform_result_{{ t.name }}(ctx: WorkgroupContext) -> vec4<bool> {
     // The result's fields control branches around more calls; only the first
     // branch's condition holds. The last call repeats the first.
     let lane = ctx.index;
-    let first = reduce_online_covariance_{{ t.name }}(lane_cov_{{ t.name }}(lane), ctx);
+    let first = {{ reduce }}(lane_cov_{{ t.name }}(lane), ctx);
     var inner = OnlineCovariance_{{ t.name }}(0u, {{ t.zero }}, {{ t.zero }}, {{ t.zero }});
     if first.count > 0u && all(first.mean_x < {{ t.wgsl }}(1000.0)) {
-        inner = reduce_online_covariance_{{ t.name }}(last_lane_only_{{ t.name }}(lane), ctx);
+        inner = {{ reduce }}(last_lane_only_{{ t.name }}(lane), ctx);
     }
     var skipped = 7u;
     if any(abs(first.comoment) > {{ t.wgsl }}(1e20)) {
-        skipped = reduce_online_covariance_{{ t.name }}(lane_cov_{{ t.name }}(lane), ctx).count;
+        skipped = {{ reduce }}(lane_cov_{{ t.name }}(lane), ctx).count;
     }
-    let again = reduce_online_covariance_{{ t.name }}(lane_cov_{{ t.name }}(lane), ctx);
+    let again = {{ reduce }}(lane_cov_{{ t.name }}(lane), ctx);
     let expected = expected_cov_{{ t.name }}();
     return vec4(
         all(matches_{{ t.name }}(first, expected)),
@@ -171,89 +316,16 @@ fn test_reduce_online_covariance_repeated_calls_and_uniform_result_{{ t.name }}(
     );
 }
 
-// A second dataset whose lanes' co-spreads cancel. The `x` values are as above. A
-// lane's `y` values have slope `(-1)^(lane + k) * 4^((lane + k) % 4) / 4`, from
-// `0.25` to `16` with alternating signs, around a `y` center that doesn't follow
-// the `x` center. So the lanes' own `comoment` values and the spreads of their
-// means around the combined means are positive and negative, of different sizes.
-// From 31 lanes up, the total is 3% to 31% of the summed magnitudes of the terms,
-// depending on the component and workgroup size (checked with exact rationals). Every `y` is a multiple of 1/8 and
-// stays below 32 in magnitude, so the sums of samples are exact in `f32`.
-
-// Component `k` of a lane's `y` center is `((lane * (k + 5) + 2 * k) % 9) - 4`.
-fn cancel_center_y_{{ t.name }}(lane: u32) -> {{ t.wgsl }} {
-    return {{ t.wgsl }}(
-{%- for k in range(t.lanes) -%}
-f32((lane * {{ k + 5 }}u + {{ 2 * k }}u) % 9u) - 4.0{{ ", " if not loop.last }}
-{%- endfor -%}
-);
+@expects(vec4<bool>(true))
+fn test_{{ name }}_cancelling_lanes_{{ t.name }}(ctx: WorkgroupContext) -> vec4<bool> {
+    let total = {{ reduce }}(signed_lane_cov_{{ t.name }}(0u, ctx.index), ctx);
+    return matches_signed_{{ t.name }}(total, signed_expected_{{ t.name }}(0u));
 }
-
-fn cancel_slope_{{ t.name }}(lane: u32) -> {{ t.wgsl }} {
-    return {{ t.wgsl }}(
-{%- for k in range(t.lanes) -%}
-select(-0.25, 0.25, (lane + {{ k }}u) % 2u == 0u) * f32(1u << (2u * ((lane + {{ k }}u) % 4u))){{ ", " if not loop.last }}
-{%- endfor -%}
-);
-}
-
-fn cancel_sample_y_{{ t.name }}(lane: u32, j: u32) -> {{ t.wgsl }} {
-    return cancel_center_y_{{ t.name }}(lane) + cancel_slope_{{ t.name }}(lane) * spacing(j, lane_count(lane));
-}
-
-// Returns `lane`'s accumulator for the cancelling dataset, built from closed forms.
-fn cancel_lane_cov_{{ t.name }}(lane: u32) -> OnlineCovariance_{{ t.name }} {
-    let count = lane_count(lane);
-    if count == 0u {
-        return {{ garbage }};
-    }
-    let comoment = {{ step_x }} * cancel_slope_{{ t.name }}(lane) * spacing_m2(count);
-    return OnlineCovariance_{{ t.name }}(count, center_x_{{ t.name }}(lane), cancel_center_y_{{ t.name }}(lane), comoment);
-}
-
-// The cancelling dataset's statistics, by two passes over its pairs, and the sum
-// of the magnitudes of the terms added into `comoment`.
-struct CancelExpected_{{ t.name }} {
-    cov: OnlineCovariance_{{ t.name }},
-    magnitude: {{ t.wgsl }},
-}
-
-fn cancel_expected_{{ t.name }}() -> CancelExpected_{{ t.name }} {
-    var count = 0u;
-    var sum_x = {{ t.zero }};
-    var sum_y = {{ t.zero }};
-    for (var lane = 0u; lane < WORKGROUP_SIZE; lane++) {
-        for (var j = 0u; j < lane_count(lane); j++) {
-            sum_x += sample_x_{{ t.name }}(lane, j);
-            sum_y += cancel_sample_y_{{ t.name }}(lane, j);
-            count += 1u;
-        }
-    }
-    let mean_x = sum_x / f32(max(count, 1u));
-    let mean_y = sum_y / f32(max(count, 1u));
-    var comoment = {{ t.zero }};
-    var magnitude = {{ t.zero }};
-    for (var lane = 0u; lane < WORKGROUP_SIZE; lane++) {
-        for (var j = 0u; j < lane_count(lane); j++) {
-            let term = (sample_x_{{ t.name }}(lane, j) - mean_x) * (cancel_sample_y_{{ t.name }}(lane, j) - mean_y);
-            comoment += term;
-            magnitude += abs(term);
-        }
-    }
-    return CancelExpected_{{ t.name }}(OnlineCovariance_{{ t.name }}(count, mean_x, mean_y, comoment), magnitude);
-}
+{% endfor %}
 
 @expects(vec4<bool>(true))
-fn test_reduce_online_covariance_cancelling_lanes_{{ t.name }}(ctx: WorkgroupContext) -> vec4<bool> {
-    // Rounding errors scale with the magnitudes of the cancelling terms, not with
-    // the small total, so `comoment` allows 2^-10 of their summed magnitude.
-    let total = reduce_online_covariance_{{ t.name }}(cancel_lane_cov_{{ t.name }}(ctx.index), ctx);
-    let expected = cancel_expected_{{ t.name }}();
-    return vec4(
-        total.count == expected.cov.count,
-        approx_eq_{{ t.name }}(total.mean_x, expected.cov.mean_x, 0.0000153, 0.0000153),
-        approx_eq_{{ t.name }}(total.mean_y, expected.cov.mean_y, 0.0000153, 0.0000153),
-        all(abs(total.comoment - expected.cov.comoment) <= expected.magnitude * 0.000977),
-    );
+fn test_reduce_online_covariance_small_spread_large_base_{{ t.name }}(ctx: WorkgroupContext) -> vec4<bool> {
+    let total = reduce_online_covariance_{{ t.name }}(signed_lane_cov_{{ t.name }}(1u, ctx.index), ctx);
+    return matches_signed_{{ t.name }}(total, signed_expected_{{ t.name }}(1u));
 }
 {% endfor %}

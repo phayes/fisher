@@ -41,6 +41,9 @@
 //! - A lane with no samples passes an empty accumulator, with `count` zero.
 //! - Every result is workgroup-uniform, so it can control a branch or loop that
 //!   calls more collectives.
+//! - `reduce_online_stats_fast` and `reduce_online_covariance_fast` are cheaper, but
+//!   lose accuracy for data whose spread is small next to its distance from zero. Use
+//!   them when the samples are centered near zero.
 //! - For a plain sum or mean of one value per lane, `reduce_sum` in
 //!   `nibe::collectives::reduce` is cheaper.
 
@@ -93,6 +96,15 @@ import nibe::stats::moments::OnlineMoments_{{ t.name }};
 {%- endif %}
 {%- endmacro %}
 
+{# What a fast variant gives up; `corrected` names the corrected function and `saved` what skipping saves. #}
+{% macro fast_note(corrected, saved, means) -%}
+/// Unlike `{{ corrected }}`, doesn't correct the combined {{ means }} for rounding. This
+/// saves {{ saved }}, but accuracy drops
+/// when the samples' spread is close to the rounding step of their {{ means }}, as with
+/// data far from zero such as timestamps or large coordinates. Subtracting a known
+/// rough center from the samples before pushing them avoids this.
+{%- endmacro %}
+
 {# The banks of the scalar count sum and of `t`'s sums. #}
 {% macro banks(t) -%}
 {% if t.lanes == 1 -%}
@@ -101,13 +113,9 @@ import nibe::stats::moments::OnlineMoments_{{ t.name }};
 {{ scratch("1a", "4a") }}
 {%- endif %}
 {%- endmacro %}
-{% for t in types(kind="float") %}
 
-/// Returns one accumulator holding the samples of every lane's `stats`, to every lane.
-/// Workgroup collective; compute stage only.
-///
-{{ caller_duties("stats", "samples") }}
-///
+{# The requirements of the stats reductions. #}
+{% macro stats_requirements() -%}
 /// Requires:
 ///
 /// - Each lane's `count * mean`, and the sum of any subset of them, within the
@@ -115,12 +123,21 @@ import nibe::stats::moments::OnlineMoments_{{ t.name }};
 /// - Each lane's `m2 + count * (mean - result.mean)^2`, and the sum of any subset
 ///   of them, within the finite `f32` range.
 {{ count_limits() }}
+{%- endmacro %}
+
+{# The requirements of the covariance reductions. #}
+{% macro covariance_requirements() -%}
+/// Requires:
 ///
-{{ result_contract("online_stats_merge", t) }}
-///
-{{ variant("reduce_online_stats", type=t) }}
-{{ banks(t) }}
-public fn reduce_online_stats_{{ t.name }}(stats: OnlineStats_{{ t.name }}, ctx: WorkgroupContext) -> OnlineStats_{{ t.name }} {
+/// - Each lane's `count * mean_x`, and the sum of any subset of them, within the
+///   finite `f32` range. The same for `count * mean_y`.
+/// - Each lane's `comoment + count * (mean_x - result.mean_x) * (mean_y - result.mean_y)`,
+///   and the sum of any subset of them, within the finite `f32` range.
+{{ count_limits() }}
+{%- endmacro %}
+
+{# Body of `reduce_online_stats`, or of `reduce_online_stats_fast` when `fast` is true. #}
+{% macro stats_body(t, fast) %}
     // Zero the fields of an empty accumulator so its contents can't reach the sums.
     let has_samples = stats.count != 0u;
     let lane_mean = select({{ t.zero }}, stats.mean, has_samples);
@@ -130,32 +147,24 @@ public fn reduce_online_stats_{{ t.name }}(stats: OnlineStats_{{ t.name }}, ctx:
     // The combined mean is the count-weighted mean of the lane means. The divisor
     // is clamped so an all-empty workgroup gets a zero mean.
     let count = reduce_sum_u32(stats.count, ctx);
-    let mean = reduce_sum_{{ t.name }}(weight * lane_mean, ctx) / f32(max(count, 1u));
+    let divisor = f32(max(count, 1u));
+    let rough_mean = reduce_sum_{{ t.name }}(weight * lane_mean, ctx) / divisor;
+{% if fast %}
+    let mean = rough_mean;
+    let delta = select({{ t.zero }}, lane_mean - rough_mean, has_samples);
+{% else %}
+    let correction = mean_correction_{{ t.name }}(lane_mean, weight, rough_mean, divisor, ctx);
+    let mean = rough_mean + correction;
+    let delta = select({{ t.zero }}, (lane_mean - rough_mean) - correction, has_samples);
+{% endif %}
 
     // Each lane adds its own `m2` and the spread of its mean around the combined mean.
-    let delta = lane_mean - mean;
     let m2 = reduce_sum_{{ t.name }}(lane_m2 + weight * delta * delta, ctx);
     return OnlineStats_{{ t.name }}(count, mean, m2);
-}
+{%- endmacro %}
 
-/// Returns one accumulator holding the pairs of every lane's `cov`, to every lane.
-/// Workgroup collective; compute stage only.
-///
-{{ caller_duties("cov", "pairs") }}
-///
-/// Requires:
-///
-/// - Each lane's `count * mean_x`, and the sum of any subset of them, within the
-///   finite `f32` range. The same for `count * mean_y`.
-/// - Each lane's `comoment + count * (mean_x - result.mean_x) * (mean_y - result.mean_y)`,
-///   and the sum of any subset of them, within the finite `f32` range.
-{{ count_limits() }}
-///
-{{ result_contract("online_covariance_merge", t) }}
-///
-{{ variant("reduce_online_covariance", type=t) }}
-{{ banks(t) }}
-public fn reduce_online_covariance_{{ t.name }}(cov: OnlineCovariance_{{ t.name }}, ctx: WorkgroupContext) -> OnlineCovariance_{{ t.name }} {
+{# Body of `reduce_online_covariance`, or of `reduce_online_covariance_fast` when `fast` is true. #}
+{% macro covariance_body(t, fast) %}
     // Zero the fields of an empty accumulator so its contents can't reach the sums.
     let has_samples = cov.count != 0u;
     let lane_mean_x = select({{ t.zero }}, cov.mean_x, has_samples);
@@ -167,15 +176,107 @@ public fn reduce_online_covariance_{{ t.name }}(cov: OnlineCovariance_{{ t.name 
     // is clamped so an all-empty workgroup gets zero means.
     let count = reduce_sum_u32(cov.count, ctx);
     let divisor = f32(max(count, 1u));
-    let mean_x = reduce_sum_{{ t.name }}(weight * lane_mean_x, ctx) / divisor;
-    let mean_y = reduce_sum_{{ t.name }}(weight * lane_mean_y, ctx) / divisor;
+    let rough_mean_x = reduce_sum_{{ t.name }}(weight * lane_mean_x, ctx) / divisor;
+    let rough_mean_y = reduce_sum_{{ t.name }}(weight * lane_mean_y, ctx) / divisor;
+{% if fast %}
+    let mean_x = rough_mean_x;
+    let mean_y = rough_mean_y;
+    let delta_x = select({{ t.zero }}, lane_mean_x - rough_mean_x, has_samples);
+    let delta_y = select({{ t.zero }}, lane_mean_y - rough_mean_y, has_samples);
+{% else %}
+    let correction_x = mean_correction_{{ t.name }}(lane_mean_x, weight, rough_mean_x, divisor, ctx);
+    let correction_y = mean_correction_{{ t.name }}(lane_mean_y, weight, rough_mean_y, divisor, ctx);
+    let mean_x = rough_mean_x + correction_x;
+    let mean_y = rough_mean_y + correction_y;
+    let delta_x = select({{ t.zero }}, (lane_mean_x - rough_mean_x) - correction_x, has_samples);
+    let delta_y = select({{ t.zero }}, (lane_mean_y - rough_mean_y) - correction_y, has_samples);
+{% endif %}
 
     // Each lane adds its own `comoment` and the co-spread of its means around the
     // combined means.
-    let delta_x = lane_mean_x - mean_x;
-    let delta_y = lane_mean_y - mean_y;
     let comoment = reduce_sum_{{ t.name }}(lane_comoment + weight * delta_x * delta_y, ctx);
     return OnlineCovariance_{{ t.name }}(count, mean_x, mean_y, comoment);
+{%- endmacro %}
+{% for t in types(kind="float") %}
+
+// Returns the amount to add to `rough_mean`, the count-weighted mean of every
+// lane's `lane_mean` after one rounded division by `divisor`, to bring it close to
+// the exact weighted mean. The rounded mean can be off by a unit in its last place,
+// which can exceed the samples' spread; the lanes' differences from it are small
+// and nearly exact, so their weighted mean corrects it. Compute each lane's
+// difference from the corrected mean as `(lane_mean - rough_mean) - correction`, in
+// that order, to keep the precision the correction adds.
+//
+// All lanes must call. Empty lanes pass a zero `weight` and a finite `lane_mean`.
+// The result is workgroup-uniform when `divisor` is. Uses `scratch_{{ "1a" if t.lanes == 1 else "4a" }}`.
+fn mean_correction_{{ t.name }}(lane_mean: {{ t.wgsl }}, weight: f32, rough_mean: {{ t.wgsl }}, divisor: f32, ctx: WorkgroupContext) -> {{ t.wgsl }} {
+    return reduce_sum_{{ t.name }}(weight * (lane_mean - rough_mean), ctx) / divisor;
+}
+
+/// Returns one accumulator holding the samples of every lane's `stats`, to every lane.
+/// Workgroup collective; compute stage only.
+///
+{{ caller_duties("stats", "samples") }}
+///
+{{ stats_requirements() }}
+///
+{{ result_contract("online_stats_merge", t) }}
+///
+{{ variant("reduce_online_stats", type=t) }}
+{{ banks(t) }}
+public fn reduce_online_stats_{{ t.name }}(stats: OnlineStats_{{ t.name }}, ctx: WorkgroupContext) -> OnlineStats_{{ t.name }} {
+{{- stats_body(t, false) }}
+}
+
+/// Returns one accumulator holding the samples of every lane's `stats`, to every lane,
+/// faster but less accurately than `reduce_online_stats` for data far from zero.
+/// Workgroup collective; compute stage only.
+///
+{{ fast_note("reduce_online_stats", "one `reduce_sum` workgroup reduction", "mean") }}
+///
+{{ caller_duties("stats", "samples") }}
+///
+{{ stats_requirements() }}
+///
+{{ result_contract("online_stats_merge", t) }}
+///
+{{ variant("reduce_online_stats_fast", type=t) }}
+{{ banks(t) }}
+public fn reduce_online_stats_fast_{{ t.name }}(stats: OnlineStats_{{ t.name }}, ctx: WorkgroupContext) -> OnlineStats_{{ t.name }} {
+{{- stats_body(t, true) }}
+}
+
+/// Returns one accumulator holding the pairs of every lane's `cov`, to every lane.
+/// Workgroup collective; compute stage only.
+///
+{{ caller_duties("cov", "pairs") }}
+///
+{{ covariance_requirements() }}
+///
+{{ result_contract("online_covariance_merge", t) }}
+///
+{{ variant("reduce_online_covariance", type=t) }}
+{{ banks(t) }}
+public fn reduce_online_covariance_{{ t.name }}(cov: OnlineCovariance_{{ t.name }}, ctx: WorkgroupContext) -> OnlineCovariance_{{ t.name }} {
+{{- covariance_body(t, false) }}
+}
+
+/// Returns one accumulator holding the pairs of every lane's `cov`, to every lane,
+/// faster but less accurately than `reduce_online_covariance` for data far from zero.
+/// Workgroup collective; compute stage only.
+///
+{{ fast_note("reduce_online_covariance", "two `reduce_sum` workgroup reductions", "means") }}
+///
+{{ caller_duties("cov", "pairs") }}
+///
+{{ covariance_requirements() }}
+///
+{{ result_contract("online_covariance_merge", t) }}
+///
+{{ variant("reduce_online_covariance_fast", type=t) }}
+{{ banks(t) }}
+public fn reduce_online_covariance_fast_{{ t.name }}(cov: OnlineCovariance_{{ t.name }}, ctx: WorkgroupContext) -> OnlineCovariance_{{ t.name }} {
+{{- covariance_body(t, true) }}
 }
 
 /// Returns one accumulator holding the samples of every lane's `moments`, to every lane.
@@ -202,24 +303,19 @@ public fn reduce_online_moments_{{ t.name }}(moments: OnlineMoments_{{ t.name }}
     let lane_m4 = select({{ t.zero }}, moments.m4, has_samples);
     let weight = f32(moments.count);
 
-    // The combined mean is the count-weighted mean of the lane means. The divisor
-    // is clamped so an all-empty workgroup gets a zero mean.
+    // The combined mean is the count-weighted mean of the lane means, corrected
+    // for rounding: a mean off by its rounding step could overflow `d^4` below.
+    // The divisor is clamped so an all-empty workgroup gets a zero mean.
     let count = reduce_sum_u32(moments.count, ctx);
     let divisor = f32(max(count, 1u));
     let rough_mean = reduce_sum_{{ t.name }}(weight * lane_mean, ctx) / divisor;
-
-    // `rough_mean` can be off by about one unit in the last place of the mean,
-    // which can exceed the samples' spread and would overflow `d^4` below. Correct
-    // it with the count-weighted mean of the lanes' differences from it, which are
-    // small and nearly exact.
-    let offset = select({{ t.zero }}, lane_mean - rough_mean, has_samples);
-    let correction = reduce_sum_{{ t.name }}(weight * offset, ctx) / divisor;
+    let correction = mean_correction_{{ t.name }}(lane_mean, weight, rough_mean, divisor, ctx);
     let mean = rough_mean + correction;
 
     // Shift each lane's central sums from its own mean to the combined mean, by
     // `d = lane_mean - mean`, using the binomial expansion of `(x - lane_mean + d)^p`.
     // An empty lane adds zero, since all its sums, its weight and its `d` are zero.
-    let d = select({{ t.zero }}, offset - correction, has_samples);
+    let d = select({{ t.zero }}, (lane_mean - rough_mean) - correction, has_samples);
     let d2 = d * d;
     let m2 = reduce_sum_{{ t.name }}(lane_m2 + weight * d2, ctx);
     let m3 = reduce_sum_{{ t.name }}(lane_m3 + d * (3.0 * lane_m2 + weight * d2), ctx);
