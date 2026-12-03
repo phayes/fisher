@@ -40,17 +40,12 @@
 //!   [Updating formulae and a pairwise algorithm for computing sample variances](https://doi.org/10.1007/978-3-642-51461-6_3)
 //!   (COMPSTAT, 1982) for merges.
 
-{% macro component_note() -%}
-/// Vector components are separate statistics that share one `count`.
-{%- endmacro %}
+{% from "stats/notes.j2" import component_note, count_limits %}
 {% macro requirements() -%}
 /// Requires:
 ///
 /// - Running `m2` or `comoment` sums within the finite `f32` range.
-/// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
-///
-/// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
-/// below 2^-23.
+{{ count_limits() }}
 {%- endmacro %}
 {% for t in types(kind="float") %}
 

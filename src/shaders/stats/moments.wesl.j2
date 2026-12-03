@@ -42,19 +42,14 @@
 
 import nibe::stats::online::{OnlineStats_f32, OnlineStats_vec2f, OnlineStats_vec3f, OnlineStats_vec4f};
 
-{% macro component_note() -%}
-/// Vector components are separate statistics that share one `count`.
-{%- endmacro %}
+{% from "stats/notes.j2" import component_note, count_limits %}
 {% macro requirements() -%}
 /// Requires:
 ///
 /// - Every sample within `2^20` of the mean of all samples. This keeps `m2`, `m3`, `m4` and
 ///   every intermediate finite for any `count`. The limit is far tighter than for
 ///   `OnlineStats` because `m4` grows with the fourth power of the spread.
-/// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
-///
-/// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
-/// below 2^-23.
+{{ count_limits() }}
 ///
 /// Samples very close to the mean can flush `m3` or `m4` to zero while `m2` stays nonzero, and
 /// skewness then returns zero or excess kurtosis `-3`.

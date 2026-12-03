@@ -64,13 +64,7 @@ import nibe::stats::moments::OnlineMoments_{{ t.name }};
 ///   must still call. The other fields of an empty accumulator are ignored.
 {%- endmacro %}
 
-{# The count limit, after the function's own list of finite-range requirements. #}
-{% macro count_limits() -%}
-/// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
-///
-/// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
-/// below 2^-23.
-{%- endmacro %}
+{% from "stats/notes.j2" import component_note, count_limits %}
 
 {# Result guarantees shared by every reduction; `merge` names the matching merge function. #}
 {% macro result_contract(merge, t) -%}
@@ -80,7 +74,7 @@ import nibe::stats::moments::OnlineMoments_{{ t.name }};
 /// accumulator with every field zero.
 ///
 {% if t.lanes > 1 -%}
-/// Vector components are separate statistics that share one `count`.
+{{ component_note() }}
 ///
 {% endif -%}
 /// Every field of the result is workgroup-uniform, so it can control a branch or

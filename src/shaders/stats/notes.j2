@@ -1,0 +1,14 @@
+{# Doc-comment lines shared by the `stats` accumulator modules. #}
+
+{# Says that the components of a vector accumulator are independent. #}
+{% macro component_note() -%}
+/// Vector components are separate statistics that share one `count`.
+{%- endmacro %}
+
+{# The count limit bullet and its rounding note; place it last in a "Requires:" list. #}
+{% macro count_limits() -%}
+/// - A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
+///
+/// Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
+/// below 2^-23.
+{%- endmacro %}
