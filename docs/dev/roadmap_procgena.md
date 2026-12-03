@@ -339,9 +339,15 @@ matrix and interleaved gradient noise next to Bayer 4×4.
 ### Progress
 
 - **Areas 1, 2 and 4 are complete on master, optional relatives included.** Area 1 is noise; area 2 is planar geometry, including exact `insphere` and `geom::line`; area 4 is transforms and curves, including `transforms::projection`.
-- **Area 5 is partly done.** The sampling rows are on master in `rand::sample` and `rand::sequence`: Fibonacci sphere directions, uniform triangle sampling, jittered stratified values and categorical choice, plus disk and sphere sampling. Still open: the power-of-two affine permutation and toroidal shift, rendezvous slot choice, XOR hash combine, counter stream, byte bilinear and normalized byte multiply (`math::fixed`, skipped for now), integer disc overlap, rank-ratio comparison, and lattice jitter and cell ownership.
-- **Areas 3 and 6 haven't started:** 3D queries and BVH traversal, and shading.
-- **Noise's triplanar blend is deferred** until area 6 provides the weights.
+- **Area 5 is mostly done.**
+  - Sampling rows are in `rand::sample` and `rand::sequence`: Fibonacci sphere directions, uniform triangle sampling, jittered stratified values and categorical choice, plus disk and sphere sampling.
+  - `hash::integer` has the XOR hash combine, the counter stream, and rendezvous scores and slot choice.
+  - `spatial::spacing` has integer disc overlap and coverage, and rank-ratio comparison.
+  - `collections::search` is the binary-search enabler.
+  - Still open: the power-of-two affine permutation and toroidal shift, byte bilinear and normalized byte multiply (`math::fixed`, skipped for now), and lattice jitter and cell ownership.
+- **Area 6 has started.** `sampling::triplanar` covers the three triplanar rows, plus direction-only weights. Still open: normal-map decode and blends, Bayer dither, and distance-band LOD.
+- **Area 3 hasn't started:** 3D queries and BVH traversal.
+- **Noise's triplanar blend is unblocked.** Compose it from `sampling::triplanar::triplanar_weights` and `triplanar_uvs`.
 
 ### Deviations from this plan
 
@@ -360,6 +366,16 @@ matrix and interleaved gradient noise next to Bayer 4×4.
   - Sphere directions and the Fibonacci sphere use `+z` as the polar axis, not procgena's `+y`, matching pbrt and `transforms::frame`.
   - Besides procgena's conditional choice (`categorical_conditional`), `categorical` adds the standard single-draw choice by weight.
 - **Fractal sums:** `noise::fractal` has per-octave seed and offset helpers that work with any base noise. Complete fBm, ridged, turbulence and eroded functions exist only for 2D gradient noise, procgena's terrain base. Eroded fBm has an exact gradient, computed from the 2D Hessian.
+- **Placement (area 5):**
+  - Disc overlap and coverage are exact for every `i32` and `u32` input, so there are no coordinate bounds to state. Three-way versions report touching exactly.
+  - Rank-ratio comparison calls procgena's `local` a weight. A weight of `0` is an infinite ratio, which comes last.
+  - `rendezvous_slot_u32` matches procgena's `choose_slot` but accepts counts above 256 instead of clamping. procgena keeps its 256 limit in its own validation. `rendezvous_score_u32` is the building block for subsets and top-`k` stands.
+  - The binary search takes a fixed number of probes for each range length, one more than the minimum when the length isn't a power of two.
+- **Triplanar (area 6):**
+  - Images are mirrored from the negative end of each axis in a right-handed space, and +y is up. Z-up callers rotate positions and normals first.
+  - So every view reads the right way round from its positive end, the x view's UVs are `(-z, -y)` (procgena `(z, -y)`) and the y view's are `(x, z)` (procgena `(x, -z)`). The whiteout normals change sign to match.
+  - A zero normal in the height weights, or a cancelled whiteout blend, gives a defined result where procgena gives NaN.
+  - `triplanar_weights` requires a unit normal. procgena's noise blend accepts any length, so it needs to normalize first.
 - **Polygon signed area:** there is no separate function. The docs say to sum `triangle_signed_area` over a fan of triangles, which is the shoelace sum.
 - **`transforms::projection`:** the standard-depth perspective constructors require far/near ≤ 2^16, which rules out settings like near 0.1 m with far 10 km. Reversed-Z, or infinite reversed-Z, is the documented choice for larger ratios.
 - **Names:** the 2D vector helpers are `perp_vec2f` and `cross_vec2f`, not `perp_2d`/`cross_2d`. The matrix module is `nibe_gpu::linalg::matrix`.
@@ -415,6 +431,15 @@ These are reusable but lower priority.
   `place.wesl:394`).
 - **Colour:** average-preserving tint (deadwood, mushroom) and luminance
   banding (plant `look.wesl:207`).
+- **From the area 5 and 6 prior-art reviews:**
+  - weighted rendezvous scores;
+  - a 32-bit jump consistent hash for large consecutive slot sets (procgena D2 has an integer-only variant, exact for `N ≤ 2^15`);
+  - a Philox counter-based generator;
+  - a whole-workgroup sorted search, as a collective;
+  - an Eytzinger key layout, if it measures well on GPUs;
+  - unmirrored triplanar UVs;
+  - triplanar normal blending by RNM and by surface gradient;
+  - biplanar mapping.
 
 ## Deferred
 

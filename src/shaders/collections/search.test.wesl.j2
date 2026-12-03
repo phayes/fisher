@@ -1,0 +1,253 @@
+import nibe_gpu::collections::search::{
+    sorted_search_begin,
+    sorted_search_done,
+    sorted_search_probe,
+    sorted_search_probe_count,
+    sorted_search_result,
+    sorted_search_step,
+    sorted_search_lower_step_f32,
+    sorted_search_lower_step_i32,
+    sorted_search_lower_step_u32,
+    sorted_search_upper_step_f32,
+    sorted_search_upper_step_i32,
+    sorted_search_upper_step_u32,
+};
+
+// Each case supplies a name, key type, starting index, keys, and search values.
+// Compute expected bounds by counting keys below each value (lower bound)
+// or at or below it (upper bound), then adding the starting index.
+// Also check that probes stay in range and that each search takes the exact
+// expected number of probes, including zero for an empty range.
+{% set cases = [
+    ["empty", named_types.u32, 5, [], [0, 7]],
+    ["single", named_types.u32, 0, [4], [3, 4, 5]],
+    ["duplicates", named_types.u32, 0, [1, 3, 3, 3, 7, 9, 9], [0, 1, 2, 3, 4, 8, 9, 10]],
+    ["offset_base", named_types.u32, 100, [1, 3, 3, 3, 7, 9, 9], [0, 3, 9, 10]],
+    ["high_keys", named_types.u32, 0, [5, 2147483648, 2147483648, 4294967294], [2147483647, 2147483648, 4294967294, 4294967295]],
+    ["ends_at_max_index", named_types.u32, 4294967290, [0, 2, 2, 4, 6], [0, 2, 5, 6, 7]],
+    ["runs_of_three", named_types.u32, 17, range(37), [0, 5, 11, 12, 13]],
+    ["signed", named_types.i32, 0, [-2147483648, -5, -5, -1, 0, 0, 3], [-2147483648, -6, -5, -2, 0, 3, 4]],
+    ["float", named_types.f32, 3, [-2.5, -1.0, 0.0, 0.0, 0.5, 0.5, 0.5, 8.0], [-3.0, -1.0, -0.5, 0.0, 0.5, 7.0, 9.0]],
+    ["signed_zeros", named_types.f32, 0, [-1.0, -0.0, 0.0, 0.0, 2.0], [-0.0, 0.0]],
+] %}
+{% for name, t, base, raw_keys, values in cases %}
+{% set built = namespace(keys=[]) %}
+{% for k in raw_keys %}
+{% if name == "runs_of_three" %}
+{% set built.keys = built.keys + [k // 3] %}
+{% else %}
+{% set built.keys = built.keys + [k] %}
+{% endif %}
+{% endfor %}
+{% set keys = built.keys %}
+{% set ns = namespace(k=0, power=1) %}
+{% for _ in range(33) %}
+{% if ns.power < keys | length %}
+{% set ns.k = ns.k + 1 %}
+{% set ns.power = ns.power * 2 %}
+{% endif %}
+{% endfor %}
+{% set probes = 0 if keys | length == 0 else ns.k + 1 %}
+
+fn key_{{ name }}(i: u32) -> {{ t.wgsl }} {
+    switch i {
+        {% for k in keys %}
+        case {{ loop.index0 }}u: {
+            return {{ literal(t, k) }};
+        }
+        {% endfor %}
+        default: {
+            return {{ t.zero }};
+        }
+    }
+}
+{% for bound in ["lower", "upper"] %}
+
+// Returns the insertion index and probe count. Returns `0xffffffffu` in both
+// components if a probe is out of range or the search exceeds 40 probes.
+fn search_{{ name }}_{{ bound }}(value: {{ t.wgsl }}) -> vec2u {
+    let start = {{ base }}u;
+    let end = {{ base + keys | length }}u;
+    var search = sorted_search_begin(start, end);
+    var probes = 0u;
+    for (; probes < 40u && !sorted_search_done(search); probes++) {
+        let at = sorted_search_probe(search);
+        if (at < start || at >= end) {
+            return vec2u(0xffffffffu);
+        }
+        search = sorted_search_{{ bound }}_step_{{ t.name }}(search, key_{{ name }}(at - start), value);
+    }
+    if (!sorted_search_done(search)) {
+        return vec2u(0xffffffffu);
+    }
+    return vec2u(sorted_search_result(search), probes);
+}
+{% endfor %}
+{% for v in values %}
+{% set counts = namespace(lower=0, upper=0) %}
+{% for k in keys %}
+{% if k < v %}
+{% set counts.lower = counts.lower + 1 %}
+{% endif %}
+{% if k <= v %}
+{% set counts.upper = counts.upper + 1 %}
+{% endif %}
+{% endfor %}
+
+// Check both insertion indices and require exactly {{ probes }} probes
+// for each search.
+@expects(vec4u({{ base + counts.lower }}u, {{ base + counts.upper }}u, {{ probes }}u, {{ probes }}u))
+fn test_sorted_search_{{ name }}_{{ loop.index0 }}() -> vec4u {
+    let value = {{ literal(t, v) }};
+    let lower = search_{{ name }}_lower(value);
+    let upper = search_{{ name }}_upper(value);
+    return vec4u(lower.x, upper.x, lower.y, upper.y);
+}
+{% endfor %}
+{% endfor %}
+
+// Check that an empty range at the largest index finishes without a probe
+// and returns that index.
+@expects(vec2<bool>(true))
+fn test_sorted_search_begin_empty() -> vec2<bool> {
+    let search = sorted_search_begin(4294967295u, 4294967295u);
+    return vec2(sorted_search_done(search), sorted_search_result(search) == 4294967295u);
+}
+
+// Searching eight keys takes four probes whether the value matches the
+// first key or is greater than every key.
+@expects(vec2u(4u, 4u))
+fn test_sorted_search_probe_counts() -> vec2u {
+    return vec2u(lower_probe_count(8u, 0u), lower_probe_count(8u, 99u));
+}
+
+// Counts lower-bound probes for keys equal to their indices, from zero up to
+// `count - 1`. Stops after 40 probes so a broken search cannot loop forever.
+fn lower_probe_count(count: u32, value: u32) -> u32 {
+    var search = sorted_search_begin(0u, count);
+    var probes = 0u;
+    for (; probes < 40u && !sorted_search_done(search); probes++) {
+        search = sorted_search_lower_step_u32(search, sorted_search_probe(search), value);
+    }
+    return probes;
+}
+
+// Supplies the descending sequence 9, 7, 7, 7, 2, 0 for custom comparisons.
+fn descending_key(i: u32) -> u32 {
+    switch i {
+        case 0u: {
+            return 9u;
+        }
+        case 1u: {
+            return 7u;
+        }
+        case 2u, 3u: {
+            return 7u;
+        }
+        case 4u: {
+            return 2u;
+        }
+        default: {
+            return 0u;
+        }
+    }
+}
+
+// Searches descending keys for the first key <= `value`, or < `value` when
+// `strict` is true. Returns 6 if no key qualifies.
+fn search_descending(value: u32, strict: bool) -> u32 {
+    var search = sorted_search_begin(0u, 6u);
+    for (var probes = 0u; probes < 40u && !sorted_search_done(search); probes++) {
+        let key = descending_key(sorted_search_probe(search));
+        search = sorted_search_step(search, select(key > value, key >= value, strict));
+    }
+    return sorted_search_result(search);
+}
+
+@expects(vec4u(1u, 1u, 0u, 5u))
+fn test_sorted_search_step_descending() -> vec4u {
+    return vec4u(search_descending(7u, false), search_descending(8u, false), search_descending(10u, false), search_descending(1u, false));
+}
+
+@expects(vec4u(4u, 0u, 6u, 5u))
+fn test_sorted_search_step_descending_strict() -> vec4u {
+    return vec4u(search_descending(7u, true), search_descending(10u, true), search_descending(0u, true), search_descending(1u, true));
+}
+
+// Even with unsorted keys, every probe must stay in `[start, end)` and the
+// result in `[start, end]`. Searching these 1000 keys must take 11 probes;
+// the result need not be a valid insertion position.
+@expects(vec3<bool>(true))
+fn test_sorted_search_unsorted_keys_stay_in_range() -> vec3<bool> {
+    let start = 4294966295u;
+    let end = 4294967295u;
+    var in_range = true;
+    var exact_count = true;
+    var result_in_range = true;
+    for (var value = 0u; value < 64u; value++) {
+        var search = sorted_search_begin(start, end);
+        var probes = 0u;
+        for (; probes < 40u && !sorted_search_done(search); probes++) {
+            let at = sorted_search_probe(search);
+            in_range = in_range && at >= start && at < end;
+            let key = (at * 2654435761u) ^ (at >> 7u);
+            search = sorted_search_upper_step_u32(search, key, value * 67108864u);
+        }
+        exact_count = exact_count && probes == 11u && sorted_search_done(search);
+        let result = sorted_search_result(search);
+        result_in_range = result_in_range && result >= start && result <= end;
+    }
+    return vec3(in_range, exact_count, result_in_range);
+}
+
+// Check probe counts against fixed expectations for empty, small, and large
+// ranges, including lengths at and just above powers of two.
+@expects(vec4<bool>(true))
+fn test_sorted_search_probe_count() -> vec4<bool> {
+    let small = vec4u(sorted_search_probe_count(0u), sorted_search_probe_count(1u), sorted_search_probe_count(2u), sorted_search_probe_count(3u));
+    let middle = vec4u(sorted_search_probe_count(4u), sorted_search_probe_count(5u), sorted_search_probe_count(8u), sorted_search_probe_count(9u));
+    let large = vec3u(sorted_search_probe_count(0x80000000u), sorted_search_probe_count(0x80000001u), sorted_search_probe_count(0xffffffffu));
+    return vec4(
+        all(small == vec4u(0u, 1u, 2u, 3u)),
+        all(middle == vec4u(3u, 4u, 4u, 5u)),
+        all(large == vec3u(32u, 33u, 33u)),
+        sorted_search_probe_count(1000u) == 11u,
+    );
+}
+
+// Searches `[start, end)` with a comparison that is true below `boundary`
+// and false from there onward. Returns the result index and probe count.
+// Returns `0xffffffffu` in both components if a probe is out of range or
+// the search has not finished after 40 probes.
+fn search_threshold(start: u32, end: u32, boundary: u32) -> vec2u {
+    var search = sorted_search_begin(start, end);
+    var probes = 0u;
+    for (; probes < 40u && !sorted_search_done(search); probes++) {
+        let at = sorted_search_probe(search);
+        if (at < start || at >= end) {
+            return vec2u(0xffffffffu);
+        }
+        search = sorted_search_step(search, at < boundary);
+    }
+    if (!sorted_search_done(search)) {
+        return vec2u(0xffffffffu);
+    }
+    return vec2u(sorted_search_result(search), probes);
+}
+{% for boundary in range(10, 16) %}
+
+// Searching `[10, 15)` must return {{ boundary }} after four probes.
+// The result is the first false comparison, or `end` if all are true.
+@expects(vec2u({{ boundary }}u, 4u))
+fn test_sorted_search_step_finds_first_false_{{ boundary }}() -> vec2u {
+    return search_threshold(10u, 15u, {{ boundary }}u);
+}
+{% endfor %}
+
+// Search the largest supported range, `[0, 0xffffffff)`, in both directions.
+// All true comparisons must return `end`; all false must return `start`.
+// Both searches must finish after exactly 33 probes.
+@expects(vec4u(4294967295u, 33u, 0u, 33u))
+fn test_sorted_search_full_range() -> vec4u {
+    return vec4u(search_threshold(0u, 0xffffffffu, 0xffffffffu), search_threshold(0u, 0xffffffffu, 0u));
+}

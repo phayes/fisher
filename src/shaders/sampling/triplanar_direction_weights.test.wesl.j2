@@ -1,0 +1,76 @@
+import nibe_gpu::sampling::triplanar::triplanar_weights;
+import nibe_gpu::math::float::comparison::approx_eq_each_vec3f;
+
+// Allow an absolute difference of `4e-6` from each expected weight to account
+// for rounding. WGSL defines `pow` accuracy through
+// `exp2(exponent * log2(base))`. For bases from `0.6` to `0.8` and exponent
+// `4`, this allows about `2.4e-6` relative error in each power. After the
+// powers are divided by their sum, that error can change a weight by at
+// most about `1.1e-6`. The `4e-6` tolerance also covers rounding in that
+// division. It is enough for the exponent-`64` tests too: identical inputs
+// give identical powers, and the weight near `1e-8` is small enough that
+// its error stays well within this absolute tolerance.
+const tol = 0.000004;
+
+fn weights_match(actual: vec3f, expected: vec3f) -> vec3<bool> {
+    return approx_eq_each_vec3f(actual, expected, tol, 0.0);
+}
+
+// Squaring gives `(0.36, 0.64, 0)`. Applying the `0.001` floor gives
+// `(0.36, 0.64, 0.001)`, then division by `1.001` gives the expected weights.
+@expects(vec3<bool>(true))
+fn test_triplanar_weights_squared_with_minimum() -> vec3<bool> {
+    let w = triplanar_weights(vec3f(0.6, 0.8, 0.0), 2.0, 0.001);
+    return weights_match(w, vec3f(0.3596404, 0.6393606, 0.000999001));
+}
+
+// Fourth powers give `(0.1296, 0.4096, 0)`. Dividing by their sum, `0.5392`,
+// gives the expected weights.
+@expects(vec3<bool>(true))
+fn test_triplanar_weights_exponent_four() -> vec3<bool> {
+    let w = triplanar_weights(vec3f(0.6, 0.8, 0.0), 4.0, 0.0);
+    return weights_match(w, vec3f(0.2403561, 0.7596439, 0.0));
+}
+
+// Negative components use their magnitudes: squaring gives `(0.36, 0, 0.64)`,
+// which already sums to `1`.
+@expects(vec3<bool>(true))
+fn test_triplanar_weights_negative_components() -> vec3<bool> {
+    let w = triplanar_weights(vec3f(-0.6, 0.0, -0.8), 2.0, 0.0);
+    return weights_match(w, vec3f(0.36, 0.0, 0.64));
+}
+
+// At exponent `2`, zero components get zero weight without a floor. A floor
+// of `0.001` gives `(1, 0.001, 0.001)`, divided by `1.002`; each previously
+// zero component therefore gets `0.001 / 1.002`.
+@expects(vec2<bool>(true))
+fn test_triplanar_weights_zero_components() -> vec2<bool> {
+    let bare = triplanar_weights(vec3f(1.0, 0.0, 0.0), 2.0, 0.0);
+    let floored = triplanar_weights(vec3f(1.0, 0.0, 0.0), 2.0, 0.001);
+    return vec2(
+        all(weights_match(bare, vec3f(1.0, 0.0, 0.0))),
+        all(weights_match(floored, vec3f(0.998004, 0.000998004, 0.000998004))),
+    );
+}
+
+// Exponent `0` gives each view one third, including the view whose normal
+// component is zero.
+@expects(vec3<bool>(true))
+fn test_triplanar_weights_exponent_zero() -> vec3<bool> {
+    let w = triplanar_weights(vec3f(0.6, 0.8, 0.0), 0.0, 0.0);
+    return weights_match(w, vec3f(0.3333333));
+}
+
+// Exponent `64` still gives a nonzero total with no floor. On the diagonal,
+// each power is about \\(2^{-50.7}\\), so the weights are equal thirds.
+// For `(0.6, 0.8, 0)`, the x-to-y ratio is \\(0.75^{64}\\), about `1e-8`:
+// the result is within tolerance of `(0, 1, 0)`.
+@expects(vec2<bool>(true))
+fn test_triplanar_weights_largest_exponent() -> vec2<bool> {
+    let diagonal = triplanar_weights(vec3f(0.5773503), 64.0, 0.0);
+    let sharp = triplanar_weights(vec3f(0.6, 0.8, 0.0), 64.0, 0.0);
+    return vec2(
+        all(weights_match(diagonal, vec3f(0.3333333))),
+        all(weights_match(sharp, vec3f(0.0, 1.0, 0.0))),
+    );
+}

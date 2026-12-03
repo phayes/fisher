@@ -252,7 +252,9 @@ mesh-specific and stay in MOPMesh.
     ordered floats live in `bits::float::ordered`), `rand` (PCG32 generator,
     uniform and Gaussian distributions, low-discrepancy sequences including the
     Fibonacci sphere, triangle, disk and sphere sampling, stratified values, and
-    categorical choice by weight or by conditional probability), `stats`
+    categorical choice by weight or by conditional probability), `hash::integer`
+    additions (XOR hash combine, a stateless counter stream, and rendezvous
+    scores and slot choice), `stats`
     (online mean, variance, covariance, skewness and excess kurtosis with
     merging, and workgroup-wide combination of one accumulator per invocation)
     and `linalg` (2×2, 3×3
@@ -276,9 +278,10 @@ mesh-specific and stay in MOPMesh.
     (quaternions, rotations, orthonormal, tangent and look-at frames, similarity
     and affine transforms, normal transforms, projection matrices, linear depth
     and motion vectors), `math::vector` `angle_between`, `collections` (bitset,
-    CSR rows, hash-table probing) and `spatial` (bounded and unbounded grid cells
-    and cell ranges, Morton codes, cell hashing, neighbourhood offsets,
-    value-level LBVH node search).
+    CSR rows, hash-table probing, a step-at-a-time binary search over sorted
+    keys) and `spatial` (bounded and unbounded grid cells and cell ranges,
+    Morton codes, cell hashing, neighbourhood offsets, value-level LBVH node
+    search, exact integer disc overlap and rank-ratio ordering).
 
     Remaining:
 
@@ -307,6 +310,12 @@ mesh-specific and stay in MOPMesh.
     - colour — Colour spaces, transfer functions, luminance, blending and tone mapping.
 
     ## Phase 6 — Applied algorithms
+
+    Done: `sampling::triplanar` (projection UVs, height-blended and
+    direction-only weights, whiteout normal blending).
+
+    Remaining:
+
     - sampling — Texture interpolation, boundary handling, importance sampling and reconstruction.
     - filter — Gaussian and bilateral filtering, edge detection and morphology.
     - sdf — Signed distance primitives, composition, transformations and smooth unions.

@@ -9,7 +9,17 @@
 // - `hash_combine`: `pcg(seed + pcg(value))` composed on the host from that `pcg`.
 // Built with `cc -O2` on macOS (Apple clang, arm64).
 
-import nibe_gpu::hash::integer::{hash_combine_u32, lowbias32_u32, pcg3d_vec3u, pcg4d_vec4u, pcg_u32};
+import nibe_gpu::hash::integer::{
+    counter_stream_u32,
+    hash_combine_u32,
+    hash_combine_xor_u32,
+    lowbias32_u32,
+    pcg3d_vec3u,
+    pcg4d_vec4u,
+    pcg_u32,
+    rendezvous_score_u32,
+    rendezvous_slot_u32,
+};
 
 @expects(129708002u)
 fn test_pcg_zero() -> u32 {
@@ -161,4 +171,218 @@ fn test_pcg4d_descending() -> vec4u {
 @expects(vec4u(1586071831u, 1688341944u, 3186591678u, 2762310472u))
 fn test_pcg4d_arbitrary() -> vec4u {
     return pcg4d_vec4u(vec4u(12345u, 3735928559u, 7u, 2147483648u));
+}
+
+// The fixed expected values below come from Python implementations of `pcg`
+// and `pcg3d`, checked against the reference values above. For seed `7` and
+// stream `0x5eed`, the first values also agree with procgena's CPU
+// `Rng::next_u32`. The expected result of `hash_combine_xor(1, 2)` agrees
+// with procgena's reference value for `pcg2(1, 2)`.
+
+// These inputs distinguish XOR from addition, including when several values
+// are combined in turn.
+@expects(vec3u(3404785793u, 3094549908u, 1266232571u))
+fn test_hash_combine_xor_arbitrary() -> vec3u {
+    return vec3u(
+        hash_combine_xor_u32(12345u, 3735928559u),
+        hash_combine_xor_u32(4294967295u, 4294967295u),
+        hash_combine_xor_u32(hash_combine_xor_u32(hash_combine_xor_u32(0u, 1u), 2u), 3u),
+    );
+}
+
+// Here `seed` and `pcg(value)` have no bit positions where both are `1`, so
+// XOR and addition give the same result. These reference values check the
+// argument order and agreement with procgena's `pcg2`.
+@expects(vec3u(817759070u, 2112726488u, 3752912895u))
+fn test_hash_combine_xor_no_shared_bits() -> vec3u {
+    return vec3u(hash_combine_xor_u32(0u, 0u), hash_combine_xor_u32(1u, 2u), hash_combine_xor_u32(2u, 1u));
+}
+
+@expects(vec4u(3148222404u, 2733663051u, 2288609043u, 4094185524u))
+fn test_counter_stream_first_values() -> vec4u {
+    return vec4u(
+        counter_stream_u32(0u, 7u, 0x5eedu),
+        counter_stream_u32(1u, 7u, 0x5eedu),
+        counter_stream_u32(2u, 7u, 0x5eedu),
+        counter_stream_u32(3u, 7u, 0x5eedu),
+    );
+}
+
+@expects(vec2u(2611992518u, 2784268096u))
+fn test_counter_stream_extremes() -> vec2u {
+    return vec2u(counter_stream_u32(0u, 0u, 0u), counter_stream_u32(4294967295u, 4294967295u, 4294967295u));
+}
+
+// Starting from `(5, 7, 1)`, change the counter, seed, and stream separately.
+// Each of these inputs has a different expected result.
+@expects(vec4u(669494154u, 1845456764u, 2214895931u, 506545701u))
+fn test_counter_stream_each_argument() -> vec4u {
+    return vec4u(
+        counter_stream_u32(5u, 7u, 1u),
+        counter_stream_u32(6u, 7u, 1u),
+        counter_stream_u32(5u, 8u, 1u),
+        counter_stream_u32(5u, 7u, 2u),
+    );
+}
+
+@expects(vec3u(0u))
+fn test_rendezvous_slot_zero_and_one_slot() -> vec3u {
+    return vec3u(rendezvous_slot_u32(0u, 0u), rendezvous_slot_u32(77u, 0u), rendezvous_slot_u32(77u, 1u));
+}
+
+// Using addition instead of XOR in the score would select slots `5`, `0`,
+// `2`, and `87` here, and slot `3` in the maximum-key test below.
+@expects(vec4u(1u, 1u, 11u, 3u))
+fn test_rendezvous_slot_small_counts() -> vec4u {
+    return vec4u(
+        rendezvous_slot_u32(1234u, 6u),
+        rendezvous_slot_u32(1234u, 4u),
+        rendezvous_slot_u32(12345u, 16u),
+        rendezvous_slot_u32(3735928559u, 100u),
+    );
+}
+
+@expects(1u)
+fn test_rendezvous_slot_max_key() -> u32 {
+    return rendezvous_slot_u32(4294967295u, 8u);
+}
+
+// All slots must be considered, even above `256`. Key `42` selects slot
+// `312` from `1000` slots, but slot `199` from only the first `256` slots.
+@expects(vec3u(312u, 199u, 146u))
+fn test_rendezvous_slot_large_counts() -> vec3u {
+    return vec3u(rendezvous_slot_u32(42u, 1000u), rendezvous_slot_u32(42u, 256u), rendezvous_slot_u32(7u, 300u));
+}
+
+// Each shader invocation checks `64` keys. Every assignment must be in range
+// and stay unchanged when slots after the assigned slot are removed.
+@expects(true)
+fn test_rendezvous_slot_shrinking_keeps_remaining_slots(lane: u32) -> bool {
+    var ok = true;
+    for (var i = 0u; i < 64u; i++) {
+        let key = hash_combine_u32(lane, i);
+        let wide = rendezvous_slot_u32(key, 12u);
+        ok &= wide < 12u;
+        for (var count = wide + 1u; count < 12u; count++) {
+            ok &= rendezvous_slot_u32(key, count) == wide;
+        }
+    }
+    return ok;
+}
+
+// Check that adding a slot preserves each key's assignment unless it moves
+// to the new slot. Each lane checks `64` keys as the count grows from `1` to `12`.
+@expects(true)
+fn test_rendezvous_slot_growing_moves_only_to_new_slot(lane: u32) -> bool {
+    var ok = true;
+    for (var i = 0u; i < 64u; i++) {
+        let key = hash_combine_u32(lane, i);
+        var previous = rendezvous_slot_u32(key, 1u);
+        for (var count = 2u; count <= 12u; count++) {
+            let current = rendezvous_slot_u32(key, count);
+            ok &= current == previous || current == count - 1u;
+            previous = current;
+        }
+    }
+    return ok;
+}
+
+// Check that a new slot receives its fair share: growing from `n` to `n + 1`
+// slots should move about `1 / (n + 1)` of the keys. With `4000` consecutive
+// keys, `moved * (n + 1)` should be near `4000`. Accept `3000` to `5000` to
+// catch large imbalances while allowing normal variation; these bounds are
+// at least five standard deviations from the expected value for each `n`.
+@expects(vec4<bool>(true))
+fn test_rendezvous_slot_growing_moves_fair_share() -> vec4<bool> {
+    var ok = vec4<bool>(true);
+    for (var n = 1u; n <= 8u; n++) {
+        var moved = 0u;
+        for (var key = 0u; key < 4000u; key++) {
+            if (rendezvous_slot_u32(key, n) != rendezvous_slot_u32(key, n + 1u)) {
+                moved++;
+            }
+        }
+        let scaled = moved * (n + 1u);
+        ok[(n - 1u) % 4u] &= scaled >= 3000u && scaled <= 5000u;
+    }
+    return ok;
+}
+
+// Checks that every slot receives between `800` and `1200` keys when assigning
+// `slot_count * 1000` consecutive keys. `slot_count` must be at most `64`.
+fn spreads_evenly(slot_count: u32) -> bool {
+    var counts: array<u32, 64>;
+    for (var key = 0u; key < slot_count * 1000u; key++) {
+        counts[rendezvous_slot_u32(key, slot_count)] += 1u;
+    }
+    var ok = true;
+    for (var i = 0u; i < slot_count; i++) {
+        ok &= counts[i] >= 800u && counts[i] <= 1200u;
+    }
+    return ok;
+}
+
+// Check for a roughly even split, expecting about `1000` keys per slot.
+// Accept `800` to `1200` to allow normal variation while catching large
+// imbalances. These bounds are about six standard deviations from the mean.
+@expects(vec4<bool>(true))
+fn test_rendezvous_slot_spreads_evenly() -> vec4<bool> {
+    return vec4(spreads_evenly(2u), spreads_evenly(3u), spreads_evenly(7u), spreads_evenly(64u));
+}
+
+// Check exact scores against the Python reference values described above.
+@expects(vec4u(817759070u, 4006823024u, 2599942074u, 4284166787u))
+fn test_rendezvous_score_values() -> vec4u {
+    return vec4u(
+        rendezvous_score_u32(0u, 0u),
+        rendezvous_score_u32(1234u, 1u),
+        rendezvous_score_u32(1234u, 5u),
+        rendezvous_score_u32(42u, 312u),
+    );
+}
+
+// Chooses the highest-scoring slot for `key`. `backwards` reverses the order
+// in which the slots are checked, so tests can verify that order has no effect.
+fn choose_from_six(key: u32, slots: array<u32, 6>, backwards: bool) -> u32 {
+    var best_slot = 0u;
+    var best_score = 0u;
+    for (var i = 0u; i < 6u; i++) {
+        var slot = slots[i];
+        if (backwards) {
+            slot = slots[5u - i];
+        }
+        let score = rendezvous_score_u32(key, slot);
+        if (i == 0u || score > best_score) {
+            best_slot = slot;
+            best_score = score;
+        }
+    }
+    return best_slot;
+}
+
+// Check choices from a set with gaps: in `{3, 9, 17, 40, 250, 1000}`, keys
+// `1234` and `42` choose `40` and `9`, respectively, in either visiting order.
+// Their choices from all slots `0` to `1000` would be `310` and `312`.
+@expects(vec4u(40u, 40u, 9u, 9u))
+fn test_rendezvous_score_subset_choice() -> vec4u {
+    let subset = array<u32, 6>(3u, 9u, 17u, 40u, 250u, 1000u);
+    return vec4u(
+        choose_from_six(1234u, subset, false),
+        choose_from_six(1234u, subset, true),
+        choose_from_six(42u, subset, false),
+        choose_from_six(42u, subset, true),
+    );
+}
+
+// Check that narrowing the available slots preserves a choice that is still
+// available. Key `42` chooses `312` from slots `0` to `1000`, and must still
+// choose `312` from a subset containing that slot, in either visiting order.
+@expects(vec3u(312u, 312u, 312u))
+fn test_rendezvous_score_subsets_nest() -> vec3u {
+    let subset = array<u32, 6>(5u, 312u, 700u, 1000u, 0u, 999u);
+    return vec3u(
+        rendezvous_slot_u32(42u, 1001u),
+        choose_from_six(42u, subset, false),
+        choose_from_six(42u, subset, true),
+    );
 }

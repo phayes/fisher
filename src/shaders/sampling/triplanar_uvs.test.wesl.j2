@@ -1,0 +1,47 @@
+import nibe_gpu::sampling::triplanar::triplanar_uvs;
+
+// Distinct position components verify the axis order and sign in each UV pair.
+@expects(vec3<bool>(true))
+fn test_triplanar_uvs_distinct_components() -> vec3<bool> {
+    let uv = triplanar_uvs(vec3f(1.5, -2.25, 3.75));
+    return vec3(
+        all(uv.x == vec2f(-3.75, 2.25)),
+        all(uv.y == vec2f(1.5, 3.75)),
+        all(uv.z == vec2f(1.5, 2.25)),
+    );
+}
+
+// A one-repeat step moves each affected UV by one image width or height.
+// The view along the movement axis keeps the same coordinates.
+@expects(vec3<bool>(true))
+fn test_triplanar_uvs_unit_steps() -> vec3<bool> {
+    let base = triplanar_uvs(vec3f(0.25, 0.5, 0.75));
+    let step_x = triplanar_uvs(vec3f(1.25, 0.5, 0.75));
+    let step_y = triplanar_uvs(vec3f(0.25, 1.5, 0.75));
+    let step_z = triplanar_uvs(vec3f(0.25, 0.5, 1.75));
+    return vec3(
+        all(step_x.x == base.x) && all(step_x.y - base.y == vec2f(1.0, 0.0)) && all(step_x.z - base.z == vec2f(1.0, 0.0)),
+        all(step_y.x - base.x == vec2f(0.0, -1.0)) && all(step_y.y == base.y) && all(step_y.z - base.z == vec2f(0.0, -1.0)),
+        all(step_z.x - base.x == vec2f(-1.0, 0.0)) && all(step_z.y - base.y == vec2f(0.0, 1.0)) && all(step_z.z == base.z),
+    );
+}
+
+// Check that each projected image looks unmirrored when viewed from the
+// positive end of its axis toward the origin, and mirrored from the opposite
+// side. This assumes a right-handed coordinate system and image coordinates
+// that increase downward.
+{% for axis, unit in [("x", [1, 0, 0]), ("y", [0, 1, 0]), ("z", [0, 0, 1])] %}
+
+@expects(true)
+fn test_triplanar_uvs_mirroring_{{ axis }}() -> bool {
+    let axis = {{ literal("vec3f", unit) }};
+    let origin = triplanar_uvs(vec3f(0.0)).{{ axis }};
+    let step_x = triplanar_uvs(vec3f(1.0, 0.0, 0.0)).{{ axis }} - origin;
+    let step_y = triplanar_uvs(vec3f(0.0, 1.0, 0.0)).{{ axis }} - origin;
+    let step_z = triplanar_uvs(vec3f(0.0, 0.0, 1.0)).{{ axis }} - origin;
+    let right = vec3f(step_x.x, step_y.x, step_z.x);
+    let top = -vec3f(step_x.y, step_y.y, step_z.y);
+    let facing = cross(right, top);
+    return dot(facing, axis) > 0.0;
+}
+{% endfor %}

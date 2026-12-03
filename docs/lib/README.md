@@ -15,6 +15,7 @@
 | [Memory](memory.md) | Multidimensional indexing, strides, alignment, and buffer layout utilities. |
 | [Noise](noise.md) | Perlin, simplex, Worley, and fractal noise. |
 | [Rand](rand.md) | Pseudorandom generators, probability distributions, shape sampling, and low-discrepancy sequences. |
+| [Sampling](sampling.md) | Texture sampling helpers, such as triplanar projection and blending. |
 | [Spatial](spatial.md) | Morton codes, spatial hashing, grids, bounding volume hierarchies, and neighbourhood queries. |
 | [Stats](stats.md) | Statistical moments, mean, variance, covariance, and online statistics. |
 | [Transforms](transforms.md) | Quaternions, rotations, projections, affine transformations, and coordinate systems. |

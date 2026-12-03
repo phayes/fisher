@@ -1,0 +1,229 @@
+import nibe_gpu::hash::integer::hash_combine_xor_u32;
+import nibe_gpu::spatial::spacing::{cmp_rank_ratio, cmp_rank_ratio_cell_2d, cmp_rank_ratio_cell_3d};
+
+// Checks exact ratio ordering and signed cell tie-breaking. Helpers return
+// both argument orders so fixed expectations check each direction; tied
+// candidates return `0` in both directions.
+
+// Returns ratio comparisons for `(a, b)` and `(b, a)`, in that order.
+fn ratio_both(rank_a: u32, weight_a: u32, rank_b: u32, weight_b: u32) -> vec2i {
+    return vec2i(cmp_rank_ratio(rank_a, weight_a, rank_b, weight_b), cmp_rank_ratio(rank_b, weight_b, rank_a, weight_a));
+}
+
+// \\(1/2\\) is greater than \\(1/3\\), so the first candidate comes later.
+@expects(vec2i(1i, -1i))
+fn test_cmp_rank_ratio_orders_by_ratio() -> vec2i {
+    return ratio_both(1u, 2u, 1u, 3u);
+}
+
+// The larger weight gives the first candidate priority despite its larger
+// rank: \\(10/4 < 3/1\\).
+@expects(vec2i(-1i, 1i))
+fn test_cmp_rank_ratio_weight_outweighs_rank() -> vec2i {
+    return ratio_both(10u, 4u, 3u, 1u);
+}
+
+// \\(2/4\\) and \\(1/2\\) tie despite different ranks and weights.
+@expects(vec2i(0i))
+fn test_cmp_rank_ratio_equal_ratios_tie() -> vec2i {
+    return ratio_both(2u, 4u, 1u, 2u);
+}
+
+// \\(65536/1 > 1/65536\\). Comparing them must stay exact even though
+// one cross product is \\(2^{32}\\), beyond the `u32` range.
+@expects(vec2i(1i, -1i))
+fn test_cmp_rank_ratio_products_past_32_bits() -> vec2i {
+    return ratio_both(0x10000u, 1u, 1u, 0x10000u);
+}
+
+// For \\(x = 2^{32}-1\\), \\(x/(x-1) < (x-1)/(x-2)\\). The cross products
+// differ by just one, so this checks exact comparison near the input limits.
+@expects(vec2i(-1i, 1i))
+fn test_cmp_rank_ratio_largest_values() -> vec2i {
+    return ratio_both(0xffffffffu, 0xfffffffeu, 0xfffffffeu, 0xfffffffdu);
+}
+
+// Both ratios equal 1, even with ranks and weights near the `u32` limit.
+@expects(vec2i(0i))
+fn test_cmp_rank_ratio_largest_equal_ratios() -> vec2i {
+    return ratio_both(0xffffffffu, 0xffffffffu, 0xfffffffeu, 0xfffffffeu);
+}
+
+// A zero rank with a positive weight comes before every positive ratio
+// and ties with other zero ranks that have positive weights.
+@expects(vec4i(-1i, 1i, 0i, 0i))
+fn test_cmp_rank_ratio_zero_rank() -> vec4i {
+    return vec4i(ratio_both(0u, 1u, 1u, 0xffffffffu), ratio_both(0u, 1u, 0u, 2u));
+}
+
+// A zero weight comes last even when its rank is much smaller than the
+// rank of the candidate with a nonzero weight.
+@expects(vec4i(1i, -1i, 1i, -1i))
+fn test_cmp_rank_ratio_zero_weight_comes_last() -> vec4i {
+    return vec4i(ratio_both(5u, 0u, 0xffffffffu, 1u), ratio_both(1u, 0u, 0xfffffffeu, 0xffffffffu));
+}
+
+// Two zero weights tie regardless of rank, including when one rank is 0.
+@expects(vec4i(0i))
+fn test_cmp_rank_ratio_zero_weights_tie() -> vec4i {
+    return vec4i(ratio_both(3u, 0u, 9u, 0u), ratio_both(0u, 0u, 5u, 0u));
+}
+
+// A zero rank with zero weight is treated as infinite, so it comes after
+// both positive and zero ratios with nonzero weights.
+@expects(vec4i(1i, -1i, 1i, -1i))
+fn test_cmp_rank_ratio_zero_over_zero_comes_last() -> vec4i {
+    return vec4i(ratio_both(0u, 0u, 7u, 1u), ratio_both(0u, 0u, 0u, 1u));
+}
+
+// Returns 2D candidate comparisons for `(a, b)` and `(b, a)`, in that order.
+fn cell_2d_both(rank_a: u32, weight_a: u32, cell_a: vec2i, rank_b: u32, weight_b: u32, cell_b: vec2i) -> vec2i {
+    return vec2i(
+        cmp_rank_ratio_cell_2d(rank_a, weight_a, cell_a, rank_b, weight_b, cell_b),
+        cmp_rank_ratio_cell_2d(rank_b, weight_b, cell_b, rank_a, weight_a, cell_a),
+    );
+}
+
+// The smaller ratio wins: \\(1/3 < 1/2\\), even though its cell comes later.
+@expects(vec2i(-1i, 1i))
+fn test_cmp_rank_ratio_cell_2d_ratio_decides_first() -> vec2i {
+    return cell_2d_both(1u, 3u, vec2i(9i, 9i), 1u, 2u, vec2i(-9i, -9i));
+}
+
+// When ratios tie, signed `x` decides: `-1` comes before `0`, even though
+// the first cell has a larger `y`.
+@expects(vec2i(-1i, 1i))
+fn test_cmp_rank_ratio_cell_2d_signed_x_breaks_tie() -> vec2i {
+    return cell_2d_both(2u, 4u, vec2i(-1i, 5i), 1u, 2u, vec2i(0i, -5i));
+}
+
+// Equal ratios and `x` coordinates leave `y` to decide: `-3` comes before `4`.
+@expects(vec2i(-1i, 1i))
+fn test_cmp_rank_ratio_cell_2d_y_breaks_tie_on_equal_x() -> vec2i {
+    return cell_2d_both(3u, 1u, vec2i(2i, -3i), 3u, 1u, vec2i(2i, 4i));
+}
+
+// The largest signed `x` comes after the smallest, without overflow.
+@expects(vec2i(1i, -1i))
+fn test_cmp_rank_ratio_cell_2d_range_extremes() -> vec2i {
+    return cell_2d_both(1u, 1u, vec2i(2147483647i, 0i), 1u, 1u, vec2i(-2147483647i - 1i, 0i));
+}
+
+// Equal ratios in the same 2D cell tie, even with different ranks and weights.
+@expects(vec2i(0i))
+fn test_cmp_rank_ratio_cell_2d_same_cell_ties() -> vec2i {
+    return cell_2d_both(4u, 2u, vec2i(-6i, 8i), 2u, 1u, vec2i(-6i, 8i));
+}
+
+// Zero weights tie by ratio, so `x` decides which cell comes first.
+@expects(vec2i(1i, -1i))
+fn test_cmp_rank_ratio_cell_2d_zero_weights_use_cell() -> vec2i {
+    return cell_2d_both(0u, 0u, vec2i(1i, 0i), 8u, 0u, vec2i(0i, 7i));
+}
+
+// Returns 3D candidate comparisons for `(a, b)` and `(b, a)`, in that order.
+fn cell_3d_both(rank_a: u32, weight_a: u32, cell_a: vec3i, rank_b: u32, weight_b: u32, cell_b: vec3i) -> vec2i {
+    return vec2i(
+        cmp_rank_ratio_cell_3d(rank_a, weight_a, cell_a, rank_b, weight_b, cell_b),
+        cmp_rank_ratio_cell_3d(rank_b, weight_b, cell_b, rank_a, weight_a, cell_a),
+    );
+}
+
+// The ratio \\(65536/65537\\) comes before 1, even though its cell comes later.
+@expects(vec2i(-1i, 1i))
+fn test_cmp_rank_ratio_cell_3d_ratio_decides_first() -> vec2i {
+    return cell_3d_both(0x10000u, 0x10001u, vec3i(5i), 1u, 1u, vec3i(-5i));
+}
+
+// For equal ratios, compare signed `x`, then `y`, then `z`. Later
+// coordinates cannot override an earlier difference.
+@expects(vec3i(-1i, 1i, -1i))
+fn test_cmp_rank_ratio_cell_3d_axis_order() -> vec3i {
+    let by_x = cmp_rank_ratio_cell_3d(1u, 2u, vec3i(-1i, 9i, 9i), 1u, 2u, vec3i(0i, -9i, -9i));
+    let by_y = cmp_rank_ratio_cell_3d(1u, 2u, vec3i(0i, 1i, -9i), 1u, 2u, vec3i(0i, 0i, 9i));
+    let by_z = cmp_rank_ratio_cell_3d(1u, 2u, vec3i(0i, 0i, -2147483647i - 1i), 1u, 2u, vec3i(0i, 0i, 2147483647i));
+    return vec3i(by_x, by_y, by_z);
+}
+
+// Equal ratios in the same 3D cell tie, even with different ranks and weights.
+@expects(vec2i(0i))
+fn test_cmp_rank_ratio_cell_3d_same_cell_ties() -> vec2i {
+    return cell_3d_both(6u, 3u, vec3i(1i, -2i, 3i), 4u, 2u, vec3i(1i, -2i, 3i));
+}
+
+// Returns a repeatable pseudorandom value for this test invocation (`lane`).
+// Changing `salt` supplies values for different inputs in the same test.
+fn lane_hash(lane: u32, salt: u32) -> u32 {
+    return hash_combine_xor_u32(salt, lane);
+}
+
+// Returns a repeatable rank or weight. Roughly one quarter of values are
+// drawn from 0 to 3 to exercise ties and zero weights more often; the rest
+// can use the full `u32` range.
+fn lane_value(lane: u32, salt: u32) -> u32 {
+    let h = lane_hash(lane, salt);
+    return select(h, h & 3u, (lane_hash(lane, salt ^ 0x5bd1e995u) & 3u) == 0u);
+}
+
+// Returns repeatable cell coordinates from \\(-2^{30}\\) inclusive to
+// \\(2^{30}\\) exclusive on each axis, so coordinate differences fit in `i32`.
+fn lane_cell(lane: u32, salt: u32) -> vec2i {
+    return vec2i(bitcast<i32>(lane_hash(lane, salt)) >> 1u, bitcast<i32>(lane_hash(lane, salt + 1u)) >> 1u);
+}
+
+// Try varied candidates in each test invocation. Reversing a comparison
+// must reverse its sign, and a candidate must tie with itself. Multiplying
+// both rank and weight by the same positive factor must preserve the ratio;
+// when ratios tie, cell coordinates must decide the order.
+@expects(vec4<bool>(true))
+fn test_cmp_rank_ratio_properties(lane: u32) -> vec4<bool> {
+    let rank_a = lane_value(lane, 1u);
+    let weight_a = lane_value(lane, 2u);
+    let rank_b = lane_value(lane, 3u);
+    let weight_b = lane_value(lane, 4u);
+    let cell_a = lane_cell(lane, 5u);
+    let cell_b = lane_cell(lane, 7u);
+
+    let ratio = cmp_rank_ratio(rank_a, weight_a, rank_b, weight_b);
+    let antisymmetric = ratio == -cmp_rank_ratio(rank_b, weight_b, rank_a, weight_a)
+        && cmp_rank_ratio_cell_2d(rank_a, weight_a, cell_a, rank_b, weight_b, cell_b)
+            == -cmp_rank_ratio_cell_2d(rank_b, weight_b, cell_b, rank_a, weight_a, cell_a)
+        && cmp_rank_ratio_cell_3d(rank_a, weight_a, vec3i(cell_a, 1i), rank_b, weight_b, vec3i(cell_b, -1i))
+            == -cmp_rank_ratio_cell_3d(rank_b, weight_b, vec3i(cell_b, -1i), rank_a, weight_a, vec3i(cell_a, 1i));
+
+    let reflexive = cmp_rank_ratio(rank_a, weight_a, rank_a, weight_a) == 0i
+        && cmp_rank_ratio_cell_2d(rank_a, weight_a, cell_a, rank_a, weight_a, cell_a) == 0i;
+
+    // Avoid overflow by scaling a 16-bit value by at most \\(2^{16}\\).
+    let small_rank = rank_a >> 16u;
+    let small_weight = weight_a >> 16u;
+    let factor = (lane_hash(lane, 9u) >> 16u) + 1u;
+    let scaled = cmp_rank_ratio(small_rank, small_weight, small_rank * factor, small_weight * factor) == 0i;
+
+    // The ratios tie, so compute the expected order directly from the cells:
+    // compare `x` first, then `y` if the `x` coordinates match.
+    let cell_sign = select(sign(cell_a.x - cell_b.x), sign(cell_a.y - cell_b.y), cell_a.x == cell_b.x);
+    let by_cell = cmp_rank_ratio_cell_2d(small_rank, small_weight, cell_a, small_rank * factor, small_weight * factor, cell_b)
+        == cell_sign;
+    return vec4(antisymmetric, reflexive, scaled, by_cell);
+}
+
+// Try varied triples of candidates. If A comes no later than B, and B no
+// later than C, A must come no later than C. If either comparison is strict,
+// A must come before C. Different cells must never tie.
+@expects(vec3<bool>(true))
+fn test_cmp_rank_ratio_cell_order_properties(lane: u32) -> vec3<bool> {
+    let rank = vec3u(lane_value(lane, 11u), lane_value(lane, 12u), lane_value(lane, 13u));
+    let weight = vec3u(lane_value(lane, 14u), lane_value(lane, 15u), lane_value(lane, 16u));
+
+    let ab = cmp_rank_ratio(rank.x, weight.x, rank.y, weight.y);
+    let bc = cmp_rank_ratio(rank.y, weight.y, rank.z, weight.z);
+    let ac = cmp_rank_ratio(rank.x, weight.x, rank.z, weight.z);
+    let not_after = ab > 0i || bc > 0i || ac <= 0i;
+    let strict = !(ab <= 0i && bc <= 0i && (ab < 0i || bc < 0i)) || ac < 0i;
+
+    // Move one cell along `x` to ensure the candidates occupy different cells.
+    let cell = lane_cell(lane, 17u);
+    let distinct = cmp_rank_ratio_cell_2d(rank.x, weight.x, cell, rank.y, weight.y, cell + vec2i(1i, 0i)) != 0i;
+    return vec3(not_after, strict, distinct);
+}

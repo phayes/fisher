@@ -21,6 +21,7 @@
   - [Memory](lib/memory.md)
   - [Noise](lib/noise.md)
   - [Rand](lib/rand.md)
+  - [Sampling](lib/sampling.md)
   - [Spatial](lib/spatial.md)
   - [Stats](lib/stats.md)
   - [Transforms](lib/transforms.md)

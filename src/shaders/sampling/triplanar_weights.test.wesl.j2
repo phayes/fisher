@@ -1,0 +1,112 @@
+import nibe_gpu::sampling::triplanar::triplanar_height_weights;
+import nibe_gpu::math::float::comparison::approx_eq_each_vec3f;
+
+// Absolute tolerance for weights in `[0, 1]`: `1e-6` allows for rounding
+// in the scores and normalization, including subtraction of nearby scores.
+const tol = 0.000001;
+
+// Compare each weight with its expected value using the absolute tolerance.
+fn weights_match(actual: vec3f, expected: vec3f) -> vec3<bool> {
+    return approx_eq_each_vec3f(actual, expected, tol, 0.0);
+}
+
+// Scores `(1.6, 1.5, 0)` and depth `0.2` give contributions `(0.2, 0.1, 0)`
+// before normalization: x gets twice the weight of y, and z gets none.
+@expects(vec3<bool>(true))
+fn test_triplanar_height_weights_two_way_blend() -> vec3<bool> {
+    let w = triplanar_height_weights(vec3f(1.0, 1.0, 0.0), vec3f(0.1, 0.0, 0.0), 3.0, 0.2);
+    return weights_match(w, vec3f(0.6666667, 0.3333333, 0.0));
+}
+
+// Scores `(1.5, 1.25, 0.75)` and depth `0.4` give contributions
+// `(0.4, 0.15, 0)` before normalization, excluding the z view.
+@expects(vec3<bool>(true))
+fn test_triplanar_height_weights_three_axes() -> vec3<bool> {
+    let w = triplanar_height_weights(vec3f(2.0, 1.0, 1.0), vec3f(0.0, 0.5, 0.0), 3.0, 0.4);
+    return weights_match(w, vec3f(0.7272727, 0.2727273, 0.0));
+}
+
+// Scores `(1.5, 1.25, 0.75)` with depth `0.4` put the cutoff at `1.1`.
+// The z score is `0.35` below that cutoff and must get exactly zero weight.
+@expects(0.0)
+fn test_triplanar_height_weights_outside_band_is_exactly_zero() -> f32 {
+    let w = triplanar_height_weights(vec3f(2.0, 1.0, 1.0), vec3f(0.0, 0.5, 0.0), 3.0, 0.4);
+    return w.z;
+}
+
+// A zero normal gives each view one third of the facing scale. With scale
+// `3` and heights `(0.5, 0.25, 0)`, the scores are `(1.5, 1.25, 1)`.
+// Depth `0.4` leaves `(0.4, 0.15, 0)`, divided by `0.55` for the weights.
+@expects(vec3<bool>(true))
+fn test_triplanar_height_weights_zero_normal() -> vec3<bool> {
+    let w = triplanar_height_weights(vec3f(0.0), vec3f(0.5, 0.25, 0.0), 3.0, 0.4);
+    return weights_match(w, vec3f(0.7272727, 0.2727273, 0.0));
+}
+
+// A facing scale of `2` gives scores `(1, 1, 0.5)`: the greater y height
+// exactly offsets the stronger x alignment, giving x and y equal weights.
+@expects(vec3<bool>(true))
+fn test_triplanar_height_weights_facing_scale() -> vec3<bool> {
+    let w = triplanar_height_weights(vec3f(2.0, 1.0, 1.0), vec3f(0.0, 0.5, 0.0), 2.0, 0.4);
+    return weights_match(w, vec3f(0.5, 0.5, 0.0));
+}
+
+// Increasing depth to `0.8` includes z in the blend, with contributions
+// `(0.8, 0.55, 0.05)` before normalization.
+@expects(vec3<bool>(true))
+fn test_triplanar_height_weights_blend_depth() -> vec3<bool> {
+    let w = triplanar_height_weights(vec3f(2.0, 1.0, 1.0), vec3f(0.0, 0.5, 0.0), 3.0, 0.8);
+    return weights_match(w, vec3f(0.5714286, 0.3928571, 0.0357143));
+}
+
+// Changing component signs or scaling the whole normal leaves the weights
+// unchanged; both cases use the same independently calculated expectation.
+@expects(vec2<bool>(true))
+fn test_triplanar_height_weights_normal_sign_and_length() -> vec2<bool> {
+    let expected = vec3f(0.7272727, 0.2727273, 0.0);
+    let negated = triplanar_height_weights(vec3f(-2.0, 1.0, -1.0), vec3f(0.0, 0.5, 0.0), 3.0, 0.4);
+    let long = triplanar_height_weights(vec3f(-2000.0, 1000.0, -1000.0), vec3f(0.0, 0.5, 0.0), 3.0, 0.4);
+    return vec2(all(weights_match(negated, expected)), all(weights_match(long, expected)));
+}
+
+// A sufficiently high texture value overrides surface alignment. Scores
+// `(3, 3.5, 0)` select y alone, even though the surface normal points along x.
+@expects(vec3<bool>(true))
+fn test_triplanar_height_weights_height_overrides_facing() -> vec3<bool> {
+    let w = triplanar_height_weights(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 3.5, 0.0), 3.0, 0.2);
+    return weights_match(w, vec3f(0.0, 1.0, 0.0));
+}
+
+// Zero heights make direction alone control the blend. Alignment `(0.75, 0.25,
+// 0)` gives scores `(0.375, 0.125, 0)` at scale `0.5`; depth `0.5` leaves
+// contributions `(0.5, 0.25, 0.125)`. Scale `3` gives scores `(2.25, 0.75, 0)`,
+// so depth `0.2` selects x alone.
+@expects(vec2<bool>(true))
+fn test_triplanar_height_weights_zero_heights() -> vec2<bool> {
+    let soft = triplanar_height_weights(vec3f(3.0, 1.0, 0.0), vec3f(0.0), 0.5, 0.5);
+    let sharp = triplanar_height_weights(vec3f(3.0, 1.0, 0.0), vec3f(0.0), 3.0, 0.2);
+    return vec2(
+        all(weights_match(soft, vec3f(0.5714286, 0.2857143, 0.1428571))),
+        all(weights_match(sharp, vec3f(1.0, 0.0, 0.0))),
+    );
+}
+
+// Equal scores give all three views equal weights.
+@expects(vec3<bool>(true))
+fn test_triplanar_height_weights_equal_scores() -> vec3<bool> {
+    let w = triplanar_height_weights(vec3f(-1.0, 1.0, 1.0), vec3f(0.25), 3.0, 0.2);
+    return weights_match(w, vec3f(0.3333333));
+}
+
+// A depth smaller than the rounding step at the scores still selects the
+// highest views. Scores `(1003, 0, 0)` select x; `(1001, 1001, 1)` split the
+// weight equally between x and y.
+@expects(vec2<bool>(true))
+fn test_triplanar_height_weights_tiny_depth() -> vec2<bool> {
+    let single = triplanar_height_weights(vec3f(1.0, 0.0, 0.0), vec3f(1000.0, 0.0, 0.0), 3.0, 0.000001);
+    let tied = triplanar_height_weights(vec3f(1.0, 1.0, 1.0), vec3f(1000.0, 1000.0, 0.0), 3.0, 0.000001);
+    return vec2(
+        all(weights_match(single, vec3f(1.0, 0.0, 0.0))),
+        all(weights_match(tied, vec3f(0.5, 0.5, 0.0))),
+    );
+}

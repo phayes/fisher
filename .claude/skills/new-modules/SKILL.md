@@ -1,6 +1,6 @@
 ---
 name: new-modules
-description: Add new Nibe shader modules in parallel. A coordinator assigns one leaf module to each worker in its own worktree, reviews each commit, merges the approved work, then runs the full checks and a deduplication sweep. Use when asked to add one or more new library modules, or to work through module items on the roadmap.
+description: Add new Nibe shader modules, or new functions in existing modules, in parallel. A coordinator assigns each worker one module (new or existing) in its own worktree, reviews each commit, merges the approved work, then runs the full checks and a deduplication sweep. Use when asked to add one or more new library modules, or to work through module items on the roadmap.
 ---
 
 # Adding new modules
@@ -14,12 +14,15 @@ neither is given, ask.
 
 ## 1. Assign
 
-Split the request into leaf modules: one module with a small number of related
-functions.
+Split the request into leaf assignments. An assignment is a small number of
+related functions in one module: either a new module, or additions to one
+existing module.
 
-Never assign work where one module might depend on another being written in
-this run, in either direction. That includes two modules that would both need
-the same new helper. If the request looks like it has such a dependency, do
+Never assign work where one assignment might depend on another being written
+in this run, in either direction. That includes two assignments that would
+both need the same new helper. Never give two workers in one run the same
+module, new or existing: no two workers may touch the same template or test
+template. If the request looks like it has such a dependency, do
 not resolve it yourself: tell the user which modules are involved and why,
 and ask how to proceed before spawning anything that is affected.
 
@@ -46,30 +49,34 @@ report as the truth, even where they differ from the assignment you gave.
 
 Use this brief, filling in the assignment:
 
-> You are adding one new module to Nibe, working alone in your own worktree.
+> You are adding functions to Nibe, working alone in your own worktree. They go
+> in one module: a new one, or the existing one your assignment names.
 >
-> **Assignment:** <topic, functions wanted, source of the request>
+> **Assignment:** <topic, functions wanted, source of the request, and the
+> existing module if the functions extend one>
 >
-> Other modules being written right now, which you must stay clear of:
+> Other work happening right now, which you must stay clear of:
 > <the other workers' assignments>
 >
 > Read `AGENTS.md` and `docs/contributing/index.md`, then the guides it links
 > for writing shaders, contracts, style, and tests (and collectives, if your
 > module uses the workgroup). Follow them.
 >
-> You decide the module path, function names, supported types, and the
-> contract. Search the existing library first, so you do not duplicate
-> something that already exists and so your names fit their neighbours.
+> You decide the function names, supported types, and the contract, and for a
+> new module its path. Search the existing library first, so you do not
+> duplicate something that already exists and so your names fit their
+> neighbours. In an existing module, leave its current public functions and
+> their contracts unchanged unless you ask the coordinator first.
 >
 > **Do not look up other implementations.** Write the first version from the
 > contributor guides, the existing library, and your own knowledge. No web
 > search, no reading other libraries' source. This keeps the licensing clean.
 > You will be asked to look at prior art later.
 >
-> **Files you may change:** your module's template, its test templates, and
-> the generated `shaders/` output for your module. Do not change
-> `src/types.toml`, `src/shaders/testing/`, other shared `.j2` files, other
-> modules, `docs/`, or any Rust. If you need one of those changed, stop, tell
+> **Files you may change:** your module's template, its test templates (new
+> or existing), and the generated `shaders/` output for your module. Do not
+> change `src/types.toml`, `src/shaders/testing/`, other shared `.j2` files,
+> other modules, `docs/`, or any Rust. If you need one of those changed, stop, tell
 > the coordinator what you need and why, and wait for instructions.
 >
 > **Checks:** run `nibe generate`, then `nibe check`, then `nibe test` with
@@ -83,9 +90,9 @@ Use this brief, filling in the assignment:
 > If you hit a bug in Nibe, the toolchain, or the platform, stop and report it.
 > Do not work around it.
 >
-> When the module is done, commit it in your worktree and finish with a report.
+> When the work is done, commit it in your worktree and finish with a report.
 > Put the commit hash on the first line, because the coordinator sees only the
-> start of your message. Then give the module path and public functions, the exact test
+> start of your message. Then give the module path and the public functions you added, the exact test
 > commands you ran with their results and the adapter and backend they ran on,
 > anything you could not do, and anything you are unsure of.
 

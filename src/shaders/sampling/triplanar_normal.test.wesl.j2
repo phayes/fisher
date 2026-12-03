@@ -1,0 +1,149 @@
+import nibe_gpu::sampling::triplanar::{
+    triplanar_normal_whiteout,
+    triplanar_top_normal_whiteout,
+    triplanar_uvs,
+};
+import nibe_gpu::math::float::comparison::approx_eq_abs_vec3f;
+
+// Absolute tolerance for unit-normal components: `1e-6` allows for rounding
+// in the blend and normalization (about 8 ULP at a component value of `1`).
+const tol = 0.000001;
+
+// Distinct components make axis swaps and incorrect signs visible. `surface`
+// has unit length; `detail` also checks that non-unit samples are accepted.
+const surface = vec3f(0.48, 0.6, 0.64);
+const detail = vec3f(0.1, 0.2, 0.5);
+const flat_detail = vec3f(0.0, 0.0, 1.0);
+
+// Each view alone matches a hand-calculated blend using its image axes:
+// x has right -z and top +y; y has right +x and top -z; z has right +x and top +y.
+@expects(vec3<bool>(true))
+fn test_triplanar_normal_whiteout_each_projection() -> vec3<bool> {
+    let from_x = triplanar_normal_whiteout(detail, flat_detail, flat_detail, surface, vec3f(1.0, 0.0, 0.0));
+    let from_y = triplanar_normal_whiteout(flat_detail, detail, flat_detail, surface, vec3f(0.0, 1.0, 0.0));
+    let from_z = triplanar_normal_whiteout(flat_detail, flat_detail, detail, surface, vec3f(0.0, 0.0, 1.0));
+    return vec3(
+        approx_eq_abs_vec3f(from_x, normalize(vec3f(0.24, 0.8, 0.54)), tol),
+        approx_eq_abs_vec3f(from_y, normalize(vec3f(0.58, 0.3, 0.44)), tol),
+        approx_eq_abs_vec3f(from_z, normalize(vec3f(0.58, 0.8, 0.32)), tol),
+    );
+}
+
+// Mixing the three hand-calculated blends with weights `(0.5, 0.25, 0.25)`
+// gives `(0.41, 0.675, 0.46)` before normalization. Scaling all weights by
+// the same positive factor preserves the result for these inputs.
+@expects(vec2<bool>(true))
+fn test_triplanar_normal_whiteout_blend() -> vec2<bool> {
+    let expected = normalize(vec3f(0.41, 0.675, 0.46));
+    let unit_sum = triplanar_normal_whiteout(detail, detail, detail, surface, vec3f(0.5, 0.25, 0.25));
+    let scaled = triplanar_normal_whiteout(detail, detail, detail, surface, vec3f(2.0, 1.0, 1.0));
+    return vec2(approx_eq_abs_vec3f(unit_sum, expected, tol), approx_eq_abs_vec3f(scaled, expected, tol));
+}
+
+// On negative x and z faces, the component along the view axis keeps the
+// surface normal's sign, while the image's right and top directions stay fixed.
+@expects(vec2<bool>(true))
+fn test_triplanar_normal_whiteout_negative_faces() -> vec2<bool> {
+    let n = vec3f(-0.48, 0.6, -0.64);
+    let from_x = triplanar_normal_whiteout(detail, flat_detail, flat_detail, n, vec3f(1.0, 0.0, 0.0));
+    let from_z = triplanar_normal_whiteout(flat_detail, flat_detail, detail, n, vec3f(0.0, 0.0, 1.0));
+    return vec2(
+        approx_eq_abs_vec3f(from_x, normalize(vec3f(-0.24, 0.8, -0.74)), tol),
+        approx_eq_abs_vec3f(from_z, normalize(vec3f(-0.38, 0.8, -0.32)), tol),
+    );
+}
+
+// Negating the detail normal's z component preserves the expected x-view blend.
+@expects(true)
+fn test_triplanar_normal_whiteout_negative_detail_z() -> bool {
+    let flipped = vec3f(0.1, 0.2, -0.5);
+    let n = triplanar_normal_whiteout(flipped, flat_detail, flat_detail, surface, vec3f(1.0, 0.0, 0.0));
+    return approx_eq_abs_vec3f(n, normalize(vec3f(0.24, 0.8, 0.54)), tol);
+}
+
+// Flat samples in all three views preserve the surface normal.
+@expects(true)
+fn test_triplanar_normal_whiteout_flat_detail_keeps_normal() -> bool {
+    let n = triplanar_normal_whiteout(flat_detail, flat_detail, flat_detail, surface, vec3f(0.2, 0.3, 0.5));
+    return approx_eq_abs_vec3f(n, surface, tol);
+}
+
+// Detail exactly cancels the surface normal in the x view, so the zero
+// blend falls back to the original surface normal.
+@expects(vec3f(0.0, 0.6, 0.8))
+fn test_triplanar_normal_whiteout_cancelled_returns_normal() -> vec3f {
+    let n = vec3f(0.0, 0.6, 0.8);
+    return triplanar_normal_whiteout(vec3f(0.8, -0.6, 0.5), flat_detail, flat_detail, n, vec3f(1.0, 0.0, 0.0));
+}
+
+// Normal-map tilts must agree with the sampled image: right follows increasing
+// `u`, and top follows decreasing `v`. For each axis and face, the `(0.6, 0.8)`
+// tilt contributes `0.6` along the image direction and `0.8` along the surface
+// normal. UV steps supply the image directions independently of the blend.
+{% for axis, unit in [("x", [1, 0, 0]), ("y", [0, 1, 0]), ("z", [0, 0, 1])] %}
+{% for face, sign in [("pos", 1), ("neg", -1)] %}
+
+@expects(vec4<bool>(true))
+fn test_triplanar_normal_whiteout_matches_uvs_{{ axis }}_{{ face }}() -> vec4<bool> {
+    let w = {{ literal("vec3f", unit) }};
+    let n = {{ literal("f32", sign) }} * w;
+
+    // Find image right and top by measuring UV changes for unit position steps.
+    let origin = triplanar_uvs(vec3f(0.0)).{{ axis }};
+    let step_x = triplanar_uvs(vec3f(1.0, 0.0, 0.0)).{{ axis }} - origin;
+    let step_y = triplanar_uvs(vec3f(0.0, 1.0, 0.0)).{{ axis }} - origin;
+    let step_z = triplanar_uvs(vec3f(0.0, 0.0, 1.0)).{{ axis }} - origin;
+    let right = vec3f(step_x.x, step_y.x, step_z.x);
+    let top = -vec3f(step_x.y, step_y.y, step_z.y);
+
+    let toward_right = vec3f(0.6, 0.0, 0.8);
+    let toward_top = vec3f(0.0, 0.6, 0.8);
+{% if axis == "x" %}
+    let r = triplanar_normal_whiteout(toward_right, flat_detail, flat_detail, n, w);
+    let t = triplanar_normal_whiteout(toward_top, flat_detail, flat_detail, n, w);
+{% elif axis == "y" %}
+    let r = triplanar_normal_whiteout(flat_detail, toward_right, flat_detail, n, w);
+    let t = triplanar_normal_whiteout(flat_detail, toward_top, flat_detail, n, w);
+{% else %}
+    let r = triplanar_normal_whiteout(flat_detail, flat_detail, toward_right, n, w);
+    let t = triplanar_normal_whiteout(flat_detail, flat_detail, toward_top, n, w);
+{% endif %}
+    return vec4(
+        approx_eq_abs_vec3f(r, 0.6 * right + 0.8 * n, tol),
+        approx_eq_abs_vec3f(t, 0.6 * top + 0.8 * n, tol),
+        dot(right, right) == 1.0,
+        dot(top, top) == 1.0,
+    );
+}
+{% endfor %}
+{% endfor %}
+
+// The y-only helper matches hand-calculated blends for surfaces facing
+// toward both positive and negative y.
+@expects(vec2<bool>(true))
+fn test_triplanar_top_normal_whiteout_values() -> vec2<bool> {
+    let above = triplanar_top_normal_whiteout(detail, surface);
+    let below = triplanar_top_normal_whiteout(detail, vec3f(0.48, -0.6, 0.64));
+    return vec2(
+        approx_eq_abs_vec3f(above, normalize(vec3f(0.58, 0.3, 0.44)), tol),
+        approx_eq_abs_vec3f(below, normalize(vec3f(0.58, -0.3, 0.44)), tol),
+    );
+}
+
+// The y-only helper preserves the surface normal for flat detail and ignores
+// the sign of the detail's z component for a tilted sample.
+@expects(vec2<bool>(true))
+fn test_triplanar_top_normal_whiteout_flat_and_flipped_detail() -> vec2<bool> {
+    let flat = triplanar_top_normal_whiteout(flat_detail, surface);
+    let flipped = triplanar_top_normal_whiteout(vec3f(0.1, 0.2, -0.5), surface);
+    return vec2(
+        approx_eq_abs_vec3f(flat, surface, tol),
+        approx_eq_abs_vec3f(flipped, normalize(vec3f(0.58, 0.3, 0.44)), tol),
+    );
+}
+
+// Exact cancellation in the y-only blend returns the original surface normal.
+@expects(vec3f(0.6, 0.0, 0.8))
+fn test_triplanar_top_normal_whiteout_cancelled_returns_normal() -> vec3f {
+    return triplanar_top_normal_whiteout(vec3f(-0.6, 0.8, 0.5), vec3f(0.6, 0.0, 0.8));
+}
