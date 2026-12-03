@@ -253,7 +253,9 @@ mesh-specific and stay in MOPMesh.
     uniform and Gaussian distributions, low-discrepancy sequences including the
     Fibonacci sphere, triangle, disk and sphere sampling, stratified values, and
     categorical choice by weight or by conditional probability), `stats`
-    (online mean, variance and covariance with merging) and `linalg` (2×2, 3×3
+    (online mean, variance, covariance, skewness and excess kurtosis with
+    merging, and workgroup-wide combination of one accumulator per invocation)
+    and `linalg` (2×2, 3×3
     and 4×4 inverse, cofactor and adjugate matrices, outer products, the
     cross-product matrix).
 
@@ -261,7 +263,6 @@ mesh-specific and stay in MOPMesh.
 
     - linalg — Decompositions, linear systems and eigenvalues.
     - encoding — Compact numeric formats.
-    - stats — Higher moments.
     - diff — Finite differences, gradients, Jacobians, divergence, curl and Laplacians.
 
     ## Phase 4 — Geometry and data structures

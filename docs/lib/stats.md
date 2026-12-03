@@ -2,6 +2,598 @@
 
 # stats
 
+## Module `stats/moments`
+
+Running [skewness](https://en.wikipedia.org/wiki/Skewness) and
+[kurtosis](https://en.wikipedia.org/wiki/Kurtosis) without storing samples.
+
+This example merges two accumulators and returns the skewness and excess kurtosis of all
+four samples:
+
+```wesl
+import nibe::stats::moments::{
+    online_moments_init_f32,
+    online_moments_push_f32,
+    online_moments_merge_f32,
+    online_moments_skewness_f32,
+    online_moments_excess_kurtosis_f32,
+};
+
+fn summarize() -> vec2f {
+    var first = online_moments_init_f32();
+    first = online_moments_push_f32(first, 1.0);
+    first = online_moments_push_f32(first, 2.0);
+
+    var second = online_moments_init_f32();
+    second = online_moments_push_f32(second, 3.0);
+    second = online_moments_push_f32(second, 10.0);
+
+    // Skewness about `1.018` and excess kurtosis `-0.7696`, up to rounding.
+    let total = online_moments_merge_f32(first, second);
+    return vec2f(online_moments_skewness_f32(total), online_moments_excess_kurtosis_f32(total));
+}
+```
+
+Notes:
+
+- Names end in `_f32`, `_vec2f`, `_vec3f` or `_vec4f`; vector components are separate
+  statistics sharing one `count`.
+- For the mean and variance, convert with `online_moments_to_stats` and use the functions in
+  `nibe::stats::online`.
+- Accuracy drops when the mean is large compared with the spread. No error bound is promised.
+- Different push and merge orders can round differently.
+- Credits: Pébay, [Formulas for robust, one-pass parallel computation of covariances and arbitrary-order statistical moments](https://doi.org/10.2172/1028931)
+  (Sandia report SAND2008-6212, 2008) for merges; Terriberry, *Computing higher-order
+  moments online*, for pushes.
+
+### OnlineMoments
+
+Running mean, variance, skewness and kurtosis of a stream of samples.
+
+Create one with `online_moments_init`, or build one from your own summary values: the fields
+are public and can be read or set directly.
+
+<div class="nibe-variants" data-family="OnlineMoments" data-axes="type">
+
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::moments::OnlineMoments_f32">
+
+#### `nibe::stats::moments::OnlineMoments_f32`
+
+```wgsl
+public struct OnlineMoments_f32 {
+    count: u32,
+    mean: f32,
+    m2: f32,
+    m3: f32,
+    m4: f32,
+}
+```
+
+Fields:
+
+- `count: u32`
+
+  Number of samples. Zero marks an empty accumulator, whose other fields every function
+  ignores.
+
+- `mean: f32`
+
+  Mean of the samples. It has no statistical meaning while `count` is zero.
+
+- `m2: f32`
+
+  Sum of squared differences between each sample and `mean`, up to rounding.
+
+- `m3: f32`
+
+  Sum of cubed differences between each sample and `mean`, up to rounding.
+
+- `m4: f32`
+
+  Sum of fourth powers of the differences between each sample and `mean`, up to rounding.
+
+</div>
+
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::moments::OnlineMoments_vec2f">
+
+#### `nibe::stats::moments::OnlineMoments_vec2f`
+
+```wgsl
+public struct OnlineMoments_vec2f {
+    count: u32,
+    mean: vec2f,
+    m2: vec2f,
+    m3: vec2f,
+    m4: vec2f,
+}
+```
+
+Vector components are separate statistics that share one `count`.
+
+Fields:
+
+- `count: u32`
+
+  Number of samples. Zero marks an empty accumulator, whose other fields every function
+  ignores.
+
+- `mean: vec2f`
+
+  Mean of the samples. It has no statistical meaning while `count` is zero.
+
+- `m2: vec2f`
+
+  Sum of squared differences between each sample and `mean`, up to rounding.
+
+- `m3: vec2f`
+
+  Sum of cubed differences between each sample and `mean`, up to rounding.
+
+- `m4: vec2f`
+
+  Sum of fourth powers of the differences between each sample and `mean`, up to rounding.
+
+</div>
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::moments::OnlineMoments_vec3f">
+
+#### `nibe::stats::moments::OnlineMoments_vec3f`
+
+```wgsl
+public struct OnlineMoments_vec3f {
+    count: u32,
+    mean: vec3f,
+    m2: vec3f,
+    m3: vec3f,
+    m4: vec3f,
+}
+```
+
+Vector components are separate statistics that share one `count`.
+
+Fields:
+
+- `count: u32`
+
+  Number of samples. Zero marks an empty accumulator, whose other fields every function
+  ignores.
+
+- `mean: vec3f`
+
+  Mean of the samples. It has no statistical meaning while `count` is zero.
+
+- `m2: vec3f`
+
+  Sum of squared differences between each sample and `mean`, up to rounding.
+
+- `m3: vec3f`
+
+  Sum of cubed differences between each sample and `mean`, up to rounding.
+
+- `m4: vec3f`
+
+  Sum of fourth powers of the differences between each sample and `mean`, up to rounding.
+
+</div>
+
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::moments::OnlineMoments_vec4f">
+
+#### `nibe::stats::moments::OnlineMoments_vec4f`
+
+```wgsl
+public struct OnlineMoments_vec4f {
+    count: u32,
+    mean: vec4f,
+    m2: vec4f,
+    m3: vec4f,
+    m4: vec4f,
+}
+```
+
+Vector components are separate statistics that share one `count`.
+
+Fields:
+
+- `count: u32`
+
+  Number of samples. Zero marks an empty accumulator, whose other fields every function
+  ignores.
+
+- `mean: vec4f`
+
+  Mean of the samples. It has no statistical meaning while `count` is zero.
+
+- `m2: vec4f`
+
+  Sum of squared differences between each sample and `mean`, up to rounding.
+
+- `m3: vec4f`
+
+  Sum of cubed differences between each sample and `mean`, up to rounding.
+
+- `m4: vec4f`
+
+  Sum of fourth powers of the differences between each sample and `mean`, up to rounding.
+
+</div>
+
+</div>
+
+### online_moments_excess_kurtosis
+
+Returns the population excess kurtosis, `count * m4 / m2^2 - 3`. It is near zero for samples
+from a normal distribution; positive values mean heavier tails.
+
+Returns exactly zero for fewer than two samples or where `m2` is zero.
+
+<div class="nibe-variants" data-family="online_moments_excess_kurtosis" data-axes="type">
+
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::moments::online_moments_excess_kurtosis_f32">
+
+#### `nibe::stats::moments::online_moments_excess_kurtosis_f32`
+
+```wgsl
+@must_use
+public fn online_moments_excess_kurtosis_f32(moments: OnlineMoments_f32) -> f32
+```
+
+</div>
+
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::moments::online_moments_excess_kurtosis_vec2f">
+
+#### `nibe::stats::moments::online_moments_excess_kurtosis_vec2f`
+
+```wgsl
+@must_use
+public fn online_moments_excess_kurtosis_vec2f(moments: OnlineMoments_vec2f) -> vec2f
+```
+
+Vector components are separate statistics that share one `count`.
+
+</div>
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::moments::online_moments_excess_kurtosis_vec3f">
+
+#### `nibe::stats::moments::online_moments_excess_kurtosis_vec3f`
+
+```wgsl
+@must_use
+public fn online_moments_excess_kurtosis_vec3f(moments: OnlineMoments_vec3f) -> vec3f
+```
+
+Vector components are separate statistics that share one `count`.
+
+</div>
+
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::moments::online_moments_excess_kurtosis_vec4f">
+
+#### `nibe::stats::moments::online_moments_excess_kurtosis_vec4f`
+
+```wgsl
+@must_use
+public fn online_moments_excess_kurtosis_vec4f(moments: OnlineMoments_vec4f) -> vec4f
+```
+
+Vector components are separate statistics that share one `count`.
+
+</div>
+
+</div>
+
+### online_moments_init
+
+Returns an empty accumulator, with every field zero.
+
+<div class="nibe-variants" data-family="online_moments_init" data-axes="type">
+
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::moments::online_moments_init_f32">
+
+#### `nibe::stats::moments::online_moments_init_f32`
+
+```wgsl
+@must_use
+public fn online_moments_init_f32() -> OnlineMoments_f32
+```
+
+</div>
+
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::moments::online_moments_init_vec2f">
+
+#### `nibe::stats::moments::online_moments_init_vec2f`
+
+```wgsl
+@must_use
+public fn online_moments_init_vec2f() -> OnlineMoments_vec2f
+```
+
+</div>
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::moments::online_moments_init_vec3f">
+
+#### `nibe::stats::moments::online_moments_init_vec3f`
+
+```wgsl
+@must_use
+public fn online_moments_init_vec3f() -> OnlineMoments_vec3f
+```
+
+</div>
+
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::moments::online_moments_init_vec4f">
+
+#### `nibe::stats::moments::online_moments_init_vec4f`
+
+```wgsl
+@must_use
+public fn online_moments_init_vec4f() -> OnlineMoments_vec4f
+```
+
+</div>
+
+</div>
+
+### online_moments_merge
+
+Returns one accumulator holding the samples of both `a` and `b`.
+
+Requires:
+
+- Every sample within `2^20` of the mean of all samples. This keeps `m2`, `m3`, `m4` and
+  every intermediate finite for any `count`. The limit is far tighter than for
+  `OnlineStats` because `m4` grows with the fourth power of the spread.
+- A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
+
+Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
+below 2^-23.
+
+Samples very close to the mean can flush `m3` or `m4` to zero while `m2` stays nonzero, and
+skewness then returns zero or excess kurtosis `-3`.
+
+If either side is empty, returns the other unchanged. Otherwise, matches pushing all samples
+into one accumulator, up to rounding.
+
+<div class="nibe-variants" data-family="online_moments_merge" data-axes="type">
+
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::moments::online_moments_merge_f32">
+
+#### `nibe::stats::moments::online_moments_merge_f32`
+
+```wgsl
+@must_use
+public fn online_moments_merge_f32(a: OnlineMoments_f32, b: OnlineMoments_f32) -> OnlineMoments_f32
+```
+
+</div>
+
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::moments::online_moments_merge_vec2f">
+
+#### `nibe::stats::moments::online_moments_merge_vec2f`
+
+```wgsl
+@must_use
+public fn online_moments_merge_vec2f(a: OnlineMoments_vec2f, b: OnlineMoments_vec2f) -> OnlineMoments_vec2f
+```
+
+Vector components are separate statistics that share one `count`.
+
+</div>
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::moments::online_moments_merge_vec3f">
+
+#### `nibe::stats::moments::online_moments_merge_vec3f`
+
+```wgsl
+@must_use
+public fn online_moments_merge_vec3f(a: OnlineMoments_vec3f, b: OnlineMoments_vec3f) -> OnlineMoments_vec3f
+```
+
+Vector components are separate statistics that share one `count`.
+
+</div>
+
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::moments::online_moments_merge_vec4f">
+
+#### `nibe::stats::moments::online_moments_merge_vec4f`
+
+```wgsl
+@must_use
+public fn online_moments_merge_vec4f(a: OnlineMoments_vec4f, b: OnlineMoments_vec4f) -> OnlineMoments_vec4f
+```
+
+Vector components are separate statistics that share one `count`.
+
+</div>
+
+</div>
+
+### online_moments_push
+
+Returns `moments` with `value` added.
+
+Requires:
+
+- Every sample within `2^20` of the mean of all samples. This keeps `m2`, `m3`, `m4` and
+  every intermediate finite for any `count`. The limit is far tighter than for
+  `OnlineStats` because `m4` grows with the fourth power of the spread.
+- A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
+
+Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
+below 2^-23.
+
+Samples very close to the mean can flush `m3` or `m4` to zero while `m2` stays nonzero, and
+skewness then returns zero or excess kurtosis `-3`.
+
+For an empty accumulator, returns `count` one, `mean` exactly `value`, and `m2`, `m3` and
+`m4` zero.
+
+<div class="nibe-variants" data-family="online_moments_push" data-axes="type">
+
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::moments::online_moments_push_f32">
+
+#### `nibe::stats::moments::online_moments_push_f32`
+
+```wgsl
+@must_use
+public fn online_moments_push_f32(moments: OnlineMoments_f32, value: f32) -> OnlineMoments_f32
+```
+
+</div>
+
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::moments::online_moments_push_vec2f">
+
+#### `nibe::stats::moments::online_moments_push_vec2f`
+
+```wgsl
+@must_use
+public fn online_moments_push_vec2f(moments: OnlineMoments_vec2f, value: vec2f) -> OnlineMoments_vec2f
+```
+
+Vector components are separate statistics that share one `count`.
+
+</div>
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::moments::online_moments_push_vec3f">
+
+#### `nibe::stats::moments::online_moments_push_vec3f`
+
+```wgsl
+@must_use
+public fn online_moments_push_vec3f(moments: OnlineMoments_vec3f, value: vec3f) -> OnlineMoments_vec3f
+```
+
+Vector components are separate statistics that share one `count`.
+
+</div>
+
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::moments::online_moments_push_vec4f">
+
+#### `nibe::stats::moments::online_moments_push_vec4f`
+
+```wgsl
+@must_use
+public fn online_moments_push_vec4f(moments: OnlineMoments_vec4f, value: vec4f) -> OnlineMoments_vec4f
+```
+
+Vector components are separate statistics that share one `count`.
+
+</div>
+
+</div>
+
+### online_moments_skewness
+
+Returns the population skewness, `sqrt(count) * m3 / m2^1.5`. Positive values mean a longer
+tail above the mean; negative values, below it.
+
+Returns exactly zero for fewer than two samples or where `m2` is zero.
+
+<div class="nibe-variants" data-family="online_moments_skewness" data-axes="type">
+
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::moments::online_moments_skewness_f32">
+
+#### `nibe::stats::moments::online_moments_skewness_f32`
+
+```wgsl
+@must_use
+public fn online_moments_skewness_f32(moments: OnlineMoments_f32) -> f32
+```
+
+</div>
+
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::moments::online_moments_skewness_vec2f">
+
+#### `nibe::stats::moments::online_moments_skewness_vec2f`
+
+```wgsl
+@must_use
+public fn online_moments_skewness_vec2f(moments: OnlineMoments_vec2f) -> vec2f
+```
+
+Vector components are separate statistics that share one `count`.
+
+</div>
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::moments::online_moments_skewness_vec3f">
+
+#### `nibe::stats::moments::online_moments_skewness_vec3f`
+
+```wgsl
+@must_use
+public fn online_moments_skewness_vec3f(moments: OnlineMoments_vec3f) -> vec3f
+```
+
+Vector components are separate statistics that share one `count`.
+
+</div>
+
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::moments::online_moments_skewness_vec4f">
+
+#### `nibe::stats::moments::online_moments_skewness_vec4f`
+
+```wgsl
+@must_use
+public fn online_moments_skewness_vec4f(moments: OnlineMoments_vec4f) -> vec4f
+```
+
+Vector components are separate statistics that share one `count`.
+
+</div>
+
+</div>
+
+### online_moments_to_stats
+
+Returns the `count`, `mean` and `m2` of `moments` as an `OnlineStats` from
+`nibe::stats::online`, for use with its variance functions.
+
+<div class="nibe-variants" data-family="online_moments_to_stats" data-axes="type">
+
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::moments::online_moments_to_stats_f32">
+
+#### `nibe::stats::moments::online_moments_to_stats_f32`
+
+```wgsl
+@must_use
+public fn online_moments_to_stats_f32(moments: OnlineMoments_f32) -> OnlineStats_f32
+```
+
+</div>
+
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::moments::online_moments_to_stats_vec2f">
+
+#### `nibe::stats::moments::online_moments_to_stats_vec2f`
+
+```wgsl
+@must_use
+public fn online_moments_to_stats_vec2f(moments: OnlineMoments_vec2f) -> OnlineStats_vec2f
+```
+
+</div>
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::moments::online_moments_to_stats_vec3f">
+
+#### `nibe::stats::moments::online_moments_to_stats_vec3f`
+
+```wgsl
+@must_use
+public fn online_moments_to_stats_vec3f(moments: OnlineMoments_vec3f) -> OnlineStats_vec3f
+```
+
+</div>
+
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::moments::online_moments_to_stats_vec4f">
+
+#### `nibe::stats::moments::online_moments_to_stats_vec4f`
+
+```wgsl
+@must_use
+public fn online_moments_to_stats_vec4f(moments: OnlineMoments_vec4f) -> OnlineStats_vec4f
+```
+
+</div>
+
+</div>
+
 ## Module `stats/online`
 
 Running mean, [variance](https://en.wikipedia.org/wiki/Variance) and [covariance](https://en.wikipedia.org/wiki/Covariance) without storing samples.
@@ -38,7 +630,8 @@ Notes:
   statistics sharing one `count`.
 - Accuracy drops when the mean is large compared with the spread. No error bound is promised.
 - Different push and merge orders can round differently.
-- For a plain sum or mean across a workgroup, use `reduce_sum` in
+- To combine one accumulator per invocation across a workgroup, use
+  `nibe::stats::workgroup`. For a plain sum or mean, use `reduce_sum` in
   `nibe::collectives::reduce`.
 - Credits: Welford, [Note on a method for calculating corrected sums of squares and products](https://doi.org/10.1080/00401706.1962.10490022)
   (Technometrics, 1962) for pushes; Chan, Golub and LeVeque,
@@ -947,6 +1540,385 @@ public fn online_stats_sample_variance_vec4f(stats: OnlineStats_vec4f) -> vec4f
 ```
 
 Vector components are separate statistics that share one `count`.
+
+</div>
+
+</div>
+
+## Module `stats/workgroup`
+
+Combine one running-statistics accumulator per invocation (lane) into one
+accumulator for the whole workgroup.
+
+Each lane summarizes its own samples with `nibe::stats::online` or
+`nibe::stats::moments`, then every
+lane calls a reduction here and receives the workgroup's combined
+accumulator. This example finds the mean and population variance of the
+samples in a buffer with one workgroup:
+
+```wesl
+public import nibe::workgroup::WORKGROUP_SIZE;
+import nibe::workgroup::WorkgroupContext;
+import nibe::stats::online::{
+    online_stats_init_f32,
+    online_stats_push_f32,
+    online_stats_population_variance_f32,
+};
+import nibe::stats::workgroup::reduce_online_stats_f32;
+
+@group(0) @binding(0) var<storage, read> samples: array<f32>;
+@group(0) @binding(1) var<storage, read_write> summary: vec2f;
+
+@compute @workgroup_size(WORKGROUP_SIZE)
+fn main(ctx: WorkgroupContext) {
+    // Each lane pushes every `WORKGROUP_SIZE`-th sample, starting at its own index.
+    var stats = online_stats_init_f32();
+    for (var i = ctx.index; i < arrayLength(&samples); i += WORKGROUP_SIZE) {
+        stats = online_stats_push_f32(stats, samples[i]);
+    }
+    // Every lane must call, including lanes that pushed nothing.
+    let total = reduce_online_stats_f32(stats, ctx);
+    if ctx.index == 0u {
+        summary = vec2f(total.mean, online_stats_population_variance_f32(total));
+    }
+}
+```
+
+Notes:
+
+- Names end in `_f32`, `_vec2f`, `_vec3f` or `_vec4f`, matching the accumulator types.
+- A lane with no samples passes an empty accumulator, with `count` zero.
+- Every result is workgroup-uniform, so it can control a branch or loop that
+  calls more collectives.
+- For a plain sum or mean of one value per lane, `reduce_sum` in
+  `nibe::collectives::reduce` is cheaper.
+
+### reduce_online_covariance
+
+Returns one accumulator holding the pairs of every lane's `cov`, to every lane.
+Workgroup collective; compute stage only.
+
+The caller must:
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+  size, including one and sizes that are not powers of two);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- pass an empty `cov`, with `count` zero, from lanes with no pairs; they
+  must still call. The other fields of an empty accumulator are ignored.
+
+Requires:
+
+- Each lane's `count * mean_x`, and the sum of any subset of them, within the
+  finite `f32` range. The same for `count * mean_y`.
+- Each lane's `comoment + count * (mean_x - result.mean_x) * (mean_y - result.mean_y)`,
+  and the sum of any subset of them, within the finite `f32` range.
+- A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
+
+Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
+below 2^-23.
+
+Matches merging every lane's accumulator with `online_covariance_merge`, up to rounding.
+Workgroup size, subgroup layout, lane order and the `subgroups` feature change
+only the rounding. When every lane's `count` is zero, returns an empty
+accumulator with every field zero.
+
+Every field of the result is workgroup-uniform, so it can control a branch or
+loop that calls more collectives.
+
+<div class="nibe-variants" data-family="reduce_online_covariance" data-axes="type">
+
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::workgroup::reduce_online_covariance_f32">
+
+#### `nibe::stats::workgroup::reduce_online_covariance_f32`
+
+```wgsl
+public fn reduce_online_covariance_f32(cov: OnlineCovariance_f32, ctx: WorkgroupContext) -> OnlineCovariance_f32
+```
+
+With `subgroups`, also uses two 4-byte workgroup variables per entry point,
+which count as 16 bytes each toward the device's workgroup storage limit.
+They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+entry point that also calls those reductions pays for them once.
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+
+</div>
+
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::workgroup::reduce_online_covariance_vec2f">
+
+#### `nibe::stats::workgroup::reduce_online_covariance_vec2f`
+
+```wgsl
+public fn reduce_online_covariance_vec2f(cov: OnlineCovariance_vec2f, ctx: WorkgroupContext) -> OnlineCovariance_vec2f
+```
+
+Vector components are separate statistics that share one `count`.
+
+With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
+entry point, which count as 16 bytes each toward the device's workgroup storage limit.
+They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+entry point that also calls those reductions pays for them once.
+
+**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`, `nibe::collectives::scratch::scratch_4a`).
+
+</div>
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::workgroup::reduce_online_covariance_vec3f">
+
+#### `nibe::stats::workgroup::reduce_online_covariance_vec3f`
+
+```wgsl
+public fn reduce_online_covariance_vec3f(cov: OnlineCovariance_vec3f, ctx: WorkgroupContext) -> OnlineCovariance_vec3f
+```
+
+Vector components are separate statistics that share one `count`.
+
+With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
+entry point, which count as 16 bytes each toward the device's workgroup storage limit.
+They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+entry point that also calls those reductions pays for them once.
+
+**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`, `nibe::collectives::scratch::scratch_4a`).
+
+</div>
+
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::workgroup::reduce_online_covariance_vec4f">
+
+#### `nibe::stats::workgroup::reduce_online_covariance_vec4f`
+
+```wgsl
+public fn reduce_online_covariance_vec4f(cov: OnlineCovariance_vec4f, ctx: WorkgroupContext) -> OnlineCovariance_vec4f
+```
+
+Vector components are separate statistics that share one `count`.
+
+With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
+entry point, which count as 16 bytes each toward the device's workgroup storage limit.
+They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+entry point that also calls those reductions pays for them once.
+
+**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`, `nibe::collectives::scratch::scratch_4a`).
+
+</div>
+
+</div>
+
+### reduce_online_moments
+
+Returns one accumulator holding the samples of every lane's `moments`, to every lane.
+Workgroup collective; compute stage only.
+
+The caller must:
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+  size, including one and sizes that are not powers of two);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- pass an empty `moments`, with `count` zero, from lanes with no samples; they
+  must still call. The other fields of an empty accumulator are ignored.
+
+Requires:
+
+- Every sample, across all lanes, within `2^20` of the mean of all samples. This keeps
+  every intermediate sum finite for any `count`, as for `online_moments_merge`.
+- A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
+
+Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
+below 2^-23.
+
+Matches merging every lane's accumulator with `online_moments_merge`, up to rounding.
+Workgroup size, subgroup layout, lane order and the `subgroups` feature change
+only the rounding. When every lane's `count` is zero, returns an empty
+accumulator with every field zero.
+
+Every field of the result is workgroup-uniform, so it can control a branch or
+loop that calls more collectives.
+
+<div class="nibe-variants" data-family="reduce_online_moments" data-axes="type">
+
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::workgroup::reduce_online_moments_f32">
+
+#### `nibe::stats::workgroup::reduce_online_moments_f32`
+
+```wgsl
+public fn reduce_online_moments_f32(moments: OnlineMoments_f32, ctx: WorkgroupContext) -> OnlineMoments_f32
+```
+
+With `subgroups`, also uses two 4-byte workgroup variables per entry point,
+which count as 16 bytes each toward the device's workgroup storage limit.
+They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+entry point that also calls those reductions pays for them once.
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+
+</div>
+
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::workgroup::reduce_online_moments_vec2f">
+
+#### `nibe::stats::workgroup::reduce_online_moments_vec2f`
+
+```wgsl
+public fn reduce_online_moments_vec2f(moments: OnlineMoments_vec2f, ctx: WorkgroupContext) -> OnlineMoments_vec2f
+```
+
+Vector components are separate statistics that share one `count`.
+
+With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
+entry point, which count as 16 bytes each toward the device's workgroup storage limit.
+They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+entry point that also calls those reductions pays for them once.
+
+**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`, `nibe::collectives::scratch::scratch_4a`).
+
+</div>
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::workgroup::reduce_online_moments_vec3f">
+
+#### `nibe::stats::workgroup::reduce_online_moments_vec3f`
+
+```wgsl
+public fn reduce_online_moments_vec3f(moments: OnlineMoments_vec3f, ctx: WorkgroupContext) -> OnlineMoments_vec3f
+```
+
+Vector components are separate statistics that share one `count`.
+
+With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
+entry point, which count as 16 bytes each toward the device's workgroup storage limit.
+They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+entry point that also calls those reductions pays for them once.
+
+**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`, `nibe::collectives::scratch::scratch_4a`).
+
+</div>
+
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::workgroup::reduce_online_moments_vec4f">
+
+#### `nibe::stats::workgroup::reduce_online_moments_vec4f`
+
+```wgsl
+public fn reduce_online_moments_vec4f(moments: OnlineMoments_vec4f, ctx: WorkgroupContext) -> OnlineMoments_vec4f
+```
+
+Vector components are separate statistics that share one `count`.
+
+With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
+entry point, which count as 16 bytes each toward the device's workgroup storage limit.
+They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+entry point that also calls those reductions pays for them once.
+
+**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`, `nibe::collectives::scratch::scratch_4a`).
+
+</div>
+
+</div>
+
+### reduce_online_stats
+
+Returns one accumulator holding the samples of every lane's `stats`, to every lane.
+Workgroup collective; compute stage only.
+
+The caller must:
+
+- set `WORKGROUP_SIZE` to the entry point's total invocations (any positive
+  size, including one and sizes that are not powers of two);
+- call from every lane, in workgroup-uniform control flow and in the same order;
+- pass the entry point's `WorkgroupContext` unchanged as `ctx`;
+- pass an empty `stats`, with `count` zero, from lanes with no samples; they
+  must still call. The other fields of an empty accumulator are ignored.
+
+Requires:
+
+- Each lane's `count * mean`, and the sum of any subset of them, within the
+  finite `f32` range.
+- Each lane's `m2 + count * (mean - result.mean)^2`, and the sum of any subset
+  of them, within the finite `f32` range.
+- A total `count` of at most `4294967295`. A larger total wraps and corrupts the result.
+
+Counts above 2^24 = `16777216` may round when converted to `f32`, with relative error
+below 2^-23.
+
+Matches merging every lane's accumulator with `online_stats_merge`, up to rounding.
+Workgroup size, subgroup layout, lane order and the `subgroups` feature change
+only the rounding. When every lane's `count` is zero, returns an empty
+accumulator with every field zero.
+
+Every field of the result is workgroup-uniform, so it can control a branch or
+loop that calls more collectives.
+
+<div class="nibe-variants" data-family="reduce_online_stats" data-axes="type">
+
+<div class="nibe-variant" data-type="f32" data-qualified-name="nibe::stats::workgroup::reduce_online_stats_f32">
+
+#### `nibe::stats::workgroup::reduce_online_stats_f32`
+
+```wgsl
+public fn reduce_online_stats_f32(stats: OnlineStats_f32, ctx: WorkgroupContext) -> OnlineStats_f32
+```
+
+With `subgroups`, also uses two 4-byte workgroup variables per entry point,
+which count as 16 bytes each toward the device's workgroup storage limit.
+They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+entry point that also calls those reductions pays for them once.
+
+**Workgroup scratch:** 1 word (4 bytes) per invocation, 4 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`).
+
+</div>
+
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe::stats::workgroup::reduce_online_stats_vec2f">
+
+#### `nibe::stats::workgroup::reduce_online_stats_vec2f`
+
+```wgsl
+public fn reduce_online_stats_vec2f(stats: OnlineStats_vec2f, ctx: WorkgroupContext) -> OnlineStats_vec2f
+```
+
+Vector components are separate statistics that share one `count`.
+
+With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
+entry point, which count as 16 bytes each toward the device's workgroup storage limit.
+They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+entry point that also calls those reductions pays for them once.
+
+**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`, `nibe::collectives::scratch::scratch_4a`).
+
+</div>
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe::stats::workgroup::reduce_online_stats_vec3f">
+
+#### `nibe::stats::workgroup::reduce_online_stats_vec3f`
+
+```wgsl
+public fn reduce_online_stats_vec3f(stats: OnlineStats_vec3f, ctx: WorkgroupContext) -> OnlineStats_vec3f
+```
+
+Vector components are separate statistics that share one `count`.
+
+With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
+entry point, which count as 16 bytes each toward the device's workgroup storage limit.
+They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+entry point that also calls those reductions pays for them once.
+
+**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`, `nibe::collectives::scratch::scratch_4a`).
+
+</div>
+
+<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe::stats::workgroup::reduce_online_stats_vec4f">
+
+#### `nibe::stats::workgroup::reduce_online_stats_vec4f`
+
+```wgsl
+public fn reduce_online_stats_vec4f(stats: OnlineStats_vec4f, ctx: WorkgroupContext) -> OnlineStats_vec4f
+```
+
+Vector components are separate statistics that share one `count`.
+
+With `subgroups`, also uses two 4-byte and one 16-byte workgroup variables per
+entry point, which count as 16 bytes each toward the device's workgroup storage limit.
+They are the variables of `nibe::collectives::reduce`, shared by every type, so an
+entry point that also calls those reductions pays for them once.
+
+**Workgroup scratch:** 5 words (20 bytes) per invocation, 20 × `WORKGROUP_SIZE` bytes per workgroup. Shared with other Nibe collectives (`nibe::collectives::scratch::scratch_1a`, `nibe::collectives::scratch::scratch_4a`).
 
 </div>
 
