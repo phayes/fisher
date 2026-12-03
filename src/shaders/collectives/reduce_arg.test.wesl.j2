@@ -1,5 +1,6 @@
 import nibe::workgroup::{WORKGROUP_SIZE, WorkgroupContext};
-import nibe::collectives::reduce::{reduce_sum_u32, reduce_sum_vec4u, reduce_max_vec4u};
+import nibe::collectives::reduce::{reduce_sum_u32, reduce_sum_vec4u, reduce_max_vec4u, LaneValue_u32};
+import nibe::collectives::scratch::scratch_1a;
 {% for t in types(lanes=1) %}
 import nibe::collectives::reduce::{reduce_argmin_{{ t.name }}, reduce_argmax_{{ t.name }}};
 {% endfor %}
@@ -121,6 +122,29 @@ fn test_argmin_argmax_interleaved_with_vector_reductions(ctx: WorkgroupContext) 
         all(largest == vec4u(last, last, 3u, 2u * last)),
         (peak.value == -2.0) & (peak.index == pivot),
     );
+}
+
+// Calls `reduce_argmin_u32` with more subgroups than fit two scratch words each,
+// as when subgroups are sparsely filled. The context claims more subgroups than
+// exist; the slots of the missing ones hold `0xffffffffu`, which never wins a
+// minimum, neither as a key nor as an index.
+fn argmin_u32_many_subgroups(value: u32, ctx: WorkgroupContext) -> LaneValue_u32 {
+    var context = ctx;
+    @if(subgroups) {
+        context.num_subgroups = WORKGROUP_SIZE / 2u + 1u;
+        scratch_1a[ctx.index] = 0xffffffffu;
+        workgroupBarrier();
+    }
+    return reduce_argmin_u32(value, context);
+}
+
+@expects(vec4<bool>(true))
+fn test_argmin_falls_back_with_many_subgroups(ctx: WorkgroupContext) -> vec4<bool> {
+    let pivot = WORKGROUP_SIZE / 2u;
+    let distance = select(pivot - ctx.index, ctx.index - pivot, ctx.index >= pivot);
+    let interior = argmin_u32_many_subgroups(5u + distance, ctx);
+    let tied = argmin_u32_many_subgroups(select(9u, 3u, ctx.index >= pivot), ctx);
+    return vec4(interior.value == 5u, interior.index == pivot, tied.value == 3u, tied.index == pivot);
 }
 
 @expects(vec4<bool>(true))
