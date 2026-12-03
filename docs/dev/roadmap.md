@@ -144,10 +144,19 @@ mesh-specific and stay in MOPMesh.
 
 ## Core
 
-1. Benchmark the subgroup paths on backends other than Metal. On one M1 Max
-   the reduction's second stage switches from a tree to reading every partial
-   above 128 invocations, tuned for 32-lane subgroups; confirm that cutoff
-   elsewhere.
+1. Benchmark and test the subgroup paths on backends other than Metal. All
+   were tuned and tested only on one M1 Max, with 32-lane subgroups whose
+   lanes always follow `ctx.index` order. Confirm these cutoffs elsewhere:
+   - The reduction's second stage switches from a tree to reading every
+     partial above 128 invocations.
+   - `reduce_argmin` and `reduce_argmax` use their fused subgroup path from
+     128 invocations.
+   - Vector min and max scans use their subgroup path only above 128
+     invocations (measured with `vec4f` only).
+
+   Also exercise what the M1 can't: subgroups wider than 32 lanes (ballot
+   words beyond the first, shuffle distances 32 and 64), subgroups whose
+   active lanes don't lead them or aren't full, and out-of-order layouts.
 
 2. Allow `public import` re-exports in generated modules. The pinned wgslfmt
    parser rejects them, so rendering fails; update the pin once upstream
@@ -211,17 +220,20 @@ mesh-specific and stay in MOPMesh.
     ## Phase 2 — GPU basics
 
     Done in `dispatch` and `collectives`: dispatch indexing, workgroup reductions (sum, product,
-    min, max in `collectives::reduce`), inclusive and exclusive scans,
-    broadcast, vote predicates (`all_true`, `any_true`, `count_true`), range
+    min, max in `collectives::reduce`, with sum, min and max also on vectors),
+    bitwise AND, OR and XOR reductions, argmin and argmax (`reduce_argmin`,
+    `reduce_argmax`), inclusive and exclusive scans (sum, min and max, on
+    scalars and vectors), segmented scans and reductions
+    (`collectives::segmented`), broadcast, vote predicates (`all_true`, `any_true`, `count_true`), range
     allocation in any order (`allocate_ranges`) and in lane order
     (`allocate_ranges_ordered`), a sum scan with its total
     (`inclusive_scan_sum_total_u32`), histograms with 16, 256 or
     `WORKGROUP_SIZE` bins (one-shot, or accumulated in steps with `_claim` to
     fill per-bin lists), bucket rank, the radix sort ranks (`sort_rank_u32`,
     `sort_rank_bits_u32`) and the counting ranks (`count_sort_rank_u32`,
-    `count_bucket_rank_u32`). Under `subgroups`, sum scans, histogram totals and
-    reductions have subgroup paths, checked against the lane layout where order
-    matters.
+    `count_bucket_rank_u32`). Under `subgroups`, scans, segmented scans,
+    histogram totals, reductions and argmin/argmax have subgroup paths, checked
+    against the lane layout where order matters.
 
     Remaining:
 
