@@ -190,8 +190,8 @@ neither the CLI nor the template engine. Both take their version from
 [`src/package/README.md`](../../src/package/README.md). Third-party notices
 stay in the module sources, which both packages ship unchanged. The manifests,
 the npm `wesl.toml`, and the crate's `src/lib.rs` are rendered from the
-MiniJinja templates beside that README; `metadata.j2` holds the description and
-license both manifests share.
+MiniJinja templates beside that README; `metadata.j2` holds the description,
+license, repository, and homepage both manifests share.
 
 - `nibe package cargo` stages a crate named `nibe_gpu` in
   `target/nibe-package/cargo/` and runs `cargo package`, which also builds it.
