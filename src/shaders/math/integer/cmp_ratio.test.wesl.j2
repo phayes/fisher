@@ -1,0 +1,119 @@
+import nibe_gpu::hash::integer::hash_combine_xor_u32;
+import nibe_gpu::math::integer::order::cmp_ratio_u32;
+
+// Check exact fraction ordering in both argument orders against literal
+// expectations. Equal fractions must return `0` in both directions.
+
+// Compare fraction a with b, then b with a; return the results in that order.
+fn ratio_both(num_a: u32, den_a: u32, num_b: u32, den_b: u32) -> vec2i {
+    return vec2i(cmp_ratio_u32(num_a, den_a, num_b, den_b), cmp_ratio_u32(num_b, den_b, num_a, den_a));
+}
+
+// \\(1/2\\) sorts after \\(1/3\\).
+@expects(vec2i(1i, -1i))
+fn test_cmp_ratio_u32_orders_by_value() -> vec2i {
+    return ratio_both(1u, 2u, 1u, 3u);
+}
+
+// A larger numerator need not mean a larger fraction: \\(10/4 < 3/1\\).
+@expects(vec2i(-1i, 1i))
+fn test_cmp_ratio_u32_denominator_outweighs_numerator() -> vec2i {
+    return ratio_both(10u, 4u, 3u, 1u);
+}
+
+// \\(2/4\\) and \\(1/2\\) have the same value despite different numerators and denominators.
+@expects(vec2i(0i))
+fn test_cmp_ratio_u32_equal_fractions_tie() -> vec2i {
+    return ratio_both(2u, 4u, 1u, 2u);
+}
+
+// \\(65536/1 > 1/65536\\). Comparing them must stay exact even though
+// one numerator-times-denominator product is \\(2^{32}\\), beyond the `u32` range.
+@expects(vec2i(1i, -1i))
+fn test_cmp_ratio_u32_products_past_32_bits() -> vec2i {
+    return ratio_both(0x10000u, 1u, 1u, 0x10000u);
+}
+
+// For \\(x = 2^{32}-1\\), \\(x/(x-1) < (x-1)/(x-2)\\). The cross products
+// differ by just one: rounding them would risk losing the correct order.
+@expects(vec2i(-1i, 1i))
+fn test_cmp_ratio_u32_largest_values() -> vec2i {
+    return ratio_both(0xffffffffu, 0xfffffffeu, 0xfffffffeu, 0xfffffffdu);
+}
+
+// Fractions with equal numerator and denominator both equal 1, even near
+// the `u32` limit.
+@expects(vec2i(0i))
+fn test_cmp_ratio_u32_largest_equal_fractions() -> vec2i {
+    return ratio_both(0xffffffffu, 0xffffffffu, 0xfffffffeu, 0xfffffffeu);
+}
+
+// With a nonzero denominator, a zero numerator sorts before a positive
+// fraction and ties with another zero-valued fraction.
+@expects(vec4i(-1i, 1i, 0i, 0i))
+fn test_cmp_ratio_u32_zero_numerator() -> vec4i {
+    return vec4i(ratio_both(0u, 1u, 1u, 0xffffffffu), ratio_both(0u, 1u, 0u, 2u));
+}
+
+// A zero denominator sorts after a finite fraction, even when that fraction
+// has a much larger numerator.
+@expects(vec4i(1i, -1i, 1i, -1i))
+fn test_cmp_ratio_u32_zero_denominator_is_largest() -> vec4i {
+    return vec4i(ratio_both(5u, 0u, 0xffffffffu, 1u), ratio_both(1u, 0u, 0xfffffffeu, 0xffffffffu));
+}
+
+// Fractions with zero denominators tie regardless of numerator, including 0.
+@expects(vec4i(0i))
+fn test_cmp_ratio_u32_zero_denominators_tie() -> vec4i {
+    return vec4i(ratio_both(3u, 0u, 9u, 0u), ratio_both(0u, 0u, 5u, 0u));
+}
+
+// \\(0/0\\) also sorts as infinite, after both positive and zero-valued fractions.
+@expects(vec4i(1i, -1i, 1i, -1i))
+fn test_cmp_ratio_u32_zero_over_zero_is_largest() -> vec4i {
+    return vec4i(ratio_both(0u, 0u, 7u, 1u), ratio_both(0u, 0u, 0u, 1u));
+}
+
+// Generate repeatable inputs for each invocation (`lane`). Roughly one
+// quarter are restricted to 0 to 3, making ties and zero denominators more
+// common; the rest can span the full `u32` range.
+fn lane_value(lane: u32, salt: u32) -> u32 {
+    let h = hash_combine_xor_u32(salt, lane);
+    return select(h, h & 3u, (hash_combine_xor_u32(salt ^ 0x5bd1e995u, lane) & 3u) == 0u);
+}
+
+// Check varied fractions per invocation: swapping arguments reverses the
+// sign, a fraction ties with itself, and scaling both numerator and
+// denominator by the same positive factor preserves equality.
+@expects(vec3<bool>(true))
+fn test_cmp_ratio_u32_properties(lane: u32) -> vec3<bool> {
+    let num_a = lane_value(lane, 1u);
+    let den_a = lane_value(lane, 2u);
+    let num_b = lane_value(lane, 3u);
+    let den_b = lane_value(lane, 4u);
+
+    let antisymmetric = cmp_ratio_u32(num_a, den_a, num_b, den_b) == -cmp_ratio_u32(num_b, den_b, num_a, den_a);
+    let reflexive = cmp_ratio_u32(num_a, den_a, num_a, den_a) == 0i;
+
+    // Keep multiplication in range: scale a 16-bit value by at most \\(2^{16}\\).
+    let small_num = num_a >> 16u;
+    let small_den = den_a >> 16u;
+    let factor = (hash_combine_xor_u32(9u, lane) >> 16u) + 1u;
+    let scaled = cmp_ratio_u32(small_num, small_den, small_num * factor, small_den * factor) == 0i;
+    return vec3(antisymmetric, reflexive, scaled);
+}
+
+// Check consistent ordering across triples: if A <= B and B <= C, then
+// A <= C. If either earlier comparison is strict, A must be smaller than C.
+@expects(vec2<bool>(true))
+fn test_cmp_ratio_u32_transitive(lane: u32) -> vec2<bool> {
+    let num = vec3u(lane_value(lane, 11u), lane_value(lane, 12u), lane_value(lane, 13u));
+    let den = vec3u(lane_value(lane, 14u), lane_value(lane, 15u), lane_value(lane, 16u));
+
+    let ab = cmp_ratio_u32(num.x, den.x, num.y, den.y);
+    let bc = cmp_ratio_u32(num.y, den.y, num.z, den.z);
+    let ac = cmp_ratio_u32(num.x, den.x, num.z, den.z);
+    let not_after = ab > 0i || bc > 0i || ac <= 0i;
+    let strict = !(ab <= 0i && bc <= 0i && (ab < 0i || bc < 0i)) || ac < 0i;
+    return vec2(not_after, strict);
+}

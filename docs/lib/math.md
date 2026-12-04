@@ -4481,6 +4481,195 @@ Works on each component separately.
 
 </div>
 
+## Module `math/integer/order`
+
+Exact orderings of integer values: `cmp_ratio_u32` compares two fractions,
+and `cmp_lexicographic` compares integer vectors component by component.
+
+Each returns `-1`, `0`, or `1` as its first argument comes before, ties
+with, or comes after its second. Combine them to build a strict order, for
+example a priority that falls back on grid coordinates when it ties:
+
+```wesl
+import nibe_gpu::math::integer::order::{cmp_lexicographic_vec2i, cmp_ratio_u32};
+
+let order = cmp_ratio_u32(rank_a, weight_a, rank_b, weight_b);
+let full_order = select(cmp_lexicographic_vec2i(cell_a, cell_b), order, order != 0i);
+```
+
+### cmp_lexicographic
+
+<div class="nibe-variants" data-family="cmp_lexicographic" data-axes="type">
+
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::math::integer::order::cmp_lexicographic_vec2i">
+
+#### `nibe_gpu::math::integer::order::cmp_lexicographic_vec2i`
+
+```wgsl
+@must_use
+public fn cmp_lexicographic_vec2i(a: vec2i, b: vec2i) -> i32
+```
+
+Returns `-1`, `0`, or `1` as `a` comes before, ties with, or comes after
+`b` in [lexicographic order](https://en.wikipedia.org/wiki/Lexicographic_order): `x` first, then `y`.
+
+The first differing component determines the order: the smaller value
+comes first, compared as signed integers. The result is `0` only when
+`a` equals `b`.
+
+To break a tie in an existing comparison `order`, compare grid cells only
+when `order` is `0`:
+`select(cmp_lexicographic_vec2i(cell_a, cell_b), order, order != 0i)`.
+
+</div>
+
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::math::integer::order::cmp_lexicographic_vec2u">
+
+#### `nibe_gpu::math::integer::order::cmp_lexicographic_vec2u`
+
+```wgsl
+@must_use
+public fn cmp_lexicographic_vec2u(a: vec2u, b: vec2u) -> i32
+```
+
+Returns `-1`, `0`, or `1` as `a` comes before, ties with, or comes after
+`b` in [lexicographic order](https://en.wikipedia.org/wiki/Lexicographic_order): `x` first, then `y`.
+
+The first differing component determines the order: the smaller value
+comes first. The result is `0` only when
+`a` equals `b`.
+
+To break a tie in an existing comparison `order`, compare grid cells only
+when `order` is `0`:
+`select(cmp_lexicographic_vec2u(cell_a, cell_b), order, order != 0i)`.
+
+</div>
+
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::math::integer::order::cmp_lexicographic_vec3i">
+
+#### `nibe_gpu::math::integer::order::cmp_lexicographic_vec3i`
+
+```wgsl
+@must_use
+public fn cmp_lexicographic_vec3i(a: vec3i, b: vec3i) -> i32
+```
+
+Returns `-1`, `0`, or `1` as `a` comes before, ties with, or comes after
+`b` in [lexicographic order](https://en.wikipedia.org/wiki/Lexicographic_order): `x` first, then `y`, then `z`.
+
+The first differing component determines the order: the smaller value
+comes first, compared as signed integers. The result is `0` only when
+`a` equals `b`.
+
+To break a tie in an existing comparison `order`, compare grid cells only
+when `order` is `0`:
+`select(cmp_lexicographic_vec3i(cell_a, cell_b), order, order != 0i)`.
+
+</div>
+
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::math::integer::order::cmp_lexicographic_vec3u">
+
+#### `nibe_gpu::math::integer::order::cmp_lexicographic_vec3u`
+
+```wgsl
+@must_use
+public fn cmp_lexicographic_vec3u(a: vec3u, b: vec3u) -> i32
+```
+
+Returns `-1`, `0`, or `1` as `a` comes before, ties with, or comes after
+`b` in [lexicographic order](https://en.wikipedia.org/wiki/Lexicographic_order): `x` first, then `y`, then `z`.
+
+The first differing component determines the order: the smaller value
+comes first. The result is `0` only when
+`a` equals `b`.
+
+To break a tie in an existing comparison `order`, compare grid cells only
+when `order` is `0`:
+`select(cmp_lexicographic_vec3u(cell_a, cell_b), order, order != 0i)`.
+
+</div>
+
+<div class="nibe-variant" data-type="vec4i" data-qualified-name="nibe_gpu::math::integer::order::cmp_lexicographic_vec4i">
+
+#### `nibe_gpu::math::integer::order::cmp_lexicographic_vec4i`
+
+```wgsl
+@must_use
+public fn cmp_lexicographic_vec4i(a: vec4i, b: vec4i) -> i32
+```
+
+Returns `-1`, `0`, or `1` as `a` comes before, ties with, or comes after
+`b` in [lexicographic order](https://en.wikipedia.org/wiki/Lexicographic_order): `x` first, then `y`, then `z`, then `w`.
+
+The first differing component determines the order: the smaller value
+comes first, compared as signed integers. The result is `0` only when
+`a` equals `b`.
+
+To break a tie in an existing comparison `order`, compare grid cells only
+when `order` is `0`:
+`select(cmp_lexicographic_vec4i(cell_a, cell_b), order, order != 0i)`.
+
+</div>
+
+<div class="nibe-variant" data-type="vec4u" data-qualified-name="nibe_gpu::math::integer::order::cmp_lexicographic_vec4u">
+
+#### `nibe_gpu::math::integer::order::cmp_lexicographic_vec4u`
+
+```wgsl
+@must_use
+public fn cmp_lexicographic_vec4u(a: vec4u, b: vec4u) -> i32
+```
+
+Returns `-1`, `0`, or `1` as `a` comes before, ties with, or comes after
+`b` in [lexicographic order](https://en.wikipedia.org/wiki/Lexicographic_order): `x` first, then `y`, then `z`, then `w`.
+
+The first differing component determines the order: the smaller value
+comes first. The result is `0` only when
+`a` equals `b`.
+
+To break a tie in an existing comparison `order`, compare grid cells only
+when `order` is `0`:
+`select(cmp_lexicographic_vec4u(cell_a, cell_b), order, order != 0i)`.
+
+</div>
+
+</div>
+
+### cmp_ratio_u32
+
+Returns `-1`, `0`, or `1` as the fraction `num_a / den_a` is smaller than,
+equal to, or larger than `num_b / den_b`.
+
+The comparison is exact for every input. Pass each fraction’s numerator
+and denominator separately; no division is needed. Equal fractions such
+as `1 / 2` and `2 / 4` return `0`.
+
+A zero denominator represents an infinite fraction, including `0 / 0`.
+It sorts after every fraction with a nonzero denominator and ties with
+every other fraction whose denominator is zero.
+
+For example, to give priority to the candidate with the smaller
+`rank / weight`, where weight `0` sorts after every nonzero weight, use
+`cmp_ratio_u32(rank_a, weight_a, rank_b, weight_b) < 0i`. A larger weight
+never lowers a candidate’s priority for a fixed rank. With uniformly random
+ranks, a candidate with twice another's weight comes first with probability close
+to 3/4, not 2/3: priority grows with weight, but not in proportion to it.
+
+<div class="nibe-variants" data-family="cmp_ratio_u32" data-axes="">
+
+<div class="nibe-variant" data-qualified-name="nibe_gpu::math::integer::order::cmp_ratio_u32">
+
+#### `nibe_gpu::math::integer::order::cmp_ratio_u32`
+
+```wgsl
+@must_use
+public fn cmp_ratio_u32(num_a: u32, den_a: u32, num_b: u32, den_b: u32) -> i32
+```
+
+</div>
+
+</div>
+
 ## Module `math/integer/wide`
 
 Wide integer arithmetic: results that need more than 32 bits, split into 32-bit words.

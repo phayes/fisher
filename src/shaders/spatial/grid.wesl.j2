@@ -12,8 +12,11 @@
 //! cells.
 //!
 //! `grid_cell_range_2d`, `grid_cell_range_3d`, and their `unbounded_` versions
-//! return the block of cells a query box touches, for example to find the
-//! points near a query. See `nibe_gpu::spatial::neighbourhood` for an example.
+//! return an integer box from `nibe_gpu::geom::aabb` containing the cells
+//! touched by a query box. Its `low` and `high` fields are cell coordinates:
+//! visit every coordinate between them on each axis, including both ends.
+//! Use this range to search for nearby points; see
+//! `nibe_gpu::spatial::neighbourhood` for an example.
 //!
 //! To store per-cell data in a flat array, pass the cell to `flatten_2d` or
 //! `flatten_3d` in `nibe_gpu::memory::index`. To turn a point into a single
@@ -51,6 +54,8 @@
 //   2^-19 * (p + 1) = 16 (p + 1).
 // - unbounded: 2.5 p + 2.5 (p + 1) + 2 p = 7 p + 2.5, under the padding
 //   2^-20 * (p + 1) = 8 (p + 1).
+
+import nibe_gpu::geom::aabb::{Aabb_vec2u, Aabb_vec3u, Aabb_vec2i, Aabb_vec3i};
 
 // 2^-19, the bounded cell range's padding per cell of position.
 const bounded_range_allowance = 1.9073486328125e-6;
@@ -115,19 +120,10 @@ public fn grid_cell_{{ lanes }}d(point: {{ t.wgsl }}, low: {{ t.wgsl }}, high: {
     return select({{ u.zero }}, with_high, high - low > {{ t.zero }});
 }
 
-/// An inclusive block of grid cells: every cell from `first` to `last` in
-/// each component.
-{{ variant("CellRange", type=u) }}
-public struct CellRange_{{ u.name }} {
-    /// The lowest cell in each component.
-    first: {{ u.wgsl }},
-
-    /// The highest cell in each component, never below `first`.
-    last: {{ u.wgsl }},
-}
-
 /// Returns the cells of the grid used by `grid_cell_{{ lanes }}d` that the
-/// query box from `query_low` to `query_high` touches.
+/// query box from `query_low` to `query_high` touches. The returned integer
+/// box contains every cell between its `low` and `high` fields on each axis,
+/// including both ends. It always contains at least one cell.
 ///
 /// For every point in the closed query box, `grid_cell_{{ lanes }}d` with the
 /// same `low`, `high`, and `cells_per_axis` returns a cell in the range:
@@ -151,7 +147,7 @@ public struct CellRange_{{ u.name }} {
 ///
 {{ variant("grid_cell_range", type=t) }}
 @must_use
-public fn grid_cell_range_{{ lanes }}d(query_low: {{ t.wgsl }}, query_high: {{ t.wgsl }}, low: {{ t.wgsl }}, high: {{ t.wgsl }}, cells_per_axis: u32) -> CellRange_{{ u.name }} {
+public fn grid_cell_range_{{ lanes }}d(query_low: {{ t.wgsl }}, query_high: {{ t.wgsl }}, low: {{ t.wgsl }}, high: {{ t.wgsl }}, cells_per_axis: u32) -> Aabb_{{ u.name }} {
     // Widen each scaled edge by its rounding allowance before flooring.
     let edge_low = scaled_position_{{ lanes }}d(query_low, low, high, cells_per_axis);
     let edge_high = scaled_position_{{ lanes }}d(query_high, low, high, cells_per_axis);
@@ -167,7 +163,7 @@ public fn grid_cell_range_{{ lanes }}d(query_low: {{ t.wgsl }}, query_high: {{ t
     let first = min({{ u.wgsl }}(first_position), last_cell);
     let last = min({{ u.wgsl }}(last_position), last_cell);
     let has_extent = high - low > {{ t.zero }};
-    return CellRange_{{ u.name }}(select({{ u.zero }}, first, has_extent), select({{ u.zero }}, last, has_extent));
+    return Aabb_{{ u.name }}(select({{ u.zero }}, first, has_extent), select({{ u.zero }}, last, has_extent));
 }
 {% endfor %}
 {% for lanes in [2, 3] %}
@@ -201,19 +197,10 @@ public fn unbounded_grid_cell_{{ lanes }}d(point: {{ t.wgsl }}, cell_size: {{ t.
     return {{ s.wgsl }}(floor(point / cell_size));
 }
 
-/// An inclusive block of signed grid cells: every cell from `first` to `last`
-/// in each component.
-{{ variant("CellRange", type=s) }}
-public struct CellRange_{{ s.name }} {
-    /// The lowest cell in each component.
-    first: {{ s.wgsl }},
-
-    /// The highest cell in each component, never below `first`.
-    last: {{ s.wgsl }},
-}
-
 /// Returns the cells of the grid used by `unbounded_grid_cell_{{ lanes }}d`
-/// that the query box from `query_low` to `query_high` touches.
+/// that the query box from `query_low` to `query_high` touches. The returned
+/// integer box contains every cell between its `low` and `high` fields on
+/// each axis, including both ends. It always contains at least one cell.
 ///
 /// For every point in the closed query box, `unbounded_grid_cell_{{ lanes }}d`
 /// with the same `cell_size` returns a cell in the range. The range can have
@@ -234,12 +221,12 @@ public struct CellRange_{{ s.name }} {
 ///
 {{ variant("unbounded_grid_cell_range", type=t) }}
 @must_use
-public fn unbounded_grid_cell_range_{{ lanes }}d(query_low: {{ t.wgsl }}, query_high: {{ t.wgsl }}, cell_size: {{ t.wgsl }}) -> CellRange_{{ s.name }} {
+public fn unbounded_grid_cell_range_{{ lanes }}d(query_low: {{ t.wgsl }}, query_high: {{ t.wgsl }}, cell_size: {{ t.wgsl }}) -> Aabb_{{ s.name }} {
     // Widen each scaled edge by its rounding allowance before flooring.
     let edge_low = query_low / cell_size;
     let edge_high = query_high / cell_size;
     let first = floor(edge_low - (abs(edge_low) + 1.0) * unbounded_range_allowance);
     let last = floor(edge_high + (abs(edge_high) + 1.0) * unbounded_range_allowance);
-    return CellRange_{{ s.name }}({{ s.wgsl }}(first), {{ s.wgsl }}(last));
+    return Aabb_{{ s.name }}({{ s.wgsl }}(first), {{ s.wgsl }}(last));
 }
 {% endfor %}

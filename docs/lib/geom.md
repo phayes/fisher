@@ -5,7 +5,7 @@
 ## Module `geom/aabb`
 
 [Axis-aligned bounding boxes](https://en.wikipedia.org/wiki/Minimum_bounding_box#Axis-aligned_minimum_bounding_box) in 2D and 3D: build them, combine them, and
-test points, other boxes, and [rays](https://en.wikipedia.org/wiki/Ray_casting) against them.
+test points, other boxes, and [rays](https://en.wikipedia.org/wiki/Ray_casting) against them. The sides of each box follow the coordinate axes.
 
 A box holds the corners `low` and `high` and covers every point with
 `low <= point <= high` in every component, including its boundary. Build
@@ -24,8 +24,19 @@ let span = aabb_ray_interval_vec3f(bounds, origin, direction, 0.0, 100.0);
 let hit = span.x <= span.y;
 ```
 
-An empty box has `low` above `high`. `aabb_empty` uses the largest finite
-`f32` magnitudes, so building and combining boxes needs no special cases.
+A box is empty when `low` is above `high` on any axis. Start with
+`aabb_empty` when no points have been added yet; expanding or combining it
+works just like expanding or combining any other box.
+
+Boxes come in `f32`, `i32` and `u32` versions. Integer boxes describe
+blocks of grid cells, including both end cells, such as the ranges returned
+by `nibe_gpu::spatial::grid`. Every test on integer boxes is exact. The distance and ray functions are for
+`f32` boxes only.
+
+`aabb_contains_point` and `aabb_overlaps` count the boundary as part of the
+box. `aabb_point_side` tells points inside, on the boundary, and outside
+apart. In `nibe_gpu::geom::disc`, the overlap and containment tests exclude
+touching discs and points on the edge.
 
 ### Aabb
 
@@ -57,6 +68,52 @@ Fields:
 
 </div>
 
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::geom::aabb::Aabb_vec2i">
+
+#### `nibe_gpu::geom::aabb::Aabb_vec2i`
+
+```wgsl
+public struct Aabb_vec2i {
+    low: vec2i,
+    high: vec2i,
+}
+```
+
+Fields:
+
+- `low: vec2i`
+
+  The corner with the smallest coordinates.
+
+- `high: vec2i`
+
+  The corner with the largest coordinates.
+
+</div>
+
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::geom::aabb::Aabb_vec2u">
+
+#### `nibe_gpu::geom::aabb::Aabb_vec2u`
+
+```wgsl
+public struct Aabb_vec2u {
+    low: vec2u,
+    high: vec2u,
+}
+```
+
+Fields:
+
+- `low: vec2u`
+
+  The corner with the smallest coordinates.
+
+- `high: vec2u`
+
+  The corner with the largest coordinates.
+
+</div>
+
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::aabb::Aabb_vec3f">
 
 #### `nibe_gpu::geom::aabb::Aabb_vec3f`
@@ -80,12 +137,58 @@ Fields:
 
 </div>
 
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::geom::aabb::Aabb_vec3i">
+
+#### `nibe_gpu::geom::aabb::Aabb_vec3i`
+
+```wgsl
+public struct Aabb_vec3i {
+    low: vec3i,
+    high: vec3i,
+}
+```
+
+Fields:
+
+- `low: vec3i`
+
+  The corner with the smallest coordinates.
+
+- `high: vec3i`
+
+  The corner with the largest coordinates.
+
+</div>
+
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::geom::aabb::Aabb_vec3u">
+
+#### `nibe_gpu::geom::aabb::Aabb_vec3u`
+
+```wgsl
+public struct Aabb_vec3u {
+    low: vec3u,
+    high: vec3u,
+}
+```
+
+Fields:
+
+- `low: vec3u`
+
+  The corner with the smallest coordinates.
+
+- `high: vec3u`
+
+  The corner with the largest coordinates.
+
+</div>
+
 </div>
 
 ### aabb_contains_point
 
-Returns whether `point` is in `box`, including on its boundary. An empty
-box contains no points.
+Returns whether `point` lies inside `box` or on its boundary. Returns
+`false` for every point when the box is empty.
 
 <div class="nibe-variants" data-family="aabb_contains_point" data-axes="type">
 
@@ -98,6 +201,37 @@ box contains no points.
 public fn aabb_contains_point_vec2f(box: Aabb_vec2f, point: vec2f) -> bool
 ```
 
+Use `aabb_point_side_vec2f` to tell a point on the boundary from one
+strictly inside.
+
+</div>
+
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::geom::aabb::aabb_contains_point_vec2i">
+
+#### `nibe_gpu::geom::aabb::aabb_contains_point_vec2i`
+
+```wgsl
+@must_use
+public fn aabb_contains_point_vec2i(box: Aabb_vec2i, point: vec2i) -> bool
+```
+
+Use `aabb_point_side_vec2i` to tell a point on the boundary from one
+strictly inside.
+
+</div>
+
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::geom::aabb::aabb_contains_point_vec2u">
+
+#### `nibe_gpu::geom::aabb::aabb_contains_point_vec2u`
+
+```wgsl
+@must_use
+public fn aabb_contains_point_vec2u(box: Aabb_vec2u, point: vec2u) -> bool
+```
+
+Use `aabb_point_side_vec2u` to tell a point on the boundary from one
+strictly inside.
+
 </div>
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::aabb::aabb_contains_point_vec3f">
@@ -108,6 +242,37 @@ public fn aabb_contains_point_vec2f(box: Aabb_vec2f, point: vec2f) -> bool
 @must_use
 public fn aabb_contains_point_vec3f(box: Aabb_vec3f, point: vec3f) -> bool
 ```
+
+Use `aabb_point_side_vec3f` to tell a point on the boundary from one
+strictly inside.
+
+</div>
+
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::geom::aabb::aabb_contains_point_vec3i">
+
+#### `nibe_gpu::geom::aabb::aabb_contains_point_vec3i`
+
+```wgsl
+@must_use
+public fn aabb_contains_point_vec3i(box: Aabb_vec3i, point: vec3i) -> bool
+```
+
+Use `aabb_point_side_vec3i` to tell a point on the boundary from one
+strictly inside.
+
+</div>
+
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::geom::aabb::aabb_contains_point_vec3u">
+
+#### `nibe_gpu::geom::aabb::aabb_contains_point_vec3u`
+
+```wgsl
+@must_use
+public fn aabb_contains_point_vec3u(box: Aabb_vec3u, point: vec3u) -> bool
+```
+
+Use `aabb_point_side_vec3u` to tell a point on the boundary from one
+strictly inside.
 
 </div>
 
@@ -150,10 +315,9 @@ public fn aabb_distance_squared_vec3f(box: Aabb_vec3f, point: vec3f) -> f32
 
 ### aabb_empty
 
-Returns an empty box: expanding it by a point or uniting it with a box
-gives exactly that point or box.
-
-Its `low` is the largest finite `f32` and its `high` the most negative.
+Returns an empty box to use as the starting point for building bounds.
+Expanding it by a point gives a box containing only that point; uniting it
+with another box gives that box unchanged.
 
 <div class="nibe-variants" data-family="aabb_empty" data-axes="type">
 
@@ -166,6 +330,37 @@ Its `low` is the largest finite `f32` and its `high` the most negative.
 public fn aabb_empty_vec2f() -> Aabb_vec2f
 ```
 
+Every component of `low` is the largest finite `f32`; every component of
+`high` is the most negative finite `f32`.
+
+</div>
+
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::geom::aabb::aabb_empty_vec2i">
+
+#### `nibe_gpu::geom::aabb::aabb_empty_vec2i`
+
+```wgsl
+@must_use
+public fn aabb_empty_vec2i() -> Aabb_vec2i
+```
+
+Every component of `low` is the largest `i32`; every component
+of `high` is the smallest.
+
+</div>
+
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::geom::aabb::aabb_empty_vec2u">
+
+#### `nibe_gpu::geom::aabb::aabb_empty_vec2u`
+
+```wgsl
+@must_use
+public fn aabb_empty_vec2u() -> Aabb_vec2u
+```
+
+Every component of `low` is the largest `u32`; every component
+of `high` is the smallest.
+
 </div>
 
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::aabb::aabb_empty_vec3f">
@@ -176,6 +371,37 @@ public fn aabb_empty_vec2f() -> Aabb_vec2f
 @must_use
 public fn aabb_empty_vec3f() -> Aabb_vec3f
 ```
+
+Every component of `low` is the largest finite `f32`; every component of
+`high` is the most negative finite `f32`.
+
+</div>
+
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::geom::aabb::aabb_empty_vec3i">
+
+#### `nibe_gpu::geom::aabb::aabb_empty_vec3i`
+
+```wgsl
+@must_use
+public fn aabb_empty_vec3i() -> Aabb_vec3i
+```
+
+Every component of `low` is the largest `i32`; every component
+of `high` is the smallest.
+
+</div>
+
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::geom::aabb::aabb_empty_vec3u">
+
+#### `nibe_gpu::geom::aabb::aabb_empty_vec3u`
+
+```wgsl
+@must_use
+public fn aabb_empty_vec3u() -> Aabb_vec3u
+```
+
+Every component of `low` is the largest `u32`; every component
+of `high` is the smallest.
 
 </div>
 
@@ -199,6 +425,28 @@ public fn aabb_expand_vec2f(box: Aabb_vec2f, point: vec2f) -> Aabb_vec2f
 
 </div>
 
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::geom::aabb::aabb_expand_vec2i">
+
+#### `nibe_gpu::geom::aabb::aabb_expand_vec2i`
+
+```wgsl
+@must_use
+public fn aabb_expand_vec2i(box: Aabb_vec2i, point: vec2i) -> Aabb_vec2i
+```
+
+</div>
+
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::geom::aabb::aabb_expand_vec2u">
+
+#### `nibe_gpu::geom::aabb::aabb_expand_vec2u`
+
+```wgsl
+@must_use
+public fn aabb_expand_vec2u(box: Aabb_vec2u, point: vec2u) -> Aabb_vec2u
+```
+
+</div>
+
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::aabb::aabb_expand_vec3f">
 
 #### `nibe_gpu::geom::aabb::aabb_expand_vec3f`
@@ -206,6 +454,28 @@ public fn aabb_expand_vec2f(box: Aabb_vec2f, point: vec2f) -> Aabb_vec2f
 ```wgsl
 @must_use
 public fn aabb_expand_vec3f(box: Aabb_vec3f, point: vec3f) -> Aabb_vec3f
+```
+
+</div>
+
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::geom::aabb::aabb_expand_vec3i">
+
+#### `nibe_gpu::geom::aabb::aabb_expand_vec3i`
+
+```wgsl
+@must_use
+public fn aabb_expand_vec3i(box: Aabb_vec3i, point: vec3i) -> Aabb_vec3i
+```
+
+</div>
+
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::geom::aabb::aabb_expand_vec3u">
+
+#### `nibe_gpu::geom::aabb::aabb_expand_vec3u`
+
+```wgsl
+@must_use
+public fn aabb_expand_vec3u(box: Aabb_vec3u, point: vec3u) -> Aabb_vec3u
 ```
 
 </div>
@@ -229,6 +499,28 @@ public fn aabb_from_point_vec2f(point: vec2f) -> Aabb_vec2f
 
 </div>
 
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::geom::aabb::aabb_from_point_vec2i">
+
+#### `nibe_gpu::geom::aabb::aabb_from_point_vec2i`
+
+```wgsl
+@must_use
+public fn aabb_from_point_vec2i(point: vec2i) -> Aabb_vec2i
+```
+
+</div>
+
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::geom::aabb::aabb_from_point_vec2u">
+
+#### `nibe_gpu::geom::aabb::aabb_from_point_vec2u`
+
+```wgsl
+@must_use
+public fn aabb_from_point_vec2u(point: vec2u) -> Aabb_vec2u
+```
+
+</div>
+
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::aabb::aabb_from_point_vec3f">
 
 #### `nibe_gpu::geom::aabb::aabb_from_point_vec3f`
@@ -236,6 +528,28 @@ public fn aabb_from_point_vec2f(point: vec2f) -> Aabb_vec2f
 ```wgsl
 @must_use
 public fn aabb_from_point_vec3f(point: vec3f) -> Aabb_vec3f
+```
+
+</div>
+
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::geom::aabb::aabb_from_point_vec3i">
+
+#### `nibe_gpu::geom::aabb::aabb_from_point_vec3i`
+
+```wgsl
+@must_use
+public fn aabb_from_point_vec3i(point: vec3i) -> Aabb_vec3i
+```
+
+</div>
+
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::geom::aabb::aabb_from_point_vec3u">
+
+#### `nibe_gpu::geom::aabb::aabb_from_point_vec3u`
+
+```wgsl
+@must_use
+public fn aabb_from_point_vec3u(point: vec3u) -> Aabb_vec3u
 ```
 
 </div>
@@ -259,6 +573,28 @@ public fn aabb_is_empty_vec2f(box: Aabb_vec2f) -> bool
 
 </div>
 
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::geom::aabb::aabb_is_empty_vec2i">
+
+#### `nibe_gpu::geom::aabb::aabb_is_empty_vec2i`
+
+```wgsl
+@must_use
+public fn aabb_is_empty_vec2i(box: Aabb_vec2i) -> bool
+```
+
+</div>
+
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::geom::aabb::aabb_is_empty_vec2u">
+
+#### `nibe_gpu::geom::aabb::aabb_is_empty_vec2u`
+
+```wgsl
+@must_use
+public fn aabb_is_empty_vec2u(box: Aabb_vec2u) -> bool
+```
+
+</div>
+
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::aabb::aabb_is_empty_vec3f">
 
 #### `nibe_gpu::geom::aabb::aabb_is_empty_vec3f`
@@ -266,6 +602,28 @@ public fn aabb_is_empty_vec2f(box: Aabb_vec2f) -> bool
 ```wgsl
 @must_use
 public fn aabb_is_empty_vec3f(box: Aabb_vec3f) -> bool
+```
+
+</div>
+
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::geom::aabb::aabb_is_empty_vec3i">
+
+#### `nibe_gpu::geom::aabb::aabb_is_empty_vec3i`
+
+```wgsl
+@must_use
+public fn aabb_is_empty_vec3i(box: Aabb_vec3i) -> bool
+```
+
+</div>
+
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::geom::aabb::aabb_is_empty_vec3u">
+
+#### `nibe_gpu::geom::aabb::aabb_is_empty_vec3u`
+
+```wgsl
+@must_use
+public fn aabb_is_empty_vec3u(box: Aabb_vec3u) -> bool
 ```
 
 </div>
@@ -290,6 +648,28 @@ public fn aabb_overlaps_vec2f(a: Aabb_vec2f, b: Aabb_vec2f) -> bool
 
 </div>
 
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::geom::aabb::aabb_overlaps_vec2i">
+
+#### `nibe_gpu::geom::aabb::aabb_overlaps_vec2i`
+
+```wgsl
+@must_use
+public fn aabb_overlaps_vec2i(a: Aabb_vec2i, b: Aabb_vec2i) -> bool
+```
+
+</div>
+
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::geom::aabb::aabb_overlaps_vec2u">
+
+#### `nibe_gpu::geom::aabb::aabb_overlaps_vec2u`
+
+```wgsl
+@must_use
+public fn aabb_overlaps_vec2u(a: Aabb_vec2u, b: Aabb_vec2u) -> bool
+```
+
+</div>
+
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::aabb::aabb_overlaps_vec3f">
 
 #### `nibe_gpu::geom::aabb::aabb_overlaps_vec3f`
@@ -298,6 +678,139 @@ public fn aabb_overlaps_vec2f(a: Aabb_vec2f, b: Aabb_vec2f) -> bool
 @must_use
 public fn aabb_overlaps_vec3f(a: Aabb_vec3f, b: Aabb_vec3f) -> bool
 ```
+
+</div>
+
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::geom::aabb::aabb_overlaps_vec3i">
+
+#### `nibe_gpu::geom::aabb::aabb_overlaps_vec3i`
+
+```wgsl
+@must_use
+public fn aabb_overlaps_vec3i(a: Aabb_vec3i, b: Aabb_vec3i) -> bool
+```
+
+</div>
+
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::geom::aabb::aabb_overlaps_vec3u">
+
+#### `nibe_gpu::geom::aabb::aabb_overlaps_vec3u`
+
+```wgsl
+@must_use
+public fn aabb_overlaps_vec3u(a: Aabb_vec3u, b: Aabb_vec3u) -> bool
+```
+
+</div>
+
+</div>
+
+### aabb_point_side
+
+Returns `-1` if `point` is strictly inside `box`, `0` if it is on the
+boundary, or `1` if it is outside.
+
+An empty box gives `1` for every point. A box that is flat on some axis,
+such as a box holding a single point, has no strict interior: every point
+it contains gives `0`.
+
+<div class="nibe-variants" data-family="aabb_point_side" data-axes="type">
+
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::aabb::aabb_point_side_vec2f">
+
+#### `nibe_gpu::geom::aabb::aabb_point_side_vec2f`
+
+```wgsl
+@must_use
+public fn aabb_point_side_vec2f(box: Aabb_vec2f, point: vec2f) -> i32
+```
+
+The result is exact: coordinates are compared directly, without
+rounding.
+
+Use `aabb_point_side_vec2f(...) < 0i` to accept only points strictly
+inside the box, excluding its boundary.
+
+</div>
+
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::geom::aabb::aabb_point_side_vec2i">
+
+#### `nibe_gpu::geom::aabb::aabb_point_side_vec2i`
+
+```wgsl
+@must_use
+public fn aabb_point_side_vec2i(box: Aabb_vec2i, point: vec2i) -> i32
+```
+
+The result is exact.
+
+Use `aabb_point_side_vec2i(...) < 0i` to accept only points strictly
+inside the box, excluding its boundary.
+
+</div>
+
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::geom::aabb::aabb_point_side_vec2u">
+
+#### `nibe_gpu::geom::aabb::aabb_point_side_vec2u`
+
+```wgsl
+@must_use
+public fn aabb_point_side_vec2u(box: Aabb_vec2u, point: vec2u) -> i32
+```
+
+The result is exact.
+
+Use `aabb_point_side_vec2u(...) < 0i` to accept only points strictly
+inside the box, excluding its boundary.
+
+</div>
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::aabb::aabb_point_side_vec3f">
+
+#### `nibe_gpu::geom::aabb::aabb_point_side_vec3f`
+
+```wgsl
+@must_use
+public fn aabb_point_side_vec3f(box: Aabb_vec3f, point: vec3f) -> i32
+```
+
+The result is exact: coordinates are compared directly, without
+rounding.
+
+Use `aabb_point_side_vec3f(...) < 0i` to accept only points strictly
+inside the box, excluding its boundary.
+
+</div>
+
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::geom::aabb::aabb_point_side_vec3i">
+
+#### `nibe_gpu::geom::aabb::aabb_point_side_vec3i`
+
+```wgsl
+@must_use
+public fn aabb_point_side_vec3i(box: Aabb_vec3i, point: vec3i) -> i32
+```
+
+The result is exact.
+
+Use `aabb_point_side_vec3i(...) < 0i` to accept only points strictly
+inside the box, excluding its boundary.
+
+</div>
+
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::geom::aabb::aabb_point_side_vec3u">
+
+#### `nibe_gpu::geom::aabb::aabb_point_side_vec3u`
+
+```wgsl
+@must_use
+public fn aabb_point_side_vec3u(box: Aabb_vec3u, point: vec3u) -> i32
+```
+
+The result is exact.
+
+Use `aabb_point_side_vec3u(...) < 0i` to accept only points strictly
+inside the box, excluding its boundary.
 
 </div>
 
@@ -362,6 +875,28 @@ public fn aabb_union_vec2f(a: Aabb_vec2f, b: Aabb_vec2f) -> Aabb_vec2f
 
 </div>
 
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::geom::aabb::aabb_union_vec2i">
+
+#### `nibe_gpu::geom::aabb::aabb_union_vec2i`
+
+```wgsl
+@must_use
+public fn aabb_union_vec2i(a: Aabb_vec2i, b: Aabb_vec2i) -> Aabb_vec2i
+```
+
+</div>
+
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::geom::aabb::aabb_union_vec2u">
+
+#### `nibe_gpu::geom::aabb::aabb_union_vec2u`
+
+```wgsl
+@must_use
+public fn aabb_union_vec2u(a: Aabb_vec2u, b: Aabb_vec2u) -> Aabb_vec2u
+```
+
+</div>
+
 <div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::aabb::aabb_union_vec3f">
 
 #### `nibe_gpu::geom::aabb::aabb_union_vec3f`
@@ -369,6 +904,28 @@ public fn aabb_union_vec2f(a: Aabb_vec2f, b: Aabb_vec2f) -> Aabb_vec2f
 ```wgsl
 @must_use
 public fn aabb_union_vec3f(a: Aabb_vec3f, b: Aabb_vec3f) -> Aabb_vec3f
+```
+
+</div>
+
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::geom::aabb::aabb_union_vec3i">
+
+#### `nibe_gpu::geom::aabb::aabb_union_vec3i`
+
+```wgsl
+@must_use
+public fn aabb_union_vec3i(a: Aabb_vec3i, b: Aabb_vec3i) -> Aabb_vec3i
+```
+
+</div>
+
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::geom::aabb::aabb_union_vec3u">
+
+#### `nibe_gpu::geom::aabb::aabb_union_vec3u`
+
+```wgsl
+@must_use
+public fn aabb_union_vec3u(a: Aabb_vec3u, b: Aabb_vec3u) -> Aabb_vec3u
 ```
 
 </div>
@@ -755,6 +1312,188 @@ Otherwise underflow can add error.
 ```wgsl
 @must_use
 public fn delaunay_flip_needed_vec3f(a: vec3f, b: vec3f, c: vec3f, d: vec3f, tan_tolerance: f32) -> bool
+```
+
+</div>
+
+</div>
+
+## Module `geom/disc`
+
+Test whether discs overlap or contain points, using exact integer grid
+coordinates.
+
+A disc is a filled circle, specified by its centre and radius. It can
+represent an object's footprint when placing objects without overlap.
+`discs_overlap_grid_i32` tests two footprints; `disc_contains_point_grid_i32`
+tests whether a point lies strictly inside one. These tests exclude
+touching discs and points on the edge.
+
+To handle contact separately, use `discs_gap_sign_grid_i32` to distinguish
+overlap, touching, and separation, or `disc_point_side_grid_i32` to
+distinguish points inside, on, and outside the edge.
+
+Results are exact across the full input ranges. Measure integer positions
+and radii in the same grid units. All callers making shared placement
+decisions must use the same origin and scale; see
+`nibe_gpu::geom::predicates` for guidance on converting positions to a grid.
+
+**Choosing which object to keep.** A placement algorithm can consider
+candidates in priority order, keeping each unless it overlaps an earlier
+candidate already kept. When doing this in parallel rounds, give every
+pair of different candidates a clear order. Unresolved ties can cause
+overlapping candidates to both be kept or both be rejected.
+
+For example, compare `rank / weight` with `cmp_ratio_u32` from
+`nibe_gpu::math::integer::order`, giving the smaller ratio priority. Break
+equal ratios by comparing cell coordinates with `cmp_lexicographic_vec2i`
+or `cmp_lexicographic_vec3i` from the same module. These
+compare `x` first, then later coordinates until they find a difference.
+Cells resolve every tie if each holds at most one candidate. Otherwise,
+also compare a unique value such as the candidate’s index within its cell.
+
+This example assumes at most one candidate per cell. It checks whether
+`b` has priority over `a` and overlaps it; the caller still tracks which
+candidates have been kept. A weight of `0` sorts after nonzero weights;
+two zero weights tie on ratio and are ordered by cell.
+
+```wesl
+import nibe_gpu::geom::disc::discs_overlap_grid_i32;
+import nibe_gpu::math::integer::order::{cmp_lexicographic_vec2i, cmp_ratio_u32};
+
+struct Candidate {
+    centre: vec2i,
+    radius: u32,
+    rank: u32,
+    weight: u32,
+    cell: vec2i,
+}
+
+// Returns `-1` when `a` has priority, `1` when `b` has priority, or `0`
+// when both the ratios and cells match.
+fn cmp_candidates(a: Candidate, b: Candidate) -> i32 {
+    let order = cmp_ratio_u32(a.rank, a.weight, b.rank, b.weight);
+    return select(cmp_lexicographic_vec2i(a.cell, b.cell), order, order != 0i);
+}
+
+// Returns whether `b` would block `a` if `b` is kept.
+fn blocks(a: Candidate, b: Candidate) -> bool {
+    let b_first = cmp_candidates(b, a) < 0i;
+    return b_first && discs_overlap_grid_i32(a.centre, a.radius, b.centre, b.radius);
+}
+```
+
+### disc_contains_point_grid_i32
+
+Returns whether `point` is strictly inside the disc with the given
+`centre` and `radius`.
+
+Measure positions and radius in the same units. Returns `false` for
+points on the edge. A radius of `0` returns `false` for every point,
+including the centre. Use `disc_point_side_grid_i32` to distinguish points
+on the edge from points outside.
+
+The result is exact for every input.
+
+<div class="nibe-variants" data-family="disc_contains_point_grid_i32" data-axes="">
+
+<div class="nibe-variant" data-qualified-name="nibe_gpu::geom::disc::disc_contains_point_grid_i32">
+
+#### `nibe_gpu::geom::disc::disc_contains_point_grid_i32`
+
+```wgsl
+@must_use
+public fn disc_contains_point_grid_i32(centre: vec2i, radius: u32, point: vec2i) -> bool
+```
+
+</div>
+
+</div>
+
+### disc_point_side_grid_i32
+
+Returns `-1` if `point` is strictly inside the disc with the given
+`centre` and `radius`, `0` if it is on the edge, or `1` if it is outside.
+
+Use `disc_point_side_grid_i32(...) <= 0i` to count the edge as covered, or
+`disc_contains_point_grid_i32` to exclude the edge. With a radius of `0`,
+the centre is on the edge and every other point is outside.
+
+Measure positions and radius in the same units. The result is exact for
+every input.
+
+<div class="nibe-variants" data-family="disc_point_side_grid_i32" data-axes="">
+
+<div class="nibe-variant" data-qualified-name="nibe_gpu::geom::disc::disc_point_side_grid_i32">
+
+#### `nibe_gpu::geom::disc::disc_point_side_grid_i32`
+
+```wgsl
+@must_use
+public fn disc_point_side_grid_i32(centre: vec2i, radius: u32, point: vec2i) -> i32
+```
+
+</div>
+
+</div>
+
+### discs_gap_sign_grid_i32
+
+Returns `-1` when two discs overlap, `0` when they just touch, or `1`
+when they are separated by a positive gap.
+
+The gap is the distance between the centres, `centre_a` and `centre_b`,
+minus the sum of the radii, `radius_a` and `radius_b`. Only its sign is
+returned: a negative gap means overlap.
+Use `discs_gap_sign_grid_i32(...) <= 0i` to include touching discs, or
+`discs_overlap_grid_i32` to exclude them.
+Two discs of radius `0` at the same centre touch.
+
+Measure centres and radii in the same units. The result is exact for every
+input, including centres at opposite ends of the `i32` range and radii
+whose sum exceeds the `u32` range.
+
+<div class="nibe-variants" data-family="discs_gap_sign_grid_i32" data-axes="">
+
+<div class="nibe-variant" data-qualified-name="nibe_gpu::geom::disc::discs_gap_sign_grid_i32">
+
+#### `nibe_gpu::geom::disc::discs_gap_sign_grid_i32`
+
+```wgsl
+@must_use
+public fn discs_gap_sign_grid_i32(centre_a: vec2i, radius_a: u32, centre_b: vec2i, radius_b: u32) -> i32
+```
+
+</div>
+
+</div>
+
+### discs_overlap_grid_i32
+
+Returns whether two discs overlap, excluding discs that only touch.
+
+Returns `true` only when the distance between `centre_a` and `centre_b`
+is less than `radius_a + radius_b`.
+
+Two discs of radius `0` never overlap. A radius of `0` represents a
+point, which overlaps a larger disc only when strictly inside it.
+
+Measure centres and radii in the same units. The result is exact for every
+input. Use `discs_gap_sign_grid_i32` to distinguish touching discs from
+discs with a gap between them.
+
+To check whether two points are closer than a distance `d`, use
+`disc_contains_point_grid_i32` with radius `d`.
+
+<div class="nibe-variants" data-family="discs_overlap_grid_i32" data-axes="">
+
+<div class="nibe-variant" data-qualified-name="nibe_gpu::geom::disc::discs_overlap_grid_i32">
+
+#### `nibe_gpu::geom::disc::discs_overlap_grid_i32`
+
+```wgsl
+@must_use
+public fn discs_overlap_grid_i32(centre_a: vec2i, radius_a: u32, centre_b: vec2i, radius_b: u32) -> bool
 ```
 
 </div>
@@ -1513,6 +2252,35 @@ way.
 
 ### triangle_area
 
+<div class="nibe-variants" data-family="triangle_area" data-axes="type">
+
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::triangle::triangle_area_vec2f">
+
+#### `nibe_gpu::geom::triangle::triangle_area_vec2f`
+
+```wgsl
+@must_use
+public fn triangle_area_vec2f(a: vec2f, b: vec2f, c: vec2f) -> f32
+```
+
+Returns the nonnegative area of the triangle with corners `a`, `b`, and
+`c`, regardless of their order. Corners on a straight line or at the same
+point give zero.
+
+The area is exact for small integer coordinates. When the corners are
+nearly on a straight line, rounding can give zero or a small nonzero area.
+
+</div>
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::triangle::triangle_area_vec3f">
+
+#### `nibe_gpu::geom::triangle::triangle_area_vec3f`
+
+```wgsl
+@must_use
+public fn triangle_area_vec3f(a: vec3f, b: vec3f, c: vec3f) -> f32
+```
+
 Returns the triangle's area, which is never negative and does not depend on
 the corner order. A zero-area triangle gives zero.
 
@@ -1523,17 +2291,6 @@ true area is small or zero.
 The result is within a few ULP of half the computed area vector's length when
 twice the area is at least 2^-51, about 4.4e-16. Smaller areas lose accuracy
 as squares underflow, and may compute as zero.
-
-<div class="nibe-variants" data-family="triangle_area" data-axes="type">
-
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::triangle::triangle_area_vec3f">
-
-#### `nibe_gpu::geom::triangle::triangle_area_vec3f`
-
-```wgsl
-@must_use
-public fn triangle_area_vec3f(a: vec3f, b: vec3f, c: vec3f) -> f32
-```
 
 </div>
 
@@ -1597,17 +2354,6 @@ public fn triangle_centroid_vec3f(a: vec3f, b: vec3f, c: vec3f) -> vec3f
 
 </div>
 
-<div class="nibe-variant" data-type="vec4f" data-qualified-name="nibe_gpu::geom::triangle::triangle_centroid_vec4f">
-
-#### `nibe_gpu::geom::triangle::triangle_centroid_vec4f`
-
-```wgsl
-@must_use
-public fn triangle_centroid_vec4f(a: vec4f, b: vec4f, c: vec4f) -> vec4f
-```
-
-</div>
-
 </div>
 
 ### triangle_corner_angle
@@ -1615,11 +2361,12 @@ public fn triangle_centroid_vec4f(a: vec4f, b: vec4f, c: vec4f) -> vec4f
 Returns the interior angle at `corner` of the triangle with corners `corner`,
 `p`, and `q`, in radians from 0 to π.
 
-Stays accurate near 0 and π. Returns 0 when `p` or `q` coincides with
-`corner`.
+Stays accurate even for angles close to 0 or π. Returns 0 when
+`p` or `q` is the same point as `corner`.
 
-The error is that of `angle_between` in `nibe_gpu::math::vector`: at most about
-2.5e-4 radians by the WGSL `atan` bound, and far smaller on most GPUs.
+The error is at most about 2.5e-4 radians, and far smaller on most GPUs.
+This is the same bound as `angle_between` in `nibe_gpu::math::vector`,
+based on WGSL’s accuracy requirement for `atan`.
 
 <div class="nibe-variants" data-family="triangle_corner_angle" data-axes="type">
 
@@ -1632,8 +2379,9 @@ The error is that of `angle_between` in `nibe_gpu::math::vector`: at most about
 public fn triangle_corner_angle_vec2f(corner: vec2f, p: vec2f, q: vec2f) -> f32
 ```
 
-Requires each nonzero coordinate difference between `corner`, `p` and `q`
-to be at least 2^-50, about 8.9e-16, in magnitude.
+The stated accuracy requires the product of the two edge lengths to be at
+least 2^-100, about 7.9e-31.
+For smaller products, underflow can increase the error.
 
 </div>
 
@@ -1646,11 +2394,12 @@ to be at least 2^-50, about 8.9e-16, in magnitude.
 public fn triangle_corner_angle_vec3f(corner: vec3f, p: vec3f, q: vec3f) -> f32
 ```
 
-Requires edge vectors `p - corner` and `q - corner` whose components are no
+Each component of the edges `p - corner` and `q - corner` must be no
 larger than 2^31, about 2.1e9, in magnitude.
 
-The accuracy bound holds when the product of the two edge lengths is at
-least 2^-38, about 3.6e-12. Otherwise underflow can add error.
+The stated accuracy requires the product of the two edge lengths to be at
+least 2^-38, about 3.6e-12.
+For smaller products, underflow can increase the error.
 
 </div>
 
@@ -1659,10 +2408,18 @@ least 2^-38, about 3.6e-12. Otherwise underflow can add error.
 ### triangle_corner_cotangent
 
 Returns the cotangent of the interior angle at `corner` of the triangle with
-corners `corner`, `p`, and `q`, without trigonometric functions.
+corners `corner`, `p`, and `q`. The cotangent is cosine divided by sine;
+it is often used as a weight when smoothing triangle meshes.
 
-The cotangent is positive for an acute angle, zero for a right angle, and
-negative for an obtuse one.
+The result is positive for an angle below π/2, zero for a right angle,
+and negative for an angle above π/2.
+
+Requires a result below about 3.4e38 in magnitude. Angles very close to
+0 or π can exceed this limit.
+
+For an angle θ with sin(θ) ≥ 2^-20, the absolute error is a few multiples of
+2^-24 / sin²(θ), plus 2.5 ULP (units in the last place). Closer to 0
+or π, rounding of the cross product dominates; no error bound is promised.
 
 <div class="nibe-variants" data-family="triangle_corner_cotangent" data-axes="type">
 
@@ -1675,16 +2432,16 @@ negative for an obtuse one.
 public fn triangle_corner_cotangent_vec2f(corner: vec2f, p: vec2f, q: vec2f) -> f32
 ```
 
-Returns 0 for a degenerate corner, where the angle is 0 or π: when the
-computed cross product of the edge vectors is below 2^-126 in magnitude.
-This covers collinear and coincident corners; as a Laplacian weight, 0 means
-the corner contributes nothing. Nearly degenerate corners give large
-results, and rounding can give a degenerate corner a large result instead
-of 0.
+Returns 0 for a corner treated as degenerate (an angle of 0 or π), when the
+magnitude of the cross product of the edge vectors computes below 2^-126.
+This covers corners on a straight line or at the same point; a weight of 0
+makes no contribution to a mesh Laplacian. Angles very close to 0 or π
+can give large results. Rounding can also make a degenerate corner return
+a large result instead of 0.
 
-Requires a result within the finite `f32` range, which nearly degenerate
-corners can exceed. Its error relative to its size grows as the angle nears
-0 or π.
+The stated accuracy requires the product of the two edge lengths to be at
+least 2^-100, about 7.9e-31.
+For smaller products, underflow can increase the error.
 
 </div>
 
@@ -1697,24 +2454,19 @@ corners can exceed. Its error relative to its size grows as the angle nears
 public fn triangle_corner_cotangent_vec3f(corner: vec3f, p: vec3f, q: vec3f) -> f32
 ```
 
-Returns 0 for a degenerate corner, where the angle is 0 or π: when the cross
-product of the edge vectors has a computed length below 2^-126. This covers
-collinear and coincident corners; as a Laplacian weight, 0 means the corner
-contributes nothing. Nearly degenerate corners give large results,
-and rounding can give a degenerate corner a large result instead of 0.
+Returns 0 for a corner treated as degenerate (an angle of 0 or π), when the
+length of the cross product of the edge vectors computes below 2^-126.
+This covers corners on a straight line or at the same point; a weight of 0
+makes no contribution to a mesh Laplacian. Angles very close to 0 or π
+can give large results. Rounding can also make a degenerate corner return
+a large result instead of 0.
 
-Requires edge vectors `p - corner` and `q - corner` whose components are no
+Each component of the edges `p - corner` and `q - corner` must be no
 larger than 2^31, about 2.1e9, in magnitude.
 
-The result must stay below about 3.4e38 in magnitude, which nearly degenerate
-corners can exceed.
-
-For an angle θ with sin(θ) ≥ 2^-20, the absolute error is a few multiples of
-2^-24 / sin²(θ), plus 2.5 ULP. Closer to 0
-or π, rounding of the cross product dominates and no bound is promised.
-
-The accuracy bound holds when the product of the two edge lengths is at
-least 2^-38, about 3.6e-12. Otherwise underflow can add error.
+The stated accuracy requires the product of the two edge lengths to be at
+least 2^-38, about 3.6e-12.
+For smaller products, underflow can increase the error.
 
 </div>
 

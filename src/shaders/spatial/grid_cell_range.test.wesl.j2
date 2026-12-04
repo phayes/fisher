@@ -1,8 +1,4 @@
 import nibe_gpu::spatial::grid::{
-    CellRange_vec2i,
-    CellRange_vec2u,
-    CellRange_vec3i,
-    CellRange_vec3u,
     grid_cell_range_2d,
     grid_cell_range_3d,
     unbounded_grid_cell_range_2d,
@@ -11,7 +7,7 @@ import nibe_gpu::spatial::grid::{
 
 // Bounded grid from 0 to 8 with 8 cells per axis, so each cell is 1 wide and
 // a coordinate's cell is its integer part. Rows give a test name, the query
-// corners, and the expected first and last cells, computed by hand.
+// corners, and the expected lowest and highest cells, computed by hand.
 //
 // Edges at least a quarter cell from a boundary have one correct cell. Edges
 // just inside a cell, nearer a boundary than the rounding allowance, must
@@ -29,7 +25,7 @@ import nibe_gpu::spatial::grid::{
 @expects(vec2<bool>(true))
 fn test_grid_cell_range_3d_{{ name }}() -> vec2<bool> {
     let range = grid_cell_range_3d({{ query_low }}, {{ query_high }}, vec3f(0.0), vec3f(8.0), 8u);
-    return vec2(all(range.first == {{ first }}), all(range.last == {{ last }}));
+    return vec2(all(range.low == {{ first }}), all(range.high == {{ last }}));
 }
 {% endfor %}
 
@@ -38,7 +34,7 @@ fn test_grid_cell_range_3d_{{ name }}() -> vec2<bool> {
 @expects(vec2<bool>(true))
 fn test_grid_cell_range_3d_high_and_flat_axis() -> vec2<bool> {
     let range = grid_cell_range_3d(vec3f(7.5, 1.5, 6.0), vec3f(8.0, 2.5, 9.0), vec3f(0.0, 0.0, 5.0), vec3f(8.0, 8.0, 5.0), 8u);
-    return vec2(all(range.first == vec3u(7u, 1u, 0u)), all(range.last == vec3u(7u, 2u, 0u)));
+    return vec2(all(range.low == vec3u(7u, 1u, 0u)), all(range.high == vec3u(7u, 2u, 0u)));
 }
 
 {% set cases_2d = [
@@ -51,7 +47,7 @@ fn test_grid_cell_range_3d_high_and_flat_axis() -> vec2<bool> {
 @expects(vec2<bool>(true))
 fn test_grid_cell_range_2d_{{ name }}() -> vec2<bool> {
     let range = grid_cell_range_2d({{ query_low }}, {{ query_high }}, vec2f(0.0), vec2f(8.0), 8u);
-    return vec2(all(range.first == {{ first }}), all(range.last == {{ last }}));
+    return vec2(all(range.low == {{ first }}), all(range.high == {{ last }}));
 }
 {% endfor %}
 
@@ -59,8 +55,8 @@ fn test_grid_cell_range_2d_{{ name }}() -> vec2<bool> {
 // nearest `f32` above a cell boundary, and on y it ends at the nearest `f32`
 // below one. `grid_cell_2d` may round points there across the boundary, so
 // the range must include the cell beyond it. Rows give the cell count, x's
-// query start, y's query end, the highest allowed `first.x`, and the lowest
-// allowed `last.y`. The range may be wider by the documented extra cells: one,
+// query start, y's query end, the highest allowed `low.x`, and the lowest
+// allowed `high.y`. The range may be wider by the documented extra cells: one,
 // or three beyond cell 2^19.
 {% set other_counts = [
     [10, "0.3", "0.29999998", 2, 3, 1],
@@ -73,10 +69,10 @@ fn test_grid_cell_range_2d_{{ name }}() -> vec2<bool> {
 fn test_grid_cell_range_2d_{{ n }}_cells_includes_cells_across_boundaries() -> vec4<bool> {
     let range = grid_cell_range_2d(vec2f({{ start }}, 0.05), vec2f(0.95, {{ end }}), vec2f(0.0), vec2f(1.0), {{ n }}u);
     return vec4(
-        range.first.x <= {{ first_max }}u,
-        range.first.x >= {{ first_max - extra }}u,
-        range.last.y >= {{ last_min }}u,
-        range.last.y <= {{ last_min + extra }}u,
+        range.low.x <= {{ first_max }}u,
+        range.low.x >= {{ first_max - extra }}u,
+        range.high.y >= {{ last_min }}u,
+        range.high.y <= {{ last_min + extra }}u,
     );
 }
 {% endfor %}
@@ -92,14 +88,14 @@ fn test_grid_cell_range_2d_{{ n }}_cells_includes_cells_across_boundaries() -> v
 @expects(vec2<bool>(true))
 fn test_unbounded_grid_cell_range_3d_{{ name }}() -> vec2<bool> {
     let range = unbounded_grid_cell_range_3d({{ query_low }}, {{ query_high }}, vec3f(1.0, 1.0, 2.0));
-    return vec2(all(range.first == {{ first }}), all(range.last == {{ last }}));
+    return vec2(all(range.low == {{ first }}), all(range.high == {{ last }}));
 }
 {% endfor %}
 
 @expects(vec2<bool>(true))
 fn test_unbounded_grid_cell_range_2d_both_signs() -> vec2<bool> {
     let range = unbounded_grid_cell_range_2d(vec2f(-2.5, -1.9999999), vec2f(1.5, 0.5), vec2f(1.0));
-    return vec2(all(range.first == vec2i(-3i, -3i)), all(range.last == vec2i(1i, 0i)));
+    return vec2(all(range.low == vec2i(-3i, -3i)), all(range.high == vec2i(1i, 0i)));
 }
 
 // At the domain limits the allowance is about two cells. The range must
@@ -108,9 +104,9 @@ fn test_unbounded_grid_cell_range_2d_both_signs() -> vec2<bool> {
 fn test_unbounded_grid_cell_range_2d_domain_limits() -> vec4<bool> {
     let range = unbounded_grid_cell_range_2d(vec2f(-2097151.5), vec2f(2097151.5), vec2f(1.0));
     return vec4(
-        all(range.first <= vec2i(-2097152i)),
-        all(range.first >= vec2i(-2097155i)),
-        all(range.last >= vec2i(2097151i)),
-        all(range.last <= vec2i(2097154i)),
+        all(range.low <= vec2i(-2097152i)),
+        all(range.low >= vec2i(-2097155i)),
+        all(range.high >= vec2i(2097151i)),
+        all(range.high <= vec2i(2097154i)),
     );
 }

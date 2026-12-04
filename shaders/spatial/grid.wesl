@@ -13,8 +13,11 @@
 //! cells.
 //!
 //! `grid_cell_range_2d`, `grid_cell_range_3d`, and their `unbounded_` versions
-//! return the block of cells a query box touches, for example to find the
-//! points near a query. See `nibe_gpu::spatial::neighbourhood` for an example.
+//! return an integer box from `nibe_gpu::geom::aabb` containing the cells
+//! touched by a query box. Its `low` and `high` fields are cell coordinates:
+//! visit every coordinate between them on each axis, including both ends.
+//! Use this range to search for nearby points; see
+//! `nibe_gpu::spatial::neighbourhood` for an example.
 //!
 //! To store per-cell data in a flat array, pass the cell to `flatten_2d` or
 //! `flatten_3d` in `nibe_gpu::memory::index`. To turn a point into a single
@@ -52,6 +55,8 @@
 //   2^-19 * (p + 1) = 16 (p + 1).
 // - unbounded: 2.5 p + 2.5 (p + 1) + 2 p = 7 p + 2.5, under the padding
 //   2^-20 * (p + 1) = 8 (p + 1).
+
+import nibe_gpu::geom::aabb::{Aabb_vec2i, Aabb_vec2u, Aabb_vec3i, Aabb_vec3u};
 
 // 2^-19, the bounded cell range's padding per cell of position.
 const bounded_range_allowance = 1.9073486328125e-6;
@@ -113,20 +118,10 @@ public fn grid_cell_2d(point: vec2f, low: vec2f, high: vec2f, cells_per_axis: u3
     return select(vec2u(0u), with_high, high - low > vec2f(0.0));
 }
 
-/// An inclusive block of grid cells: every cell from `first` to `last` in
-/// each component.
-/// @family CellRange
-/// @variant type=vec2u
-public struct CellRange_vec2u {
-    /// The lowest cell in each component.
-    first: vec2u,
-
-    /// The highest cell in each component, never below `first`.
-    last: vec2u,
-}
-
 /// Returns the cells of the grid used by `grid_cell_2d` that the
-/// query box from `query_low` to `query_high` touches.
+/// query box from `query_low` to `query_high` touches. The returned integer
+/// box contains every cell between its `low` and `high` fields on each axis,
+/// including both ends. It always contains at least one cell.
 ///
 /// For every point in the closed query box, `grid_cell_2d` with the
 /// same `low`, `high`, and `cells_per_axis` returns a cell in the range:
@@ -157,7 +152,7 @@ public fn grid_cell_range_2d(
     low: vec2f,
     high: vec2f,
     cells_per_axis: u32,
-) -> CellRange_vec2u {
+) -> Aabb_vec2u {
     // Widen each scaled edge by its rounding allowance before flooring.
     let edge_low = scaled_position_2d(query_low, low, high, cells_per_axis);
     let edge_high = scaled_position_2d(query_high, low, high, cells_per_axis);
@@ -173,10 +168,7 @@ public fn grid_cell_range_2d(
     let first = min(vec2u(first_position), last_cell);
     let last = min(vec2u(last_position), last_cell);
     let has_extent = high - low > vec2f(0.0);
-    return CellRange_vec2u(
-            select(vec2u(0u), first, has_extent),
-            select(vec2u(0u), last, has_extent),
-        );
+    return Aabb_vec2u(select(vec2u(0u), first, has_extent), select(vec2u(0u), last, has_extent));
 }
 
 // Returns `point`, clamped to the box, as a position in cell units from `low`.
@@ -233,20 +225,10 @@ public fn grid_cell_3d(point: vec3f, low: vec3f, high: vec3f, cells_per_axis: u3
     return select(vec3u(0u), with_high, high - low > vec3f(0.0));
 }
 
-/// An inclusive block of grid cells: every cell from `first` to `last` in
-/// each component.
-/// @family CellRange
-/// @variant type=vec3u
-public struct CellRange_vec3u {
-    /// The lowest cell in each component.
-    first: vec3u,
-
-    /// The highest cell in each component, never below `first`.
-    last: vec3u,
-}
-
 /// Returns the cells of the grid used by `grid_cell_3d` that the
-/// query box from `query_low` to `query_high` touches.
+/// query box from `query_low` to `query_high` touches. The returned integer
+/// box contains every cell between its `low` and `high` fields on each axis,
+/// including both ends. It always contains at least one cell.
 ///
 /// For every point in the closed query box, `grid_cell_3d` with the
 /// same `low`, `high`, and `cells_per_axis` returns a cell in the range:
@@ -277,7 +259,7 @@ public fn grid_cell_range_3d(
     low: vec3f,
     high: vec3f,
     cells_per_axis: u32,
-) -> CellRange_vec3u {
+) -> Aabb_vec3u {
     // Widen each scaled edge by its rounding allowance before flooring.
     let edge_low = scaled_position_3d(query_low, low, high, cells_per_axis);
     let edge_high = scaled_position_3d(query_high, low, high, cells_per_axis);
@@ -293,10 +275,7 @@ public fn grid_cell_range_3d(
     let first = min(vec3u(first_position), last_cell);
     let last = min(vec3u(last_position), last_cell);
     let has_extent = high - low > vec3f(0.0);
-    return CellRange_vec3u(
-            select(vec3u(0u), first, has_extent),
-            select(vec3u(0u), last, has_extent),
-        );
+    return Aabb_vec3u(select(vec3u(0u), first, has_extent), select(vec3u(0u), last, has_extent));
 }
 
 /// Returns the cell containing `point` in an unbounded grid of cells of size
@@ -326,20 +305,10 @@ public fn grid_cell_range_3d(
     return vec2i(floor(point / cell_size));
 }
 
-/// An inclusive block of signed grid cells: every cell from `first` to `last`
-/// in each component.
-/// @family CellRange
-/// @variant type=vec2i
-public struct CellRange_vec2i {
-    /// The lowest cell in each component.
-    first: vec2i,
-
-    /// The highest cell in each component, never below `first`.
-    last: vec2i,
-}
-
 /// Returns the cells of the grid used by `unbounded_grid_cell_2d`
-/// that the query box from `query_low` to `query_high` touches.
+/// that the query box from `query_low` to `query_high` touches. The returned
+/// integer box contains every cell between its `low` and `high` fields on
+/// each axis, including both ends. It always contains at least one cell.
 ///
 /// For every point in the closed query box, `unbounded_grid_cell_2d`
 /// with the same `cell_size` returns a cell in the range. The range can have
@@ -365,13 +334,13 @@ public fn unbounded_grid_cell_range_2d(
     query_low: vec2f,
     query_high: vec2f,
     cell_size: vec2f,
-) -> CellRange_vec2i {
+) -> Aabb_vec2i {
     // Widen each scaled edge by its rounding allowance before flooring.
     let edge_low = query_low / cell_size;
     let edge_high = query_high / cell_size;
     let first = floor(edge_low - (abs(edge_low) + 1.0) * unbounded_range_allowance);
     let last = floor(edge_high + (abs(edge_high) + 1.0) * unbounded_range_allowance);
-    return CellRange_vec2i(vec2i(first), vec2i(last));
+    return Aabb_vec2i(vec2i(first), vec2i(last));
 }
 
 /// Returns the cell containing `point` in an unbounded grid of cells of size
@@ -401,20 +370,10 @@ public fn unbounded_grid_cell_range_2d(
     return vec3i(floor(point / cell_size));
 }
 
-/// An inclusive block of signed grid cells: every cell from `first` to `last`
-/// in each component.
-/// @family CellRange
-/// @variant type=vec3i
-public struct CellRange_vec3i {
-    /// The lowest cell in each component.
-    first: vec3i,
-
-    /// The highest cell in each component, never below `first`.
-    last: vec3i,
-}
-
 /// Returns the cells of the grid used by `unbounded_grid_cell_3d`
-/// that the query box from `query_low` to `query_high` touches.
+/// that the query box from `query_low` to `query_high` touches. The returned
+/// integer box contains every cell between its `low` and `high` fields on
+/// each axis, including both ends. It always contains at least one cell.
 ///
 /// For every point in the closed query box, `unbounded_grid_cell_3d`
 /// with the same `cell_size` returns a cell in the range. The range can have
@@ -440,11 +399,11 @@ public fn unbounded_grid_cell_range_3d(
     query_low: vec3f,
     query_high: vec3f,
     cell_size: vec3f,
-) -> CellRange_vec3i {
+) -> Aabb_vec3i {
     // Widen each scaled edge by its rounding allowance before flooring.
     let edge_low = query_low / cell_size;
     let edge_high = query_high / cell_size;
     let first = floor(edge_low - (abs(edge_low) + 1.0) * unbounded_range_allowance);
     let last = floor(edge_high + (abs(edge_high) + 1.0) * unbounded_range_allowance);
-    return CellRange_vec3i(vec3i(first), vec3i(last));
+    return Aabb_vec3i(vec3i(first), vec3i(last));
 }

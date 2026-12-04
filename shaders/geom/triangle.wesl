@@ -66,25 +66,6 @@ const min_normal = 1.1754943508222875e-38;
     return a / 3.0 + b / 3.0 + c / 3.0;
 }
 
-/// Returns the mean of the corners `a`, `b`, and `c`.
-///
-/// Requires components no larger than 2^127, about 1.7e38, in magnitude. The
-/// result stays finite even when the sum of the corners would overflow.
-///
-/// Each component's error is at most a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place) of the largest matching corner component.
-///
-/// Known issue: on Metal through wgpu, fast math may combine the three divisions
-/// into a single division of the sum. Corners whose sum exceeds the `f32` range
-/// can then give an infinite result. See
-/// [known issues](../known_issues.md#fast-math-on-metal).
-///
-/// @family triangle_centroid
-/// @variant type=vec4f
-@must_use public fn triangle_centroid_vec4f(a: vec4f, b: vec4f, c: vec4f) -> vec4f {
-    // Divide before adding so the sum cannot overflow.
-    return a / 3.0 + b / 3.0 + c / 3.0;
-}
-
 /// Returns the area vector `cross(b - a, c - a)`: perpendicular to the triangle,
 /// with length twice its area. A zero-area triangle gives the zero vector.
 ///
@@ -132,17 +113,72 @@ const min_normal = 1.1754943508222875e-38;
 /// Returns the interior angle at `corner` of the triangle with corners `corner`,
 /// `p`, and `q`, in radians from 0 to π.
 ///
-/// Stays accurate near 0 and π. Returns 0 when `p` or `q` coincides with
-/// `corner`.
+/// Stays accurate even for angles close to 0 or π. Returns 0 when
+/// `p` or `q` is the same point as `corner`.
 ///
-/// Requires edge vectors `p - corner` and `q - corner` whose components are no
+/// The error is at most about 2.5e-4 radians, and far smaller on most GPUs.
+/// This is the same bound as `angle_between` in `nibe_gpu::math::vector`,
+/// based on WGSL’s accuracy requirement for `atan`.
+///
+/// The stated accuracy requires the product of the two edge lengths to be at
+/// least 2^-100, about 7.9e-31.
+/// For smaller products, underflow can increase the error.
+///
+/// @family triangle_corner_angle
+/// @variant type=vec2f
+@must_use public fn triangle_corner_angle_vec2f(corner: vec2f, p: vec2f, q: vec2f) -> f32 {
+    return angle_between_vec2f(p - corner, q - corner);
+}
+
+/// Returns the cotangent of the interior angle at `corner` of the triangle with
+/// corners `corner`, `p`, and `q`. The cotangent is cosine divided by sine;
+/// it is often used as a weight when smoothing triangle meshes.
+///
+/// The result is positive for an angle below π/2, zero for a right angle,
+/// and negative for an angle above π/2.
+///
+/// Returns 0 for a corner treated as degenerate (an angle of 0 or π), when the
+/// magnitude of the cross product of the edge vectors computes below 2^-126.
+/// This covers corners on a straight line or at the same point; a weight of 0
+/// makes no contribution to a mesh Laplacian. Angles very close to 0 or π
+/// can give large results. Rounding can also make a degenerate corner return
+/// a large result instead of 0.
+///
+/// Requires a result below about 3.4e38 in magnitude. Angles very close to
+/// 0 or π can exceed this limit.
+///
+/// For an angle θ with sin(θ) ≥ 2^-20, the absolute error is a few multiples of
+/// 2^-24 / sin²(θ), plus 2.5 ULP (units in the last place). Closer to 0
+/// or π, rounding of the cross product dominates; no error bound is promised.
+///
+/// The stated accuracy requires the product of the two edge lengths to be at
+/// least 2^-100, about 7.9e-31.
+/// For smaller products, underflow can increase the error.
+///
+/// @family triangle_corner_cotangent
+/// @variant type=vec2f
+@must_use public fn triangle_corner_cotangent_vec2f(corner: vec2f, p: vec2f, q: vec2f) -> f32 {
+    let u = p - corner;
+    let v = q - corner;
+    return div_or_zero_f32(dot(u, v), abs(cross_vec2f(u, v)));
+}
+
+/// Returns the interior angle at `corner` of the triangle with corners `corner`,
+/// `p`, and `q`, in radians from 0 to π.
+///
+/// Stays accurate even for angles close to 0 or π. Returns 0 when
+/// `p` or `q` is the same point as `corner`.
+///
+/// Each component of the edges `p - corner` and `q - corner` must be no
 /// larger than 2^31, about 2.1e9, in magnitude.
 ///
-/// The error is that of `angle_between` in `nibe_gpu::math::vector`: at most about
-/// 2.5e-4 radians by the WGSL `atan` bound, and far smaller on most GPUs.
+/// The error is at most about 2.5e-4 radians, and far smaller on most GPUs.
+/// This is the same bound as `angle_between` in `nibe_gpu::math::vector`,
+/// based on WGSL’s accuracy requirement for `atan`.
 ///
-/// The accuracy bound holds when the product of the two edge lengths is at
-/// least 2^-38, about 3.6e-12. Otherwise underflow can add error.
+/// The stated accuracy requires the product of the two edge lengths to be at
+/// least 2^-38, about 3.6e-12.
+/// For smaller products, underflow can increase the error.
 ///
 /// @family triangle_corner_angle
 /// @variant type=vec3f
@@ -151,29 +187,32 @@ const min_normal = 1.1754943508222875e-38;
 }
 
 /// Returns the cotangent of the interior angle at `corner` of the triangle with
-/// corners `corner`, `p`, and `q`, without trigonometric functions.
+/// corners `corner`, `p`, and `q`. The cotangent is cosine divided by sine;
+/// it is often used as a weight when smoothing triangle meshes.
 ///
-/// The cotangent is positive for an acute angle, zero for a right angle, and
-/// negative for an obtuse one.
+/// The result is positive for an angle below π/2, zero for a right angle,
+/// and negative for an angle above π/2.
 ///
-/// Returns 0 for a degenerate corner, where the angle is 0 or π: when the cross
-/// product of the edge vectors has a computed length below 2^-126. This covers
-/// collinear and coincident corners; as a Laplacian weight, 0 means the corner
-/// contributes nothing. Nearly degenerate corners give large results,
-/// and rounding can give a degenerate corner a large result instead of 0.
+/// Returns 0 for a corner treated as degenerate (an angle of 0 or π), when the
+/// length of the cross product of the edge vectors computes below 2^-126.
+/// This covers corners on a straight line or at the same point; a weight of 0
+/// makes no contribution to a mesh Laplacian. Angles very close to 0 or π
+/// can give large results. Rounding can also make a degenerate corner return
+/// a large result instead of 0.
 ///
-/// Requires edge vectors `p - corner` and `q - corner` whose components are no
+/// Each component of the edges `p - corner` and `q - corner` must be no
 /// larger than 2^31, about 2.1e9, in magnitude.
 ///
-/// The result must stay below about 3.4e38 in magnitude, which nearly degenerate
-/// corners can exceed.
+/// Requires a result below about 3.4e38 in magnitude. Angles very close to
+/// 0 or π can exceed this limit.
 ///
 /// For an angle θ with sin(θ) ≥ 2^-20, the absolute error is a few multiples of
-/// 2^-24 / sin²(θ), plus 2.5 ULP. Closer to 0
-/// or π, rounding of the cross product dominates and no bound is promised.
+/// 2^-24 / sin²(θ), plus 2.5 ULP (units in the last place). Closer to 0
+/// or π, rounding of the cross product dominates; no error bound is promised.
 ///
-/// The accuracy bound holds when the product of the two edge lengths is at
-/// least 2^-38, about 3.6e-12. Otherwise underflow can add error.
+/// The stated accuracy requires the product of the two edge lengths to be at
+/// least 2^-38, about 3.6e-12.
+/// For smaller products, underflow can increase the error.
 ///
 /// @family triangle_corner_cotangent
 /// @variant type=vec3f
@@ -201,6 +240,19 @@ const min_normal = 1.1754943508222875e-38;
     let ab = b - a;
     let ac = c - a;
     return 0.5 * cross_vec2f(ab, ac);
+}
+
+/// Returns the nonnegative area of the triangle with corners `a`, `b`, and
+/// `c`, regardless of their order. Corners on a straight line or at the same
+/// point give zero.
+///
+/// The area is exact for small integer coordinates. When the corners are
+/// nearly on a straight line, rounding can give zero or a small nonzero area.
+///
+/// @family triangle_area
+/// @variant type=vec2f
+@must_use public fn triangle_area_vec2f(a: vec2f, b: vec2f, c: vec2f) -> f32 {
+    return abs(triangle_signed_area_vec2f(a, b, c));
 }
 
 /// Returns the triangle's quality, `4 * sqrt(3) * area / (sum of squared edge
@@ -268,47 +320,4 @@ const min_normal = 1.1754943508222875e-38;
     // squared edges is at least that large, so it is normal here.
     let squared_edges = dot(ab, ab) + dot(bc, bc) + dot(ca, ca);
     return min(2.0 * sqrt_3 * doubled_area / squared_edges, 1.0);
-}
-
-/// Returns the interior angle at `corner` of the triangle with corners `corner`,
-/// `p`, and `q`, in radians from 0 to π.
-///
-/// Stays accurate near 0 and π. Returns 0 when `p` or `q` coincides with
-/// `corner`.
-///
-/// Requires each nonzero coordinate difference between `corner`, `p` and `q`
-/// to be at least 2^-50, about 8.9e-16, in magnitude.
-///
-/// The error is that of `angle_between` in `nibe_gpu::math::vector`: at most about
-/// 2.5e-4 radians by the WGSL `atan` bound, and far smaller on most GPUs.
-///
-/// @family triangle_corner_angle
-/// @variant type=vec2f
-@must_use public fn triangle_corner_angle_vec2f(corner: vec2f, p: vec2f, q: vec2f) -> f32 {
-    return angle_between_vec2f(p - corner, q - corner);
-}
-
-/// Returns the cotangent of the interior angle at `corner` of the triangle with
-/// corners `corner`, `p`, and `q`, without trigonometric functions.
-///
-/// The cotangent is positive for an acute angle, zero for a right angle, and
-/// negative for an obtuse one.
-///
-/// Returns 0 for a degenerate corner, where the angle is 0 or π: when the
-/// computed cross product of the edge vectors is below 2^-126 in magnitude.
-/// This covers collinear and coincident corners; as a Laplacian weight, 0 means
-/// the corner contributes nothing. Nearly degenerate corners give large
-/// results, and rounding can give a degenerate corner a large result instead
-/// of 0.
-///
-/// Requires a result within the finite `f32` range, which nearly degenerate
-/// corners can exceed. Its error relative to its size grows as the angle nears
-/// 0 or π.
-///
-/// @family triangle_corner_cotangent
-/// @variant type=vec2f
-@must_use public fn triangle_corner_cotangent_vec2f(corner: vec2f, p: vec2f, q: vec2f) -> f32 {
-    let u = p - corner;
-    let v = q - corner;
-    return div_or_zero_f32(dot(u, v), abs(cross_vec2f(u, v)));
 }

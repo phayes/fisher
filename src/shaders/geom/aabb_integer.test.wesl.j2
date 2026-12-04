@@ -1,0 +1,74 @@
+// Check `i32` and `u32` boxes against independently chosen bounds and
+// containment results, including empty boxes and the ends of each type’s range.
+{% set fns = ["aabb_empty", "aabb_from_point", "aabb_expand", "aabb_union", "aabb_is_empty", "aabb_contains_point", "aabb_overlaps"] %}
+{% for t in types(kind="integer") if t.lanes in [2, 3] %}
+import nibe_gpu::geom::aabb::Aabb_{{ t.name }};
+{% for f in fns %}
+import nibe_gpu::geom::aabb::{{ f }}_{{ t.name }};
+{% endfor %}
+{% endfor %}
+{% for t in types(kind="integer") if t.lanes in [2, 3] %}
+{% set n = t.lanes %}
+
+// An empty box contains no points and overlaps no box. Adding a point or
+// another box must produce exactly the bounds of what was added.
+@expects(vec4<bool>(true))
+fn test_aabb_empty_{{ t.name }}() -> vec4<bool> {
+    let empty = aabb_empty_{{ t.name }}();
+    let everything = Aabb_{{ t.name }}({{ literal(t, t.min) }}, {{ literal(t, t.max) }});
+    let grown = aabb_expand_{{ t.name }}(empty, {{ literal(t, [7, 3, 9][:n]) }});
+    let united = aabb_union_{{ t.name }}(empty, Aabb_{{ t.name }}({{ literal(t, 1) }}, {{ literal(t, 5) }}));
+    return vec4(
+        aabb_is_empty_{{ t.name }}(empty) && !aabb_contains_point_{{ t.name }}(empty, {{ literal(t, 0) }}),
+        !aabb_overlaps_{{ t.name }}(empty, everything) && !aabb_overlaps_{{ t.name }}(everything, empty),
+        all(grown.low == {{ literal(t, [7, 3, 9][:n]) }}) && all(grown.high == {{ literal(t, [7, 3, 9][:n]) }}),
+        all(united.low == {{ literal(t, 1) }}) && all(united.high == {{ literal(t, 5) }}),
+    );
+}
+
+// Check the bounds after adding points that extend different axes, and after
+// combining two separated boxes. The union must include both boxes and the gap.
+@expects(vec4<bool>(true))
+fn test_aabb_expand_and_union_{{ t.name }}() -> vec4<bool> {
+    var box = aabb_from_point_{{ t.name }}({{ literal(t, [4, 8, 2][:n]) }});
+    box = aabb_expand_{{ t.name }}(box, {{ literal(t, [9, 1, 2][:n]) }});
+    let united = aabb_union_{{ t.name }}(
+        Aabb_{{ t.name }}({{ literal(t, [0, 3, 5][:n]) }}, {{ literal(t, [2, 4, 6][:n]) }}),
+        Aabb_{{ t.name }}({{ literal(t, [1, 0, 2][:n]) }}, {{ literal(t, [8, 2, 3][:n]) }}),
+    );
+    return vec4(
+        all(box.low == {{ literal(t, [4, 1, 2][:n]) }}),
+        all(box.high == {{ literal(t, [9, 8, 2][:n]) }}),
+        all(united.low == {{ literal(t, [0, 0, 2][:n]) }}),
+        all(united.high == {{ literal(t, [8, 4, 6][:n]) }}),
+    );
+}
+
+// Boxes spanning 2 to 5 and 5 to 9 on every axis share a corner and overlap.
+// A box starting at 6 on one axis and ending at 9 is separate. Boundary
+// points are contained; points beyond the boundary are not.
+@expects(vec4<bool>(true, true, false, false))
+fn test_aabb_overlaps_and_contains_{{ t.name }}() -> vec4<bool> {
+    let a = Aabb_{{ t.name }}({{ literal(t, 2) }}, {{ literal(t, 5) }});
+    return vec4(
+        aabb_overlaps_{{ t.name }}(a, Aabb_{{ t.name }}({{ literal(t, 5) }}, {{ literal(t, 9) }})),
+        aabb_contains_point_{{ t.name }}(a, {{ literal(t, [5, 2, 3][:n]) }}),
+        aabb_overlaps_{{ t.name }}(a, Aabb_{{ t.name }}({{ literal(t, [6, 2, 2][:n]) }}, {{ literal(t, 9) }})),
+        aabb_contains_point_{{ t.name }}(a, {{ literal(t, [6, 2, 3][:n]) }}),
+    );
+}
+
+// Alternate the largest and smallest coordinates on successive axes. Adding
+// this point to an empty box must produce a non-empty, single-point box, even
+// though these values also appear in the empty box’s bounds.
+@expects(vec3<bool>(true))
+fn test_aabb_expand_at_extremes_{{ t.name }}() -> vec3<bool> {
+    let corner = {{ t.wgsl }}({% for i in range(n) %}{{ literal(t.scalar, t.max if i % 2 == 0 else t.min) }}{{ ", " if not loop.last }}{% endfor %});
+    let box = aabb_expand_{{ t.name }}(aabb_empty_{{ t.name }}(), corner);
+    return vec3(
+        !aabb_is_empty_{{ t.name }}(box),
+        aabb_contains_point_{{ t.name }}(box, corner),
+        all(box.low == corner) && all(box.high == corner),
+    );
+}
+{% endfor %}

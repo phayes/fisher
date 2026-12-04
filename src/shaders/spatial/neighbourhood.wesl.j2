@@ -30,9 +30,9 @@
 //! // Visits every cell the box around the query sphere touches.
 //! fn search(query: vec3f, radius: f32, cell_size: f32) {
 //!     let range = unbounded_grid_cell_range_3d(query - radius, query + radius, vec3f(cell_size));
-//!     for (var z = range.first.z; z <= range.last.z; z++) {
-//!         for (var y = range.first.y; y <= range.last.y; y++) {
-//!             for (var x = range.first.x; x <= range.last.x; x++) {
+//!     for (var z = range.low.z; z <= range.high.z; z++) {
+//!         for (var y = range.low.y; y <= range.high.y; y++) {
+//!             for (var x = range.low.x; x <= range.high.x; x++) {
 //!                 visit_cell(vec3i(x, y, z), query, radius);
 //!             }
 //!         }

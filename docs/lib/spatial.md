@@ -18,8 +18,11 @@ those cells with `nibe_gpu::spatial::hash` to store data only for occupied
 cells.
 
 `grid_cell_range_2d`, `grid_cell_range_3d`, and their `unbounded_` versions
-return the block of cells a query box touches, for example to find the
-points near a query. See `nibe_gpu::spatial::neighbourhood` for an example.
+return an integer box from `nibe_gpu::geom::aabb` containing the cells
+touched by a query box. Its `low` and `high` fields are cell coordinates:
+visit every coordinate between them on each axis, including both ends.
+Use this range to search for nearby points; see
+`nibe_gpu::spatial::neighbourhood` for an example.
 
 To store per-cell data in a flat array, pass the cell to `flatten_2d` or
 `flatten_3d` in `nibe_gpu::memory::index`. To turn a point into a single
@@ -31,116 +34,6 @@ cell with the accumulating steps of `nibe_gpu::collectives::histogram`,
 then fill each cell's list with its `_claim` step; that module's example
 builds such lists. This fits grids of up to 256 cells, or up to
 `WORKGROUP_SIZE` cells with the `histogram_lanes` steps.
-
-### CellRange
-
-<div class="nibe-variants" data-family="CellRange" data-axes="type">
-
-<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::spatial::grid::CellRange_vec2i">
-
-#### `nibe_gpu::spatial::grid::CellRange_vec2i`
-
-```wgsl
-public struct CellRange_vec2i {
-    first: vec2i,
-    last: vec2i,
-}
-```
-
-An inclusive block of signed grid cells: every cell from `first` to `last`
-in each component.
-
-Fields:
-
-- `first: vec2i`
-
-  The lowest cell in each component.
-
-- `last: vec2i`
-
-  The highest cell in each component, never below `first`.
-
-</div>
-
-<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::spatial::grid::CellRange_vec2u">
-
-#### `nibe_gpu::spatial::grid::CellRange_vec2u`
-
-```wgsl
-public struct CellRange_vec2u {
-    first: vec2u,
-    last: vec2u,
-}
-```
-
-An inclusive block of grid cells: every cell from `first` to `last` in
-each component.
-
-Fields:
-
-- `first: vec2u`
-
-  The lowest cell in each component.
-
-- `last: vec2u`
-
-  The highest cell in each component, never below `first`.
-
-</div>
-
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::spatial::grid::CellRange_vec3i">
-
-#### `nibe_gpu::spatial::grid::CellRange_vec3i`
-
-```wgsl
-public struct CellRange_vec3i {
-    first: vec3i,
-    last: vec3i,
-}
-```
-
-An inclusive block of signed grid cells: every cell from `first` to `last`
-in each component.
-
-Fields:
-
-- `first: vec3i`
-
-  The lowest cell in each component.
-
-- `last: vec3i`
-
-  The highest cell in each component, never below `first`.
-
-</div>
-
-<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::spatial::grid::CellRange_vec3u">
-
-#### `nibe_gpu::spatial::grid::CellRange_vec3u`
-
-```wgsl
-public struct CellRange_vec3u {
-    first: vec3u,
-    last: vec3u,
-}
-```
-
-An inclusive block of grid cells: every cell from `first` to `last` in
-each component.
-
-Fields:
-
-- `first: vec3u`
-
-  The lowest cell in each component.
-
-- `last: vec3u`
-
-  The highest cell in each component, never below `first`.
-
-</div>
-
-</div>
 
 ### grid_cell
 
@@ -215,11 +108,13 @@ Requires:
 
 ```wgsl
 @must_use
-public fn grid_cell_range_2d(query_low: vec2f, query_high: vec2f, low: vec2f, high: vec2f, cells_per_axis: u32) -> CellRange_vec2u
+public fn grid_cell_range_2d(query_low: vec2f, query_high: vec2f, low: vec2f, high: vec2f, cells_per_axis: u32) -> Aabb_vec2u
 ```
 
 Returns the cells of the grid used by `grid_cell_2d` that the
-query box from `query_low` to `query_high` touches.
+query box from `query_low` to `query_high` touches. The returned integer
+box contains every cell between its `low` and `high` fields on each axis,
+including both ends. It always contains at least one cell.
 
 For every point in the closed query box, `grid_cell_2d` with the
 same `low`, `high`, and `cells_per_axis` returns a cell in the range:
@@ -240,11 +135,13 @@ that `grid_cell_2d` returns for points in the query box. See
 
 ```wgsl
 @must_use
-public fn grid_cell_range_3d(query_low: vec3f, query_high: vec3f, low: vec3f, high: vec3f, cells_per_axis: u32) -> CellRange_vec3u
+public fn grid_cell_range_3d(query_low: vec3f, query_high: vec3f, low: vec3f, high: vec3f, cells_per_axis: u32) -> Aabb_vec3u
 ```
 
 Returns the cells of the grid used by `grid_cell_3d` that the
-query box from `query_low` to `query_high` touches.
+query box from `query_low` to `query_high` touches. The returned integer
+box contains every cell between its `low` and `high` fields on each axis,
+including both ends. It always contains at least one cell.
 
 For every point in the closed query box, `grid_cell_3d` with the
 same `low`, `high`, and `cells_per_axis` returns a cell in the range:
@@ -322,11 +219,13 @@ Requires:
 
 ```wgsl
 @must_use
-public fn unbounded_grid_cell_range_2d(query_low: vec2f, query_high: vec2f, cell_size: vec2f) -> CellRange_vec2i
+public fn unbounded_grid_cell_range_2d(query_low: vec2f, query_high: vec2f, cell_size: vec2f) -> Aabb_vec2i
 ```
 
 Returns the cells of the grid used by `unbounded_grid_cell_2d`
-that the query box from `query_low` to `query_high` touches.
+that the query box from `query_low` to `query_high` touches. The returned
+integer box contains every cell between its `low` and `high` fields on
+each axis, including both ends. It always contains at least one cell.
 
 For every point in the closed query box, `unbounded_grid_cell_2d`
 with the same `cell_size` returns a cell in the range. The range can have
@@ -351,11 +250,13 @@ See
 
 ```wgsl
 @must_use
-public fn unbounded_grid_cell_range_3d(query_low: vec3f, query_high: vec3f, cell_size: vec3f) -> CellRange_vec3i
+public fn unbounded_grid_cell_range_3d(query_low: vec3f, query_high: vec3f, cell_size: vec3f) -> Aabb_vec3i
 ```
 
 Returns the cells of the grid used by `unbounded_grid_cell_3d`
-that the query box from `query_low` to `query_high` touches.
+that the query box from `query_low` to `query_high` touches. The returned
+integer box contains every cell between its `low` and `high` fields on
+each axis, including both ends. It always contains at least one cell.
 
 For every point in the closed query box, `unbounded_grid_cell_3d`
 with the same `cell_size` returns a cell in the range. The range can have
@@ -903,9 +804,9 @@ fn visit_cell(cell: vec3i, query: vec3f, radius: f32) {
 // Visits every cell the box around the query sphere touches.
 fn search(query: vec3f, radius: f32, cell_size: f32) {
     let range = unbounded_grid_cell_range_3d(query - radius, query + radius, vec3f(cell_size));
-    for (var z = range.first.z; z <= range.last.z; z++) {
-        for (var y = range.first.y; y <= range.last.y; y++) {
-            for (var x = range.first.x; x <= range.last.x; x++) {
+    for (var z = range.low.z; z <= range.high.z; z++) {
+        for (var y = range.low.y; y <= range.high.y; y++) {
+            for (var x = range.low.x; x <= range.high.x; x++) {
                 visit_cell(vec3i(x, y, z), query, radius);
             }
         }
@@ -967,261 +868,6 @@ Requires `k` below `27`.
 ```wgsl
 @must_use
 public fn neighbour_offset_3d(k: u32) -> vec3i
-```
-
-</div>
-
-</div>
-
-## Module `spatial/spacing`
-
-Checks for keeping placed objects apart and choosing which candidate gets
-space first, using exact integer comparisons.
-
-Represent each object's footprint as a disc: a filled circle with a centre
-and radius. Use `discs_overlap_i32` to check whether two footprints overlap,
-or `disc_contains_point_i32` to check whether a footprint covers a point.
-Touching discs don't overlap, and points on a disc's edge aren't covered.
-Use `discs_gap_sign_i32` to distinguish overlap, touching, and separation.
-Use `disc_point_side_i32` to distinguish points inside, on, or outside
-a disc's edge.
-
-When candidates compete for space, `cmp_rank_ratio` puts the smaller
-rank-to-weight ratio first. The `cmp_rank_ratio_cell_2d` and
-`cmp_rank_ratio_cell_3d` functions use grid coordinates to break ratio ties.
-
-All comparisons are exact for every input. Use integer positions and radii
-measured in the same grid units, with a shared origin and scale wherever
-placement decisions must agree. See `nibe_gpu::geom::predicates` for
-guidance on converting positions to an integer grid.
-
-This example checks whether candidate `b` comes before `a` and overlaps it.
-The caller decides which candidates to keep.
-
-```wesl
-import nibe_gpu::spatial::spacing::{cmp_rank_ratio_cell_2d, discs_overlap_i32};
-
-struct Candidate {
-    centre: vec2i,
-    radius: u32,
-    rank: u32,
-    weight: u32,
-    cell: vec2i,
-}
-
-// Returns whether `b` has priority over `a` and their footprints overlap.
-fn blocks(a: Candidate, b: Candidate) -> bool {
-    let b_first = cmp_rank_ratio_cell_2d(b.rank, b.weight, b.cell, a.rank, a.weight, a.cell) < 0i;
-    return b_first && discs_overlap_i32(a.centre, a.radius, b.centre, b.radius);
-}
-```
-
-### cmp_rank_ratio
-
-Returns `-1`, `0`, or `1` when the ratio `rank_a / weight_a` is smaller
-than, equal to, or larger than `rank_b / weight_b`, respectively.
-
-Use the smaller ratio to give a candidate priority when competing for
-space. The rank sets its starting priority; the weight adjusts it.
-For a fixed positive weight, a lower rank comes first. For a fixed
-positive rank, a higher weight comes first.
-
-Comparison is exact for every `u32` input, because the cross products
-are formed at full 64-bit width. Fractions are compared without rounding,
-so \\(1/2\\) and \\(2/4\\) tie.
-
-Increasing a candidate's weight never lowers its priority. With uniformly
-random ranks, a larger weight improves its chance of coming first, but
-that chance is not proportional to weight. A candidate with twice another's
-weight comes first with probability close to \\(3/4\\), not \\(2/3\\).
-
-A weight of `0` means an infinite ratio, even when the rank is `0`.
-It comes after every nonzero weight and ties with every other zero weight.
-
-Use `cmp_rank_ratio_cell_2d` or `cmp_rank_ratio_cell_3d` to break ratio
-ties by grid cell.
-
-<div class="nibe-variants" data-family="cmp_rank_ratio" data-axes="">
-
-<div class="nibe-variant" data-qualified-name="nibe_gpu::spatial::spacing::cmp_rank_ratio">
-
-#### `nibe_gpu::spatial::spacing::cmp_rank_ratio`
-
-```wgsl
-@must_use
-public fn cmp_rank_ratio(rank_a: u32, weight_a: u32, rank_b: u32, weight_b: u32) -> i32
-```
-
-</div>
-
-</div>
-
-### cmp_rank_ratio_cell
-
-Returns `-1`, `0`, or `1` when candidate `a` comes before, ties with,
-or comes after candidate `b`, respectively.
-
-The result is exact for every input. It is `0` only when both ratios and
-cells are equal.
-
-Parallel spacing rounds may keep a candidate unless an earlier candidate
-that overlaps it has been kept. These rounds need a strict order: every
-pair of different candidates must have a clear winner. Ties can cause
-overlapping candidates to both be kept, or both be rejected.
-
-Cell coordinates break all ties when each cell holds at most one
-candidate. If a cell can hold several candidates, break any remaining tie
-with a unique value, such as the candidate's index within that cell.
-
-<div class="nibe-variants" data-family="cmp_rank_ratio_cell" data-axes="type">
-
-<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::spatial::spacing::cmp_rank_ratio_cell_2d">
-
-#### `nibe_gpu::spatial::spacing::cmp_rank_ratio_cell_2d`
-
-```wgsl
-@must_use
-public fn cmp_rank_ratio_cell_2d(rank_a: u32, weight_a: u32, cell_a: vec2i, rank_b: u32, weight_b: u32, cell_b: vec2i) -> i32
-```
-
-Each candidate supplies a rank, weight, and grid cell coordinates.
-`cmp_rank_ratio` compares the ranks and weights first, with zero weights
-coming last and tying with each other. If the ratios tie, compare cell
-coordinates as signed integers: `x` first, then
-`y`.
-The first differing coordinate decides; the smaller comes first.
-
-</div>
-
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::spatial::spacing::cmp_rank_ratio_cell_3d">
-
-#### `nibe_gpu::spatial::spacing::cmp_rank_ratio_cell_3d`
-
-```wgsl
-@must_use
-public fn cmp_rank_ratio_cell_3d(rank_a: u32, weight_a: u32, cell_a: vec3i, rank_b: u32, weight_b: u32, cell_b: vec3i) -> i32
-```
-
-Each candidate supplies a rank, weight, and grid cell coordinates.
-`cmp_rank_ratio` compares the ranks and weights first, with zero weights
-coming last and tying with each other. If the ratios tie, compare cell
-coordinates as signed integers: `x` first, then
-`y`, then `z`.
-The first differing coordinate decides; the smaller comes first.
-
-</div>
-
-</div>
-
-### disc_contains_point_i32
-
-Returns whether `point` is strictly inside the disc with the given
-`centre` and `radius`.
-
-Measure positions and radius in the same units. A point on the edge
-returns `false`. A radius of `0` covers nothing, including the centre.
-Use `disc_point_side_i32` to distinguish an edge point from an outside point.
-
-The result is exact for every input.
-
-<div class="nibe-variants" data-family="disc_contains_point_i32" data-axes="">
-
-<div class="nibe-variant" data-qualified-name="nibe_gpu::spatial::spacing::disc_contains_point_i32">
-
-#### `nibe_gpu::spatial::spacing::disc_contains_point_i32`
-
-```wgsl
-@must_use
-public fn disc_contains_point_i32(centre: vec2i, radius: u32, point: vec2i) -> bool
-```
-
-</div>
-
-</div>
-
-### disc_point_side_i32
-
-Returns `-1` if `point` is inside the disc, `0` if it is on the edge,
-or `1` if it is outside. The disc is defined by `centre` and `radius`.
-
-Use `disc_point_side_i32(...) <= 0i` to count the edge as covered, or
-`disc_contains_point_i32` to exclude the edge. With a radius of `0`, the
-centre is on the edge and every other point is outside.
-
-Measure positions and radius in the same units. The result is exact for
-every input.
-
-<div class="nibe-variants" data-family="disc_point_side_i32" data-axes="">
-
-<div class="nibe-variant" data-qualified-name="nibe_gpu::spatial::spacing::disc_point_side_i32">
-
-#### `nibe_gpu::spatial::spacing::disc_point_side_i32`
-
-```wgsl
-@must_use
-public fn disc_point_side_i32(centre: vec2i, radius: u32, point: vec2i) -> i32
-```
-
-</div>
-
-</div>
-
-### discs_gap_sign_i32
-
-Returns `-1` if two discs overlap, `0` if they touch, or `1` if they
-are apart.
-
-The gap is the distance between `centre_a` and `centre_b` minus the sum
-of `radius_a` and `radius_b`. A negative gap means overlap.
-Use `discs_gap_sign_i32(...) <= 0i` to include touching discs, or
-`discs_overlap_i32` to exclude them.
-Two discs of radius `0` at the same centre touch.
-
-Measure centres and radii in the same units. The result is exact for every
-input, including centres at opposite ends of the `i32` range and radii
-whose sum exceeds the `u32` range.
-
-<div class="nibe-variants" data-family="discs_gap_sign_i32" data-axes="">
-
-<div class="nibe-variant" data-qualified-name="nibe_gpu::spatial::spacing::discs_gap_sign_i32">
-
-#### `nibe_gpu::spatial::spacing::discs_gap_sign_i32`
-
-```wgsl
-@must_use
-public fn discs_gap_sign_i32(centre_a: vec2i, radius_a: u32, centre_b: vec2i, radius_b: u32) -> i32
-```
-
-</div>
-
-</div>
-
-### discs_overlap_i32
-
-Returns whether two discs overlap, excluding discs that only touch.
-
-Overlap means the distance between `centre_a` and `centre_b` is strictly
-less than the sum of `radius_a` and `radius_b`. Discs that only touch
-don't overlap.
-
-Two discs of radius `0` never overlap. A disc of radius `0` overlaps a
-larger disc only when its centre lies strictly inside the larger disc.
-
-Measure centres and radii in the same units. The result is exact for every
-input. Use `discs_gap_sign_i32` to tell touching discs from separate ones.
-
-To check whether two points are closer than a distance `d`, use
-`disc_contains_point_i32` with radius `d`.
-
-<div class="nibe-variants" data-family="discs_overlap_i32" data-axes="">
-
-<div class="nibe-variant" data-qualified-name="nibe_gpu::spatial::spacing::discs_overlap_i32">
-
-#### `nibe_gpu::spatial::spacing::discs_overlap_i32`
-
-```wgsl
-@must_use
-public fn discs_overlap_i32(centre_a: vec2i, radius_a: u32, centre_b: vec2i, radius_b: u32) -> bool
 ```
 
 </div>

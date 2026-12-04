@@ -1,4 +1,4 @@
-{% set vectors = types(kind="float") | selectattr("lanes", "gt", 1) | list %}
+{% set vectors = types(kind="float") | selectattr("lanes", "in", [2, 3]) | list %}
 {% for v in vectors %}
 import nibe_gpu::geom::triangle::triangle_centroid_{{ v.name }};
 import nibe_gpu::math::float::comparison::approx_eq_abs_{{ v.name }};
@@ -53,16 +53,16 @@ const big_c = vec3f(1073741824.0, 6442450944.0, -1073741824.0);
 
 @expects(true)
 fn test_triangle_centroid_mean_{{ v.name }}() -> bool {
-    // The corners sum to (6, 12, 30, 9).
-    let a = {{ literal(v, [3, 6, -9, 12][:n]) }};
-    let b = {{ literal(v, [6, -3, 12, -6][:n]) }};
-    let c = {{ literal(v, [-3, 9, 27, 3][:n]) }};
-    return approx_eq_abs_{{ v.name }}(triangle_centroid_{{ v.name }}(a, b, c), {{ literal(v, [2, 4, 10, 3][:n]) }}, centroid_tol);
+    // The corners sum to (6, 12, 30).
+    let a = {{ literal(v, [3, 6, -9][:n]) }};
+    let b = {{ literal(v, [6, -3, 12][:n]) }};
+    let c = {{ literal(v, [-3, 9, 27][:n]) }};
+    return approx_eq_abs_{{ v.name }}(triangle_centroid_{{ v.name }}(a, b, c), {{ literal(v, [2, 4, 10][:n]) }}, centroid_tol);
 }
 
 @expects(true)
 fn test_triangle_centroid_coincident_{{ v.name }}() -> bool {
-    let p = {{ literal(v, [-7.5, 0.25, 96, -1][:n]) }};
+    let p = {{ literal(v, [-7.5, 0.25, 96][:n]) }};
     return approx_eq_abs_{{ v.name }}(triangle_centroid_{{ v.name }}(p, p, p), p, centroid_tol);
 }
 

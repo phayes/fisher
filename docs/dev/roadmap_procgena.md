@@ -149,7 +149,7 @@ their own.
 ### 5. Sampling and placement
 
 Touches `rand`, `hash::integer`, `math::interpolation`, and new
-`math::fixed` and `spatial::spacing`. This is what procgena's GPU placement
+`math::fixed` and `geom::disc`. This is what procgena's GPU placement
 needs (D2 and ROADMAP GP), and that work gates streaming. The contracts below
 are procgena's. Follow them where they're also the natural general design;
 otherwise document the difference.
@@ -342,7 +342,7 @@ matrix and interleaved gradient noise next to Bayer 4×4.
 - **Area 5 is mostly done.**
   - Sampling rows are in `rand::sample` and `rand::sequence`: Fibonacci sphere directions, uniform triangle sampling, jittered stratified values and categorical choice, plus disk and sphere sampling.
   - `hash::integer` has the XOR hash combine, the counter stream, and rendezvous scores and slot choice.
-  - `spatial::spacing` has integer disc overlap and coverage, and rank-ratio comparison.
+  - `geom::disc` has integer disc overlap and coverage. Rank-ratio ordering is `math::integer::order::cmp_ratio_u32` with ties broken by `cmp_lexicographic` from the same module.
   - `collections::search` is the binary-search enabler.
   - Still open: the power-of-two affine permutation and toroidal shift, byte bilinear and normalized byte multiply (`math::fixed`, skipped for now), and lattice jitter and cell ownership.
 - **Area 6 has started.** `sampling::triplanar` covers the three triplanar rows, plus direction-only weights. Still open: normal-map decode and blends, Bayer dither, and distance-band LOD.

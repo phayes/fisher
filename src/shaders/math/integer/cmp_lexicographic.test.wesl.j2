@@ -1,0 +1,68 @@
+// Check vector ordering against independently chosen results. The first
+// differing component determines the order, regardless of later components.
+{% for t in types(kind="integer") if t.lanes > 1 %}
+import nibe_gpu::math::integer::order::cmp_lexicographic_{{ t.name }};
+{% endfor %}
+import nibe_gpu::hash::integer::hash_combine_xor_u32;
+{% for t in types(kind="integer") if t.lanes > 1 %}
+{% set n = t.lanes %}
+
+// Results: equal vectors; smaller `x` with larger later components; equal
+// components until the last; and the second comparison with arguments swapped.
+@expects(vec4i(0i, -1i, 1i, 1i))
+fn test_cmp_lexicographic_{{ t.name }}() -> vec4i {
+    let base = {{ literal(t, [3, 5, 7, 9][:n]) }};
+    let later_x = {{ literal(t, [4, 0, 0, 0][:n]) }};
+    let last_up = {{ literal(t, ([3, 5, 7, 9][:n - 1] + [10])) }};
+    return vec4i(
+        cmp_lexicographic_{{ t.name }}(base, base),
+        cmp_lexicographic_{{ t.name }}(base, later_x),
+        cmp_lexicographic_{{ t.name }}(last_up, base),
+        cmp_lexicographic_{{ t.name }}(later_x, base),
+    );
+}
+
+// Compare the smallest and largest values in both argument orders. First
+// `x` determines the result; then equal `x` values make `y` determine it.
+@expects(vec4i(-1i, 1i, -1i, 1i))
+fn test_cmp_lexicographic_extremes_{{ t.name }}() -> vec4i {
+    let low = {{ literal(t, t.min) }};
+    let high = {{ literal(t, t.max) }};
+    var low_y = high;
+    low_y.y = {{ literal(t.scalar, t.min) }};
+    return vec4i(
+        cmp_lexicographic_{{ t.name }}(low, high),
+        cmp_lexicographic_{{ t.name }}(high, low),
+        cmp_lexicographic_{{ t.name }}(low_y, high),
+        cmp_lexicographic_{{ t.name }}(high, low_y),
+    );
+}
+{% endfor %}
+
+// Signed `-1` sorts before `0`. The same bit pattern interpreted as `u32`
+// sorts after `0`, so the comparison must respect the component type.
+@expects(vec2i(-1i, 1i))
+fn test_cmp_lexicographic_signed_vec2i() -> vec2i {
+    return vec2i(
+        cmp_lexicographic_vec2i(vec2i(-1i, 5i), vec2i(0i, -5i)),
+        cmp_lexicographic_vec2u(vec2u(0xffffffffu, 5u), vec2u(0u, 5u)),
+    );
+}
+
+// Use different vectors per invocation, with components from 0 to 3 to make
+// ties common. Swapping arguments must reverse the sign. Also check against
+// a direct comparison that gives priority to `x`, then `y`, then `z`.
+@expects(vec2<bool>(true))
+fn test_cmp_lexicographic_properties_vec3i(lane: u32) -> vec2<bool> {
+    let a = vec3i(vec3u(hash_combine_xor_u32(1u, lane), hash_combine_xor_u32(2u, lane), hash_combine_xor_u32(3u, lane)) & vec3u(3u));
+    let b = vec3i(vec3u(hash_combine_xor_u32(4u, lane), hash_combine_xor_u32(5u, lane), hash_combine_xor_u32(6u, lane)) & vec3u(3u));
+    let order = cmp_lexicographic_vec3i(a, b);
+    var expected = sign(a.z - b.z);
+    if (a.y != b.y) {
+        expected = sign(a.y - b.y);
+    }
+    if (a.x != b.x) {
+        expected = sign(a.x - b.x);
+    }
+    return vec2(order == -cmp_lexicographic_vec3i(b, a), order == expected);
+}

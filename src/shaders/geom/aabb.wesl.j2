@@ -1,5 +1,5 @@
 //! [Axis-aligned bounding boxes](https://en.wikipedia.org/wiki/Minimum_bounding_box#Axis-aligned_minimum_bounding_box) in 2D and 3D: build them, combine them, and
-//! test points, other boxes, and [rays](https://en.wikipedia.org/wiki/Ray_casting) against them.
+//! test points, other boxes, and [rays](https://en.wikipedia.org/wiki/Ray_casting) against them. The sides of each box follow the coordinate axes.
 //!
 //! A box holds the corners `low` and `high` and covers every point with
 //! `low <= point <= high` in every component, including its boundary. Build
@@ -18,12 +18,23 @@
 //! let hit = span.x <= span.y;
 //! ```
 //!
-//! An empty box has `low` above `high`. `aabb_empty` uses the largest finite
-//! `f32` magnitudes, so building and combining boxes needs no special cases.
+//! A box is empty when `low` is above `high` on any axis. Start with
+//! `aabb_empty` when no points have been added yet; expanding or combining it
+//! works just like expanding or combining any other box.
+//!
+//! Boxes come in `f32`, `i32` and `u32` versions. Integer boxes describe
+//! blocks of grid cells, including both end cells, such as the ranges returned
+//! by `nibe_gpu::spatial::grid`. Every test on integer boxes is exact. The distance and ray functions are for
+//! `f32` boxes only.
+//!
+//! `aabb_contains_point` and `aabb_overlaps` count the boundary as part of the
+//! box. `aabb_point_side` tells points inside, on the boundary, and outside
+//! apart. In `nibe_gpu::geom::disc`, the overlap and containment tests exclude
+//! touching discs and points on the edge.
 
 // Provenance: original Nibe code. The ray test is the standard slab method.
-{% from "identity.j2" import f32_max %}
-{% for t in types(kind="float") if t.lanes in [2, 3] %}
+{% from "identity.j2" import collective_identity %}
+{% for t in types() if t.lanes in [2, 3] %}
 {% macro min_component(v) -%}
 {% if t.lanes == 3 %}min(min({{ v }}.x, {{ v }}.y), {{ v }}.z){% else %}min({{ v }}.x, {{ v }}.y){% endif %}
 {%- endmacro %}
@@ -42,16 +53,22 @@ public struct Aabb_{{ t.name }} {
     high: {{ t.wgsl }},
 }
 
-/// Returns an empty box: expanding it by a point or uniting it with a box
-/// gives exactly that point or box.
+/// Returns an empty box to use as the starting point for building bounds.
+/// Expanding it by a point gives a box containing only that point; uniting it
+/// with another box gives that box unchanged.
 ///
-/// Its `low` is the largest finite `f32` and its `high` the most negative.
+{% if t.kind == "float" -%}
+/// Every component of `low` is the largest finite `f32`; every component of
+/// `high` is the most negative finite `f32`.
+{%- else -%}
+/// Every component of `low` is the largest `{{ t.scalar }}`; every component
+/// of `high` is the smallest.
+{%- endif %}
 ///
 {{ variant("aabb_empty", type=t) }}
 @must_use
 public fn aabb_empty_{{ t.name }}() -> Aabb_{{ t.name }} {
-    let largest = {{ f32_max() }};
-    return Aabb_{{ t.name }}({{ t.wgsl }}(largest), {{ t.wgsl }}(-largest));
+    return Aabb_{{ t.name }}({{ collective_identity("min", t) }}, {{ collective_identity("max", t) }});
 }
 
 /// Returns the box containing only `point`.
@@ -98,13 +115,37 @@ public fn aabb_is_empty_{{ t.name }}(box: Aabb_{{ t.name }}) -> bool {
     return any(box.low > box.high);
 }
 
-/// Returns whether `point` is in `box`, including on its boundary. An empty
-/// box contains no points.
+/// Returns whether `point` lies inside `box` or on its boundary. Returns
+/// `false` for every point when the box is empty.
+///
+/// Use `aabb_point_side_{{ t.name }}` to tell a point on the boundary from one
+/// strictly inside.
 ///
 {{ variant("aabb_contains_point", type=t) }}
 @must_use
 public fn aabb_contains_point_{{ t.name }}(box: Aabb_{{ t.name }}, point: {{ t.wgsl }}) -> bool {
     return all(box.low <= point) && all(point <= box.high);
+}
+
+/// Returns `-1` if `point` is strictly inside `box`, `0` if it is on the
+/// boundary, or `1` if it is outside.
+///
+/// The result is exact{% if t.kind == "float" %}: coordinates are compared directly, without
+/// rounding{% endif %}.
+///
+/// An empty box gives `1` for every point. A box that is flat on some axis,
+/// such as a box holding a single point, has no strict interior: every point
+/// it contains gives `0`.
+///
+/// Use `aabb_point_side_{{ t.name }}(...) < 0i` to accept only points strictly
+/// inside the box, excluding its boundary.
+///
+{{ variant("aabb_point_side", type=t) }}
+@must_use
+public fn aabb_point_side_{{ t.name }}(box: Aabb_{{ t.name }}, point: {{ t.wgsl }}) -> i32 {
+    let covered = aabb_contains_point_{{ t.name }}(box, point);
+    let inside = all(box.low < point) && all(point < box.high);
+    return select(1i, select(0i, -1i, inside), covered);
 }
 
 /// Returns whether boxes `a` and `b` share at least one point. Boxes that only
@@ -116,6 +157,7 @@ public fn aabb_overlaps_{{ t.name }}(a: Aabb_{{ t.name }}, b: Aabb_{{ t.name }})
     let touching = all(a.low <= b.high) && all(b.low <= a.high);
     return touching && !aabb_is_empty_{{ t.name }}(a) && !aabb_is_empty_{{ t.name }}(b);
 }
+{% if t.kind == "float" %}
 
 /// Returns the squared distance from `point` to the nearest point of `box`:
 /// zero for a point inside it.
@@ -169,4 +211,5 @@ public fn aabb_ray_interval_{{ t.name }}(box: Aabb_{{ t.name }}, origin: {{ t.wg
     let hit = t_enter <= t_exit && !empty && !outside_parallel;
     return select(vec2f(1.0, 0.0), vec2f(t_enter, t_exit), hit);
 }
+{% endif %}
 {% endfor %}

@@ -279,9 +279,10 @@ mesh-specific and stay in MOPMesh.
     and affine transforms, normal transforms, projection matrices, linear depth
     and motion vectors), `math::vector` `angle_between`, `collections` (bitset,
     CSR rows, hash-table probing, a step-at-a-time binary search over sorted
-    keys) and `spatial` (bounded and unbounded grid cells and cell ranges,
+    keys), `spatial` (bounded and unbounded grid cells and cell ranges,
     Morton codes, cell hashing, neighbourhood offsets, value-level LBVH node
-    search, exact integer disc overlap and rank-ratio ordering).
+    search), exact integer disc overlap in `geom::disc`, and exact fraction
+    and lexicographic comparison in `math::integer`.
 
     Remaining:
 
