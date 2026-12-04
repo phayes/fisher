@@ -154,8 +154,7 @@ pub fn run(root: &Path, filters: &[String], verbose: bool) -> Result<()> {
                 omitted.len()
             );
         }
-        let report = pollster::block_on(runner.run(&plan));
-        let report = match report {
+        let report = match runner.run(&plan) {
             Ok(report) => report,
             Err(error) => {
                 print_report(&error.completed, verbose);

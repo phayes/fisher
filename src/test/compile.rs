@@ -3,6 +3,7 @@ use super::{
     ValueShape, expectation,
 };
 use anyhow::{Context, Result, ensure};
+use rayon::prelude::*;
 use std::{
     collections::{BTreeMap, BTreeSet},
     fmt::Write,
@@ -32,38 +33,74 @@ pub fn compile(input: &TestInput<'_>, options: &CompileOptions) -> Result<TestPl
         compiler_options.features.set(name, enabled);
     }
     let compiler = wesl::Compiler::new_with_resolver(compiler_options, input.resolver);
-    let mut tests = Vec::new();
+    let error = |name: String, e: anyhow::Error| CompileError {
+        module: Some(name),
+        diagnostic: format!("{e:#}"),
+    };
+
+    // Link modules in order on this thread, because resolvers need not be
+    // thread-safe. Linking stops at the first failure.
+    let mut linked = Vec::new();
+    let mut link_error = None;
     for path in &input.modules {
         let name = path.to_string();
-        let result = (|| -> Result<()> {
-            let linked = compiler
-                .compile_module(path)
-                .map_err(|e| anyhow::anyhow!("{e}"))?;
-            let root = &linked
-                .modules
-                .first()
-                .context("missing root module")?
-                .syntax;
-            let roots = root
-                .global_declarations
-                .iter()
-                .filter_map(|decl| {
-                    if let GlobalDeclaration::Function(f) = decl.node() {
-                        Some((f.ident.to_string(), decl.span().range()))
-                    } else {
-                        None
-                    }
-                })
-                .collect();
-            tests.extend(compile_module(linked.syntax, &name, &roots, options)?);
-            Ok(())
-        })();
-        result.map_err(|e| CompileError {
-            module: Some(name),
-            diagnostic: format!("{e:#}"),
-        })?;
+        match link(&compiler, path) {
+            Ok((syntax, roots)) => linked.push((name, syntax, roots)),
+            Err(e) => {
+                link_error = Some(error(name, e));
+                break;
+            }
+        }
+    }
+
+    // Validate and specialize the linked modules in parallel. Report the
+    // first failure in module order, so errors do not depend on scheduling.
+    let compiled: Vec<_> = linked
+        .into_par_iter()
+        .map(|(name, syntax, roots)| {
+            let result = compile_module(syntax, &name, &roots, options);
+            result.map_err(|e| error(name, e))
+        })
+        .collect();
+    let mut tests = Vec::new();
+    for result in compiled {
+        tests.extend(result?);
+    }
+    if let Some(e) = link_error {
+        return Err(e);
     }
     Ok(TestPlan { tests })
+}
+
+/// Links one test module with its imports and returns the linked source with
+/// the byte range of each function declared in the module itself.
+fn link<R: wesl::resolver::Resolver>(
+    compiler: &wesl::Compiler<R>,
+    path: &wesl::syntax::ModulePath,
+) -> Result<(
+    wesl::syntax::TranslationUnit,
+    BTreeMap<String, std::ops::Range<usize>>,
+)> {
+    let linked = compiler
+        .compile_module(path)
+        .map_err(|e| anyhow::anyhow!("{e}"))?;
+    let root = &linked
+        .modules
+        .first()
+        .context("missing root module")?
+        .syntax;
+    let roots = root
+        .global_declarations
+        .iter()
+        .filter_map(|decl| {
+            if let GlobalDeclaration::Function(f) = decl.node() {
+                Some((f.ident.to_string(), decl.span().range()))
+            } else {
+                None
+            }
+        })
+        .collect();
+    Ok((linked.syntax, roots))
 }
 
 fn validate_options(input: &TestInput<'_>, options: &CompileOptions) -> Result<()> {

@@ -1,5 +1,7 @@
-use super::{PlannedTest, RunError, TestPlan, TestReport};
+use super::{PlannedTest, RunError, TestOutcome, TestPlan, TestReport};
 use anyhow::{Context, Result, bail, ensure};
+use rayon::prelude::*;
+use std::sync::Arc;
 
 /// Runs compiled tests on a GPU and returns typed results.
 ///
@@ -103,14 +105,15 @@ impl Runner {
     /// [`RunError`] with the completed results. Each test starts with fresh
     /// private and workgroup state.
     ///
-    /// This call can block while waiting for the GPU. Run it on a worker thread
-    /// if your application must remain responsive.
+    /// Tests run in parallel on the global rayon thread pool, and this call
+    /// blocks until they finish. Run it on a worker thread if your application
+    /// must remain responsive. Outcomes are reported in plan order.
     ///
     /// ```no_run
     /// use crate::test::{Runner, RunError, TestPlan};
     ///
-    /// async fn check(runner: &Runner, plan: &TestPlan) -> Result<bool, RunError> {
-    ///     let report = runner.run(plan).await?;
+    /// fn check(runner: &Runner, plan: &TestPlan) -> Result<bool, RunError> {
+    ///     let report = runner.run(plan)?;
     ///     for outcome in &report.outcomes {
     ///         for failure in &outcome.failures {
     ///             eprintln!("{:?}, lane {}, {:?}: expected {}, received {}",
@@ -121,64 +124,100 @@ impl Runner {
     ///     Ok(report.is_success())
     /// }
     /// ```
-    pub async fn run(&self, plan: &TestPlan) -> std::result::Result<TestReport, RunError> {
-        // Each test gets a separate dispatch and fresh buffers in execute().
+    pub fn run(&self, plan: &TestPlan) -> std::result::Result<TestReport, RunError> {
+        // Tests that share a shader source and overrides run as one batch;
+        // batches run in parallel.
+        let batches: Vec<_> = plan
+            .tests()
+            .chunk_by(|a, b| Arc::ptr_eq(&a.wgsl, &b.wgsl) && a.constants == b.constants)
+            .collect();
+        let results: Vec<_> = batches
+            .into_par_iter()
+            .map(|batch| pollster::block_on(self.run_batch(batch)))
+            .collect();
+
+        // Report outcomes in plan order, up to the first test that could not finish.
         let mut report = TestReport::default();
-        for test in plan.tests() {
-            let result = match self.check_limits(test) {
-                Err(error) => Err(error),
-                Ok(()) => {
-                    self.execute(
-                        test.wgsl(),
-                        &[(test.entry_point().to_owned(), test.workgroup_size())],
-                        test.constants(),
-                        test.slots(),
-                    )
-                    .await
-                }
-            };
-            match result {
-                Ok(slots) => report.outcomes.push(super::report::evaluate(test, &slots)),
-                Err(error) => {
-                    return Err(RunError {
-                        test: Some(test.id().clone()),
-                        completed: report,
-                        diagnostic: format!("{error:#}"),
-                    });
-                }
+        for (outcomes, stop) in results {
+            report.outcomes.extend(outcomes);
+            if let Some((test, error)) = stop {
+                return Err(RunError {
+                    test: Some(test.id().clone()),
+                    completed: report,
+                    diagnostic: format!("{error:#}"),
+                });
             }
         }
         Ok(report)
     }
 
-    /// Runs each `(entry point, workgroup size)` from `wgsl` as one workgroup
-    /// and returns the `count` result slots they share.
+    /// Runs tests that share one shader source and set of overrides.
+    ///
+    /// Returns outcomes for the leading tests that finished. If a test could
+    /// not finish, also returns it with its error; later tests do not run.
+    async fn run_batch<'a>(
+        &self,
+        batch: &'a [PlannedTest],
+    ) -> (Vec<TestOutcome>, Option<(&'a PlannedTest, anyhow::Error)>) {
+        // Dispatch only the tests before the first one the device cannot support.
+        let mut stop = None;
+        let mut runnable = batch.len();
+        for (index, test) in batch.iter().enumerate() {
+            if let Err(error) = self.check_limits(test) {
+                stop = Some((index, error));
+                runnable = index;
+                break;
+            }
+        }
+        let dispatches: Vec<_> = batch[..runnable]
+            .iter()
+            .map(|test| Dispatch {
+                entry_point: test.entry_point(),
+                workgroup_size: test.workgroup_size(),
+                slots: test.slots(),
+            })
+            .collect();
+
+        // An execution error always precedes the limit failure, so it takes its place.
+        let mut slots = Vec::new();
+        if let Some(first) = batch.first()
+            && !dispatches.is_empty()
+        {
+            let (results, error) = self
+                .execute(first.wgsl(), first.constants(), &dispatches)
+                .await;
+            slots = results;
+            if error.is_some() {
+                stop = error;
+            }
+        }
+        let outcomes = batch
+            .iter()
+            .zip(&slots)
+            .map(|(test, slots)| super::report::evaluate(test, slots))
+            .collect();
+        (outcomes, stop.map(|(index, error)| (&batch[index], error)))
+    }
+
+    /// Runs each dispatch as one workgroup of `wgsl`, each with its own zeroed
+    /// result buffer, and submits them together.
+    ///
+    /// Returns the result slots of the leading dispatches that ran, in order.
+    /// If a dispatch cannot run, also returns its index and the error; it and
+    /// later dispatches do not run. A failure that affects the whole shader or
+    /// submission is reported at index 0 with no results.
     async fn execute(
         &self,
         wgsl: &str,
-        entry_points: &[(String, u32)],
         constants: &[(String, f64)],
-        count: usize,
-    ) -> Result<Vec<u32>> {
-        let size = (count * size_of::<u32>()) as u64;
-        let limits = self.device.limits();
-        for (_, size) in entry_points {
-            ensure!(
-                *size <= limits.max_compute_invocations_per_workgroup
-                    && *size <= limits.max_compute_workgroup_size_x,
-                "workgroup size {size} exceeds device limits"
-            );
-        }
-        ensure!(
-            size <= limits.max_buffer_size && size <= limits.max_storage_buffer_binding_size,
-            "test result buffer exceeds device limits"
-        );
+        dispatches: &[Dispatch<'_>],
+    ) -> (Vec<Vec<u32>>, Option<(usize, anyhow::Error)>) {
         let constants: Vec<_> = constants
             .iter()
             .map(|(key, value)| (key.as_str(), *value))
             .collect();
 
-        // Build a pipeline per entry point, turning validation errors into a Result.
+        // Compile the shader once for every dispatch.
         let scope = self.device.push_error_scope(wgpu::ErrorFilter::Validation);
         let module = self
             .device
@@ -186,6 +225,82 @@ impl Runner {
                 label: None,
                 source: wgpu::ShaderSource::Wgsl(wgsl.into()),
             });
+        if let Some(error) = scope.pop().await {
+            return (
+                Vec::new(),
+                Some((0, anyhow::anyhow!("GPU rejected the test harness: {error}"))),
+            );
+        }
+
+        // Prepare every dispatch in parallel, then keep those before the
+        // first one the GPU rejects.
+        let attempts: Vec<_> = dispatches
+            .par_iter()
+            .map(|dispatch| pollster::block_on(self.prepare(&module, &constants, dispatch)))
+            .collect();
+        let mut prepared = Vec::new();
+        let mut stop = None;
+        for (index, attempt) in attempts.into_iter().enumerate() {
+            match attempt {
+                Ok(ready) => prepared.push(ready),
+                Err(error) => {
+                    stop = Some((index, error));
+                    break;
+                }
+            }
+        }
+
+        match self.submit(&prepared) {
+            Ok(results) => (results, stop),
+            Err(error) => (Vec::new(), Some((0, error))),
+        }
+    }
+
+    /// Creates the pipeline, bind group, and buffers for one dispatch of
+    /// `module`. Returns an error if the dispatch exceeds device limits or the
+    /// GPU rejects the pipeline.
+    async fn prepare(
+        &self,
+        module: &wgpu::ShaderModule,
+        constants: &[(&str, f64)],
+        dispatch: &Dispatch<'_>,
+    ) -> Result<Prepared> {
+        // Check the dispatch against device limits.
+        let size = (dispatch.slots * size_of::<u32>()) as u64;
+        let limits = self.device.limits();
+        ensure!(
+            dispatch.workgroup_size <= limits.max_compute_invocations_per_workgroup
+                && dispatch.workgroup_size <= limits.max_compute_workgroup_size_x,
+            "workgroup size {} exceeds device limits",
+            dispatch.workgroup_size
+        );
+        ensure!(
+            size <= limits.max_buffer_size && size <= limits.max_storage_buffer_binding_size,
+            "test result buffer exceeds device limits"
+        );
+
+        // Build the pipeline, turning validation errors into a Result.
+        let scope = self.device.push_error_scope(wgpu::ErrorFilter::Validation);
+        let pipeline = self
+            .device
+            .create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+                label: Some(dispatch.entry_point),
+                layout: None,
+                module,
+                entry_point: Some(dispatch.entry_point),
+                compilation_options: wgpu::PipelineCompilationOptions {
+                    constants,
+                    ..Default::default()
+                },
+                cache: None,
+            });
+        if let Some(error) = scope.pop().await {
+            bail!("GPU rejected the test harness: {error}");
+        }
+
+        // Create the buffers and bind group; only query the layout after
+        // pipeline validation has succeeded.
+        let scope = self.device.push_error_scope(wgpu::ErrorFilter::Validation);
         let results = self.device.create_buffer(&wgpu::BufferDescriptor {
             label: None,
             size,
@@ -198,75 +313,101 @@ impl Runner {
             usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        let mut pipelines = Vec::new();
-        for (entry_point, _) in entry_points {
-            let pipeline = self
-                .device
-                .create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
-                    label: Some(entry_point),
-                    layout: None,
-                    module: &module,
-                    entry_point: Some(entry_point),
-                    compilation_options: wgpu::PipelineCompilationOptions {
-                        constants: &constants,
-                        ..Default::default()
-                    },
-                    cache: None,
-                });
-            pipelines.push(pipeline);
-        }
+        let bind_group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: None,
+            layout: &pipeline.get_bind_group_layout(0),
+            entries: &[wgpu::BindGroupEntry {
+                binding: 0,
+                resource: results.as_entire_binding(),
+            }],
+        });
         if let Some(error) = scope.pop().await {
             bail!("GPU rejected the test harness: {error}");
         }
-        // Only query layouts after pipeline validation has succeeded.
-        let scope = self.device.push_error_scope(wgpu::ErrorFilter::Validation);
-        let pipelines: Vec<_> = pipelines
-            .into_iter()
-            .map(|pipeline| {
-                // Automatic layouts differ per pipeline, so each needs its own bind group.
-                let bind_group = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
-                    label: None,
-                    layout: &pipeline.get_bind_group_layout(0),
-                    entries: &[wgpu::BindGroupEntry {
-                        binding: 0,
-                        resource: results.as_entire_binding(),
-                    }],
-                });
-                (pipeline, bind_group)
-            })
-            .collect();
-        if let Some(error) = scope.pop().await {
-            bail!("GPU rejected the test harness: {error}");
+        Ok(Prepared {
+            pipeline,
+            bind_group,
+            results,
+            readback,
+            size,
+        })
+    }
+
+    /// Dispatches each prepared pipeline as one workgroup in a single
+    /// submission, waits for it, and returns each dispatch's result slots in order.
+    fn submit(&self, prepared: &[Prepared]) -> Result<Vec<Vec<u32>>> {
+        if prepared.is_empty() {
+            return Ok(Vec::new());
         }
 
-        // Dispatch one workgroup per entry point and copy the results back.
+        // Dispatch one workgroup per pipeline and copy each result buffer back.
         let mut encoder = self.device.create_command_encoder(&Default::default());
         {
             let mut pass = encoder.begin_compute_pass(&Default::default());
-            for (pipeline, bind_group) in &pipelines {
-                pass.set_pipeline(pipeline);
-                pass.set_bind_group(0, bind_group, &[]);
+            for ready in prepared {
+                pass.set_pipeline(&ready.pipeline);
+                pass.set_bind_group(0, &ready.bind_group, &[]);
                 pass.dispatch_workgroups(1, 1, 1);
             }
         }
-        encoder.copy_buffer_to_buffer(&results, 0, &readback, 0, size);
-        self.queue.submit([encoder.finish()]);
+        for ready in prepared {
+            encoder.copy_buffer_to_buffer(&ready.results, 0, &ready.readback, 0, ready.size);
+        }
+        let submission = self.queue.submit([encoder.finish()]);
 
-        // Map the readback buffer and decode the slots.
+        // Map every readback buffer and wait for this submission only.
         let (sender, receiver) = std::sync::mpsc::channel();
-        readback.map_async(wgpu::MapMode::Read, .., move |result| {
-            let _ = sender.send(result);
-        });
-        self.device.poll(wgpu::PollType::wait_indefinitely())?;
-        receiver.recv()??;
-        let bytes = readback.get_mapped_range(..)?;
-        Ok(bytes
-            .as_chunks::<4>()
-            .0
+        for ready in prepared {
+            let sender = sender.clone();
+            ready
+                .readback
+                .map_async(wgpu::MapMode::Read, .., move |result| {
+                    let _ = sender.send(result);
+                });
+        }
+        drop(sender);
+        self.device.poll(wgpu::PollType::Wait {
+            submission_index: Some(submission),
+            timeout: None,
+        })?;
+        for _ in prepared {
+            receiver.recv()??;
+        }
+
+        // Decode the slots.
+        prepared
             .iter()
-            .map(|&chunk| u32::from_le_bytes(chunk))
-            .collect())
+            .map(|ready| {
+                let bytes = ready.readback.get_mapped_range(..)?;
+                Ok(bytes
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
+                    .map(|&chunk| u32::from_le_bytes(chunk))
+                    .collect())
+            })
+            .collect()
     }
+}
+
+/// One compute entry point to run as a single workgroup.
+struct Dispatch<'a> {
+    /// Entry point name in the shader source.
+    entry_point: &'a str,
+    /// Invocations in the workgroup, checked against device limits.
+    workgroup_size: u32,
+    /// Number of `u32` result slots the entry point writes.
+    slots: usize,
+}
+
+/// GPU objects for one dispatch, ready to submit.
+struct Prepared {
+    pipeline: wgpu::ComputePipeline,
+    bind_group: wgpu::BindGroup,
+    results: wgpu::Buffer,
+    readback: wgpu::Buffer,
+    /// Size of each buffer in bytes.
+    size: u64,
 }
 
 // Request only the capabilities the runner uses, preserving defaults elsewhere.
@@ -472,11 +613,14 @@ mod tests {
                 })
                 .collect();
                 let size = x * y * z;
-                let results = runner
-                    .execute(&wgsl, &[("main".into(), size)], &constants, size as usize)
-                    .await
-                    .unwrap();
-                assert_eq!(results, vec![size * (size - 1) / 2; size as usize]);
+                let dispatch = Dispatch {
+                    entry_point: "main",
+                    workgroup_size: size,
+                    slots: size as usize,
+                };
+                let (results, error) = runner.execute(&wgsl, &constants, &[dispatch]).await;
+                assert!(error.is_none(), "{:?}", error.map(|(_, e)| e));
+                assert_eq!(results, vec![vec![size * (size - 1) / 2; size as usize]]);
             }
         });
     }

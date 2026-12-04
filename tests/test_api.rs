@@ -241,14 +241,10 @@ fn gpu_reports_values_and_isolates_private_and_workgroup_state() {
         ..Default::default()
     };
     let plan = compile_with(source, &options).unwrap();
-    let report = pollster::block_on(async {
-        shader_test::Runner::new()
-            .await
-            .unwrap()
-            .run(&plan)
-            .await
-            .unwrap()
-    });
+    let report = pollster::block_on(shader_test::Runner::new())
+        .unwrap()
+        .run(&plan)
+        .unwrap();
     assert_eq!(report.passed(), 5);
     assert_eq!(report.failed(), 3);
     assert!(!report.is_success());

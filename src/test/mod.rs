@@ -127,9 +127,7 @@
 //!     modules: vec!["package::arithmetic".parse()?],
 //! };
 //! let plan = compile(&input, &CompileOptions::default())?;
-//! let report = pollster::block_on(async {
-//!     Runner::new().await?.run(&plan).await
-//! })?;
+//! let report = pollster::block_on(Runner::new())?.run(&plan)?;
 //! assert!(report.is_success(), "{report:#?}");
 //! # Ok(())
 //! # }

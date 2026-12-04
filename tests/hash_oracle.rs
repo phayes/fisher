@@ -210,14 +210,10 @@ fn hashes_match_third_party_oracles() {
     )
     .unwrap();
     assert_eq!(plan.tests().len(), SUBJECTS.len());
-    let report = pollster::block_on(async {
-        shader_test::Runner::new()
-            .await
-            .unwrap()
-            .run(&plan)
-            .await
-            .unwrap()
-    });
+    let report = pollster::block_on(shader_test::Runner::new())
+        .unwrap()
+        .run(&plan)
+        .unwrap();
 
     // Name the input, oracle hash and lane of every mismatch.
     let mut mismatches = String::new();
