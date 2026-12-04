@@ -262,8 +262,9 @@ works just like expanding or combining any other box.
 
 Boxes come in `f32`, `i32` and `u32` versions. Integer boxes describe
 blocks of grid cells, including both end cells, such as the ranges returned
-by `nibe_gpu::spatial::grid`. Every test on integer boxes is exact. The distance and ray functions are for
-`f32` boxes only.
+by `nibe_gpu::spatial::grid`. Every test on integer boxes is exact. The
+functions for finding centres, measuring half-sizes, adding padding,
+transforming boxes, measuring distances and testing rays require `f32` boxes.
 
 `box_contains_point` and `box_overlaps` count the boundary as part of the
 box. `box_point_side` tells points inside, on the boundary, and outside
@@ -412,6 +413,40 @@ Fields:
 - `high: vec3u`
 
   The corner with the largest coordinates.
+
+</div>
+
+</div>
+
+### box_centre
+
+Returns the midpoint between the `low` and `high` corners of `box`.
+
+The coordinates are rounded to `f32` precision.
+
+Requires a non-empty box.
+
+<div class="nibe-variants" data-family="box_centre" data-axes="type">
+
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::box::box_centre_vec2f">
+
+#### `nibe_gpu::geom::box::box_centre_vec2f`
+
+```wgsl
+@must_use
+public fn box_centre_vec2f(box: Box_vec2f) -> vec2f
+```
+
+</div>
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::box::box_centre_vec3f">
+
+#### `nibe_gpu::geom::box::box_centre_vec3f`
+
+```wgsl
+@must_use
+public fn box_centre_vec3f(box: Box_vec3f) -> vec3f
+```
 
 </div>
 
@@ -714,6 +749,48 @@ public fn box_expand_vec3u(box: Box_vec3u, point: vec3u) -> Box_vec3u
 
 </div>
 
+### box_from_centre_half_extents
+
+Returns a box centred at `centre`, with `half_extents` giving the
+distance to each side along each axis. Its corners are
+`centre - half_extents` and `centre + half_extents`.
+
+The corners are rounded to `f32` precision.
+
+Requires every component of `half_extents` to be nonnegative.
+
+<div class="nibe-variants" data-family="box_from_centre_half_extents" data-axes="type">
+
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::box::box_from_centre_half_extents_vec2f">
+
+#### `nibe_gpu::geom::box::box_from_centre_half_extents_vec2f`
+
+```wgsl
+@must_use
+public fn box_from_centre_half_extents_vec2f(centre: vec2f, half_extents: vec2f) -> Box_vec2f
+```
+
+A zero half-extent makes the box flat along that axis, but not empty.
+Use `box_empty_vec2f` for a box containing no points.
+
+</div>
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::box::box_from_centre_half_extents_vec3f">
+
+#### `nibe_gpu::geom::box::box_from_centre_half_extents_vec3f`
+
+```wgsl
+@must_use
+public fn box_from_centre_half_extents_vec3f(centre: vec3f, half_extents: vec3f) -> Box_vec3f
+```
+
+A zero half-extent makes the box flat along that axis, but not empty.
+Use `box_empty_vec3f` for a box containing no points.
+
+</div>
+
+</div>
+
 ### box_from_point
 
 Returns the box containing only `point`.
@@ -783,6 +860,162 @@ public fn box_from_point_vec3i(point: vec3i) -> Box_vec3i
 @must_use
 public fn box_from_point_vec3u(point: vec3u) -> Box_vec3u
 ```
+
+</div>
+
+</div>
+
+### box_half_extents
+
+Returns the distance from the centre of `box` to each side along each
+axis, also called its half-extents.
+
+Requires a non-empty box.
+
+<div class="nibe-variants" data-family="box_half_extents" data-axes="type">
+
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::box::box_half_extents_vec2f">
+
+#### `nibe_gpu::geom::box::box_half_extents_vec2f`
+
+```wgsl
+@must_use
+public fn box_half_extents_vec2f(box: Box_vec2f) -> vec2f
+```
+
+Rounding to `f32` means that rebuilding the box with
+`box_from_centre_half_extents_vec2f` may not preserve its corners.
+To keep every original point inside, use `box_pad_vec2f` on the
+rebuilt box with a margin large enough to cover the rounding error.
+
+</div>
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::box::box_half_extents_vec3f">
+
+#### `nibe_gpu::geom::box::box_half_extents_vec3f`
+
+```wgsl
+@must_use
+public fn box_half_extents_vec3f(box: Box_vec3f) -> vec3f
+```
+
+Rounding to `f32` means that rebuilding the box with
+`box_from_centre_half_extents_vec3f` may not preserve its corners.
+To keep every original point inside, use `box_pad_vec3f` on the
+rebuilt box with a margin large enough to cover the rounding error.
+
+</div>
+
+</div>
+
+### box_intersection
+
+Returns the box containing only the region shared by `a` and `b`.
+Use it to limit a search box to the bounds of a scene, for example.
+
+<div class="nibe-variants" data-family="box_intersection" data-axes="type">
+
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::box::box_intersection_vec2f">
+
+#### `nibe_gpu::geom::box::box_intersection_vec2f`
+
+```wgsl
+@must_use
+public fn box_intersection_vec2f(a: Box_vec2f, b: Box_vec2f) -> Box_vec2f
+```
+
+If the boxes share nothing or either is empty, the result is empty,
+just as `box_overlaps_vec2f(a, b)` returns `false`.
+
+Boxes that only touch return their shared boundary as a non-empty box.
+To check for overlap with positive size along every axis, use
+`all(max(a.low, b.low) < min(a.high, b.high))` instead.
+
+</div>
+
+<div class="nibe-variant" data-type="vec2i" data-qualified-name="nibe_gpu::geom::box::box_intersection_vec2i">
+
+#### `nibe_gpu::geom::box::box_intersection_vec2i`
+
+```wgsl
+@must_use
+public fn box_intersection_vec2i(a: Box_vec2i, b: Box_vec2i) -> Box_vec2i
+```
+
+If the boxes share nothing or either is empty, the result is empty,
+just as `box_overlaps_vec2i(a, b)` returns `false`.
+
+The result includes the cells at both corners. If the boxes share only
+one layer of cells, the result is one cell thick along that axis.
+
+</div>
+
+<div class="nibe-variant" data-type="vec2u" data-qualified-name="nibe_gpu::geom::box::box_intersection_vec2u">
+
+#### `nibe_gpu::geom::box::box_intersection_vec2u`
+
+```wgsl
+@must_use
+public fn box_intersection_vec2u(a: Box_vec2u, b: Box_vec2u) -> Box_vec2u
+```
+
+If the boxes share nothing or either is empty, the result is empty,
+just as `box_overlaps_vec2u(a, b)` returns `false`.
+
+The result includes the cells at both corners. If the boxes share only
+one layer of cells, the result is one cell thick along that axis.
+
+</div>
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::box::box_intersection_vec3f">
+
+#### `nibe_gpu::geom::box::box_intersection_vec3f`
+
+```wgsl
+@must_use
+public fn box_intersection_vec3f(a: Box_vec3f, b: Box_vec3f) -> Box_vec3f
+```
+
+If the boxes share nothing or either is empty, the result is empty,
+just as `box_overlaps_vec3f(a, b)` returns `false`.
+
+Boxes that only touch return their shared boundary as a non-empty box.
+To check for overlap with positive size along every axis, use
+`all(max(a.low, b.low) < min(a.high, b.high))` instead.
+
+</div>
+
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::geom::box::box_intersection_vec3i">
+
+#### `nibe_gpu::geom::box::box_intersection_vec3i`
+
+```wgsl
+@must_use
+public fn box_intersection_vec3i(a: Box_vec3i, b: Box_vec3i) -> Box_vec3i
+```
+
+If the boxes share nothing or either is empty, the result is empty,
+just as `box_overlaps_vec3i(a, b)` returns `false`.
+
+The result includes the cells at both corners. If the boxes share only
+one layer of cells, the result is one cell thick along that axis.
+
+</div>
+
+<div class="nibe-variant" data-type="vec3u" data-qualified-name="nibe_gpu::geom::box::box_intersection_vec3u">
+
+#### `nibe_gpu::geom::box::box_intersection_vec3u`
+
+```wgsl
+@must_use
+public fn box_intersection_vec3u(a: Box_vec3u, b: Box_vec3u) -> Box_vec3u
+```
+
+If the boxes share nothing or either is empty, the result is empty,
+just as `box_overlaps_vec3u(a, b)` returns `false`.
+
+The result includes the cells at both corners. If the boxes share only
+one layer of cells, the result is one cell thick along that axis.
 
 </div>
 
@@ -937,6 +1170,118 @@ public fn box_overlaps_vec3u(a: Box_vec3u, b: Box_vec3u) -> bool
 
 </div>
 
+### box_pad
+
+Returns a box with corners `low - margin` and `high + margin`, moving
+both sides on each axis by that axis's component of `margin`.
+
+Positive margins expand the box. Negative margins shrink it and can make
+it empty. An empty input stays empty for any margin.
+
+The corner coordinates are rounded to `f32` precision, so a very small
+margin may leave a coordinate unchanged.
+
+<div class="nibe-variants" data-family="box_pad" data-axes="type">
+
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::box::box_pad_vec2f">
+
+#### `nibe_gpu::geom::box::box_pad_vec2f`
+
+```wgsl
+@must_use
+public fn box_pad_vec2f(box: Box_vec2f, margin: vec2f) -> Box_vec2f
+```
+
+</div>
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::box::box_pad_vec3f">
+
+#### `nibe_gpu::geom::box::box_pad_vec3f`
+
+```wgsl
+@must_use
+public fn box_pad_vec3f(box: Box_vec3f, margin: vec3f) -> Box_vec3f
+```
+
+</div>
+
+</div>
+
+### box_pad_ulp
+
+Returns `box` expanded outward by `ulps` floating-point steps on every
+side. Use this to include points that rounding may have left just outside
+a computed box.
+
+Steps visit only normal values and zero; subnormals count as zero.
+For positive `ulps`, a side at zero moves outward to at least `2^-126`
+in magnitude. Padded coordinates are normal or zero, giving the same
+numerical bounds on devices that replace subnormals with zero.
+
+`ulps` of `0` returns `box` unchanged, except that subnormal coordinates
+become zero. An empty input is returned unchanged for any `ulps`.
+
+Requires every padded coordinate to remain finite: no side may move
+beyond the largest finite `f32` in either direction.
+
+<div class="nibe-variants" data-family="box_pad_ulp" data-axes="type">
+
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::box::box_pad_ulp_vec2f">
+
+#### `nibe_gpu::geom::box::box_pad_ulp_vec2f`
+
+```wgsl
+@must_use
+public fn box_pad_ulp_vec2f(box: Box_vec2f, ulps: u32) -> Box_vec2f
+```
+
+A ULP (unit in the last place) is the gap between neighbouring `f32`
+values. Each coordinate of `low` steps down and each coordinate of `high`
+steps up, following `ulp_step_vec2f` in `nibe_gpu::bits::float::ulp`.
+The distance of each step depends on the coordinate's magnitude and can
+change as it crosses a power of two.
+
+Choose `ulps` to cover the rounding error in the calculation that produced
+the box; this function does not estimate that error. Use `box_pad_vec2f`
+to expand by a distance instead.
+
+A ULP count only covers error that is small relative to the coordinate
+itself. When the terms that produced a coordinate nearly cancel, as in
+`box_transform_vec2f` with a large translation, the error scales
+with those terms and can far exceed a few ULPs of the result. Pad by a
+distance with `box_pad_vec2f` in that case.
+
+</div>
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::box::box_pad_ulp_vec3f">
+
+#### `nibe_gpu::geom::box::box_pad_ulp_vec3f`
+
+```wgsl
+@must_use
+public fn box_pad_ulp_vec3f(box: Box_vec3f, ulps: u32) -> Box_vec3f
+```
+
+A ULP (unit in the last place) is the gap between neighbouring `f32`
+values. Each coordinate of `low` steps down and each coordinate of `high`
+steps up, following `ulp_step_vec3f` in `nibe_gpu::bits::float::ulp`.
+The distance of each step depends on the coordinate's magnitude and can
+change as it crosses a power of two.
+
+Choose `ulps` to cover the rounding error in the calculation that produced
+the box; this function does not estimate that error. Use `box_pad_vec3f`
+to expand by a distance instead.
+
+A ULP count only covers error that is small relative to the coordinate
+itself. When the terms that produced a coordinate nearly cancel, as in
+`box_transform_vec3f` with a large translation, the error scales
+with those terms and can far exceed a few ULPs of the result. Pad by a
+distance with `box_pad_vec3f` in that case.
+
+</div>
+
+</div>
+
 ### box_point_side
 
 Returns `-1` if `point` is strictly inside `box`, `0` if it is on the
@@ -1084,6 +1429,65 @@ public fn box_ray_interval_vec2f(box: Box_vec2f, origin: vec2f, direction: vec2f
 @must_use
 public fn box_ray_interval_vec3f(box: Box_vec3f, origin: vec3f, direction: vec3f, t_min: f32, t_max: f32) -> vec2f
 ```
+
+</div>
+
+</div>
+
+### box_transform
+
+Returns the bounds of `box` after applying `linear * point + translation`
+to its points. The result stays aligned with the coordinate axes, even
+when the transformed box is tilted.
+
+An empty input returns an empty box.
+
+The bounds are exact when every entry of `linear` is `0`, `1` or `-1`,
+each row has at most one nonzero entry, and adding `translation` is exact.
+This includes leaving the box unchanged, moving it, and swapping or
+mirroring axes, provided the translation introduces no rounding.
+
+<div class="nibe-variants" data-family="box_transform" data-axes="type">
+
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::box::box_transform_vec2f">
+
+#### `nibe_gpu::geom::box::box_transform_vec2f`
+
+```wgsl
+@must_use
+public fn box_transform_vec2f(box: Box_vec2f, linear: mat2x2f, translation: vec2f) -> Box_vec2f
+```
+
+`linear` rotates, scales or shears (slants) the box; `translation` then
+moves it. To bound a rotated box, pass
+`box_from_centre_half_extents_vec2f(vec2f(0.0), half_extents)`, its
+rotation matrix as `linear`, and its centre as `translation`.
+
+Otherwise, the bounds are the smallest enclosing box apart from rounding
+error. Rounding can leave some transformed points just outside the result.
+To include them all, use `box_pad_vec2f` with a margin large enough
+to cover that error.
+
+</div>
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::box::box_transform_vec3f">
+
+#### `nibe_gpu::geom::box::box_transform_vec3f`
+
+```wgsl
+@must_use
+public fn box_transform_vec3f(box: Box_vec3f, linear: mat3x3f, translation: vec3f) -> Box_vec3f
+```
+
+`linear` rotates, scales or shears (slants) the box; `translation` then
+moves it. To bound a rotated box, pass
+`box_from_centre_half_extents_vec3f(vec3f(0.0), half_extents)`, its
+rotation matrix as `linear`, and its centre as `translation`.
+
+Otherwise, the bounds are the smallest enclosing box apart from rounding
+error. Rounding can leave some transformed points just outside the result.
+To include them all, use `box_pad_vec3f` with a margin large enough
+to cover that error.
 
 </div>
 

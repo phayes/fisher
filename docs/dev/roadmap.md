@@ -270,7 +270,8 @@ mesh-specific and stay in MOPMesh.
     ## Phase 4 — Geometry and data structures
     Done: `geom` (triangle centroid, area, signed area, quality, normal, corner
     angle and cotangent in 2D and 3D; the Delaunay edge test; axis-aligned
-    boxes with a ray test; exact orient2d, incircle, orient3d and insphere on
+    boxes with a ray test, intersection, centre, half-extents, padding by a
+    distance or by ULPs, and affine transforms; exact orient2d, incircle, orient3d and insphere on
     integer grid coordinates with `f32` estimates; barycentric coordinates,
     point in triangle, interpolation and plane height and gradient; segment
     closest points, distances and 2D intersection; circumcentre and
@@ -280,14 +281,24 @@ mesh-specific and stay in MOPMesh.
     and motion vectors), `math::vector` `angle_between`, `collections` (bitset,
     CSR rows, hash-table probing, a step-at-a-time binary search over sorted
     keys), `spatial` (bounded and unbounded grid cells and cell ranges,
-    Morton codes, cell hashing, neighbourhood offsets, value-level LBVH node
-    search), circle and sphere tests in `geom::circle` (exact on integers), and exact fraction
-    and lexicographic comparison in `math::integer`.
+    32-bit 2D and 3D and 64-bit 3D Morton codes with hierarchical cell
+    ranges, shifted copies and box queries on codes, cell hashing,
+    neighbourhood offsets, value-level LBVH node search over 32- and 64-bit
+    keys), 64-bit bit interleaving in `bits::interleave`, ULP stepping in
+    `bits::float::ulp`, circle and sphere tests in `geom::circle` (exact on
+    integers), and exact fraction and lexicographic comparison in
+    `math::integer`.
 
     Remaining:
 
     - geom — Rays against triangles, planes and frustums (procgena area 3, see
       the [procgena porting plan](roadmap_procgena.md)).
+    - geom — A conservative ray–box test: widen the exit distance of
+      `box_ray_interval` by a bounded relative error, as pbrt and Ize's
+      robust BVH traversal do, so rounding can never miss a box the ray
+      touches. Keep the current slab form, `(low - origin) / divisor`, which
+      stays within 2 ULPs; a precomputed reciprocal with a fused multiply-add
+      has unbounded error (Ize's 2015 correction), so don't switch to it.
     - collections — Hash sets, queues and sparse arrays. Pointer-taking
       versions once Naga supports them (adoption C).
     - spatial — Device-wide BVH build (needs adoption D) and traversal.
@@ -379,7 +390,7 @@ mesh-specific and stay in MOPMesh.
     structures.
 
     **spatial —** Morton codes, spatial hashing, grids, BVH traversal and
-    neighbor queries, including `morton_encode`.
+    neighbor queries.
 
     **signal —** Fourier transforms, convolution and window functions.
 

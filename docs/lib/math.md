@@ -4700,6 +4700,8 @@ bit of the last word.
   bits for signed and unsigned numbers, so the `_i64` and `_i128` versions also serve
   unsigned ones.
 - `cmp` and `sign` return `-1`, `0`, or `1`, and depend on signedness.
+- `count_leading_zeros_u64` counts zeros before the first `1` in a 64-bit number's
+  binary representation, starting at the most significant bit.
 - `i64_from_i32` and `i128_from_i64` [sign-extend](https://en.wikipedia.org/wiki/Sign_extension) to the next size.
 
 A 192-bit number is an `Int192`, with a `vec4u` low part and a `vec2u` high part. It
@@ -4878,6 +4880,31 @@ Use `cmp_i64` for signed numbers.
 ```wgsl
 @must_use
 public fn cmp_u64(a: vec2u, b: vec2u) -> i32
+```
+
+</div>
+
+</div>
+
+### count_leading_zeros_u64
+
+Returns the number of consecutive zero bits before the first `1`, starting
+at the most significant bit of the unsigned 64-bit `value`.
+
+Pass the low 32 bits in `value.x` and the high 32 bits in `value.y`.
+The result ranges from `0` to `64`; zero gives `64`.
+For example, `vec2u(1u, 0u)` gives `63` and `vec2u(0u, 1u)` gives `31`.
+Use WGSL's `countLeadingZeros` for a single 32-bit number.
+
+<div class="nibe-variants" data-family="count_leading_zeros_u64" data-axes="">
+
+<div class="nibe-variant" data-qualified-name="nibe_gpu::math::integer::wide::count_leading_zeros_u64">
+
+#### `nibe_gpu::math::integer::wide::count_leading_zeros_u64`
+
+```wgsl
+@must_use
+public fn count_leading_zeros_u64(value: vec2u) -> u32
 ```
 
 </div>
