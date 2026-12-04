@@ -1,25 +1,27 @@
-//! [Axis-aligned bounding boxes](https://en.wikipedia.org/wiki/Minimum_bounding_box#Axis-aligned_minimum_bounding_box) in 2D and 3D: build them, combine them, and
-//! test points, other boxes, and [rays](https://en.wikipedia.org/wiki/Ray_casting) against them. The sides of each box follow the coordinate axes.
+//! Boxes in 2D and 3D, also known as [axis-aligned bounding boxes](https://en.wikipedia.org/wiki/Minimum_bounding_box#Axis-aligned_minimum_bounding_box) (AABBs):
+//! build them, combine them, and test points, other boxes, and [rays](https://en.wikipedia.org/wiki/Ray_casting)
+//! against them. Every box here is axis-aligned: its sides follow the
+//! coordinate axes.
 //!
 //! A box holds the corners `low` and `high` and covers every point with
 //! `low <= point <= high` in every component, including its boundary. Build
-//! one by starting from `aabb_empty` and adding points with `aabb_expand` or
-//! boxes with `aabb_union`:
+//! one by starting from `box_empty` and adding points with `box_expand` or
+//! boxes with `box_union`:
 //!
 //! ```wesl
-//! import nibe_gpu::geom::aabb::{aabb_empty_vec3f, aabb_expand_vec3f, aabb_ray_interval_vec3f};
+//! import nibe_gpu::geom::box::{box_empty_vec3f, box_expand_vec3f, box_ray_interval_vec3f};
 //!
-//! var bounds = aabb_empty_vec3f();
-//! bounds = aabb_expand_vec3f(bounds, a);
-//! bounds = aabb_expand_vec3f(bounds, b);
+//! var bounds = box_empty_vec3f();
+//! bounds = box_expand_vec3f(bounds, a);
+//! bounds = box_expand_vec3f(bounds, b);
 //!
 //! // The part of the ray, from t = 0 to t = 100, that lies inside the box.
-//! let span = aabb_ray_interval_vec3f(bounds, origin, direction, 0.0, 100.0);
+//! let span = box_ray_interval_vec3f(bounds, origin, direction, 0.0, 100.0);
 //! let hit = span.x <= span.y;
 //! ```
 //!
 //! A box is empty when `low` is above `high` on any axis. Start with
-//! `aabb_empty` when no points have been added yet; expanding or combining it
+//! `box_empty` when no points have been added yet; expanding or combining it
 //! works just like expanding or combining any other box.
 //!
 //! Boxes come in `f32`, `i32` and `u32` versions. Integer boxes describe
@@ -27,10 +29,10 @@
 //! by `nibe_gpu::spatial::grid`. Every test on integer boxes is exact. The distance and ray functions are for
 //! `f32` boxes only.
 //!
-//! `aabb_contains_point` and `aabb_overlaps` count the boundary as part of the
-//! box. `aabb_point_side` tells points inside, on the boundary, and outside
-//! apart. In `nibe_gpu::geom::disc`, the overlap and containment tests exclude
-//! touching discs and points on the edge.
+//! `box_contains_point` and `box_overlaps` count the boundary as part of the
+//! box. `box_point_side` tells points inside, on the boundary, and outside
+//! apart. To test a circle or sphere against a box, use `circle_overlaps_box`
+//! from `nibe_gpu::geom::circle`.
 
 // Provenance: original Nibe code. The ray test is the standard slab method.
 {% from "identity.j2" import collective_identity %}
@@ -44,8 +46,8 @@
 
 /// An axis-aligned box covering every point from `low` to `high`, inclusive.
 /// The box is empty when `low` is above `high` in any component.
-{{ variant("Aabb", type=t) }}
-public struct Aabb_{{ t.name }} {
+{{ variant("Box", type=t) }}
+public struct Box_{{ t.name }} {
     /// The corner with the smallest coordinates.
     low: {{ t.wgsl }},
 
@@ -65,43 +67,43 @@ public struct Aabb_{{ t.name }} {
 /// of `high` is the smallest.
 {%- endif %}
 ///
-{{ variant("aabb_empty", type=t) }}
+{{ variant("box_empty", type=t) }}
 @must_use
-public fn aabb_empty_{{ t.name }}() -> Aabb_{{ t.name }} {
-    return Aabb_{{ t.name }}({{ collective_identity("min", t) }}, {{ collective_identity("max", t) }});
+public fn box_empty_{{ t.name }}() -> Box_{{ t.name }} {
+    return Box_{{ t.name }}({{ collective_identity("min", t) }}, {{ collective_identity("max", t) }});
 }
 
 /// Returns the box containing only `point`.
 ///
-{{ variant("aabb_from_point", type=t) }}
+{{ variant("box_from_point", type=t) }}
 @must_use
-public fn aabb_from_point_{{ t.name }}(point: {{ t.wgsl }}) -> Aabb_{{ t.name }} {
-    return Aabb_{{ t.name }}(point, point);
+public fn box_from_point_{{ t.name }}(point: {{ t.wgsl }}) -> Box_{{ t.name }} {
+    return Box_{{ t.name }}(point, point);
 }
 
 /// Returns the smallest box containing `box` and `point`. Expanding any empty
 /// box gives the box containing only `point`.
 ///
-{{ variant("aabb_expand", type=t) }}
+{{ variant("box_expand", type=t) }}
 @must_use
-public fn aabb_expand_{{ t.name }}(box: Aabb_{{ t.name }}, point: {{ t.wgsl }}) -> Aabb_{{ t.name }} {
-    let empty = aabb_is_empty_{{ t.name }}(box);
+public fn box_expand_{{ t.name }}(box: Box_{{ t.name }}, point: {{ t.wgsl }}) -> Box_{{ t.name }} {
+    let empty = box_is_empty_{{ t.name }}(box);
     let low = select(min(box.low, point), point, empty);
     let high = select(max(box.high, point), point, empty);
-    return Aabb_{{ t.name }}(low, high);
+    return Box_{{ t.name }}(low, high);
 }
 
 /// Returns the smallest box containing both `a` and `b`. Any empty box adds
 /// nothing, and uniting two empty boxes gives an empty box.
 ///
-{{ variant("aabb_union", type=t) }}
+{{ variant("box_union", type=t) }}
 @must_use
-public fn aabb_union_{{ t.name }}(a: Aabb_{{ t.name }}, b: Aabb_{{ t.name }}) -> Aabb_{{ t.name }} {
-    let both = Aabb_{{ t.name }}(min(a.low, b.low), max(a.high, b.high));
-    if (aabb_is_empty_{{ t.name }}(a)) {
+public fn box_union_{{ t.name }}(a: Box_{{ t.name }}, b: Box_{{ t.name }}) -> Box_{{ t.name }} {
+    let both = Box_{{ t.name }}(min(a.low, b.low), max(a.high, b.high));
+    if (box_is_empty_{{ t.name }}(a)) {
         return b;
     }
-    if (aabb_is_empty_{{ t.name }}(b)) {
+    if (box_is_empty_{{ t.name }}(b)) {
         return a;
     }
     return both;
@@ -109,21 +111,21 @@ public fn aabb_union_{{ t.name }}(a: Aabb_{{ t.name }}, b: Aabb_{{ t.name }}) ->
 
 /// Returns whether `box` is empty: `low` is above `high` in some component.
 ///
-{{ variant("aabb_is_empty", type=t) }}
+{{ variant("box_is_empty", type=t) }}
 @must_use
-public fn aabb_is_empty_{{ t.name }}(box: Aabb_{{ t.name }}) -> bool {
+public fn box_is_empty_{{ t.name }}(box: Box_{{ t.name }}) -> bool {
     return any(box.low > box.high);
 }
 
 /// Returns whether `point` lies inside `box` or on its boundary. Returns
 /// `false` for every point when the box is empty.
 ///
-/// Use `aabb_point_side_{{ t.name }}` to tell a point on the boundary from one
+/// Use `box_point_side_{{ t.name }}` to tell a point on the boundary from one
 /// strictly inside.
 ///
-{{ variant("aabb_contains_point", type=t) }}
+{{ variant("box_contains_point", type=t) }}
 @must_use
-public fn aabb_contains_point_{{ t.name }}(box: Aabb_{{ t.name }}, point: {{ t.wgsl }}) -> bool {
+public fn box_contains_point_{{ t.name }}(box: Box_{{ t.name }}, point: {{ t.wgsl }}) -> bool {
     return all(box.low <= point) && all(point <= box.high);
 }
 
@@ -137,13 +139,13 @@ public fn aabb_contains_point_{{ t.name }}(box: Aabb_{{ t.name }}, point: {{ t.w
 /// such as a box holding a single point, has no strict interior: every point
 /// it contains gives `0`.
 ///
-/// Use `aabb_point_side_{{ t.name }}(...) < 0i` to accept only points strictly
+/// Use `box_point_side_{{ t.name }}(...) < 0i` to accept only points strictly
 /// inside the box, excluding its boundary.
 ///
-{{ variant("aabb_point_side", type=t) }}
+{{ variant("box_point_side", type=t) }}
 @must_use
-public fn aabb_point_side_{{ t.name }}(box: Aabb_{{ t.name }}, point: {{ t.wgsl }}) -> i32 {
-    let covered = aabb_contains_point_{{ t.name }}(box, point);
+public fn box_point_side_{{ t.name }}(box: Box_{{ t.name }}, point: {{ t.wgsl }}) -> i32 {
+    let covered = box_contains_point_{{ t.name }}(box, point);
     let inside = all(box.low < point) && all(point < box.high);
     return select(1i, select(0i, -1i, inside), covered);
 }
@@ -151,11 +153,11 @@ public fn aabb_point_side_{{ t.name }}(box: Aabb_{{ t.name }}, point: {{ t.wgsl 
 /// Returns whether boxes `a` and `b` share at least one point. Boxes that only
 /// touch on their boundaries overlap. An empty box overlaps nothing.
 ///
-{{ variant("aabb_overlaps", type=t) }}
+{{ variant("box_overlaps", type=t) }}
 @must_use
-public fn aabb_overlaps_{{ t.name }}(a: Aabb_{{ t.name }}, b: Aabb_{{ t.name }}) -> bool {
+public fn box_overlaps_{{ t.name }}(a: Box_{{ t.name }}, b: Box_{{ t.name }}) -> bool {
     let touching = all(a.low <= b.high) && all(b.low <= a.high);
-    return touching && !aabb_is_empty_{{ t.name }}(a) && !aabb_is_empty_{{ t.name }}(b);
+    return touching && !box_is_empty_{{ t.name }}(a) && !box_is_empty_{{ t.name }}(b);
 }
 {% if t.kind == "float" %}
 
@@ -166,9 +168,9 @@ public fn aabb_overlaps_{{ t.name }}(a: Aabb_{{ t.name }}, b: Aabb_{{ t.name }})
 ///
 /// Requires a non-empty box.
 ///
-{{ variant("aabb_distance_squared", type=t) }}
+{{ variant("box_distance_squared", type=t) }}
 @must_use
-public fn aabb_distance_squared_{{ t.name }}(box: Aabb_{{ t.name }}, point: {{ t.wgsl }}) -> f32 {
+public fn box_distance_squared_{{ t.name }}(box: Box_{{ t.name }}, point: {{ t.wgsl }}) -> f32 {
     let gap = max(max(box.low - point, point - box.high), {{ t.zero }});
     return dot(gap, gap);
 }
@@ -186,12 +188,12 @@ public fn aabb_distance_squared_{{ t.name }}(box: Aabb_{{ t.name }}, point: {{ t
 ///   edge or corner may hit or miss.
 /// - If `t_min` is above `t_max`, the ray misses.
 ///
-{{ variant("aabb_ray_interval", type=t) }}
+{{ variant("box_ray_interval", type=t) }}
 @must_use
-public fn aabb_ray_interval_{{ t.name }}(box: Aabb_{{ t.name }}, origin: {{ t.wgsl }}, direction: {{ t.wgsl }}, t_min: f32, t_max: f32) -> vec2f {
+public fn box_ray_interval_{{ t.name }}(box: Box_{{ t.name }}, origin: {{ t.wgsl }}, direction: {{ t.wgsl }}, t_min: f32, t_max: f32) -> vec2f {
     // Use a box at the origin when `box` is empty, so its corners can't
     // overflow; the result is a miss either way.
-    let empty = aabb_is_empty_{{ t.name }}(box);
+    let empty = box_is_empty_{{ t.name }}(box);
     let low = select(box.low, origin, empty);
     let high = select(box.high, origin, empty);
 

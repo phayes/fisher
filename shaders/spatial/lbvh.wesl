@@ -56,7 +56,7 @@
 //! ```
 //!
 //! Each search loads at most about `3 * log2(count) + 5` codes. Node bounding
-//! boxes are a separate pass, for example bottom-up with `nibe_gpu::geom::aabb`.
+//! boxes are a separate pass, for example bottom-up with `nibe_gpu::geom::box`.
 
 // Provenance: original Nibe code implementing the node search in Figure 4 of
 // Tero Karras, "Maximizing Parallelism in the Construction of BVHs, Octrees,

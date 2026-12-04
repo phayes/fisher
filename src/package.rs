@@ -515,10 +515,10 @@ mod tests {
 
     #[test]
     fn cargo_lib_merges_a_module_file_with_its_directory() {
-        let modules = ["geom.wesl", "geom/aabb.wesl"].map(PathBuf::from);
+        let modules = ["geom.wesl", "geom/box.wesl"].map(PathBuf::from);
         let lib = cargo_lib(&modules).unwrap();
         assert!(lib.contains(
-            "name: \"geom\",\n            source: include_str!(\"../shaders/geom.wesl\"),\n            submodules: &[&r#aabb::MODULE],"
+            "name: \"geom\",\n            source: include_str!(\"../shaders/geom.wesl\"),\n            submodules: &[&r#box::MODULE],"
         ), "{lib}");
     }
 

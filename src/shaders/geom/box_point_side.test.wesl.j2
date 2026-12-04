@@ -1,0 +1,87 @@
+// Check inside, boundary, and outside results for every box type against
+// independently chosen expectations. The shared cases use small integer
+// coordinates, which are represented exactly even by the float variants.
+{% for t in types() if t.lanes in [2, 3] %}
+import nibe_gpu::geom::box::{Box_{{ t.name }}, box_empty_{{ t.name }}, box_point_side_{{ t.name }}};
+{% endfor %}
+{% for t in types() if t.lanes in [2, 3] %}
+{% set n = t.lanes %}
+
+// A box from 2 to 6 on every axis. Results: the centre, a point on one side,
+// a corner, and a point beyond one side.
+@expects(vec4i(-1i, 0i, 0i, 1i))
+fn test_box_point_side_{{ t.name }}() -> vec4i {
+    let box = Box_{{ t.name }}({{ literal(t, 2) }}, {{ literal(t, 6) }});
+    return vec4i(
+        box_point_side_{{ t.name }}(box, {{ literal(t, 4) }}),
+        box_point_side_{{ t.name }}(box, {{ literal(t, [6, 4, 4][:n]) }}),
+        box_point_side_{{ t.name }}(box, {{ literal(t, 2) }}),
+        box_point_side_{{ t.name }}(box, {{ literal(t, [4, 7, 4][:n]) }}),
+    );
+}
+
+// Both points are outside: the first on every axis, the second just below
+// the box on one axis while between its bounds on the others.
+@expects(vec2i(1i))
+fn test_box_point_side_outside_{{ t.name }}() -> vec2i {
+    let box = Box_{{ t.name }}({{ literal(t, 2) }}, {{ literal(t, 6) }});
+    return vec2i(
+        box_point_side_{{ t.name }}(box, {{ literal(t, 9) }}),
+        box_point_side_{{ t.name }}(box, {{ literal(t, [4, 1, 4][:n]) }}),
+    );
+}
+
+// Empty boxes return 1 (outside). Check `box_empty` and a box with low above
+// high only on the first axis. The point lies between the bounds on the
+// remaining axes, which must not make the box count as non-empty.
+@expects(vec2i(1i))
+fn test_box_point_side_empty_{{ t.name }}() -> vec2i {
+    let inverted = Box_{{ t.name }}({{ literal(t, [6, 2, 2][:n]) }}, {{ literal(t, [2, 6, 6][:n]) }});
+    return vec2i(
+        box_point_side_{{ t.name }}(box_empty_{{ t.name }}(), {{ literal(t, 4) }}),
+        box_point_side_{{ t.name }}(inverted, {{ literal(t, 4) }}),
+    );
+}
+
+// A box with zero width on any axis has no strict interior. Check a
+// single-point box at that point, a flat box at its middle, and a point
+// beside the flat box.
+@expects(vec3i(0i, 0i, 1i))
+fn test_box_point_side_flat_{{ t.name }}() -> vec3i {
+    let single = Box_{{ t.name }}({{ literal(t, 3) }}, {{ literal(t, 3) }});
+    let flat = Box_{{ t.name }}({{ literal(t, [3, 2, 2][:n]) }}, {{ literal(t, [3, 6, 6][:n]) }});
+    return vec3i(
+        box_point_side_{{ t.name }}(single, {{ literal(t, 3) }}),
+        box_point_side_{{ t.name }}(flat, {{ literal(t, [3, 4, 4][:n]) }}),
+        box_point_side_{{ t.name }}(flat, {{ literal(t, [4, 4, 4][:n]) }}),
+    );
+}
+{% endfor %}
+
+// Even adjacent float values must stay distinguishable at the boundary 1.
+// Check 1 - 2^-24, 1, and 1 + 2^-23: respectively one ULP inside, on the
+// boundary, and one ULP outside.
+@expects(vec3i(-1i, 0i, 1i))
+fn test_box_point_side_one_ulp_vec2f() -> vec3i {
+    let box = Box_vec2f(vec2f(-1.0), vec2f(1.0));
+    return vec3i(
+        box_point_side_vec2f(box, vec2f(0.9999999403953552, 0.0)),
+        box_point_side_vec2f(box, vec2f(1.0, 0.0)),
+        box_point_side_vec2f(box, vec2f(1.0000001192092896, 0.0)),
+    );
+}
+
+// Boxes span the full `u32` and `i32` ranges on every axis. Check the unsigned
+// lower boundary and signed upper boundary, each followed by a point one
+// coordinate step inside the bounds.
+@expects(vec4i(0i, -1i, 0i, -1i))
+fn test_box_point_side_extremes() -> vec4i {
+    let all_u = Box_vec2u(vec2u(0u), vec2u(4294967295u));
+    let all_i = Box_vec3i(vec3i(-2147483647i - 1i), vec3i(2147483647i));
+    return vec4i(
+        box_point_side_vec2u(all_u, vec2u(0u, 5u)),
+        box_point_side_vec2u(all_u, vec2u(1u, 4294967294u)),
+        box_point_side_vec3i(all_i, vec3i(0i, 2147483647i, 0i)),
+        box_point_side_vec3i(all_i, vec3i(-2147483647i, 0i, 2147483646i)),
+    );
+}

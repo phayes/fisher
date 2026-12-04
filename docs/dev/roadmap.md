@@ -26,7 +26,7 @@ Decisions to revisit. None blocks the work above.
 - [ ] **Review `src/shaders/identity.j2`.** This shared template file holds the
   identity table for `sum`, `product`, `min` and `max`, used by the reductions
   and the scans, and the one spelling of the largest finite `f32`, also used
-  by `geom::aabb`. It replaced
+  by `geom::box`. It replaced
   two copies of the same table. Decide whether a shared file is the right
   home, or whether each template should state its own identities. It also
   still defines `collective_identity_doc`, which nothing calls; remove it or
@@ -281,7 +281,7 @@ mesh-specific and stay in MOPMesh.
     CSR rows, hash-table probing, a step-at-a-time binary search over sorted
     keys), `spatial` (bounded and unbounded grid cells and cell ranges,
     Morton codes, cell hashing, neighbourhood offsets, value-level LBVH node
-    search), exact integer disc overlap in `geom::disc`, and exact fraction
+    search), circle and sphere tests in `geom::circle` (exact on integers), and exact fraction
     and lexicographic comparison in `math::integer`.
 
     Remaining:

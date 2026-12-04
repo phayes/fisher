@@ -38,8 +38,8 @@ pub fn compile(input: &TestInput<'_>, options: &CompileOptions) -> Result<TestPl
         diagnostic: format!("{e:#}"),
     };
 
-    // Link modules in order on this thread, because resolvers need not be
-    // thread-safe. Linking stops at the first failure.
+    // Combine each module with its imports, stopping at the first error.
+    // Use one thread because source resolvers need not support concurrent calls.
     let mut linked = Vec::new();
     let mut link_error = None;
     for path in &input.modules {
@@ -53,8 +53,9 @@ pub fn compile(input: &TestInput<'_>, options: &CompileOptions) -> Result<TestPl
         }
     }
 
-    // Validate and specialize the linked modules in parallel. Report the
-    // first failure in module order, so errors do not depend on scheduling.
+    // Check the linked shaders and apply each test configuration in parallel.
+    // Report the first error in input order so the result is consistent
+    // regardless of which task finishes first.
     let compiled: Vec<_> = linked
         .into_par_iter()
         .map(|(name, syntax, roots)| {
@@ -72,8 +73,9 @@ pub fn compile(input: &TestInput<'_>, options: &CompileOptions) -> Result<TestPl
     Ok(TestPlan { tests })
 }
 
-/// Links one test module with its imports and returns the linked source with
-/// the byte range of each function declared in the module itself.
+// Combine a test module with its imports into one parsed shader. Also return
+// each function's name and byte range in the original test module, excluding
+// imported functions, so tests can be identified and located in their source.
 fn link<R: wesl::resolver::Resolver>(
     compiler: &wesl::Compiler<R>,
     path: &wesl::syntax::ModulePath,

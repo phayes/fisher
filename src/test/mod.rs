@@ -127,7 +127,9 @@
 //!     modules: vec!["package::arithmetic".parse()?],
 //! };
 //! let plan = compile(&input, &CompileOptions::default())?;
+//! // Select a GPU and run the compiled tests, waiting for their results.
 //! let report = pollster::block_on(Runner::new())?.run(&plan)?;
+//! // Execution can succeed even when a test returns an unexpected value.
 //! assert!(report.is_success(), "{report:#?}");
 //! # Ok(())
 //! # }

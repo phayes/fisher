@@ -1,0 +1,235 @@
+// Checks the 3D integer versions, the float versions, and the box, bounds,
+// and ray functions against hand-computed results. `circle.test` covers the
+// 2D integer edge cases in depth.
+{% for t in types(signed=true) if t.lanes in [2, 3] %}
+import nibe_gpu::geom::circle::{circle_bounds_{{ t.name }}, circle_contains_point_{{ t.name }}, circle_overlaps_box_{{ t.name }}, circles_overlap_{{ t.name }}};
+import nibe_gpu::geom::box::{Box_{{ t.name }}, box_empty_{{ t.name }}};
+{% endfor %}
+import nibe_gpu::geom::circle::{circle_point_side_vec3i, circle_ray_interval_vec2f, circle_ray_interval_vec3f, circles_gap_sign_vec3i};
+import nibe_gpu::hash::integer::hash_combine_xor_u32;
+import nibe_gpu::math::float::comparison::approx_eq_vec2f;
+
+// Centres `(0, 0, 0)` and `(2, 3, 6)` are exactly 7 apart. Radius sums of 8,
+// 7, and 6 overlap, touch, and leave a gap, in both argument orders.
+@expects(vec3<bool>(true))
+fn test_circles_gap_sign_vec3i_2_3_6_7() -> vec3<bool> {
+    let a = vec3i(0i);
+    let b = vec3i(2i, 3i, 6i);
+    return vec3(
+        circles_gap_sign_vec3i(a, 3u, b, 5u) == -1i && circles_gap_sign_vec3i(b, 5u, a, 3u) == -1i,
+        circles_gap_sign_vec3i(a, 3u, b, 4u) == 0i && circles_gap_sign_vec3i(b, 4u, a, 3u) == 0i,
+        circles_gap_sign_vec3i(a, 3u, b, 3u) == 1i && circles_gap_sign_vec3i(b, 3u, a, 3u) == 1i,
+    );
+}
+
+// Opposite corners of the `i32` range are about 7439101571.6 apart, with a
+// squared distance of 55340232195358851075, which needs 66 bits. Radius sums
+// of 7439101571 and 7439101572 leave a gap and overlap.
+@expects(vec2i(1i, -1i))
+fn test_circles_gap_sign_vec3i_opposite_corners() -> vec2i {
+    let low = vec3i(-2147483647i - 1i);
+    let high = vec3i(2147483647i);
+    return vec2i(
+        circles_gap_sign_vec3i(low, 0xffffffffu, high, 3144134276u),
+        circles_gap_sign_vec3i(low, 0xffffffffu, high, 3144134277u),
+    );
+}
+
+// With radius 7, offsets `(2, 3, 6)`, `(2, 3, 5)` and `(2, 3, 7)` from the
+// centre are on the edge, inside, and outside. The edge is not contained.
+@expects(vec4i(0i, -1i, 1i, 0i))
+fn test_circle_point_side_vec3i() -> vec4i {
+    let centre = vec3i(1i, -2i, 3i);
+    return vec4i(
+        circle_point_side_vec3i(centre, 7u, centre + vec3i(2i, 3i, 6i)),
+        circle_point_side_vec3i(centre, 7u, centre + vec3i(2i, 3i, 5i)),
+        circle_point_side_vec3i(centre, 7u, centre + vec3i(2i, 3i, 7i)),
+        select(0i, 1i, circle_contains_point_vec3i(centre, 7u, centre + vec3i(2i, 3i, 6i))),
+    );
+}
+
+// Swapping the spheres or moving both by the same offset keeps the gap sign.
+@expects(vec2<bool>(true))
+fn test_circles_gap_sign_vec3i_properties(lane: u32) -> vec2<bool> {
+    let a = bitcast<vec3i>(vec3u(hash_combine_xor_u32(1u, lane), hash_combine_xor_u32(2u, lane), hash_combine_xor_u32(3u, lane))) >> vec3u(2u);
+    let b = bitcast<vec3i>(vec3u(hash_combine_xor_u32(4u, lane), hash_combine_xor_u32(5u, lane), hash_combine_xor_u32(6u, lane))) >> vec3u(2u);
+    let shift = bitcast<vec3i>(vec3u(hash_combine_xor_u32(7u, lane), hash_combine_xor_u32(8u, lane), hash_combine_xor_u32(9u, lane))) >> vec3u(2u);
+    let radius_a = hash_combine_xor_u32(10u, lane) >> 2u;
+    let radius_b = hash_combine_xor_u32(11u, lane) >> 2u;
+    let gap = circles_gap_sign_vec3i(a, radius_a, b, radius_b);
+    return vec2(
+        circles_gap_sign_vec3i(b, radius_b, a, radius_a) == gap,
+        circles_gap_sign_vec3i(a + shift, radius_a, b + shift, radius_b) == gap,
+    );
+}
+{% for t in types(signed=true) if t.lanes in [2, 3] %}
+{% set n = t.lanes %}
+{% set r = "u" if t.kind == "integer" else ".0" %}
+
+// Centres 5 apart, along `(3, 4)`: radius sums of 5, 6, and 4 touch, overlap,
+// and leave a gap. Touching is not overlap.
+@expects(vec3<bool>(false, true, false))
+fn test_circles_overlap_{{ t.name }}() -> vec3<bool> {
+    let a = {{ literal(t, [1, -1, 2][:n]) }};
+    let b = {{ literal(t, [4, 3, 2][:n]) }};
+    return vec3(
+        circles_overlap_{{ t.name }}(a, 2{{ r }}, b, 3{{ r }}),
+        circles_overlap_{{ t.name }}(b, 3{{ r }}, a, 3{{ r }}),
+        circles_overlap_{{ t.name }}(a, 2{{ r }}, b, 2{{ r }}),
+    );
+}
+
+// With radius 5, offset `(3, 4)` is on the edge and `(3, 3)` is inside. A
+// radius of 0 contains nothing, not even the centre.
+@expects(vec3<bool>(false, true, false))
+fn test_circle_contains_point_{{ t.name }}() -> vec3<bool> {
+    let centre = {{ literal(t, [-2, 1, 3][:n]) }};
+    return vec3(
+        circle_contains_point_{{ t.name }}(centre, 5{{ r }}, centre + {{ literal(t, [3, 4, 0][:n]) }}),
+        circle_contains_point_{{ t.name }}(centre, 5{{ r }}, centre + {{ literal(t, [3, 3, 0][:n]) }}),
+        circle_contains_point_{{ t.name }}(centre, 0{{ r }}, centre),
+    );
+}
+
+// A box from 0 to 4 on every axis. Its nearest point to the centre
+// `(7, 8, 2)` is `(4, 4, 2)`, 5 away: radius 5 only touches the box and
+// radius 6 overlaps it. A centre inside the box overlaps with any positive
+// radius but not with radius 0. A box that is empty because it is inverted
+// on one axis overlaps nothing, even with the centre between its bounds and
+// within reach of both.
+@expects(vec4<bool>(false, true, true, false))
+fn test_circle_overlaps_box_{{ t.name }}() -> vec4<bool> {
+    let box = Box_{{ t.name }}({{ literal(t, 0) }}, {{ literal(t, 4) }});
+    let outside = {{ literal(t, [7, 8, 2][:n]) }};
+    let inside = {{ literal(t, 2) }};
+    let inverted = Box_{{ t.name }}({{ literal(t, [6, 0, 0][:n]) }}, {{ literal(t, [2, 4, 4][:n]) }});
+    return vec4(
+        circle_overlaps_box_{{ t.name }}(outside, 5{{ r }}, box),
+        circle_overlaps_box_{{ t.name }}(outside, 6{{ r }}, box),
+        circle_overlaps_box_{{ t.name }}(inside, 1{{ r }}, box) && !circle_overlaps_box_{{ t.name }}(inside, 0{{ r }}, box),
+        circle_overlaps_box_{{ t.name }}({{ literal(t, [4, 2, 2][:n]) }}, 3{{ r }}, inverted)
+            || circle_overlaps_box_{{ t.name }}(inside, 1000{{ r }}, box_empty_{{ t.name }}()),
+    );
+}
+
+// The box spans `radius` either side of the centre on every axis; radius 0
+// gives the single-point box at the centre.
+@expects(vec4<bool>(true))
+fn test_circle_bounds_{{ t.name }}() -> vec4<bool> {
+    let centre = {{ literal(t, [5, -5, 0][:n]) }};
+    let box = circle_bounds_{{ t.name }}(centre, 3{{ r }});
+    let point = circle_bounds_{{ t.name }}(centre, 0{{ r }});
+    return vec4(
+        all(box.low == {{ literal(t, [2, -8, -3][:n]) }}),
+        all(box.high == {{ literal(t, [8, -2, 3][:n]) }}),
+        all(point.low == centre),
+        all(point.high == centre),
+    );
+}
+{% endfor %}
+
+// Exact at the ends of the `i32` range: a radius of 2^32 - 1 from the
+// smallest `x` only touches a single-point box at the largest `x`, and
+// overlaps one a unit closer.
+@expects(vec2<bool>(false, true))
+fn test_circle_overlaps_box_vec2i_range_extremes() -> vec2<bool> {
+    let centre = vec2i(-2147483647i - 1i, 0i);
+    let far = vec2i(2147483647i, 0i);
+    let closer = vec2i(2147483646i, 0i);
+    return vec2(
+        circle_overlaps_box_vec2i(centre, 0xffffffffu, Box_vec2i(far, far)),
+        circle_overlaps_box_vec2i(centre, 0xffffffffu, Box_vec2i(closer, closer)),
+    );
+}
+
+// Corners beyond the `i32` range clamp to it, on each side separately.
+@expects(vec4<bool>(true))
+fn test_circle_bounds_vec3i_clamps_to_range() -> vec4<bool> {
+    let all_range = circle_bounds_vec3i(vec3i(2147483646i, -2147483647i, 0i), 0xffffffffu);
+    let near_top = circle_bounds_vec2i(vec2i(2147483645i, -7i), 5u);
+    return vec4(
+        all(all_range.low == vec3i(-2147483647i - 1i)),
+        all(all_range.high == vec3i(2147483647i)),
+        all(near_top.low == vec2i(2147483640i, -12i)),
+        all(near_top.high == vec2i(2147483647i, -2i)),
+    );
+}
+
+// Rays against the sphere at `(1, 2, 3)` with radius 5. Rows give a test name,
+// origin, direction, t_min, t_max, and the expected interval; misses return
+// `(1, 0)`. Intervals come from a square root and divisions, so they are
+// compared with a relative tolerance of 1e-6.
+{% set rays_3d = [
+    ["through_centre", "vec3f(-9.0, 2.0, 3.0)", "vec3f(1.0, 0.0, 0.0)", "0.0", "100.0", "vec2f(5.0, 15.0)"],
+    ["off_centre_chord", "vec3f(-9.0, 5.0, 3.0)", "vec3f(1.0, 0.0, 0.0)", "0.0", "100.0", "vec2f(6.0, 14.0)"],
+    ["scaled_direction", "vec3f(-9.0, 5.0, 3.0)", "vec3f(4.0, 0.0, 0.0)", "0.0", "100.0", "vec2f(1.5, 3.5)"],
+    ["miss_along_z","vec3f(-9.0, 5.0, 3.0)", "vec3f(0.0, 0.0, 1024.0)", "-100.0", "100.0", "vec2f(1.0, 0.0)"],
+    ["diagonal_from_inside", "vec3f(1.0, 2.0, 3.0)", "vec3f(0.0, 3.0, 4.0)", "0.0", "100.0", "vec2f(0.0, 1.0)"],
+    ["inside_negative_t_min", "vec3f(1.0, 2.0, 3.0)", "vec3f(0.0, 3.0, 4.0)", "-100.0", "100.0", "vec2f(-1.0, 1.0)"],
+    ["clipped_by_t_max", "vec3f(-9.0, 2.0, 3.0)", "vec3f(1.0, 0.0, 0.0)", "0.0", "8.0", "vec2f(5.0, 8.0)"],
+    ["zero_direction_inside", "vec3f(2.0, 2.0, 3.0)", "vec3f(0.0)", "-1.0", "4.0", "vec2f(-1.0, 4.0)"],
+    ["miss_zero_direction_outside", "vec3f(9.0, 2.0, 3.0)", "vec3f(0.0)", "-1.0", "4.0", "vec2f(1.0, 0.0)"],
+    ["origin_on_edge_heading_in", "vec3f(6.0, 2.0, 3.0)", "vec3f(-1.0, 0.0, 0.0)", "0.0", "100.0", "vec2f(0.0, 10.0)"],
+    ["origin_on_edge_heading_out", "vec3f(6.0, 2.0, 3.0)", "vec3f(1.0, 0.0, 0.0)", "-100.0", "100.0", "vec2f(-10.0, 0.0)"],
+    ["origin_on_edge_tangent", "vec3f(6.0, 2.0, 3.0)", "vec3f(0.0, 1.0, 0.0)", "-1.0", "1.0", "vec2f(0.0, 0.0)"],
+    ["miss_beside","vec3f(-9.0, 8.0, 3.0)", "vec3f(1.0, 0.0, 0.0)", "0.0", "100.0", "vec2f(1.0, 0.0)"],
+    ["miss_behind_origin", "vec3f(9.0, 2.0, 3.0)", "vec3f(1.0, 0.0, 0.0)", "0.0", "100.0", "vec2f(1.0, 0.0)"],
+    ["miss_before_t_min", "vec3f(-9.0, 2.0, 3.0)", "vec3f(1.0, 0.0, 0.0)", "16.0", "100.0", "vec2f(1.0, 0.0)"],
+    ["miss_inverted_t_range", "vec3f(1.0, 2.0, 3.0)", "vec3f(1.0, 0.0, 0.0)", "1.0", "0.0", "vec2f(1.0, 0.0)"],
+] %}
+{% for name, origin, direction, t_min, t_max, expected in rays_3d %}
+
+@expects(true)
+fn test_circle_ray_interval_vec3f_{{ name }}() -> bool {
+    let span = circle_ray_interval_vec3f(vec3f(1.0, 2.0, 3.0), 5.0, {{ origin }}, {{ direction }}, {{ t_min }}, {{ t_max }});
+    return approx_eq_vec2f(span, {{ expected }}, 0.0, 1e-6);
+}
+{% endfor %}
+
+// Large and small magnitudes: a sphere of radius 2^39 centred 2^40 along x,
+// hit from the origin with a direction of length 2^-50 and of length 2^50.
+// Solving the quadratic without normalizing the direction would overflow
+// `f32`.
+@expects(vec2<bool>(true))
+fn test_circle_ray_interval_vec3f_extreme_scales() -> vec2<bool> {
+    let centre = vec3f(1099511627776.0, 0.0, 0.0);
+    let radius = 549755813888.0;
+    let small = circle_ray_interval_vec3f(centre, radius, vec3f(0.0), vec3f(8.881784197001252e-16, 0.0, 0.0), 0.0, 1e38);
+    let large = circle_ray_interval_vec3f(centre, radius, vec3f(0.0), vec3f(1125899906842624.0, 0.0, 0.0), 0.0, 1.0);
+    return vec2(
+        approx_eq_vec2f(small, vec2f(6.1897001964269e26, 1.8569100589280700e27), 0.0, 1e-6),
+        approx_eq_vec2f(large, vec2f(0.00048828125, 0.00146484375), 0.0, 1e-6),
+    );
+}
+
+// Rays through the centre from far away, with radius 4096: about 2^-12 of
+// the distance, comfortably above the documented accuracy limit. In 2D the
+// origin is 5 * 2^22 away along `(3, 4)`, so t is 2^22 ± 4096 / 5. In 3D it
+// is 7 * 2^21 away along `(2, 3, 6)`, so t is 2^21 ± 4096 / 7.
+@expects(vec2<bool>(true))
+fn test_circle_ray_interval_distant_origin() -> vec2<bool> {
+    let flat = circle_ray_interval_vec2f(vec2f(0.0), 4096.0, vec2f(-12582912.0, -16777216.0), vec2f(3.0, 4.0), 0.0, 1e7);
+    let deep = circle_ray_interval_vec3f(vec3f(0.0), 4096.0, vec3f(-4194304.0, -6291456.0, -12582912.0), vec3f(2.0, 3.0, 6.0), 0.0, 1e7);
+    return vec2(
+        approx_eq_vec2f(flat, vec2f(4193484.8, 4195123.2), 0.0, 1e-6),
+        approx_eq_vec2f(deep, vec2f(2096566.857142857, 2097737.142857143), 0.0, 1e-6),
+    );
+}
+
+// A sphere of radius 0 is hit only by a ray through its centre, at a single
+// `t`. A ray one unit to the side misses.
+@expects(vec2<bool>(true))
+fn test_circle_ray_interval_vec3f_zero_radius() -> vec2<bool> {
+    let through = circle_ray_interval_vec3f(vec3f(1.0, 2.0, 3.0), 0.0, vec3f(-9.0, 2.0, 3.0), vec3f(1.0, 0.0, 0.0), 0.0, 100.0);
+    let beside = circle_ray_interval_vec3f(vec3f(1.0, 2.0, 3.0), 0.0, vec3f(-9.0, 3.0, 3.0), vec3f(1.0, 0.0, 0.0), 0.0, 100.0);
+    return vec2(approx_eq_vec2f(through, vec2f(10.0), 0.0, 1e-6), all(beside == vec2f(1.0, 0.0)));
+}
+
+// The 2D version: a circle at `(1, 2)` with radius 5, crossed along a chord
+// 3 from the centre, and missed by a ray beside it.
+@expects(vec2<bool>(true))
+fn test_circle_ray_interval_vec2f() -> vec2<bool> {
+    let chord = circle_ray_interval_vec2f(vec2f(1.0, 2.0), 5.0, vec2f(-9.0, 5.0), vec2f(2.0, 0.0), 0.0, 100.0);
+    let miss = circle_ray_interval_vec2f(vec2f(1.0, 2.0), 5.0, vec2f(-9.0, 8.0), vec2f(1.0, 0.0), 0.0, 100.0);
+    return vec2(approx_eq_vec2f(chord, vec2f(3.0, 7.0), 0.0, 1e-6), all(miss == vec2f(1.0, 0.0)));
+}

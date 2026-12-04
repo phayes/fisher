@@ -13,7 +13,7 @@
 //! cells.
 //!
 //! `grid_cell_range_2d`, `grid_cell_range_3d`, and their `unbounded_` versions
-//! return an integer box from `nibe_gpu::geom::aabb` containing the cells
+//! return an integer box from `nibe_gpu::geom::box` containing the cells
 //! touched by a query box. Its `low` and `high` fields are cell coordinates:
 //! visit every coordinate between them on each axis, including both ends.
 //! Use this range to search for nearby points; see
@@ -56,7 +56,7 @@
 // - unbounded: 2.5 p + 2.5 (p + 1) + 2 p = 7 p + 2.5, under the padding
 //   2^-20 * (p + 1) = 8 (p + 1).
 
-import nibe_gpu::geom::aabb::{Aabb_vec2i, Aabb_vec2u, Aabb_vec3i, Aabb_vec3u};
+import nibe_gpu::geom::box::{Box_vec2i, Box_vec2u, Box_vec3i, Box_vec3u};
 
 // 2^-19, the bounded cell range's padding per cell of position.
 const bounded_range_allowance = 1.9073486328125e-6;
@@ -152,7 +152,7 @@ public fn grid_cell_range_2d(
     low: vec2f,
     high: vec2f,
     cells_per_axis: u32,
-) -> Aabb_vec2u {
+) -> Box_vec2u {
     // Widen each scaled edge by its rounding allowance before flooring.
     let edge_low = scaled_position_2d(query_low, low, high, cells_per_axis);
     let edge_high = scaled_position_2d(query_high, low, high, cells_per_axis);
@@ -168,7 +168,7 @@ public fn grid_cell_range_2d(
     let first = min(vec2u(first_position), last_cell);
     let last = min(vec2u(last_position), last_cell);
     let has_extent = high - low > vec2f(0.0);
-    return Aabb_vec2u(select(vec2u(0u), first, has_extent), select(vec2u(0u), last, has_extent));
+    return Box_vec2u(select(vec2u(0u), first, has_extent), select(vec2u(0u), last, has_extent));
 }
 
 // Returns `point`, clamped to the box, as a position in cell units from `low`.
@@ -259,7 +259,7 @@ public fn grid_cell_range_3d(
     low: vec3f,
     high: vec3f,
     cells_per_axis: u32,
-) -> Aabb_vec3u {
+) -> Box_vec3u {
     // Widen each scaled edge by its rounding allowance before flooring.
     let edge_low = scaled_position_3d(query_low, low, high, cells_per_axis);
     let edge_high = scaled_position_3d(query_high, low, high, cells_per_axis);
@@ -275,7 +275,7 @@ public fn grid_cell_range_3d(
     let first = min(vec3u(first_position), last_cell);
     let last = min(vec3u(last_position), last_cell);
     let has_extent = high - low > vec3f(0.0);
-    return Aabb_vec3u(select(vec3u(0u), first, has_extent), select(vec3u(0u), last, has_extent));
+    return Box_vec3u(select(vec3u(0u), first, has_extent), select(vec3u(0u), last, has_extent));
 }
 
 /// Returns the cell containing `point` in an unbounded grid of cells of size
@@ -334,13 +334,13 @@ public fn unbounded_grid_cell_range_2d(
     query_low: vec2f,
     query_high: vec2f,
     cell_size: vec2f,
-) -> Aabb_vec2i {
+) -> Box_vec2i {
     // Widen each scaled edge by its rounding allowance before flooring.
     let edge_low = query_low / cell_size;
     let edge_high = query_high / cell_size;
     let first = floor(edge_low - (abs(edge_low) + 1.0) * unbounded_range_allowance);
     let last = floor(edge_high + (abs(edge_high) + 1.0) * unbounded_range_allowance);
-    return Aabb_vec2i(vec2i(first), vec2i(last));
+    return Box_vec2i(vec2i(first), vec2i(last));
 }
 
 /// Returns the cell containing `point` in an unbounded grid of cells of size
@@ -399,11 +399,11 @@ public fn unbounded_grid_cell_range_3d(
     query_low: vec3f,
     query_high: vec3f,
     cell_size: vec3f,
-) -> Aabb_vec3i {
+) -> Box_vec3i {
     // Widen each scaled edge by its rounding allowance before flooring.
     let edge_low = query_low / cell_size;
     let edge_high = query_high / cell_size;
     let first = floor(edge_low - (abs(edge_low) + 1.0) * unbounded_range_allowance);
     let last = floor(edge_high + (abs(edge_high) + 1.0) * unbounded_range_allowance);
-    return Aabb_vec3i(vec3i(first), vec3i(last));
+    return Box_vec3i(vec3i(first), vec3i(last));
 }

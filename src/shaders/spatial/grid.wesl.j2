@@ -12,7 +12,7 @@
 //! cells.
 //!
 //! `grid_cell_range_2d`, `grid_cell_range_3d`, and their `unbounded_` versions
-//! return an integer box from `nibe_gpu::geom::aabb` containing the cells
+//! return an integer box from `nibe_gpu::geom::box` containing the cells
 //! touched by a query box. Its `low` and `high` fields are cell coordinates:
 //! visit every coordinate between them on each axis, including both ends.
 //! Use this range to search for nearby points; see
@@ -55,7 +55,7 @@
 // - unbounded: 2.5 p + 2.5 (p + 1) + 2 p = 7 p + 2.5, under the padding
 //   2^-20 * (p + 1) = 8 (p + 1).
 
-import nibe_gpu::geom::aabb::{Aabb_vec2u, Aabb_vec3u, Aabb_vec2i, Aabb_vec3i};
+import nibe_gpu::geom::box::{Box_vec2u, Box_vec3u, Box_vec2i, Box_vec3i};
 
 // 2^-19, the bounded cell range's padding per cell of position.
 const bounded_range_allowance = 1.9073486328125e-6;
@@ -147,7 +147,7 @@ public fn grid_cell_{{ lanes }}d(point: {{ t.wgsl }}, low: {{ t.wgsl }}, high: {
 ///
 {{ variant("grid_cell_range", type=t) }}
 @must_use
-public fn grid_cell_range_{{ lanes }}d(query_low: {{ t.wgsl }}, query_high: {{ t.wgsl }}, low: {{ t.wgsl }}, high: {{ t.wgsl }}, cells_per_axis: u32) -> Aabb_{{ u.name }} {
+public fn grid_cell_range_{{ lanes }}d(query_low: {{ t.wgsl }}, query_high: {{ t.wgsl }}, low: {{ t.wgsl }}, high: {{ t.wgsl }}, cells_per_axis: u32) -> Box_{{ u.name }} {
     // Widen each scaled edge by its rounding allowance before flooring.
     let edge_low = scaled_position_{{ lanes }}d(query_low, low, high, cells_per_axis);
     let edge_high = scaled_position_{{ lanes }}d(query_high, low, high, cells_per_axis);
@@ -163,7 +163,7 @@ public fn grid_cell_range_{{ lanes }}d(query_low: {{ t.wgsl }}, query_high: {{ t
     let first = min({{ u.wgsl }}(first_position), last_cell);
     let last = min({{ u.wgsl }}(last_position), last_cell);
     let has_extent = high - low > {{ t.zero }};
-    return Aabb_{{ u.name }}(select({{ u.zero }}, first, has_extent), select({{ u.zero }}, last, has_extent));
+    return Box_{{ u.name }}(select({{ u.zero }}, first, has_extent), select({{ u.zero }}, last, has_extent));
 }
 {% endfor %}
 {% for lanes in [2, 3] %}
@@ -221,12 +221,12 @@ public fn unbounded_grid_cell_{{ lanes }}d(point: {{ t.wgsl }}, cell_size: {{ t.
 ///
 {{ variant("unbounded_grid_cell_range", type=t) }}
 @must_use
-public fn unbounded_grid_cell_range_{{ lanes }}d(query_low: {{ t.wgsl }}, query_high: {{ t.wgsl }}, cell_size: {{ t.wgsl }}) -> Aabb_{{ s.name }} {
+public fn unbounded_grid_cell_range_{{ lanes }}d(query_low: {{ t.wgsl }}, query_high: {{ t.wgsl }}, cell_size: {{ t.wgsl }}) -> Box_{{ s.name }} {
     // Widen each scaled edge by its rounding allowance before flooring.
     let edge_low = query_low / cell_size;
     let edge_high = query_high / cell_size;
     let first = floor(edge_low - (abs(edge_low) + 1.0) * unbounded_range_allowance);
     let last = floor(edge_high + (abs(edge_high) + 1.0) * unbounded_range_allowance);
-    return Aabb_{{ s.name }}({{ s.wgsl }}(first), {{ s.wgsl }}(last));
+    return Box_{{ s.name }}({{ s.wgsl }}(first), {{ s.wgsl }}(last));
 }
 {% endfor %}

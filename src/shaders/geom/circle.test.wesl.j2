@@ -1,5 +1,5 @@
 import nibe_gpu::hash::integer::hash_combine_xor_u32;
-import nibe_gpu::geom::disc::{disc_contains_point_grid_i32, disc_point_side_grid_i32, discs_gap_sign_grid_i32, discs_overlap_grid_i32};
+import nibe_gpu::geom::circle::{circle_contains_point_vec2i, circle_point_side_vec2i, circles_gap_sign_vec2i, circles_overlap_vec2i};
 
 // Checks strict overlap and point coverage, including zero radii and input
 // extremes. Expected results are fixed independently of the implementation;
@@ -8,33 +8,33 @@ import nibe_gpu::geom::disc::{disc_contains_point_grid_i32, disc_point_side_grid
 // Returns overlap results for `(a, b)` and `(b, a)`, in that order.
 fn overlap_both(centre_a: vec2i, radius_a: u32, centre_b: vec2i, radius_b: u32) -> vec2<bool> {
     return vec2(
-        discs_overlap_grid_i32(centre_a, radius_a, centre_b, radius_b),
-        discs_overlap_grid_i32(centre_b, radius_b, centre_a, radius_a),
+        circles_overlap_vec2i(centre_a, radius_a, centre_b, radius_b),
+        circles_overlap_vec2i(centre_b, radius_b, centre_a, radius_a),
     );
 }
 
 // The centres are 5 units apart and the radii sum to 5: touching is not overlap.
 @expects(vec2<bool>(false))
-fn test_discs_overlap_tangent_discs_do_not_overlap() -> vec2<bool> {
+fn test_circles_overlap_tangent_circles_do_not_overlap() -> vec2<bool> {
     return overlap_both(vec2i(0i, 0i), 2u, vec2i(3i, 4i), 3u);
 }
 
-// The radii sum to 6, so discs with centres 5 units apart overlap.
+// The radii sum to 6, so circles with centres 5 units apart overlap.
 @expects(vec2<bool>(true))
-fn test_discs_overlap_one_past_tangent_overlaps() -> vec2<bool> {
+fn test_circles_overlap_one_past_tangent_overlaps() -> vec2<bool> {
     return overlap_both(vec2i(0i, 0i), 3u, vec2i(3i, 4i), 3u);
 }
 
-// The radii sum to 4, leaving a gap between discs whose centres are 5 units apart.
+// The radii sum to 4, leaving a gap between circles whose centres are 5 units apart.
 @expects(vec2<bool>(false))
-fn test_discs_overlap_one_short_of_tangent_is_apart() -> vec2<bool> {
+fn test_circles_overlap_one_short_of_tangent_is_apart() -> vec2<bool> {
     return overlap_both(vec2i(0i, 0i), 2u, vec2i(3i, 4i), 2u);
 }
 
 // With negative coordinates, centres 5 units apart still require a radius
 // sum greater than 5 to overlap.
 @expects(vec4<bool>(false, false, true, true))
-fn test_discs_overlap_negative_coordinates() -> vec4<bool> {
+fn test_circles_overlap_negative_coordinates() -> vec4<bool> {
     let tangent = overlap_both(vec2i(-10i, -20i), 1u, vec2i(-13i, -16i), 4u);
     let overlapping = overlap_both(vec2i(-10i, -20i), 1u, vec2i(-13i, -16i), 5u);
     return vec4(tangent, overlapping);
@@ -43,7 +43,7 @@ fn test_discs_overlap_negative_coordinates() -> vec4<bool> {
 // At the same centre, two zero radii give no overlap; a radius of 1 and a
 // radius of 0 do overlap.
 @expects(vec4<bool>(false, false, true, true))
-fn test_discs_overlap_zero_radii_at_same_centre() -> vec4<bool> {
+fn test_circles_overlap_zero_radii_at_same_centre() -> vec4<bool> {
     let both_zero = overlap_both(vec2i(7i, -7i), 0u, vec2i(7i, -7i), 0u);
     let one_zero = overlap_both(vec2i(7i, -7i), 0u, vec2i(7i, -7i), 1u);
     return vec4(both_zero, one_zero);
@@ -52,25 +52,25 @@ fn test_discs_overlap_zero_radii_at_same_centre() -> vec4<bool> {
 // Centres \\(2^{16}\\) units apart have squared distance \\(2^{32}\\).
 // Check touching and overlap even when the square needs more than 32 bits.
 @expects(vec4<bool>(false, false, true, true))
-fn test_discs_overlap_squared_distance_past_32_bits() -> vec4<bool> {
+fn test_circles_overlap_squared_distance_past_32_bits() -> vec4<bool> {
     let tangent = overlap_both(vec2i(0i, 0i), 32768u, vec2i(65536i, 0i), 32768u);
     let overlapping = overlap_both(vec2i(0i, 0i), 32768u, vec2i(65536i, 0i), 32769u);
     return vec4(tangent, overlapping);
 }
 
-// The radii sum to \\(2^{32}\\). The discs overlap even though that sum
+// The radii sum to \\(2^{32}\\). The circles overlap even though that sum
 // would wrap to `0` in a `u32`.
 @expects(vec2<bool>(true))
-fn test_discs_overlap_radius_sum_past_32_bits() -> vec2<bool> {
+fn test_circles_overlap_radius_sum_past_32_bits() -> vec2<bool> {
     return overlap_both(vec2i(0i, 0i), 0x80000000u, vec2i(1i, 0i), 0x80000000u);
 }
 
 // Centres at opposite corners of the `i32` range are about 6074000998.54
-// units apart. Radius sums of 6074000998 and 6074000999 put the discs just
+// units apart. Radius sums of 6074000998 and 6074000999 put the circles just
 // apart and just overlapping. Both sums exceed the `u32` range, and the
 // squared distance, 36893488130239234050, needs 65 bits.
 @expects(vec4<bool>(false, false, true, true))
-fn test_discs_overlap_opposite_corners_of_range() -> vec4<bool> {
+fn test_circles_overlap_opposite_corners_of_range() -> vec4<bool> {
     let low = vec2i(-2147483647i - 1i);
     let high = vec2i(2147483647i);
     let short = overlap_both(low, 0xffffffffu, high, 1779033703u);
@@ -81,61 +81,61 @@ fn test_discs_overlap_opposite_corners_of_range() -> vec4<bool> {
 // Offsets `(3, 4)` and `(-5, 0)` are on the edge of radius 5; `(3, 3)`
 // is inside. Increasing the radius to 6 brings `(-5, 0)` inside too.
 @expects(vec4<bool>(false, true, false, true))
-fn test_disc_contains_point_edge_is_outside() -> vec4<bool> {
+fn test_circle_contains_point_edge_is_outside() -> vec4<bool> {
     let centre = vec2i(-5i, 2i);
     return vec4(
-        disc_contains_point_grid_i32(centre, 5u, vec2i(-2i, 6i)),
-        disc_contains_point_grid_i32(centre, 5u, vec2i(-2i, 5i)),
-        disc_contains_point_grid_i32(centre, 5u, vec2i(-10i, 2i)),
-        disc_contains_point_grid_i32(centre, 6u, vec2i(-10i, 2i)),
+        circle_contains_point_vec2i(centre, 5u, vec2i(-2i, 6i)),
+        circle_contains_point_vec2i(centre, 5u, vec2i(-2i, 5i)),
+        circle_contains_point_vec2i(centre, 5u, vec2i(-10i, 2i)),
+        circle_contains_point_vec2i(centre, 6u, vec2i(-10i, 2i)),
     );
 }
 
 // A radius of 0 excludes even the centre; a radius of 1 includes it.
 @expects(vec2<bool>(false, true))
-fn test_disc_contains_point_zero_radius_contains_nothing() -> vec2<bool> {
+fn test_circle_contains_point_zero_radius_contains_nothing() -> vec2<bool> {
     return vec2(
-        disc_contains_point_grid_i32(vec2i(3i, 3i), 0u, vec2i(3i, 3i)),
-        disc_contains_point_grid_i32(vec2i(3i, 3i), 1u, vec2i(3i, 3i)),
+        circle_contains_point_vec2i(vec2i(3i, 3i), 0u, vec2i(3i, 3i)),
+        circle_contains_point_vec2i(vec2i(3i, 3i), 1u, vec2i(3i, 3i)),
     );
 }
 
 // A point \\(2^{16}\\) units away has squared distance \\(2^{32}\\).
 // It stays outside or on the edge until the radius exceeds that distance.
 @expects(vec3<bool>(false, false, true))
-fn test_disc_contains_point_squared_distance_past_32_bits() -> vec3<bool> {
+fn test_circle_contains_point_squared_distance_past_32_bits() -> vec3<bool> {
     let centre = vec2i(0i, 0i);
     return vec3(
-        disc_contains_point_grid_i32(centre, 1u, vec2i(-65536i, 0i)),
-        disc_contains_point_grid_i32(centre, 65536u, vec2i(0i, -65536i)),
-        disc_contains_point_grid_i32(centre, 65537u, vec2i(0i, -65536i)),
+        circle_contains_point_vec2i(centre, 1u, vec2i(-65536i, 0i)),
+        circle_contains_point_vec2i(centre, 65536u, vec2i(0i, -65536i)),
+        circle_contains_point_vec2i(centre, 65537u, vec2i(0i, -65536i)),
     );
 }
 
 // The largest radius, \\(2^{32}-1\\), cannot cover the opposite corner.
 // It does cover a point one unit short of the opposite end of a single axis.
 @expects(vec2<bool>(false, true))
-fn test_disc_contains_point_extreme_coordinates() -> vec2<bool> {
+fn test_circle_contains_point_extreme_coordinates() -> vec2<bool> {
     let low = vec2i(-2147483647i - 1i);
     return vec2(
-        disc_contains_point_grid_i32(low, 0xffffffffu, vec2i(2147483647i)),
-        disc_contains_point_grid_i32(low, 0xffffffffu, vec2i(2147483646i, -2147483647i - 1i)),
+        circle_contains_point_vec2i(low, 0xffffffffu, vec2i(2147483647i)),
+        circle_contains_point_vec2i(low, 0xffffffffu, vec2i(2147483646i, -2147483647i - 1i)),
     );
 }
 
-// Checks the discs in both argument orders, returning the original order
+// Checks the circles in both argument orders, returning the original order
 // first. Each result is -1 for overlap, 0 for touching, or 1 for separation.
 fn gap_both(centre_a: vec2i, radius_a: u32, centre_b: vec2i, radius_b: u32) -> vec2i {
     return vec2i(
-        discs_gap_sign_grid_i32(centre_a, radius_a, centre_b, radius_b),
-        discs_gap_sign_grid_i32(centre_b, radius_b, centre_a, radius_a),
+        circles_gap_sign_vec2i(centre_a, radius_a, centre_b, radius_b),
+        circles_gap_sign_vec2i(centre_b, radius_b, centre_a, radius_a),
     );
 }
 
-// With centres 5 units apart, radius sums of 6, 5, and 4 make the discs
+// With centres 5 units apart, radius sums of 6, 5, and 4 make the circles
 // overlap, touch, and stay apart, respectively.
 @expects(vec3<bool>(true))
-fn test_discs_gap_sign_3_4_5() -> vec3<bool> {
+fn test_circles_gap_sign_3_4_5() -> vec3<bool> {
     let a = vec2i(-1i, 2i);
     let b = vec2i(2i, 6i);
     return vec3(
@@ -145,13 +145,13 @@ fn test_discs_gap_sign_3_4_5() -> vec3<bool> {
     );
 }
 
-// Two discs of radius 0 touch when their centres match. Moving one centre
+// Two circles of radius 0 touch when their centres match. Moving one centre
 // one unit away separates them.
 @expects(vec2i(0i, 1i))
-fn test_discs_gap_sign_zero_radii() -> vec2i {
+fn test_circles_gap_sign_zero_radii() -> vec2i {
     return vec2i(
-        discs_gap_sign_grid_i32(vec2i(4i, -4i), 0u, vec2i(4i, -4i), 0u),
-        discs_gap_sign_grid_i32(vec2i(4i, -4i), 0u, vec2i(5i, -4i), 0u),
+        circles_gap_sign_vec2i(vec2i(4i, -4i), 0u, vec2i(4i, -4i), 0u),
+        circles_gap_sign_vec2i(vec2i(4i, -4i), 0u, vec2i(5i, -4i), 0u),
     );
 }
 
@@ -159,13 +159,13 @@ fn test_discs_gap_sign_zero_radii() -> vec2i {
 // or overlapping as the radii grow, even though their squared distance
 // \\(2^{32}\\) exceeds 32 bits.
 @expects(vec3i(1i, 0i, -1i))
-fn test_discs_gap_sign_squared_distance_past_32_bits() -> vec3i {
+fn test_circles_gap_sign_squared_distance_past_32_bits() -> vec3i {
     let a = vec2i(0i, 0i);
     let b = vec2i(0i, 65536i);
     return vec3i(
-        discs_gap_sign_grid_i32(a, 32767u, b, 32768u),
-        discs_gap_sign_grid_i32(a, 32768u, b, 32768u),
-        discs_gap_sign_grid_i32(a, 32769u, b, 32768u),
+        circles_gap_sign_vec2i(a, 32767u, b, 32768u),
+        circles_gap_sign_vec2i(a, 32768u, b, 32768u),
+        circles_gap_sign_vec2i(a, 32769u, b, 32768u),
     );
 }
 
@@ -173,7 +173,7 @@ fn test_discs_gap_sign_squared_distance_past_32_bits() -> vec3i {
 // farther than a `u32` can hold. Check touching and a radius sum one unit
 // smaller or larger. Also check separation at opposite corners of the range.
 @expects(vec4<bool>(true))
-fn test_discs_gap_sign_touching_at_range_extremes() -> vec4<bool> {
+fn test_circles_gap_sign_touching_at_range_extremes() -> vec4<bool> {
     let low = vec2i(-2147483647i - 1i);
     let far = vec2i(1073741821i, 2147483644i);
     return vec4(
@@ -188,13 +188,13 @@ fn test_discs_gap_sign_touching_at_range_extremes() -> vec4<bool> {
 // (3, 3) is inside, and (4, 4) is outside. With radius 0, the centre is
 // on the edge.
 @expects(vec4i(0i, -1i, 1i, 0i))
-fn test_disc_point_side_edge_inside_outside() -> vec4i {
+fn test_circle_point_side_edge_inside_outside() -> vec4i {
     let centre = vec2i(-5i, 2i);
     return vec4i(
-        disc_point_side_grid_i32(centre, 5u, vec2i(-2i, 6i)),
-        disc_point_side_grid_i32(centre, 5u, vec2i(-2i, 5i)),
-        disc_point_side_grid_i32(centre, 5u, vec2i(-1i, 6i)),
-        disc_point_side_grid_i32(centre, 0u, centre),
+        circle_point_side_vec2i(centre, 5u, vec2i(-2i, 6i)),
+        circle_point_side_vec2i(centre, 5u, vec2i(-2i, 5i)),
+        circle_point_side_vec2i(centre, 5u, vec2i(-1i, 6i)),
+        circle_point_side_vec2i(centre, 0u, centre),
     );
 }
 
@@ -202,12 +202,12 @@ fn test_disc_point_side_edge_inside_outside() -> vec4i {
 // end of one axis. A point one unit closer is inside; the opposite corner
 // is outside.
 @expects(vec3i(0i, -1i, 1i))
-fn test_disc_point_side_range_extremes() -> vec3i {
+fn test_circle_point_side_range_extremes() -> vec3i {
     let low = vec2i(-2147483647i - 1i);
     return vec3i(
-        disc_point_side_grid_i32(low, 0xffffffffu, vec2i(2147483647i, -2147483647i - 1i)),
-        disc_point_side_grid_i32(low, 0xffffffffu, vec2i(2147483646i, -2147483647i - 1i)),
-        disc_point_side_grid_i32(low, 0xffffffffu, vec2i(2147483647i)),
+        circle_point_side_vec2i(low, 0xffffffffu, vec2i(2147483647i, -2147483647i - 1i)),
+        circle_point_side_vec2i(low, 0xffffffffu, vec2i(2147483646i, -2147483647i - 1i)),
+        circle_point_side_vec2i(low, 0xffffffffu, vec2i(2147483647i)),
     );
 }
 
@@ -223,26 +223,26 @@ fn lane_coordinate(lane: u32, salt: u32) -> i32 {
     return bitcast<i32>(lane_hash(lane, salt)) >> 2u;
 }
 
-// Try varied discs in each test invocation. Swapping the discs or moving
+// Try varied circles in each test invocation. Swapping the circles or moving
 // both by the same offset must preserve the gap sign. Growing a radius
 // must not move the result toward separation, and the sign must be -1, 0, or 1.
 @expects(vec4<bool>(true))
-fn test_discs_gap_sign_properties(lane: u32) -> vec4<bool> {
+fn test_circles_gap_sign_properties(lane: u32) -> vec4<bool> {
     let a = vec2i(lane_coordinate(lane, 1u), lane_coordinate(lane, 2u));
     let b = vec2i(lane_coordinate(lane, 3u), lane_coordinate(lane, 4u));
     let radius_a = lane_hash(lane, 5u) >> 3u;
     let radius_b = lane_hash(lane, 6u) >> 3u;
-    let gap = discs_gap_sign_grid_i32(a, radius_a, b, radius_b);
+    let gap = circles_gap_sign_vec2i(a, radius_a, b, radius_b);
 
-    let symmetric = discs_gap_sign_grid_i32(b, radius_b, a, radius_a) == gap;
+    let symmetric = circles_gap_sign_vec2i(b, radius_b, a, radius_a) == gap;
 
     let shift = vec2i(lane_coordinate(lane, 7u), lane_coordinate(lane, 8u));
-    let translated = discs_gap_sign_grid_i32(a + shift, radius_a, b + shift, radius_b) == gap;
+    let translated = circles_gap_sign_vec2i(a + shift, radius_a, b + shift, radius_b) == gap;
 
     let grown_radius = radius_a + (lane_hash(lane, 9u) >> 4u);
-    let grown_gap = discs_gap_sign_grid_i32(a, grown_radius, b, radius_b);
+    let grown_gap = circles_gap_sign_vec2i(a, grown_radius, b, radius_b);
     let monotonic = grown_gap <= gap
-        && (!discs_overlap_grid_i32(a, radius_a, b, radius_b) || discs_overlap_grid_i32(a, grown_radius, b, radius_b));
+        && (!circles_overlap_vec2i(a, radius_a, b, radius_b) || circles_overlap_vec2i(a, grown_radius, b, radius_b));
 
     let sign_valid = gap == -1i || gap == 0i || gap == 1i;
     return vec4(symmetric, translated, monotonic, sign_valid);
@@ -250,19 +250,19 @@ fn test_discs_gap_sign_properties(lane: u32) -> vec4<bool> {
 
 // Try varied positions and sizes with known boundary results. A scaled
 // 3-4-5 triangle makes the centre distance equal the radius sum, so the
-// discs must touch. Check points on a disc's edge and one unit to either
+// circles must touch. Check points on a circle's edge and one unit to either
 // side along an axis.
 @expects(vec4<bool>(true))
-fn test_discs_gap_sign_exact_contact_properties(lane: u32) -> vec4<bool> {
+fn test_circles_gap_sign_exact_contact_properties(lane: u32) -> vec4<bool> {
     let a = vec2i(lane_coordinate(lane, 10u), lane_coordinate(lane, 11u));
     let scale = (lane_hash(lane, 12u) >> 8u) + 1u;
     let b = a + vec2i(3i * i32(scale), -4i * i32(scale));
-    let touching = discs_gap_sign_grid_i32(a, 2u * scale, b, 3u * scale) == 0i
-        && discs_gap_sign_grid_i32(b, 3u * scale, a, 2u * scale) == 0i;
+    let touching = circles_gap_sign_vec2i(a, 2u * scale, b, 3u * scale) == 0i
+        && circles_gap_sign_vec2i(b, 3u * scale, a, 2u * scale) == 0i;
 
     let radius = (lane_hash(lane, 13u) >> 4u) + 1u;
-    let edge = disc_point_side_grid_i32(a, radius, a + vec2i(0i, i32(radius))) == 0i;
-    let inside = disc_point_side_grid_i32(a, radius, a - vec2i(i32(radius) - 1i, 0i)) == -1i;
-    let outside = disc_point_side_grid_i32(a, radius, a + vec2i(i32(radius) + 1i, 0i)) == 1i;
+    let edge = circle_point_side_vec2i(a, radius, a + vec2i(0i, i32(radius))) == 0i;
+    let inside = circle_point_side_vec2i(a, radius, a - vec2i(i32(radius) - 1i, 0i)) == -1i;
+    let outside = circle_point_side_vec2i(a, radius, a + vec2i(i32(radius) + 1i, 0i)) == 1i;
     return vec4(touching, edge, inside, outside);
 }

@@ -18,7 +18,7 @@ those cells with `nibe_gpu::spatial::hash` to store data only for occupied
 cells.
 
 `grid_cell_range_2d`, `grid_cell_range_3d`, and their `unbounded_` versions
-return an integer box from `nibe_gpu::geom::aabb` containing the cells
+return an integer box from `nibe_gpu::geom::box` containing the cells
 touched by a query box. Its `low` and `high` fields are cell coordinates:
 visit every coordinate between them on each axis, including both ends.
 Use this range to search for nearby points; see
@@ -108,7 +108,7 @@ Requires:
 
 ```wgsl
 @must_use
-public fn grid_cell_range_2d(query_low: vec2f, query_high: vec2f, low: vec2f, high: vec2f, cells_per_axis: u32) -> Aabb_vec2u
+public fn grid_cell_range_2d(query_low: vec2f, query_high: vec2f, low: vec2f, high: vec2f, cells_per_axis: u32) -> Box_vec2u
 ```
 
 Returns the cells of the grid used by `grid_cell_2d` that the
@@ -135,7 +135,7 @@ that `grid_cell_2d` returns for points in the query box. See
 
 ```wgsl
 @must_use
-public fn grid_cell_range_3d(query_low: vec3f, query_high: vec3f, low: vec3f, high: vec3f, cells_per_axis: u32) -> Aabb_vec3u
+public fn grid_cell_range_3d(query_low: vec3f, query_high: vec3f, low: vec3f, high: vec3f, cells_per_axis: u32) -> Box_vec3u
 ```
 
 Returns the cells of the grid used by `grid_cell_3d` that the
@@ -219,7 +219,7 @@ Requires:
 
 ```wgsl
 @must_use
-public fn unbounded_grid_cell_range_2d(query_low: vec2f, query_high: vec2f, cell_size: vec2f) -> Aabb_vec2i
+public fn unbounded_grid_cell_range_2d(query_low: vec2f, query_high: vec2f, cell_size: vec2f) -> Box_vec2i
 ```
 
 Returns the cells of the grid used by `unbounded_grid_cell_2d`
@@ -250,7 +250,7 @@ See
 
 ```wgsl
 @must_use
-public fn unbounded_grid_cell_range_3d(query_low: vec3f, query_high: vec3f, cell_size: vec3f) -> Aabb_vec3i
+public fn unbounded_grid_cell_range_3d(query_low: vec3f, query_high: vec3f, cell_size: vec3f) -> Box_vec3i
 ```
 
 Returns the cells of the grid used by `unbounded_grid_cell_3d`
@@ -479,7 +479,7 @@ fn build_node(node: u32, count: u32) {
 ```
 
 Each search loads at most about `3 * log2(count) + 5` codes. Node bounding
-boxes are a separate pass, for example bottom-up with `nibe_gpu::geom::aabb`.
+boxes are a separate pass, for example bottom-up with `nibe_gpu::geom::box`.
 
 ### LbvhNodeRange
 

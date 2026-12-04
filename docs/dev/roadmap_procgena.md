@@ -149,7 +149,7 @@ their own.
 ### 5. Sampling and placement
 
 Touches `rand`, `hash::integer`, `math::interpolation`, and new
-`math::fixed` and `geom::disc`. This is what procgena's GPU placement
+`math::fixed` and `geom::circle`. This is what procgena's GPU placement
 needs (D2 and ROADMAP GP), and that work gates streaming. The contracts below
 are procgena's. Follow them where they're also the natural general design;
 otherwise document the difference.
@@ -274,8 +274,8 @@ Enablers:
 - Must: a fixed-capacity traversal stack in function memory, value-level, in
   `collections::stack`.
 
-Relatives: ray–sphere, ray–plane and ray–AABB slab tests (Nibe already has
-the AABB interval); sphere–AABB overlap.
+Relatives: ray–plane. Nibe already has the ray–AABB interval
+(`geom::box`), and ray–sphere and sphere–AABB overlap (`geom::circle`).
 
 ### Area 4: transforms and curves
 
@@ -342,7 +342,7 @@ matrix and interleaved gradient noise next to Bayer 4×4.
 - **Area 5 is mostly done.**
   - Sampling rows are in `rand::sample` and `rand::sequence`: Fibonacci sphere directions, uniform triangle sampling, jittered stratified values and categorical choice, plus disk and sphere sampling.
   - `hash::integer` has the XOR hash combine, the counter stream, and rendezvous scores and slot choice.
-  - `geom::disc` has integer disc overlap and coverage. Rank-ratio ordering is `math::integer::order::cmp_ratio_u32` with ties broken by `cmp_lexicographic` from the same module.
+  - `geom::circle` has exact integer circle and sphere overlap and coverage, plus `f32` versions. Rank-ratio ordering is `math::integer::order::cmp_ratio_u32` with ties broken by `cmp_lexicographic` from the same module.
   - `collections::search` is the binary-search enabler.
   - Still open: the power-of-two affine permutation and toroidal shift, byte bilinear and normalized byte multiply (`math::fixed`, skipped for now), and lattice jitter and cell ownership.
 - **Area 6 has started.** `sampling::triplanar` covers the three triplanar rows, plus direction-only weights. Still open: normal-map decode and blends, Bayer dither, and distance-band LOD.
@@ -367,7 +367,7 @@ matrix and interleaved gradient noise next to Bayer 4×4.
   - Besides procgena's conditional choice (`categorical_conditional`), `categorical` adds the standard single-draw choice by weight.
 - **Fractal sums:** `noise::fractal` has per-octave seed and offset helpers that work with any base noise. Complete fBm, ridged, turbulence and eroded functions exist only for 2D gradient noise, procgena's terrain base. Eroded fBm has an exact gradient, computed from the 2D Hessian.
 - **Placement (area 5):**
-  - Disc overlap and coverage are exact for every `i32` and `u32` input, so there are no coordinate bounds to state. Three-way versions report touching exactly.
+  - Integer circle and sphere overlap and coverage are exact for every `i32` and `u32` input, so there are no coordinate bounds to state. Three-way versions report touching exactly.
   - Rank-ratio comparison calls procgena's `local` a weight. A weight of `0` is an infinite ratio, which comes last.
   - `rendezvous_slot_u32` matches procgena's `choose_slot` but accepts counts above 256 instead of clamping. procgena keeps its 256 limit in its own validation. `rendezvous_score_u32` is the building block for subsets and top-`k` stands.
   - The binary search takes a fixed number of probes for each range length, one more than the minimum when the length isn't a power of two.

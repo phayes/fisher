@@ -98,21 +98,26 @@ impl Runner {
         })
     }
 
-    /// Runs the plan and returns values and assertion failures for every test.
+    /// Runs the tests in `plan` and returns their values and assertion failures.
     ///
-    /// Assertion failures do not stop execution or return `Err`; check
-    /// [`TestReport::is_success`]. An execution error stops the run and returns
-    /// [`RunError`] with the completed results. Each test starts with fresh
-    /// private and workgroup state.
+    /// A value that differs from its expectation is an assertion failure, not
+    /// an `Err`. Use [`TestReport::is_success`] to check whether all tests passed.
+    /// Each test starts with fresh private and workgroup state.
     ///
-    /// Tests run in parallel on the global rayon thread pool, and this call
-    /// blocks until they finish. Run it on a worker thread if your application
-    /// must remain responsive. Outcomes are reported in plan order.
+    /// Results follow plan order. If execution fails, [`RunError::completed`]
+    /// contains only results before the first error in that order. Other tests
+    /// may already have run because batches execute in parallel.
+    ///
+    /// This call blocks until execution finishes. Use a worker thread if your
+    /// application needs to remain responsive.
+    ///
+    /// For example, print each mismatch and return whether all tests passed:
     ///
     /// ```no_run
     /// use crate::test::{Runner, RunError, TestPlan};
     ///
     /// fn check(runner: &Runner, plan: &TestPlan) -> Result<bool, RunError> {
+    ///     // Return early if execution fails; otherwise inspect test failures.
     ///     let report = runner.run(plan)?;
     ///     for outcome in &report.outcomes {
     ///         for failure in &outcome.failures {
@@ -125,8 +130,8 @@ impl Runner {
     /// }
     /// ```
     pub fn run(&self, plan: &TestPlan) -> std::result::Result<TestReport, RunError> {
-        // Tests that share a shader source and overrides run as one batch;
-        // batches run in parallel.
+        // Group adjacent tests that share shader source and override values
+        // so each batch can reuse a shader module. Run batches in parallel.
         let batches: Vec<_> = plan
             .tests()
             .chunk_by(|a, b| Arc::ptr_eq(&a.wgsl, &b.wgsl) && a.constants == b.constants)
@@ -136,7 +141,8 @@ impl Runner {
             .map(|batch| pollster::block_on(self.run_batch(batch)))
             .collect();
 
-        // Report outcomes in plan order, up to the first test that could not finish.
+        // Return results before the first error in plan order, even if later
+        // batches have already finished.
         let mut report = TestReport::default();
         for (outcomes, stop) in results {
             report.outcomes.extend(outcomes);
@@ -151,15 +157,14 @@ impl Runner {
         Ok(report)
     }
 
-    /// Runs tests that share one shader source and set of overrides.
-    ///
-    /// Returns outcomes for the leading tests that finished. If a test could
-    /// not finish, also returns it with its error; later tests do not run.
+    // Run a batch whose tests share shader source and override values.
+    // Return outcomes in batch order, stopping before the first error. Also
+    // return the affected test and its error, if any.
     async fn run_batch<'a>(
         &self,
         batch: &'a [PlannedTest],
     ) -> (Vec<TestOutcome>, Option<(&'a PlannedTest, anyhow::Error)>) {
-        // Dispatch only the tests before the first one the device cannot support.
+        // Check device support and run only tests before the first limit error.
         let mut stop = None;
         let mut runnable = batch.len();
         for (index, test) in batch.iter().enumerate() {
@@ -178,7 +183,8 @@ impl Runner {
             })
             .collect();
 
-        // An execution error always precedes the limit failure, so it takes its place.
+        // These tests precede any limit error, so an execution error here
+        // becomes the first error in the batch.
         let mut slots = Vec::new();
         if let Some(first) = batch.first()
             && !dispatches.is_empty()
@@ -199,13 +205,13 @@ impl Runner {
         (outcomes, stop.map(|(index, error)| (&batch[index], error)))
     }
 
-    /// Runs each dispatch as one workgroup of `wgsl`, each with its own zeroed
-    /// result buffer, and submits them together.
-    ///
-    /// Returns the result slots of the leading dispatches that ran, in order.
-    /// If a dispatch cannot run, also returns its index and the error; it and
-    /// later dispatches do not run. A failure that affects the whole shader or
-    /// submission is reported at index 0 with no results.
+    // Run each entry point in `dispatches` as one workgroup, using `wgsl`
+    // and the supplied override values. Each dispatch has a separate, initially
+    // zeroed result buffer.
+    //
+    // Submit only dispatches before the first preparation error. Return their
+    // result words in order, plus the failing dispatch's index and error.
+    // A shader or submission failure returns no results and error index 0.
     async fn execute(
         &self,
         wgsl: &str,
@@ -217,7 +223,7 @@ impl Runner {
             .map(|(key, value)| (key.as_str(), *value))
             .collect();
 
-        // Compile the shader once for every dispatch.
+        // Create one shader module shared by all dispatches.
         let scope = self.device.push_error_scope(wgpu::ErrorFilter::Validation);
         let module = self
             .device
@@ -232,8 +238,8 @@ impl Runner {
             );
         }
 
-        // Prepare every dispatch in parallel, then keep those before the
-        // first one the GPU rejects.
+        // Prepare dispatches in parallel. Submit only those before the first
+        // preparation error, preserving their input order.
         let attempts: Vec<_> = dispatches
             .par_iter()
             .map(|dispatch| pollster::block_on(self.prepare(&module, &constants, dispatch)))
@@ -256,16 +262,16 @@ impl Runner {
         }
     }
 
-    /// Creates the pipeline, bind group, and buffers for one dispatch of
-    /// `module`. Returns an error if the dispatch exceeds device limits or the
-    /// GPU rejects the pipeline.
+    // Create the GPU resources for one dispatch of `module`, applying the
+    // supplied override values. Return an error if device limits are exceeded
+    // or validation rejects the pipeline, buffers, or their bindings.
     async fn prepare(
         &self,
         module: &wgpu::ShaderModule,
         constants: &[(&str, f64)],
         dispatch: &Dispatch<'_>,
     ) -> Result<Prepared> {
-        // Check the dispatch against device limits.
+        // Check that the workgroup and result buffer fit the device limits.
         let size = (dispatch.slots * size_of::<u32>()) as u64;
         let limits = self.device.limits();
         ensure!(
@@ -279,7 +285,7 @@ impl Runner {
             "test result buffer exceeds device limits"
         );
 
-        // Build the pipeline, turning validation errors into a Result.
+        // Create the compute pipeline and return any validation error.
         let scope = self.device.push_error_scope(wgpu::ErrorFilter::Validation);
         let pipeline = self
             .device
@@ -298,8 +304,8 @@ impl Runner {
             bail!("GPU rejected the test harness: {error}");
         }
 
-        // Create the buffers and bind group; only query the layout after
-        // pipeline validation has succeeded.
+        // Allocate GPU results and a buffer readable by the CPU, then bind
+        // the results to the validated pipeline.
         let scope = self.device.push_error_scope(wgpu::ErrorFilter::Validation);
         let results = self.device.create_buffer(&wgpu::BufferDescriptor {
             label: None,
@@ -333,14 +339,15 @@ impl Runner {
         })
     }
 
-    /// Dispatches each prepared pipeline as one workgroup in a single
-    /// submission, waits for it, and returns each dispatch's result slots in order.
+    // Submit one workgroup per prepared pipeline and wait for the results.
+    // Return each dispatch's result words in input order, or an error if
+    // waiting for the GPU or reading a buffer fails. Empty input returns no results.
     fn submit(&self, prepared: &[Prepared]) -> Result<Vec<Vec<u32>>> {
         if prepared.is_empty() {
             return Ok(Vec::new());
         }
 
-        // Dispatch one workgroup per pipeline and copy each result buffer back.
+        // Record the GPU work and copy its results into CPU-readable buffers.
         let mut encoder = self.device.create_command_encoder(&Default::default());
         {
             let mut pass = encoder.begin_compute_pass(&Default::default());
@@ -355,7 +362,8 @@ impl Runner {
         }
         let submission = self.queue.submit([encoder.finish()]);
 
-        // Map every readback buffer and wait for this submission only.
+        // Request CPU access to every result buffer, then wait for this
+        // submission and all buffer access requests to finish.
         let (sender, receiver) = std::sync::mpsc::channel();
         for ready in prepared {
             let sender = sender.clone();
@@ -374,7 +382,8 @@ impl Runner {
             receiver.recv()??;
         }
 
-        // Decode the slots.
+        // Read each result as a 32-bit word; report evaluation interprets
+        // these bits using the test's expected type.
         prepared
             .iter()
             .map(|ready| {
@@ -390,23 +399,23 @@ impl Runner {
     }
 }
 
-/// One compute entry point to run as a single workgroup.
+// Describes one shader entry point to run as a single workgroup.
 struct Dispatch<'a> {
-    /// Entry point name in the shader source.
+    // Name of the compute function to run in the supplied shader.
     entry_point: &'a str,
-    /// Invocations in the workgroup, checked against device limits.
+    // Total number of lanes in the workgroup, used to check device limits.
     workgroup_size: u32,
-    /// Number of `u32` result slots the entry point writes.
+    // Number of 32-bit words to allocate for all lanes' results.
     slots: usize,
 }
 
-/// GPU objects for one dispatch, ready to submit.
+// Holds the pipeline and buffers needed to submit one dispatch and read its results.
 struct Prepared {
     pipeline: wgpu::ComputePipeline,
     bind_group: wgpu::BindGroup,
     results: wgpu::Buffer,
     readback: wgpu::Buffer,
-    /// Size of each buffer in bytes.
+    // Size in bytes of both `results` and `readback`.
     size: u64,
 }
 
@@ -575,8 +584,8 @@ mod tests {
         );
     }
 
-    // Keep coverage of real 2D/3D dispatches alongside the public API's current
-    // one-dimensional lane tests. This exercises the same readback backend.
+    // Check that every lane receives the reduction result in 2D and 3D
+    // workgroups, using the runner's usual execution and result-reading code.
     #[test]
     fn dimensional_reduction_runs_on_every_lane() {
         let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
