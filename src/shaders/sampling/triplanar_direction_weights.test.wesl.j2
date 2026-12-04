@@ -62,8 +62,8 @@ fn test_triplanar_weights_exponent_zero() -> vec3<bool> {
 }
 
 // Exponent `64` still gives a nonzero total with no floor. On the diagonal,
-// each power is about \\(2^{-50.7}\\), so the weights are equal thirds.
-// For `(0.6, 0.8, 0)`, the x-to-y ratio is \\(0.75^{64}\\), about `1e-8`:
+// each power is about $`2^{-50.7}`$, so the weights are equal thirds.
+// For `(0.6, 0.8, 0)`, the x-to-y ratio is $`0.75^{64}`$, about `1e-8`:
 // the result is within tolerance of `(0, 1, 0)`.
 @expects(vec2<bool>(true))
 fn test_triplanar_weights_largest_exponent() -> vec2<bool> {

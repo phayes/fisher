@@ -220,7 +220,7 @@ The same arguments always return the same value, so shader invocations
 can read the sequence without coordinating. Changing an argument scrambles
 the result, but different inputs can still return the same value.
 The result equals `pcg3d_vec3u(vec3u(counter, seed, stream)).x`.
-Convert it to a value in \\([0, 1)\\) with `hash_to_unit_f32` from
+Convert it to a value in $`[0, 1)`$ with `hash_to_unit_f32` from
 `nibe_gpu::hash::float`.
 
 To get three values at each position, call

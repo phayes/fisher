@@ -49,7 +49,7 @@ fn test_circles_overlap_zero_radii_at_same_centre() -> vec4<bool> {
     return vec4(both_zero, one_zero);
 }
 
-// Centres \\(2^{16}\\) units apart have squared distance \\(2^{32}\\).
+// Centres $`2^{16}`$ units apart have squared distance $`2^{32}`$.
 // Check touching and overlap even when the square needs more than 32 bits.
 @expects(vec4<bool>(false, false, true, true))
 fn test_circles_overlap_squared_distance_past_32_bits() -> vec4<bool> {
@@ -58,7 +58,7 @@ fn test_circles_overlap_squared_distance_past_32_bits() -> vec4<bool> {
     return vec4(tangent, overlapping);
 }
 
-// The radii sum to \\(2^{32}\\). The circles overlap even though that sum
+// The radii sum to $`2^{32}`$. The circles overlap even though that sum
 // would wrap to `0` in a `u32`.
 @expects(vec2<bool>(true))
 fn test_circles_overlap_radius_sum_past_32_bits() -> vec2<bool> {
@@ -100,7 +100,7 @@ fn test_circle_contains_point_zero_radius_contains_nothing() -> vec2<bool> {
     );
 }
 
-// A point \\(2^{16}\\) units away has squared distance \\(2^{32}\\).
+// A point $`2^{16}`$ units away has squared distance $`2^{32}`$.
 // It stays outside or on the edge until the radius exceeds that distance.
 @expects(vec3<bool>(false, false, true))
 fn test_circle_contains_point_squared_distance_past_32_bits() -> vec3<bool> {
@@ -112,7 +112,7 @@ fn test_circle_contains_point_squared_distance_past_32_bits() -> vec3<bool> {
     );
 }
 
-// The largest radius, \\(2^{32}-1\\), cannot cover the opposite corner.
+// The largest radius, $`2^{32}-1`$, cannot cover the opposite corner.
 // It does cover a point one unit short of the opposite end of a single axis.
 @expects(vec2<bool>(false, true))
 fn test_circle_contains_point_extreme_coordinates() -> vec2<bool> {
@@ -155,9 +155,9 @@ fn test_circles_gap_sign_zero_radii() -> vec2i {
     );
 }
 
-// Centres \\(2^{16}\\) units apart must be classified as apart, touching,
+// Centres $`2^{16}`$ units apart must be classified as apart, touching,
 // or overlapping as the radii grow, even though their squared distance
-// \\(2^{32}\\) exceeds 32 bits.
+// $`2^{32}`$ exceeds 32 bits.
 @expects(vec3i(1i, 0i, -1i))
 fn test_circles_gap_sign_squared_distance_past_32_bits() -> vec3i {
     let a = vec2i(0i, 0i);
@@ -217,8 +217,8 @@ fn lane_hash(lane: u32, salt: u32) -> u32 {
     return hash_combine_xor_u32(salt, lane);
 }
 
-// Returns a repeatable coordinate from \\(-2^{29}\\) inclusive to
-// \\(2^{29}\\) exclusive. Adding two such coordinates cannot overflow `i32`.
+// Returns a repeatable coordinate from $`-2^{29}`$ inclusive to
+// $`2^{29}`$ exclusive. Adding two such coordinates cannot overflow `i32`.
 fn lane_coordinate(lane: u32, salt: u32) -> i32 {
     return bitcast<i32>(lane_hash(lane, salt)) >> 2u;
 }

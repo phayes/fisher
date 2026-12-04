@@ -147,15 +147,17 @@ Views aligned with the surface normal get more weight when `facing_scale`
 is positive. Higher texture heights can override that preference. Only
 views less than `blend_depth` below the highest score contribute:
 
-\\[ s_i = h_i + k \frac{|n_i|}{|n_x| + |n_y| + |n_z|}, \quad
-w_i \propto \max\left(s_i - \max_j s_j + d,\ 0\right) \\]
+```math
+s_i = h_i + k \frac{|n_i|}{|n_x| + |n_y| + |n_z|}, \quad
+w_i \propto \max\left(s_i - \max_j s_j + d,\ 0\right)
+```
 
-Here \\(n\\) is `normal`, \\(h\\) is `heights`, \\(k\\) is `facing_scale`,
-and \\(d\\) is `blend_depth`. The weights are divided by their sum.
+Here $`n`$ is `normal`, $`h`$ is `heights`, $`k`$ is `facing_scale`,
+and $`d`$ is `blend_depth`. The weights are divided by their sum.
 
 - `normal` sets how strongly the surface faces each view. It need not have
   unit length, and its signs do not affect the weights. If its absolute
-  components sum to less than \\(2^{-126}\\), about `1.2e-38`, each view
+  components sum to less than $`2^{-126}`$, about `1.2e-38`, each view
   gets an equal facing contribution. This includes a zero normal; heights
   then determine which views contribute.
 - `heights` holds the sampled heights for the x, y and z views, in order.
@@ -210,12 +212,12 @@ coordinate space as `normal`.
   subtract the corresponding view's contribution.
 
 Every component of `detail_x`, `detail_y`, `detail_z` and `weights` must
-have magnitude at most \\(2^{30}\\), about `1.1e9`.
+have magnitude at most $`2^{30}`$, about `1.1e9`.
 
 With nonnegative weights, flat samples (`vec3f(0.0, 0.0, 1.0)`) preserve
 `normal` up to rounding. If the weighted blend's squared length is below
-\\(2^{-102}\\), about `1.97e-31`, the function returns `normal` instead.
-This corresponds to a length below \\(2^{-51}\\), about `4.4e-16`.
+$`2^{-102}`$, about `1.97e-31`, the function returns `normal` instead.
+This corresponds to a length below $`2^{-51}`$, about `4.4e-16`.
 Cancellation, all-zero weights or very small weights can trigger this
 fallback. Using weights that sum to `1` avoids the small-weight case.
 
@@ -254,9 +256,9 @@ This blends like `triplanar_normal_whiteout` with weights
 `vec3f(0.0, 1.0, 0.0)`, using only one sample. Flat detail
 (`vec3f(0.0, 0.0, 1.0)`) preserves `normal` up to rounding.
 
-If the blend's squared length is below \\(2^{-102}\\), about `1.97e-31`,
+If the blend's squared length is below $`2^{-102}`$, about `1.97e-31`,
 the function returns `normal` instead. This corresponds to a length below
-\\(2^{-51}\\), about `4.4e-16`. Strong detail can tilt the result inward,
+$`2^{-51}`$, about `4.4e-16`. Strong detail can tilt the result inward,
 past the plane tangent to the surface; the function does not prevent this.
 
 <div class="nibe-variants" data-family="triplanar_top_normal_whiteout" data-axes="">
@@ -314,19 +316,21 @@ surface direction. The weights sum to `1` up to rounding.
 Views more closely aligned with `normal` receive more weight. Each absolute
 normal component is raised to `exponent`, then given a floor of `min_weight`:
 
-\\[ w_i \propto \max\left(|n_i|^{p},\ m\right) \\]
+```math
+w_i \propto \max\left(|n_i|^{p},\ m\right)
+```
 
-Here \\(n\\) is `normal`, \\(p\\) is `exponent` and \\(m\\) is
+Here $`n`$ is `normal`, $`p`$ is `exponent` and $`m`$ is
 `min_weight`. The values are then divided by their sum, so `min_weight`
 is not a lower bound on the returned weights.
 
 - `normal` must have unit length to within a few units in the last place
   (ULP). Signs do not affect the weights. Absolute components smaller than
-  \\(2^{-126}\\), about `1.2e-38`, are treated as \\(2^{-126}\\),
+  $`2^{-126}`$, about `1.2e-38`, are treated as $`2^{-126}`$,
   including zero components.
 - `exponent` must be from `0` to `64`. Larger values sharpen transitions;
   `0` gives equal weights. Try values from `2` to `8` to start.
-- `min_weight` must be from `0` to \\(2^{60}\\). A positive value keeps
+- `min_weight` must be from `0` to $`2^{60}`$. A positive value keeps
   every view in the blend and softens transitions at large exponents.
   With `0`, some returned weights can be zero.
 
@@ -335,8 +339,8 @@ For example, `normal = vec3f(0.6, 0.8, 0.0)`, `exponent = 2.0` and
 
 Setting `min_weight` to `0` is safe: the total used to divide the weights
 stays above zero. A unit normal has at least one component with magnitude
-at least \\(1/\sqrt{3}\\). Even raised to the power `64`, that magnitude
-remains above \\(2^{-51}\\).
+at least $`1/\sqrt{3}`$. Even raised to the power `64`, that magnitude
+remains above $`2^{-51}`$.
 
 Expect less precise weights at larger exponents: the relative error in
 each power grows with `exponent`. WGSL defines the accuracy of `pow`

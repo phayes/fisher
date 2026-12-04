@@ -73,8 +73,59 @@
         });
     }
 
+    const MATHJAX_URL = "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js";
+
+    // Typeset math written in GitHub's syntax: $`...`$ for inline math and a
+    // ```math fenced block for display math. Pages without math load nothing.
+    function initializeMath() {
+        const elements = [];
+
+        // Inline math is a code span with a "$" directly on each side.
+        document.querySelectorAll("main code").forEach(code => {
+            if (code.parentElement.tagName === "PRE") return;
+            const before = code.previousSibling;
+            const after = code.nextSibling;
+            if (before?.nodeType !== Node.TEXT_NODE || !before.data.endsWith("$")) return;
+            if (after?.nodeType !== Node.TEXT_NODE || !after.data.startsWith("$")) return;
+            before.data = before.data.slice(0, -1);
+            after.data = after.data.slice(1);
+            const math = document.createElement("span");
+            math.className = "nibe-math";
+            math.textContent = `\\(${code.textContent}\\)`;
+            code.replaceWith(math);
+            elements.push(math);
+        });
+
+        // Display math is a fenced code block tagged "math".
+        document.querySelectorAll("main pre > code.language-math").forEach(code => {
+            const math = document.createElement("div");
+            math.className = "nibe-math nibe-math-display";
+            math.textContent = `\\[${code.textContent}\\]`;
+            code.parentElement.replaceWith(math);
+            elements.push(math);
+        });
+        if (elements.length === 0) return;
+
+        // Load MathJax and typeset only the elements created above.
+        window.MathJax = {
+            tex: { inlineMath: [["\\(", "\\)"]], displayMath: [["\\[", "\\]"]] },
+            startup: {
+                typeset: false,
+                ready() {
+                    window.MathJax.startup.defaultReady();
+                    window.MathJax.typesetPromise(elements);
+                },
+            },
+        };
+        const script = document.createElement("script");
+        script.src = MATHJAX_URL;
+        script.async = true;
+        document.head.append(script);
+    }
+
     function initialize() {
         initializeExternalLinks();
+        initializeMath();
 
         // The printable book should always contain every specialization.
         if (window.location.pathname.endsWith("/print.html")) return;

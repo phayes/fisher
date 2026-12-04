@@ -475,14 +475,14 @@ Search keys sorted from smallest to largest, from `start` up to but not
 including `end`. For a search value `v`, choose either insertion position:
 
 - The **lower bound** is the index of the first key greater than or equal
-  to `v`, before any equal keys: \\( \text{key}[i - 1] < v \le \text{key}[i] \\).
+  to `v`, before any equal keys: $`\text{key}[i - 1] < v \le \text{key}[i]`$.
 - The **upper bound** is the index of the first key greater than `v`, after
-  any equal keys: \\( \text{key}[i - 1] \le v < \text{key}[i] \\).
+  any equal keys: $`\text{key}[i - 1] \le v < \text{key}[i]`$.
 
 Both return an index `i`, not a key. If no key qualifies, they return `end`;
 an empty range returns `start`. The result is always in `[start, end]`.
-In the inequalities, imagine \\( \text{key}[\text{start} - 1] \\) is
-\\( -\infty \\) and \\( \text{key}[\text{end}] \\) is \\( +\infty \\).
+In the inequalities, imagine $`\text{key}[\text{start} - 1]`$ is
+$`-\infty`$ and $`\text{key}[\text{end}]`$ is $`+\infty`$.
 These imaginary keys do not need storage and are never loaded.
 
 Store one key per logical index. Keys may be array elements or fields in
@@ -499,7 +499,7 @@ in a local variable and use this loop:
 Each probe requests a key index in `[start, end)`. Provide readable keys
 throughout that range. For `count = end - start`, every search takes exactly
 `sorted_search_probe_count(count)` probes: zero for an empty range, otherwise
-\\( \lceil \log_2 \text{count} \rceil + 1 \\), with a maximum of 33.
+$`\lceil \log_2 \text{count} \rceil + 1`$, with a maximum of 33.
 The count does not depend on the keys or search value, so a `for` loop with
 that many steps can replace the `while` loop. Invocations searching equally
 long ranges take the same number of steps.
@@ -547,7 +547,7 @@ fn row_of_entry(entry: u32, row_count: u32) -> u32 {
 ```
 
 For weighted sampling, store the running total through each item's weight.
-Pick a value in \\( [0, \text{total}) \\) and find its upper bound: the first
+Pick a value in $`[0, \text{total})`$ and find its upper bound: the first
 item whose running total exceeds the pick. Zero-weight items are skipped.
 If rounding lets the pick reach the total, the result can be `end`; check
 for that before loading an item.
@@ -702,7 +702,7 @@ public fn sorted_search_probe(search: SortedSearch) -> u32
 Returns the exact number of probes needed to search `count` keys.
 Pass `end - start` for a range created with `sorted_search_begin`.
 The count is `0` for an empty range, otherwise
-\\( \lceil \log_2 \text{count} \rceil + 1 \\), and never exceeds `33`.
+$`\lceil \log_2 \text{count} \rceil + 1`$, and never exceeds `33`.
 
 After this many steps, `sorted_search_done` is `true`, regardless of the
 keys or comparison results.

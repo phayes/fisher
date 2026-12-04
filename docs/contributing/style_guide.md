@@ -63,9 +63,19 @@ For more complex functions, also document inline in the code instead, and break 
 
 Use backticks for things like function names, module names, literals, constants etc. 
 
-Use mathjax for equations:
-- Use \\( and \\) for inline equations.
-- Use \\[ and \\] for block equations.
+Write equations in GitHub's math syntax, so they render both on GitHub and in
+the book:
+- Use ``$`...`$`` for inline equations, for example ``$`2^{32}`$``.
+- Use a fenced code block tagged `math` for block equations:
+
+  ````markdown
+  ```math
+  w_i \propto \max\left(|n_i|^{p},\ m\right)
+  ```
+  ````
+
+Write the TeX as is, without escaping backslashes. Avoid GitHub's `$...$` and
+`$$...$$` forms: the book's Markdown parser changes their contents.
 
 ## Describe current behavior
 

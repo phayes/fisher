@@ -107,6 +107,10 @@ body:has(main .nibe-variants) #mdbook-sidebar .header-item .header-item > .chapt
     overflow-wrap: anywhere;
 }
 
+.nibe-math-display {
+    overflow-x: auto;
+}
+
 .nibe-copy-field {
     position: fixed;
     left: -9999px;
