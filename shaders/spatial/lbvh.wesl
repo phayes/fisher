@@ -71,7 +71,9 @@
 // Tero Karras, "Maximizing Parallelism in the Construction of BVHs, Octrees,
 // and k-d Trees" (HPG 2012), as a state machine, so that the caller does every
 // load.
-//
+
+import nibe_gpu::math::integer::wide::count_leading_zeros_u64;
+
 // Phases, in order. Each phase that needs a code probes one key; probes that
 // would fall outside the keys are resolved here as a failed comparison
 // (Karras's prefix length of -1), so the caller never loads them.
@@ -163,14 +165,9 @@ public fn lbvh_common_prefix(code_a: u32, index_a: u32, code_b: u32, index_b: u3
 @must_use
 public fn lbvh_common_prefix_64(code_a: vec2u, index_a: u32, code_b: vec2u, index_b: u32) -> u32 {
     let differ = code_a ^ code_b;
-    let code_prefix = select(
-            32u + countLeadingZeros(differ.x),
-            countLeadingZeros(differ.y),
-            differ.y != 0u,
-        );
     return select(
             64u + countLeadingZeros(index_a ^ index_b),
-            code_prefix,
+            count_leading_zeros_u64(differ),
             any(differ != vec2u(0u)),
         );
 }

@@ -5,6 +5,7 @@ import nibe_gpu::math::integer::wide::{
     add_i64,
     cmp_i64,
     cmp_u64,
+    count_leading_zeros_u64,
     i64_from_i32,
     neg_i64,
     sign_i64,
@@ -153,6 +154,32 @@ fn test_cmp_u64_low_words() -> vec4i {
         cmp_u64(vec2u(0x7FFFFFFFu, 7u), vec2u(0x80000000u, 7u)),
         cmp_u64(vec2u(5u, 9u), vec2u(5u, 9u)),
         cmp_u64(vec2u(0xFFFFFFFFu, 2u), vec2u(0u, 3u)),
+    );
+}
+
+// `count_leading_zeros_u64`
+
+// Checks zero, a number with its most significant bit set, and numbers whose
+// first `1` falls on either side of the split between the two 32-bit halves.
+@expects(vec4u(64u, 0u, 31u, 32u))
+fn test_count_leading_zeros_u64_boundaries() -> vec4u {
+    return vec4u(
+        count_leading_zeros_u64(vec2u(0u)),
+        count_leading_zeros_u64(vec2u(0u, 0x80000000u)),
+        count_leading_zeros_u64(vec2u(0xFFFFFFFFu, 1u)),
+        count_leading_zeros_u64(vec2u(0x80000000u, 0u)),
+    );
+}
+
+// Checks counts with the first `1` in either half, including the value one
+// and a number with all 64 bits set. Bits after the first `1` do not affect the count.
+@expects(vec4u(63u, 47u, 15u, 0u))
+fn test_count_leading_zeros_u64_mixed() -> vec4u {
+    return vec4u(
+        count_leading_zeros_u64(one),
+        count_leading_zeros_u64(vec2u(0x00010000u, 0u)),
+        count_leading_zeros_u64(vec2u(0xFFFFFFFFu, 0x00010000u)),
+        count_leading_zeros_u64(minus_one),
     );
 }
 

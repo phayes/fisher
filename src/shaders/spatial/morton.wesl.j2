@@ -274,6 +274,7 @@
 
 import nibe_gpu::bits::interleave::{interleave_2d, interleave_3d, interleave_3d_64};
 import nibe_gpu::bits::mask::{low_mask_u32, low_mask_vec2u, low_mask_vec3u};
+import nibe_gpu::math::integer::wide::count_leading_zeros_u64;
 import nibe_gpu::spatial::grid::{grid_cell_2d, grid_cell_3d};
 
 /// Number of cells per axis before applying a shift: `32768`.
@@ -704,7 +705,7 @@ public fn morton_common_level_3d_64(a: vec2u, b: vec2u) -> u32 {
     // Each level uses three bits, so discard whole groups of three until
     // only the shared prefix remains.
     let differ = (a ^ b) & morton_used_mask_3d_64;
-    let differing_bits = select(32u - countLeadingZeros(differ.x), 64u - countLeadingZeros(differ.y), differ.y != 0u);
+    let differing_bits = 64u - count_leading_zeros_u64(differ);
     return 21u - (differing_bits + 2u) / 3u;
 }
 
