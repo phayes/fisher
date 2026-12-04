@@ -1,0 +1,230 @@
+import nibe_gpu::bits::interleave::deinterleave_3d_64;
+import nibe_gpu::spatial::morton::{
+    morton_cell_range_3d_64,
+    morton_code_3d_64,
+    morton_code_shifted_3d_64,
+    morton_code_shifted_cell_3d_64,
+    morton_common_level_3d_64,
+};
+
+// Codes use `vec2u(low word, high word)`. Expected values were calculated
+// independently of Nibe with exact rational arithmetic. After finding the
+// cell, place bit `i` of `x`, `y`, and `z` at code bits `3i`, `3i + 1`, and
+// `3i + 2`, respectively.
+
+// Rows contain a name, `point`, `low`, `high`, and the expected code.
+// These cases check encoding and clamping at 2097152 cells per axis.
+// Interior points avoid boundaries so exact code comparisons are reliable:
+//
+// - Power-of-two boxes use points whose cell calculation is exact.
+// - Uneven boxes use exact `f32` points below cell 32768. The rounding error
+//   is under 0.022 cells, while each point is at least 0.08 cells from a
+//   boundary. The bound is 5.5 * 2^-23 times the cell position.
+//
+// The last case checks that rounding just below `high` still selects the
+// last cell. Both `x` and `y` use the largest `f32` below `high`; their box
+// widths are `13` and `3`. Their positions in cell units are approximately
+// `2097151.96` and `2097151.83`, both in the last cell. On `x`, subtracting
+// `low` rounds up to the full box width, so the calculation can reach
+// `2097152` (2^21) and must be clamped to the last cell.
+//
+// Cases setting bits `31`, `32`, `33`, and `62` check both sides of the
+// word boundary and the highest used bit. They come from `y` bit `10`,
+// `z` bit `10`, `x` bit `11`, and `z` bit `20`, respectively.
+{% set box = ["vec3f(0.0)", "vec3f(2097152.0)"] %}
+{% set cases = [
+    ["low_corner_is_zero", "vec3f(0.0)", box[0], box[1], "vec2u(0x0u, 0x0u)"],
+    ["high_corner_sets_bits_0_to_62", "vec3f(2097152.0)", box[0], box[1], "vec2u(0xFFFFFFFFu, 0x7FFFFFFFu)"],
+    ["last_x_cell_sets_x_bits", "vec3f(2097151.5, 0.0, 0.0)", box[0], box[1], "vec2u(0x49249249u, 0x12492492u)"],
+    ["cell_1_2_4", "vec3f(1.5, 2.5, 4.5)", box[0], box[1], "vec2u(0x111u, 0x0u)"],
+    ["y_bit_10_sets_bit_31", "vec3f(0.5, 1024.5, 0.5)", box[0], box[1], "vec2u(0x80000000u, 0x0u)"],
+    ["z_bit_10_sets_bit_32", "vec3f(0.5, 0.5, 1024.5)", box[0], box[1], "vec2u(0x0u, 0x1u)"],
+    ["x_bit_11_sets_bit_33", "vec3f(2048.5, 0.5, 0.5)", box[0], box[1], "vec2u(0x0u, 0x2u)"],
+    ["z_bit_20_sets_bit_62", "vec3f(0.5, 0.5, 1048576.5)", box[0], box[1], "vec2u(0x0u, 0x40000000u)"],
+    ["cell_2097151_0_1048576", "vec3f(2097151.5, 0.25, 1048576.5)", box[0], box[1], "vec2u(0x49249249u, 0x52492492u)"],
+    ["signed_box_cell_1048576_3_2097150", "vec3f(4.76837158203125e-07, -0.9999966621398926, 0.9999985694885254)", "vec3f(-1.0)", "vec3f(1.0)", "vec2u(0x24924932u, 0x59249249u)"],
+    ["outside_clamps_to_cell_0_2097151_0", "vec3f(-5.0, 3000000.0, 0.5)", box[0], box[1], "vec2u(0x92492492u, 0x24924924u)"],
+    ["flat_z_axis_cell_1049100_524812_0", "vec3f(4.00200080871582, 2.0020008087158203, 7.0)", "vec3f(0.0, 0.0, 5.0)", "vec3f(8.0, 8.0, 5.0)", "vec2u(0x180006C0u, 0x14000000u)"],
+    ["uneven_box_cell_22795_3744_562", "vec3f(-2.375, -39.875, 17.0625)", "vec3f(-2.5, -40.0, 17.0)", "vec3f(9.0, 30.0, 250.0)", "vec2u(0xB1434229u, 0x416u)"],
+    ["uneven_box_cell_365_568_49", "vec3f(0.0001220703125, 0.000244140625, 3.0517578125e-05)", "vec3f(0.0)", "vec3f(0.7, 0.9, 1.3)", "vec2u(0x1107E645u, 0x0u)"],
+    ["small_box_cell_100_700_5", "vec3f(4.358492733391728e-17, 3.0379344873043834e-16, 2.3852447794681098e-18)", "vec3f(0.0)", "vec3f(9.094947017729282e-13)", "vec2u(0x1045A5C4u, 0x0u)"],
+    ["largest_f32_below_high_is_cell_2097151_2097151_0", "vec3f(2.9999997615814209, 2.9999997615814209, -10.0)", "vec3f(-10.0, 0.0, -10.0)", "vec3f(3.0)", "vec2u(0xDB6DB6DBu, 0x36DB6DB6u)"],
+] %}
+{% for name, point, low, high, expected in cases %}
+
+@expects({{ expected }})
+fn test_morton_code_3d_64_{{ name }}() -> vec2u {
+    return morton_code_3d_64({{ point }}, {{ low }}, {{ high }});
+}
+{% endfor %}
+
+// Rows contain a name, two codes, and their smallest shared cell's level.
+// Expected levels count matching groups of three bits from bit `62` down.
+// Cases cover equal codes, differences across the word boundary, the whole
+// grid at level `0`, and ignoring unused bit `63`.
+{% set common = [
+    ["equal_codes_share_finest_cell", "vec2u(0x89ABCDEFu, 0x1234567u)", "vec2u(0x89ABCDEFu, 0x1234567u)", "21u"],
+    ["differ_in_bit_0", "vec2u(0x0u, 0x0u)", "vec2u(0x1u, 0x0u)", "20u"],
+    ["differ_in_bit_2_rounds_to_level", "vec2u(0x0u, 0x0u)", "vec2u(0x4u, 0x0u)", "20u"],
+    ["differ_in_bit_3", "vec2u(0x0u, 0x0u)", "vec2u(0x8u, 0x0u)", "19u"],
+    ["differ_in_bit_29", "vec2u(0x0u, 0x0u)", "vec2u(0x20000000u, 0x0u)", "11u"],
+    ["differ_in_bit_31", "vec2u(0x0u, 0x0u)", "vec2u(0x80000000u, 0x0u)", "10u"],
+    ["differ_in_bit_32", "vec2u(0x0u, 0x0u)", "vec2u(0x0u, 0x1u)", "10u"],
+    ["differ_in_bit_33", "vec2u(0x0u, 0x0u)", "vec2u(0x0u, 0x2u)", "9u"],
+    ["differ_in_bit_59", "vec2u(0x0u, 0x0u)", "vec2u(0x0u, 0x8000000u)", "1u"],
+    ["differ_in_bit_60_share_root_only", "vec2u(0x0u, 0x0u)", "vec2u(0x0u, 0x10000000u)", "0u"],
+    ["differ_in_bit_62_share_root_only", "vec2u(0x0u, 0x0u)", "vec2u(0x0u, 0x40000000u)", "0u"],
+    ["first_and_last_share_root_only", "vec2u(0x0u, 0x0u)", "vec2u(0xFFFFFFFFu, 0x7FFFFFFFu)", "0u"],
+    ["same_high_word_differ_in_bit_20", "vec2u(0x12345678u, 0x55555555u)", "vec2u(0x12245678u, 0x55555555u)", "14u"],
+    ["ignores_bit_63", "vec2u(0x89ABCDEFu, 0x1234567u)", "vec2u(0x89ABCDEFu, 0x81234567u)", "21u"],
+    ["ignores_bit_63_when_low_bits_differ", "vec2u(0x0u, 0x80000000u)", "vec2u(0x10u, 0x0u)", "19u"],
+] %}
+{% for name, a, b, expected in common %}
+
+@expects({{ expected }})
+fn test_morton_common_level_3d_64_{{ name }}() -> u32 {
+    return morton_common_level_3d_64({{ a }}, {{ b }});
+}
+{% endfor %}
+
+// Rows contain a name, a code, a level, and the expected range as
+// `vec4u(first low, first high, last low, last high)`.
+// Endpoints clear or set the lowest `3 * (21 - level)` bits for levels
+// `0` through `21`. Levels `11`, `10`, and `9` vary `30`, `33`, and `36`
+// bits, testing ranges across the word boundary. Level `0` varies all
+// 63 used bits. Other cases check bit `63` and levels above `21`.
+{% set range = [
+    ["finest_cell_is_the_code", "vec2u(0x89ABCDEFu, 0x1234567u)", "21u", "vec4u(0x89ABCDEFu, 0x1234567u, 0x89ABCDEFu, 0x1234567u)"],
+    ["finest_cell_clears_bit_63", "vec2u(0x9ABCDEF0u, 0x92345678u)", "21u", "vec4u(0x9ABCDEF0u, 0x12345678u, 0x9ABCDEF0u, 0x12345678u)"],
+    ["level_20_spans_8_codes", "vec2u(0x89ABCDEBu, 0x1234567u)", "20u", "vec4u(0x89ABCDE8u, 0x1234567u, 0x89ABCDEFu, 0x1234567u)"],
+    ["level_11_frees_30_low_bits", "vec2u(0x89ABCDEFu, 0x1234567u)", "11u", "vec4u(0x80000000u, 0x1234567u, 0xBFFFFFFFu, 0x1234567u)"],
+    ["level_10_frees_low_word_and_bit_32", "vec2u(0x89ABCDEFu, 0x1234567u)", "10u", "vec4u(0x0u, 0x1234566u, 0xFFFFFFFFu, 0x1234567u)"],
+    ["level_9_frees_36_bits", "vec2u(0x89ABCDEFu, 0x1234567u)", "9u", "vec4u(0x0u, 0x1234560u, 0xFFFFFFFFu, 0x123456Fu)"],
+    ["level_1_is_an_octant", "vec2u(0x9ABCDEF0u, 0x52345678u)", "1u", "vec4u(0x0u, 0x50000000u, 0xFFFFFFFFu, 0x5FFFFFFFu)"],
+    ["root_is_every_code", "vec2u(0x89ABCDEFu, 0x1234567u)", "0u", "vec4u(0x0u, 0x0u, 0xFFFFFFFFu, 0x7FFFFFFFu)"],
+    ["level_above_21_is_finest", "vec2u(0x89ABCDEFu, 0x1234567u)", "22u", "vec4u(0x89ABCDEFu, 0x1234567u, 0x89ABCDEFu, 0x1234567u)"],
+    ["largest_level_is_finest", "vec2u(0x9ABCDEF0u, 0x92345678u)", "0xFFFFFFFFu", "vec4u(0x9ABCDEF0u, 0x12345678u, 0x9ABCDEF0u, 0x12345678u)"],
+] %}
+{% for name, code, level, expected in range %}
+
+@expects({{ expected }})
+fn test_morton_cell_range_3d_64_{{ name }}() -> vec4u {
+    return morton_cell_range_3d_64({{ code }}, {{ level }});
+}
+{% endfor %}
+
+// Rows contain a name, a code, a level, and the expected corner coordinates.
+// Expected corners were decoded one bit at a time, independently of Nibe.
+// The low corner is a multiple of the cell width, 2^(21 - level), on each
+// axis. The high corner adds that width minus one. These cases check that
+// code ranges describe the intended spatial cells.
+{% set range_cells = [
+    ["level_18_width_8", "vec2u(0x89ABCDEFu, 0x1234567u)", "18u", "vec3u(84896u, 113768u, 398520u)", "vec3u(84903u, 113775u, 398527u)"],
+    ["level_7_width_16384", "vec2u(0x9ABCDEF0u, 0x52345678u)", "7u", "vec3u(1589248u, 163840u, 1261568u)", "vec3u(1605631u, 180223u, 1277951u)"],
+] %}
+{% for name, code, level, first, last in range_cells %}
+
+@expects({{ first }})
+fn test_morton_cell_range_3d_64_first_corner_{{ name }}() -> vec3u {
+    return deinterleave_3d_64(morton_cell_range_3d_64({{ code }}, {{ level }}).xy);
+}
+
+@expects({{ last }})
+fn test_morton_cell_range_3d_64_last_corner_{{ name }}() -> vec3u {
+    return deinterleave_3d_64(morton_cell_range_3d_64({{ code }}, {{ level }}).zw);
+}
+{% endfor %}
+
+// Compares unsigned 64-bit codes: high words first, then low words.
+// The tests below check that the reported cell contains both codes and
+// that the next finer cell excludes the second code, unless already at
+// level `21`.
+fn le_64(a: vec2u, b: vec2u) -> bool {
+    return a.y < b.y || (a.y == b.y && a.x <= b.x);
+}
+{% for a, b in [
+    ["vec2u(0xDEADBEEFu, 0x0C3A5F00u)", "vec2u(0xDEADBEEFu, 0x0C3A6100u)"],
+    ["vec2u(0x7F4A7C15u, 0x1E3779B9u)", "vec2u(0x1E3779B9u, 0x3F4A7C15u)"],
+    ["vec2u(0x4u, 0x0u)", "vec2u(0x3u, 0x0u)"],
+] %}
+
+@expects(vec2<bool>(true))
+fn test_morton_common_level_3d_64_cell_holds_both_codes_{{ loop.index }}() -> vec2<bool> {
+    let b = {{ b }};
+    let level = morton_common_level_3d_64({{ a }}, b);
+    let range = morton_cell_range_3d_64({{ a }}, level);
+    let deeper = morton_cell_range_3d_64({{ a }}, level + 1u);
+    return vec2(
+        le_64(range.xy, b) && le_64(b, range.zw),
+        level == 21u || !le_64(deeper.xy, b) || !le_64(b, deeper.zw),
+    );
+}
+{% endfor %}
+
+// Rows contain a name, a cell, `shift`, `shift_count`, and the expected code.
+// Expected codes were calculated independently: add the rounded-down offset
+// `shift * 1048576 / shift_count` to each coordinate, then place its bits
+// in the code one at a time. Cases include no offset and the largest
+// supported copy count, `4096`.
+{% set shifted_cell = [
+    ["shift_0_leaves_cell_in_place", "vec3u(1u, 2u, 4u)", "0u", "5u", "vec2u(0x111u, 0x0u)"],
+    ["shift_0_of_origin_is_zero", "vec3u(0u)", "0u", "5u", "vec2u(0x0u, 0x0u)"],
+    ["shift_1_of_5_moves_origin_209715", "vec3u(0u)", "1u", "5u", "vec2u(0x3F03F03Fu, 0x3F03F0u)"],
+    ["shift_2_of_5_moves_each_axis", "vec3u(1u, 2u, 4u)", "2u", "5u", "vec2u(0xF81F8C69u, 0x1F81F81u)"],
+    ["largest_shift_of_last_cell_is_1887435", "vec3u(1048575u)", "4u", "5u", "vec2u(0xC0FC0E3Fu, 0x7FC0FC0Fu)"],
+    ["shift_3_of_mixed_cell", "vec3u(0u, 1048575u, 7u)", "3u", "5u", "vec2u(0x7E23601u, 0x2E07E07Eu)"],
+    ["shift_1_of_2_moves_origin_524288", "vec3u(0u)", "1u", "2u", "vec2u(0x0u, 0xE000000u)"],
+    ["largest_shift_count_moves_origin_1048320", "vec3u(0u)", "4095u", "4096u", "vec2u(0xFF000000u, 0xFFFFFFFu)"],
+    ["largest_shift_count_of_last_cell_is_2096895", "vec3u(1048575u)", "4095u", "4096u", "vec2u(0xF8FFFFFFu, 0x7FFFFFFFu)"],
+] %}
+{% for name, cell, shift, count, expected in shifted_cell %}
+
+@expects({{ expected }})
+fn test_morton_code_shifted_cell_3d_64_{{ name }}() -> vec2u {
+    return morton_code_shifted_cell_3d_64({{ cell }}, {{ shift }}, {{ count }});
+}
+{% endfor %}
+
+// Rows contain a name, `point`, `shift`, `shift_count`, and the expected code.
+// All cases use the box from `0` to `1048576`. Interior points sit at exact
+// cell centres, so their integer parts give the cell coordinates.
+// Other cases check the high corner and clamping outside the box.
+{% set shifted = [
+    ["cell_1_2_4_shift_2_of_5", "vec3f(1.5, 2.5, 4.5)", "2u", "5u", "vec2u(0xF81F8C69u, 0x1F81F81u)"],
+    ["high_corner_largest_shift", "vec3f(1048576.0)", "4u", "5u", "vec2u(0xC0FC0E3Fu, 0x7FC0FC0Fu)"],
+    ["outside_clamps_to_cell_0_1048575_7", "vec3f(-3.0, 1200000.0, 7.5)", "3u", "5u", "vec2u(0x7E23601u, 0x2E07E07Eu)"],
+] %}
+{% for name, point, shift, count, expected in shifted %}
+
+@expects({{ expected }})
+fn test_morton_code_shifted_3d_64_{{ name }}() -> vec2u {
+    return morton_code_shifted_3d_64({{ point }}, vec3f(0.0), vec3f(1048576.0), {{ shift }}, {{ count }});
+}
+{% endfor %}
+
+// Checks which of five shifted copies contain the query in a fine cell.
+// The query's corner coordinates differ by `10` on every axis. At level
+// `15`, cells are `64` wide. Since floor(64 / 5) = 12 > 10, at least one
+// copy must contain both corners at level `15` or deeper.
+// The query crosses a level-15 boundary in copies `0`, `1`, and `2` along
+// `x`, `y`, and `z`, respectively. Only copies `3` and `4` qualify.
+// Expected levels were calculated independently from cell coordinates:
+// add each copy's offset, then find the finest cell width that places both
+// corners in the same cell on every axis.
+@expects(vec4<bool>(true))
+fn test_morton_shifted_copies_3d_64_two_copies_hold_query() -> vec4<bool> {
+    let low = vec3u(63995u, 44808u, 76820u);
+    let high = low + vec3u(10u);
+    var levels = array<u32, 5>();
+    for (var shift = 0u; shift < 5u; shift++) {
+        let a = morton_code_shifted_cell_3d_64(low, shift, 5u);
+        let b = morton_code_shifted_cell_3d_64(high, shift, 5u);
+        levels[shift] = morton_common_level_3d_64(a, b);
+    }
+    return vec4(
+        levels[0] == 11u,
+        levels[1] == 14u && levels[2] == 13u,
+        levels[3] == 16u,
+        levels[4] == 16u,
+    );
+}

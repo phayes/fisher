@@ -3,7 +3,10 @@ import nibe_gpu::spatial::grid::{grid_cell_2d, grid_cell_3d};
 // Each row gives a test name, `point`, `low`, `high`, `cells_per_axis`, and
 // the expected cell, computed by hand from the documented formula. Interior
 // points sit at least a quarter of a cell from every boundary, so rounding
-// within the documented bound cannot change their cell.
+// within the documented bound cannot change their cell. For the boxes with
+// `1048576` (2^20) and `2097152` (2^21) cells per axis, the chosen interior
+// points map exactly to cell positions regardless of evaluation order,
+// because the box widths and cell counts are powers of two.
 
 // Box from (0, -8, 2) to (8, 8, 4) with 4 cells per axis: cells are 2 wide on
 // x, 4 on y, and 0.5 on z, so each axis needs its own scale.
@@ -32,7 +35,8 @@ import nibe_gpu::spatial::grid::{grid_cell_2d, grid_cell_3d};
     ["point_box_is_cell_0", "vec3f(5.0, -5.0, 9.0)", "vec3f(1.0, 2.0, 3.0)", "vec3f(1.0, 2.0, 3.0)", 4, "vec3u(0u, 0u, 0u)"],
     ["one_cell_at_high", "vec3f(8.0, 8.0, 4.0)", box_low, box_high, 1, "vec3u(0u, 0u, 0u)"],
     ["one_cell_inside_and_outside", "vec3f(4.0, 100.0, -100.0)", box_low, box_high, 1, "vec3u(0u, 0u, 0u)"],
-    ["most_cells", "vec3f(12345.25, 0.0, 1048576.0)", "vec3f(0.0)", "vec3f(1048576.0)", 1048576, "vec3u(12345u, 0u, 1048575u)"],
+    ["cells_2_pow_20", "vec3f(12345.25, 0.0, 1048576.0)", "vec3f(0.0)", "vec3f(1048576.0)", 1048576, "vec3u(12345u, 0u, 1048575u)"],
+    ["most_cells", "vec3f(12345.25, 2097151.5, 2097152.0)", "vec3f(0.0)", "vec3f(2097152.0)", 2097152, "vec3u(12345u, 2097151u, 2097151u)"],
     ["odd_cell_count", "vec3f(1.0, 0.5, 0.0)", "vec3f(0.0)", "vec3f(1.0)", 1048575, "vec3u(1048574u, 524287u, 0u)"],
     ["largest_extent_and_most_cells", "vec3f(1.9103736e+30, 1.0831983e+32, 1.6225928e+32)", "vec3f(0.0)", "vec3f(1.6225928e+32)", 1048576, "vec3u(12345u, 700000u, 1048575u)"],
     ["smallest_extent", "vec3f(7.395571e-32, 0.0, 1.9721523e-31)", "vec3f(0.0)", "vec3f(1.9721523e-31)", 4, "vec3u(1u, 0u, 3u)"],
@@ -85,7 +89,8 @@ fn test_grid_cell_3d_{{ name }}_is_either_side() -> vec3<bool> {
     ["non_power_of_two_extents", "vec2f(7.5, 1.65)", "vec2f(0.0)", "vec2f(10.0, 3.0)", 10, "vec2u(7u, 5u)"],
     ["flat_x_axis_is_cell_0", "vec2f(5.0, 1.6)", "vec2f(2.0, 0.0)", "vec2f(2.0, 2.0)", 8, "vec2u(0u, 6u)"],
     ["one_cell", "vec2f(4.0, 1.0)", box_low, box_high, 1, "vec2u(0u, 0u)"],
-    ["most_cells", "vec2f(1048576.0, 12345.25)", "vec2f(0.0)", "vec2f(1048576.0)", 1048576, "vec2u(1048575u, 12345u)"],
+    ["cells_2_pow_20", "vec2f(1048576.0, 12345.25)", "vec2f(0.0)", "vec2f(1048576.0)", 1048576, "vec2u(1048575u, 12345u)"],
+    ["most_cells", "vec2f(2097152.0, 1048576.5)", "vec2f(0.0)", "vec2f(2097152.0)", 2097152, "vec2u(2097151u, 1048576u)"],
 ] %}
 {% for name, point, low, high, n, expected in cases_2d %}
 

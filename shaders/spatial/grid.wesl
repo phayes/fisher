@@ -41,8 +41,10 @@
 //
 // - Bounded scaling, `(clamp(point, low, high) - low) / extent * n`: two
 //   subtractions, a division, and a multiply, 5.5 in any order WGSL may
-//   choose (every regrouping keeps the same four operations). At 2^20 cells
-//   that is under 0.69 of a cell, so a point moves at most one cell.
+//   choose (every regrouping keeps the same four operations). Below cell
+//   `1048576` (2^20), the error is under 0.69 cells and can change the cell
+//   index by at most one. Up to cell `2097152` (2^21), the error is under
+//   1.38 cells and can change the index by at most two.
 // - Unbounded scaling, `point / cell_size`: one division, 2.5. Within 2^21
 //   cells of the origin that is under 0.63 of a cell.
 //
@@ -52,7 +54,9 @@
 // rounds at most twice even if reassociated to
 // `edge * (1 - allowance) - allowance` (1 - allowance is exact), so 2:
 // - bounded: 5.5 p + 5.5 (p + 1) + 2 p = 13 p + 5.5, under the padding
-//   2^-19 * (p + 1) = 16 (p + 1).
+//   2^-19 * (p + 1) = 16 (p + 1). The padding covers this error
+//   for every supported cell count, reaching about four cells at cell
+//   `2097152` (2^21).
 // - unbounded: 2.5 p + 2.5 (p + 1) + 2 p = 7 p + 2.5, under the padding
 //   2^-20 * (p + 1) = 8 (p + 1).
 
@@ -82,8 +86,9 @@ fn scaled_position_2d(point: vec2f, low: vec2f, high: vec2f, cells_per_axis: u32
 /// Each component is `floor(cells_per_axis * (point - low) / (high - low))`,
 /// evaluated in `f32`:
 ///
-/// - Each cell includes its lower boundary. Rounding can move a point near a
-///   cell boundary into the neighbouring cell, but never further.
+/// - Each cell includes its lower boundary. Rounding can select a different
+///   cell: at most one cell away for points below cell `1048576` ($`2^{20}`$)
+///   on an axis, and at most two cells away farther along that axis.
 /// - A point on or above `high` is in the last cell, `cells_per_axis - 1`.
 /// - A point on or below `low` is in cell `0`.
 /// - A flat axis, where `low` equals `high`, maps every point to cell `0`,
@@ -93,13 +98,12 @@ fn scaled_position_2d(point: vec2f, low: vec2f, high: vec2f, cells_per_axis: u32
 ///
 /// Requires:
 ///
-/// - `cells_per_axis` from `1` to `1048576` (2^20).
+/// - `cells_per_axis` must be from `1` to `2097152` ($`2^{21}`$), inclusive.
 /// - `low <= high` in every component.
 ///
-/// Known issue: on Metal through wgpu, fast math can move a point near a cell
-/// boundary further than one cell, so the one-cell rounding bound is not
-/// guaranteed. The results at and beyond `low` and `high`, and on flat axes,
-/// are not affected. See
+/// Known issue: on Metal through wgpu, fast math can exceed these one- and
+/// two-cell rounding limits near cell boundaries. Results at or beyond
+/// `low` and `high`, and on flat axes, are unaffected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family grid_cell
@@ -126,9 +130,10 @@ public fn grid_cell_2d(point: vec2f, low: vec2f, high: vec2f, cells_per_axis: u3
 /// For every point in the closed query box, `grid_cell_2d` with the
 /// same `low`, `high`, and `cells_per_axis` returns a cell in the range:
 ///
-/// - The range can have one extra cell on a side where a query edge lies
-///   within rounding error of a cell boundary, or up to three when that edge
-///   is beyond cell 2^19 (524288).
+/// - To avoid missing points because of rounding, the range may include
+///   extra cells on either side: up to one near a cell boundary, up to three
+///   when the query edge is beyond cell `524288` ($`2^{19}`$), and up to six
+///   beyond cell `1048576` ($`2^{20}`$).
 /// - Parts of the query box outside the grid clamp to its edge cells, so a
 ///   query box entirely outside the grid gives the nearest edge cells.
 /// - A flat axis gives cell `0` only.
@@ -189,8 +194,9 @@ fn scaled_position_3d(point: vec3f, low: vec3f, high: vec3f, cells_per_axis: u32
 /// Each component is `floor(cells_per_axis * (point - low) / (high - low))`,
 /// evaluated in `f32`:
 ///
-/// - Each cell includes its lower boundary. Rounding can move a point near a
-///   cell boundary into the neighbouring cell, but never further.
+/// - Each cell includes its lower boundary. Rounding can select a different
+///   cell: at most one cell away for points below cell `1048576` ($`2^{20}`$)
+///   on an axis, and at most two cells away farther along that axis.
 /// - A point on or above `high` is in the last cell, `cells_per_axis - 1`.
 /// - A point on or below `low` is in cell `0`.
 /// - A flat axis, where `low` equals `high`, maps every point to cell `0`,
@@ -200,13 +206,12 @@ fn scaled_position_3d(point: vec3f, low: vec3f, high: vec3f, cells_per_axis: u32
 ///
 /// Requires:
 ///
-/// - `cells_per_axis` from `1` to `1048576` (2^20).
+/// - `cells_per_axis` must be from `1` to `2097152` ($`2^{21}`$), inclusive.
 /// - `low <= high` in every component.
 ///
-/// Known issue: on Metal through wgpu, fast math can move a point near a cell
-/// boundary further than one cell, so the one-cell rounding bound is not
-/// guaranteed. The results at and beyond `low` and `high`, and on flat axes,
-/// are not affected. See
+/// Known issue: on Metal through wgpu, fast math can exceed these one- and
+/// two-cell rounding limits near cell boundaries. Results at or beyond
+/// `low` and `high`, and on flat axes, are unaffected. See
 /// [known issues](../known_issues.md#fast-math-on-metal).
 ///
 /// @family grid_cell
@@ -233,9 +238,10 @@ public fn grid_cell_3d(point: vec3f, low: vec3f, high: vec3f, cells_per_axis: u3
 /// For every point in the closed query box, `grid_cell_3d` with the
 /// same `low`, `high`, and `cells_per_axis` returns a cell in the range:
 ///
-/// - The range can have one extra cell on a side where a query edge lies
-///   within rounding error of a cell boundary, or up to three when that edge
-///   is beyond cell 2^19 (524288).
+/// - To avoid missing points because of rounding, the range may include
+///   extra cells on either side: up to one near a cell boundary, up to three
+///   when the query edge is beyond cell `524288` ($`2^{19}`$), and up to six
+///   beyond cell `1048576` ($`2^{20}`$).
 /// - Parts of the query box outside the grid clamp to its edge cells, so a
 ///   query box entirely outside the grid gives the nearest edge cells.
 /// - A flat axis gives cell `0` only.

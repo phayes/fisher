@@ -1,7 +1,7 @@
 //! Morton ([Z-order](https://en.wikipedia.org/wiki/Z-order_curve)) codes for points in a bounding box.
 //!
-//! A Morton code turns a point into one `u32` so that points close together in
-//! space tend to get close codes. Sorting points by their codes puts nearby
+//! A Morton code gives a point a numeric key. Points close together in space
+//! tend to have keys close in value. Sorting points by their codes puts nearby
 //! points next to each other, which is a common first step when building a
 //! [bounding volume hierarchy](https://en.wikipedia.org/wiki/Bounding_volume_hierarchy) or grouping work spatially.
 //!
@@ -20,18 +20,53 @@
 //! let cell = deinterleave_3d(code);
 //! ```
 //!
+//! ## 64-bit codes
+//!
+//! Use `morton_code_3d_64` when the `1024` cells per axis of a 3D `u32`
+//! code are too coarse. It divides the box into `2097152` ($`2^{21}`$) cells
+//! per axis. Use `deinterleave_3d_64` to recover a point's cell coordinates.
+//!
+//! Each code is stored in two `u32` words as `vec2u(low word, high word)`.
+//! WGSL has no 64-bit integer type. This layout matches `bits::interleave`
+//! and `math::integer::wide`.
+//!
+//! - To sort codes, compare the high words first, then the low words. Treat
+//!   both as unsigned. For two 32-bit sorting passes, sort by the low word
+//!   first, then use a stable sort by the high word to preserve ties' order.
+//! - To compare codes, use `math::integer::wide::cmp_u64`. Comparing the low
+//!   words first does not give numeric order.
+//! - To build a tree over sorted codes, use `spatial::lbvh` with
+//!   `lbvh_common_prefix_64` instead of `lbvh_common_prefix`.
+//!
+//! The 64-bit encoders and hierarchical helpers have names ending in
+//! `_3d_64`. The box-query helpers support only 32-bit codes.
+//!
+//! ```wesl
+//! import nibe_gpu::bits::interleave::deinterleave_3d_64;
+//! import nibe_gpu::spatial::morton::morton_code_3d_64;
+//!
+//! // Use the same bounding box, `low` to `high`, for all points.
+//! let code = morton_code_3d_64(point, low, high);
+//!
+//! // Recover cell coordinates from `0` to `2097151` on each axis.
+//! let cell = deinterleave_3d_64(code);
+//! ```
+//!
 //! ## Hierarchical cells
 //!
 //! Use hierarchical cells to search groups of nearby points in a sorted array
 //! of Morton codes. Level `0` covers the whole grid. Each next level halves
 //! every cell along each axis, making four smaller cells in 2D or eight in 3D.
-//! The finest cells are at level `16` in 2D and `10` in 3D. This nesting forms
-//! a quadtree in 2D or an octree in 3D.
+//! For 32-bit codes, the finest level is `16` in 2D and `10` in 3D.
+//! For 64-bit 3D codes, it is `21`. This nesting forms a quadtree in 2D
+//! or an octree in 3D.
 //!
-//! - `morton_common_level_2d` and `morton_common_level_3d` find the level of
-//!   the smallest cell containing two codes.
-//! - `morton_cell_range_2d` and `morton_cell_range_3d` give the first and last
-//!   code in the cell containing a code at a chosen level. Both ends are included.
+//! - `morton_common_level_2d`, `morton_common_level_3d`, and
+//!   `morton_common_level_3d_64` find the smallest cell shared by two codes
+//!   and return its level.
+//! - `morton_cell_range_2d`, `morton_cell_range_3d`, and
+//!   `morton_cell_range_3d_64` return a cell's first and last codes, both
+//!   included. Pass a code inside the cell and the level to search.
 //!
 //! All codes in a cell are consecutive, so its entries are together in a
 //! sorted array. To search a query box, find the smallest cell containing its
@@ -40,6 +75,16 @@
 //! `nibe_gpu::collections::search` to find its entries, then check their
 //! positions against the query box. The lower bound of the first code starts
 //! the candidate range; the upper bound of the last code ends it.
+//!
+//! For 64-bit codes, use `collections::search::sorted_search_step` with
+//! `math::integer::wide::cmp_u64`. At each step, load `key` at the search
+//! probe index. Pass `cmp_u64(key, first) < 0` to find the first entry at
+//! least as large as `first`. Pass `cmp_u64(key, last) <= 0` to find the
+//! first entry greater than `last`. This includes duplicate endpoint codes.
+//!
+//! For a box query using 64-bit codes, call `grid_cell_range_3d` with
+//! `2097152` cells per axis. Encode its `low` and `high` cell coordinates
+//! with `interleave_3d_64` to get the first and last codes to search.
 //!
 //! ## Box queries on codes
 //!
@@ -122,12 +167,15 @@
 //! Even a small query box can cross a boundary between large cells, forcing
 //! a search to include many unwanted points. Keeping several sorted copies
 //! of the points with different grid offsets can give the query a smaller
-//! containing cell in one copy. `morton_code_shifted_2d` and
-//! `morton_code_shifted_3d` encode a point for copy `shift` of `shift_count`:
+//! containing cell in one copy. `morton_code_shifted_2d`,
+//! `morton_code_shifted_3d`, and `morton_code_shifted_3d_64` encode a point
+//! for copy `shift` of `shift_count`:
 //!
-//! - First divide the box into `morton_shifted_cells_2d` (`32768`) or
-//!   `morton_shifted_cells_3d` (`512`) cells per axis. This is half the
-//!   resolution of `morton_code_2d` or `morton_code_3d`.
+//! - First divide the box into `morton_shifted_cells_2d` (`32768`),
+//!   `morton_shifted_cells_3d` (`512`), or `morton_shifted_cells_3d_64`
+//!   (`1048576`) cells per axis, respectively. Each count is half that used
+//!   by the matching unshifted encoder: `morton_code_2d`, `morton_code_3d`,
+//!   or `morton_code_3d_64`.
 //! - Add the same offset to every cell coordinate: `shift` times the cell
 //!   count per axis, divided by `shift_count` and rounded down.
 //! - Encode the moved cell in a grid with twice as many cells per axis,
@@ -137,14 +185,19 @@
 //! keeping the bounding box, `shift`, and `shift_count` the same for the
 //! points and the query.
 //!
+//! Choose `shift_count` from `1` to `4096` for 64-bit shifted codes, or
+//! from `1` to `65536` for 32-bit shifted codes.
+//!
 //! How small a cell some copy finds depends on the query's size. Take the
-//! query's cells from `grid_cell_range_2d` or `grid_cell_range_3d` with
-//! `morton_shifted_cells_2d` or `morton_shifted_cells_3d` cells per axis, and
+//! query's cells from `grid_cell_range_2d` or `grid_cell_range_3d` with the
+//! matching `morton_shifted_cells_` constant as the cells per axis, and
 //! let `span` be the largest `high - low` over the axes. If:
 //!
 //! - `shift_count` is odd and larger than the number of dimensions, and
 //! - `span` is less than `floor(W / shift_count)`, where `W` is the width in
-//!   cells of a level `L` from `1` up, `2^(16 - L)` in 2D or `2^(10 - L)` in 3D,
+//!   cells at level `L`, from `1` through the finest level. For 32-bit codes,
+//!   $`W = 2^{16 - L}`$ in 2D and $`W = 2^{10 - L}`$ in 3D. For 64-bit
+//!   3D codes, $`W = 2^{21 - L}`$,
 //!
 //! then at least one copy gives the query's corner codes a common level of
 //! `L` or deeper. The smallest counts that qualify are `3` in 2D and `5` in 3D.
@@ -219,7 +272,7 @@
 // `morton_cell` and `morton_code_30` using Nibe's `grid_cell` and
 // `bits::interleave`; the hierarchical and shifted helpers are also original.
 
-import nibe_gpu::bits::interleave::{interleave_2d, interleave_3d};
+import nibe_gpu::bits::interleave::{interleave_2d, interleave_3d, interleave_3d_64};
 import nibe_gpu::bits::mask::{low_mask_u32, low_mask_vec2u, low_mask_vec3u};
 import nibe_gpu::spatial::grid::{grid_cell_2d, grid_cell_3d};
 
@@ -236,6 +289,14 @@ public const morton_shifted_cells_2d: u32 = 32768u;
 /// to obtain cells for `morton_code_shifted_cell_3d`. The point encoder
 /// `morton_code_shifted_3d` uses this count automatically.
 public const morton_shifted_cells_3d: u32 = 512u;
+
+/// Grid resolution for 64-bit shifted codes: `1048576` ($`2^{20}`$) cells
+/// per axis before the offset is added.
+///
+/// Pass this as `cells_per_axis` to `grid_cell_3d` or `grid_cell_range_3d`
+/// when preparing cells for `morton_code_shifted_cell_3d_64`.
+/// `morton_code_shifted_3d_64` uses this count automatically.
+public const morton_shifted_cells_3d_64: u32 = 1048576u;
 {% set grids = [
     {"lanes": 2, "cells": 65536, "bits": 16, "code_bits": "all 32 bits", "levels": 16, "shifted_cells": 32768, "used_mask": "0xFFFFFFFF", "root_last": "0xFFFFFFFF", "axis_masks": "vec2u(0x55555555u, 0xAAAAAAAAu)"},
     {"lanes": 3, "cells": 1024, "bits": 10, "code_bits": "bits `0` to `29`; bits `30` and `31` are always zero", "levels": 10, "shifted_cells": 512, "used_mask": "0x3FFFFFFF", "root_last": "0x3FFFFFFF", "axis_masks": "vec3u(0x09249249u, 0x12492492u, 0x24924924u)"},
@@ -586,3 +647,155 @@ public fn morton_code_shifted_{{ g.lanes }}d(point: {{ t.wgsl }}, low: {{ t.wgsl
     return morton_code_shifted_cell_{{ g.lanes }}d(cell, shift, shift_count);
 }
 {% endfor %}
+
+// Keeps the 63 Morton bits and clears unused bit `63`.
+// The low word comes first in this `vec2u` mask.
+const morton_used_mask_3d_64 = vec2u(0xFFFFFFFFu, 0x7FFFFFFFu);
+
+/// Returns a 64-bit Morton code for `point` in the box from `low` to `high`.
+///
+/// Each axis has `2097152` ($`2^{21}`$) cells. The code interleaves the cell
+/// coordinates with `interleave_3d_64`, with `x` in the least significant bit.
+/// Use `deinterleave_3d_64` to recover the cell coordinates.
+///
+/// The result is `vec2u(low word, high word)`, with the code in bits `0`
+/// through `62` and bit `63` zero. Compare codes with
+/// `math::integer::wide::cmp_u64`, which compares the high words first.
+///
+/// Cell selection follows `grid_cell_3d` with `2097152` cells per axis;
+/// see that function for rounding limits and handling of box boundaries
+/// and small boxes. Flat axes contribute zero bits.
+///
+/// Requires `low <= high` on every axis.
+///
+/// `f32` positions lose precision farther from the origin. Beyond about four
+/// box widths in magnitude, consecutive representable positions can be more
+/// than one cell apart, leaving some cells empty. To use every cell, keep
+/// positions near the origin, for example relative to the box centre.
+///
+/// Known issue: on Metal through wgpu, fast math can exceed the rounding
+/// limits of `grid_cell_3d` near cell boundaries. Results at or beyond `low`
+/// and `high`, and on flat axes, are unaffected. See
+/// [known issues](../known_issues.md#fast-math-on-metal).
+///
+{{ variant("morton_code_64", type="vec3f") }}
+@must_use
+public fn morton_code_3d_64(point: vec3f, low: vec3f, high: vec3f) -> vec2u {
+    return interleave_3d_64(grid_cell_3d(point, low, high, 2097152u));
+}
+
+/// Returns the level of the smallest grid cell shared by codes `a` and `b`.
+///
+/// Pass each 64-bit code as `vec2u(low word, high word)`.
+/// The returned level is from `0` to `21`, inclusive:
+///
+/// - Level `0` covers the whole grid.
+/// - Each next level halves the cell width on every axis.
+/// - Level `21` holds one code and is returned when the codes are equal.
+///
+/// Bit `63` is ignored, including for equality.
+/// Encode both inputs with the same bounding box. For shifted codes,
+/// also use the same `shift` and `shift_count`.
+///
+{{ variant("morton_common_level_64", type="vec3u") }}
+@must_use
+public fn morton_common_level_3d_64(a: vec2u, b: vec2u) -> u32 {
+    // Find the highest bit where the codes differ, ignoring bit `63`.
+    // Each level uses three bits, so discard whole groups of three until
+    // only the shared prefix remains.
+    let differ = (a ^ b) & morton_used_mask_3d_64;
+    let differing_bits = select(32u - countLeadingZeros(differ.x), 64u - countLeadingZeros(differ.y), differ.y != 0u);
+    return 21u - (differing_bits + 2u) / 3u;
+}
+
+/// Returns the first and last codes in the cell containing `code` at `level`.
+/// Both endpoints are included. Pass `code` as `vec2u(low word, high word)`.
+/// The result's `xy` holds the first code; `zw` holds the last in the same layout.
+///
+/// - Level `0` covers the whole grid: `vec2u(0u, 0u)` through
+///   `vec2u(0xFFFFFFFFu, 0x7FFFFFFFu)`.
+/// - Level `21` returns a single code. Larger levels are treated as `21`.
+/// - Bit `63` of the input is ignored and is zero in both endpoints.
+///
+/// To find all entries in a sorted array, search for the first entry at least
+/// as large as the first code and the first entry greater than the last code.
+/// Compare codes with `math::integer::wide::cmp_u64`. These bounds include
+/// all duplicates of either endpoint.
+///
+{{ variant("morton_cell_range_64", type="vec3u") }}
+@must_use
+public fn morton_cell_range_3d_64(code: vec2u, level: u32) -> vec4u {
+    // The high bits identify the cell; the remaining bits vary within it.
+    // Mask those varying bits across both words, up to 63 bits in total.
+    // Clearing them gives the first code; setting them gives the last.
+    let free_bits = 3u * (21u - min(level, 21u));
+    let below = low_mask_vec2u(vec2u(free_bits, max(free_bits, 32u) - 32u));
+    let first = code & morton_used_mask_3d_64 & ~below;
+    return vec4u(first, first | below);
+}
+
+/// Returns a 64-bit Morton code for `cell` in shifted grid copy `shift`.
+/// Use `morton_code_shifted_3d_64` to encode a point directly.
+///
+/// Prepare `cell` with `grid_cell_3d` or `grid_cell_range_3d`, using
+/// `morton_shifted_cells_3d_64` (`1048576`) cells per axis.
+/// `shift_count` is the number of copies; `shift` selects one, starting at `0`.
+/// Each coordinate gets the offset `shift * 1048576 / shift_count`, rounded
+/// down. Copy `0` leaves the cell coordinates unchanged.
+///
+/// The result is `vec2u(low word, high word)`, using bits `0` to `62`.
+/// Bit `63` is always zero. The input grid has half the resolution of
+/// `morton_code_3d_64`, so copy `0` also uses a different grid from that encoder.
+///
+/// Requires:
+///
+/// - Every component of `cell` below `1048576`.
+/// - `shift_count` from `1` to `4096`, inclusive.
+/// - `shift` below `shift_count`.
+///
+{{ variant("morton_code_shifted_cell_64", type="vec3u") }}
+@must_use
+public fn morton_code_shifted_cell_3d_64(cell: vec3u, shift: u32, shift_count: u32) -> vec2u {
+    // With `shift < 4096`, the offset calculation cannot overflow `u32`.
+    // Each coordinate and the offset are below 1048576, so their sum fits
+    // in the 21 bits available for each axis.
+    let offset = shift * 1048576u / shift_count;
+    return interleave_3d_64(cell + vec3u(offset));
+}
+
+/// Returns a 64-bit Morton code for `point` in shifted grid copy `shift`.
+///
+/// The box from `low` to `high` has `1048576` cells per axis.
+/// `shift_count` is the number of copies; `shift` selects one, starting at `0`.
+/// The point's cell is offset and encoded by `morton_code_shifted_cell_3d_64`.
+/// Use the same box, `shift`, and `shift_count` for codes compared or searched
+/// together.
+///
+/// Before the offset, the cell is `grid_cell_3d(point, low, high, 1048576u)`:
+///
+/// - Points at or outside the box bounds map to edge cells.
+/// - Flat axes map to cell `0`.
+/// - Rounding near a boundary can move a point into a neighbouring cell,
+///   but no further.
+///
+/// For a query box, find its corner cells with `grid_cell_range_3d`, using
+/// `morton_shifted_cells_3d_64` cells per axis. Encode those cells with
+/// `morton_code_shifted_cell_3d_64`.
+///
+/// Requires:
+///
+/// - `low <= high` on every axis.
+/// - `shift_count` from `1` to `4096`, inclusive.
+/// - `shift` below `shift_count`.
+///
+/// Known issue: on Metal through wgpu, fast math can move a point more
+/// than one cell near a boundary, so the one-cell bound is not guaranteed.
+/// Results at and beyond `low` and `high`, and on flat axes, are unaffected.
+/// See [known issues](../known_issues.md#fast-math-on-metal).
+///
+{{ variant("morton_code_shifted_64", type="vec3f") }}
+@must_use
+public fn morton_code_shifted_3d_64(point: vec3f, low: vec3f, high: vec3f, shift: u32, shift_count: u32) -> vec2u {
+    let cell = grid_cell_3d(point, low, high, morton_shifted_cells_3d_64);
+    return morton_code_shifted_cell_3d_64(cell, shift, shift_count);
+}

@@ -51,17 +51,19 @@ fn test_grid_cell_range_2d_{{ name }}() -> vec2<bool> {
 }
 {% endfor %}
 
-// Grids from 0 to 1 with other cell counts. On x the query starts at the
-// nearest `f32` above a cell boundary, and on y it ends at the nearest `f32`
-// below one. `grid_cell_2d` may round points there across the boundary, so
-// the range must include the cell beyond it. Rows give the cell count, x's
-// query start, y's query end, the highest allowed `low.x`, and the lowest
-// allowed `high.y`. The range may be wider by the documented extra cells: one,
-// or three beyond cell 2^19.
+// These grids span `0` to `1` with different cell counts. The query starts
+// just above a cell boundary on `x` and ends just below one on `y`, using
+// the nearest `f32` values. Rounding can place a point across either boundary,
+// so the range must include those neighbouring cells.
+// Each row gives the cell count, query start on `x`, query end on `y`,
+// maximum `low.x`, and minimum `high.y`. Extra cells are allowed on each side:
+// up to one, up to three beyond cell `524288` (2^19), or up to six beyond
+// cell `1048576` (2^20).
 {% set other_counts = [
     [10, "0.3", "0.29999998", 2, 3, 1],
     [1000, "0.70000005", "0.7", 699, 700, 1],
     [1000000, "0.6", "0.59999996", 599999, 600000, 3],
+    [2000000, "0.6", "0.59999996", 1199999, 1200000, 6],
 ] %}
 {% for n, start, end, first_max, last_min, extra in other_counts %}
 
