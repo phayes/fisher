@@ -154,10 +154,13 @@ record the module as not landed, with the outstanding findings.
 
 ## 4. Merge
 
-Bring each approved commit into the main working directory with
-`git cherry-pick --no-commit <hash>`, one at a time. Do not commit, and do not
-disturb changes already in the working directory. If a pick conflicts, stop
-and ask the user.
+As soon as a worker's work is fully approved, bring its commits into the main
+working directory with `git cherry-pick --no-commit <hash>` (every commit the
+worker made since its base, in order), then commit them on the current branch
+as one commit per module. Use the worker's commit message, ending with the
+attribution line. Do not wait for the other workers, and do not push. Do not
+disturb changes already in the working directory that are not part of this
+module. If a pick conflicts, stop and ask the user.
 
 ## 5. After everyone is done
 
@@ -175,6 +178,9 @@ Not before.
    different names, helpers repeated across modules, and test helpers that
    belong in `src/shaders/testing/`. Fix what you find, then rerun step 2.
 4. Update the roadmap: remove or revise the entries that are now done.
+5. Commit the results of steps 1 to 4 (regenerated docs, deduplication
+   fixes, roadmap) on the current branch, separately from the module commits.
+   Do not push.
 
 ## 6. Report
 
@@ -182,5 +188,5 @@ Tell the user, per module: whether it landed, its path and public functions,
 who reviewed it (advisor, Codex, or advisor only), and the adapter and backend
 its tests ran on. Then list the checks run in step 5 with their results, what
 the deduplication sweep changed, modules that did not land and why, bugs
-workers stopped on, and worktrees left in place. Nothing is committed on the
-main branch; say so.
+workers stopped on, and worktrees left in place. List the commits made on the
+current branch, and say that nothing was pushed.
