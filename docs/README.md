@@ -28,7 +28,5 @@ the [tooling architecture](contributing/architecture.md).
 
 ## Development plans
 
-The [roadmap](dev/roadmap.md) tracks planned work. The
-[design review](dev/nibe-review.md) provides background on design decisions
-and recommendations; consult the current guides and reference for implemented
-behavior.
+The [roadmap](dev/roadmap.md) tracks planned work; consult the current guides
+and reference for implemented behavior.
