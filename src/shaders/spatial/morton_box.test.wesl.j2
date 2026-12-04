@@ -1,0 +1,267 @@
+import nibe_gpu::bits::interleave::{deinterleave_2d, deinterleave_3d, interleave_2d, interleave_3d};
+import nibe_gpu::collections::search::{
+    sorted_search_begin,
+    sorted_search_done,
+    sorted_search_lower_step_u32,
+    sorted_search_probe,
+    sorted_search_result,
+};
+import nibe_gpu::spatial::morton::{
+    morton_add_2d,
+    morton_add_3d,
+    morton_in_box_2d,
+    morton_in_box_3d,
+    morton_next_in_box_2d,
+    morton_next_in_box_3d,
+    morton_prev_in_box_2d,
+    morton_prev_in_box_3d,
+    morton_sub_2d,
+    morton_sub_3d,
+};
+
+// Rows contain a test name, a cell's code, the two corner codes, and the
+// expected membership result. The codes were computed independently of Nibe
+// by alternating coordinate bits. Expected results compare the original
+// coordinates against the box bounds, including the boundary.
+{% set in_box_2d = [
+    ["61_4_outside_60_5_row", "0x00000571u", "0x00000026u", "0x00000572u", "false"],
+    ["high_corner_60_5_is_inside", "0x00000572u", "0x00000026u", "0x00000572u", "true"],
+    ["low_corner_2_5_is_inside", "0x00000026u", "0x00000026u", "0x00000572u", "true"],
+    ["30_6_between_corner_codes_is_outside", "0x0000017Cu", "0x00000026u", "0x00000572u", "false"],
+    ["65535_0_in_whole_grid", "0x55555555u", "0x0u", "0xFFFFFFFFu", "true"],
+    ["99_65535_left_of_100_0_to_200_65535", "0xAAAABEAFu", "0x00001410u", "0xAAAAFAEAu", "false"],
+    ["low_above_high_on_x_is_empty", "0x00000026u", "0x00000027u", "0x00000026u", "false"],
+] %}
+{% for name, code, low, high, expected in in_box_2d %}
+
+@expects({{ expected }})
+fn test_morton_in_box_2d_{{ name }}() -> bool {
+    return morton_in_box_2d({{ code }}, {{ low }}, {{ high }});
+}
+{% endfor %}
+{% set in_box_3d = [
+    ["3_3_500_in_thin_z_column", "0x0492411Bu", "0x0000001Bu", "0x2492493Fu", "true"],
+    ["4_3_500_beside_thin_z_column", "0x04924152u", "0x0000001Bu", "0x2492493Fu", "false"],
+    ["last_cell_in_whole_grid", "0x3FFFFFFFu", "0x0u", "0x3FFFFFFFu", "true"],
+    ["40_50_61_above_z_face", "0x0003EB14u", "0x00006BA8u", "0x0003EB10u", "false"],
+    ["ignores_bits_30_and_31", "0xC492411Bu", "0x4000001Bu", "0x8492493Fu", "true"],
+] %}
+{% for name, code, low, high, expected in in_box_3d %}
+
+@expects({{ expected }})
+fn test_morton_in_box_3d_{{ name }}() -> bool {
+    return morton_in_box_3d({{ code }}, {{ low }}, {{ high }});
+}
+{% endfor %}
+
+// Rows contain a test name, a starting code, the two corner codes, and the
+// expected next and previous codes. Expected values come from an independent
+// list of every cell in the box, encoded bit by bit and sorted. Choose the
+// nearest strictly greater or smaller code; if none exists, return the
+// starting code. In 3D, clear bits `30` and `31` in either case.
+{% set step_2d = [
+    ["just_below_high_corner", "0x00000571u", "0x00000026u", "0x00000572u", "0x00000572u", "0x00000567u"],
+    ["below_box_jumps_to_low", "0x0u", "0x00000026u", "0x00000572u", "0x00000026u", "0x0u"],
+    ["inside_box_skips_to_neighbour", "0x00000037u", "0x00000026u", "0x00000572u", "0x00000062u", "0x00000036u"],
+    ["tall_box_across_quadrants", "0x40002821u", "0x15557D75u", "0xC2A02000u", "0x40002822u", "0x40002820u"],
+    ["box_using_bit_31", "0xFFFFFFEBu", "0xFFFFFF44u", "0xFFFFFFFFu", "0xFFFFFFECu", "0xFFFFFFE7u"],
+    ["at_high_has_no_next", "0x00000330u", "0x000000CCu", "0x00000330u", "0x00000330u", "0x00000325u"],
+    ["above_high_has_no_next", "0x00000331u", "0x000000CCu", "0x00000330u", "0x00000331u", "0x00000330u"],
+    ["single_cell_box", "0x002FF615u", "0x002FF640u", "0x002FF640u", "0x002FF640u", "0x002FF615u"],
+    ["last_code_above_box", "0xFFFFFFFFu", "0x00000026u", "0x00000572u", "0xFFFFFFFFu", "0x00000572u"],
+    ["thin_row_back_to_previous", "0x00000029u", "0x00000026u", "0x00000572u", "0x00000032u", "0x00000027u"],
+    ["at_low_has_no_previous", "0x000000CCu", "0x000000CCu", "0x00000330u", "0x000000CDu", "0x000000CCu"],
+    ["below_box_in_top_y_half_skips_through_bit_31", "0x0000003Bu", "0x82A03410u", "0x82A12458u", "0x82A03410u", "0x0000003Bu"],
+    ["gap_beside_row_crossing_x_32768", "0x155555DDu", "0x155555C2u", "0x400000D2u", "0x40000082u", "0x155555D7u"],
+] %}
+{% for name, code, low, high, next, prev in step_2d %}
+
+@expects(vec2u({{ next }}, {{ prev }}))
+fn test_morton_next_prev_in_box_2d_{{ name }}() -> vec2u {
+    return vec2u(
+        morton_next_in_box_2d({{ code }}, {{ low }}, {{ high }}),
+        morton_prev_in_box_2d({{ code }}, {{ low }}, {{ high }}),
+    );
+}
+{% endfor %}
+
+// The worked example in Wikipedia's "Z-order curve" article, which uses the
+// same layout with `x` in the lowest bit. In the box from cell (2, 2) to
+// cell (3, 6), the next code after 19, cell (5, 1), is 36, cell (2, 4).
+@expects(36u)
+fn test_morton_next_in_box_2d_published_example() -> u32 {
+    let low = interleave_2d(vec2u(2u, 2u));
+    let high = interleave_2d(vec2u(3u, 6u));
+    return morton_next_in_box_2d(19u, low, high);
+}
+{% set step_3d = [
+    ["thin_z_column", "0x00000176u", "0x0000001Bu", "0x2492493Fu", "0x0000081Bu", "0x0000013Fu"],
+    ["below_box_jumps_to_low", "0x0u", "0x044E8D40u", "0x044E8FCAu", "0x044E8D40u", "0x0u"],
+    ["inside_box_steps_to_neighbour", "0x044E8F11u", "0x044E8D40u", "0x044E8FCAu", "0x044E8F12u", "0x044E8F10u"],
+    ["wide_y_box_using_bit_29", "0x28000001u", "0x21249249u", "0x3A492496u", "0x28000002u", "0x28000000u"],
+    ["box_at_last_cell", "0x3FFFFFBFu", "0x3FFFDF64u", "0x3FFFFFFFu", "0x3FFFFFE4u", "0x3FFFFF7Fu"],
+    ["at_high_has_no_next", "0x000071C0u", "0x00000E38u", "0x000071C0u", "0x000071C0u", "0x00007189u"],
+    ["above_high_has_no_next", "0x000071C1u", "0x00000E38u", "0x000071C0u", "0x000071C1u", "0x000071C0u"],
+    ["last_code_above_box", "0x3FFFFFFFu", "0x044E8D40u", "0x044E8FCAu", "0x3FFFFFFFu", "0x044E8FCAu"],
+    ["thin_z_column_back", "0x2082491Au", "0x0000001Bu", "0x2492493Fu", "0x2082491Bu", "0x2082483Fu"],
+    ["at_low_has_no_previous", "0x00000E38u", "0x00000E38u", "0x000071C0u", "0x00000E39u", "0x00000E38u"],
+    ["ignores_bits_30_and_31", "0xC0000176u", "0x8000001Bu", "0x6492493Fu", "0x0000081Bu", "0x0000013Fu"],
+    ["result_clears_bits_30_and_31_at_high", "0xC00071C0u", "0x00000E38u", "0x000071C0u", "0x000071C0u", "0x00007189u"],
+    ["below_box_in_top_z_half_skips_through_bit_29", "0x000008D7u", "0x20106A88u", "0x20107ADCu", "0x20106A88u", "0x000008D7u"],
+    ["gap_beside_row_crossing_x_512", "0x01249E5Du", "0x01249C46u", "0x08000E06u", "0x08000C06u", "0x01249E4Fu"],
+] %}
+{% for name, code, low, high, next, prev in step_3d %}
+
+@expects(vec2u({{ next }}, {{ prev }}))
+fn test_morton_next_prev_in_box_3d_{{ name }}() -> vec2u {
+    return vec2u(
+        morton_next_in_box_3d({{ code }}, {{ low }}, {{ high }}),
+        morton_prev_in_box_3d({{ code }}, {{ low }}, {{ high }}),
+    );
+}
+{% endfor %}
+
+// Check all 64 codes in an 8-by-8 block (2D) or a 4-by-4-by-4 block (3D).
+// The reference decodes each code and compares coordinates with the box bounds.
+// Each block starts on a multiple of its side length, so its codes are
+// consecutive. Every test box lies entirely within the block: searching all
+// 64 codes therefore finds every possible match.
+// Blocks at both ends of the grid exercise low and high code values.
+// Return mismatch counts for membership, next-code, and previous-code queries.
+{% set blocks = [
+    {"lanes": 2, "side": 8, "corners": [["first", "vec2u(0u)"], ["last", "vec2u(65528u)"]],
+     "boxes": [["vec2u(1u, 2u)", "vec2u(5u, 2u)"], ["vec2u(0u)", "vec2u(7u)"], ["vec2u(3u, 1u)", "vec2u(4u, 6u)"], ["vec2u(6u, 0u)", "vec2u(6u, 7u)"], ["vec2u(2u, 3u)", "vec2u(2u, 3u)"], ["vec2u(1u, 5u)", "vec2u(7u, 6u)"]]},
+    {"lanes": 3, "side": 4, "corners": [["first", "vec3u(0u)"], ["last", "vec3u(1020u)"]],
+     "boxes": [["vec3u(1u, 2u, 0u)", "vec3u(2u, 2u, 3u)"], ["vec3u(0u)", "vec3u(3u)"], ["vec3u(3u, 0u, 1u)", "vec3u(3u, 3u, 1u)"], ["vec3u(1u)", "vec3u(1u)"], ["vec3u(0u, 1u, 2u)", "vec3u(2u, 3u, 2u)"]]},
+] %}
+{% for b in blocks %}
+{% set u = "vec2u" if b.lanes == 2 else "vec3u" %}
+
+fn block_in_box_{{ b.lanes }}d(code: u32, low: {{ u }}, high: {{ u }}) -> bool {
+    let cell = deinterleave_{{ b.lanes }}d(code);
+    return all(cell >= low) && all(cell <= high);
+}
+{% for corner_name, corner in b.corners %}
+
+@expects(vec3u(0u))
+fn test_morton_box_{{ b.lanes }}d_block_matches_decoded_reference_{{ corner_name }}() -> vec3u {
+    let corner = {{ corner }};
+    let start = interleave_{{ b.lanes }}d(corner);
+    var mismatches = vec3u(0u);
+    var lows = array<{{ u }}, {{ b.boxes | length }}>({% for lo, hi in b.boxes %}{{ lo }}{{ ", " if not loop.last }}{% endfor %});
+    var highs = array<{{ u }}, {{ b.boxes | length }}>({% for lo, hi in b.boxes %}{{ hi }}{{ ", " if not loop.last }}{% endfor %});
+    for (var box_index = 0u; box_index < {{ b.boxes | length }}u; box_index++) {
+        let low_cell = corner + lows[box_index];
+        let high_cell = corner + highs[box_index];
+        let low = interleave_{{ b.lanes }}d(low_cell);
+        let high = interleave_{{ b.lanes }}d(high_cell);
+        for (var i = 0u; i < 64u; i++) {
+            let code = start + i;
+
+            // Check codes one by one in each direction to find the expected
+            // next and previous matches. Keep `code` if there is no match.
+            var next = code;
+            for (var j = i + 1u; j < 64u; j++) {
+                if (block_in_box_{{ b.lanes }}d(start + j, low_cell, high_cell)) {
+                    next = start + j;
+                    break;
+                }
+            }
+            var prev = code;
+            for (var j = i; j > 0u; j--) {
+                if (block_in_box_{{ b.lanes }}d(start + j - 1u, low_cell, high_cell)) {
+                    prev = start + j - 1u;
+                    break;
+                }
+            }
+
+            let inside = block_in_box_{{ b.lanes }}d(code, low_cell, high_cell);
+            mismatches += vec3u(
+                select(0u, 1u, morton_in_box_{{ b.lanes }}d(code, low, high) != inside),
+                select(0u, 1u, morton_next_in_box_{{ b.lanes }}d(code, low, high) != next),
+                select(0u, 1u, morton_prev_in_box_{{ b.lanes }}d(code, low, high) != prev),
+            );
+        }
+    }
+    return mismatches;
+}
+{% endfor %}
+{% endfor %}
+
+// Exercise the module's sorted scan example with 40 randomly chosen cells
+// from a 16-by-16 grid, encoded and sorted independently of Nibe.
+// The query includes x coordinates 1 through 14 and y coordinates 6 through 7;
+// its corner codes are `0x29` and `0x7E`. Array indices 9 through 21 fall
+// between those codes, but only indices 9, 10, and 11 are inside the box.
+// Skipping gaps should visit five entries in the scan loop. This count
+// excludes binary-search probes. Return a bit mask of matching indices and
+// the number of scan-loop visits.
+const scan_keys = array<u32, 40>(
+    0x06u, 0x06u, 0x0Cu, 0x0Eu, 0x16u, 0x1Au, 0x1Du, 0x1Du, 0x21u, 0x2Bu,
+    0x2Du, 0x2Fu, 0x37u, 0x47u, 0x49u, 0x4Fu, 0x52u, 0x53u, 0x53u, 0x59u,
+    0x63u, 0x64u, 0x8Cu, 0x99u, 0xA1u, 0xA6u, 0xA7u, 0xBAu, 0xBEu, 0xC7u,
+    0xCEu, 0xD9u, 0xE1u, 0xE3u, 0xE9u, 0xEAu, 0xEBu, 0xECu, 0xFCu, 0xFDu,
+);
+
+fn scan_first_not_below(start: u32, value: u32) -> u32 {
+    var search = sorted_search_begin(start, 40u);
+    while (!sorted_search_done(search)) {
+        let at = sorted_search_probe(search);
+        search = sorted_search_lower_step_u32(search, scan_keys[at], value);
+    }
+    return sorted_search_result(search);
+}
+
+@expects(vec2u(0xE00u, 5u))
+fn test_morton_next_in_box_2d_scan_skips_keys_outside_box() -> vec2u {
+    let first = interleave_2d(vec2u(1u, 6u));
+    let last = interleave_2d(vec2u(14u, 7u));
+    var found = 0u;
+    var loads = 0u;
+    var i = scan_first_not_below(0u, first);
+    while (i < 40u && scan_keys[i] <= last) {
+        loads++;
+        if (morton_in_box_2d(scan_keys[i], first, last)) {
+            found |= 1u << i;
+            i++;
+        } else {
+            let next = morton_next_in_box_2d(scan_keys[i], first, last);
+            i = scan_first_not_below(i + 1u, next);
+        }
+    }
+    return vec2u(found, loads);
+}
+
+// Rows contain a test name, a cell's code, an encoded offset, and the expected
+// sum and difference codes. Expected values were computed independently of
+// Nibe by adding or subtracting coordinates, wrapping each modulo 65536 (2D)
+// or 1024 (3D), then encoding them bit by bit. Wrapping one coordinate must
+// leave the other coordinates unchanged.
+{% set add_2d = [
+    ["x_65535_7_plus_1_0_wraps_x_only", "0x5555557Fu", "0x00000001u", "0x0000002Au", "0x5555557Eu"],
+    ["y_7_65535_plus_0_1_wraps_y_only", "0xAAAAAABFu", "0x00000002u", "0x00000015u", "0xAAAAAABDu"],
+    ["40000_30000_and_30000_40000_wrap_both", "0x6B721A00u", "0x97B12500u", "0x03033F00u", "0xA695AB00u"],
+    ["3_5_and_2_1", "0x00000027u", "0x00000006u", "0x00000039u", "0x00000021u"],
+] %}
+{% for name, code, offset, sum, difference in add_2d %}
+
+@expects(vec2u({{ sum }}, {{ difference }}))
+fn test_morton_add_sub_2d_{{ name }}() -> vec2u {
+    return vec2u(morton_add_2d({{ code }}, {{ offset }}), morton_sub_2d({{ code }}, {{ offset }}));
+}
+{% endfor %}
+{% set add_3d = [
+    ["x_1023_7_9_plus_1_0_0_wraps_x_only", "0x09249ADFu", "0x00000001u", "0x00000896u", "0x09249ADEu"],
+    ["y_7_1023_9_plus_0_1_0_wraps_y_only", "0x12492CDFu", "0x00000002u", "0x0000084Du", "0x12492CDDu"],
+    ["z_7_9_1023_plus_0_0_1_wraps_z_only", "0x24924D6Fu", "0x00000004u", "0x0000044Bu", "0x24924D6Bu"],
+    ["600_500_400_and_500_600_700_wrap_each", "0x0ECD7280u", "0x31AEFD40u", "0x001C0FC0u", "0x32D4E5C0u"],
+    ["1_2_3_minus_4_5_6_borrows_each", "0x00000035u", "0x000001E2u", "0x000008D7u", "0x3FFFFFC7u"],
+    ["ignores_bits_30_and_31", "0xC0000035u", "0x400001E2u", "0x000008D7u", "0x3FFFFFC7u"],
+] %}
+{% for name, code, offset, sum, difference in add_3d %}
+
+@expects(vec2u({{ sum }}, {{ difference }}))
+fn test_morton_add_sub_3d_{{ name }}() -> vec2u {
+    return vec2u(morton_add_3d({{ code }}, {{ offset }}), morton_sub_3d({{ code }}, {{ offset }}));
+}
+{% endfor %}

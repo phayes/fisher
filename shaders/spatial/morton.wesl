@@ -42,6 +42,82 @@
 //! positions against the query box. The lower bound of the first code starts
 //! the candidate range; the upper bound of the last code ends it.
 //!
+//! ## Box queries on codes
+//!
+//! Use these helpers to find grid cells inside a box using their Morton codes.
+//! Pass `low` and `high` as the codes of the box's lowest and highest corner
+//! cells. Both corners and all cells on the boundary are included. `low` and
+//! `high` are also the smallest and largest codes in the box. Codes between
+//! them can also represent cells outside the box, especially when the box is
+//! long and thin.
+//!
+//! - `morton_in_box_2d` and `morton_in_box_3d` test whether a code's cell is in the box.
+//! - `morton_next_in_box_2d` and `morton_next_in_box_3d` find the smallest
+//!   code in the box strictly greater than a given code. `morton_prev_in_box_2d`
+//!   and `morton_prev_in_box_3d` find the largest code strictly less than it.
+//!   If no such code exists, they return the input code; the 3D variants
+//!   clear bits `30` and `31` in the result.
+//! - `morton_add_2d`, `morton_add_3d`, `morton_sub_2d`, and `morton_sub_3d`
+//!   move a cell by an offset along each axis. Pass the offset as a Morton code.
+//!
+//! When scanning sorted codes, use the next code in the box to skip entries
+//! outside it. This example counts points in the grid cells covered by a 2D
+//! query box. For an exact point count, also check the original positions
+//! against the query bounds.
+//!
+//! ```wesl
+//! import nibe_gpu::bits::interleave::interleave_2d;
+//! import nibe_gpu::collections::search::{
+//!     sorted_search_begin,
+//!     sorted_search_done,
+//!     sorted_search_lower_step_u32,
+//!     sorted_search_probe,
+//!     sorted_search_result,
+//! };
+//! import nibe_gpu::spatial::grid::grid_cell_range_2d;
+//! import nibe_gpu::spatial::morton::{morton_in_box_2d, morton_next_in_box_2d};
+//!
+//! // Store `count` codes in ascending order, all encoded with `morton_code_2d`
+//! // using the same bounding box, `low` to `high`.
+//! @group(0) @binding(0) var<storage, read> keys: array<u32>;
+//!
+//! // Returns the first index from `start` to `count - 1` whose key is at
+//! // least `value`. Returns `count` if no key qualifies.
+//! fn first_not_below(start: u32, count: u32, value: u32) -> u32 {
+//!     var search = sorted_search_begin(start, count);
+//!     while (!sorted_search_done(search)) {
+//!         let at = sorted_search_probe(search);
+//!         search = sorted_search_lower_step_u32(search, keys[at], value);
+//!     }
+//!     return sorted_search_result(search);
+//! }
+//!
+//! fn count_in_box(query_low: vec2f, query_high: vec2f, low: vec2f, high: vec2f, count: u32) -> u32 {
+//!     // Use the same grid resolution as the stored codes: 65536 cells per axis.
+//!     let cells = grid_cell_range_2d(query_low, query_high, low, high, 65536u);
+//!     let first = interleave_2d(cells.low);
+//!     let last = interleave_2d(cells.high);
+//!
+//!     var found = 0u;
+//!     var i = first_not_below(0u, count, first);
+//!     while (i < count && keys[i] <= last) {
+//!         if (morton_in_box_2d(keys[i], first, last)) {
+//!             found++;
+//!             i++;
+//!         } else {
+//!             // Skip to the next possible match. One exists because this key
+//!             // is outside the box and below its highest corner code, `last`.
+//!             let next = morton_next_in_box_2d(keys[i], first, last);
+//!             i = first_not_below(i + 1u, count, next);
+//!         }
+//!     }
+//!     return found;
+//! }
+//! ```
+//!
+//! For shifted codes, use the same shifted copy for the stored codes and
+//! the query's corner codes.
+//!
 //! ## Shifted codes
 //!
 //! Even a small query box can cross a boundary between large cells, forcing
@@ -145,7 +221,7 @@
 // `bits::interleave`; the hierarchical and shifted helpers are also original.
 
 import nibe_gpu::bits::interleave::{interleave_2d, interleave_3d};
-import nibe_gpu::bits::mask::low_mask_u32;
+import nibe_gpu::bits::mask::{low_mask_u32, low_mask_vec2u, low_mask_vec3u};
 import nibe_gpu::spatial::grid::{grid_cell_2d, grid_cell_3d};
 
 /// Number of cells per axis before applying a shift: `32768`.
@@ -233,6 +309,192 @@ public const morton_shifted_cells_3d: u32 = 512u;
     let below = low_mask_u32(free_bits);
     let first = code & 0xFFFFFFFFu & ~below;
     return vec2u(first, first | below);
+}
+
+// Each mask selects one coordinate's bits: `x`, `y` in order.
+const morton_axis_masks_2d = vec2u(0x55555555u, 0xAAAAAAAAu);
+
+/// Returns whether `code` represents a cell inside the box, including its boundary.
+/// The codes `low` and `high` identify the lowest and highest corner cells.
+///
+/// Returns `true` when the cell `deinterleave_2d(code)` is at or
+/// above `deinterleave_2d(low)` and at or below
+/// `deinterleave_2d(high)` on every axis. Returns `false` if the
+/// low corner is above the high corner on any axis.
+///
+/// Use the same grid for the box corners and `code`. To encode the corners,
+/// interleave the `low` and `high` cells from `grid_cell_range_2d`.
+/// For shifted codes, use `morton_code_shifted_cell_2d` with the same shift.
+///
+/// @family morton_in_box
+/// @variant type=vec2u
+@must_use public fn morton_in_box_2d(code: u32, low: u32, high: u32) -> bool {
+    // Compare each coordinate separately by keeping only its bits.
+    // Their numeric order is the same as the decoded coordinate's order.
+    let masks = morton_axis_masks_2d;
+    let axes = vec2u(code) & masks;
+    return all(axes >= (vec2u(low) & masks)) && all(axes <= (vec2u(high) & masks));
+}
+
+/// Returns the smallest code in the box that is strictly greater than `code`.
+/// The codes `low` and `high` identify the lowest and highest corner cells.
+///
+/// `low` and `high` are the smallest and largest codes in the box.
+/// In a sorted array, search for the first entry at least as large as the
+/// result to skip the gap before the next possible match.
+/// The input `code` may be inside or outside the box.
+///
+/// Returns `low` for any `code` below `low`. Returns `code` if no greater
+/// code exists in the box: exactly when `code >= high`.
+///
+/// Requires the low corner's coordinates to be at or below the high corner's
+/// on every axis, as for a nonempty box in `morton_in_box_2d`.
+/// Encode both corners in the same grid as `code`.
+///
+/// @family morton_next_in_box
+/// @variant type=vec2u
+@must_use public fn morton_next_in_box_2d(code: u32, low: u32, high: u32) -> u32 {
+    // Stop at the highest corner code; no larger code can be in the box.
+    let current = code & 0xFFFFFFFFu;
+    if current >= (high & 0xFFFFFFFFu) {
+        return current;
+    }
+
+    // Try the next integer code. For coordinates outside the box, record
+    // the bits that differ from the exceeded bound. If none are outside,
+    // this code is the answer.
+    let successor = current + 1u;
+    let masks = morton_axis_masks_2d;
+    let axes = vec2u(successor) & masks;
+    let low_axes = vec2u(low) & masks;
+    let high_axes = vec2u(high) & masks;
+    let from_high = vec2u(successor ^ high) & masks;
+    let from_low = vec2u(successor ^ low) & masks;
+    let leaving = select(vec2u(0u), from_high, axes > high_axes)
+        | select(vec2u(0u), from_low, axes < low_axes);
+    let leave = leaving.x | leaving.y;
+    if leave == 0u {
+        return successor;
+    }
+
+    // Find the lowest zero bit we can set to bring the code back into the box
+    // without exceeding the high corner. It must be at or above the highest
+    // recorded bit, since every code sharing the bits above that one is outside
+    // the box. Keep higher bits, clear lower bits, then raise each coordinate
+    // to at least the low corner's coordinate.
+    let raisable = select(
+            vec2u(0u),
+            masks & low_mask_vec2u(firstLeadingBit(from_high) + 1u),
+            axes < high_axes,
+        );
+    let candidates = (raisable.x | raisable.y) & ~successor & ~low_mask_u32(firstLeadingBit(leave));
+    let bit = firstTrailingBit(candidates);
+    let prefix = (successor & ~low_mask_u32(bit + 1u)) | (1u << bit);
+    let result = max(vec2u(prefix) & masks, low_axes);
+    return result.x | result.y;
+}
+
+/// Returns the largest code in the box that is strictly less than `code`.
+/// The codes `low` and `high` identify the lowest and highest corner cells.
+///
+/// `low` and `high` are the smallest and largest codes in the box.
+/// Use this when scanning from larger codes to smaller ones. It also bounds
+/// a search from the other side: when a divide-and-conquer search over
+/// sorted codes reaches a code outside the box, only entries up to this
+/// result can match to its left, and only entries from
+/// `morton_next_in_box_2d` onwards to its right.
+/// The input `code` may be inside or outside the box.
+///
+/// Returns `high` for any `code` above `high`. Returns `code` if no smaller
+/// code exists in the box: exactly when `code <= low`.
+///
+/// Requires the low corner's coordinates to be at or below the high corner's
+/// on every axis, as for a nonempty box in `morton_in_box_2d`.
+/// Encode both corners in the same grid as `code`.
+///
+/// @family morton_prev_in_box
+/// @variant type=vec2u
+@must_use public fn morton_prev_in_box_2d(code: u32, low: u32, high: u32) -> u32 {
+    // Stop at the lowest corner code; no smaller code can be in the box.
+    let current = code & 0xFFFFFFFFu;
+    if current <= (low & 0xFFFFFFFFu) {
+        return current;
+    }
+
+    // Try the previous integer code. For coordinates outside the box, record
+    // the bits that differ from the exceeded bound. If none are outside,
+    // this code is the answer.
+    let predecessor = current - 1u;
+    let masks = morton_axis_masks_2d;
+    let axes = vec2u(predecessor) & masks;
+    let low_axes = vec2u(low) & masks;
+    let high_axes = vec2u(high) & masks;
+    let from_high = vec2u(predecessor ^ high) & masks;
+    let from_low = vec2u(predecessor ^ low) & masks;
+    let leaving = select(vec2u(0u), from_high, axes > high_axes)
+        | select(vec2u(0u), from_low, axes < low_axes);
+    let leave = leaving.x | leaving.y;
+    if leave == 0u {
+        return predecessor;
+    }
+
+    // Find the lowest set bit we can clear to bring the code back into the box
+    // without falling below the low corner. It must be at or above the highest
+    // recorded bit, since every code sharing the bits above that one is outside
+    // the box. Keep higher bits, set lower bits, then lower each coordinate
+    // to at most the high corner's coordinate.
+    let lowerable = select(
+            vec2u(0u),
+            masks & low_mask_vec2u(firstLeadingBit(from_low) + 1u),
+            axes > low_axes,
+        );
+    let candidates = (lowerable.x | lowerable.y) & predecessor
+        & ~low_mask_u32(firstLeadingBit(leave));
+    let bit = firstTrailingBit(candidates);
+    let prefix = (predecessor & ~low_mask_u32(bit + 1u)) | low_mask_u32(bit);
+    let result = min(vec2u(prefix) & masks, high_axes);
+    return result.x | result.y;
+}
+
+/// Returns the code after moving a cell by the encoded offset along each axis.
+/// The resulting cell is `deinterleave_2d(code) + deinterleave_2d(offset)`,
+/// with each coordinate wrapped as described below.
+///
+/// Each coordinate wraps modulo 65536 independently: moving past the
+/// last cell wraps to the start without changing any other coordinate.
+/// To move in the negative direction, use `morton_sub_2d`.
+///
+/// Pass `offset` as cell counts along each axis, encoded with `interleave_2d`.
+/// For example, `interleave_2d(vec2u(1u, 0u))` moves one
+/// cell along `x`.
+///
+/// @family morton_add
+/// @variant type=vec2u
+@must_use public fn morton_add_2d(code: u32, offset: u32) -> u32 {
+    // Set the bits between each coordinate's bits so carries pass through
+    // those gaps. Keep only that coordinate's sum bits afterward.
+    let masks = morton_axis_masks_2d;
+    let sums = ((vec2u(code) | ~masks) + (vec2u(offset) & masks)) & masks;
+    return sums.x | sums.y;
+}
+
+/// Returns the code after moving a cell back by the encoded offset along each axis.
+/// The resulting cell is `deinterleave_2d(code) - deinterleave_2d(offset)`,
+/// with each coordinate wrapped as described below.
+///
+/// Each coordinate wraps modulo 65536 independently: moving below
+/// zero wraps to the end without changing any other coordinate.
+///
+/// Pass `offset` as cell counts along each axis, encoded with `interleave_2d`.
+///
+/// @family morton_sub
+/// @variant type=vec2u
+@must_use public fn morton_sub_2d(code: u32, offset: u32) -> u32 {
+    // Clear the bits between each coordinate's bits so borrows pass through
+    // those gaps. Keep only that coordinate's difference bits afterward.
+    let masks = morton_axis_masks_2d;
+    let differences = ((vec2u(code) & masks) - (vec2u(offset) & masks)) & masks;
+    return differences.x | differences.y;
 }
 
 /// Returns the Morton code of `cell` in shifted grid copy `shift`.
@@ -380,6 +642,205 @@ public fn morton_code_shifted_2d(
     let below = low_mask_u32(free_bits);
     let first = code & 0x3FFFFFFFu & ~below;
     return vec2u(first, first | below);
+}
+
+// Each mask selects one coordinate's bits: `x`, `y`, `z` in order.
+const morton_axis_masks_3d = vec3u(0x09249249u, 0x12492492u, 0x24924924u);
+
+/// Returns whether `code` represents a cell inside the box, including its boundary.
+/// The codes `low` and `high` identify the lowest and highest corner cells.
+///
+/// Returns `true` when the cell `deinterleave_3d(code)` is at or
+/// above `deinterleave_3d(low)` and at or below
+/// `deinterleave_3d(high)` on every axis. Returns `false` if the
+/// low corner is above the high corner on any axis.
+///
+/// Bits `30` and `31` of every input are ignored.
+///
+/// Use the same grid for the box corners and `code`. To encode the corners,
+/// interleave the `low` and `high` cells from `grid_cell_range_3d`.
+/// For shifted codes, use `morton_code_shifted_cell_3d` with the same shift.
+///
+/// @family morton_in_box
+/// @variant type=vec3u
+@must_use public fn morton_in_box_3d(code: u32, low: u32, high: u32) -> bool {
+    // Compare each coordinate separately by keeping only its bits.
+    // Their numeric order is the same as the decoded coordinate's order.
+    let masks = morton_axis_masks_3d;
+    let axes = vec3u(code) & masks;
+    return all(axes >= (vec3u(low) & masks)) && all(axes <= (vec3u(high) & masks));
+}
+
+/// Returns the smallest code in the box that is strictly greater than `code`.
+/// The codes `low` and `high` identify the lowest and highest corner cells.
+///
+/// `low` and `high` are the smallest and largest codes in the box.
+/// In a sorted array, search for the first entry at least as large as the
+/// result to skip the gap before the next possible match.
+/// The input `code` may be inside or outside the box.
+///
+/// Returns `low` for any `code` below `low`. Returns `code` if no greater
+/// code exists in the box: exactly when `code >= high`.
+///
+/// Bits `30` and `31` of all inputs are ignored. Both bits are zero in the
+/// result, even when no matching code exists.
+///
+/// Requires the low corner's coordinates to be at or below the high corner's
+/// on every axis, as for a nonempty box in `morton_in_box_3d`.
+/// Encode both corners in the same grid as `code`.
+///
+/// @family morton_next_in_box
+/// @variant type=vec3u
+@must_use public fn morton_next_in_box_3d(code: u32, low: u32, high: u32) -> u32 {
+    // Stop at the highest corner code; no larger code can be in the box.
+    let current = code & 0x3FFFFFFFu;
+    if current >= (high & 0x3FFFFFFFu) {
+        return current;
+    }
+
+    // Try the next integer code. For coordinates outside the box, record
+    // the bits that differ from the exceeded bound. If none are outside,
+    // this code is the answer.
+    let successor = current + 1u;
+    let masks = morton_axis_masks_3d;
+    let axes = vec3u(successor) & masks;
+    let low_axes = vec3u(low) & masks;
+    let high_axes = vec3u(high) & masks;
+    let from_high = vec3u(successor ^ high) & masks;
+    let from_low = vec3u(successor ^ low) & masks;
+    let leaving = select(vec3u(0u), from_high, axes > high_axes)
+        | select(vec3u(0u), from_low, axes < low_axes);
+    let leave = leaving.x | leaving.y | leaving.z;
+    if leave == 0u {
+        return successor;
+    }
+
+    // Find the lowest zero bit we can set to bring the code back into the box
+    // without exceeding the high corner. It must be at or above the highest
+    // recorded bit, since every code sharing the bits above that one is outside
+    // the box. Keep higher bits, clear lower bits, then raise each coordinate
+    // to at least the low corner's coordinate.
+    let raisable = select(
+            vec3u(0u),
+            masks & low_mask_vec3u(firstLeadingBit(from_high) + 1u),
+            axes < high_axes,
+        );
+    let candidates = (raisable.x | raisable.y | raisable.z) & ~successor
+        & ~low_mask_u32(firstLeadingBit(leave));
+    let bit = firstTrailingBit(candidates);
+    let prefix = (successor & ~low_mask_u32(bit + 1u)) | (1u << bit);
+    let result = max(vec3u(prefix) & masks, low_axes);
+    return result.x | result.y | result.z;
+}
+
+/// Returns the largest code in the box that is strictly less than `code`.
+/// The codes `low` and `high` identify the lowest and highest corner cells.
+///
+/// `low` and `high` are the smallest and largest codes in the box.
+/// Use this when scanning from larger codes to smaller ones. It also bounds
+/// a search from the other side: when a divide-and-conquer search over
+/// sorted codes reaches a code outside the box, only entries up to this
+/// result can match to its left, and only entries from
+/// `morton_next_in_box_3d` onwards to its right.
+/// The input `code` may be inside or outside the box.
+///
+/// Returns `high` for any `code` above `high`. Returns `code` if no smaller
+/// code exists in the box: exactly when `code <= low`.
+///
+/// Bits `30` and `31` of all inputs are ignored. Both bits are zero in the
+/// result, even when no matching code exists.
+///
+/// Requires the low corner's coordinates to be at or below the high corner's
+/// on every axis, as for a nonempty box in `morton_in_box_3d`.
+/// Encode both corners in the same grid as `code`.
+///
+/// @family morton_prev_in_box
+/// @variant type=vec3u
+@must_use public fn morton_prev_in_box_3d(code: u32, low: u32, high: u32) -> u32 {
+    // Stop at the lowest corner code; no smaller code can be in the box.
+    let current = code & 0x3FFFFFFFu;
+    if current <= (low & 0x3FFFFFFFu) {
+        return current;
+    }
+
+    // Try the previous integer code. For coordinates outside the box, record
+    // the bits that differ from the exceeded bound. If none are outside,
+    // this code is the answer.
+    let predecessor = current - 1u;
+    let masks = morton_axis_masks_3d;
+    let axes = vec3u(predecessor) & masks;
+    let low_axes = vec3u(low) & masks;
+    let high_axes = vec3u(high) & masks;
+    let from_high = vec3u(predecessor ^ high) & masks;
+    let from_low = vec3u(predecessor ^ low) & masks;
+    let leaving = select(vec3u(0u), from_high, axes > high_axes)
+        | select(vec3u(0u), from_low, axes < low_axes);
+    let leave = leaving.x | leaving.y | leaving.z;
+    if leave == 0u {
+        return predecessor;
+    }
+
+    // Find the lowest set bit we can clear to bring the code back into the box
+    // without falling below the low corner. It must be at or above the highest
+    // recorded bit, since every code sharing the bits above that one is outside
+    // the box. Keep higher bits, set lower bits, then lower each coordinate
+    // to at most the high corner's coordinate.
+    let lowerable = select(
+            vec3u(0u),
+            masks & low_mask_vec3u(firstLeadingBit(from_low) + 1u),
+            axes > low_axes,
+        );
+    let candidates = (lowerable.x | lowerable.y | lowerable.z) & predecessor
+        & ~low_mask_u32(firstLeadingBit(leave));
+    let bit = firstTrailingBit(candidates);
+    let prefix = (predecessor & ~low_mask_u32(bit + 1u)) | low_mask_u32(bit);
+    let result = min(vec3u(prefix) & masks, high_axes);
+    return result.x | result.y | result.z;
+}
+
+/// Returns the code after moving a cell by the encoded offset along each axis.
+/// The resulting cell is `deinterleave_3d(code) + deinterleave_3d(offset)`,
+/// with each coordinate wrapped as described below.
+///
+/// Each coordinate wraps modulo 1024 independently: moving past the
+/// last cell wraps to the start without changing any other coordinate.
+/// To move in the negative direction, use `morton_sub_3d`.
+///
+/// Bits `30` and `31` are ignored in both inputs and always zero in the result.
+///
+/// Pass `offset` as cell counts along each axis, encoded with `interleave_3d`.
+/// For example, `interleave_3d(vec3u(1u, 0u, 0u))` moves one
+/// cell along `x`.
+///
+/// @family morton_add
+/// @variant type=vec3u
+@must_use public fn morton_add_3d(code: u32, offset: u32) -> u32 {
+    // Set the bits between each coordinate's bits so carries pass through
+    // those gaps. Keep only that coordinate's sum bits afterward.
+    let masks = morton_axis_masks_3d;
+    let sums = ((vec3u(code) | ~masks) + (vec3u(offset) & masks)) & masks;
+    return sums.x | sums.y | sums.z;
+}
+
+/// Returns the code after moving a cell back by the encoded offset along each axis.
+/// The resulting cell is `deinterleave_3d(code) - deinterleave_3d(offset)`,
+/// with each coordinate wrapped as described below.
+///
+/// Each coordinate wraps modulo 1024 independently: moving below
+/// zero wraps to the end without changing any other coordinate.
+///
+/// Bits `30` and `31` are ignored in both inputs and always zero in the result.
+///
+/// Pass `offset` as cell counts along each axis, encoded with `interleave_3d`.
+///
+/// @family morton_sub
+/// @variant type=vec3u
+@must_use public fn morton_sub_3d(code: u32, offset: u32) -> u32 {
+    // Clear the bits between each coordinate's bits so borrows pass through
+    // those gaps. Keep only that coordinate's difference bits afterward.
+    let masks = morton_axis_masks_3d;
+    let differences = ((vec3u(code) & masks) - (vec3u(offset) & masks)) & masks;
+    return differences.x | differences.y | differences.z;
 }
 
 /// Returns the Morton code of `cell` in shifted grid copy `shift`.

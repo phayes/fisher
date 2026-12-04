@@ -41,6 +41,82 @@
 //! positions against the query box. The lower bound of the first code starts
 //! the candidate range; the upper bound of the last code ends it.
 //!
+//! ## Box queries on codes
+//!
+//! Use these helpers to find grid cells inside a box using their Morton codes.
+//! Pass `low` and `high` as the codes of the box's lowest and highest corner
+//! cells. Both corners and all cells on the boundary are included. `low` and
+//! `high` are also the smallest and largest codes in the box. Codes between
+//! them can also represent cells outside the box, especially when the box is
+//! long and thin.
+//!
+//! - `morton_in_box_2d` and `morton_in_box_3d` test whether a code's cell is in the box.
+//! - `morton_next_in_box_2d` and `morton_next_in_box_3d` find the smallest
+//!   code in the box strictly greater than a given code. `morton_prev_in_box_2d`
+//!   and `morton_prev_in_box_3d` find the largest code strictly less than it.
+//!   If no such code exists, they return the input code; the 3D variants
+//!   clear bits `30` and `31` in the result.
+//! - `morton_add_2d`, `morton_add_3d`, `morton_sub_2d`, and `morton_sub_3d`
+//!   move a cell by an offset along each axis. Pass the offset as a Morton code.
+//!
+//! When scanning sorted codes, use the next code in the box to skip entries
+//! outside it. This example counts points in the grid cells covered by a 2D
+//! query box. For an exact point count, also check the original positions
+//! against the query bounds.
+//!
+//! ```wesl
+//! import nibe_gpu::bits::interleave::interleave_2d;
+//! import nibe_gpu::collections::search::{
+//!     sorted_search_begin,
+//!     sorted_search_done,
+//!     sorted_search_lower_step_u32,
+//!     sorted_search_probe,
+//!     sorted_search_result,
+//! };
+//! import nibe_gpu::spatial::grid::grid_cell_range_2d;
+//! import nibe_gpu::spatial::morton::{morton_in_box_2d, morton_next_in_box_2d};
+//!
+//! // Store `count` codes in ascending order, all encoded with `morton_code_2d`
+//! // using the same bounding box, `low` to `high`.
+//! @group(0) @binding(0) var<storage, read> keys: array<u32>;
+//!
+//! // Returns the first index from `start` to `count - 1` whose key is at
+//! // least `value`. Returns `count` if no key qualifies.
+//! fn first_not_below(start: u32, count: u32, value: u32) -> u32 {
+//!     var search = sorted_search_begin(start, count);
+//!     while (!sorted_search_done(search)) {
+//!         let at = sorted_search_probe(search);
+//!         search = sorted_search_lower_step_u32(search, keys[at], value);
+//!     }
+//!     return sorted_search_result(search);
+//! }
+//!
+//! fn count_in_box(query_low: vec2f, query_high: vec2f, low: vec2f, high: vec2f, count: u32) -> u32 {
+//!     // Use the same grid resolution as the stored codes: 65536 cells per axis.
+//!     let cells = grid_cell_range_2d(query_low, query_high, low, high, 65536u);
+//!     let first = interleave_2d(cells.low);
+//!     let last = interleave_2d(cells.high);
+//!
+//!     var found = 0u;
+//!     var i = first_not_below(0u, count, first);
+//!     while (i < count && keys[i] <= last) {
+//!         if (morton_in_box_2d(keys[i], first, last)) {
+//!             found++;
+//!             i++;
+//!         } else {
+//!             // Skip to the next possible match. One exists because this key
+//!             // is outside the box and below its highest corner code, `last`.
+//!             let next = morton_next_in_box_2d(keys[i], first, last);
+//!             i = first_not_below(i + 1u, count, next);
+//!         }
+//!     }
+//!     return found;
+//! }
+//! ```
+//!
+//! For shifted codes, use the same shifted copy for the stored codes and
+//! the query's corner codes.
+//!
 //! ## Shifted codes
 //!
 //! Even a small query box can cross a boundary between large cells, forcing
@@ -144,7 +220,7 @@
 // `bits::interleave`; the hierarchical and shifted helpers are also original.
 
 import nibe_gpu::bits::interleave::{interleave_2d, interleave_3d};
-import nibe_gpu::bits::mask::low_mask_u32;
+import nibe_gpu::bits::mask::{low_mask_u32, low_mask_vec2u, low_mask_vec3u};
 import nibe_gpu::spatial::grid::{grid_cell_2d, grid_cell_3d};
 
 /// Number of cells per axis before applying a shift: `32768`.
@@ -161,9 +237,10 @@ public const morton_shifted_cells_2d: u32 = 32768u;
 /// `morton_code_shifted_3d` uses this count automatically.
 public const morton_shifted_cells_3d: u32 = 512u;
 {% set grids = [
-    {"lanes": 2, "cells": 65536, "bits": 16, "code_bits": "all 32 bits", "levels": 16, "shifted_cells": 32768, "used_mask": "0xFFFFFFFF", "root_last": "0xFFFFFFFF"},
-    {"lanes": 3, "cells": 1024, "bits": 10, "code_bits": "bits `0` to `29`; bits `30` and `31` are always zero", "levels": 10, "shifted_cells": 512, "used_mask": "0x3FFFFFFF", "root_last": "0x3FFFFFFF"},
+    {"lanes": 2, "cells": 65536, "bits": 16, "code_bits": "all 32 bits", "levels": 16, "shifted_cells": 32768, "used_mask": "0xFFFFFFFF", "root_last": "0xFFFFFFFF", "axis_masks": "vec2u(0x55555555u, 0xAAAAAAAAu)"},
+    {"lanes": 3, "cells": 1024, "bits": 10, "code_bits": "bits `0` to `29`; bits `30` and `31` are always zero", "levels": 10, "shifted_cells": 512, "used_mask": "0x3FFFFFFF", "root_last": "0x3FFFFFFF", "axis_masks": "vec3u(0x09249249u, 0x12492492u, 0x24924924u)"},
 ] %}
+{% macro or_axes(v, lanes) %}{{ v }}.x | {{ v }}.y{% if lanes == 3 %} | {{ v }}.z{% endif %}{% endmacro %}
 {% for g in grids %}
 {% set t = types(kind="float", lanes=g.lanes)[0] %}
 {% set u = types(kind="integer", signed=false, lanes=g.lanes)[0] %}
@@ -247,6 +324,203 @@ public fn morton_cell_range_{{ g.lanes }}d(code: u32, level: u32) -> vec2u {
     let below = low_mask_u32(free_bits);
     let first = code & {{ g.used_mask }}u & ~below;
     return vec2u(first, first | below);
+}
+
+// Each mask selects one coordinate's bits: `x`, `y`{% if g.lanes == 3 %}, `z`{% endif %} in order.
+const morton_axis_masks_{{ g.lanes }}d = {{ g.axis_masks }};
+
+/// Returns whether `code` represents a cell inside the box, including its boundary.
+/// The codes `low` and `high` identify the lowest and highest corner cells.
+///
+/// Returns `true` when the cell `deinterleave_{{ g.lanes }}d(code)` is at or
+/// above `deinterleave_{{ g.lanes }}d(low)` and at or below
+/// `deinterleave_{{ g.lanes }}d(high)` on every axis. Returns `false` if the
+/// low corner is above the high corner on any axis.
+{%- if g.lanes == 3 %}
+///
+/// Bits `30` and `31` of every input are ignored.
+{%- endif %}
+///
+/// Use the same grid for the box corners and `code`. To encode the corners,
+/// interleave the `low` and `high` cells from `grid_cell_range_{{ g.lanes }}d`.
+/// For shifted codes, use `morton_code_shifted_cell_{{ g.lanes }}d` with the same shift.
+///
+{{ variant("morton_in_box", type=u) }}
+@must_use
+public fn morton_in_box_{{ g.lanes }}d(code: u32, low: u32, high: u32) -> bool {
+    // Compare each coordinate separately by keeping only its bits.
+    // Their numeric order is the same as the decoded coordinate's order.
+    let masks = morton_axis_masks_{{ g.lanes }}d;
+    let axes = {{ u.wgsl }}(code) & masks;
+    return all(axes >= ({{ u.wgsl }}(low) & masks)) && all(axes <= ({{ u.wgsl }}(high) & masks));
+}
+
+/// Returns the smallest code in the box that is strictly greater than `code`.
+/// The codes `low` and `high` identify the lowest and highest corner cells.
+///
+/// `low` and `high` are the smallest and largest codes in the box.
+/// In a sorted array, search for the first entry at least as large as the
+/// result to skip the gap before the next possible match.
+/// The input `code` may be inside or outside the box.
+///
+/// Returns `low` for any `code` below `low`. Returns `code` if no greater
+/// code exists in the box: exactly when `code >= high`.
+{%- if g.lanes == 3 %}
+///
+/// Bits `30` and `31` of all inputs are ignored. Both bits are zero in the
+/// result, even when no matching code exists.
+{%- endif %}
+///
+/// Requires the low corner's coordinates to be at or below the high corner's
+/// on every axis, as for a nonempty box in `morton_in_box_{{ g.lanes }}d`.
+/// Encode both corners in the same grid as `code`.
+///
+{{ variant("morton_next_in_box", type=u) }}
+@must_use
+public fn morton_next_in_box_{{ g.lanes }}d(code: u32, low: u32, high: u32) -> u32 {
+    // Stop at the highest corner code; no larger code can be in the box.
+    let current = code & {{ g.used_mask }}u;
+    if (current >= (high & {{ g.used_mask }}u)) {
+        return current;
+    }
+
+    // Try the next integer code. For coordinates outside the box, record
+    // the bits that differ from the exceeded bound. If none are outside,
+    // this code is the answer.
+    let successor = current + 1u;
+    let masks = morton_axis_masks_{{ g.lanes }}d;
+    let axes = {{ u.wgsl }}(successor) & masks;
+    let low_axes = {{ u.wgsl }}(low) & masks;
+    let high_axes = {{ u.wgsl }}(high) & masks;
+    let from_high = {{ u.wgsl }}(successor ^ high) & masks;
+    let from_low = {{ u.wgsl }}(successor ^ low) & masks;
+    let leaving = select({{ u.zero }}, from_high, axes > high_axes) | select({{ u.zero }}, from_low, axes < low_axes);
+    let leave = {{ or_axes("leaving", g.lanes) }};
+    if (leave == 0u) {
+        return successor;
+    }
+
+    // Find the lowest zero bit we can set to bring the code back into the box
+    // without exceeding the high corner. It must be at or above the highest
+    // recorded bit, since every code sharing the bits above that one is outside
+    // the box. Keep higher bits, clear lower bits, then raise each coordinate
+    // to at least the low corner's coordinate.
+    let raisable = select({{ u.zero }}, masks & low_mask_{{ u.name }}(firstLeadingBit(from_high) + 1u), axes < high_axes);
+    let candidates = ({{ or_axes("raisable", g.lanes) }}) & ~successor & ~low_mask_u32(firstLeadingBit(leave));
+    let bit = firstTrailingBit(candidates);
+    let prefix = (successor & ~low_mask_u32(bit + 1u)) | (1u << bit);
+    let result = max({{ u.wgsl }}(prefix) & masks, low_axes);
+    return {{ or_axes("result", g.lanes) }};
+}
+
+/// Returns the largest code in the box that is strictly less than `code`.
+/// The codes `low` and `high` identify the lowest and highest corner cells.
+///
+/// `low` and `high` are the smallest and largest codes in the box.
+/// Use this when scanning from larger codes to smaller ones. It also bounds
+/// a search from the other side: when a divide-and-conquer search over
+/// sorted codes reaches a code outside the box, only entries up to this
+/// result can match to its left, and only entries from
+/// `morton_next_in_box_{{ g.lanes }}d` onwards to its right.
+/// The input `code` may be inside or outside the box.
+///
+/// Returns `high` for any `code` above `high`. Returns `code` if no smaller
+/// code exists in the box: exactly when `code <= low`.
+{%- if g.lanes == 3 %}
+///
+/// Bits `30` and `31` of all inputs are ignored. Both bits are zero in the
+/// result, even when no matching code exists.
+{%- endif %}
+///
+/// Requires the low corner's coordinates to be at or below the high corner's
+/// on every axis, as for a nonempty box in `morton_in_box_{{ g.lanes }}d`.
+/// Encode both corners in the same grid as `code`.
+///
+{{ variant("morton_prev_in_box", type=u) }}
+@must_use
+public fn morton_prev_in_box_{{ g.lanes }}d(code: u32, low: u32, high: u32) -> u32 {
+    // Stop at the lowest corner code; no smaller code can be in the box.
+    let current = code & {{ g.used_mask }}u;
+    if (current <= (low & {{ g.used_mask }}u)) {
+        return current;
+    }
+
+    // Try the previous integer code. For coordinates outside the box, record
+    // the bits that differ from the exceeded bound. If none are outside,
+    // this code is the answer.
+    let predecessor = current - 1u;
+    let masks = morton_axis_masks_{{ g.lanes }}d;
+    let axes = {{ u.wgsl }}(predecessor) & masks;
+    let low_axes = {{ u.wgsl }}(low) & masks;
+    let high_axes = {{ u.wgsl }}(high) & masks;
+    let from_high = {{ u.wgsl }}(predecessor ^ high) & masks;
+    let from_low = {{ u.wgsl }}(predecessor ^ low) & masks;
+    let leaving = select({{ u.zero }}, from_high, axes > high_axes) | select({{ u.zero }}, from_low, axes < low_axes);
+    let leave = {{ or_axes("leaving", g.lanes) }};
+    if (leave == 0u) {
+        return predecessor;
+    }
+
+    // Find the lowest set bit we can clear to bring the code back into the box
+    // without falling below the low corner. It must be at or above the highest
+    // recorded bit, since every code sharing the bits above that one is outside
+    // the box. Keep higher bits, set lower bits, then lower each coordinate
+    // to at most the high corner's coordinate.
+    let lowerable = select({{ u.zero }}, masks & low_mask_{{ u.name }}(firstLeadingBit(from_low) + 1u), axes > low_axes);
+    let candidates = ({{ or_axes("lowerable", g.lanes) }}) & predecessor & ~low_mask_u32(firstLeadingBit(leave));
+    let bit = firstTrailingBit(candidates);
+    let prefix = (predecessor & ~low_mask_u32(bit + 1u)) | low_mask_u32(bit);
+    let result = min({{ u.wgsl }}(prefix) & masks, high_axes);
+    return {{ or_axes("result", g.lanes) }};
+}
+
+/// Returns the code after moving a cell by the encoded offset along each axis.
+/// The resulting cell is `deinterleave_{{ g.lanes }}d(code) + deinterleave_{{ g.lanes }}d(offset)`,
+/// with each coordinate wrapped as described below.
+///
+/// Each coordinate wraps modulo {{ g.cells }} independently: moving past the
+/// last cell wraps to the start without changing any other coordinate.
+/// To move in the negative direction, use `morton_sub_{{ g.lanes }}d`.
+{%- if g.lanes == 3 %}
+///
+/// Bits `30` and `31` are ignored in both inputs and always zero in the result.
+{%- endif %}
+///
+/// Pass `offset` as cell counts along each axis, encoded with `interleave_{{ g.lanes }}d`.
+/// For example, `interleave_{{ g.lanes }}d({{ u.wgsl }}(1u, {{ "0u" if g.lanes == 2 else "0u, 0u" }}))` moves one
+/// cell along `x`.
+///
+{{ variant("morton_add", type=u) }}
+@must_use
+public fn morton_add_{{ g.lanes }}d(code: u32, offset: u32) -> u32 {
+    // Set the bits between each coordinate's bits so carries pass through
+    // those gaps. Keep only that coordinate's sum bits afterward.
+    let masks = morton_axis_masks_{{ g.lanes }}d;
+    let sums = (({{ u.wgsl }}(code) | ~masks) + ({{ u.wgsl }}(offset) & masks)) & masks;
+    return {{ or_axes("sums", g.lanes) }};
+}
+
+/// Returns the code after moving a cell back by the encoded offset along each axis.
+/// The resulting cell is `deinterleave_{{ g.lanes }}d(code) - deinterleave_{{ g.lanes }}d(offset)`,
+/// with each coordinate wrapped as described below.
+///
+/// Each coordinate wraps modulo {{ g.cells }} independently: moving below
+/// zero wraps to the end without changing any other coordinate.
+{%- if g.lanes == 3 %}
+///
+/// Bits `30` and `31` are ignored in both inputs and always zero in the result.
+{%- endif %}
+///
+/// Pass `offset` as cell counts along each axis, encoded with `interleave_{{ g.lanes }}d`.
+///
+{{ variant("morton_sub", type=u) }}
+@must_use
+public fn morton_sub_{{ g.lanes }}d(code: u32, offset: u32) -> u32 {
+    // Clear the bits between each coordinate's bits so borrows pass through
+    // those gaps. Keep only that coordinate's difference bits afterward.
+    let masks = morton_axis_masks_{{ g.lanes }}d;
+    let differences = (({{ u.wgsl }}(code) & masks) - ({{ u.wgsl }}(offset) & masks)) & masks;
+    return {{ or_axes("differences", g.lanes) }};
 }
 
 /// Returns the Morton code of `cell` in shifted grid copy `shift`.
