@@ -27,8 +27,9 @@
 //!
 //! Boxes come in `f32`, `i32` and `u32` versions. Integer boxes describe
 //! blocks of grid cells, including both end cells, such as the ranges returned
-//! by `nibe_gpu::spatial::grid`. Every test on integer boxes is exact. The distance and ray functions are for
-//! `f32` boxes only.
+//! by `nibe_gpu::spatial::grid`. Every test on integer boxes is exact. The
+//! functions for finding centres, measuring half-sizes, adding padding,
+//! transforming boxes, measuring distances and testing rays require `f32` boxes.
 //!
 //! `box_contains_point` and `box_overlaps` count the boundary as part of the
 //! box. `box_point_side` tells points inside, on the boundary, and outside
@@ -147,6 +148,139 @@ public struct Box_vec2f {
 @must_use public fn box_overlaps_vec2f(a: Box_vec2f, b: Box_vec2f) -> bool {
     let touching = all(a.low <= b.high) && all(b.low <= a.high);
     return touching && !box_is_empty_vec2f(a) && !box_is_empty_vec2f(b);
+}
+
+/// Returns the box containing only the region shared by `a` and `b`.
+/// Use it to limit a search box to the bounds of a scene, for example.
+///
+/// If the boxes share nothing or either is empty, the result is empty,
+/// just as `box_overlaps_vec2f(a, b)` returns `false`.
+///
+/// Boxes that only touch return their shared boundary as a non-empty box.
+/// To check for overlap with positive size along every axis, use
+/// `all(max(a.low, b.low) < min(a.high, b.high))` instead.
+///
+/// @family box_intersection
+/// @variant type=vec2f
+@must_use public fn box_intersection_vec2f(a: Box_vec2f, b: Box_vec2f) -> Box_vec2f {
+    // If either input has `low > high` on an axis, these bounds keep
+    // that axis empty.
+    return Box_vec2f(max(a.low, b.low), min(a.high, b.high));
+}
+
+/// Returns the midpoint between the `low` and `high` corners of `box`.
+///
+/// The coordinates are rounded to `f32` precision.
+///
+/// Requires a non-empty box.
+///
+/// @family box_centre
+/// @variant type=vec2f
+@must_use public fn box_centre_vec2f(box: Box_vec2f) -> vec2f {
+    return (box.low + box.high) * 0.5;
+}
+
+/// Returns the distance from the centre of `box` to each side along each
+/// axis, also called its half-extents.
+///
+/// Rounding to `f32` means that rebuilding the box with
+/// `box_from_centre_half_extents_vec2f` may not preserve its corners.
+/// To keep every original point inside, use `box_pad_vec2f` on the
+/// rebuilt box with a margin large enough to cover the rounding error.
+///
+/// Requires a non-empty box.
+///
+/// @family box_half_extents
+/// @variant type=vec2f
+@must_use public fn box_half_extents_vec2f(box: Box_vec2f) -> vec2f {
+    return (box.high - box.low) * 0.5;
+}
+
+/// Returns a box centred at `centre`, with `half_extents` giving the
+/// distance to each side along each axis. Its corners are
+/// `centre - half_extents` and `centre + half_extents`.
+///
+/// A zero half-extent makes the box flat along that axis, but not empty.
+/// Use `box_empty_vec2f` for a box containing no points.
+///
+/// The corners are rounded to `f32` precision.
+///
+/// Requires every component of `half_extents` to be nonnegative.
+///
+/// @family box_from_centre_half_extents
+/// @variant type=vec2f
+@must_use
+public fn box_from_centre_half_extents_vec2f(centre: vec2f, half_extents: vec2f) -> Box_vec2f {
+    return Box_vec2f(centre - half_extents, centre + half_extents);
+}
+
+/// Returns a box with corners `low - margin` and `high + margin`, moving
+/// both sides on each axis by that axis's component of `margin`.
+///
+/// Positive margins expand the box. Negative margins shrink it and can make
+/// it empty. An empty input stays empty for any margin.
+///
+/// The corner coordinates are rounded to `f32` precision, so a very small
+/// margin may leave a coordinate unchanged.
+///
+/// @family box_pad
+/// @variant type=vec2f
+@must_use public fn box_pad_vec2f(box: Box_vec2f, margin: vec2f) -> Box_vec2f {
+    if box_is_empty_vec2f(box) {
+        return box;
+    }
+    return Box_vec2f(box.low - margin, box.high + margin);
+}
+
+/// Returns the bounds of `box` after applying `linear * point + translation`
+/// to its points. The result stays aligned with the coordinate axes, even
+/// when the transformed box is tilted.
+///
+/// `linear` rotates, scales or shears (slants) the box; `translation` then
+/// moves it. To bound a rotated box, pass
+/// `box_from_centre_half_extents_vec2f(vec2f(0.0), half_extents)`, its
+/// rotation matrix as `linear`, and its centre as `translation`.
+///
+/// An empty input returns an empty box.
+///
+/// The bounds are exact when every entry of `linear` is `0`, `1` or `-1`,
+/// each row has at most one nonzero entry, and adding `translation` is exact.
+/// This includes leaving the box unchanged, moving it, and swapping or
+/// mirroring axes, provided the translation introduces no rounding.
+///
+/// Otherwise, the bounds are the smallest enclosing box apart from rounding
+/// error. Rounding can leave some transformed points just outside the result.
+/// To include them all, use `box_pad_vec2f` with a margin large enough
+/// to cover that error.
+///
+/// @family box_transform
+/// @variant type=vec2f
+@must_use
+public fn box_transform_vec2f(box: Box_vec2f, linear: mat2x2f, translation: vec2f) -> Box_vec2f {
+    // Use zero corners to avoid calculations with an empty box's extreme
+    // bounds. Return an empty box after the calculations.
+    let empty = box_is_empty_vec2f(box);
+    let low = select(box.low, vec2f(0.0), empty);
+    let high = select(box.high, vec2f(0.0), empty);
+
+    // For each input axis, multiply both endpoints by its matrix column.
+    // Add the smaller product on each output axis to the lower bound, and
+    // the larger to the upper bound.
+    var new_low = translation;
+    var new_high = translation;
+    let from_low_x = linear[0] * low.x;
+    let from_high_x = linear[0] * high.x;
+    new_low += min(from_low_x, from_high_x);
+    new_high += max(from_low_x, from_high_x);
+    let from_low_y = linear[1] * low.y;
+    let from_high_y = linear[1] * high.y;
+    new_low += min(from_low_y, from_high_y);
+    new_high += max(from_low_y, from_high_y);
+
+    if empty {
+        return box_empty_vec2f();
+    }
+    return Box_vec2f(new_low, new_high);
 }
 
 /// Returns the squared distance from `point` to the nearest point of `box`:
@@ -320,6 +454,23 @@ public struct Box_vec2i {
     return touching && !box_is_empty_vec2i(a) && !box_is_empty_vec2i(b);
 }
 
+/// Returns the box containing only the region shared by `a` and `b`.
+/// Use it to limit a search box to the bounds of a scene, for example.
+///
+/// If the boxes share nothing or either is empty, the result is empty,
+/// just as `box_overlaps_vec2i(a, b)` returns `false`.
+///
+/// The result includes the cells at both corners. If the boxes share only
+/// one layer of cells, the result is one cell thick along that axis.
+///
+/// @family box_intersection
+/// @variant type=vec2i
+@must_use public fn box_intersection_vec2i(a: Box_vec2i, b: Box_vec2i) -> Box_vec2i {
+    // If either input has `low > high` on an axis, these bounds keep
+    // that axis empty.
+    return Box_vec2i(max(a.low, b.low), min(a.high, b.high));
+}
+
 /// An axis-aligned box covering every point from `low` to `high`, inclusive.
 /// The box is empty when `low` is above `high` in any component.
 /// @family Box
@@ -429,6 +580,23 @@ public struct Box_vec2u {
 @must_use public fn box_overlaps_vec2u(a: Box_vec2u, b: Box_vec2u) -> bool {
     let touching = all(a.low <= b.high) && all(b.low <= a.high);
     return touching && !box_is_empty_vec2u(a) && !box_is_empty_vec2u(b);
+}
+
+/// Returns the box containing only the region shared by `a` and `b`.
+/// Use it to limit a search box to the bounds of a scene, for example.
+///
+/// If the boxes share nothing or either is empty, the result is empty,
+/// just as `box_overlaps_vec2u(a, b)` returns `false`.
+///
+/// The result includes the cells at both corners. If the boxes share only
+/// one layer of cells, the result is one cell thick along that axis.
+///
+/// @family box_intersection
+/// @variant type=vec2u
+@must_use public fn box_intersection_vec2u(a: Box_vec2u, b: Box_vec2u) -> Box_vec2u {
+    // If either input has `low > high` on an axis, these bounds keep
+    // that axis empty.
+    return Box_vec2u(max(a.low, b.low), min(a.high, b.high));
 }
 
 /// An axis-aligned box covering every point from `low` to `high`, inclusive.
@@ -541,6 +709,143 @@ public struct Box_vec3f {
 @must_use public fn box_overlaps_vec3f(a: Box_vec3f, b: Box_vec3f) -> bool {
     let touching = all(a.low <= b.high) && all(b.low <= a.high);
     return touching && !box_is_empty_vec3f(a) && !box_is_empty_vec3f(b);
+}
+
+/// Returns the box containing only the region shared by `a` and `b`.
+/// Use it to limit a search box to the bounds of a scene, for example.
+///
+/// If the boxes share nothing or either is empty, the result is empty,
+/// just as `box_overlaps_vec3f(a, b)` returns `false`.
+///
+/// Boxes that only touch return their shared boundary as a non-empty box.
+/// To check for overlap with positive size along every axis, use
+/// `all(max(a.low, b.low) < min(a.high, b.high))` instead.
+///
+/// @family box_intersection
+/// @variant type=vec3f
+@must_use public fn box_intersection_vec3f(a: Box_vec3f, b: Box_vec3f) -> Box_vec3f {
+    // If either input has `low > high` on an axis, these bounds keep
+    // that axis empty.
+    return Box_vec3f(max(a.low, b.low), min(a.high, b.high));
+}
+
+/// Returns the midpoint between the `low` and `high` corners of `box`.
+///
+/// The coordinates are rounded to `f32` precision.
+///
+/// Requires a non-empty box.
+///
+/// @family box_centre
+/// @variant type=vec3f
+@must_use public fn box_centre_vec3f(box: Box_vec3f) -> vec3f {
+    return (box.low + box.high) * 0.5;
+}
+
+/// Returns the distance from the centre of `box` to each side along each
+/// axis, also called its half-extents.
+///
+/// Rounding to `f32` means that rebuilding the box with
+/// `box_from_centre_half_extents_vec3f` may not preserve its corners.
+/// To keep every original point inside, use `box_pad_vec3f` on the
+/// rebuilt box with a margin large enough to cover the rounding error.
+///
+/// Requires a non-empty box.
+///
+/// @family box_half_extents
+/// @variant type=vec3f
+@must_use public fn box_half_extents_vec3f(box: Box_vec3f) -> vec3f {
+    return (box.high - box.low) * 0.5;
+}
+
+/// Returns a box centred at `centre`, with `half_extents` giving the
+/// distance to each side along each axis. Its corners are
+/// `centre - half_extents` and `centre + half_extents`.
+///
+/// A zero half-extent makes the box flat along that axis, but not empty.
+/// Use `box_empty_vec3f` for a box containing no points.
+///
+/// The corners are rounded to `f32` precision.
+///
+/// Requires every component of `half_extents` to be nonnegative.
+///
+/// @family box_from_centre_half_extents
+/// @variant type=vec3f
+@must_use
+public fn box_from_centre_half_extents_vec3f(centre: vec3f, half_extents: vec3f) -> Box_vec3f {
+    return Box_vec3f(centre - half_extents, centre + half_extents);
+}
+
+/// Returns a box with corners `low - margin` and `high + margin`, moving
+/// both sides on each axis by that axis's component of `margin`.
+///
+/// Positive margins expand the box. Negative margins shrink it and can make
+/// it empty. An empty input stays empty for any margin.
+///
+/// The corner coordinates are rounded to `f32` precision, so a very small
+/// margin may leave a coordinate unchanged.
+///
+/// @family box_pad
+/// @variant type=vec3f
+@must_use public fn box_pad_vec3f(box: Box_vec3f, margin: vec3f) -> Box_vec3f {
+    if box_is_empty_vec3f(box) {
+        return box;
+    }
+    return Box_vec3f(box.low - margin, box.high + margin);
+}
+
+/// Returns the bounds of `box` after applying `linear * point + translation`
+/// to its points. The result stays aligned with the coordinate axes, even
+/// when the transformed box is tilted.
+///
+/// `linear` rotates, scales or shears (slants) the box; `translation` then
+/// moves it. To bound a rotated box, pass
+/// `box_from_centre_half_extents_vec3f(vec3f(0.0), half_extents)`, its
+/// rotation matrix as `linear`, and its centre as `translation`.
+///
+/// An empty input returns an empty box.
+///
+/// The bounds are exact when every entry of `linear` is `0`, `1` or `-1`,
+/// each row has at most one nonzero entry, and adding `translation` is exact.
+/// This includes leaving the box unchanged, moving it, and swapping or
+/// mirroring axes, provided the translation introduces no rounding.
+///
+/// Otherwise, the bounds are the smallest enclosing box apart from rounding
+/// error. Rounding can leave some transformed points just outside the result.
+/// To include them all, use `box_pad_vec3f` with a margin large enough
+/// to cover that error.
+///
+/// @family box_transform
+/// @variant type=vec3f
+@must_use
+public fn box_transform_vec3f(box: Box_vec3f, linear: mat3x3f, translation: vec3f) -> Box_vec3f {
+    // Use zero corners to avoid calculations with an empty box's extreme
+    // bounds. Return an empty box after the calculations.
+    let empty = box_is_empty_vec3f(box);
+    let low = select(box.low, vec3f(0.0), empty);
+    let high = select(box.high, vec3f(0.0), empty);
+
+    // For each input axis, multiply both endpoints by its matrix column.
+    // Add the smaller product on each output axis to the lower bound, and
+    // the larger to the upper bound.
+    var new_low = translation;
+    var new_high = translation;
+    let from_low_x = linear[0] * low.x;
+    let from_high_x = linear[0] * high.x;
+    new_low += min(from_low_x, from_high_x);
+    new_high += max(from_low_x, from_high_x);
+    let from_low_y = linear[1] * low.y;
+    let from_high_y = linear[1] * high.y;
+    new_low += min(from_low_y, from_high_y);
+    new_high += max(from_low_y, from_high_y);
+    let from_low_z = linear[2] * low.z;
+    let from_high_z = linear[2] * high.z;
+    new_low += min(from_low_z, from_high_z);
+    new_high += max(from_low_z, from_high_z);
+
+    if empty {
+        return box_empty_vec3f();
+    }
+    return Box_vec3f(new_low, new_high);
 }
 
 /// Returns the squared distance from `point` to the nearest point of `box`:
@@ -714,6 +1019,23 @@ public struct Box_vec3i {
     return touching && !box_is_empty_vec3i(a) && !box_is_empty_vec3i(b);
 }
 
+/// Returns the box containing only the region shared by `a` and `b`.
+/// Use it to limit a search box to the bounds of a scene, for example.
+///
+/// If the boxes share nothing or either is empty, the result is empty,
+/// just as `box_overlaps_vec3i(a, b)` returns `false`.
+///
+/// The result includes the cells at both corners. If the boxes share only
+/// one layer of cells, the result is one cell thick along that axis.
+///
+/// @family box_intersection
+/// @variant type=vec3i
+@must_use public fn box_intersection_vec3i(a: Box_vec3i, b: Box_vec3i) -> Box_vec3i {
+    // If either input has `low > high` on an axis, these bounds keep
+    // that axis empty.
+    return Box_vec3i(max(a.low, b.low), min(a.high, b.high));
+}
+
 /// An axis-aligned box covering every point from `low` to `high`, inclusive.
 /// The box is empty when `low` is above `high` in any component.
 /// @family Box
@@ -823,4 +1145,21 @@ public struct Box_vec3u {
 @must_use public fn box_overlaps_vec3u(a: Box_vec3u, b: Box_vec3u) -> bool {
     let touching = all(a.low <= b.high) && all(b.low <= a.high);
     return touching && !box_is_empty_vec3u(a) && !box_is_empty_vec3u(b);
+}
+
+/// Returns the box containing only the region shared by `a` and `b`.
+/// Use it to limit a search box to the bounds of a scene, for example.
+///
+/// If the boxes share nothing or either is empty, the result is empty,
+/// just as `box_overlaps_vec3u(a, b)` returns `false`.
+///
+/// The result includes the cells at both corners. If the boxes share only
+/// one layer of cells, the result is one cell thick along that axis.
+///
+/// @family box_intersection
+/// @variant type=vec3u
+@must_use public fn box_intersection_vec3u(a: Box_vec3u, b: Box_vec3u) -> Box_vec3u {
+    // If either input has `low > high` on an axis, these bounds keep
+    // that axis empty.
+    return Box_vec3u(max(a.low, b.low), min(a.high, b.high));
 }

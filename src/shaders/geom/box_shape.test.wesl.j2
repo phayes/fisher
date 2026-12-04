@@ -1,0 +1,184 @@
+// Check box centres, half-extents, construction, padding and transformed
+// bounds against hand-calculated values. The expected calculations are exact
+// in `f32`, so these tests need no rounding tolerance.
+{% for t in types(kind="float") if t.lanes in [2, 3] %}
+import nibe_gpu::geom::box::{Box_{{ t.name }}, box_centre_{{ t.name }}, box_empty_{{ t.name }}, box_from_centre_half_extents_{{ t.name }}, box_half_extents_{{ t.name }}, box_is_empty_{{ t.name }}, box_pad_{{ t.name }}, box_transform_{{ t.name }}};
+{% endfor %}
+{% for t in types(kind="float") if t.lanes in [2, 3] %}
+{% set n = t.lanes %}
+
+// Check centres and half-sizes for unequal side lengths, negative coordinates
+// and a box containing a single point.
+@expects(vec4<bool>(true))
+fn test_box_centre_and_half_extents_{{ t.name }}() -> vec4<bool> {
+    let wide = Box_{{ t.name }}({{ literal(t, [1, 2, 3][:n]) }}, {{ literal(t, [5, 8, 4][:n]) }});
+    let negative = Box_{{ t.name }}({{ literal(t, [-6, -1, -3][:n]) }}, {{ literal(t, [-2, 7, -3][:n]) }});
+    let point = Box_{{ t.name }}({{ literal(t, [2, -4, 7][:n]) }}, {{ literal(t, [2, -4, 7][:n]) }});
+    return vec4(
+        all(box_centre_{{ t.name }}(wide) == {{ literal(t, [3, 5, 3.5][:n]) }}) && all(box_half_extents_{{ t.name }}(wide) == {{ literal(t, [2, 3, 0.5][:n]) }}),
+        all(box_centre_{{ t.name }}(negative) == {{ literal(t, [-4, 3, -3][:n]) }}),
+        all(box_half_extents_{{ t.name }}(negative) == {{ literal(t, [2, 4, 0][:n]) }}),
+        all(box_centre_{{ t.name }}(point) == {{ literal(t, [2, -4, 7][:n]) }}) && all(box_half_extents_{{ t.name }}(point) == {{ t.zero }}),
+    );
+}
+
+// Check the corners built from a centre and half-extents. A zero half-extent
+// makes the box flat along that axis without making it empty.
+@expects(vec4<bool>(true))
+fn test_box_from_centre_half_extents_{{ t.name }}() -> vec4<bool> {
+    let box = box_from_centre_half_extents_{{ t.name }}({{ literal(t, [3, 5, 3.5][:n]) }}, {{ literal(t, [2, 3, 0.5][:n]) }});
+    let flat = box_from_centre_half_extents_{{ t.name }}({{ literal(t, [-4, 3, -3][:n]) }}, {{ literal(t, [0, 4, 0][:n]) }});
+    return vec4(
+        all(box.low == {{ literal(t, [1, 2, 3][:n]) }}),
+        all(box.high == {{ literal(t, [5, 8, 4][:n]) }}),
+        all(flat.low == {{ literal(t, [-4, -1, -3][:n]) }}) && all(flat.high == {{ literal(t, [-4, 7, -3][:n]) }}),
+        !box_is_empty_{{ t.name }}(flat),
+    );
+}
+
+// Positive padding expands both sides of each axis by the specified margin.
+@expects(vec2<bool>(true))
+fn test_box_pad_grows_{{ t.name }}() -> vec2<bool> {
+    let box = Box_{{ t.name }}({{ literal(t, [1, 2, 3][:n]) }}, {{ literal(t, [5, 8, 4][:n]) }});
+    let padded = box_pad_{{ t.name }}(box, {{ literal(t, [1, 0.5, 2][:n]) }});
+    return vec2(
+        all(padded.low == {{ literal(t, [0, 1.5, 1][:n]) }}),
+        all(padded.high == {{ literal(t, [6, 8.5, 6][:n]) }}),
+    );
+}
+
+// Negative padding shrinks the box. Removing more than its full size on
+// any axis makes it empty.
+@expects(vec3<bool>(true))
+fn test_box_pad_shrinks_{{ t.name }}() -> vec3<bool> {
+    let box = Box_{{ t.name }}({{ literal(t, [1, 2, 3][:n]) }}, {{ literal(t, [5, 8, 4][:n]) }});
+    let shrunk = box_pad_{{ t.name }}(box, {{ literal(t, [-1, -2, 0][:n]) }});
+    let gone = box_pad_{{ t.name }}(box, {{ literal(t, [-1, -3.5, -1][:n]) }});
+    return vec3(
+        all(shrunk.low == {{ literal(t, [2, 4, 3][:n]) }}),
+        all(shrunk.high == {{ literal(t, [4, 6, 4][:n]) }}),
+        box_is_empty_{{ t.name }}(gone),
+    );
+}
+
+// Padding preserves empty boxes, even when the margin would otherwise move
+// their corners far enough apart to enclose points.
+@expects(vec2<bool>(true))
+fn test_box_pad_keeps_empty_{{ t.name }}() -> vec2<bool> {
+    let inverted = Box_{{ t.name }}({{ literal(t, [5, 0, 0][:n]) }}, {{ literal(t, [4, 1, 1][:n]) }});
+    return vec2(
+        box_is_empty_{{ t.name }}(box_pad_{{ t.name }}(inverted, {{ literal(t, 1) }})),
+        box_is_empty_{{ t.name }}(box_pad_{{ t.name }}(box_empty_{{ t.name }}(), {{ literal(t, 100) }})),
+    );
+}
+{% endfor %}
+
+// Check the bounds after slanting, scaling and moving a 3D box. The expected
+// corners also catch a mix-up between matrix rows and columns.
+@expects(vec2<bool>(true))
+fn test_box_transform_shear_vec3f() -> vec2<bool> {
+    let box = Box_vec3f(vec3f(1.0, 2.0, 3.0), vec3f(5.0, 8.0, 4.0));
+    let linear = mat3x3f(vec3f(2.0, 0.0, 1.0), vec3f(-1.0, 3.0, 0.0), vec3f(0.0, 0.0, -2.0));
+    let mapped = box_transform_vec3f(box, linear, vec3f(10.0, 20.0, 30.0));
+    return vec2(
+        all(mapped.low == vec3f(4.0, 26.0, 23.0)),
+        all(mapped.high == vec3f(18.0, 44.0, 29.0)),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_box_transform_shear_vec2f() -> vec2<bool> {
+    let box = Box_vec2f(vec2f(1.0, -2.0), vec2f(3.0, 4.0));
+    let linear = mat2x2f(vec2f(1.0, 2.0), vec2f(-3.0, 0.5));
+    let mapped = box_transform_vec2f(box, linear, vec2f(-1.0, 5.0));
+    return vec2(
+        all(mapped.low == vec2f(-12.0, 6.0)),
+        all(mapped.high == vec2f(8.0, 13.0)),
+    );
+}
+
+// An identity transform leaves the corners unchanged, even near `1e7`,
+// where `f32` can represent these corners but not their midpoint.
+@expects(vec2<bool>(true))
+fn test_box_transform_identity_exact_vec3f() -> vec2<bool> {
+    let box = Box_vec3f(vec3f(10000001.0, -10000003.0, 5.0), vec3f(10000002.0, -10000000.0, 5.0));
+    let identity = mat3x3f(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 1.0, 0.0), vec3f(0.0, 0.0, 1.0));
+    let mapped = box_transform_vec3f(box, identity, vec3f(0.0));
+    return vec2(
+        all(mapped.low == vec3f(10000001.0, -10000003.0, 5.0)),
+        all(mapped.high == vec3f(10000002.0, -10000000.0, 5.0)),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_box_transform_identity_exact_vec2f() -> vec2<bool> {
+    let box = Box_vec2f(vec2f(10000001.0, -10000003.0), vec2f(10000002.0, -10000000.0));
+    let identity = mat2x2f(vec2f(1.0, 0.0), vec2f(0.0, 1.0));
+    let mapped = box_transform_vec2f(box, identity, vec2f(0.0));
+    return vec2(
+        all(mapped.low == vec2f(10000001.0, -10000003.0)),
+        all(mapped.high == vec2f(10000002.0, -10000000.0)),
+    );
+}
+
+// Translation moves both corners by the given offset in 2D and 3D.
+@expects(vec4<bool>(true))
+fn test_box_transform_translation_only() -> vec4<bool> {
+    let box3 = Box_vec3f(vec3f(1.0, 2.0, 3.0), vec3f(5.0, 8.0, 4.0));
+    let identity3 = mat3x3f(vec3f(1.0, 0.0, 0.0), vec3f(0.0, 1.0, 0.0), vec3f(0.0, 0.0, 1.0));
+    let moved3 = box_transform_vec3f(box3, identity3, vec3f(0.5, -2.0, 3.0));
+    let box2 = Box_vec2f(vec2f(1.0, -2.0), vec2f(3.0, 4.0));
+    let moved2 = box_transform_vec2f(box2, mat2x2f(vec2f(1.0, 0.0), vec2f(0.0, 1.0)), vec2f(-1.5, 2.0));
+    return vec4(
+        all(moved3.low == vec3f(1.5, 0.0, 6.0)),
+        all(moved3.high == vec3f(5.5, 6.0, 7.0)),
+        all(moved2.low == vec2f(-0.5, 0.0)),
+        all(moved2.high == vec2f(1.5, 6.0)),
+    );
+}
+
+// Mirroring reverses the bounds along an axis while keeping low <= high.
+// Check a 2D mirror and a 3D mirror combined with an axis swap and translation.
+@expects(vec4<bool>(true))
+fn test_box_transform_mirror() -> vec4<bool> {
+    let box3 = Box_vec3f(vec3f(1.0, 2.0, 3.0), vec3f(5.0, 8.0, 4.0));
+    let mirror_swap = mat3x3f(vec3f(-1.0, 0.0, 0.0), vec3f(0.0, 0.0, 1.0), vec3f(0.0, 1.0, 0.0));
+    let mapped3 = box_transform_vec3f(box3, mirror_swap, vec3f(100.0, 0.0, -10.0));
+    let box2 = Box_vec2f(vec2f(1.0, -2.0), vec2f(3.0, 4.0));
+    let mapped2 = box_transform_vec2f(box2, mat2x2f(vec2f(1.0, 0.0), vec2f(0.0, -1.0)), vec2f(0.0));
+    return vec4(
+        all(mapped3.low == vec3f(95.0, 3.0, -8.0)),
+        all(mapped3.high == vec3f(99.0, 4.0, -2.0)),
+        all(mapped2.low == vec2f(1.0, -4.0)),
+        all(mapped2.high == vec2f(3.0, 2.0)),
+    );
+}
+
+// A quarter turn makes a box of width 6 and height 2 into one of width 2
+// and height 6. Translation places its centre at (5, 5).
+@expects(vec2<bool>(true))
+fn test_box_transform_rotated_box_vec2f() -> vec2<bool> {
+    let local = box_from_centre_half_extents_vec2f(vec2f(0.0), vec2f(3.0, 1.0));
+    let quarter_turn = mat2x2f(vec2f(0.0, 1.0), vec2f(-1.0, 0.0));
+    let mapped = box_transform_vec2f(local, quarter_turn, vec2f(5.0, 5.0));
+    return vec2(
+        all(mapped.low == vec2f(4.0, 2.0)),
+        all(mapped.high == vec2f(6.0, 8.0)),
+    );
+}
+
+// Transforming an empty box keeps it empty, even with a zero matrix that
+// would collapse a non-empty box to the translation point.
+@expects(vec4<bool>(true))
+fn test_box_transform_keeps_empty() -> vec4<bool> {
+    let inverted3 = Box_vec3f(vec3f(1.0, 5.0, 1.0), vec3f(2.0, 4.0, 2.0));
+    let inverted2 = Box_vec2f(vec2f(1.0, 5.0), vec2f(2.0, 4.0));
+    let shear3 = mat3x3f(vec3f(2.0, 0.0, 1.0), vec3f(-1.0, 3.0, 0.0), vec3f(0.0, 0.0, -2.0));
+    let shear2 = mat2x2f(vec2f(1.0, 2.0), vec2f(-3.0, 0.5));
+    return vec4(
+        box_is_empty_vec3f(box_transform_vec3f(inverted3, mat3x3f(), vec3f(1.0))),
+        box_is_empty_vec3f(box_transform_vec3f(box_empty_vec3f(), shear3, vec3f(0.0))),
+        box_is_empty_vec2f(box_transform_vec2f(inverted2, mat2x2f(), vec2f(1.0))),
+        box_is_empty_vec2f(box_transform_vec2f(box_empty_vec2f(), shear2, vec2f(0.0))),
+    );
+}

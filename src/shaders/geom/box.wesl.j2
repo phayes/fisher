@@ -26,8 +26,9 @@
 //!
 //! Boxes come in `f32`, `i32` and `u32` versions. Integer boxes describe
 //! blocks of grid cells, including both end cells, such as the ranges returned
-//! by `nibe_gpu::spatial::grid`. Every test on integer boxes is exact. The distance and ray functions are for
-//! `f32` boxes only.
+//! by `nibe_gpu::spatial::grid`. Every test on integer boxes is exact. The
+//! functions for finding centres, measuring half-sizes, adding padding,
+//! transforming boxes, measuring distances and testing rays require `f32` boxes.
 //!
 //! `box_contains_point` and `box_overlaps` count the boundary as part of the
 //! box. `box_point_side` tells points inside, on the boundary, and outside
@@ -159,7 +160,142 @@ public fn box_overlaps_{{ t.name }}(a: Box_{{ t.name }}, b: Box_{{ t.name }}) ->
     let touching = all(a.low <= b.high) && all(b.low <= a.high);
     return touching && !box_is_empty_{{ t.name }}(a) && !box_is_empty_{{ t.name }}(b);
 }
+
+/// Returns the box containing only the region shared by `a` and `b`.
+/// Use it to limit a search box to the bounds of a scene, for example.
+///
+/// If the boxes share nothing or either is empty, the result is empty,
+/// just as `box_overlaps_{{ t.name }}(a, b)` returns `false`.
+{%- if t.kind == "float" %}
+///
+/// Boxes that only touch return their shared boundary as a non-empty box.
+/// To check for overlap with positive size along every axis, use
+/// `all(max(a.low, b.low) < min(a.high, b.high))` instead.
+{%- else %}
+///
+/// The result includes the cells at both corners. If the boxes share only
+/// one layer of cells, the result is one cell thick along that axis.
+{%- endif %}
+///
+{{ variant("box_intersection", type=t) }}
+@must_use
+public fn box_intersection_{{ t.name }}(a: Box_{{ t.name }}, b: Box_{{ t.name }}) -> Box_{{ t.name }} {
+    // If either input has `low > high` on an axis, these bounds keep
+    // that axis empty.
+    return Box_{{ t.name }}(max(a.low, b.low), min(a.high, b.high));
+}
 {% if t.kind == "float" %}
+
+/// Returns the midpoint between the `low` and `high` corners of `box`.
+///
+/// The coordinates are rounded to `f32` precision.
+///
+/// Requires a non-empty box.
+///
+{{ variant("box_centre", type=t) }}
+@must_use
+public fn box_centre_{{ t.name }}(box: Box_{{ t.name }}) -> {{ t.wgsl }} {
+    return (box.low + box.high) * 0.5;
+}
+
+/// Returns the distance from the centre of `box` to each side along each
+/// axis, also called its half-extents.
+///
+/// Rounding to `f32` means that rebuilding the box with
+/// `box_from_centre_half_extents_{{ t.name }}` may not preserve its corners.
+/// To keep every original point inside, use `box_pad_{{ t.name }}` on the
+/// rebuilt box with a margin large enough to cover the rounding error.
+///
+/// Requires a non-empty box.
+///
+{{ variant("box_half_extents", type=t) }}
+@must_use
+public fn box_half_extents_{{ t.name }}(box: Box_{{ t.name }}) -> {{ t.wgsl }} {
+    return (box.high - box.low) * 0.5;
+}
+
+/// Returns a box centred at `centre`, with `half_extents` giving the
+/// distance to each side along each axis. Its corners are
+/// `centre - half_extents` and `centre + half_extents`.
+///
+/// A zero half-extent makes the box flat along that axis, but not empty.
+/// Use `box_empty_{{ t.name }}` for a box containing no points.
+///
+/// The corners are rounded to `f32` precision.
+///
+/// Requires every component of `half_extents` to be nonnegative.
+///
+{{ variant("box_from_centre_half_extents", type=t) }}
+@must_use
+public fn box_from_centre_half_extents_{{ t.name }}(centre: {{ t.wgsl }}, half_extents: {{ t.wgsl }}) -> Box_{{ t.name }} {
+    return Box_{{ t.name }}(centre - half_extents, centre + half_extents);
+}
+
+/// Returns a box with corners `low - margin` and `high + margin`, moving
+/// both sides on each axis by that axis's component of `margin`.
+///
+/// Positive margins expand the box. Negative margins shrink it and can make
+/// it empty. An empty input stays empty for any margin.
+///
+/// The corner coordinates are rounded to `f32` precision, so a very small
+/// margin may leave a coordinate unchanged.
+///
+{{ variant("box_pad", type=t) }}
+@must_use
+public fn box_pad_{{ t.name }}(box: Box_{{ t.name }}, margin: {{ t.wgsl }}) -> Box_{{ t.name }} {
+    if (box_is_empty_{{ t.name }}(box)) {
+        return box;
+    }
+    return Box_{{ t.name }}(box.low - margin, box.high + margin);
+}
+
+/// Returns the bounds of `box` after applying `linear * point + translation`
+/// to its points. The result stays aligned with the coordinate axes, even
+/// when the transformed box is tilted.
+///
+/// `linear` rotates, scales or shears (slants) the box; `translation` then
+/// moves it. To bound a rotated box, pass
+/// `box_from_centre_half_extents_{{ t.name }}({{ t.zero }}, half_extents)`, its
+/// rotation matrix as `linear`, and its centre as `translation`.
+///
+/// An empty input returns an empty box.
+///
+/// The bounds are exact when every entry of `linear` is `0`, `1` or `-1`,
+/// each row has at most one nonzero entry, and adding `translation` is exact.
+/// This includes leaving the box unchanged, moving it, and swapping or
+/// mirroring axes, provided the translation introduces no rounding.
+///
+/// Otherwise, the bounds are the smallest enclosing box apart from rounding
+/// error. Rounding can leave some transformed points just outside the result.
+/// To include them all, use `box_pad_{{ t.name }}` with a margin large enough
+/// to cover that error.
+///
+{{ variant("box_transform", type=t) }}
+@must_use
+public fn box_transform_{{ t.name }}(box: Box_{{ t.name }}, linear: mat{{ t.lanes }}x{{ t.lanes }}f, translation: {{ t.wgsl }}) -> Box_{{ t.name }} {
+    // Use zero corners to avoid calculations with an empty box's extreme
+    // bounds. Return an empty box after the calculations.
+    let empty = box_is_empty_{{ t.name }}(box);
+    let low = select(box.low, {{ t.zero }}, empty);
+    let high = select(box.high, {{ t.zero }}, empty);
+
+    // For each input axis, multiply both endpoints by its matrix column.
+    // Add the smaller product on each output axis to the lower bound, and
+    // the larger to the upper bound.
+    var new_low = translation;
+    var new_high = translation;
+    {%- for axis in "xyz"[:t.lanes] %}
+    let from_low_{{ axis }} = linear[{{ loop.index0 }}] * low.{{ axis }};
+    let from_high_{{ axis }} = linear[{{ loop.index0 }}] * high.{{ axis }};
+    new_low += min(from_low_{{ axis }}, from_high_{{ axis }});
+    new_high += max(from_low_{{ axis }}, from_high_{{ axis }});
+    {%- endfor %}
+
+    if (empty) {
+        return box_empty_{{ t.name }}();
+    }
+    return Box_{{ t.name }}(new_low, new_high);
+}
 
 /// Returns the squared distance from `point` to the nearest point of `box`:
 /// zero for a point inside it.
