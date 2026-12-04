@@ -23,6 +23,15 @@
 //! is leaf `split` or `split + 1`; otherwise it is internal node `split` or
 //! `split + 1`.
 //!
+//! Use `lbvh_search_begin` with `count` from `2` to $`2^{31}`$, inclusive.
+//! For a single key, use leaf `0` as the whole tree: there are no internal
+//! nodes, so no search is needed.
+//!
+//! For 64-bit codes, store each code as `vec2u(low word, high word)` and sort
+//! by the high word first, then the low word, both unsigned. The `_64`
+//! functions in `nibe_gpu::bits::interleave` already return this layout.
+//! Use `lbvh_common_prefix_64` in the search loop; the other steps are unchanged.
+//!
 //! ```wesl
 //! import nibe_gpu::spatial::lbvh::{
 //!     lbvh_common_prefix,
@@ -134,6 +143,25 @@ public fn lbvh_common_prefix(code_a: u32, index_a: u32, code_b: u32, index_b: u3
     return select(32u + countLeadingZeros(index_a ^ index_b), countLeadingZeros(code_a ^ code_b), code_a != code_b);
 }
 
+/// Returns the number of matching leading bits in two sorted keys with
+/// 64-bit codes, from `0` to `95`.
+///
+/// Each code is a `vec2u(low word, high word)`, as returned by the `_64`
+/// functions in `nibe_gpu::bits::interleave`. Compare codes as unsigned
+/// numbers: high word first, then low word. When both words match, compare
+/// the indices to distinguish keys with duplicate codes. The result is then
+/// `64` plus the number of matching leading bits in the indices.
+///
+/// Requires `index_a` and `index_b` to differ. They are the keys' positions in
+/// the sorted order.
+///
+@must_use
+public fn lbvh_common_prefix_64(code_a: vec2u, index_a: u32, code_b: vec2u, index_b: u32) -> u32 {
+    let differ = code_a ^ code_b;
+    let code_prefix = select(32u + countLeadingZeros(differ.x), countLeadingZeros(differ.y), differ.y != 0u);
+    return select(64u + countLeadingZeros(index_a ^ index_b), code_prefix, any(differ != vec2u(0u)));
+}
+
 // Returns how many keys lie beyond `node` in the search direction.
 fn keys_ahead(search: LbvhSearch) -> u32 {
     return select(search.node, search.count - 1u - search.node, search.forward == 1u);
@@ -242,10 +270,14 @@ public fn lbvh_search_probe(search: LbvhSearch) -> u32 {
     return select(search.node - distance, search.node + distance, search.forward == 1u);
 }
 
-/// Returns `search` advanced by one probe. `prefix` must be
-/// `lbvh_common_prefix(code, node, probe_code, probe)`, where `probe` is
-/// `lbvh_search_probe(search)` and `code` and `probe_code` are the codes of
-/// the node's key and of `probe`.
+/// Returns the updated search state after comparing the node's key with
+/// the current probe's key.
+///
+/// Get `probe` from `lbvh_search_probe(search)` and load its code as
+/// `probe_code`. Pass `lbvh_common_prefix(code, node, probe_code, probe)` as
+/// `prefix`, where `node` is the index passed to `lbvh_search_begin` and
+/// `code` is that key's code. For 64-bit codes, use `lbvh_common_prefix_64`
+/// with the same arguments. Use the same function for every node of a tree.
 ///
 /// Requires a search that is not done.
 ///
