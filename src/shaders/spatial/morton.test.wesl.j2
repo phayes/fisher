@@ -1,4 +1,16 @@
-import nibe_gpu::spatial::morton::{morton_code_2d, morton_code_3d};
+import nibe_gpu::bits::interleave::{deinterleave_2d, deinterleave_3d};
+import nibe_gpu::spatial::morton::{
+    morton_cell_range_2d,
+    morton_cell_range_3d,
+    morton_code_2d,
+    morton_code_3d,
+    morton_code_shifted_2d,
+    morton_code_shifted_3d,
+    morton_code_shifted_cell_2d,
+    morton_code_shifted_cell_3d,
+    morton_common_level_2d,
+    morton_common_level_3d,
+};
 
 // Each row gives a test name, `point`, `low`, `high`, and the expected code.
 // Expected codes were computed outside Nibe: the cell from the documented
@@ -54,3 +66,256 @@ fn test_morton_code_2d_{{ name }}() -> u32 {
     return morton_code_2d({{ point }}, {{ low }}, {{ high }});
 }
 {% endfor %}
+
+// Each row gives a name, two codes, and the expected level of their smallest
+// shared cell. The expected levels are calculated by hand: count matching
+// bits from the high end in complete groups of two (2D) or three (3D).
+// Cases within and across group boundaries check that partial groups do not
+// count as a shared level.
+{% set common_2d = [
+    ["equal_codes_share_finest_cell", "0x12345678u", "0x12345678u", "16u"],
+    ["differ_in_bit_0", "0x0u", "0x1u", "15u"],
+    ["differ_in_bit_1_rounds_to_level", "0x0u", "0x2u", "15u"],
+    ["differ_in_bit_2", "0x0u", "0x4u", "14u"],
+    ["differ_in_bit_28", "0x0u", "0x10000000u", "1u"],
+    ["differ_in_bit_30_share_root_only", "0x0u", "0x40000000u", "0u"],
+    ["differ_in_bit_31_share_root_only", "0x7FFFFFFFu", "0x80000000u", "0u"],
+    ["first_and_last_share_root_only", "0x0u", "0xFFFFFFFFu", "0u"],
+    ["shared_high_bits", "0xABCD1234u", "0xABCD9234u", "8u"],
+] %}
+{% for name, a, b, expected in common_2d %}
+
+@expects({{ expected }})
+fn test_morton_common_level_2d_{{ name }}() -> u32 {
+    return morton_common_level_2d({{ a }}, {{ b }});
+}
+{% endfor %}
+{% set common_3d = [
+    ["equal_codes_share_finest_cell", "0x12345678u", "0x12345678u", "10u"],
+    ["differ_in_bit_0", "0x0u", "0x1u", "9u"],
+    ["differ_in_bit_2_rounds_to_level", "0x0u", "0x4u", "9u"],
+    ["differ_in_bit_3", "0x0u", "0x8u", "8u"],
+    ["differ_in_bit_26", "0x0u", "0x04000000u", "1u"],
+    ["differ_in_bit_29_share_root_only", "0x0u", "0x20000000u", "0u"],
+    ["first_and_last_share_root_only", "0x0u", "0x3FFFFFFFu", "0u"],
+    ["ignores_bits_30_and_31", "0x12345678u", "0xD2345678u", "10u"],
+    ["ignores_bits_30_and_31_when_low_bits_differ", "0xC0000000u", "0x00000010u", "8u"],
+] %}
+{% for name, a, b, expected in common_3d %}
+
+@expects({{ expected }})
+fn test_morton_common_level_3d_{{ name }}() -> u32 {
+    return morton_common_level_3d({{ a }}, {{ b }});
+}
+{% endfor %}
+
+// Each row gives a name, a code, a level, and the expected inclusive endpoints.
+// The endpoints are calculated by hand by clearing or setting the bits below
+// that level: two bits per remaining level in 2D, or three in 3D. The cases
+// also cover level clamping and the two unused high bits of 3D codes.
+{% set range_2d = [
+    ["finest_cell_is_the_code", "0x12345678u", "16u", "vec2u(0x12345678u)"],
+    ["level_15_spans_4_codes", "0x12345679u", "15u", "vec2u(0x12345678u, 0x1234567Bu)"],
+    ["level_14_spans_16_codes", "0x12345679u", "14u", "vec2u(0x12345670u, 0x1234567Fu)"],
+    ["level_8", "0xABCDEF01u", "8u", "vec2u(0xABCD0000u, 0xABCDFFFFu)"],
+    ["level_1_is_a_quadrant", "0xD2345678u", "1u", "vec2u(0xC0000000u, 0xFFFFFFFFu)"],
+    ["root_is_every_code", "0x12345678u", "0u", "vec2u(0x0u, 0xFFFFFFFFu)"],
+    ["level_above_16_is_finest", "0x12345678u", "17u", "vec2u(0x12345678u)"],
+    ["largest_level_is_finest", "0x12345678u", "0xFFFFFFFFu", "vec2u(0x12345678u)"],
+] %}
+{% for name, code, level, expected in range_2d %}
+
+@expects({{ expected }})
+fn test_morton_cell_range_2d_{{ name }}() -> vec2u {
+    return morton_cell_range_2d({{ code }}, {{ level }});
+}
+{% endfor %}
+{% set range_3d = [
+    ["finest_cell_is_the_code", "0x12345678u", "10u", "vec2u(0x12345678u)"],
+    ["finest_cell_clears_bits_30_and_31", "0xD2345678u", "10u", "vec2u(0x12345678u)"],
+    ["level_9_spans_8_codes", "0x1234567Bu", "9u", "vec2u(0x12345678u, 0x1234567Fu)"],
+    ["level_5", "0xEBCDEF01u", "5u", "vec2u(0x2BCD8000u, 0x2BCDFFFFu)"],
+    ["level_1_is_an_octant", "0x2BCDEF01u", "1u", "vec2u(0x28000000u, 0x2FFFFFFFu)"],
+    ["root_is_every_code", "0x12345678u", "0u", "vec2u(0x0u, 0x3FFFFFFFu)"],
+    ["level_above_10_is_finest", "0x12345678u", "11u", "vec2u(0x12345678u)"],
+    ["largest_level_is_finest", "0xD2345678u", "0xFFFFFFFFu", "vec2u(0x12345678u)"],
+] %}
+{% for name, code, level, expected in range_3d %}
+
+@expects({{ expected }})
+fn test_morton_cell_range_3d_{{ name }}() -> vec2u {
+    return morton_cell_range_3d({{ code }}, {{ level }});
+}
+{% endfor %}
+
+// Check that the reported shared cell, found from the first code, also
+// contains the second. The next smaller
+// cell containing the first code must exclude the second, unless already at
+// the finest level. These pairs differ from those in the tables above.
+{% for lanes, levels, pairs in [
+    [2, 16, [["0x0C3A5F00u", "0x0C3A6100u"], ["0x9E3779B9u", "0x7F4A7C15u"], ["0x00000002u", "0x00000001u"]]],
+    [3, 10, [["0x0C3A5F00u", "0x0C3A6100u"], ["0x1E3779B9u", "0x3F4A7C15u"], ["0x00000004u", "0x00000003u"]]],
+] %}
+{% for a, b in pairs %}
+
+@expects(vec2<bool>(true))
+fn test_morton_common_level_{{ lanes }}d_cell_holds_both_codes_{{ loop.index }}() -> vec2<bool> {
+    let level = morton_common_level_{{ lanes }}d({{ a }}, {{ b }});
+    let range = morton_cell_range_{{ lanes }}d({{ a }}, level);
+    let deeper = morton_cell_range_{{ lanes }}d({{ a }}, level + 1u);
+    return vec2(
+        range.x <= {{ b }} && {{ b }} <= range.y,
+        level == {{ levels }}u || {{ b }} < deeper.x || deeper.y < {{ b }},
+    );
+}
+{% endfor %}
+{% endfor %}
+
+// Each row gives a name, a cell, `shift`, `shift_count`, and the expected code.
+// Expected values were computed independently: add the rounded-down offset
+// `shift * cells / shift_count` to each coordinate, then interleave one bit
+// at a time. Here `cells` is `32768` in 2D and `512` in 3D.
+{% set shifted_cell_2d = [
+    ["shift_0_leaves_cell_in_place", "vec2u(3u, 5u)", "0u", "3u", "0x27u"],
+    ["shift_0_of_origin_is_zero", "vec2u(0u)", "0u", "3u", "0x0u"],
+    ["shift_1_of_3_moves_origin_10922", "vec2u(0u)", "1u", "3u", "0x0CCCCCCCu"],
+    ["shift_1_of_3_moves_each_axis", "vec2u(1u, 0u)", "1u", "3u", "0x0CCCCCCDu"],
+    ["shift_1_of_2_moves_origin_16384", "vec2u(0u)", "1u", "2u", "0x30000000u"],
+    ["largest_shift_of_last_cell_is_54612", "vec2u(32767u)", "2u", "3u", "0xF3333330u"],
+    ["largest_shift_of_mixed_cell", "vec2u(0u, 32767u)", "2u", "3u", "0xB3333331u"],
+    ["largest_shift_count_moves_origin_32767", "vec2u(0u)", "65535u", "65536u", "0x3FFFFFFFu"],
+] %}
+{% for name, cell, shift, count, expected in shifted_cell_2d %}
+
+@expects({{ expected }})
+fn test_morton_code_shifted_cell_2d_{{ name }}() -> u32 {
+    return morton_code_shifted_cell_2d({{ cell }}, {{ shift }}, {{ count }});
+}
+{% endfor %}
+{% set shifted_cell_3d = [
+    ["shift_0_leaves_cell_in_place", "vec3u(1u, 2u, 4u)", "0u", "5u", "0x111u"],
+    ["shift_0_of_origin_is_zero", "vec3u(0u)", "0u", "5u", "0x0u"],
+    ["shift_1_of_5_moves_origin_102", "vec3u(0u)", "1u", "5u", "0x1F81F8u"],
+    ["shift_2_of_5_moves_each_axis", "vec3u(1u, 2u, 4u)", "2u", "5u", "0xFC46D1u"],
+    ["largest_shift_of_last_cell_is_920", "vec3u(511u)", "4u", "5u", "0x3FE07E00u"],
+    ["shift_3_of_mixed_cell", "vec3u(0u, 511u, 7u)", "3u", "5u", "0x1703F839u"],
+    ["largest_shift_count_moves_origin_511", "vec3u(0u)", "65535u", "65536u", "0x07FFFFFFu"],
+] %}
+{% for name, cell, shift, count, expected in shifted_cell_3d %}
+
+@expects({{ expected }})
+fn test_morton_code_shifted_cell_3d_{{ name }}() -> u32 {
+    return morton_code_shifted_cell_3d({{ cell }}, {{ shift }}, {{ count }});
+}
+{% endfor %}
+
+// Each row gives a name, `point`, `low`, `high`, `shift`, `shift_count`, and
+// the expected code. In boxes from `0` to `32768` (2D) or `512` (3D), interior
+// points have cell coordinates equal to their integer parts. Interior points
+// are at cell centres; separate cases check the high corner and clamping
+// outside the box. The signed-box coordinates are also exact cell centres
+// in `f32`. Expected codes use the independent calculation described above.
+{% set shifted_2d = [
+    ["cell_100_200_shift_1_of_3", "vec2f(100.5, 200.5)", "vec2f(0.0)", "vec2f(32768.0)", "1u", "3u", "0x0CCF2A5Cu"],
+    ["high_corner_largest_shift", "vec2f(32768.0)", "vec2f(0.0)", "vec2f(32768.0)", "2u", "3u", "0xF3333330u"],
+    ["outside_clamps_to_cell_0_32767", "vec2f(-5.0, 40000.0)", "vec2f(0.0)", "vec2f(32768.0)", "2u", "3u", "0xB3333331u"],
+    ["signed_box_cell_3_5", "vec2f(-0.999786376953125, -0.999664306640625)", "vec2f(-1.0)", "vec2f(1.0)", "0u", "3u", "0x27u"],
+] %}
+{% for name, point, low, high, shift, count, expected in shifted_2d %}
+
+@expects({{ expected }})
+fn test_morton_code_shifted_2d_{{ name }}() -> u32 {
+    return morton_code_shifted_2d({{ point }}, {{ low }}, {{ high }}, {{ shift }}, {{ count }});
+}
+{% endfor %}
+{% set shifted_3d = [
+    ["cell_1_2_4_shift_2_of_5", "vec3f(1.5, 2.5, 4.5)", "vec3f(0.0)", "vec3f(512.0)", "2u", "5u", "0xFC46D1u"],
+    ["high_corner_largest_shift", "vec3f(512.0)", "vec3f(0.0)", "vec3f(512.0)", "4u", "5u", "0x3FE07E00u"],
+    ["outside_clamps_to_cell_0_511_7", "vec3f(-3.0, 600.0, 7.5)", "vec3f(0.0)", "vec3f(512.0)", "3u", "5u", "0x1703F839u"],
+] %}
+{% for name, point, low, high, shift, count, expected in shifted_3d %}
+
+@expects({{ expected }})
+fn test_morton_code_shifted_3d_{{ name }}() -> u32 {
+    return morton_code_shifted_3d({{ point }}, {{ low }}, {{ high }}, {{ shift }}, {{ count }});
+}
+{% endfor %}
+
+// Each row gives a test name, a code, a level, and the per-axis cell
+// coordinates of the range's first and last code. Expected values were
+// computed outside Nibe by deinterleaving the hand-worked endpoints one bit at
+// a time: the first is the cell's low corner, a multiple of the cell width
+// 2^(16 - level) in 2D or 2^(10 - level) in 3D, and the last is that corner
+// plus the width minus one.
+{% set range_cells_2d = [
+    ["level_14_width_4", "0x12345679u", "14u", "vec4u(18156u, 5140u, 18159u, 5143u)"],
+    ["level_8_width_256", "0xABCDEF01u", "8u", "vec4u(6912u, 64000u, 7167u, 64255u)"],
+] %}
+{% for name, code, level, expected in range_cells_2d %}
+
+@expects({{ expected }})
+fn test_morton_cell_range_2d_corners_{{ name }}() -> vec4u {
+    let range = morton_cell_range_2d({{ code }}, {{ level }});
+    return vec4u(deinterleave_2d(range.x), deinterleave_2d(range.y));
+}
+{% endfor %}
+{% set range_cells_3d = [
+    ["level_9_width_2", "0x1234567Bu", "9u", "vec3u(222u, 778u, 82u)", "vec3u(223u, 779u, 83u)"],
+    ["level_5_width_32", "0xEBCDEF01u", "5u", "vec3u(864u, 480u, 640u)", "vec3u(895u, 511u, 671u)"],
+] %}
+{% for name, code, level, first, last in range_cells_3d %}
+
+@expects({{ first }})
+fn test_morton_cell_range_3d_first_corner_{{ name }}() -> vec3u {
+    return deinterleave_3d(morton_cell_range_3d({{ code }}, {{ level }}).x);
+}
+
+@expects({{ last }})
+fn test_morton_cell_range_3d_last_corner_{{ name }}() -> vec3u {
+    return deinterleave_3d(morton_cell_range_3d({{ code }}, {{ level }}).y);
+}
+{% endfor %}
+
+// Common level of a query's corner codes in each shifted copy. Expected levels
+// were computed outside Nibe from the cell coordinates alone: add each copy's
+// offset floor(shift * cells / shift_count), then find the deepest level whose
+// cell width puts both corners in one cell on every axis.
+//
+// In 2D with 3 copies, the query spans 10 cells per axis. At level 10 the
+// cells are 64 wide and floor(64 / 3) = 21 > 10, so some copy must reach
+// level 10. The x range crosses copy 0's boundary at 16384 and the y range
+// crosses copy 1's level-10 boundary at 16406, so only copy 2 does.
+@expects(vec3u(1u, 9u, 12u))
+fn test_morton_shifted_copies_2d_one_copy_holds_query() -> vec3u {
+    let low = vec2u(16380u, 16400u);
+    let high = vec2u(16390u, 16410u);
+    var levels = vec3u(0u);
+    for (var shift = 0u; shift < 3u; shift++) {
+        let a = morton_code_shifted_cell_2d(low, shift, 3u);
+        let b = morton_code_shifted_cell_2d(high, shift, 3u);
+        levels[shift] = morton_common_level_2d(a, b);
+    }
+    return levels;
+}
+
+// In 3D with 5 copies, the query spans 10 cells per axis. At level 4 the
+// cells are 64 wide and floor(64 / 5) = 12 > 10, so some copy must reach
+// level 4. The x, y, and z ranges each cross a level-4 boundary of copies 0,
+// 1, and 2 in turn, so only copies 3 and 4 do.
+@expects(vec4<bool>(true))
+fn test_morton_shifted_copies_3d_two_copies_hold_query() -> vec4<bool> {
+    let low = vec3u(250u, 278u, 303u);
+    let high = vec3u(260u, 288u, 313u);
+    var levels = array<u32, 5>();
+    for (var shift = 0u; shift < 5u; shift++) {
+        let a = morton_code_shifted_cell_3d(low, shift, 5u);
+        let b = morton_code_shifted_cell_3d(high, shift, 5u);
+        levels[shift] = morton_common_level_3d(a, b);
+    }
+    return vec4(
+        levels[0] == 1u,
+        levels[1] == 2u && levels[2] == 0u,
+        levels[3] == 5u,
+        levels[4] == 5u,
+    );
+}
