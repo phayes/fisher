@@ -37,6 +37,7 @@
 //! from `nibe_gpu::geom::circle`.
 
 // Provenance: original Nibe code. The ray test is the standard slab method.
+import nibe_gpu::bits::float::ulp::{ulp_step_vec2f, ulp_step_vec3f};
 
 /// An axis-aligned box covering every point from `low` to `high`, inclusive.
 /// The box is empty when `low` is above `high` in any component.
@@ -230,6 +231,47 @@ public fn box_from_centre_half_extents_vec2f(centre: vec2f, half_extents: vec2f)
         return box;
     }
     return Box_vec2f(box.low - margin, box.high + margin);
+}
+
+/// Returns `box` expanded outward by `ulps` floating-point steps on every
+/// side. Use this to include points that rounding may have left just outside
+/// a computed box.
+///
+/// A ULP (unit in the last place) is the gap between neighbouring `f32`
+/// values. Each coordinate of `low` steps down and each coordinate of `high`
+/// steps up, following `ulp_step_vec2f` in `nibe_gpu::bits::float::ulp`.
+/// The distance of each step depends on the coordinate's magnitude and can
+/// change as it crosses a power of two.
+///
+/// Steps visit only normal values and zero; subnormals count as zero.
+/// For positive `ulps`, a side at zero moves outward to at least `2^-126`
+/// in magnitude. Padded coordinates are normal or zero, giving the same
+/// numerical bounds on devices that replace subnormals with zero.
+///
+/// `ulps` of `0` returns `box` unchanged, except that subnormal coordinates
+/// become zero. An empty input is returned unchanged for any `ulps`.
+///
+/// Choose `ulps` to cover the rounding error in the calculation that produced
+/// the box; this function does not estimate that error. Use `box_pad_vec2f`
+/// to expand by a distance instead.
+///
+/// A ULP count only covers error that is small relative to the coordinate
+/// itself. When the terms that produced a coordinate nearly cancel, as in
+/// `box_transform_vec2f` with a large translation, the error scales
+/// with those terms and can far exceed a few ULPs of the result. Pad by a
+/// distance with `box_pad_vec2f` in that case.
+///
+/// Requires every padded coordinate to remain finite: no side may move
+/// beyond the largest finite `f32` in either direction.
+///
+/// @family box_pad_ulp
+/// @variant type=vec2f
+@must_use public fn box_pad_ulp_vec2f(box: Box_vec2f, ulps: u32) -> Box_vec2f {
+    if box_is_empty_vec2f(box) {
+        return box;
+    }
+    let steps = vec2i(i32(ulps));
+    return Box_vec2f(ulp_step_vec2f(box.low, -steps), ulp_step_vec2f(box.high, steps));
 }
 
 /// Returns the bounds of `box` after applying `linear * point + translation`
@@ -791,6 +833,47 @@ public fn box_from_centre_half_extents_vec3f(centre: vec3f, half_extents: vec3f)
         return box;
     }
     return Box_vec3f(box.low - margin, box.high + margin);
+}
+
+/// Returns `box` expanded outward by `ulps` floating-point steps on every
+/// side. Use this to include points that rounding may have left just outside
+/// a computed box.
+///
+/// A ULP (unit in the last place) is the gap between neighbouring `f32`
+/// values. Each coordinate of `low` steps down and each coordinate of `high`
+/// steps up, following `ulp_step_vec3f` in `nibe_gpu::bits::float::ulp`.
+/// The distance of each step depends on the coordinate's magnitude and can
+/// change as it crosses a power of two.
+///
+/// Steps visit only normal values and zero; subnormals count as zero.
+/// For positive `ulps`, a side at zero moves outward to at least `2^-126`
+/// in magnitude. Padded coordinates are normal or zero, giving the same
+/// numerical bounds on devices that replace subnormals with zero.
+///
+/// `ulps` of `0` returns `box` unchanged, except that subnormal coordinates
+/// become zero. An empty input is returned unchanged for any `ulps`.
+///
+/// Choose `ulps` to cover the rounding error in the calculation that produced
+/// the box; this function does not estimate that error. Use `box_pad_vec3f`
+/// to expand by a distance instead.
+///
+/// A ULP count only covers error that is small relative to the coordinate
+/// itself. When the terms that produced a coordinate nearly cancel, as in
+/// `box_transform_vec3f` with a large translation, the error scales
+/// with those terms and can far exceed a few ULPs of the result. Pad by a
+/// distance with `box_pad_vec3f` in that case.
+///
+/// Requires every padded coordinate to remain finite: no side may move
+/// beyond the largest finite `f32` in either direction.
+///
+/// @family box_pad_ulp
+/// @variant type=vec3f
+@must_use public fn box_pad_ulp_vec3f(box: Box_vec3f, ulps: u32) -> Box_vec3f {
+    if box_is_empty_vec3f(box) {
+        return box;
+    }
+    let steps = vec3i(i32(ulps));
+    return Box_vec3f(ulp_step_vec3f(box.low, -steps), ulp_step_vec3f(box.high, steps));
 }
 
 /// Returns the bounds of `box` after applying `linear * point + translation`

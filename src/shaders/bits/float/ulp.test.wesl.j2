@@ -1,0 +1,83 @@
+// Check exact steps against independently specified result bits. Subnormal
+// inputs may become zero, and zeros may change sign; these cases have the
+// same expected numerical result regardless of what the device preserves.
+{% for t in types(kind="float") %}
+import nibe_gpu::bits::float::ulp::ulp_step_{{ t.name }};
+{% endfor %}
+
+{#
+  Each scalar case gives its test name, input bits, step count, and expected
+  result bits. Use "zero" to accept either sign of zero.
+#}
+{% set cases = [
+    ("one_up", "0x3f800000u", "1i", "0x3f800001u"),
+    ("one_up_three", "0x3f800000u", "3i", "0x3f800003u"),
+    ("one_down_across_power_of_two", "0x3f800000u", "-1i", "0x3f7fffffu"),
+    ("two_down_across_power_of_two", "0x40000000u", "-1i", "0x3fffffffu"),
+    ("below_two_up_across_power_of_two", "0x3fffffffu", "1i", "0x40000000u"),
+    ("neg_one_toward_zero", "0xbf800000u", "1i", "0xbf7fffffu"),
+    ("neg_one_away_from_zero", "0xbf800000u", "-1i", "0xbf800001u"),
+    ("pi_zero_steps", "0x40490fdbu", "0i", "0x40490fdbu"),
+    ("pos_zero_up", "0x00000000u", "1i", "0x00800000u"),
+    ("pos_zero_down", "0x00000000u", "-1i", "0x80800000u"),
+    ("neg_zero_up", "0x80000000u", "1i", "0x00800000u"),
+    ("neg_zero_down", "0x80000000u", "-1i", "0x80800000u"),
+    ("zero_up_two", "0x00000000u", "2i", "0x00800001u"),
+    ("subnormal_up", "0x00000005u", "1i", "0x00800000u"),
+    ("subnormal_down", "0x00000005u", "-1i", "0x80800000u"),
+    ("neg_subnormal_up", "0x807fffffu", "1i", "0x00800000u"),
+    ("subnormal_zero_steps", "0x007fffffu", "0i", "zero"),
+    ("min_normal_to_zero", "0x00800000u", "-1i", "zero"),
+    ("neg_min_normal_to_zero", "0x80800000u", "1i", "zero"),
+    ("neg_min_normal_across_zero", "0x80800000u", "2i", "0x00800000u"),
+    ("min_normal_across_zero", "0x00800000u", "-3i", "0x80800001u"),
+    ("max_down", "0x7f7fffffu", "-1i", "0x7f7ffffeu"),
+    ("max_zero_steps", "0x7f7fffffu", "0i", "0x7f7fffffu"),
+    ("neg_max_up", "0xff7fffffu", "1i", "0xff7ffffeu"),
+    ("one_up_whole_binade", "0x3f800000u", "8388608i", "0x40000000u"),
+    ("million_up", "0x49742400u", "1i", "0x49742401u"),
+    ("zero_up_to_max", "0x00000000u", "0x7f000000i", "0x7f7fffffu"),
+    ("zero_down_to_neg_max", "0x00000000u", "-0x7f000000i", "0xff7fffffu"),
+] %}
+
+{% from "testing/f32_bits.j2" import define_f32_from_bits %}
+{{ define_f32_from_bits() }}
+{% for c in cases %}
+
+@expects(true)
+fn test_ulp_step_{{ c[0] }}_f32() -> bool {
+    let stepped = ulp_step_f32(f32_from_bits({{ c[1] }}), {{ c[2] }});
+    {%- if c[3] == "zero" %}
+    return stepped == 0.0;
+    {%- else %}
+    return bitcast<u32>(stepped) == {{ c[3] }};
+    {%- endif %}
+}
+{% endfor %}
+
+{#
+  Give vector components different inputs and step counts: up from 1, down
+  from 2 where the spacing changes, up from zero, and down from a negative
+  value. Each vector uses as many cases as it has components.
+#}
+{% set lane_inputs = ["0x3f800000u", "0x40000000u", "0x80000000u", "0xc0490fdbu"] %}
+{% set lane_steps = ["2i", "-1i", "1i", "-4i"] %}
+{% set lane_expected = ["0x3f800002u", "0x3fffffffu", "0x00800000u", "0xc0490fdfu"] %}
+{% for t in types(kind="float") if t.lanes > 1 %}
+{% set n = t.lanes %}
+{% set u = types(kind="integer", signed=false, lanes=n)[0] %}
+{% set i = types(kind="integer", signed=true, lanes=n)[0] %}
+
+// Reinterprets each component of `bits` as a float during test execution.
+fn {{ t.name }}_from_bits(bits: {{ u.wgsl }}) -> {{ t.wgsl }} {
+    return bitcast<{{ t.wgsl }}>(bits);
+}
+
+// Check that each component uses its own signed step count.
+@expects({{ t.mask }}(true))
+fn test_ulp_step_per_component_{{ t.name }}() -> {{ t.mask }} {
+    let value = {{ t.name }}_from_bits({{ u.wgsl }}({{ lane_inputs[:n] | join(", ") }}));
+    let stepped = ulp_step_{{ t.name }}(value, {{ i.wgsl }}({{ lane_steps[:n] | join(", ") }}));
+    return bitcast<{{ u.wgsl }}>(stepped) == {{ u.wgsl }}({{ lane_expected[:n] | join(", ") }});
+}
+{% endfor %}

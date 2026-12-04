@@ -36,6 +36,7 @@
 //! from `nibe_gpu::geom::circle`.
 
 // Provenance: original Nibe code. The ray test is the standard slab method.
+import nibe_gpu::bits::float::ulp::{ulp_step_vec2f, ulp_step_vec3f};
 {% from "identity.j2" import collective_identity %}
 {% for t in types() if t.lanes in [2, 3] %}
 {% macro min_component(v) -%}
@@ -247,6 +248,47 @@ public fn box_pad_{{ t.name }}(box: Box_{{ t.name }}, margin: {{ t.wgsl }}) -> B
         return box;
     }
     return Box_{{ t.name }}(box.low - margin, box.high + margin);
+}
+
+/// Returns `box` expanded outward by `ulps` floating-point steps on every
+/// side. Use this to include points that rounding may have left just outside
+/// a computed box.
+///
+/// A ULP (unit in the last place) is the gap between neighbouring `f32`
+/// values. Each coordinate of `low` steps down and each coordinate of `high`
+/// steps up, following `ulp_step_{{ t.name }}` in `nibe_gpu::bits::float::ulp`.
+/// The distance of each step depends on the coordinate's magnitude and can
+/// change as it crosses a power of two.
+///
+/// Steps visit only normal values and zero; subnormals count as zero.
+/// For positive `ulps`, a side at zero moves outward to at least `2^-126`
+/// in magnitude. Padded coordinates are normal or zero, giving the same
+/// numerical bounds on devices that replace subnormals with zero.
+///
+/// `ulps` of `0` returns `box` unchanged, except that subnormal coordinates
+/// become zero. An empty input is returned unchanged for any `ulps`.
+///
+/// Choose `ulps` to cover the rounding error in the calculation that produced
+/// the box; this function does not estimate that error. Use `box_pad_{{ t.name }}`
+/// to expand by a distance instead.
+///
+/// A ULP count only covers error that is small relative to the coordinate
+/// itself. When the terms that produced a coordinate nearly cancel, as in
+/// `box_transform_{{ t.name }}` with a large translation, the error scales
+/// with those terms and can far exceed a few ULPs of the result. Pad by a
+/// distance with `box_pad_{{ t.name }}` in that case.
+///
+/// Requires every padded coordinate to remain finite: no side may move
+/// beyond the largest finite `f32` in either direction.
+///
+{{ variant("box_pad_ulp", type=t) }}
+@must_use
+public fn box_pad_ulp_{{ t.name }}(box: Box_{{ t.name }}, ulps: u32) -> Box_{{ t.name }} {
+    if (box_is_empty_{{ t.name }}(box)) {
+        return box;
+    }
+    let steps = vec{{ t.lanes }}i(i32(ulps));
+    return Box_{{ t.name }}(ulp_step_{{ t.name }}(box.low, -steps), ulp_step_{{ t.name }}(box.high, steps));
 }
 
 /// Returns the bounds of `box` after applying `linear * point + translation`

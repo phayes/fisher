@@ -1,0 +1,64 @@
+//! Move floating-point values up or down in small, exact steps with `ulp_step`.
+//!
+//! A ULP (unit in the last place) is the gap between neighbouring `f32`
+//! values. These steps can widen a rounded bound without requiring a fixed
+//! distance; the gaps depend on the size of the value.
+//!
+//! Stepping treats subnormals, the tiny values between zero and the smallest
+//! normal value, as zero. This gives the same numerical result on devices
+//! that preserve subnormals and those that replace them with zero, including
+//! when fast math is enabled. A zero result may have either sign.
+
+// Provenance: original Nibe code.
+{% for t in types(kind="float") %}
+{% set u = types(kind="integer", signed=false, lanes=t.lanes)[0] %}
+{% set i = types(kind="integer", signed=true, lanes=t.lanes)[0] %}
+
+/// Returns `value` moved up by `steps` when positive, or down by its absolute
+/// count when negative. Zero steps leave a normal value unchanged and turn
+/// any subnormal value into zero.
+{%- if t.lanes > 1 %}
+///
+/// Moves each component by the matching component of `steps`.
+{%- endif %}
+///
+/// Steps visit normal `f32` values and zero in numerical order. Subnormals
+/// (values smaller in magnitude than `2^-126`) and both signs of zero all
+/// count as one value: zero.
+///
+/// - One step up from zero or any subnormal gives `2^-126`, the smallest
+///   positive normal value. One step down gives `-2^-126`.
+/// - One step toward zero from either `2^-126` or `-2^-126` gives zero.
+/// - Crossing zero counts it once: two steps up from `-2^-126` give `2^-126`.
+///
+/// The result is always normal or zero, so it cannot be flushed from a
+/// subnormal to zero. A zero result may have either sign.
+///
+/// Each step is exact, including across powers of two where the spacing
+/// changes. Near zero, steps follow the rules above rather than visiting
+/// subnormal values.
+///
+/// Accepts every finite `value`, including magnitudes beyond `2^60`.
+/// Requires the requested result to stay finite: do not step above the
+/// largest finite `f32` (bit pattern `0x7f7fffff`) or below its negation.
+///
+{{ variant("ulp_step", type=t) }}
+@must_use
+public fn ulp_step_{{ t.name }}(value: {{ t.wgsl }}, steps: {{ i.wgsl }}) -> {{ t.wgsl }} {
+    // Assign consecutive indices to normal values in numerical order.
+    // Zero and all subnormals share index 0; negative values have negative indices.
+    let bits = bitcast<{{ u.wgsl }}>(value);
+    let negative = (bits >> {{ literal(u, 31) }}) == {{ literal(u, 1) }};
+    let magnitude = bitcast<{{ i.wgsl }}>(bits & {{ literal(u, 2147483647) }});
+    let rank = max(magnitude - {{ literal(i, 8388607) }}, {{ i.zero }});
+    let index = select(rank, -rank, negative);
+
+    // Add the step count and rebuild the float's bits. Index 0 produces
+    // the positive-zero bit pattern; other valid indices produce normal values.
+    let stepped = index + steps;
+    let stepped_rank = abs(stepped);
+    let stepped_magnitude = select(stepped_rank + {{ literal(i, 8388607) }}, {{ i.zero }}, stepped_rank == {{ i.zero }});
+    let sign = select({{ u.zero }}, {{ literal(u, 2147483648) }}, stepped < {{ i.zero }});
+    return bitcast<{{ t.wgsl }}>(bitcast<{{ u.wgsl }}>(stepped_magnitude) | sign);
+}
+{% endfor %}

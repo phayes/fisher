@@ -2,7 +2,7 @@
 // bounds against hand-calculated values. The expected calculations are exact
 // in `f32`, so these tests need no rounding tolerance.
 {% for t in types(kind="float") if t.lanes in [2, 3] %}
-import nibe_gpu::geom::box::{Box_{{ t.name }}, box_centre_{{ t.name }}, box_empty_{{ t.name }}, box_from_centre_half_extents_{{ t.name }}, box_half_extents_{{ t.name }}, box_is_empty_{{ t.name }}, box_pad_{{ t.name }}, box_transform_{{ t.name }}};
+import nibe_gpu::geom::box::{Box_{{ t.name }}, box_centre_{{ t.name }}, box_empty_{{ t.name }}, box_from_centre_half_extents_{{ t.name }}, box_half_extents_{{ t.name }}, box_contains_point_{{ t.name }}, box_is_empty_{{ t.name }}, box_pad_{{ t.name }}, box_pad_ulp_{{ t.name }}, box_transform_{{ t.name }}};
 {% endfor %}
 {% for t in types(kind="float") if t.lanes in [2, 3] %}
 {% set n = t.lanes %}
@@ -69,6 +69,68 @@ fn test_box_pad_keeps_empty_{{ t.name }}() -> vec2<bool> {
     return vec2(
         box_is_empty_{{ t.name }}(box_pad_{{ t.name }}(inverted, {{ literal(t, 1) }})),
         box_is_empty_{{ t.name }}(box_pad_{{ t.name }}(box_empty_{{ t.name }}(), {{ literal(t, 100) }})),
+    );
+}
+{% set u = types(kind="integer", signed=false, lanes=n)[0] %}
+
+// Reinterprets each component of `bits` as a float during test execution.
+fn {{ t.name }}_from_bits(bits: {{ u.wgsl }}) -> {{ t.wgsl }} {
+    return bitcast<{{ t.wgsl }}>(bits);
+}
+
+// Check one outward step on each side, including where spacing changes at
+// a power of two. In 3D, the flat bounds at zero expand to the smallest
+// negative and positive normal values.
+@expects(vec2<bool>(true))
+fn test_box_pad_ulp_one_step_{{ t.name }}() -> vec2<bool> {
+    let box = Box_{{ t.name }}({{ literal(t, [1, -2, 0][:n]) }}, {{ literal(t, [2, 4, 0][:n]) }});
+    let padded = box_pad_ulp_{{ t.name }}(box, 1u);
+    return vec2(
+        all(bitcast<{{ u.wgsl }}>(padded.low) == {{ u.wgsl }}({{ ["0x3f7fffffu", "0xc0000001u", "0x80800000u"][:n] | join(", ") }})),
+        all(bitcast<{{ u.wgsl }}>(padded.high) == {{ u.wgsl }}({{ ["0x40000001u", "0x40800001u", "0x00800000u"][:n] | join(", ") }})),
+    );
+}
+
+// Check three outward steps against known result bits, and check that zero
+// steps preserve these normal coordinates.
+@expects(vec3<bool>(true))
+fn test_box_pad_ulp_counts_{{ t.name }}() -> vec3<bool> {
+    let box = Box_{{ t.name }}({{ literal(t, [1, -2, 3][:n]) }}, {{ literal(t, [2, 4, 5][:n]) }});
+    let padded = box_pad_ulp_{{ t.name }}(box, 3u);
+    let same = box_pad_ulp_{{ t.name }}(box, 0u);
+    return vec3(
+        all(bitcast<{{ u.wgsl }}>(padded.low) == {{ u.wgsl }}({{ ["0x3f7ffffdu", "0xc0000003u", "0x403ffffdu"][:n] | join(", ") }})),
+        all(bitcast<{{ u.wgsl }}>(padded.high) == {{ u.wgsl }}({{ ["0x40000003u", "0x40800003u", "0x40a00003u"][:n] | join(", ") }})),
+        all(same.low == box.low) && all(same.high == box.high),
+    );
+}
+
+// One step of padding includes a previously excluded point one step beyond
+// the box. A point two steps beyond it must still be excluded.
+@expects(vec3<bool>(true))
+fn test_box_pad_ulp_encloses_{{ t.name }}() -> vec3<bool> {
+    let box = Box_{{ t.name }}({{ literal(t, [1, -2, 3][:n]) }}, {{ literal(t, [2, 4, 5][:n]) }});
+    let one_out = {{ t.name }}_from_bits({{ u.wgsl }}({{ ["0x40000001u", "0x40800000u", "0x40a00000u"][:n] | join(", ") }}));
+    let two_out = {{ t.name }}_from_bits({{ u.wgsl }}({{ ["0x40000002u", "0x40800000u", "0x40a00000u"][:n] | join(", ") }}));
+    let padded = box_pad_ulp_{{ t.name }}(box, 1u);
+    return vec3(
+        !box_contains_point_{{ t.name }}(box, one_out),
+        box_contains_point_{{ t.name }}(padded, one_out),
+        !box_contains_point_{{ t.name }}(padded, two_out),
+    );
+}
+
+// Check that empty boxes are returned unchanged, including reversed bounds
+// only one step apart that would enclose points if their sides were moved
+// outward.
+@expects(vec3<bool>(true))
+fn test_box_pad_ulp_keeps_empty_{{ t.name }}() -> vec3<bool> {
+    let inverted = Box_{{ t.name }}({{ t.name }}_from_bits({{ u.wgsl }}(0x3f800000u)), {{ t.name }}_from_bits({{ u.wgsl }}(0x3f7fffffu)));
+    let empty = box_pad_ulp_{{ t.name }}(box_empty_{{ t.name }}(), 3u);
+    return vec3(
+        box_is_empty_{{ t.name }}(box_pad_ulp_{{ t.name }}(inverted, 1u)),
+        all(bitcast<{{ u.wgsl }}>(empty.low) == {{ u.wgsl }}(0x7f7fffffu)),
+        all(bitcast<{{ u.wgsl }}>(empty.high) == {{ u.wgsl }}(0xff7fffffu)),
     );
 }
 {% endfor %}
