@@ -1,0 +1,318 @@
+// Checks nearest points in the interior, on edges and at corners, including
+// triangles collapsed to a line or a point. Simple cases use hand-calculated
+// values; broader checks compare distances with an independent calculation.
+//
+// The base triangle has xy corners `(0, 0)`, `(4, 0)`, `(0, 4)`.
+// In 3D it lies at `z = 0`; queries lie at `z = 3`, adding 9 to the
+// squared distances compared with the 2D cases.
+{% for v in types(kind="float") if v.lanes in [2, 3] %}
+import nibe_gpu::geom::triangle::{triangle_closest_point_{{ v.name }}, TriangleClosestPoint_{{ v.name }}};
+import nibe_gpu::geom::segment::segment_distance_squared_{{ v.name }};
+{% endfor %}
+import nibe_gpu::geom::barycentric::point_in_triangle_vec2f;
+import nibe_gpu::math::float::comparison::approx_eq_f32;
+{% for v in types(kind="float") if v.lanes in [2, 3] %}
+{% set lift = 9 if v.lanes == 3 else 0 %}
+{% macro pt(x, y, z=3) -%}
+{{ literal(v, [x, y, z][:v.lanes]) }}
+{%- endmacro %}
+
+// Returns `(weight_a, weight_b, weight_c, distance_squared)` for comparison.
+fn packed_{{ v.name }}(result: TriangleClosestPoint_{{ v.name }}) -> vec4f {
+    return vec4f(result.weights, result.distance_squared);
+}
+
+fn closest_{{ v.name }}(p: {{ v.wgsl }}) -> vec4f {
+    return packed_{{ v.name }}(triangle_closest_point_{{ v.name }}(p, {{ pt(0, 0, 0) }}, {{ pt(4, 0, 0) }}, {{ pt(0, 4, 0) }}));
+}
+
+// These three queries lie beyond a corner; the nearest points are `a`, `b`
+// and `c`, respectively.
+@expects(vec4f(1.0, 0.0, 0.0, {{ 5 + lift }}.0))
+fn test_triangle_closest_corner_a_{{ v.name }}() -> vec4f {
+    return closest_{{ v.name }}({{ pt(-1, -2) }});
+}
+
+@expects(vec4f(0.0, 1.0, 0.0, {{ 5 + lift }}.0))
+fn test_triangle_closest_corner_b_{{ v.name }}() -> vec4f {
+    return closest_{{ v.name }}({{ pt(6, -1) }});
+}
+
+@expects(vec4f(0.0, 0.0, 1.0, {{ 10 + lift }}.0))
+fn test_triangle_closest_corner_c_{{ v.name }}() -> vec4f {
+    return closest_{{ v.name }}({{ pt(-1, 7) }});
+}
+
+// The nearest points lie inside the edges. In xy coordinates, the queries
+// `(1, -3)`, `(-2, 1)` and `(5, 3)` have nearest points `(1, 0)` on `a b`,
+// `(0, 1)` on `a c` and `(3, 1)` on `b c`, respectively.
+@expects(vec4f(0.75, 0.25, 0.0, {{ 9 + lift }}.0))
+fn test_triangle_closest_edge_ab_{{ v.name }}() -> vec4f {
+    return closest_{{ v.name }}({{ pt(1, -3) }});
+}
+
+@expects(vec4f(0.75, 0.0, 0.25, {{ 4 + lift }}.0))
+fn test_triangle_closest_edge_ac_{{ v.name }}() -> vec4f {
+    return closest_{{ v.name }}({{ pt(-2, 1) }});
+}
+
+@expects(vec4f(0.0, 0.75, 0.25, {{ 8 + lift }}.0))
+fn test_triangle_closest_edge_bc_{{ v.name }}() -> vec4f {
+    return closest_{{ v.name }}({{ pt(5, 3) }});
+}
+
+// The nearest point lies inside the triangle at xy coordinates `(1, 0.5)`,
+// with distinct corner weights `(0.625, 0.25, 0.125)`.
+@expects(vec4f(0.625, 0.25, 0.125, {{ lift }}.0))
+fn test_triangle_closest_face_{{ v.name }}() -> vec4f {
+    return closest_{{ v.name }}({{ pt(1, 0.5) }});
+}
+
+// Passing the corners as `a`, `c`, `b` preserves the nearest point and
+// distance, but swaps the last two weights so each still belongs to its corner.
+@expects(vec4f(0.625, 0.125, 0.25, {{ lift }}.0))
+fn test_triangle_closest_face_reversed_{{ v.name }}() -> vec4f {
+    return packed_{{ v.name }}(triangle_closest_point_{{ v.name }}({{ pt(1, 0.5) }}, {{ pt(0, 0, 0) }}, {{ pt(0, 4, 0) }}, {{ pt(4, 0, 0) }}));
+}
+
+// Queries with xy coordinates `(2, 0)` and `(2, 2)` project exactly onto
+// edges `a b` and `b c`, respectively.
+@expects(vec4f(0.5, 0.5, 0.0, {{ lift }}.0))
+fn test_triangle_closest_on_edge_ab_{{ v.name }}() -> vec4f {
+    return closest_{{ v.name }}({{ pt(2, 0) }});
+}
+
+@expects(vec4f(0.0, 0.5, 0.5, {{ lift }}.0))
+fn test_triangle_closest_on_edge_bc_{{ v.name }}() -> vec4f {
+    return closest_{{ v.name }}({{ pt(2, 2) }});
+}
+
+// The corners lie on a line. Edges `a b` and `c a` are equally close to
+// query xy position `(1, 3)`, at `(1, 0)`. The tie must select `a b`.
+@expects(vec4f(0.75, 0.25, 0.0, {{ 9 + lift }}.0))
+fn test_triangle_closest_collinear_{{ v.name }}() -> vec4f {
+    return packed_{{ v.name }}(triangle_closest_point_{{ v.name }}({{ pt(1, 3) }}, {{ pt(0, 0, 0) }}, {{ pt(4, 0, 0) }}, {{ pt(2, 0, 0) }}));
+}
+
+// Corners `a` and `b` coincide at xy position `(0, 0)`. Edges `b c` and
+// `c a` tie at nearest xy position `(0, 1)`; the tie must select `b c`.
+// The collapsed edge `a b` is farther from the query.
+@expects(vec4f(0.0, 0.75, 0.25, {{ 4 + lift }}.0))
+fn test_triangle_closest_coincident_corners_{{ v.name }}() -> vec4f {
+    return packed_{{ v.name }}(triangle_closest_point_{{ v.name }}({{ pt(2, 1) }}, {{ pt(0, 0, 0) }}, {{ pt(0, 0, 0) }}, {{ pt(0, 4, 0) }}));
+}
+
+// All corners coincide at xy position `(1, 1)`. The result must assign
+// all weight to `a` and report the distance to that point.
+@expects(vec4f(1.0, 0.0, 0.0, {{ 25 + lift }}.0))
+fn test_triangle_closest_single_point_{{ v.name }}() -> vec4f {
+    return packed_{{ v.name }}(triangle_closest_point_{{ v.name }}({{ pt(4, 5) }}, {{ pt(1, 1, 0) }}, {{ pt(1, 1, 0) }}, {{ pt(1, 1, 0) }}));
+}
+
+// A distant query at `(2^29, 2^29)` is closest to the midpoint of edge `b c`
+// of the triangle `(0, 0)`, `(1, 0)`, `(0, 1)`. Subtracting corner `b` from
+// the query loses the difference of 1 to rounding and can incorrectly select
+// that corner. This case requires the exact midpoint weights. Its squared
+// distance, `2 * (2^29 - 0.5)^2`, rounds to 2^59; the last result component
+// allows a relative error of 2^-20 for the distance calculation.
+@expects(vec4<bool>(true))
+fn test_triangle_closest_far_query_{{ v.name }}() -> vec4<bool> {
+    let result = triangle_closest_point_{{ v.name }}({{ pt(536870912, 536870912, 0) }}, {{ pt(0, 0, 0) }}, {{ pt(1, 0, 0) }}, {{ pt(0, 1, 0) }});
+    return vec4(
+        result.weights.x == 0.0,
+        result.weights.y == 0.5,
+        result.weights.z == 0.5,
+        approx_eq_f32(result.distance_squared, 5.764607523034235e17, 0.0, 9.5367431640625e-7),
+    );
+}
+
+// Moving the triangle and queries by about 2^20 must preserve these exact
+// results. All input coordinates, including 2^20 + 0.5, remain exactly
+// representable. The three result components check an interior point,
+// a point on edge `b c`, and corner `b`, including their squared distances.
+@expects(vec3<bool>(true))
+fn test_triangle_closest_far_from_origin_{{ v.name }}() -> vec3<bool> {
+    let shift = {{ literal(v, [1048576, -1048576, 1048576][:v.lanes]) }};
+    let a = shift + {{ pt(0, 0, 0) }};
+    let b = shift + {{ pt(4, 0, 0) }};
+    let c = shift + {{ pt(0, 4, 0) }};
+    let face = packed_{{ v.name }}(triangle_closest_point_{{ v.name }}(shift + {{ pt(1, 0.5) }}, a, b, c));
+    let edge = packed_{{ v.name }}(triangle_closest_point_{{ v.name }}(shift + {{ pt(5, 3) }}, a, b, c));
+    let corner = packed_{{ v.name }}(triangle_closest_point_{{ v.name }}(shift + {{ pt(6, -1) }}, a, b, c));
+    return vec3(
+        all(face == vec4f(0.625, 0.25, 0.125, {{ lift }}.0)),
+        all(edge == vec4f(0.0, 0.75, 0.25, {{ 8 + lift }}.0)),
+        all(corner == vec4f(0.0, 1.0, 0.0, {{ 5 + lift }}.0)),
+    );
+}
+
+// Returns a reference squared distance using separate inside/outside tests.
+// In 2D, an interior point has zero distance. In 3D, a perpendicular from `p`
+// that lands inside the triangle gives the distance to its plane. Otherwise,
+// the nearest point is on an edge, so use the smallest distance to an edge.
+fn reference_distance_squared_{{ v.name }}(p: {{ v.wgsl }}, a: {{ v.wgsl }}, b: {{ v.wgsl }}, c: {{ v.wgsl }}) -> f32 {
+    let to_edges = min(
+        segment_distance_squared_{{ v.name }}(p, a, b),
+        min(segment_distance_squared_{{ v.name }}(p, b, c), segment_distance_squared_{{ v.name }}(p, c, a)),
+    );
+    {% if v.lanes == 2 %}
+    if (point_in_triangle_vec2f(p, a, b, c)) {
+        return 0.0;
+    }
+    return to_edges;
+    {% else %}
+    // The normal is perpendicular to the triangle's plane. Form it at the
+    // corner opposite the longest edge to reduce rounding error for thin
+    // triangles; all three corner choices agree in exact arithmetic.
+    var n = cross(b - a, c - a);
+    var corner = a;
+    let ab_ab = dot(b - a, b - a);
+    let bc_bc = dot(c - b, c - b);
+    let ca_ca = dot(a - c, a - c);
+    if (ab_ab >= bc_bc && ab_ab >= ca_ca) {
+        n = cross(a - c, b - c);
+        corner = c;
+    } else if (ca_ca >= bc_bc) {
+        n = cross(c - b, a - b);
+        corner = b;
+    }
+    let outside_ab = dot(cross(b - a, n), p - a) > 0.0;
+    let outside_bc = dot(cross(c - b, n), p - b) > 0.0;
+    let outside_ca = dot(cross(a - c, n), p - c) > 0.0;
+    if (outside_ab || outside_bc || outside_ca) {
+        return to_edges;
+    }
+    let height = dot(p - corner, n) / length(n);
+    return height * height;
+    {% endif %}
+}
+
+// Reports invalid weights or a distance that disagrees with the reference.
+// Each weight must lie in `[0, 1]`, and their sum must be within `1e-6` of 1.
+// Distances may differ by at most $`8 \times 2^{-24} D`$, where `D` is the
+// distance from `p` to the farthest corner. This allows the documented few
+// multiples of $`2^{-24} D`$ plus comparable rounding in the reference.
+fn mismatches_reference_{{ v.name }}(p: {{ v.wgsl }}, a: {{ v.wgsl }}, b: {{ v.wgsl }}, c: {{ v.wgsl }}) -> bool {
+    let result = triangle_closest_point_{{ v.name }}(p, a, b, c);
+    let w = result.weights;
+    let weights_ok = all(w >= vec3f(0.0)) && all(w <= vec3f(1.0)) && abs(w.x + w.y + w.z - 1.0) <= 1e-6;
+    let farthest = max(max(length(p - a), length(p - b)), length(p - c));
+    let error = abs(sqrt(result.distance_squared) - sqrt(reference_distance_squared_{{ v.name }}(p, a, b, c)));
+    return !weights_ok || error > 8.0 * 5.9604645e-8 * farthest;
+}
+
+// Checks distance accuracy for two very thin triangles at seven rotations.
+// Their xy outlines are `10.3` long and `1e-2` or `1e-4` wide. Query grids
+// cover the interior, both sides of the long edges, and the ends{% if v.lanes == 3 %}, both in the plane
+// and `0.7` above it{% endif %}. Thin triangles can have imprecise weights, but
+// their distances must still meet the tolerance. Counts failed grid positions.
+@expects(0u)
+fn test_triangle_closest_needle_matches_reference_{{ v.name }}() -> u32 {
+    var failures = 0u;
+    for (var thin = 0u; thin < 2u; thin++) {
+        let width = select(0.01, 0.0001, thin == 1u);
+        for (var r = 0u; r < 7u; r++) {
+            let angle = 0.37 + f32(r) * 0.83;
+            let along_dir = vec2f(cos(angle), sin(angle));
+            let side_dir = vec2f(-along_dir.y, along_dir.x);
+            {% if v.lanes == 3 %}
+            // The needle's plane tilts by lifting each point by 0.3 times its
+            // x coordinate.
+            let a = vec3f(0.31, -0.73, 0.3 * 0.31);
+            let b2 = a.xy + along_dir * 10.3;
+            let b = vec3f(b2, 0.3 * b2.x);
+            let c2 = b2 + side_dir * width;
+            let c = vec3f(c2, 0.3 * c2.x);
+            let lift = normalize(cross(b - a, c - a)) * 0.7;
+            {% else %}
+            let a = vec2f(0.31, -0.73);
+            let b = a + along_dir * 10.3;
+            let c = b + side_dir * width;
+            {% endif %}
+            for (var i = 0u; i < 25u; i++) {
+                for (var j = 0u; j < 25u; j++) {
+                    let along = (f32(i) - 2.0) / 20.0 * 10.3;
+                    let side = (f32(j) - 12.0) / 10.0 * width;
+                    {% if v.lanes == 3 %}
+                    let flat_point = a.xy + along_dir * along + side_dir * side;
+                    let p = vec3f(flat_point, 0.3 * flat_point.x);
+                    if (mismatches_reference_vec3f(p, a, b, c) || mismatches_reference_vec3f(p + lift, a, b, c)) {
+                        failures++;
+                    }
+                    {% else %}
+                    let p = a + along_dir * along + side_dir * side;
+                    if (mismatches_reference_vec2f(p, a, b, c)) {
+                        failures++;
+                    }
+                    {% endif %}
+                }
+            }
+        }
+    }
+    return failures;
+}
+
+// Counts disagreements with the reference for two irregular triangles,
+// including a thin triangle with an angle greater than 90 degrees. Queries
+// range from nearby grids to about $`10^4`$ times the triangles' size away.
+// Each triangle is checked with its corners in both clockwise and
+// counter-clockwise order.
+@expects(0u)
+fn test_triangle_closest_matches_reference_{{ v.name }}() -> u32 {
+    var corners = array<{{ v.wgsl }}, 6>(
+        {{ pt(0.3, -0.7, 0.2) }}, {{ pt(4.1, 0.9, -0.6) }}, {{ pt(1.3, 3.7, 1.1) }},
+        {{ pt(-2.0, 0.1, 0.4) }}, {{ pt(3.9, -0.3, 0.9) }}, {{ pt(0.2, 0.8, -0.3) }},
+    );
+    var failures = 0u;
+    for (var tri = 0u; tri < 2u; tri++) {
+        for (var flip = 0u; flip < 2u; flip++) {
+            let a = corners[3u * tri];
+            let b = corners[3u * tri + 1u + flip];
+            let c = corners[3u * tri + 2u - flip];
+            for (var reach = 0u; reach < 3u; reach++) {
+                // Grid spacings of about 0.7, 70 and 7000 units.
+                let spacing = 0.71 * pow(100.0, f32(reach));
+                for (var ix = 0u; ix < 11u; ix++) {
+                    for (var iy = 0u; iy < 11u; iy++) {
+                        {% if v.lanes == 3 %}
+                        for (var iz = 0u; iz < 5u; iz++) {
+                            let p = vec3f(1.13, 0.97, 0.31) + (vec3f(f32(ix), f32(iy), f32(iz)) - vec3f(5.0, 5.0, 2.0)) * spacing * vec3f(1.0, 1.07, 0.93);
+                        {% else %}
+                        {
+                            let p = vec2f(1.13, 0.97) + (vec2f(f32(ix), f32(iy)) - vec2f(5.0)) * spacing * vec2f(1.0, 1.07);
+                        {% endif %}
+                            if (mismatches_reference_{{ v.name }}(p, a, b, c)) {
+                                failures++;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return failures;
+}
+{% endfor %}
+
+// Checks a 3D sliver: a triangle whose three corners are nearly on a line.
+// Its largest angle, at `c`, is within `7e-6` radians of 180°, so rounding
+// in `f32` makes its plane less accurate. The query is above its interior.
+// The expected distance, `0.5000000183`, was computed in double precision
+// from the same `f32` inputs without a rounded normal (the vector
+// perpendicular to the plane).
+// The tolerance is one multiple of the documented bound,
+// $`2^{-24} D / \sin(\text{largest angle})`$: about `0.0324`, using
+// `D = 3.7815467` and `sin(largest angle) = 6.9528888e-6`.
+// The first result lane checks the distance against this tolerance. The
+// second checks that the weights lie in `[0, 1]` and sum to 1 within `1e-6`.
+@expects(vec2<bool>(true))
+fn test_triangle_closest_sliver_vec3f() -> vec2<bool> {
+    let a = vec3f(0.0, 0.0, 0.0);
+    let b = vec3f(3.0602286, 2.0238605, 4.7441745);
+    let c = vec3f(1.5301187, 1.0119257, 2.372075);
+    let p = vec3f(1.1226516, 1.2238781, 1.5968075);
+    let result = triangle_closest_point_vec3f(p, a, b, c);
+    let w = result.weights;
+    let weights_ok = all(w >= vec3f(0.0)) && all(w <= vec3f(1.0)) && abs(w.x + w.y + w.z - 1.0) <= 1e-6;
+    return vec2(abs(sqrt(result.distance_squared) - 0.5000000183) <= 0.0324, weights_ok);
+}

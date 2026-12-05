@@ -1,0 +1,451 @@
+// Checks ray hits, misses, face orientation and shared boundaries.
+// Simple cases use hand-calculated results with exactly representable weights
+// in multiples of 1/16. Cases sensitive to rounding state their tolerance
+// or check hit consistency.
+import nibe_gpu::geom::triangle::{triangle_ray_intersection_vec3f, TriangleRayHit_vec3f};
+import nibe_gpu::geom::barycentric::barycentric_interpolate_vec3f;
+import nibe_gpu::math::float::comparison::{approx_eq_abs_f32, approx_eq_abs_vec3f};
+
+// Base triangle at `z = 5`. Its corners appear clockwise from below,
+// so a ray travelling upward meets the back face.
+const tri_a = vec3f(0.0, 0.0, 5.0);
+const tri_b = vec3f(4.0, 0.0, 5.0);
+const tri_c = vec3f(0.0, 4.0, 5.0);
+const up = vec3f(0.0, 0.0, 1.0);
+
+// Returns `(t, weight_a, weight_b, weight_c)` for value comparisons.
+fn packed(result: TriangleRayHit_vec3f) -> vec4f {
+    return vec4f(result.t, result.weights);
+}
+
+// Returns `(hit, front)` for flag comparisons.
+fn flags(result: TriangleRayHit_vec3f) -> vec2<bool> {
+    return vec2(result.hit, result.front);
+}
+
+// Intersections with the interior, edges and corners.
+
+// An upward ray from `(1, 0.5, 0)` hits `(1, 0.5, 5)` at `t = 5`.
+// Its distinct corner weights are `(0.625, 0.25, 0.125)`.
+@expects(vec4f(5.0, 0.625, 0.25, 0.125))
+fn test_triangle_ray_hit_values() -> vec4f {
+    return packed(triangle_ray_intersection_vec3f(tri_a, tri_b, tri_c, vec3f(1.0, 0.5, 0.0), up, 0.0, 100.0));
+}
+
+// Checks `(hit, front)` for each corner order. Reversing the order changes
+// which face the ray meets, but both faces must accept the hit.
+@expects(vec4<bool>(true, false, true, true))
+fn test_triangle_ray_front_and_back() -> vec4<bool> {
+    let origin = vec3f(1.0, 1.0, 0.0);
+    let back = triangle_ray_intersection_vec3f(tri_a, tri_b, tri_c, origin, up, 0.0, 100.0);
+    let front = triangle_ray_intersection_vec3f(tri_a, tri_c, tri_b, origin, up, 0.0, 100.0);
+    return vec4(flags(back), flags(front));
+}
+
+// Passing the corners as `a`, `c`, `b` preserves the hit point and `t`,
+// but swaps the last two weights so each still belongs to its corner.
+@expects(vec4f(5.0, 0.625, 0.125, 0.25))
+fn test_triangle_ray_reversed_order_values() -> vec4f {
+    return packed(triangle_ray_intersection_vec3f(tri_a, tri_c, tri_b, vec3f(1.0, 0.5, 0.0), up, 0.0, 100.0));
+}
+
+// Doubling the direction length halves `t`, leaving the hit point unchanged.
+@expects(vec4f(2.5, 0.5, 0.25, 0.25))
+fn test_triangle_ray_long_direction() -> vec4f {
+    return packed(triangle_ray_intersection_vec3f(tri_a, tri_b, tri_c, vec3f(1.0, 1.0, 0.0), vec3f(0.0, 0.0, 2.0), 0.0, 100.0));
+}
+
+// The midpoint of edge `a b` has weights `(0.5, 0.5, 0)`.
+// The final vector component is padding.
+@expects(vec4f(0.5, 0.5, 0.0, 0.0))
+fn test_triangle_ray_edge_weights() -> vec4f {
+    return vec4f(triangle_ray_intersection_vec3f(tri_a, tri_b, tri_c, vec3f(2.0, 0.0, 0.0), up, 0.0, 100.0).weights, 0.0);
+}
+
+@expects(vec4f(5.0, 0.0, 0.0, 1.0))
+fn test_triangle_ray_corner_hit() -> vec4f {
+    return packed(triangle_ray_intersection_vec3f(tri_a, tri_b, tri_c, vec3f(0.0, 4.0, 0.0), up, 0.0, 100.0));
+}
+
+// Rejected intersections and range limits.
+
+// A ray just beyond edge `b c`, where $`x + y = 4`$, misses.
+// Its returned parameter and all three weights must be zero.
+@expects(vec4f(0.0))
+fn test_triangle_ray_miss_values() -> vec4f {
+    return packed(triangle_ray_intersection_vec3f(tri_a, tri_b, tri_c, vec3f(2.0, 2.0625, 0.0), up, 0.0, 100.0));
+}
+
+@expects(vec2<bool>(false))
+fn test_triangle_ray_miss_flags() -> vec2<bool> {
+    return flags(triangle_ray_intersection_vec3f(tri_a, tri_c, tri_b, vec3f(-0.0625, 1.0, 0.0), up, 0.0, 100.0));
+}
+
+// The intersection is at `t = 5`. In order: accept equality at `t_max`,
+// accept equality at `t_min`, reject an upper bound just below the hit,
+// and reject a lower bound just above it.
+@expects(vec4<bool>(true, true, false, false))
+fn test_triangle_ray_range_bounds() -> vec4<bool> {
+    let origin = vec3f(1.0, 1.0, 0.0);
+    return vec4(
+        triangle_ray_intersection_vec3f(tri_a, tri_b, tri_c, origin, up, 0.0, 5.0).hit,
+        triangle_ray_intersection_vec3f(tri_a, tri_b, tri_c, origin, up, 5.0, 100.0).hit,
+        triangle_ray_intersection_vec3f(tri_a, tri_b, tri_c, origin, up, 0.0, 4.9999995).hit,
+        triangle_ray_intersection_vec3f(tri_a, tri_b, tri_c, origin, up, 5.0000005, 100.0).hit,
+    );
+}
+
+// A hit behind the origin is excluded by `t_min = 0` but accepted at
+// `t = -5` when negative parameters are allowed. A reversed range misses.
+// The components check the returned parameter in that order.
+@expects(vec3f(0.0, -5.0, 0.0))
+fn test_triangle_ray_range_behind() -> vec3f {
+    let origin = vec3f(1.0, 1.0, 10.0);
+    return vec3f(
+        triangle_ray_intersection_vec3f(tri_a, tri_b, tri_c, origin, up, 0.0, 100.0).t,
+        triangle_ray_intersection_vec3f(tri_a, tri_b, tri_c, origin, up, -100.0, 100.0).t,
+        triangle_ray_intersection_vec3f(tri_a, tri_b, tri_c, vec3f(1.0, 1.0, 0.0), up, 6.0, 4.0).t,
+    );
+}
+
+// All three cases must miss: corners on a straight line, corners at one
+// point, and a ray travelling within the triangle's plane.
+@expects(vec3<bool>(false))
+fn test_triangle_ray_degenerate_misses() -> vec3<bool> {
+    let origin = vec3f(1.0, 0.0, 0.0);
+    let collinear = triangle_ray_intersection_vec3f(vec3f(0.0, 0.0, 5.0), vec3f(4.0, 0.0, 5.0), vec3f(2.0, 0.0, 5.0), origin, up, 0.0, 100.0);
+    let point = triangle_ray_intersection_vec3f(vec3f(1.0, 0.0, 5.0), vec3f(1.0, 0.0, 5.0), vec3f(1.0, 0.0, 5.0), origin, up, 0.0, 100.0);
+    let edge_on = triangle_ray_intersection_vec3f(tri_a, tri_b, tri_c, vec3f(-1.0, 1.0, 5.0), vec3f(1.0, 0.0, 0.0), 0.0, 100.0);
+    return vec3(collinear.hit, point.hit, edge_on.hit);
+}
+
+// Two corners at the same point collapse the triangle to a line segment.
+// All four rays must miss: they pass through `a`, through `b`, through the
+// segment's midpoint, and just beside it, respectively. Irregular coordinates
+// exercise rounding that could otherwise make the collapsed triangle hittable.
+@expects(vec4<bool>(false))
+fn test_triangle_ray_coincident_corners_miss() -> vec4<bool> {
+    let a = vec3f(0.37, -0.21, 4.13);
+    let b = vec3f(2.71, 1.93, 5.37);
+    let middle = mix(a, b, 0.5);
+    return vec4(
+        triangle_ray_intersection_vec3f(a, b, b, vec3f(a.xy, 0.0), up, 0.0, 100.0).hit,
+        triangle_ray_intersection_vec3f(b, a, b, vec3f(b.xy, 0.0), up, 0.0, 100.0).hit,
+        triangle_ray_intersection_vec3f(a, a, b, vec3f(middle.xy, 0.0), up, 0.0, 100.0).hit,
+        triangle_ray_intersection_vec3f(a, b, b, vec3f(middle.xy + vec2f(0.01, 0.0), 0.0), up, 0.0, 100.0).hit,
+    );
+}
+
+// A ray aimed at corner `b` must still miss a triangle whose corners lie on
+// a straight line (`c = 2b - a` exactly). These tilted coordinates can appear
+// to enclose a thin sliver of area after the ray-alignment transform rounds.
+@expects(false)
+fn test_triangle_ray_tilted_collinear_misses() -> bool {
+    let a = vec3f(830.0, -144.0, 276.0);
+    let b = vec3f(222.0, -818.0, 472.0);
+    let c = vec3f(-386.0, -1492.0, 668.0);
+    return triangle_ray_intersection_vec3f(a, b, c, vec3f(0.0), b, 0.0, 100.0).hit;
+}
+
+// Repeat the scene with each axis as the largest direction component,
+// using both signs. The macro maps local `(u, v, w)` coordinates so `w`
+// becomes axis `k`, preserving orientation.
+// In local coordinates, the ray reaches `(1, 0.5, 4s)` at `t = 1`,
+// with distinct corner weights `(0.5625, 0.25, 0.1875)`.
+// The triangle faces positive `w`, so a negative `s` gives a front-face hit.
+// Reversing the corners switches which face the ray hits.
+{% macro g(u, v, w, k) -%}
+{{ literal("vec3f", [w if k == 0 else (v if k == 1 else u), u if k == 0 else (w if k == 1 else v), v if k == 0 else (u if k == 1 else w)]) }}
+{%- endmacro %}
+{% for k in [0, 1, 2] %}
+{% for s in [1, -1] %}
+{% set axis = "xyz"[k] ~ ("_positive" if s > 0 else "_negative") %}
+
+@expects(vec4f(1.0, 0.5625, 0.25, 0.1875))
+fn test_triangle_ray_axis_{{ axis }}_values() -> vec4f {
+    return packed(triangle_ray_intersection_vec3f({{ g(-1, -1, 4 * s, k) }}, {{ g(7, -1, 4 * s, k) }}, {{ g(-1, 7, 4 * s, k) }}, vec3f(0.0), {{ g(1, 0.5, 4 * s, k) }}, 0.0, 10.0));
+}
+
+// Checks `(hit, front)` for the original order, then the reversed order.
+@expects(vec4<bool>(true, {{ "true" if s < 0 else "false" }}, true, {{ "true" if s > 0 else "false" }}))
+fn test_triangle_ray_axis_{{ axis }}_front() -> vec4<bool> {
+    let a = {{ g(-1, -1, 4 * s, k) }};
+    let b = {{ g(7, -1, 4 * s, k) }};
+    let c = {{ g(-1, 7, 4 * s, k) }};
+    let d = {{ g(1, 0.5, 4 * s, k) }};
+    return vec4(
+        flags(triangle_ray_intersection_vec3f(a, b, c, vec3f(0.0), d, 0.0, 10.0)),
+        flags(triangle_ray_intersection_vec3f(a, c, b, vec3f(0.0), d, 0.0, 10.0)),
+    );
+}
+{% endfor %}
+{% endfor %}
+
+// Equal direction components exercise the axis tie. The ray hits `(1, 1, 1)`
+// on the back face at `t = 1`, with each weight equal to one third.
+// The last two components allow `1e-6` error in `t` and the weights to cover
+// rounding of the divisions.
+@expects(vec4<bool>(true, false, true, true))
+fn test_triangle_ray_tied_direction() -> vec4<bool> {
+    let hit = triangle_ray_intersection_vec3f(vec3f(3.0, 0.0, 0.0), vec3f(0.0, 3.0, 0.0), vec3f(0.0, 0.0, 3.0), vec3f(0.0), vec3f(1.0), 0.0, 10.0);
+    return vec4(hit.hit, hit.front, approx_eq_abs_f32(hit.t, 1.0, 1e-6), approx_eq_abs_vec3f(hit.weights, vec3f(1.0 / 3.0), 1e-6));
+}
+
+// With irregular coordinates, the weighted corners must locate the same
+// point as `origin + t * direction`. The `4e-6` tolerance allows several
+// representable-number spacings at coordinates near 5.
+@expects(true)
+fn test_triangle_ray_weights_match_point() -> bool {
+    let a = vec3f(0.31, -0.47, 4.73);
+    let b = vec3f(5.17, 0.29, 5.41);
+    let c = vec3f(1.13, 6.07, 3.89);
+    let origin = vec3f(-1.3, 0.7, -2.1);
+    let direction = vec3f(0.61, 0.39, 1.27);
+    let hit = triangle_ray_intersection_vec3f(a, b, c, origin, direction, 0.0, 100.0);
+    let point = origin + hit.t * direction;
+    return hit.hit && approx_eq_abs_vec3f(barycentric_interpolate_vec3f(hit.weights, a, b, c), point, 4e-6);
+}
+
+// Reorients shared-boundary test scenes to exercise every main ray axis.
+// For `k = 0, 1, 2`, the original z axis becomes z, x, y, respectively.
+// Multiplication by `s` also exercises both direction signs.
+fn place(p: vec3f, k: u32, s: f32) -> vec3f {
+    var q = p;
+    if (k == 1u) {
+        q = vec3f(p.z, p.x, p.y);
+    } else if (k == 2u) {
+        q = vec3f(p.y, p.z, p.x);
+    }
+    return q * s;
+}
+
+// Returns one of the six corner orders. Orders 0–2 cycle the starting
+// corner; orders 3–5 also reverse the orientation.
+fn ordered(p0: vec3f, p1: vec3f, p2: vec3f, order: u32) -> array<vec3f, 3> {
+    var corners = array<vec3f, 3>(p0, p1, p2);
+    let r = order % 3u;
+    corners = array<vec3f, 3>(corners[r], corners[(r + 1u) % 3u], corners[(r + 2u) % 3u]);
+    if (order >= 3u) {
+        corners = array<vec3f, 3>(corners[0], corners[2], corners[1]);
+    }
+    return corners;
+}
+
+// Tests a ray against the selected corner order, accepting `t` in `[0, 100]`.
+fn hits(p0: vec3f, p1: vec3f, p2: vec3f, order: u32, origin: vec3f, direction: vec3f) -> bool {
+    let corners = ordered(p0, p1, p2, order);
+    return triangle_ray_intersection_vec3f(corners[0], corners[1], corners[2], origin, direction, 0.0, 100.0).hit;
+}
+
+// Two triangles formed by splitting four corners `q0` through `q3` along
+// diagonal `q0 q2`. `origin` is the ray's starting point; `across` is one
+// small step to either side of the shared diagonal for choosing ray targets.
+struct EdgeScene {
+    q0: vec3f,
+    q1: vec3f,
+    q2: vec3f,
+    q3: vec3f,
+    origin: vec3f,
+    across: vec3f,
+}
+
+// Counts rays missed by both triangles along or close to their shared edge
+// `q0 q2`. Each ray should hit at least one triangle. Repeat for all six
+// corner orders of the second triangle and for each main ray axis and sign.
+fn shared_edge_slips(scene: EdgeScene) -> u32 {
+    var slipped = 0u;
+    for (var k = 0u; k < 3u; k++) {
+        for (var sign = 0u; sign < 2u; sign++) {
+            let s = select(1.0, -1.0, sign == 1u);
+            let q0 = place(scene.q0, k, s);
+            let q1 = place(scene.q1, k, s);
+            let q2 = place(scene.q2, k, s);
+            let q3 = place(scene.q3, k, s);
+            let origin = place(scene.origin, k, s);
+            let across = place(scene.across, k, s);
+            for (var order = 0u; order < 6u; order++) {
+                for (var i = 0u; i < 97u; i++) {
+                    // Stay at least 5% of the diagonal from its ends, so the
+                    // sideways steps cannot leave the quadrilateral near a
+                    // sharp corner.
+                    let target_point = mix(q0, q2, 0.05 + 0.9 * (f32(i) + 0.37) / 97.0);
+                    for (var j = 0u; j < 5u; j++) {
+                        let offset = across * (f32(j) - 2.0);
+                        let direction = target_point + offset - origin;
+                        let first = hits(q0, q1, q2, 0u, origin, direction);
+                        let second = hits(q0, q2, q3, order, origin, direction);
+                        if (!first && !second) {
+                            slipped++;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return slipped;
+}
+
+// Checks that no ray slips through a shared edge near the world origin.
+// The two triangles form a bent surface a few units wide; ray targets step
+// about 1e-7 to either side of their shared diagonal.
+@expects(0u)
+fn test_triangle_ray_shared_edge_watertight() -> u32 {
+    return shared_edge_slips(EdgeScene(
+        vec3f(0.1, 0.2, 3.3),
+        vec3f(5.7, 0.3, 2.9),
+        vec3f(5.1, 4.9, 3.7),
+        vec3f(0.3, 5.3, 3.1),
+        vec3f(2.3, 2.1, -1.7),
+        vec3f(-0.7, 0.7, 0.0) * 1.2e-7,
+    ));
+}
+
+// Checks the same shared edge about 1000 units from the world origin, with
+// the ray origin moved alongside the triangles. Large coordinates leave less
+// precision for the small sideways steps: each component of a step is about
+// 3e-5, roughly half the spacing between representable coordinates near 1000.
+@expects(0u)
+fn test_triangle_ray_shared_edge_watertight_far() -> u32 {
+    let centre = vec3f(1013.7, -997.3, 1021.1);
+    return shared_edge_slips(EdgeScene(
+        centre + vec3f(0.1, 0.2, 3.3),
+        centre + vec3f(5.7, 0.3, 2.9),
+        centre + vec3f(5.1, 4.9, 3.7),
+        centre + vec3f(0.3, 5.3, 3.1),
+        centre + vec3f(2.3, 2.1, -1.7),
+        vec3f(-0.7, 0.7, 0.0) * 4.3e-5,
+    ));
+}
+
+// Checks that a shared edge has no gaps even for very narrow triangles,
+// about 10 units long and 1e-4 wide. They share their long edge `q0 q2`;
+// ray targets step about 1e-7 to either side of it.
+@expects(0u)
+fn test_triangle_ray_shared_edge_watertight_needle() -> u32 {
+    let q0 = vec3f(0.1, 0.2, 3.3);
+    let q2 = vec3f(9.7, 0.3, 3.6);
+    return shared_edge_slips(EdgeScene(
+        q0,
+        mix(q0, q2, 0.5) - vec3f(0.0, 1.1e-4, 0.0),
+        q2,
+        mix(q0, q2, 0.54) + vec3f(0.0, 1.3e-4, 0.0),
+        vec3f(4.1, 2.3, -1.9),
+        vec3f(0.0, 0.7, 0.0) * 1.2e-7,
+    ));
+}
+
+// Four triangles cover a square at `z = 5` and meet at `(2, 2, 5)`.
+// Three rays land exactly on its diagonal at `(1.25j, 1.25j, 5)` for
+// `j = 1, 2, 3`; a fourth passes through the shared centre corner.
+// These boundary positions are exactly representable in binary.
+// For each corner order, count rays that miss all four triangles.
+@expects(0u)
+fn test_triangle_ray_exact_shared_edge_and_corner() -> u32 {
+    var slipped = 0u;
+    for (var k = 0u; k < 3u; k++) {
+        for (var sign = 0u; sign < 2u; sign++) {
+            let s = select(1.0, -1.0, sign == 1u);
+            let a = place(vec3f(0.0, 0.0, 5.0), k, s);
+            let b = place(vec3f(4.0, 0.0, 5.0), k, s);
+            let c = place(vec3f(4.0, 4.0, 5.0), k, s);
+            let d = place(vec3f(0.0, 4.0, 5.0), k, s);
+            let m = place(vec3f(2.0, 2.0, 5.0), k, s);
+            for (var ray = 0u; ray < 4u; ray++) {
+                var origin = place(vec3f(0.0), k, s);
+                var direction = place(vec3f(f32(ray + 1u), f32(ray + 1u), 4.0), k, s);
+                if (ray == 3u) {
+                    origin = place(vec3f(2.0, 2.0, 0.0), k, s);
+                    direction = place(vec3f(0.0, 0.0, 1.0), k, s);
+                }
+                for (var order = 0u; order < 6u; order++) {
+                    let hit_abm = hits(a, b, m, order, origin, direction);
+                    let hit_bcm = hits(b, c, m, order, origin, direction);
+                    let hit_cdm = hits(c, d, m, order, origin, direction);
+                    let hit_dam = hits(d, a, m, order, origin, direction);
+                    if (!(hit_abm || hit_bcm || hit_cdm || hit_dam)) {
+                        slipped++;
+                    }
+                }
+            }
+        }
+    }
+    return slipped;
+}
+
+// Seven triangles surround a shared centre corner. Rays aimed at the centre
+// and slightly outward along its seven connecting edges must hit at least
+// one triangle. Return the count that miss the whole fan.
+@expects(0u)
+fn test_triangle_ray_shared_corner_watertight() -> u32 {
+    var ring = array<vec3f, 7>(
+        vec3f(2.13, 0.17, 4.41),
+        vec3f(1.07, 1.93, 3.77),
+        vec3f(-0.91, 1.71, 4.29),
+        vec3f(-2.03, 0.37, 3.93),
+        vec3f(-1.49, -1.37, 4.61),
+        vec3f(0.23, -2.11, 4.07),
+        vec3f(1.81, -1.19, 3.71),
+    );
+    var slipped = 0u;
+    for (var k = 0u; k < 3u; k++) {
+        for (var sign = 0u; sign < 2u; sign++) {
+            let s = select(1.0, -1.0, sign == 1u);
+            let centre = place(vec3f(0.37, -0.21, 4.13), k, s);
+            let origin = place(vec3f(0.11, 0.05, -0.7), k, s);
+            for (var aim = 0u; aim < 64u; aim++) {
+                // The first seven aims target the centre. Later groups move a little
+                // farther along each of the seven edges.
+                let spoke = place(ring[aim % 7u], k, s) - centre;
+                let step = f32(aim / 7u) * 1.3e-7;
+                let target_point = centre + spoke * step;
+                let direction = target_point - origin;
+                var any_hit = false;
+                for (var i = 0u; i < 7u; i++) {
+                    let p1 = place(ring[i], k, s);
+                    let p2 = place(ring[(i + 1u) % 7u], k, s);
+                    any_hit = any_hit || hits(centre, p1, p2, i % 6u, origin, direction);
+                }
+                if (!any_hit) {
+                    slipped++;
+                }
+            }
+        }
+    }
+    return slipped;
+}
+
+// Aim at and just to either side of each edge. All six corner orders
+// must agree on `hit`; count disagreements with the first order.
+@expects(0u)
+fn test_triangle_ray_corner_order_agrees() -> u32 {
+    let p = array<vec3f, 3>(vec3f(0.13, 0.29, 3.71), vec3f(4.87, 0.53, 4.33), vec3f(1.91, 5.17, 2.93));
+    var disagreements = 0u;
+    for (var k = 0u; k < 3u; k++) {
+        for (var sign = 0u; sign < 2u; sign++) {
+            let s = select(1.0, -1.0, sign == 1u);
+            let p0 = place(p[0], k, s);
+            let p1 = place(p[1], k, s);
+            let p2 = place(p[2], k, s);
+            let origin = place(vec3f(1.7, 1.9, -2.3), k, s);
+            let corners = array<vec3f, 3>(p0, p1, p2);
+            for (var edge = 0u; edge < 3u; edge++) {
+                let from_corner = corners[edge];
+                let to_corner = corners[(edge + 1u) % 3u];
+                let across = corners[(edge + 2u) % 3u] - from_corner;
+                for (var i = 0u; i < 41u; i++) {
+                    let on_edge = mix(from_corner, to_corner, (f32(i) + 0.43) / 41.0);
+                    for (var j = 0u; j < 5u; j++) {
+                        let direction = on_edge + across * (f32(j) - 2.0) * 3e-8 - origin;
+                        let reference = hits(p0, p1, p2, 0u, origin, direction);
+                        for (var order = 1u; order < 6u; order++) {
+                            if (hits(p0, p1, p2, order, origin, direction) != reference) {
+                                disagreements++;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return disagreements;
+}
