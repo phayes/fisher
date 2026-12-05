@@ -1,0 +1,354 @@
+{#
+  Shared functions for circles in 2D and spheres in 3D. Callers use
+  `nibe_gpu::geom::circle` or `nibe_gpu::geom::sphere`.
+
+  To generate either module, set `n` to 2 or 3 and call:
+
+      {% from "geom/round_shapes.j2" import round_shapes_module_doc, define_round_shapes %}
+      {{ round_shapes_module_doc(n) }}
+      {{ define_round_shapes(n) }}
+
+  `round_shapes_module_doc` provides the module introduction.
+  `define_round_shapes` provides the imports and functions, named `circle_*`
+  and `circles_*` for 2D, or `sphere_*` and `spheres_*` for 3D.
+#}
+
+{% macro round_shapes_module_doc(n) -%}
+{%- set one = "circle" if n == 2 else "sphere" -%}
+{%- set many = one ~ "s" -%}
+{%- set other = "sphere" if n == 2 else "circle" -%}
+{%- set v = "vec2i" if n == 2 else "vec3i" -%}
+{%- if n == 2 -%}
+//! Circles in 2D: test them against points, each other, boxes, and rays.
+{%- else -%}
+//! Spheres in 3D: test them against points, each other, boxes, and rays.
+{%- endif %}
+//!
+//! A {{ one }} here is the filled shape, given by its `centre` and `radius`.
+//! `{{ one }}_contains_point` and `{{ many }}_overlap` exclude the edge: a point on
+//! the edge is not contained, and {{ many }} that only touch do not overlap. A
+//! {{ one }} with radius `0` contains nothing. To work with {{ other }}s in
+//! {{ 5 - n }}D, use the functions in `nibe_gpu::geom::{{ other }}`.
+//!
+//! Every function comes in `i32` and `f32` versions, except as noted:
+//!
+//! - **`i32` versions** take integer grid coordinates and a `u32` radius, in
+//!   the same units. Their results are exact for every input.
+//!   `{{ one }}_point_side` and `{{ many }}_gap_sign` also tell touching apart from
+//!   overlap or separation; they are `i32` only, because rounding makes that
+//!   distinction unreliable for floats.
+//! - **`f32` versions** take an `f32` radius, which must not be negative.
+//!   Results near the edge can go either way, and may differ between
+//!   invocations. `{{ one }}_ray_interval` is `f32` only.
+//!
+//! **Placing objects without overlap.** When parallel invocations must agree
+//! on which objects overlap, use the `i32` versions. All callers making shared
+//! placement decisions must use the same grid origin and scale; see
+//! `nibe_gpu::geom::predicates` for guidance on converting positions to a
+//! grid.
+//!
+//! A placement algorithm can consider candidates in priority order, keeping
+//! each unless it overlaps an earlier candidate already kept. When doing this
+//! in parallel rounds, give every pair of different candidates a clear order.
+//! Unresolved ties can cause overlapping candidates to both be kept or both be
+//! rejected.
+//!
+//! For example, compare `rank / weight` with `cmp_ratio_u32` from
+//! `nibe_gpu::math::integer::order`, giving the smaller ratio priority. When
+//! ratios are equal, use `cmp_lexicographic_{{ v }}` from the same module to
+//! order candidates by their cell coordinates. It checks `x` first, then each
+//! remaining coordinate in order. The first difference decides the order.
+//! Cells resolve every tie if each holds at most one candidate. Otherwise,
+//! also compare a unique value such as the candidate’s index within its cell.
+//!
+//! This example assumes at most one candidate per cell. It checks whether
+//! `b` has priority over `a` and overlaps it; the caller still tracks which
+//! candidates have been kept. A weight of `0` sorts after nonzero weights;
+//! two zero weights tie on ratio and are ordered by cell.
+//!
+//! ```wesl
+//! import nibe_gpu::geom::{{ one }}::{{ many }}_overlap_{{ v }};
+//! import nibe_gpu::math::integer::order::{cmp_lexicographic_{{ v }}, cmp_ratio_u32};
+//!
+//! struct Candidate {
+//!     centre: {{ v }},
+//!     radius: u32,
+//!     rank: u32,
+//!     weight: u32,
+//!     cell: {{ v }},
+//! }
+//!
+//! // Returns `-1` when `a` has priority, `1` when `b` has priority, or `0`
+//! // when both the ratios and cells match.
+//! fn cmp_candidates(a: Candidate, b: Candidate) -> i32 {
+//!     let order = cmp_ratio_u32(a.rank, a.weight, b.rank, b.weight);
+//!     return select(cmp_lexicographic_{{ v }}(a.cell, b.cell), order, order != 0i);
+//! }
+//!
+//! // Returns whether `b` would block `a` if `b` is kept.
+//! fn blocks(a: Candidate, b: Candidate) -> bool {
+//!     let b_first = cmp_candidates(b, a) < 0i;
+//!     return b_first && {{ many }}_overlap_{{ v }}(a.centre, a.radius, b.centre, b.radius);
+//! }
+//! ```
+{%- endmacro %}
+
+{% macro define_round_shapes(n) -%}
+{%- set one = "circle" if n == 2 else "sphere" -%}
+{%- set many = one ~ "s" -%}
+{%- set Many = many | capitalize -%}
+{%- set vi = "vec2i" if n == 2 else "vec3i" -%}
+{% for t in types(signed=true) if t.lanes == n %}
+import nibe_gpu::geom::box::{Box_{{ t.name }}, box_is_empty_{{ t.name }}{% if t.kind == "float" %}, box_distance_squared_{{ t.name }}{% endif %}};
+{% endfor %}
+import nibe_gpu::math::integer::arith::abs_diff_{{ vi }};
+import nibe_gpu::math::integer::wide::{add_carry_u32, add_i128, mul_wide_u32, mul_wide_u64, sign_i128, sub_i128};
+{% for t in types(signed=true) if t.lanes == n %}
+{% set axes = "xyz"[:n] %}
+{% set u = types(kind="integer", signed=false, lanes=n)[0] %}
+{% set integer = t.kind == "integer" %}
+{% set r = "u32" if integer else "f32" %}
+{% if integer %}
+
+// Returns the squared distance between `a` and `b` as a nonnegative 128-bit
+// integer. Each squared coordinate difference is below 2^64, so the sum is
+// below 2^66.
+fn distance_squared_{{ t.name }}(a: {{ t.wgsl }}, b: {{ t.wgsl }}) -> vec4u {
+    let offset = abs_diff_{{ t.name }}(a, b);
+    var sum = vec4u(mul_wide_u32(offset.x, offset.x), 0u, 0u);
+    {%- for axis in axes[1:] %}
+    sum = add_i128(sum, vec4u(mul_wide_u32(offset.{{ axis }}, offset.{{ axis }}), 0u, 0u));
+    {%- endfor %}
+    return sum;
+}
+
+/// Returns `-1` when two {{ many }} overlap, `0` when they just touch, or `1`
+/// when they are separated by a gap.
+///
+/// The gap is the distance between `centre_a` and `centre_b`, minus
+/// `radius_a + radius_b`; only its sign is returned. Use
+/// `{{ many }}_gap_sign_{{ t.name }}(...) <= 0i` to count touching as overlap, or
+/// `{{ many }}_overlap_{{ t.name }}` to exclude it. Two {{ many }} of radius `0` at the
+/// same centre touch.
+///
+/// The result is exact for every input, including centres at opposite ends of
+/// the `i32` range and radii whose sum exceeds the `u32` range.
+///
+{{ variant(many ~ "_gap_sign", type=t) }}
+@must_use
+public fn {{ many }}_gap_sign_{{ t.name }}(centre_a: {{ t.wgsl }}, radius_a: u32, centre_b: {{ t.wgsl }}, radius_b: u32) -> i32 {
+    // The radius sum is below 2^33 and its square below 2^66. Squaring keeps
+    // the comparison because both sides are nonnegative.
+    let reach = add_carry_u32(radius_a, radius_b, 0u);
+    let reach2 = mul_wide_u64(reach, reach);
+    return sign_i128(sub_i128(distance_squared_{{ t.name }}(centre_a, centre_b), reach2));
+}
+
+/// Returns `-1` if `point` is strictly inside the {{ one }} with the given
+/// `centre` and `radius`, `0` if it is on the edge, or `1` if it is outside.
+///
+/// Use `{{ one }}_point_side_{{ t.name }}(...) <= 0i` to count the edge as inside,
+/// or `{{ one }}_contains_point_{{ t.name }}` to exclude it. With a radius of `0`,
+/// the centre is on the edge and every other point is outside.
+///
+/// The result is exact for every input.
+///
+{{ variant(one ~ "_point_side", type=t) }}
+@must_use
+public fn {{ one }}_point_side_{{ t.name }}(centre: {{ t.wgsl }}, radius: u32, point: {{ t.wgsl }}) -> i32 {
+    return {{ many }}_gap_sign_{{ t.name }}(centre, radius, point, 0u);
+}
+{% endif %}
+
+/// Returns whether two {{ many }} overlap: whether the distance between
+/// `centre_a` and `centre_b` is less than `radius_a + radius_b`. {{ Many }} that
+/// only touch do not overlap, so two {{ many }} of radius `0` never do.
+///
+{% if integer -%}
+/// The result is exact for every input. Use `{{ many }}_gap_sign_{{ t.name }}` to tell
+/// touching {{ many }} from separated ones.
+{%- else -%}
+/// Requires radii that are not negative. {{ Many }} that touch, or nearly touch,
+/// may be reported either way.
+{%- endif %}
+///
+{{ variant(many ~ "_overlap", type=t) }}
+@must_use
+public fn {{ many }}_overlap_{{ t.name }}(centre_a: {{ t.wgsl }}, radius_a: {{ r }}, centre_b: {{ t.wgsl }}, radius_b: {{ r }}) -> bool {
+    {% if integer -%}
+    return {{ many }}_gap_sign_{{ t.name }}(centre_a, radius_a, centre_b, radius_b) < 0i;
+    {%- else -%}
+    let offset = centre_b - centre_a;
+    let reach = radius_a + radius_b;
+    return dot(offset, offset) < reach * reach;
+    {%- endif %}
+}
+
+/// Returns whether `point` is strictly inside the {{ one }} with the given
+/// `centre` and `radius`. Points on the edge are not contained, and a radius
+/// of `0` contains no point, not even the centre.
+///
+{% if integer -%}
+/// The result is exact for every input. Use `{{ one }}_point_side_{{ t.name }}` to tell
+/// points on the edge from points outside.
+{%- else -%}
+/// Requires a radius that is not negative. Points on or near the edge may be
+/// reported either way.
+{%- endif %}
+///
+/// To check whether two points are closer than a distance `d`, pass one as
+/// `centre` with radius `d`.
+///
+{{ variant(one ~ "_contains_point", type=t) }}
+@must_use
+public fn {{ one }}_contains_point_{{ t.name }}(centre: {{ t.wgsl }}, radius: {{ r }}, point: {{ t.wgsl }}) -> bool {
+    {% if integer -%}
+    return {{ one }}_point_side_{{ t.name }}(centre, radius, point) < 0i;
+    {%- else -%}
+    let offset = point - centre;
+    return dot(offset, offset) < radius * radius;
+    {%- endif %}
+}
+
+/// Returns whether the {{ one }} with the given `centre` and `radius`
+/// overlaps `box`: whether some point of the box, including its boundary, is
+/// strictly inside the {{ one }}.
+///
+/// A {{ one }} that only touches the box does not overlap it, a radius of `0`
+/// overlaps nothing, and an empty box overlaps nothing.
+///
+{% if integer -%}
+/// The result is exact for every input.
+{%- else -%}
+/// Requires a radius that is not negative. A {{ one }} that touches, or nearly
+/// touches, the box may be reported either way.
+{%- endif %}
+///
+{{ variant(one ~ "_overlaps_box", type=t) }}
+@must_use
+public fn {{ one }}_overlaps_box_{{ t.name }}(centre: {{ t.wgsl }}, radius: {{ r }}, box: Box_{{ t.name }}) -> bool {
+    if (box_is_empty_{{ t.name }}(box)) {
+        return false;
+    }
+    {% if integer -%}
+    // Compare the squared distance to the nearest point of the box with the
+    // squared radius, both exactly.
+    let nearest = clamp(centre, box.low, box.high);
+    let radius2 = vec4u(mul_wide_u32(radius, radius), 0u, 0u);
+    return sign_i128(sub_i128(distance_squared_{{ t.name }}(centre, nearest), radius2)) < 0i;
+    {%- else -%}
+    return box_distance_squared_{{ t.name }}(box, centre) < radius * radius;
+    {%- endif %}
+}
+
+/// Returns the smallest box containing the {{ one }} with the given `centre`
+/// and `radius`: from `centre - radius` to `centre + radius` on every axis.
+///
+{% if integer -%}
+/// Corners beyond the `i32` range are clamped to it, so the box still holds
+/// every grid point of the {{ one }}.
+{%- else -%}
+/// Requires a radius that is not negative. The corners are rounded to the
+/// nearest `f32`, so a point on the edge may lie just outside the box.
+{%- endif %}
+{%- if not integer %}
+///
+/// Pass the corners to `grid_cell_range` or `unbounded_grid_cell_range` in
+/// `nibe_gpu::spatial::grid` to find the grid cells the {{ one }} touches.
+{%- endif %}
+///
+{{ variant(one ~ "_bounds", type=t) }}
+@must_use
+public fn {{ one }}_bounds_{{ t.name }}(centre: {{ t.wgsl }}, radius: {{ r }}) -> Box_{{ t.name }} {
+    {% if integer -%}
+    // Offset each coordinate by 2^31 so it becomes its distance above the
+    // smallest `i32`. Then limit each step so it stays within the `u32` range.
+    let sign_bit = {{ u.wgsl }}(0x80000000u);
+    let biased = bitcast<{{ u.wgsl }}>(centre) ^ sign_bit;
+    let down = min({{ u.wgsl }}(radius), biased);
+    let up = min({{ u.wgsl }}(radius), ~biased);
+    let low = bitcast<{{ t.wgsl }}>((biased - down) ^ sign_bit);
+    let high = bitcast<{{ t.wgsl }}>((biased + up) ^ sign_bit);
+    return Box_{{ t.name }}(low, high);
+    {%- else -%}
+    return Box_{{ t.name }}(centre - radius, centre + radius);
+    {%- endif %}
+}
+{% if not integer %}
+
+/// Returns the interval of `t`, as `vec2f(t_enter, t_exit)`, for which the ray
+/// `origin + t * direction` is inside the {{ one }} with the given `centre`
+/// and `radius`, limited to `t_min` to `t_max`.
+///
+/// The ray hits when `t_enter <= t_exit`. Unlike `{{ one }}_contains_point`,
+/// this counts the edge as inside, matching `box_ray_interval` in
+/// `nibe_gpu::geom::box`:
+///
+/// - When the ray's point at `t_min` is inside, `t_enter` is `t_min`.
+/// - Every miss returns `vec2f(1.0, 0.0)`.
+/// - A `direction` with every component below 2^-63 in magnitude counts as
+///   zero. It hits, over the whole range, only when `origin` is inside.
+/// - `t_enter` and `t_exit` lose accuracy as the ray nears the edge, and as
+///   `origin` gets farther from `centre` compared with `radius`. A ray that
+///   grazes the edge may hit or miss. As a rough guide, not a guaranteed
+///   cutoff, expect unreliable results when `radius` is below about 2^-20
+///   times the distance from `origin` to `centre`.
+/// - If `t_min` is above `t_max`, the ray misses.
+///
+/// Requires a radius that is not negative.
+///
+{{ variant(one ~ "_ray_interval", type=t) }}
+@must_use
+public fn {{ one }}_ray_interval_{{ t.name }}(centre: {{ t.wgsl }}, radius: f32, origin: {{ t.wgsl }}, direction: {{ t.wgsl }}, t_min: f32, t_max: f32) -> vec2f {
+    let miss = vec2f(1.0, 0.0);
+    let from_centre = origin - centre;
+    let radius2 = radius * radius;
+    let c = dot(from_centre, from_centre) - radius2;
+
+    // A zero direction stays at `origin` for every `t`. Treat components
+    // below 2^-63 as zero: squaring them can flush to zero, while any larger
+    // component keeps the squared length a positive normal number.
+    if (all(abs(direction) < {{ t.wgsl }}(1.0842021724855044e-19))) {
+        return select(miss, vec2f(t_min, t_max), c <= 0.0 && t_min <= t_max);
+    }
+
+    // Find the offset from the centre to the nearest point on the line. Using
+    // the direction as given, not normalized, avoids the rounding error of
+    // normalizing, which can exceed a small radius for a distant origin.
+    let length2 = dot(direction, direction);
+    let along = dot(from_centre, direction);
+    let perpendicular = from_centre - (along / length2) * direction;
+    let discriminant = radius2 - dot(perpendicular, perpendicular);
+    if (discriminant < 0.0) {
+        return miss;
+    }
+
+    // Solve |from_centre + s * unit|^2 = radius^2 for the distance `s` along
+    // the unit direction. Take the root that adds magnitudes, `q`, then get
+    // the other from the product of the roots, `c`.
+    let length_d = sqrt(length2);
+    let b = along / length_d;
+    let q = -b - select(-1.0, 1.0, b >= 0.0) * sqrt(discriminant);
+
+    // The other root is never larger in magnitude than `q`, so `|c| <= q^2`.
+    // Rounding can break that, and dividing could then overflow, so limit
+    // the root to `q`'s magnitude instead. When `q^2` is zero, both roots are
+    // too small to tell apart from zero.
+    let q2 = q * q;
+    var other = 0.0;
+    if (q2 > 0.0) {
+        if (abs(c) <= q2) {
+            other = c / q;
+        } else {
+            other = sign(c) * q;
+        }
+    }
+    let roots = vec2f(min(q, other), max(q, other)) / length_d;
+
+    let t_enter = max(t_min, roots.x);
+    let t_exit = min(t_max, roots.y);
+    return select(miss, vec2f(t_enter, t_exit), t_enter <= t_exit);
+}
+{% endif %}
+{% endfor %}
+{%- endmacro %}

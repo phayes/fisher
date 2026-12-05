@@ -32,8 +32,9 @@
 //!
 //! `box_contains_point` and `box_overlaps` count the boundary as part of the
 //! box. `box_point_side` tells points inside, on the boundary, and outside
-//! apart. To test a circle or sphere against a box, use `circle_overlaps_box`
-//! from `nibe_gpu::geom::circle`.
+//! apart. To check whether a circle overlaps a box, use `circle_overlaps_box`
+//! from `nibe_gpu::geom::circle`. For a sphere, use `sphere_overlaps_box`
+//! from `nibe_gpu::geom::sphere`.
 
 // Provenance: original Nibe code. The ray test is the standard slab method.
 import nibe_gpu::bits::float::ulp::{ulp_step_vec2f, ulp_step_vec3f};

@@ -1,0 +1,8 @@
+{% from "geom/round_shapes.j2" import round_shapes_module_doc, define_round_shapes %}
+{{ round_shapes_module_doc(3) }}
+
+// Provenance: original Nibe code. The integer tests use exact wide
+// arithmetic; the ray test is the standard quadratic solution, solved for a
+// unit direction to avoid overflow.
+
+{{ define_round_shapes(3) }}
