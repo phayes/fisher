@@ -1,0 +1,213 @@
+// Tests plane construction, signed distances, point projection,
+// normalization, and ray intersections.
+import nibe_gpu::geom::plane::{
+    Plane_vec3f,
+    plane_from_point_normal_vec3f,
+    plane_from_points_vec3f,
+    plane_normalize_vec3f,
+    plane_project_point_vec3f,
+    plane_ray_interval_vec3f,
+    plane_signed_distance_vec3f,
+};
+import nibe_gpu::math::float::comparison::{approx_eq_abs_f32, approx_eq_abs_vec3f};
+
+// Absolute tolerance for a few rounding steps near 1 from dot products
+// and `inverseSqrt`.
+const tol = 0.000001;
+
+// Checks the normal components and offset against expected values using `tol`.
+fn plane_near(plane: Plane_vec3f, normal: vec3f, offset: f32) -> bool {
+    return approx_eq_abs_vec3f(plane.normal, normal, tol) && approx_eq_abs_f32(plane.offset, offset, tol);
+}
+
+// Constructing `z = 3` with normal `(0, 0, 2)` preserves that normal.
+// Distances are doubled, and points below the surface have negative distance.
+@expects(vec4<bool>(true))
+fn test_plane_from_point_normal_keeps_normal() -> vec4<bool> {
+    let plane = plane_from_point_normal_vec3f(vec3f(1.0, 2.0, 3.0), vec3f(0.0, 0.0, 2.0));
+    return vec4(
+        all(plane.normal == vec3f(0.0, 0.0, 2.0)),
+        plane.offset == -6.0,
+        plane_signed_distance_vec3f(plane, vec3f(5.0, -7.0, 4.0)) == 2.0,
+        plane_signed_distance_vec3f(plane, vec3f(-9.0, 8.0, 1.0)) == -4.0,
+    );
+}
+
+// The exact plane equation value is 1, but large positive and negative terms can
+// lose the small term during addition. The error bound uses their total
+// magnitude, 2^31 + 1. At most four roundings, each bounded by 128 (half an
+// ULP at 2^31), allow an absolute error of 512.
+@expects(true)
+fn test_plane_signed_distance_cancelling_terms() -> bool {
+    let plane = Plane_vec3f(vec3f(1.0), 0.0);
+    let point = vec3f(1073741824.0, 1.0, -1073741824.0);
+    return approx_eq_abs_f32(plane_signed_distance_vec3f(plane, point), 1.0, 512.0);
+}
+
+// Unit normals project points onto the nearest point of each plane, along
+// the normal. Points already on the plane stay unchanged.
+@expects(vec4<bool>(true))
+fn test_plane_project_point_unit_normal() -> vec4<bool> {
+    let flat = Plane_vec3f(vec3f(0.0, 0.0, 1.0), -2.0);
+    // The plane 0.6 x + 0.8 y = 5, 5 units from the origin.
+    let tilted = Plane_vec3f(vec3f(0.6, 0.8, 0.0), -5.0);
+    let projected = plane_project_point_vec3f(tilted, vec3f(0.0, 0.0, 4.0));
+    return vec4(
+        all(plane_project_point_vec3f(flat, vec3f(3.0, -1.0, 7.0)) == vec3f(3.0, -1.0, 2.0)),
+        approx_eq_abs_vec3f(projected, vec3f(3.0, 4.0, 4.0), tol * 4.0),
+        approx_eq_abs_f32(plane_signed_distance_vec3f(tilted, projected), 0.0, tol * 4.0),
+        approx_eq_abs_vec3f(plane_project_point_vec3f(tilted, vec3f(3.0, 4.0, 1.0)), vec3f(3.0, 4.0, 1.0), tol * 4.0),
+    );
+}
+
+// A zero normal leaves the point unchanged. A normal of length 2 scales
+// the movement by 2 * 2 = 4: from z = 5 toward the plane z = 2, the point
+// moves 12 instead of 3 and ends at z = -7.
+@expects(vec2<bool>(true))
+fn test_plane_project_point_other_normals() -> vec2<bool> {
+    let zero = Plane_vec3f(vec3f(0.0), 7.0);
+    let doubled = Plane_vec3f(vec3f(0.0, 0.0, 2.0), -4.0);
+    return vec2(
+        all(plane_project_point_vec3f(zero, vec3f(1.0, -2.0, 3.0)) == vec3f(1.0, -2.0, 3.0)),
+        all(plane_project_point_vec3f(doubled, vec3f(1.0, 1.0, 5.0)) == vec3f(1.0, 1.0, -7.0)),
+    );
+}
+
+// The axis points define `x + y + z = 1`, with outward normal `(1, 1, 1) / √3`.
+// Swapping two points reverses the normal and the distance signs.
+@expects(vec4<bool>(true))
+fn test_plane_from_points_unit_normal() -> vec4<bool> {
+    let a = vec3f(1.0, 0.0, 0.0);
+    let b = vec3f(0.0, 1.0, 0.0);
+    let c = vec3f(0.0, 0.0, 1.0);
+    let plane = plane_from_points_vec3f(a, b, c);
+    let flipped = plane_from_points_vec3f(a, c, b);
+    return vec4(
+        plane_near(plane, vec3f(0.57735027), -0.57735027),
+        plane_near(flipped, vec3f(-0.57735027), 0.57735027),
+        approx_eq_abs_f32(plane_signed_distance_vec3f(plane, vec3f(0.0)), -0.57735027, tol),
+        approx_eq_abs_f32(plane_signed_distance_vec3f(plane, vec3f(1.0, 1.0, 0.0)), 0.57735027, tol),
+    );
+}
+
+// Counter-clockwise points on `z = 5`, viewed from positive z, give a
+// positive-z normal and offset -5. The other corners remain on the plane.
+@expects(vec4<bool>(true))
+fn test_plane_from_points_offset() -> vec4<bool> {
+    let a = vec3f(-3.0, 4.0, 5.0);
+    let b = vec3f(2.0, 4.0, 5.0);
+    let c = vec3f(-3.0, 9.0, 5.0);
+    let plane = plane_from_points_vec3f(a, b, c);
+    return vec4(
+        plane_near(plane, vec3f(0.0, 0.0, 1.0), -5.0),
+        approx_eq_abs_f32(plane_signed_distance_vec3f(plane, b), 0.0, tol),
+        approx_eq_abs_f32(plane_signed_distance_vec3f(plane, c), 0.0, tol),
+        approx_eq_abs_f32(plane_signed_distance_vec3f(plane, vec3f(7.0, -2.0, 1.5)), -3.5, tol),
+    );
+}
+
+// Repeated points and points on one line return a zero normal and offset.
+@expects(vec4<bool>(true))
+fn test_plane_from_points_degenerate() -> vec4<bool> {
+    let point = vec3f(2.0, -1.0, 4.0);
+    let same = plane_from_points_vec3f(point, point, point);
+    let line = plane_from_points_vec3f(vec3f(1.0, 2.0, 3.0), vec3f(2.0, 4.0, 6.0), vec3f(4.0, 8.0, 12.0));
+    return vec4(
+        all(same.normal == vec3f(0.0)),
+        same.offset == 0.0,
+        all(line.normal == vec3f(0.0)),
+        line.offset == 0.0,
+    );
+}
+
+// A normal of length 5 requires dividing both the normal and offset by 5.
+// The measured distance becomes 0.4 instead of the unnormalized value 2.
+@expects(vec4<bool>(true))
+fn test_plane_normalize_scales() -> vec4<bool> {
+    let plane = Plane_vec3f(vec3f(0.0, 3.0, -4.0), 10.0);
+    let unit = plane_normalize_vec3f(plane);
+    let point = vec3f(9.0, 2.0, 3.5);
+    return vec4(
+        plane_near(unit, vec3f(0.0, 0.6, -0.8), 2.0),
+        approx_eq_abs_f32(length(unit.normal), 1.0, tol),
+        approx_eq_abs_f32(plane_signed_distance_vec3f(unit, point), 0.4, tol),
+        approx_eq_abs_f32(plane_signed_distance_vec3f(plane, point), 2.0, tol),
+    );
+}
+
+// Zero and short normals stay unchanged below squared length 2^-102.
+// A normal above the cutoff is normalized along with its offset.
+@expects(vec4<bool>(true))
+fn test_plane_normalize_short_normals() -> vec4<bool> {
+    let zero = plane_normalize_vec3f(Plane_vec3f(vec3f(0.0), -2.0));
+    // This normal's squared length, 1e-40, is below the cutoff.
+    let tiny = plane_normalize_vec3f(Plane_vec3f(vec3f(0.0, 1e-20, 0.0), 3.0));
+    // This normal's squared length, 1e-30, exceeds the cutoff of about 1.97e-31.
+    let small = plane_normalize_vec3f(Plane_vec3f(vec3f(0.0, 0.0, -1e-15), 3e-15));
+    return vec4(
+        all(zero.normal == vec3f(0.0)) && zero.offset == -2.0,
+        all(tiny.normal == vec3f(0.0, 1e-20, 0.0)) && tiny.offset == 3.0,
+        approx_eq_abs_vec3f(small.normal, vec3f(0.0, 0.0, -1.0), tol),
+        approx_eq_abs_f32(small.offset, 3.0, 0.000004),
+    );
+}
+
+// The ray reaches `z = 2` at `t = 0.5`, even when the normal is scaled
+// and reversed. A crossing exactly at both range endpoints still hits.
+@expects(vec4<bool>(true))
+fn test_plane_ray_crossing() -> vec4<bool> {
+    let up = Plane_vec3f(vec3f(0.0, 0.0, 1.0), -2.0);
+    let down = Plane_vec3f(vec3f(0.0, 0.0, -3.0), 6.0);
+    let origin = vec3f(1.0, -1.0, 0.0);
+    let direction = vec3f(0.5, 2.0, 4.0);
+    let from_up = plane_ray_interval_vec3f(up, origin, direction, 0.0, 10.0);
+    let from_down = plane_ray_interval_vec3f(down, origin, direction, 0.0, 10.0);
+    let at_end = plane_ray_interval_vec3f(up, origin, direction, 0.5, 0.5);
+    return vec4(
+        all(from_up == vec2f(0.5)),
+        all(from_down == vec2f(0.5)),
+        all(at_end == vec2f(0.5)),
+        all(origin + from_up.x * direction == vec3f(1.25, 0.0, 2.0)),
+    );
+}
+
+// Crossings must lie within the requested range. A negative lower bound
+// can include a hit behind the origin; a reversed range always misses.
+@expects(vec4<bool>(true))
+fn test_plane_ray_range() -> vec4<bool> {
+    let plane = Plane_vec3f(vec3f(0.0, 0.0, 1.0), -2.0);
+    let origin = vec3f(0.0, 0.0, 4.0);
+    let direction = vec3f(0.0, 0.0, 4.0);
+    return vec4(
+        all(plane_ray_interval_vec3f(plane, origin, direction, 0.0, 100.0) == vec2f(1.0, 0.0)),
+        all(plane_ray_interval_vec3f(plane, origin, direction, -1.0, 100.0) == vec2f(-0.5)),
+        all(plane_ray_interval_vec3f(plane, origin, -direction, 0.0, 0.49) == vec2f(1.0, 0.0)),
+        all(plane_ray_interval_vec3f(plane, origin, -direction, 0.6, 0.4) == vec2f(1.0, 0.0)),
+    );
+}
+
+// Parallel rays miss off the plane and return the whole valid range on it.
+// This also covers a zero direction and rejection of a reversed range.
+@expects(vec4<bool>(true))
+fn test_plane_ray_parallel() -> vec4<bool> {
+    let plane = Plane_vec3f(vec3f(0.0, 0.0, 1.0), -2.0);
+    let along = vec3f(3.0, -1.0, 0.0);
+    return vec4(
+        all(plane_ray_interval_vec3f(plane, vec3f(1.0, 1.0, 3.0), along, 0.0, 10.0) == vec2f(1.0, 0.0)),
+        all(plane_ray_interval_vec3f(plane, vec3f(1.0, 1.0, 2.0), along, -2.0, 10.0) == vec2f(-2.0, 10.0)),
+        all(plane_ray_interval_vec3f(plane, vec3f(1.0, 1.0, 2.0), along, 10.0, -2.0) == vec2f(1.0, 0.0)),
+        all(plane_ray_interval_vec3f(plane, vec3f(1.0, 1.0, 2.0), vec3f(0.0), 0.0, 1.0) == vec2f(0.0, 1.0)),
+    );
+}
+
+// A rate of 2^-60 is small but still nonparallel. Normal and direction
+// `(0, 0, 2^-30)` reach `z = 2` at `t = 2^31`, if the range includes it.
+@expects(vec2<bool>(true))
+fn test_plane_ray_small_rate() -> vec2<bool> {
+    let plane = Plane_vec3f(vec3f(0.0, 0.0, 9.313225746154785e-10), -1.862645149230957e-9);
+    let direction = vec3f(0.0, 0.0, 9.313225746154785e-10);
+    return vec2(
+        all(plane_ray_interval_vec3f(plane, vec3f(0.0), direction, 0.0, 1e10) == vec2f(2147483648.0)),
+        all(plane_ray_interval_vec3f(plane, vec3f(0.0), direction, 0.0, 1e9) == vec2f(1.0, 0.0)),
+    );
+}
