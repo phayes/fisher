@@ -33,7 +33,7 @@
 //! }
 //! ```
 
-import nibe_gpu::math::consts::pi;
+import nibe_gpu::math::consts::{frac_1_sqrt_2, pi};
 import nibe_gpu::math::float::sign::copysign_f32;
 import nibe_gpu::math::float::stable::{hypot_f32, hypot_vec2f, hypot_vec3f, hypot_vec4f, log1p_f32};
 import nibe_gpu::math::integer::division::div_floor_u32;
@@ -43,9 +43,6 @@ const min_normal = 1.1754943508222875e-38;
 
 // 2^126, the largest divisor for which WGSL bounds the accuracy of division.
 const max_divisor = 85070591730234615865843651857942052864.0;
-
-// 1 / sqrt(2), the components of the root of unity at an odd multiple of π/4.
-const sqrt_half = 0.70710678118654752440084436210484903;
 
 /// Returns the complex conjugate: the imaginary part negated.
 ///
@@ -754,7 +751,7 @@ const sqrt_half = 0.70710678118654752440084436210484903;
     let small_angle = 0.25 * pi * (f32(steps) / f32(n));
     let computed = vec2f(cos(small_angle), sin(small_angle));
     let at_start = select(computed, vec2f(1.0, 0.0), steps == 0u);
-    let in_octant = select(at_start, vec2f(sqrt_half), steps == n);
+    let in_octant = select(at_start, vec2f(frac_1_sqrt_2), steps == n);
 
     // In odd octants the angle runs back from the next quarter turn, which
     // swaps cosine and sine within the quarter.

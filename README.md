@@ -64,7 +64,7 @@ Nibe is built around several principles:
 | [Noise](https://phayes.github.io/nibe/lib/noise.html) | Perlin, simplex, Worley, and fractal noise. | 🚧 |
 | Numerics | Root finding, numerical integration, optimization, and differential equation solvers. |  |
 | [Rand](https://phayes.github.io/nibe/lib/rand.html) | Pseudorandom generators, probability distributions, shape sampling, and low-discrepancy sequences. | ✅ |
-| Sampling | Texture interpolation, boundary handling, importance sampling, and reconstruction. |  |
+| [Sampling](https://phayes.github.io/nibe/lib/sampling.html) | Texture interpolation, boundary handling, importance sampling, and reconstruction. | 🚧 |
 | [SDF](https://phayes.github.io/nibe/lib/sdf.html) | Signed distance functions, geometric primitives, composition, and smooth unions. | 🚧 |
 | Signal | Fourier transforms, convolution, correlation, and window functions. |  |
 | [Spatial](https://phayes.github.io/nibe/lib/spatial.html) | Morton codes, spatial hashing, grids, bounding volume hierarchies, and neighbourhood queries. | 🚧 |
