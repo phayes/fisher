@@ -1,0 +1,142 @@
+import nibe_gpu::bits::float::ordered::encode_ordered_f32;
+import nibe_gpu::colour::transfer::{srgb_decode_f32, srgb_decode_vec3f, srgb_encode_f32, srgb_encode_vec3f};
+
+{% from "testing/f32_bits.j2" import define_within %}
+{{ define_within() }}
+
+// Compare sRGB conversions with reference values calculated at 50-digit
+// precision. The accepted ranges allow the documented error:
+// - Encoding: absolute error of 1e-5 for inputs in [-1, 1], and relative
+//   error of 1e-4 outside that range.
+// - Decoding: relative error of 1e-5 for inputs in [-1, 1], and relative
+//   error of 1e-4 outside that range.
+// Each reference uses the input literal rounded to f32, matching the value
+// passed to the function. Range endpoints round outward to f32 so they allow
+// the full error bound. Integer comparisons prevent fast math from merging
+// the range check into the calculation under test.
+//
+// A gamma-2.2 power curve approximates sRGB but is not the same curve. These
+// checks catch that substitution: mid-tone results differ by more than 3e-3,
+// and near-black results also fall outside the accepted ranges.
+
+@expects(vec4<bool>(true))
+fn test_srgb_encode_unit_range_f32() -> vec4<bool> {
+    return vec4(
+        // A mid-tone should encode to about 0.470214035, not the gamma-2.2 value 0.4672.
+        within(srgb_encode_f32(0.1875), 0.47020402550697327, 0.4702240526676178),
+        // Half the light intensity encodes to about 0.735356983; gamma 2.2 gives 0.7297.
+        within(srgb_encode_f32(0.5), 0.7353469729423523, 0.7353670001029968),
+        within(srgb_encode_f32(1.0), 0.9999899864196777, 1.0000100135803223),
+        srgb_encode_f32(0.0) == 0.0,
+    );
+}
+
+@expects(vec4<bool>(true))
+fn test_srgb_encode_threshold_f32() -> vec4<bool> {
+    // Check both sides of the switch at 0.0031308 between the linear and
+    // power parts of the curve. Choosing the wrong part changes the result
+    // by more than 2e-4 here. A threshold outside (0.0025, 0.0035) therefore
+    // fails a check. Also check the near-black value 2^-10 and the value
+    // 2^-8, which is still below the threshold used for decoding.
+    return vec4(
+        // Below the switch, expect 12.92 * 0.0025 = 0.0323; the power part gives 0.03191.
+        within(srgb_encode_f32(0.0025), 0.03228999674320221, 0.03231000155210495),
+        // Above the switch, expect about 0.0449879084; the linear part gives 0.04522.
+        within(srgb_encode_f32(0.0035), 0.044977907091379166, 0.044997911900281906),
+        // Near black, expect 12.92 * 2^-10 = 0.0126171875; gamma 2.2 gives 0.0428.
+        within(srgb_encode_f32(0.0009765625), 0.012607187032699585, 0.012627188116312027),
+        // This value needs the power part: about 0.0496692569, rather than 0.05047.
+        within(srgb_encode_f32(0.00390625), 0.049659255892038345, 0.04967925697565079),
+    );
+}
+
+@expects(vec4<bool>(true))
+fn test_srgb_encode_negative_f32() -> vec4<bool> {
+    // Extended sRGB mirrors the positive curve: expect sign(x) * f(abs(x)).
+    return vec4(
+        within(srgb_encode_f32(-0.5), -0.7353670001029968, -0.7353469729423523),
+        within(srgb_encode_f32(-0.0009765625), -0.012627188116312027, -0.012607187032699585),
+        within(srgb_encode_f32(-2.0), -1.353391408920288, -1.3531206846237183),
+        within(srgb_encode_f32(-0.0035), -0.044997911900281906, -0.044977907091379166),
+    );
+}
+
+@expects(true)
+fn test_srgb_encode_above_one_f32() -> bool {
+    // Preserve values above 1: an input of 2 encodes to about 1.353256046.
+    return within(srgb_encode_f32(2.0), 1.3531206846237183, 1.353391408920288);
+}
+
+@expects(vec4<bool>(true))
+fn test_srgb_decode_unit_range_f32() -> vec4<bool> {
+    return vec4(
+        // A mid-tone should decode to about 0.0508760882; gamma 2.2 gives 0.0474.
+        within(srgb_decode_f32(0.25), 0.050875578075647354, 0.05087659880518913),
+        // Encoded 0.5 represents about 0.214041140 in linear light; gamma 2.2 gives 0.2176.
+        within(srgb_decode_f32(0.5), 0.21403899788856506, 0.2140432894229889),
+        within(srgb_decode_f32(1.0), 0.9999899864196777, 1.0000100135803223),
+        srgb_decode_f32(0.0) == 0.0,
+    );
+}
+
+@expects(vec3<bool>(true))
+fn test_srgb_decode_threshold_f32() -> vec3<bool> {
+    // Check both sides of the switch at 0.04045. Choosing the wrong part of
+    // the curve changes the result by more than 0.3% here, so a threshold
+    // outside (0.035, 0.045) fails a check.
+    return vec3(
+        // Below the switch, expect 0.035 / 12.92 = 0.00270897834;
+        // the power part would give 0.0027188.
+        within(srgb_decode_f32(0.035), 0.0027089512441307306, 0.002709005493670702),
+        // Above the switch, expect about 0.00350101616; the linear part gives 0.0034830.
+        within(srgb_decode_f32(0.045), 0.0035009810235351324, 0.003501051338389516),
+        // The linear part gives (5/128) / 12.92 = 0.00302341331; gamma 2.2 gives 0.0008.
+        within(srgb_decode_f32(0.0390625), 0.0030233829747885466, 0.0030234437435865402),
+    );
+}
+
+@expects(vec4<bool>(true))
+fn test_srgb_decode_negative_f32() -> vec4<bool> {
+    // Extended sRGB mirrors the positive curve: expect sign(x) * f(abs(x)).
+    return vec4(
+        within(srgb_decode_f32(-0.5), -0.2140432894229889, -0.21403899788856506),
+        within(srgb_decode_f32(-0.0390625), -0.0030234437435865402, -0.0030233829747885466),
+        within(srgb_decode_f32(-2.0), -4.954341411590576, -4.953350067138672),
+        within(srgb_decode_f32(-0.045), -0.003501051338389516, -0.0035009810235351324),
+    );
+}
+
+@expects(vec2<bool>(true))
+fn test_srgb_decode_above_one_f32() -> vec2<bool> {
+    return vec2(
+        // Preserve values above 1: an input of 2 decodes to about 4.95384575.
+        within(srgb_decode_f32(2.0), 4.953350067138672, 4.954341411590576),
+        // Check near the input limit of 1e16: 2^53 is just below it and
+        // should decode to about 1.71873747e38.
+        within(srgb_decode_f32(9007199254740992.0), 1.7185654797028847e+38, 1.7189094693697626e+38),
+    );
+}
+
+@expects(vec3<bool>(true))
+fn test_srgb_encode_components_vec3f() -> vec3<bool> {
+    // Mix a negative mid-tone with values on both sides of the switch.
+    // Each channel must use its own sign and the correct part of the curve.
+    let encoded = srgb_encode_vec3f(vec3f(-0.5, 0.0025, 0.0035));
+    return vec3(
+        within(encoded.x, -0.7353670001029968, -0.7353469729423523),
+        within(encoded.y, 0.03228999674320221, 0.03231000155210495),
+        within(encoded.z, 0.044977907091379166, 0.044997911900281906),
+    );
+}
+
+@expects(vec3<bool>(true))
+fn test_srgb_decode_components_vec3f() -> vec3<bool> {
+    // Mix a negative mid-tone with values on both sides of the switch.
+    // Each channel must use its own sign and the correct part of the curve.
+    let decoded = srgb_decode_vec3f(vec3f(-0.5, 0.035, 0.045));
+    return vec3(
+        within(decoded.x, -0.2140432894229889, -0.21403899788856506),
+        within(decoded.y, 0.0027089512441307306, 0.002709005493670702),
+        within(decoded.z, 0.0035009810235351324, 0.003501051338389516),
+    );
+}
