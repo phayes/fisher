@@ -83,6 +83,17 @@ Read this before porting anything.
 | `xxhash322d` | `hash::vector` `xxhash32_vec2u` | Same. |
 | `xxhash323d` | `hash::vector` `xxhash32_vec3u` | Same. |
 | `xxhash324d` | `hash::vector` `xxhash32_vec4u` | Same. |
+| `palette` | `colour::palette` `cosine_palette_vec3f` | Written from Quilez's formula, with the phase reduced to one cycle. |
+| `linearToSrgb`, `srgbToLinear` | `colour::transfer` `srgb_encode`, `srgb_decode` | IEC 61966-2-1 curves, mirrored for negative values as in extended sRGB; not upstream's gamma 2.2. |
+| `sdfSphere`, `sdfCircle` | `sdf::primitives` `sdf_sphere_vec3f`, `sdf_circle_vec2f` | Negative radius documented. |
+| `sdfBox`, `sdfRoundBox` | `sdf::primitives` `sdf_box`, `sdf_rounded_box` | 2D and 3D. The rounded box keeps its outer size, as Quilez's does. |
+| `sdfTorus`, `sdfCylinder` | `sdf::primitives` `sdf_torus_vec3f`, `sdf_capped_cylinder_vec3f` | Axis along y. |
+| `sdfPlane` | `sdf::primitives` `sdf_plane_vec3f`, `sdf_line_vec2f` | `dot(point, normal) + offset`, unit normal required. |
+| `sdfCapsule` | `sdf::primitives` `sdf_capsule` | Subtracts the radius once. |
+| `sdfSmoothUnion`, `sdfSmoothSubtract`, `sdfSmoothIntersect` | `sdf::operators` `sdf_smooth_union_f32`, `sdf_smooth_subtraction_f32`, `sdf_smooth_intersection_f32` | Quadratic blend; positive `width` required. Blend factors added. |
+| `sdfChamferUnion`, `sdfChamferSubtract`, `sdfChamferIntersect` | `sdf::operators` `sdf_chamfer_union_f32`, `sdf_chamfer_subtraction_f32`, `sdf_chamfer_intersection_f32` | √½ factor, as `hg_sdf` uses. |
+| `sdfInfiniteRepeat`, `sdfFiniteRepeat` | `sdf::operators` `sdf_repeat`, `sdf_repeat_limited` | Exactly `count` copies; returns the cell index too. |
+| `sdfMirror` | `sdf::operators` `sdf_mirror` | Unit normal and an offset, matching the plane convention. |
 
 ## Port directly
 
@@ -108,38 +119,15 @@ preconditions to add while porting.
 | --- | --- |
 | `bezierCubic` | Generalize to `f32`/`vec2f`/`vec3f` control points, and return the derivative from a separate function. Decide whether to clamp `t`. |
 
-### Phase 5: colour
-
-| Function | Notes |
-| --- | --- |
-| `palette` | Inigo Quilez's cosine palette. Use a correctly rounded 2π constant. |
-
 ### Phase 6: sdf primitives
 
 | Function | Notes |
 | --- | --- |
-| `sdfSphere` | Document what negative `r` means. |
-| `sdfCircle` | 2D counterpart of `sdfSphere`. |
-| `sdfBox` | Upstream has 2D only. Add the 3D exact box from Quilez. |
-| `sdfRoundBox` | Upstream grows the box by `radius`, whereas Quilez keeps the outer size. Choose one contract and document it. |
 | `sdfBoxFrame` | Matches Quilez. |
-| `sdfTorus` | Matches Quilez. |
 | `sdfCappedTorus` | Matches Quilez. |
-| `sdfCylinder` | Matches Quilez. |
 | `sdfRoundedCylinder` | Matches Quilez. Document that `roundness` larger than `radius` or `height / 2` inverts the shape. |
-| `sdfPlane` | Add an offset parameter. Require a unit normal instead of calling `normalize`, which gives NaN for a zero normal. |
 | `sdfEllipsoid` | Document it as a bound, not an exact distance. Handle the origin, where upstream computes 0/0. |
 | `sdfGyroid` | Not a true SDF. Document its Lipschitz bound (about √3) and require `scale ≠ 0`. |
-
-### Phase 6: sdf operators and domain transforms
-
-| Function | Notes |
-| --- | --- |
-| `sdfSmoothUnion` | Require `k > 0` or branch to `min`; `k = 0` with `a = b` gives 0/0. |
-| `sdfSmoothSubtract` | Same precondition as `sdfSmoothUnion`. |
-| `sdfSmoothIntersect` | Same precondition as `sdfSmoothUnion`. |
-| `sdfInfiniteRepeat` | Require `s ≠ 0`. Add `vec2`/`vec3` variants. |
-| `sdfMirror` | Require a unit normal instead of calling `normalize`. |
 
 ### Phase 6: animation
 
@@ -187,15 +175,12 @@ polynomials of its own.
 
 | Function | Problem upstream | Implement from |
 | --- | --- | --- |
-| `linearToSrgb` | Uses gamma 2.2, a different transfer function from sRGB. `pow` of a negative input is undefined in WGSL. | IEC 61966-2-1: piecewise, linear below 0.0031308. |
-| `srgbToLinear` | Same as `linearToSrgb`. | IEC 61966-2-1: linear below 0.04045. |
 | `hslToRgb` | The hue wrap corrects only one period, so hue outside [−1, 2] gives wrong colours. | The branchless form built on `fract`. |
 
 ### Phase 6: sdf primitives
 
 | Function | Problem upstream | Implement from |
 | --- | --- | --- |
-| `sdfCapsule` | **Subtracts `radius` twice**, so the shape is roughly twice as thick as asked and the distance is wrong. | Quilez `sdCapsule` / `sdVerticalCapsule`. |
 | `sdfCone` | Neither Quilez's exact cone nor a documented bound; sign convention unclear. | Quilez `sdCone` (exact). |
 | `sdfHexagonalPrism` | No reflection step, and the length term is wrong. | Quilez `sdHexPrism`. |
 | `sdfTriangularPrism` | Matches no known reference; likely wrong. | Quilez `sdTriPrism`. |
@@ -210,10 +195,6 @@ polynomials of its own.
 
 | Function | Problem upstream | Implement from |
 | --- | --- | --- |
-| `sdfChamferUnion` | Uses the factor 0.5 where `hg_sdf` uses √0.5, so the chamfer doesn't preserve distance. | `hg_sdf` `fOpUnionChamfer`. |
-| `sdfChamferSubtract` | Same factor problem as `sdfChamferUnion`. | `hg_sdf`. |
-| `sdfChamferIntersect` | Same factor problem as `sdfChamferUnion`. | `hg_sdf`. |
-| `sdfFiniteRepeat` | An even `count` gives `count + 1` copies. | Quilez's limited repetition. |
 | `sdfPolarRepeat` | Takes any axis but only works about Z; divides by zero when `count = 0`. | An axis-local frame. Require `count ≥ 1`. |
 | `sdfTwist` | NaN on the axis; doesn't document the Lipschitz factor callers must divide by. | Quilez `opTwist`, with the factor documented. |
 | `sdfBend` | Non-standard mapping, unverified. | Quilez `opCheapBend`, with the factor documented. |

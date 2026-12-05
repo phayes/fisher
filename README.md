@@ -48,7 +48,7 @@ Nibe is built around several principles:
 | [Bits](https://phayes.github.io/nibe/lib/bits.html) | Bit manipulation, masks, packing, alignment, and interleaving. | ✅ |
 | [Collections](https://phayes.github.io/nibe/lib/collections.html) | Bitsets, hash maps, hash sets, queues, sparse arrays, and CSR structures. | 🚧 |
 | [Collectives](https://phayes.github.io/nibe/lib/collectives.html) | Workgroup reductions, argmin and argmax, scans, segmented scans, votes, broadcasts, sorting, histograms, and compaction. | ✅ |
-| Colour | Colour spaces, transfer functions, luminance, blending, and tone mapping. |  |
+| [Colour](https://phayes.github.io/nibe/lib/colour.html) | Colour spaces, transfer functions, luminance, blending, and tone mapping. | 🚧 |
 | [Core](https://phayes.github.io/nibe/lib/core.html) | Workgroup configuration, dispatch indexing, and shared shader functionality. | ✅ |
 | [Curve](https://phayes.github.io/nibe/lib/curve.html) | Bézier, Hermite, and Catmull–Rom curves, arc lengths, and parametric surfaces. | 🚧 |
 | Diff | Finite differences, gradients, Jacobians, divergence, curl, and Laplacians. |  |
@@ -65,7 +65,7 @@ Nibe is built around several principles:
 | Numerics | Root finding, numerical integration, optimization, and differential equation solvers. |  |
 | [Rand](https://phayes.github.io/nibe/lib/rand.html) | Pseudorandom generators, probability distributions, shape sampling, and low-discrepancy sequences. | ✅ |
 | Sampling | Texture interpolation, boundary handling, importance sampling, and reconstruction. |  |
-| SDF | Signed distance functions, geometric primitives, composition, and smooth unions. |  |
+| [SDF](https://phayes.github.io/nibe/lib/sdf.html) | Signed distance functions, geometric primitives, composition, and smooth unions. | 🚧 |
 | Signal | Fourier transforms, convolution, correlation, and window functions. |  |
 | [Spatial](https://phayes.github.io/nibe/lib/spatial.html) | Morton codes, spatial hashing, grids, bounding volume hierarchies, and neighbourhood queries. | 🚧 |
 | [Stats](https://phayes.github.io/nibe/lib/stats.html) | Statistical moments, mean, variance, covariance, and online statistics. | ✅ |

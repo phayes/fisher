@@ -268,8 +268,9 @@ transforming boxes, measuring distances and testing rays require `f32` boxes.
 
 `box_contains_point` and `box_overlaps` count the boundary as part of the
 box. `box_point_side` tells points inside, on the boundary, and outside
-apart. To test a circle or sphere against a box, use `circle_overlaps_box`
-from `nibe_gpu::geom::circle`.
+apart. To check whether a circle overlaps a box, use `circle_overlaps_box`
+from `nibe_gpu::geom::circle`. For a sphere, use `sphere_overlaps_box`
+from `nibe_gpu::geom::sphere`.
 
 ### Box
 
@@ -1570,14 +1571,13 @@ public fn box_union_vec3u(a: Box_vec3u, b: Box_vec3u) -> Box_vec3u
 
 ## Module `geom/circle`
 
-Circles in 2D and spheres in 3D: test them against points, each other,
-boxes, and rays.
+Circles in 2D: test them against points, each other, boxes, and rays.
 
-A circle here is the filled shape, given by its `centre` and `radius`. The
-`vec3` versions work the same way on spheres, but keep the `circle` name.
+A circle here is the filled shape, given by its `centre` and `radius`.
 `circle_contains_point` and `circles_overlap` exclude the edge: a point on
 the edge is not contained, and circles that only touch do not overlap. A
-circle with radius `0` contains nothing.
+circle with radius `0` contains nothing. To work with spheres in
+3D, use the functions in `nibe_gpu::geom::sphere`.
 
 Every function comes in `i32` and `f32` versions, except as noted:
 
@@ -1603,10 +1603,10 @@ Unresolved ties can cause overlapping candidates to both be kept or both be
 rejected.
 
 For example, compare `rank / weight` with `cmp_ratio_u32` from
-`nibe_gpu::math::integer::order`, giving the smaller ratio priority. Break
-equal ratios by comparing cell coordinates with `cmp_lexicographic_vec2i`
-or `cmp_lexicographic_vec3i` from the same module. These
-compare `x` first, then later coordinates until they find a difference.
+`nibe_gpu::math::integer::order`, giving the smaller ratio priority. When
+ratios are equal, use `cmp_lexicographic_vec2i` from the same module to
+order candidates by their cell coordinates. It checks `x` first, then each
+remaining coordinate in order. The first difference decides the order.
 Cells resolve every tie if each holds at most one candidate. Otherwise,
 also compare a unique value such as the candidate’s index within its cell.
 
@@ -1643,6 +1643,9 @@ fn blocks(a: Candidate, b: Candidate) -> bool {
 
 ### circle_bounds
 
+Returns the smallest box containing the circle with the given `centre`
+and `radius`: from `centre - radius` to `centre + radius` on every axis.
+
 <div class="nibe-variants" data-family="circle_bounds" data-axes="type">
 
 <div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::circle::circle_bounds_vec2f">
@@ -1653,9 +1656,6 @@ fn blocks(a: Candidate, b: Candidate) -> bool {
 @must_use
 public fn circle_bounds_vec2f(centre: vec2f, radius: f32) -> Box_vec2f
 ```
-
-Returns the smallest box containing the circle with the given `centre`
-and `radius`: from `centre - radius` to `centre + radius` on every axis.
 
 Requires a radius that is not negative. The corners are rounded to the
 nearest `f32`, so a point on the edge may lie just outside the box.
@@ -1674,54 +1674,18 @@ Pass the corners to `grid_cell_range` or `unbounded_grid_cell_range` in
 public fn circle_bounds_vec2i(centre: vec2i, radius: u32) -> Box_vec2i
 ```
 
-Returns the smallest box containing the circle with the given `centre`
-and `radius`: from `centre - radius` to `centre + radius` on every axis.
-
 Corners beyond the `i32` range are clamped to it, so the box still holds
 every grid point of the circle.
-
-</div>
-
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::circle::circle_bounds_vec3f">
-
-#### `nibe_gpu::geom::circle::circle_bounds_vec3f`
-
-```wgsl
-@must_use
-public fn circle_bounds_vec3f(centre: vec3f, radius: f32) -> Box_vec3f
-```
-
-Returns the smallest box containing the sphere with the given `centre`
-and `radius`: from `centre - radius` to `centre + radius` on every axis.
-
-Requires a radius that is not negative. The corners are rounded to the
-nearest `f32`, so a point on the edge may lie just outside the box.
-
-Pass the corners to `grid_cell_range` or `unbounded_grid_cell_range` in
-`nibe_gpu::spatial::grid` to find the grid cells the sphere touches.
-
-</div>
-
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::geom::circle::circle_bounds_vec3i">
-
-#### `nibe_gpu::geom::circle::circle_bounds_vec3i`
-
-```wgsl
-@must_use
-public fn circle_bounds_vec3i(centre: vec3i, radius: u32) -> Box_vec3i
-```
-
-Returns the smallest box containing the sphere with the given `centre`
-and `radius`: from `centre - radius` to `centre + radius` on every axis.
-
-Corners beyond the `i32` range are clamped to it, so the box still holds
-every grid point of the sphere.
 
 </div>
 
 </div>
 
 ### circle_contains_point
+
+Returns whether `point` is strictly inside the circle with the given
+`centre` and `radius`. Points on the edge are not contained, and a radius
+of `0` contains no point, not even the centre.
 
 To check whether two points are closer than a distance `d`, pass one as
 `centre` with radius `d`.
@@ -1737,10 +1701,6 @@ To check whether two points are closer than a distance `d`, pass one as
 public fn circle_contains_point_vec2f(centre: vec2f, radius: f32, point: vec2f) -> bool
 ```
 
-Returns whether `point` is strictly inside the circle with the given
-`centre` and `radius`. Points on the edge are not contained, and a radius
-of `0` contains no point, not even the centre.
-
 Requires a radius that is not negative. Points on or near the edge may be
 reported either way.
 
@@ -1755,47 +1715,7 @@ reported either way.
 public fn circle_contains_point_vec2i(centre: vec2i, radius: u32, point: vec2i) -> bool
 ```
 
-Returns whether `point` is strictly inside the circle with the given
-`centre` and `radius`. Points on the edge are not contained, and a radius
-of `0` contains no point, not even the centre.
-
 The result is exact for every input. Use `circle_point_side_vec2i` to tell
-points on the edge from points outside.
-
-</div>
-
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::circle::circle_contains_point_vec3f">
-
-#### `nibe_gpu::geom::circle::circle_contains_point_vec3f`
-
-```wgsl
-@must_use
-public fn circle_contains_point_vec3f(centre: vec3f, radius: f32, point: vec3f) -> bool
-```
-
-Returns whether `point` is strictly inside the sphere with the given
-`centre` and `radius`. Points on the edge are not contained, and a radius
-of `0` contains no point, not even the centre.
-
-Requires a radius that is not negative. Points on or near the edge may be
-reported either way.
-
-</div>
-
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::geom::circle::circle_contains_point_vec3i">
-
-#### `nibe_gpu::geom::circle::circle_contains_point_vec3i`
-
-```wgsl
-@must_use
-public fn circle_contains_point_vec3i(centre: vec3i, radius: u32, point: vec3i) -> bool
-```
-
-Returns whether `point` is strictly inside the sphere with the given
-`centre` and `radius`. Points on the edge are not contained, and a radius
-of `0` contains no point, not even the centre.
-
-The result is exact for every input. Use `circle_point_side_vec3i` to tell
 points on the edge from points outside.
 
 </div>
@@ -1803,6 +1723,10 @@ points on the edge from points outside.
 </div>
 
 ### circle_overlaps_box
+
+Returns whether the circle with the given `centre` and `radius`
+overlaps `box`: whether some point of the box, including its boundary, is
+strictly inside the circle.
 
 A circle that only touches the box does not overlap it, a radius of `0`
 overlaps nothing, and an empty box overlaps nothing.
@@ -1818,10 +1742,6 @@ overlaps nothing, and an empty box overlaps nothing.
 public fn circle_overlaps_box_vec2f(centre: vec2f, radius: f32, box: Box_vec2f) -> bool
 ```
 
-Returns whether the circle with the given `centre` and `radius`
-overlaps `box`: whether some point of the box, including its boundary, is
-strictly inside the circle.
-
 Requires a radius that is not negative. A circle that touches, or nearly
 touches, the box may be reported either way.
 
@@ -1836,45 +1756,6 @@ touches, the box may be reported either way.
 public fn circle_overlaps_box_vec2i(centre: vec2i, radius: u32, box: Box_vec2i) -> bool
 ```
 
-Returns whether the circle with the given `centre` and `radius`
-overlaps `box`: whether some point of the box, including its boundary, is
-strictly inside the circle.
-
-The result is exact for every input.
-
-</div>
-
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::circle::circle_overlaps_box_vec3f">
-
-#### `nibe_gpu::geom::circle::circle_overlaps_box_vec3f`
-
-```wgsl
-@must_use
-public fn circle_overlaps_box_vec3f(centre: vec3f, radius: f32, box: Box_vec3f) -> bool
-```
-
-Returns whether the sphere with the given `centre` and `radius`
-overlaps `box`: whether some point of the box, including its boundary, is
-strictly inside the sphere.
-
-Requires a radius that is not negative. A circle that touches, or nearly
-touches, the box may be reported either way.
-
-</div>
-
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::geom::circle::circle_overlaps_box_vec3i">
-
-#### `nibe_gpu::geom::circle::circle_overlaps_box_vec3i`
-
-```wgsl
-@must_use
-public fn circle_overlaps_box_vec3i(centre: vec3i, radius: u32, box: Box_vec3i) -> bool
-```
-
-Returns whether the sphere with the given `centre` and `radius`
-overlaps `box`: whether some point of the box, including its boundary, is
-strictly inside the sphere.
-
 The result is exact for every input.
 
 </div>
@@ -1882,6 +1763,13 @@ The result is exact for every input.
 </div>
 
 ### circle_point_side
+
+Returns `-1` if `point` is strictly inside the circle with the given
+`centre` and `radius`, `0` if it is on the edge, or `1` if it is outside.
+
+Use `circle_point_side_vec2i(...) <= 0i` to count the edge as inside,
+or `circle_contains_point_vec2i` to exclude it. With a radius of `0`,
+the centre is on the edge and every other point is outside.
 
 The result is exact for every input.
 
@@ -1896,36 +1784,15 @@ The result is exact for every input.
 public fn circle_point_side_vec2i(centre: vec2i, radius: u32, point: vec2i) -> i32
 ```
 
-Returns `-1` if `point` is strictly inside the circle with the given
-`centre` and `radius`, `0` if it is on the edge, or `1` if it is outside.
-
-Use `circle_point_side_vec2i(...) <= 0i` to count the edge as inside,
-or `circle_contains_point_vec2i` to exclude it. With a radius of `0`,
-the centre is on the edge and every other point is outside.
-
-</div>
-
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::geom::circle::circle_point_side_vec3i">
-
-#### `nibe_gpu::geom::circle::circle_point_side_vec3i`
-
-```wgsl
-@must_use
-public fn circle_point_side_vec3i(centre: vec3i, radius: u32, point: vec3i) -> i32
-```
-
-Returns `-1` if `point` is strictly inside the sphere with the given
-`centre` and `radius`, `0` if it is on the edge, or `1` if it is outside.
-
-Use `circle_point_side_vec3i(...) <= 0i` to count the edge as inside,
-or `circle_contains_point_vec3i` to exclude it. With a radius of `0`,
-the centre is on the edge and every other point is outside.
-
 </div>
 
 </div>
 
 ### circle_ray_interval
+
+Returns the interval of `t`, as `vec2f(t_enter, t_exit)`, for which the ray
+`origin + t * direction` is inside the circle with the given `centre`
+and `radius`, limited to `t_min` to `t_max`.
 
 The ray hits when `t_enter <= t_exit`. Unlike `circle_contains_point`,
 this counts the edge as inside, matching `box_ray_interval` in
@@ -1955,30 +1822,20 @@ Requires a radius that is not negative.
 public fn circle_ray_interval_vec2f(centre: vec2f, radius: f32, origin: vec2f, direction: vec2f, t_min: f32, t_max: f32) -> vec2f
 ```
 
-Returns the interval of `t`, as `vec2f(t_enter, t_exit)`, for which the ray
-`origin + t * direction` is inside the circle with the given `centre`
-and `radius`, limited to `t_min` to `t_max`.
-
-</div>
-
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::circle::circle_ray_interval_vec3f">
-
-#### `nibe_gpu::geom::circle::circle_ray_interval_vec3f`
-
-```wgsl
-@must_use
-public fn circle_ray_interval_vec3f(centre: vec3f, radius: f32, origin: vec3f, direction: vec3f, t_min: f32, t_max: f32) -> vec2f
-```
-
-Returns the interval of `t`, as `vec2f(t_enter, t_exit)`, for which the ray
-`origin + t * direction` is inside the sphere with the given `centre`
-and `radius`, limited to `t_min` to `t_max`.
-
 </div>
 
 </div>
 
 ### circles_gap_sign
+
+Returns `-1` when two circles overlap, `0` when they just touch, or `1`
+when they are separated by a gap.
+
+The gap is the distance between `centre_a` and `centre_b`, minus
+`radius_a + radius_b`; only its sign is returned. Use
+`circles_gap_sign_vec2i(...) <= 0i` to count touching as overlap, or
+`circles_overlap_vec2i` to exclude it. Two circles of radius `0` at the
+same centre touch.
 
 The result is exact for every input, including centres at opposite ends of
 the `i32` range and radii whose sum exceeds the `u32` range.
@@ -1994,40 +1851,15 @@ the `i32` range and radii whose sum exceeds the `u32` range.
 public fn circles_gap_sign_vec2i(centre_a: vec2i, radius_a: u32, centre_b: vec2i, radius_b: u32) -> i32
 ```
 
-Returns `-1` when two circles overlap, `0` when they just touch, or `1`
-when they are separated by a gap.
-
-The gap is the distance between `centre_a` and `centre_b`, minus
-`radius_a + radius_b`; only its sign is returned. Use
-`circles_gap_sign_vec2i(...) <= 0i` to count touching as overlap, or
-`circles_overlap_vec2i` to exclude it. Two circles of radius `0` at the
-same centre touch.
-
-</div>
-
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::geom::circle::circles_gap_sign_vec3i">
-
-#### `nibe_gpu::geom::circle::circles_gap_sign_vec3i`
-
-```wgsl
-@must_use
-public fn circles_gap_sign_vec3i(centre_a: vec3i, radius_a: u32, centre_b: vec3i, radius_b: u32) -> i32
-```
-
-Returns `-1` when two spheres overlap, `0` when they just touch, or `1`
-when they are separated by a gap.
-
-The gap is the distance between `centre_a` and `centre_b`, minus
-`radius_a + radius_b`; only its sign is returned. Use
-`circles_gap_sign_vec3i(...) <= 0i` to count touching as overlap, or
-`circles_overlap_vec3i` to exclude it. Two circles of radius `0` at the
-same centre touch.
-
 </div>
 
 </div>
 
 ### circles_overlap
+
+Returns whether two circles overlap: whether the distance between
+`centre_a` and `centre_b` is less than `radius_a + radius_b`. Circles that
+only touch do not overlap, so two circles of radius `0` never do.
 
 <div class="nibe-variants" data-family="circles_overlap" data-axes="type">
 
@@ -2039,10 +1871,6 @@ same centre touch.
 @must_use
 public fn circles_overlap_vec2f(centre_a: vec2f, radius_a: f32, centre_b: vec2f, radius_b: f32) -> bool
 ```
-
-Returns whether two circles overlap: whether the distance between
-`centre_a` and `centre_b` is less than `radius_a + radius_b`. Circles that
-only touch do not overlap, so two circles of radius `0` never do.
 
 Requires radii that are not negative. Circles that touch, or nearly touch,
 may be reported either way.
@@ -2058,47 +1886,7 @@ may be reported either way.
 public fn circles_overlap_vec2i(centre_a: vec2i, radius_a: u32, centre_b: vec2i, radius_b: u32) -> bool
 ```
 
-Returns whether two circles overlap: whether the distance between
-`centre_a` and `centre_b` is less than `radius_a + radius_b`. Circles that
-only touch do not overlap, so two circles of radius `0` never do.
-
 The result is exact for every input. Use `circles_gap_sign_vec2i` to tell
-touching circles from separated ones.
-
-</div>
-
-<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::circle::circles_overlap_vec3f">
-
-#### `nibe_gpu::geom::circle::circles_overlap_vec3f`
-
-```wgsl
-@must_use
-public fn circles_overlap_vec3f(centre_a: vec3f, radius_a: f32, centre_b: vec3f, radius_b: f32) -> bool
-```
-
-Returns whether two spheres overlap: whether the distance between
-`centre_a` and `centre_b` is less than `radius_a + radius_b`. Circles that
-only touch do not overlap, so two circles of radius `0` never do.
-
-Requires radii that are not negative. Circles that touch, or nearly touch,
-may be reported either way.
-
-</div>
-
-<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::geom::circle::circles_overlap_vec3i">
-
-#### `nibe_gpu::geom::circle::circles_overlap_vec3i`
-
-```wgsl
-@must_use
-public fn circles_overlap_vec3i(centre_a: vec3i, radius_a: u32, centre_b: vec3i, radius_b: u32) -> bool
-```
-
-Returns whether two spheres overlap: whether the distance between
-`centre_a` and `centre_b` is less than `radius_a + radius_b`. Circles that
-only touch do not overlap, so two circles of radius `0` never do.
-
-The result is exact for every input. Use `circles_gap_sign_vec3i` to tell
 touching circles from separated ones.
 
 </div>
@@ -2255,6 +2043,307 @@ Otherwise underflow can add error.
 ```wgsl
 @must_use
 public fn delaunay_flip_needed_vec3f(a: vec3f, b: vec3f, c: vec3f, d: vec3f, tan_tolerance: f32) -> bool
+```
+
+</div>
+
+</div>
+
+## Module `geom/frustum`
+
+Test whether spheres or boxes may be visible to a camera, using the six
+planes of its view frustum.
+
+A camera's [view frustum](https://en.wikipedia.org/wiki/Viewing_frustum)
+is the region it can see. Six boundary planes enclose this region, each
+represented by a `Plane_vec3f` from `nibe_gpu::geom::plane` with its normal
+pointing into the frustum. A point is inside the frustum when all six
+signed distances are zero or more. Build the frustum from a matrix that
+maps your points to clip space, then skip objects rejected by the frustum
+tests. This is called frustum culling.
+
+```wesl
+import nibe_gpu::geom::frustum::{frustum_all_planes, frustum_from_matrix_vec3f, frustum_overlaps_sphere_vec3f};
+
+// Keeps a bounding sphere if it may be visible. Its centre and radius
+// use world coordinates, matching the input of `clip_from_world`.
+fn visible(clip_from_world: mat4x4f, centre: vec3f, radius: f32) -> bool {
+    let frustum = frustum_from_matrix_vec3f(clip_from_world);
+    return frustum_overlaps_sphere_vec3f(frustum, centre, radius, frustum_all_planes);
+}
+```
+
+The tests are conservative: they reject an object only when it lies wholly
+on the negative side of a selected boundary plane. Objects near edges or
+corners can pass even when they share no point with the frustum.
+
+A plane mask chooses which boundaries to test. Bit `i` selects `planes[i]`;
+`frustum_all_planes` selects all six, and `frustum_all_planes & ~0x20u`
+skips the far plane of a standard-depth projection. For nested objects,
+such as a [bounding volume hierarchy](https://en.wikipedia.org/wiki/Bounding_volume_hierarchy),
+classify the parent first with `frustum_classify_sphere_vec3f` or
+`frustum_classify_box_vec3f`. Reject its children if the result is
+`frustum_outside`; otherwise, reuse the returned mask for them. Boundaries
+that the parent does not cross need no further tests for its children.
+
+```wesl
+import nibe_gpu::geom::box::Box_vec3f;
+import nibe_gpu::geom::frustum::{Frustum_vec3f, frustum_all_planes, frustum_classify_box_vec3f, frustum_outside, frustum_overlaps_box_vec3f};
+
+// Tests a child box using its parent's result. `child` must be fully
+// contained in `node`.
+fn child_visible(frustum: Frustum_vec3f, node: Box_vec3f, child: Box_vec3f) -> bool {
+    let node_mask = frustum_classify_box_vec3f(frustum, node, frustum_all_planes);
+    if (node_mask == frustum_outside) {
+        return false;
+    }
+    // The child only needs tests against planes the parent crosses.
+    return frustum_overlaps_box_vec3f(frustum, child, node_mask);
+}
+```
+
+Starting with all six planes, a classification of `0` means the object and
+all its contained children are inside the frustum. No further plane tests
+are needed.
+
+### Constants
+
+Module: `nibe_gpu::geom::frustum`
+
+#### `frustum_all_planes`
+
+```wgsl
+public const frustum_all_planes = 0x3fu;
+```
+
+Selects every frustum plane: the six lowest bits are set (`0x3fu`).
+
+#### `frustum_outside`
+
+```wgsl
+public const frustum_outside = 0xffffffffu;
+```
+
+Rejection result from `frustum_classify_sphere_vec3f` and
+`frustum_classify_box_vec3f`: `0xffffffffu`. This is distinct from every
+mask of crossed planes; check for it before reusing a result as a mask.
+
+### Frustum
+
+A camera's visible region, bounded by six planes whose normals point
+into the region. A point is inside the frustum when all six signed
+distances are zero or more; this includes points on its boundary.
+
+`frustum_from_matrix_vec3f` returns the planes in this order:
+
+- `planes[0]`: left boundary, at clip-space `x = -w`.
+- `planes[1]`: right boundary, at `x = w`.
+- `planes[2]`: bottom boundary, at `y = -w`.
+- `planes[3]`: top boundary, at `y = w`.
+- `planes[4]`: depth 0, at `z = 0`. The near boundary with standard depth,
+  or the far boundary with reversed depth.
+- `planes[5]`: depth 1, at `z = w`. The far boundary with standard depth,
+  or the near boundary with reversed depth.
+
+In a buffer, this struct occupies 96 bytes, with 16 bytes per plane.
+
+<div class="nibe-variants" data-family="Frustum" data-axes="type">
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::frustum::Frustum_vec3f">
+
+#### `nibe_gpu::geom::frustum::Frustum_vec3f`
+
+```wgsl
+public struct Frustum_vec3f {
+    planes: array<Plane_vec3f, 6>,
+}
+```
+
+Fields:
+
+- `planes: array<Plane_vec3f, 6>`
+
+  Boundary planes whose normals point toward the visible region.
+
+</div>
+
+</div>
+
+### frustum_classify_box
+
+Returns a mask of planes crossed by `box`, or `frustum_outside` if the
+box is empty or wholly outside a selected plane.
+
+Bit `i` of `mask` selects `frustum.planes[i]`; bits above 5 are ignored.
+Use `frustum_all_planes` to test all six. A result bit is set when the box
+has points on both sides of that plane, or touches it from outside. A box
+wholly inside a plane, even if touching it, leaves that bit clear.
+
+A result of `0` means the box is inside every selected plane. Selecting no
+planes returns `0` for a nonempty box. After checking for `frustum_outside`,
+pass the result as the mask for objects contained in this box.
+
+As with `frustum_overlaps_box_vec3f`, touching a plane from outside counts
+as crossing it, and this conservative test can keep boxes outside the
+frustum near its edges and corners. A box within rounding of touching a
+plane may be classified either way. Plane normals need not have unit length.
+
+<div class="nibe-variants" data-family="frustum_classify_box" data-axes="type">
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::frustum::frustum_classify_box_vec3f">
+
+#### `nibe_gpu::geom::frustum::frustum_classify_box_vec3f`
+
+```wgsl
+@must_use
+public fn frustum_classify_box_vec3f(frustum: Frustum_vec3f, box: Box_vec3f, mask: u32) -> u32
+```
+
+</div>
+
+</div>
+
+### frustum_classify_sphere
+
+Returns a mask of planes crossed by the sphere, or `frustum_outside`
+if a selected plane rejects it.
+
+Bit `i` of `mask` selects `frustum.planes[i]`; bits above 5 are ignored.
+Use `frustum_all_planes` to test all six. For each selected plane, let `d`
+be its signed distance at `centre`:
+
+- `d < -radius` rejects the sphere and returns `frustum_outside`.
+- Otherwise, `d < radius` sets bit `i` in the result.
+- `d >= radius` leaves bit `i` clear: the sphere is wholly inside that plane,
+  possibly touching it.
+
+Thus a sphere touching a plane from outside counts as crossing it. A result
+of `0` means no selected planes need further testing; a mask selecting no
+planes always returns `0`. After checking for `frustum_outside`, pass the
+result as the mask for objects contained in this sphere.
+
+As with `frustum_overlaps_sphere_vec3f`, this conservative test can keep
+spheres outside the frustum near its edges and corners, and a sphere within
+rounding of touching a plane may be classified either way. `radius` must be
+nonnegative, and selected planes must have unit normals. As for
+`frustum_overlaps_sphere_vec3f`, a plane with a zero normal and a positive
+offset is also allowed: it never rejects a sphere, and it leaves its bit
+clear unless `radius` exceeds the offset.
+
+<div class="nibe-variants" data-family="frustum_classify_sphere" data-axes="type">
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::frustum::frustum_classify_sphere_vec3f">
+
+#### `nibe_gpu::geom::frustum::frustum_classify_sphere_vec3f`
+
+```wgsl
+@must_use
+public fn frustum_classify_sphere_vec3f(frustum: Frustum_vec3f, centre: vec3f, radius: f32, mask: u32) -> u32
+```
+
+</div>
+
+</div>
+
+### frustum_from_matrix
+
+Returns the six inward-facing boundary planes of a camera's visible
+region. See `Frustum_vec3f` for the plane order.
+
+`clip_from_world` transforms a point with
+`clip_from_world * vec4f(point, 1.0)`. The returned planes use the input
+coordinate space: a projection matrix gives view-space planes; projection
+multiplied by a view matrix gives world-space planes.
+
+Uses WebGPU's clip bounds: `-w <= x <= w`, `-w <= y <= w`, and
+`0 <= z <= w`. Depth ranges from 0 to 1, matching
+`nibe_gpu::transforms::projection`; OpenGL's -1 to 1 depth is not supported.
+Reversed depth swaps the near and far roles of `planes[4]` and `planes[5]`.
+
+Planes are normalized with `plane_normalize_vec3f`, which leaves normals
+below its length threshold unscaled. The matrix rows must produce normals
+long enough to normalize, except for a boundary at infinity.
+For `perspective_matrix_infinite_reversed`, that boundary is `planes[4]`:
+its normal is zero and its offset is the near distance, placing every
+point inside it.
+
+For a standard-depth perspective matrix, the far plane (`planes[5]`) loses
+accuracy as `far / near` grows: its distance from the camera has a relative
+error of about `far / near` times $`2^{-24}`$, about 0.4% at a ratio of
+$`2^{16}`$. Reversed-depth matrices do not have this loss.
+
+<div class="nibe-variants" data-family="frustum_from_matrix" data-axes="type">
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::frustum::frustum_from_matrix_vec3f">
+
+#### `nibe_gpu::geom::frustum::frustum_from_matrix_vec3f`
+
+```wgsl
+@must_use
+public fn frustum_from_matrix_vec3f(clip_from_world: mat4x4f) -> Frustum_vec3f
+```
+
+</div>
+
+</div>
+
+### frustum_overlaps_box
+
+Returns whether `box` may overlap the selected part of `frustum`.
+Returns `false` for an empty box or a box wholly outside any selected plane.
+
+Bit `i` of `mask` selects `frustum.planes[i]`. Use `frustum_all_planes` for
+all six planes. Bits above 5 are ignored; selecting no planes returns
+`true` for every nonempty box.
+
+Touching a plane from outside counts as overlap. This is a conservative
+visibility test: near an edge or corner, it can keep a box that shares
+no point with the frustum. A box within rounding of touching a plane may be
+reported either way. Plane normals need not have unit length.
+
+<div class="nibe-variants" data-family="frustum_overlaps_box" data-axes="type">
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::frustum::frustum_overlaps_box_vec3f">
+
+#### `nibe_gpu::geom::frustum::frustum_overlaps_box_vec3f`
+
+```wgsl
+@must_use
+public fn frustum_overlaps_box_vec3f(frustum: Frustum_vec3f, box: Box_vec3f, mask: u32) -> bool
+```
+
+</div>
+
+</div>
+
+### frustum_overlaps_sphere
+
+Returns whether a sphere may overlap the selected part of `frustum`.
+The sphere is rejected only if a selected plane's signed distance at
+`centre` is less than `-radius`.
+
+Bit `i` of `mask` selects `frustum.planes[i]`. Use `frustum_all_planes` for
+all six planes. Bits above 5 are ignored; selecting no planes returns `true`.
+
+Touching a plane from outside counts as overlap. This is a conservative
+visibility test: near an edge or corner, it can keep a sphere that shares
+no point with the frustum. A sphere within rounding of touching a plane may
+be reported either way.
+
+`radius` must be nonnegative. Selected planes must have unit normals, as
+returned by `frustum_from_matrix_vec3f`. The one exception is a plane with
+a zero normal and a positive offset, such as the plane at infinity from
+`perspective_matrix_infinite_reversed`, which never rejects a sphere.
+
+<div class="nibe-variants" data-family="frustum_overlaps_sphere" data-axes="type">
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::frustum::frustum_overlaps_sphere_vec3f">
+
+#### `nibe_gpu::geom::frustum::frustum_overlaps_sphere_vec3f`
+
+```wgsl
+@must_use
+public fn frustum_overlaps_sphere_vec3f(frustum: Frustum_vec3f, centre: vec3f, radius: f32, mask: u32) -> bool
 ```
 
 </div>
@@ -2422,6 +2511,249 @@ exact.
 ```wgsl
 @must_use
 public fn line_signed_distance_vec2f(p: vec2f, a: vec2f, b: vec2f) -> f32
+```
+
+</div>
+
+</div>
+
+## Module `geom/plane`
+
+Create 3D planes, measure signed distances, find closest points, and
+intersect rays with planes.
+
+A plane is a flat surface extending without an edge. Its `normal` points
+perpendicular to the surface, and its `offset` sets its position. For a
+point `p`, `dot(normal, p) + offset` is zero on the plane, positive on the side the
+normal points to, and negative on the other side. With a unit normal, this
+value is the signed distance from the plane. A unit normal has length 1.
+With any other nonzero normal, the value is that distance multiplied by
+the normal's length; use `plane_normalize_vec3f` when you need true distances.
+
+```wesl
+import nibe_gpu::geom::plane::{plane_from_points_vec3f, plane_ray_interval_vec3f};
+
+// Returns where the ray meets the plane through `a`, `b`, and `c` for
+// 0 <= t <= 100, or `origin` on a miss. Here t measures distance only
+// when `direction` has length 1.
+fn hit_point(a: vec3f, b: vec3f, c: vec3f, origin: vec3f, direction: vec3f) -> vec3f {
+    let span = plane_ray_interval_vec3f(plane_from_points_vec3f(a, b, c), origin, direction, 0.0, 100.0);
+    return select(origin, origin + span.x * direction, span.x <= span.y);
+}
+```
+
+For camera frustums built from planes, see `nibe_gpu::geom::frustum`.
+
+### Plane
+
+An unbounded flat surface in 3D, defined by `dot(normal, p) + offset = 0`.
+For a point `p`, this expression is positive on the side `normal` points
+to, negative on the other side, and zero on the plane.
+
+In a buffer, this struct occupies 16 bytes, with the layout of a `vec4f`:
+`normal` occupies `xyz`, and `offset` occupies `w`.
+
+<div class="nibe-variants" data-family="Plane" data-axes="type">
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::plane::Plane_vec3f">
+
+#### `nibe_gpu::geom::plane::Plane_vec3f`
+
+```wgsl
+public struct Plane_vec3f {
+    normal: vec3f,
+    offset: f32,
+}
+```
+
+Fields:
+
+- `normal: vec3f`
+
+  Vector perpendicular to the plane, pointing toward positive values of
+  the plane equation. It does not have to have length 1.
+
+- `offset: f32`
+
+  Constant added to `dot(normal, p)` to position the plane. With a unit
+  normal, this is the origin's signed distance from the plane.
+
+</div>
+
+</div>
+
+### plane_from_point_normal
+
+Returns a plane through `point`, perpendicular to `normal`. Values of
+the plane equation are positive on the side `normal` points to.
+
+`normal` must be nonzero. The returned plane keeps its length, which
+scales signed-distance results. To measure distances in the same units as
+`point`, pass a unit normal or call `plane_normalize_vec3f` on the result.
+
+<div class="nibe-variants" data-family="plane_from_point_normal" data-axes="type">
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::plane::plane_from_point_normal_vec3f">
+
+#### `nibe_gpu::geom::plane::plane_from_point_normal_vec3f`
+
+```wgsl
+@must_use
+public fn plane_from_point_normal_vec3f(point: vec3f, normal: vec3f) -> Plane_vec3f
+```
+
+</div>
+
+</div>
+
+### plane_from_points
+
+Returns a plane through `a`, `b`, and `c`, with a unit normal pointing
+toward the side from which `a`, `b`, and `c` appear counter-clockwise.
+Signed distances are positive on that side. Swapping two points reverses
+the normal and the signs of the distances.
+
+If twice the triangle's area is below $`2^{-51}`$ (about 4.4e-16), returns
+zero for both the normal and offset. This includes repeated points and
+points on a straight line, which cannot define a unique plane.
+
+Twice the computed triangle area must be below about 1.8e19. Rounding in
+large edge products can exceed this limit even for a small or zero true area.
+
+<div class="nibe-variants" data-family="plane_from_points" data-axes="type">
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::plane::plane_from_points_vec3f">
+
+#### `nibe_gpu::geom::plane::plane_from_points_vec3f`
+
+```wgsl
+@must_use
+public fn plane_from_points_vec3f(a: vec3f, b: vec3f, c: vec3f) -> Plane_vec3f
+```
+
+</div>
+
+</div>
+
+### plane_normalize
+
+Returns a copy of `plane` scaled to measure signed distances in position
+units. Both the normal and offset are scaled, preserving the surface and
+the direction of the normal. The normal's length becomes 1 within a few
+ULP (steps between representable values).
+
+Returns `plane` unchanged if the normal's computed squared length is below
+$`2^{-102}`$ (about 1.97e-31), corresponding to a length below $`2^{-51}`$.
+This includes zero normals. With a zero normal, the value
+`dot(normal, p) + offset` is `offset` at every point.
+
+<div class="nibe-variants" data-family="plane_normalize" data-axes="type">
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::plane::plane_normalize_vec3f">
+
+#### `nibe_gpu::geom::plane::plane_normalize_vec3f`
+
+```wgsl
+@must_use
+public fn plane_normalize_vec3f(plane: Plane_vec3f) -> Plane_vec3f
+```
+
+</div>
+
+</div>
+
+### plane_project_point
+
+Returns the closest point on `plane` when the plane has a unit normal.
+Moves `point` along the normal by the negative of its signed distance.
+
+Use a unit normal, obtainable with `plane_normalize_vec3f` or
+`plane_from_points_vec3f` when their normalization thresholds are met.
+For another nonzero normal of length `k`, the movement is `k * k` times
+the required distance, so a point off the plane does not reach it.
+A zero normal returns `point` unchanged.
+
+The result's error comes mostly from the signed distance; see
+`plane_signed_distance_vec3f`.
+
+<div class="nibe-variants" data-family="plane_project_point" data-axes="type">
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::plane::plane_project_point_vec3f">
+
+#### `nibe_gpu::geom::plane::plane_project_point_vec3f`
+
+```wgsl
+@must_use
+public fn plane_project_point_vec3f(plane: Plane_vec3f, point: vec3f) -> vec3f
+```
+
+</div>
+
+</div>
+
+### plane_ray_interval
+
+Returns the range of `t` values where the ray `origin + t * direction`
+meets `plane`, limited to `t_min <= t <= t_max`. The parameter `t` measures
+distance only when `direction` has length 1.
+The result is `vec2f(t_enter, t_exit)`; a hit has `t_enter <= t_exit`, as
+with `box_ray_interval` in `nibe_gpu::geom::box`.
+
+- A crossing in range returns `vec2f(t, t)`. Its position is
+  `origin + t * direction`.
+- A ray lying in the plane returns the whole range, `vec2f(t_min, t_max)`.
+- A miss returns `vec2f(1.0, 0.0)`: the crossing is out of range, the ray
+  is parallel and off the plane, or `t_min > t_max`.
+
+A ray counts as parallel when the magnitude of the computed
+`dot(plane.normal, direction)` is below $`2^{-126}`$. It then counts as
+lying in the plane only if `plane_signed_distance_vec3f(plane, origin)`
+is exactly zero. Rounding can turn a crossing near either endpoint into
+a hit or a miss.
+
+The computed crossing parameter `t` must fit in a finite `f32`; nearly
+parallel rays can exceed this limit. Neither `direction` nor the plane's
+normal needs unit length.
+
+<div class="nibe-variants" data-family="plane_ray_interval" data-axes="type">
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::plane::plane_ray_interval_vec3f">
+
+#### `nibe_gpu::geom::plane::plane_ray_interval_vec3f`
+
+```wgsl
+@must_use
+public fn plane_ray_interval_vec3f(plane: Plane_vec3f, origin: vec3f, direction: vec3f, t_min: f32, t_max: f32) -> vec2f
+```
+
+</div>
+
+</div>
+
+### plane_signed_distance
+
+Returns `dot(plane.normal, point) + plane.offset`: positive on the side
+the normal points to, negative on the other side, and zero on the plane.
+
+With a unit normal, the result is the signed distance in position units.
+With another nonzero normal, the result is that distance multiplied by
+the normal's length. A zero normal returns `plane.offset` for every point.
+
+Rounding error is a few ULP (steps between representable values) of
+`dot(abs(plane.normal), abs(point)) + abs(plane.offset)`, the sum of the
+magnitudes of the terms. When the terms nearly cancel, as for a point near
+a plane far from the origin, the error can be large relative to the
+result.
+
+<div class="nibe-variants" data-family="plane_signed_distance" data-axes="type">
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::plane::plane_signed_distance_vec3f">
+
+#### `nibe_gpu::geom::plane::plane_signed_distance_vec3f`
+
+```wgsl
+@must_use
+public fn plane_signed_distance_vec3f(plane: Plane_vec3f, point: vec3f) -> f32
 ```
 
 </div>
@@ -2993,10 +3325,356 @@ public fn segments_intersect_grid_i32(p0: vec2i, p1: vec2i, q0: vec2i, q1: vec2i
 
 </div>
 
+## Module `geom/sphere`
+
+Spheres in 3D: test them against points, each other, boxes, and rays.
+
+A sphere here is the filled shape, given by its `centre` and `radius`.
+`sphere_contains_point` and `spheres_overlap` exclude the edge: a point on
+the edge is not contained, and spheres that only touch do not overlap. A
+sphere with radius `0` contains nothing. To work with circles in
+2D, use the functions in `nibe_gpu::geom::circle`.
+
+Every function comes in `i32` and `f32` versions, except as noted:
+
+- **`i32` versions** take integer grid coordinates and a `u32` radius, in
+  the same units. Their results are exact for every input.
+  `sphere_point_side` and `spheres_gap_sign` also tell touching apart from
+  overlap or separation; they are `i32` only, because rounding makes that
+  distinction unreliable for floats.
+- **`f32` versions** take an `f32` radius, which must not be negative.
+  Results near the edge can go either way, and may differ between
+  invocations. `sphere_ray_interval` is `f32` only.
+
+**Placing objects without overlap.** When parallel invocations must agree
+on which objects overlap, use the `i32` versions. All callers making shared
+placement decisions must use the same grid origin and scale; see
+`nibe_gpu::geom::predicates` for guidance on converting positions to a
+grid.
+
+A placement algorithm can consider candidates in priority order, keeping
+each unless it overlaps an earlier candidate already kept. When doing this
+in parallel rounds, give every pair of different candidates a clear order.
+Unresolved ties can cause overlapping candidates to both be kept or both be
+rejected.
+
+For example, compare `rank / weight` with `cmp_ratio_u32` from
+`nibe_gpu::math::integer::order`, giving the smaller ratio priority. When
+ratios are equal, use `cmp_lexicographic_vec3i` from the same module to
+order candidates by their cell coordinates. It checks `x` first, then each
+remaining coordinate in order. The first difference decides the order.
+Cells resolve every tie if each holds at most one candidate. Otherwise,
+also compare a unique value such as the candidate’s index within its cell.
+
+This example assumes at most one candidate per cell. It checks whether
+`b` has priority over `a` and overlaps it; the caller still tracks which
+candidates have been kept. A weight of `0` sorts after nonzero weights;
+two zero weights tie on ratio and are ordered by cell.
+
+```wesl
+import nibe_gpu::geom::sphere::spheres_overlap_vec3i;
+import nibe_gpu::math::integer::order::{cmp_lexicographic_vec3i, cmp_ratio_u32};
+
+struct Candidate {
+    centre: vec3i,
+    radius: u32,
+    rank: u32,
+    weight: u32,
+    cell: vec3i,
+}
+
+// Returns `-1` when `a` has priority, `1` when `b` has priority, or `0`
+// when both the ratios and cells match.
+fn cmp_candidates(a: Candidate, b: Candidate) -> i32 {
+    let order = cmp_ratio_u32(a.rank, a.weight, b.rank, b.weight);
+    return select(cmp_lexicographic_vec3i(a.cell, b.cell), order, order != 0i);
+}
+
+// Returns whether `b` would block `a` if `b` is kept.
+fn blocks(a: Candidate, b: Candidate) -> bool {
+    let b_first = cmp_candidates(b, a) < 0i;
+    return b_first && spheres_overlap_vec3i(a.centre, a.radius, b.centre, b.radius);
+}
+```
+
+### sphere_bounds
+
+Returns the smallest box containing the sphere with the given `centre`
+and `radius`: from `centre - radius` to `centre + radius` on every axis.
+
+<div class="nibe-variants" data-family="sphere_bounds" data-axes="type">
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::sphere::sphere_bounds_vec3f">
+
+#### `nibe_gpu::geom::sphere::sphere_bounds_vec3f`
+
+```wgsl
+@must_use
+public fn sphere_bounds_vec3f(centre: vec3f, radius: f32) -> Box_vec3f
+```
+
+Requires a radius that is not negative. The corners are rounded to the
+nearest `f32`, so a point on the edge may lie just outside the box.
+
+Pass the corners to `grid_cell_range` or `unbounded_grid_cell_range` in
+`nibe_gpu::spatial::grid` to find the grid cells the sphere touches.
+
+</div>
+
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::geom::sphere::sphere_bounds_vec3i">
+
+#### `nibe_gpu::geom::sphere::sphere_bounds_vec3i`
+
+```wgsl
+@must_use
+public fn sphere_bounds_vec3i(centre: vec3i, radius: u32) -> Box_vec3i
+```
+
+Corners beyond the `i32` range are clamped to it, so the box still holds
+every grid point of the sphere.
+
+</div>
+
+</div>
+
+### sphere_contains_point
+
+Returns whether `point` is strictly inside the sphere with the given
+`centre` and `radius`. Points on the edge are not contained, and a radius
+of `0` contains no point, not even the centre.
+
+To check whether two points are closer than a distance `d`, pass one as
+`centre` with radius `d`.
+
+<div class="nibe-variants" data-family="sphere_contains_point" data-axes="type">
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::sphere::sphere_contains_point_vec3f">
+
+#### `nibe_gpu::geom::sphere::sphere_contains_point_vec3f`
+
+```wgsl
+@must_use
+public fn sphere_contains_point_vec3f(centre: vec3f, radius: f32, point: vec3f) -> bool
+```
+
+Requires a radius that is not negative. Points on or near the edge may be
+reported either way.
+
+</div>
+
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::geom::sphere::sphere_contains_point_vec3i">
+
+#### `nibe_gpu::geom::sphere::sphere_contains_point_vec3i`
+
+```wgsl
+@must_use
+public fn sphere_contains_point_vec3i(centre: vec3i, radius: u32, point: vec3i) -> bool
+```
+
+The result is exact for every input. Use `sphere_point_side_vec3i` to tell
+points on the edge from points outside.
+
+</div>
+
+</div>
+
+### sphere_overlaps_box
+
+Returns whether the sphere with the given `centre` and `radius`
+overlaps `box`: whether some point of the box, including its boundary, is
+strictly inside the sphere.
+
+A sphere that only touches the box does not overlap it, a radius of `0`
+overlaps nothing, and an empty box overlaps nothing.
+
+<div class="nibe-variants" data-family="sphere_overlaps_box" data-axes="type">
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::sphere::sphere_overlaps_box_vec3f">
+
+#### `nibe_gpu::geom::sphere::sphere_overlaps_box_vec3f`
+
+```wgsl
+@must_use
+public fn sphere_overlaps_box_vec3f(centre: vec3f, radius: f32, box: Box_vec3f) -> bool
+```
+
+Requires a radius that is not negative. A sphere that touches, or nearly
+touches, the box may be reported either way.
+
+</div>
+
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::geom::sphere::sphere_overlaps_box_vec3i">
+
+#### `nibe_gpu::geom::sphere::sphere_overlaps_box_vec3i`
+
+```wgsl
+@must_use
+public fn sphere_overlaps_box_vec3i(centre: vec3i, radius: u32, box: Box_vec3i) -> bool
+```
+
+The result is exact for every input.
+
+</div>
+
+</div>
+
+### sphere_point_side
+
+Returns `-1` if `point` is strictly inside the sphere with the given
+`centre` and `radius`, `0` if it is on the edge, or `1` if it is outside.
+
+Use `sphere_point_side_vec3i(...) <= 0i` to count the edge as inside,
+or `sphere_contains_point_vec3i` to exclude it. With a radius of `0`,
+the centre is on the edge and every other point is outside.
+
+The result is exact for every input.
+
+<div class="nibe-variants" data-family="sphere_point_side" data-axes="type">
+
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::geom::sphere::sphere_point_side_vec3i">
+
+#### `nibe_gpu::geom::sphere::sphere_point_side_vec3i`
+
+```wgsl
+@must_use
+public fn sphere_point_side_vec3i(centre: vec3i, radius: u32, point: vec3i) -> i32
+```
+
+</div>
+
+</div>
+
+### sphere_ray_interval
+
+Returns the interval of `t`, as `vec2f(t_enter, t_exit)`, for which the ray
+`origin + t * direction` is inside the sphere with the given `centre`
+and `radius`, limited to `t_min` to `t_max`.
+
+The ray hits when `t_enter <= t_exit`. Unlike `sphere_contains_point`,
+this counts the edge as inside, matching `box_ray_interval` in
+`nibe_gpu::geom::box`:
+
+- When the ray's point at `t_min` is inside, `t_enter` is `t_min`.
+- Every miss returns `vec2f(1.0, 0.0)`.
+- A `direction` with every component below 2^-63 in magnitude counts as
+  zero. It hits, over the whole range, only when `origin` is inside.
+- `t_enter` and `t_exit` lose accuracy as the ray nears the edge, and as
+  `origin` gets farther from `centre` compared with `radius`. A ray that
+  grazes the edge may hit or miss. As a rough guide, not a guaranteed
+  cutoff, expect unreliable results when `radius` is below about 2^-20
+  times the distance from `origin` to `centre`.
+- If `t_min` is above `t_max`, the ray misses.
+
+Requires a radius that is not negative.
+
+<div class="nibe-variants" data-family="sphere_ray_interval" data-axes="type">
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::sphere::sphere_ray_interval_vec3f">
+
+#### `nibe_gpu::geom::sphere::sphere_ray_interval_vec3f`
+
+```wgsl
+@must_use
+public fn sphere_ray_interval_vec3f(centre: vec3f, radius: f32, origin: vec3f, direction: vec3f, t_min: f32, t_max: f32) -> vec2f
+```
+
+</div>
+
+</div>
+
+### spheres_gap_sign
+
+Returns `-1` when two spheres overlap, `0` when they just touch, or `1`
+when they are separated by a gap.
+
+The gap is the distance between `centre_a` and `centre_b`, minus
+`radius_a + radius_b`; only its sign is returned. Use
+`spheres_gap_sign_vec3i(...) <= 0i` to count touching as overlap, or
+`spheres_overlap_vec3i` to exclude it. Two spheres of radius `0` at the
+same centre touch.
+
+The result is exact for every input, including centres at opposite ends of
+the `i32` range and radii whose sum exceeds the `u32` range.
+
+<div class="nibe-variants" data-family="spheres_gap_sign" data-axes="type">
+
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::geom::sphere::spheres_gap_sign_vec3i">
+
+#### `nibe_gpu::geom::sphere::spheres_gap_sign_vec3i`
+
+```wgsl
+@must_use
+public fn spheres_gap_sign_vec3i(centre_a: vec3i, radius_a: u32, centre_b: vec3i, radius_b: u32) -> i32
+```
+
+</div>
+
+</div>
+
+### spheres_overlap
+
+Returns whether two spheres overlap: whether the distance between
+`centre_a` and `centre_b` is less than `radius_a + radius_b`. Spheres that
+only touch do not overlap, so two spheres of radius `0` never do.
+
+<div class="nibe-variants" data-family="spheres_overlap" data-axes="type">
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::sphere::spheres_overlap_vec3f">
+
+#### `nibe_gpu::geom::sphere::spheres_overlap_vec3f`
+
+```wgsl
+@must_use
+public fn spheres_overlap_vec3f(centre_a: vec3f, radius_a: f32, centre_b: vec3f, radius_b: f32) -> bool
+```
+
+Requires radii that are not negative. Spheres that touch, or nearly touch,
+may be reported either way.
+
+</div>
+
+<div class="nibe-variant" data-type="vec3i" data-qualified-name="nibe_gpu::geom::sphere::spheres_overlap_vec3i">
+
+#### `nibe_gpu::geom::sphere::spheres_overlap_vec3i`
+
+```wgsl
+@must_use
+public fn spheres_overlap_vec3i(centre_a: vec3i, radius_a: u32, centre_b: vec3i, radius_b: u32) -> bool
+```
+
+The result is exact for every input. Use `spheres_gap_sign_vec3i` to tell
+touching spheres from separated ones.
+
+</div>
+
+</div>
+
 ## Module `geom/triangle`
 
 [Centroid](https://en.wikipedia.org/wiki/Centroid), area, [normal](https://en.wikipedia.org/wiki/Normal_%28geometry%29), and corner angles of a triangle given by its three
-corners.
+corners. Also finds where a [ray](https://en.wikipedia.org/wiki/Ray_casting) hits the triangle and which point on it is nearest to a query point.
+
+`triangle_ray_intersection` finds ray hits; `triangle_closest_point` finds
+nearest points. For a hit or nearest point, they return [barycentric coordinates](https://en.wikipedia.org/wiki/Barycentric_coordinate_system):
+weights `(wa, wb, wc)` for corners `a`, `b`, and `c`. The weights sum to 1
+up to rounding and describe the point `wa * a + wb * b + wc * c`.
+Use `barycentric_interpolate` from `nibe_gpu::geom::barycentric` to blend
+corner values, such as normals or texture coordinates, at that point:
+
+```wesl
+import nibe_gpu::geom::triangle::triangle_ray_intersection_vec3f;
+import nibe_gpu::geom::barycentric::barycentric_interpolate_vec3f;
+
+// Blends the corner normals at a hit with t in [0, 100], then normalizes
+// the result. The blended normal must be nonzero. Returns zero on a miss.
+fn shading_normal(a: vec3f, b: vec3f, c: vec3f, normals: array<vec3f, 3>, origin: vec3f, direction: vec3f) -> vec3f {
+    let hit = triangle_ray_intersection_vec3f(a, b, c, origin, direction, 0.0, 100.0);
+    if (!hit.hit) {
+        return vec3f(0.0);
+    }
+    return normalize(barycentric_interpolate_vec3f(hit.weights, normals[0], normals[1], normals[2]));
+}
+```
 
 Sum `triangle_area_vector` over the faces around a vertex for
 an area-weighted vertex normal. Sum `triangle_signed_area` over a fan of
@@ -3010,6 +3688,114 @@ For corners with small integer coordinates the area vector is exact, so
 [collinear](https://en.wikipedia.org/wiki/Collinearity) or coincident corners give exactly zero. For nearly collinear
 corners, rounding can make the computed area vector zero or point the wrong
 way.
+
+### TriangleClosestPoint
+
+<div class="nibe-variants" data-family="TriangleClosestPoint" data-axes="type">
+
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::triangle::TriangleClosestPoint_vec2f">
+
+#### `nibe_gpu::geom::triangle::TriangleClosestPoint_vec2f`
+
+```wgsl
+public struct TriangleClosestPoint_vec2f {
+    weights: vec3f,
+    distance_squared: f32,
+}
+```
+
+The result of `triangle_closest_point_vec2f`: corner weights locating
+the nearest point on the triangle, and its squared distance from the query.
+
+Fields:
+
+- `weights: vec3f`
+
+  Weights in `(a, b, c)` order, locating `weights.x * a + weights.y * b
+  + weights.z * c`. Each lies in `[0, 1]`; they sum to 1 up to rounding.
+
+- `distance_squared: f32`
+
+  Squared distance from the query to the returned point. Take its square
+  root to get the distance in the same units as the input coordinates.
+
+</div>
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::triangle::TriangleClosestPoint_vec3f">
+
+#### `nibe_gpu::geom::triangle::TriangleClosestPoint_vec3f`
+
+```wgsl
+public struct TriangleClosestPoint_vec3f {
+    weights: vec3f,
+    distance_squared: f32,
+}
+```
+
+The result of `triangle_closest_point_vec3f`: corner weights locating
+the nearest point on the triangle, and its squared distance from the query.
+
+Fields:
+
+- `weights: vec3f`
+
+  Weights in `(a, b, c)` order, locating `weights.x * a + weights.y * b
+  + weights.z * c`. Each lies in `[0, 1]`; they sum to 1 up to rounding.
+
+- `distance_squared: f32`
+
+  Squared distance from the query to the returned point. Take its square
+  root to get the distance in the same units as the input coordinates.
+
+</div>
+
+</div>
+
+### TriangleRayHit
+
+The hit or miss result from `triangle_ray_intersection_vec3f`, including
+the hit location and which face was hit.
+
+<div class="nibe-variants" data-family="TriangleRayHit" data-axes="type">
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::triangle::TriangleRayHit_vec3f">
+
+#### `nibe_gpu::geom::triangle::TriangleRayHit_vec3f`
+
+```wgsl
+public struct TriangleRayHit_vec3f {
+    hit: bool,
+    t: f32,
+    weights: vec3f,
+    front: bool,
+}
+```
+
+Fields:
+
+- `hit: bool`
+
+  Whether the ray hit the triangle between `t_min` and `t_max`, inclusive.
+
+- `t: f32`
+
+  Ray parameter at the hit: `origin + t * direction` locates the point.
+  This is a distance only when `direction` has unit length. Zero on a miss.
+
+- `weights: vec3f`
+
+  Corner weights in `(a, b, c)` order. On a hit, each lies in `[0, 1]`
+  and they sum to 1 up to rounding. All three are zero on a miss.
+
+- `front: bool`
+
+  Whether the ray hit the front face: the side from which `a`, `b`, `c`
+  appear counter-clockwise. A front hit has
+  `dot(direction, cross(b - a, c - a)) < 0`. False on a miss.
+
+</div>
+
+</div>
 
 ### triangle_area
 
@@ -3112,6 +3898,90 @@ public fn triangle_centroid_vec2f(a: vec2f, b: vec2f, c: vec2f) -> vec2f
 @must_use
 public fn triangle_centroid_vec3f(a: vec3f, b: vec3f, c: vec3f) -> vec3f
 ```
+
+</div>
+
+</div>
+
+### triangle_closest_point
+
+Returns the closest point on triangle `a`, `b`, `c` to `p`, as corner
+weights, together with its squared distance from `p`. The triangle includes
+its edges and interior.
+
+For a triangle with nonzero area, the closest point and its weights are
+unique. Their accuracy depends on `D`, the distance from `p` to the
+farthest corner:
+
+A triangle counts as having zero area when its computed doubled area,
+squared, is below $`2^{-126}`$. The doubled area is the length of the cross
+product of two edges. Corners at the same point always meet this condition.
+Corners on a straight line do so when the cross product is exact, as for
+small integer coordinates; rounding can otherwise give a nonzero area.
+
+For a triangle treated as zero-area, the result comes from the nearest
+edge, with zero weight for the opposite corner. Equal computed distances
+favour `a b`, then `b c`, then `c a`. A zero-length edge represents its
+starting corner, as in `nibe_gpu::geom::segment`.
+
+Each nonzero coordinate difference between `p`, `a`, `b` and `c` must have
+magnitude from $`2^{-31}`$ to $`2^{30}`$ (about `4.7e-10` to `1.1e9`).
+This keeps products of four differences normal and their sums finite.
+
+<div class="nibe-variants" data-family="triangle_closest_point" data-axes="type">
+
+<div class="nibe-variant" data-type="vec2f" data-qualified-name="nibe_gpu::geom::triangle::triangle_closest_point_vec2f">
+
+#### `nibe_gpu::geom::triangle::triangle_closest_point_vec2f`
+
+```wgsl
+@must_use
+public fn triangle_closest_point_vec2f(p: vec2f, a: vec2f, b: vec2f, c: vec2f) -> TriangleClosestPoint_vec2f
+```
+
+If `p` is inside the triangle, the closest point is `p` itself, and the
+distance is zero unless `p` is within rounding of an edge.
+
+- To get the distance, use `sqrt(distance_squared)`. Its error is at most
+  a few multiples of $`2^{-24} D`$, even for thin triangles.
+- For a closest point on an edge or corner, the point described by the
+  returned weights is within a few multiples of $`2^{-24} D`$ of the true
+  closest point. For an interior point, this bound grows by
+  $`1 / \sin(\text{smallest angle})`$. A thin triangle's interior weights
+  are therefore much less precise than its distance.
+- When `p` is far from the triangle compared with the triangle's size,
+  these errors can exceed the triangle's size. The weights can then select
+  any nearby part of it, such as a corner instead of the middle of an edge.
+
+</div>
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::triangle::triangle_closest_point_vec3f">
+
+#### `nibe_gpu::geom::triangle::triangle_closest_point_vec3f`
+
+```wgsl
+@must_use
+public fn triangle_closest_point_vec3f(p: vec3f, a: vec3f, b: vec3f, c: vec3f) -> TriangleClosestPoint_vec3f
+```
+
+Drop a perpendicular from `p` to the triangle's plane. If it lands inside
+the triangle, that is the closest point.
+
+- To get the distance, use `sqrt(distance_squared)`. Its error is at most
+  a few multiples of $`2^{-24} D / \sin(\text{largest angle})`$.
+  When the largest angle is not close to 180°, this reduces to a few
+  multiples of $`2^{-24} D`$. This includes needles: long, thin triangles
+  whose largest angle is near 90°. Slivers, with all three corners nearly
+  on a line and a largest angle close to 180°, lose accuracy in the
+  triangle's plane and therefore in the distance to a point above it.
+- For a closest point on an edge or corner, the point described by the
+  returned weights is within a few multiples of $`2^{-24} D`$ of the true
+  closest point. For an interior point, this bound grows by
+  $`1 / \sin(\text{smallest angle})`$. A thin triangle's interior weights
+  are therefore much less precise than its distance.
+- When `p` is far from the triangle compared with the triangle's size,
+  these errors can exceed the triangle's size. The weights can then select
+  any nearby part of it, such as a corner instead of the middle of an edge.
 
 </div>
 
@@ -3305,6 +4175,91 @@ doubled area underflows.
 Requires each nonzero coordinate difference between the corners to be from
 2^-31 to 2^30 in magnitude, about 4.7e-10 to 1.1e9, so products of four
 differences stay normal and their sums stay finite.
+
+</div>
+
+</div>
+
+### triangle_ray_intersection
+
+Finds where a ray meets triangle `a`, `b`, `c`. A hit must lie at
+`origin + t * direction` with `t_min <= t <= t_max`.
+
+`direction` must be nonzero but need not have unit length. The parameter
+`t` measures multiples of `direction`; it is a distance only for a unit
+direction. Negative `t` values describe points behind `origin`.
+
+- On a hit, `hit` is `true`; `t` and `weights` locate the intersection.
+  Both faces can be hit. Use `front` to distinguish them or reject back faces.
+- On a miss, `hit` and `front` are `false`, and `t` and all weights are zero.
+  Intersections outside the range miss. If `t_min > t_max`, every ray misses.
+
+For the hit point, `barycentric_interpolate_vec3f(weights, a, b, c)` from
+`nibe_gpu::geom::barycentric` is more accurate than `origin + t * direction`.
+
+The test is watertight, meaning rounding leaves no gaps between triangles that
+share an edge with identical corner values, in either order. A ray through
+that edge hits at least one triangle. The same applies to a corner surrounded
+by a fan of triangles. A ray exactly on an edge or corner can hit every
+triangle sharing it. This guarantee requires testing the same ray, with the
+same arguments, against each triangle in the same shader. It does not cover
+the triangles that always miss, described next.
+
+These triangles always miss:
+
+- **Coincident corners**: two or more corners occupy the same point.
+- **Zero area**: the computed squared length of `cross(b - a, c - a)` is
+  below $`2^{-126}`$. Corners on a straight line meet this condition when
+  the cross product is exact, as for small integer coordinates. Otherwise,
+  rounding may make corners on or nearly on a line count as a thin triangle
+  that a ray through its corners or edges can hit.
+- **Edge-on**: viewed along the ray, the triangle appears too thin to hit.
+  The test aligns the ray with the axis of its largest direction component
+  and projects the triangle onto the other two axes. It misses when the
+  computed doubled area of this projection has magnitude below
+  $`2^{-126}`$, as when the ray lies in the triangle's plane. Such a ray
+  can miss this triangle without hitting any neighbouring triangle.
+
+How rounding affects the result:
+
+- Within a few [ULP](https://en.wikipedia.org/wiki/Unit_in_the_last_place)
+  (spacings between representable numbers) of an edge, rounding can change
+  whether a ray hits, but never so that it falls between two triangles.
+- A ray computed to lie exactly on an edge counts as a hit. For a very small
+  or needle-shaped triangle far from `origin`, rounding can make a ray that
+  misses by much more than a few ULP appear to lie on an edge. Such rays
+  usually miss the triangle's bounding box. A
+  [BVH](https://en.wikipedia.org/wiki/Bounding_volume_hierarchy), which uses
+  boxes to skip groups of triangles, therefore rarely tests them.
+- Rounding acts as if the corners moved slightly, so a hit point can lie
+  slightly outside the box around `a`, `b` and `c`. A BVH must enlarge its
+  boxes, or test them conservatively, to find every hit.
+- Errors in `t` and `weights` grow as the triangle turns edge-on.
+
+A ray that starts on the triangle, such as a shadow ray leaving a hit point,
+can hit that triangle again near `t = 0` when `t_min` is 0. Start such a ray
+with a small positive `t_min`, or move its origin off the surface.
+
+Each nonzero coordinate difference between `a`, `b` and `c` must have
+magnitude from $`2^{-31}`$ to $`2^{30}`$ (about `4.7e-10` to `1.1e9`), so the
+zero-area test stays finite and exact for zero-area triangles with small
+integer corners.
+
+Known issue: on Metal through wgpu, fast math can change `hit` for rays
+within a few ULP of an edge. It can also evaluate a shared edge differently
+for the two triangles, so the watertight guarantee is not promised there. See
+[known issues](../known_issues.md#fast-math-on-metal).
+
+<div class="nibe-variants" data-family="triangle_ray_intersection" data-axes="type">
+
+<div class="nibe-variant" data-type="vec3f" data-qualified-name="nibe_gpu::geom::triangle::triangle_ray_intersection_vec3f">
+
+#### `nibe_gpu::geom::triangle::triangle_ray_intersection_vec3f`
+
+```wgsl
+@must_use
+public fn triangle_ray_intersection_vec3f(a: vec3f, b: vec3f, c: vec3f, origin: vec3f, direction: vec3f, t_min: f32, t_max: f32) -> TriangleRayHit_vec3f
+```
 
 </div>
 

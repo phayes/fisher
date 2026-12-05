@@ -55,6 +55,37 @@ details in ordinary `//` comments.
 For workgroup operations, use the shared [workgroup configuration](../workgroup.md).
 Follow [writing collectives](collectives.md) when using Nibe's scratch banks.
 
+## Follow the geometry conventions
+
+Functions that work with positions, shapes or directions share these
+conventions, so callers can combine modules without converting between them.
+
+- **Axes.** World coordinates are right-handed with +y up, so the ground is
+  the xz plane, as in glTF and Bevy. View coordinates are right-handed with
+  +x right, +y up and the camera looking down −z. After perspective division,
+  depth runs from 0 to 1, as WebGPU defines it (see `transforms::projection`).
+  A shape with an axis of symmetry, such as a cylinder, cone or torus, has
+  that axis along y. Say so in the contract of any function that depends on
+  which way is up. Local frames, parameterizations and encodings may use other
+  axes, as tangent space and octahedral encoding put their pole on z; document
+  how they map to these.
+
+  To bring a right-handed z-up scene into this convention, rotate positions,
+  directions and normals with `vec3f(v.x, v.z, -v.y)`, and convert back with
+  `vec3f(v.x, -v.z, v.y)`. Don't use the swizzle `v.xzy`: it mirrors the
+  scene.
+- **Shape names.** Use the usual name of the shape: `circle` in 2D and
+  `sphere` in 3D. Keep one name when it fits both dimensions, as `box`,
+  `capsule`, `segment` and `triangle` do. A 3D function about an actual circle,
+  such as the circumcircle of a 3D triangle, still says `circle`.
+- **Planes.** Write a plane as `dot(normal, p) + offset`: positive on the side
+  the normal points to, negative on the other side, and zero on the plane.
+- **Rays.** Pass a ray as separate `origin`, `direction`, `t_min` and `t_max`
+  arguments, covering the points `origin + t * direction` for `t` from `t_min`
+  to `t_max` inclusive. A function that returns the range of `t` inside a shape
+  is named `*_ray_interval` and returns `vec2f(t_enter, t_exit)`, with
+  `vec2f(1.0, 0.0)` for every miss, as `box_ray_interval` does.
+
 ## Use types and literals
 
 Keep shared type facts in `src/types.toml` and supported-type choices in the

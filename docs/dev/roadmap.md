@@ -19,6 +19,52 @@ note in `collectives::sort`). Up to 64 lanes the counting ranks
 `distinct_keys` adds about 20% when keys are known to differ. From 128 lanes
 the crossover depends on key bits; the note gives the measured figures.
 
+High-value library work to start soon: items 1 to 3 under
+[Textures and grids](#textures-and-grids).
+
+## Textures and grids
+
+Functions for images and volumes treated as 2D and 3D grids, whether stored in
+textures or in buffers laid out as grids. Items 1 to 3 are value-level: they
+take values the caller has already loaded, so they need no texture parameters
+and also work on buffer data. They are high value; start them soon. Item 4
+comes later.
+
+1. [ ] **Texel coordinate math** (new `sampling::texel`, plus `memory::stride`).
+   - UV to continuous texel coordinate and back, with texel centres at +0.5.
+   - Mip level size (`max(dim >> level, 1)`) and mip count.
+   - Float UV address modes matching sampler addressing: repeat,
+     mirror-repeat and clamp-to-edge.
+   - `mirror_index_2d` and `mirror_index_3d` in `memory::stride`, beside the
+     existing `wrap_index` and `clamp_index`.
+2. [ ] **Manual filtering weights** (new module in `sampling`, plus `trilinear`
+   in `math::interpolation` beside `bilinear`). From a continuous texel
+   coordinate, return the corner texels and their weights for bilinear (2D),
+   trilinear (3D), cubic B-spline and Catmull–Rom filtering, and the offsets
+   and weights for bicubic filtering in 4 (2D) or 8 (3D) hardware-bilinear
+   taps. For textures the hardware can't filter: `r32float`, integer formats,
+   storage textures in compute, and volumes that need better than linear.
+3. [ ] **Grid stencils** (the `diff` domain). From neighbour samples:
+   central-difference gradient (6 samples in 3D; procgena stone
+   `generate.wesl:156` has a copy), 5-point and 7-point Laplacian, divergence
+   and curl; Sobel and Scharr edge kernels (or put those in `filter`).
+4. [ ] **Later: functions that take textures.** These would be the first Nibe
+   functions with resource parameters, for example `textureLoad`-based
+   bilinear and trilinear filtering with a boundary mode on `texture_2d<f32>`
+   and `texture_3d<f32>`, and bicubic filtering through a sampler. Decide the
+   policy first: which texture types and formats to support, and how the
+   templates name them (`src/types.toml` has no texture types). Follow the
+   texture rules in the
+   [contract guide](../contributing/contracts.md). Build them as thin
+   wrappers over items 1 and 2.
+
+Also later: a workgroup tile-with-halo loader for 2D convolution, as a
+collective.
+
+Not planned: storing large matrices in textures for linear algebra. Storage
+buffers suit that better in WebGPU, where read-write storage textures support
+only a few single-channel 32-bit formats.
+
 ## TODO
 
 Decisions to revisit. None blocks the work above.
@@ -265,7 +311,9 @@ mesh-specific and stay in MOPMesh.
 
     - linalg — Decompositions, linear systems and eigenvalues.
     - encoding — Compact numeric formats.
-    - diff — Finite differences, gradients, Jacobians, divergence, curl and Laplacians.
+    - diff — Finite differences, gradients, Jacobians, divergence, curl and
+      Laplacians. Grid stencils are planned under
+      [Textures and grids](#textures-and-grids).
 
     ## Phase 4 — Geometry and data structures
     Done: `geom` (triangle centroid, area, signed area, quality, normal, corner
@@ -285,20 +333,31 @@ mesh-specific and stay in MOPMesh.
     ranges, shifted copies and box queries on codes, cell hashing,
     neighbourhood offsets, value-level LBVH node search over 32- and 64-bit
     keys), 64-bit bit interleaving in `bits::interleave`, ULP stepping in
-    `bits::float::ulp`, circle and sphere tests in `geom::circle` (exact on
-    integers), and exact fraction and lexicographic comparison in
-    `math::integer`.
+    `bits::float::ulp`, circle tests in `geom::circle` and sphere tests in
+    `geom::sphere` (exact on integers), planes and ray–plane intervals in
+    `geom::plane`, frustum extraction and sphere and box culling in
+    `geom::frustum`, watertight ray–triangle intersection and closest point
+    on a triangle in `geom::triangle`, and exact fraction and lexicographic
+    comparison in `math::integer`.
 
     Remaining:
 
-    - geom — Rays against triangles, planes and frustums (procgena area 3, see
-      the [procgena porting plan](roadmap_procgena.md)).
+    - geom — The rest of procgena area 3: segment–triangle crossing and BVH
+      traversal steps (see the [procgena porting plan](roadmap_procgena.md)).
     - geom — A conservative ray–box test: widen the exit distance of
       `box_ray_interval` by a bounded relative error, as pbrt and Ize's
       robust BVH traversal do, so rounding can never miss a box the ray
       touches. Keep the current slab form, `(low - origin) / divisor`, which
       stays within 2 ULPs; a precomputed reciprocal with a fused multiply-add
       has unbounded error (Ize's 2015 correction), so don't switch to it.
+    - geom — Frustum follow-ups for `geom::frustum`: an extra corner test to
+      reject large boxes that pass every plane test while lying outside, a
+      frustum test for oriented boxes, and `plane_transform` for moving planes
+      by a matrix.
+    - geom — Ray–triangle follow-ups: an exact fallback when an edge value
+      rounds to zero (Woop et al. recompute in double precision, which WGSL
+      lacks), and an error bound on `t` so secondary rays can avoid hitting
+      the surface they start on.
     - collections — Hash sets, queues and sparse arrays. Pointer-taking
       versions once Naga supports them (adoption C).
     - spatial — Device-wide BVH build (needs adoption D) and traversal.
@@ -311,26 +370,48 @@ mesh-specific and stay in MOPMesh.
     split, Hermite and Catmull–Rom, arc length by Gauss–Legendre quadrature,
     rotation-minimizing frames) and `noise` (split coordinates; gradient, value,
     seeded simplex, cellular and periodic noise; fBm, ridged, turbulence and
-    derivative-damped fBm). See the [procgena porting plan](roadmap_procgena.md)
-    for deviations and what remains from procgena.
+    derivative-damped fBm), and `colour` (sRGB transfer curves extended to
+    negative values, Rec. 709 luminance, cosine palette). See the
+    [procgena porting plan](roadmap_procgena.md) for deviations and what
+    remains from procgena.
 
     Remaining:
 
     - numerics — Root finding, numerical integration, optimization and differential equation solvers.
     - signal — Fourier transforms, convolution, correlation and window functions.
     - curve — Parametric surfaces.
-    - colour — Colour spaces, transfer functions, luminance, blending and tone mapping.
+    - colour — Other colour spaces (HSL and others), blending and tone mapping.
+      Follow-ups to `colour::transfer` and `colour::palette`: `vec4f` sRGB
+      variants that leave alpha unchanged, faster sRGB approximations
+      without `pow`, a band-limited cosine palette that takes the phase width
+      as an argument, and a test sweeping all 256 8-bit codes for ordering
+      and round trips.
 
     ## Phase 6 — Applied algorithms
 
     Done: `sampling::triplanar` (projection UVs, height-blended and
-    direction-only weights, whiteout normal blending).
+    direction-only weights, whiteout normal blending), `sdf::primitives`
+    (circle, sphere, box, rounded box, line, plane, capsule, torus and capped
+    cylinder) and `sdf::operators` (smooth and chamfer union, intersection and
+    subtraction with blend factors, rounding, shells, infinite and limited
+    repetition with cell indices, and mirroring).
 
     Remaining:
 
-    - sampling — Texture interpolation, boundary handling, importance sampling and reconstruction.
+    - sampling — Texture interpolation, boundary handling, importance
+      sampling and reconstruction. Texel math, filtering weights and texture
+      sampling are planned under [Textures and grids](#textures-and-grids).
     - filter — Gaussian and bilateral filtering, edge detection and morphology.
-    - sdf — Signed distance primitives, composition, transformations and smooth unions.
+    - sdf — More primitives and domain transformations. Follow-ups to
+      `sdf::primitives`: property tests that don't depend on
+      the formulas (gradient length near 1, and no change faster than the
+      distance between two points), and more primitives: a cylinder between
+      two endpoints, infinite and rounded cylinders, a 2D oriented box, a 2D
+      rounded box with four corner radii, and the rest of the wgsl-fns
+      primitive rows. Follow-ups to `sdf::operators`: a helper and example
+      for checking neighbouring cells when a shape isn't symmetric, mirrored
+      repetition, a rounded (fillet) union, and the remaining wgsl-fns operator rows
+      (polar repetition, twist and bend).
     - animation — Easing, spring dynamics, spline interpolation and skinning.
     - light — BRDFs, Fresnel, attenuation and physically based shading.
     - draw — Analytical shapes, strokes, fills and antialiasing.

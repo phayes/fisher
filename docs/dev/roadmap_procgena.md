@@ -342,11 +342,11 @@ matrix and interleaved gradient noise next to Bayer 4×4.
 - **Area 5 is mostly done.**
   - Sampling rows are in `rand::sample` and `rand::sequence`: Fibonacci sphere directions, uniform triangle sampling, jittered stratified values and categorical choice, plus disk and sphere sampling.
   - `hash::integer` has the XOR hash combine, the counter stream, and rendezvous scores and slot choice.
-  - `geom::circle` has exact integer circle and sphere overlap and coverage, plus `f32` versions. Rank-ratio ordering is `math::integer::order::cmp_ratio_u32` with ties broken by `cmp_lexicographic` from the same module.
+  - `geom::circle` and `geom::sphere` have exact integer circle and sphere overlap and coverage, plus `f32` versions. Rank-ratio ordering is `math::integer::order::cmp_ratio_u32` with ties broken by `cmp_lexicographic` from the same module.
   - `collections::search` is the binary-search enabler.
   - Still open: the power-of-two affine permutation and toroidal shift, byte bilinear and normalized byte multiply (`math::fixed`, skipped for now), and lattice jitter and cell ownership.
 - **Area 6 has started.** `sampling::triplanar` covers the three triplanar rows, plus direction-only weights. Still open: normal-map decode and blends, Bayer dither, and distance-band LOD.
-- **Area 3 hasn't started:** 3D queries and BVH traversal.
+- **Area 3 has started.** Watertight ray–triangle and closest point on a triangle are in `geom::triangle`; planes and ray–plane are in `geom::plane`; frustum extraction and sphere and box culling with plane masks are in `geom::frustum`. Still open: segment–triangle crossing, the traversal stack in `collections::stack`, and BVH traversal steps.
 - **Noise's triplanar blend is unblocked.** Compose it from `sampling::triplanar::triplanar_weights` and `triplanar_uvs`.
 
 ### Deviations from this plan
