@@ -1,0 +1,668 @@
+// Check distance and point operators against hand-calculated values.
+// Several tests use the regions x < 0 and y < 0: their signed distances
+// are simply x and y. An absolute tolerance of 1e-5 allows for rounding
+// at the coordinate and shape sizes used here.
+import nibe_gpu::math::float::comparison::{approx_eq_each_vec2f, approx_eq_each_vec3f, approx_eq_each_vec4f};
+import nibe_gpu::sdf::operators::{
+    sdf_chamfer_intersection_f32,
+    sdf_chamfer_subtraction_f32,
+    sdf_chamfer_union_f32,
+    sdf_mirror_vec2f,
+    sdf_mirror_vec3f,
+    sdf_repeat_limited_vec2f,
+    sdf_repeat_limited_vec3f,
+    sdf_repeat_vec2f,
+    sdf_repeat_vec3f,
+    sdf_round_f32,
+    sdf_shell_f32,
+    sdf_smooth_intersection_blend_f32,
+    sdf_smooth_intersection_f32,
+    sdf_smooth_subtraction_blend_f32,
+    sdf_smooth_subtraction_f32,
+    sdf_smooth_union_blend_f32,
+    sdf_smooth_union_f32,
+};
+import nibe_gpu::sdf::primitives::{sdf_box_vec2f, sdf_circle_vec2f, sdf_sphere_vec3f};
+
+const tolerance = 0.00001;
+
+// Smooth blends: width 2 except where a test specifies another width.
+
+// The blend lowers the smaller distance by 0.5 for equal inputs and by
+// 0.125 for inputs one unit apart, in either order. Width 4 gives a
+// larger reduction of 0.5625 for the final pair.
+@expects(vec4<bool>(true))
+fn test_sdf_smooth_union_f32_blend() -> vec4<bool> {
+    let result = vec4f(
+        sdf_smooth_union_f32(1.0, 1.0, 2.0),
+        sdf_smooth_union_f32(0.0, 1.0, 2.0),
+        sdf_smooth_union_f32(1.0, 0.0, 2.0),
+        sdf_smooth_union_f32(-1.0, -2.0, 4.0),
+    );
+    return approx_eq_each_vec4f(result, vec4f(0.5, -0.125, -0.125, -2.5625), tolerance, 0.0);
+}
+
+// At or beyond the blend width, union returns the smaller distance.
+// Check cases where either argument is smaller, including negative inputs.
+@expects(vec4<bool>(true))
+fn test_sdf_smooth_union_f32_outside_blend() -> vec4<bool> {
+    return vec4(
+        sdf_smooth_union_f32(0.0, 2.0, 2.0) == 0.0,
+        sdf_smooth_union_f32(3.0, 0.5, 2.0) == 0.5,
+        sdf_smooth_union_f32(-4.0, 1.0, 2.0) == -4.0,
+        sdf_smooth_union_f32(7.0, -1.0, 0.5) == -1.0,
+    );
+}
+
+// The blend raises the larger distance by 0.5 for equal inputs and by
+// 0.125 for inputs one unit apart, in either order. Width 4 raises the
+// final pair's larger distance by 0.5625.
+@expects(vec4<bool>(true))
+fn test_sdf_smooth_intersection_f32_blend() -> vec4<bool> {
+    let result = vec4f(
+        sdf_smooth_intersection_f32(1.0, 1.0, 2.0),
+        sdf_smooth_intersection_f32(0.0, 1.0, 2.0),
+        sdf_smooth_intersection_f32(1.0, 0.0, 2.0),
+        sdf_smooth_intersection_f32(-1.0, -2.0, 4.0),
+    );
+    return approx_eq_each_vec4f(result, vec4f(1.5, 1.125, 1.125, -0.4375), tolerance, 0.0);
+}
+
+// At or beyond the blend width, intersection returns the larger distance.
+// Check cases where either argument is larger, including negative inputs.
+@expects(vec4<bool>(true))
+fn test_sdf_smooth_intersection_f32_outside_blend() -> vec4<bool> {
+    return vec4(
+        sdf_smooth_intersection_f32(0.0, 2.0, 2.0) == 2.0,
+        sdf_smooth_intersection_f32(3.0, 0.5, 2.0) == 3.0,
+        sdf_smooth_intersection_f32(-4.0, 1.0, 2.0) == 1.0,
+        sdf_smooth_intersection_f32(7.0, -1.0, 0.5) == 7.0,
+    );
+}
+
+// Removing `b` from `a` keeps the first point inside, with result -3.
+// Swapping the shapes puts it outside, with result 5. The remaining cases
+// check the blend at equal distances to `a` and the outside of `b`, and
+// at distances one unit apart: the increases are 0.5 and 0.125.
+@expects(vec4<bool>(true))
+fn test_sdf_smooth_subtraction_f32() -> vec4<bool> {
+    let result = vec4f(
+        sdf_smooth_subtraction_f32(-3.0, 5.0, 2.0),
+        sdf_smooth_subtraction_f32(5.0, -3.0, 2.0),
+        sdf_smooth_subtraction_f32(1.0, -1.0, 2.0),
+        sdf_smooth_subtraction_f32(-2.0, 1.0, 2.0),
+    );
+    return approx_eq_each_vec4f(result, vec4f(-3.0, 5.0, 1.5, -0.875), tolerance, 0.0);
+}
+
+// Flat bevels: size 1 in each test.
+
+// Joining x < 0 and y < 0 adds a bevel from (1, 0) to (0, 1).
+// Check a point 1/√2 outside the bevel, a point on it, a point 0.2 from
+// the face y = 0, and a point 1 inside the face x = 0.
+@expects(vec4<bool>(true))
+fn test_sdf_chamfer_union_f32_right_angle() -> vec4<bool> {
+    let result = vec4f(
+        sdf_chamfer_union_f32(1.0, 1.0, 1.0),
+        sdf_chamfer_union_f32(0.5, 0.5, 1.0),
+        sdf_chamfer_union_f32(3.0, 0.2, 1.0),
+        sdf_chamfer_union_f32(-1.0, 2.0, 1.0),
+    );
+    return approx_eq_each_vec4f(result, vec4f(0.70710678, 0.0, 0.2, -1.0), tolerance, 0.0);
+}
+
+// Joining x < 0 with itself (a = b = x) moves the surface to x = 0.5.
+// At x = 0.75 the true distance is 0.25 outside, and at x = 0.25 it is
+// 0.25 inside, but the operator returns ±0.25√2: too large in magnitude
+// by the documented factor of √2.
+@expects(vec2<bool>(true))
+fn test_sdf_chamfer_union_f32_parallel() -> vec2<bool> {
+    let result = vec2f(
+        sdf_chamfer_union_f32(0.75, 0.75, 1.0),
+        sdf_chamfer_union_f32(0.25, 0.25, 1.0),
+    );
+    return approx_eq_each_vec2f(result, vec2f(0.35355339, -0.35355339), tolerance, 0.0);
+}
+
+// Intersecting x < 0 and y < 0 cuts a bevel from (-1, 0) to (0, -1).
+// The probes are 5.5√2 outside its midpoint, on the bevel, 1/√2 inside
+// it, and 5 outside the face x = 0. These probes have exact distances,
+// even though the operator promises only a bound in general.
+@expects(vec4<bool>(true))
+fn test_sdf_chamfer_intersection_f32_right_angle() -> vec4<bool> {
+    let result = vec4f(
+        sdf_chamfer_intersection_f32(5.0, 5.0, 1.0),
+        sdf_chamfer_intersection_f32(-0.5, -0.5, 1.0),
+        sdf_chamfer_intersection_f32(-1.0, -1.0, 1.0),
+        sdf_chamfer_intersection_f32(5.0, -3.0, 1.0),
+    );
+    return approx_eq_each_vec4f(result, vec4f(7.7781746, 0.0, -0.70710678, 5.0), tolerance, 0.0);
+}
+
+// Removing y > 0 from x < 0 leaves a bevel from (-1, 0) to (0, -1).
+// The first and last probes are 5.5√2 outside and 1/√2 inside that bevel.
+// The middle probes check argument order: (-3, 4) gives -3, whereas
+// (4, -3) gives 8/√2.
+@expects(vec4<bool>(true))
+fn test_sdf_chamfer_subtraction_f32() -> vec4<bool> {
+    let result = vec4f(
+        sdf_chamfer_subtraction_f32(5.0, -5.0, 1.0),
+        sdf_chamfer_subtraction_f32(-3.0, 4.0, 1.0),
+        sdf_chamfer_subtraction_f32(4.0, -3.0, 1.0),
+        sdf_chamfer_subtraction_f32(-1.0, 1.0, 1.0),
+    );
+    return approx_eq_each_vec4f(result, vec4f(7.7781746, -3.0, 5.6568542, -0.70710678), tolerance, 0.0);
+}
+
+// Shape expansion and hollow walls.
+
+// Growing by 1 changes an outside distance of 3 to 2. An input of -1
+// with radius 0.5 gives -1.5. A point at the radius becomes a surface
+// point, and radius zero leaves the distance unchanged.
+@expects(vec4<bool>(true))
+fn test_sdf_round_f32() -> vec4<bool> {
+    let result = vec4f(
+        sdf_round_f32(3.0, 1.0),
+        sdf_round_f32(-1.0, 0.5),
+        sdf_round_f32(0.25, 0.25),
+        sdf_round_f32(2.0, 0.0),
+    );
+    return approx_eq_each_vec4f(result, vec4f(2.0, -1.5, 0.0, 2.0), tolerance, 0.0);
+}
+
+// Expanding the points (-1, 0) and (1, 0) by radius 3 creates two
+// overlapping discs. At (0, 4), the result is the exact outside distance,
+// √17 - 3. At the origin, the result is -2, but the joined shape's boundary
+// is √8 ≈ 2.83 away. The inside result is a bound, not an exact distance.
+@expects(vec2<bool>(true))
+fn test_sdf_round_f32_two_points() -> vec2<bool> {
+    let left = vec2f(-1.0, 0.0);
+    let right = vec2f(1.0, 0.0);
+    let outside = vec2f(0.0, 4.0);
+    let points_outside = min(sdf_circle_vec2f(outside - left, 0.0), sdf_circle_vec2f(outside - right, 0.0));
+    let points_middle = min(sdf_circle_vec2f(-left, 0.0), sdf_circle_vec2f(-right, 0.0));
+    let result = vec2f(sdf_round_f32(points_outside, 3.0), sdf_round_f32(points_middle, 3.0));
+    return approx_eq_each_vec2f(result, vec2f(1.1231056, -2.0), tolerance, 0.0);
+}
+
+// A half-thickness of 1 places the wall on both sides of the surface.
+// Inputs 3 and -3 are both 2 outside the wall; inputs 0 and -0.5 give
+// wall distances -1 and -0.5.
+@expects(vec4<bool>(true))
+fn test_sdf_shell_f32() -> vec4<bool> {
+    let result = vec4f(
+        sdf_shell_f32(3.0, 1.0),
+        sdf_shell_f32(-3.0, 1.0),
+        sdf_shell_f32(0.0, 1.0),
+        sdf_shell_f32(-0.5, 1.0),
+    );
+    return approx_eq_each_vec4f(result, vec4f(2.0, 2.0, -1.0, -0.5), tolerance, 0.0);
+}
+
+// Infinite grids. Probes avoid cell boundaries, where rounding can select
+// either neighbouring cell.
+
+// For cell widths (2, 3), the first point uses centre (6, -3), giving
+// local coordinates (-0.8, -1). The second uses the origin and stays unchanged.
+@expects(vec4<bool>(true))
+fn test_sdf_repeat_vec2f() -> vec4<bool> {
+    let cell = vec2f(2.0, 3.0);
+    let result = vec4f(
+        sdf_repeat_vec2f(vec2f(5.2, -4.0), cell).local,
+        sdf_repeat_vec2f(vec2f(0.4, 1.0), cell).local,
+    );
+    return approx_eq_each_vec4f(result, vec4f(-0.8, -1.0, 0.4, 1.0), tolerance, 0.0);
+}
+
+// A negative x spacing still selects centre (6, -3), giving the same
+// local coordinates (-0.8, -1) as positive spacing.
+@expects(vec2<bool>(true))
+fn test_sdf_repeat_vec2f_negative_cell() -> vec2<bool> {
+    let result = sdf_repeat_vec2f(vec2f(5.2, -4.0), vec2f(-2.0, 3.0)).local;
+    return approx_eq_each_vec2f(result, vec2f(-0.8, -1.0), tolerance, 0.0);
+}
+
+// For cell widths (1, 2, 4), the points use centres (0, 4, -8) and
+// (-8, 0, 12). Subtracting those centres gives the expected local coordinates.
+@expects(vec3<bool>(true))
+fn test_sdf_repeat_vec3f() -> vec3<bool> {
+    let cell = vec3f(1.0, 2.0, 4.0);
+    let first = sdf_repeat_vec3f(vec3f(0.3, 3.5, -9.0), cell).local;
+    let second = sdf_repeat_vec3f(vec3f(-7.6, 0.2, 13.0), cell).local;
+    return approx_eq_each_vec3f(first, vec3f(0.3, -0.5, -1.0), tolerance, 0.0)
+        & approx_eq_each_vec3f(second, vec3f(0.4, 0.2, 1.0), tolerance, 0.0);
+}
+
+// Repeat spheres of radius 0.5 every 2 units. The first point is 1 from
+// centre (4, 0, -4), so it is 0.5 outside the sphere. The second is 0.1
+// from centre (-2, 2, 0), so its signed distance is -0.4.
+@expects(vec2<bool>(true))
+fn test_sdf_repeat_vec3f_spheres() -> vec2<bool> {
+    let cell = vec3f(2.0);
+    let result = vec2f(
+        sdf_sphere_vec3f(sdf_repeat_vec3f(vec3f(4.6, 0.0, -3.2), cell).local, 0.5),
+        sdf_sphere_vec3f(sdf_repeat_vec3f(vec3f(-2.0, 2.1, 0.0), cell).local, 0.5),
+    );
+    return approx_eq_each_vec2f(result, vec2f(0.5, -0.4), tolerance, 0.0);
+}
+
+// Finite grids. Probes avoid boundaries and check both odd and even counts.
+
+// Two cells of width 2 have centres at x = -1 and 1. Their centres map
+// to zero; probes beyond the grid remain 2.1 from the end centres.
+// These probes distinguish two copies from three.
+@expects(vec4<bool>(true))
+fn test_sdf_repeat_limited_vec2f_even_count() -> vec4<bool> {
+    let cell = vec2f(2.0);
+    let count = vec2u(2u, 1u);
+    let result = vec4f(
+        sdf_repeat_limited_vec2f(vec2f(-3.1, 0.0), cell, count).local.x,
+        sdf_repeat_limited_vec2f(vec2f(-1.0, 0.0), cell, count).local.x,
+        sdf_repeat_limited_vec2f(vec2f(1.0, 0.0), cell, count).local.x,
+        sdf_repeat_limited_vec2f(vec2f(3.1, 0.0), cell, count).local.x,
+    );
+    return approx_eq_each_vec4f(result, vec4f(-2.1, 0.0, 0.0, 2.1), tolerance, 0.0);
+}
+
+// Three cells of width 2 have centres at y = -2, 0, and 2. Their centres
+// map to zero; the probe above the grid remains 2.1 from the top centre.
+// These probes distinguish three copies from four.
+@expects(vec4<bool>(true))
+fn test_sdf_repeat_limited_vec2f_odd_count() -> vec4<bool> {
+    let cell = vec2f(2.0);
+    let count = vec2u(1u, 3u);
+    let result = vec4f(
+        sdf_repeat_limited_vec2f(vec2f(0.0, -2.0), cell, count).local.y,
+        sdf_repeat_limited_vec2f(vec2f(0.0, 0.0), cell, count).local.y,
+        sdf_repeat_limited_vec2f(vec2f(0.0, 2.0), cell, count).local.y,
+        sdf_repeat_limited_vec2f(vec2f(0.0, 4.1), cell, count).local.y,
+    );
+    return approx_eq_each_vec4f(result, vec4f(0.0, 0.0, 0.0, 2.1), tolerance, 0.0);
+}
+
+// A 2 by 3 grid with spacing 2 has x centres -1 and 1, and y centres
+// -2, 0, and 2. The probes beyond its edges use centres (1, 0) and
+// (-1, -2). Negative x spacing must preserve the first result.
+@expects(vec3<bool>(true))
+fn test_sdf_repeat_limited_vec2f() -> vec3<bool> {
+    let count = vec2u(2u, 3u);
+    let beyond = sdf_repeat_limited_vec2f(vec2f(10.2, 0.4), vec2f(2.0), count).local;
+    let below = sdf_repeat_limited_vec2f(vec2f(-0.6, -5.2), vec2f(2.0), count).local;
+    let flipped = sdf_repeat_limited_vec2f(vec2f(10.2, 0.4), vec2f(-2.0, 2.0), count).local;
+    return vec3(
+        all(approx_eq_each_vec2f(beyond, vec2f(9.2, 0.4), tolerance, 0.0)),
+        all(approx_eq_each_vec2f(below, vec2f(0.4, -3.2), tolerance, 0.0)),
+        all(approx_eq_each_vec2f(flipped, vec2f(9.2, 0.4), tolerance, 0.0)),
+    );
+}
+
+// A 3 by 1 by 4 grid with spacing 2 has x centres -2, 0, 2; y centre 0;
+// and z centres -3, -1, 1, 3. Check a point beyond the corner and a point
+// aligned with cell centres in x and z. With one cell on every axis,
+// all coordinates stay unchanged.
+@expects(vec3<bool>(true))
+fn test_sdf_repeat_limited_vec3f() -> vec3<bool> {
+    let cell = vec3f(2.0);
+    let count = vec3u(3u, 1u, 4u);
+    let corner = sdf_repeat_limited_vec3f(vec3f(4.1, 5.0, 5.1), cell, count).local;
+    let centre = sdf_repeat_limited_vec3f(vec3f(-2.0, -0.3, -1.0), cell, count).local;
+    let single = sdf_repeat_limited_vec3f(vec3f(7.0, -8.0, 9.0), cell, vec3u(1u)).local;
+    return vec3(
+        all(approx_eq_each_vec3f(corner, vec3f(2.1, 5.0, 2.1), tolerance, 0.0)),
+        all(approx_eq_each_vec3f(centre, vec3f(0.0, -0.3, 0.0), tolerance, 0.0)),
+        all(approx_eq_each_vec3f(single, vec3f(7.0, -8.0, 9.0), tolerance, 0.0)),
+    );
+}
+
+// Reflections of query points and the shapes measured at them.
+
+// The line's unit normal (0.6, 0.8) gives an oblique reflection.
+// The points behind it move by twice their perpendicular distance:
+// (-3, -4) becomes (3, 4), and (-1, 0.5) becomes (-0.76, 0.82).
+// Points in front of the line or on it stay unchanged.
+@expects(vec4<bool>(true))
+fn test_sdf_mirror_vec2f() -> vec4<bool> {
+    let normal = vec2f(0.6, 0.8);
+    let behind = vec4f(
+        sdf_mirror_vec2f(vec2f(-3.0, -4.0), normal, 0.0),
+        sdf_mirror_vec2f(vec2f(-1.0, 0.5), normal, 0.0),
+    );
+    let unchanged = vec4f(
+        sdf_mirror_vec2f(vec2f(3.0, 4.0), normal, 0.0),
+        sdf_mirror_vec2f(vec2f(4.0, -3.0), normal, 0.0),
+    );
+    return approx_eq_each_vec4f(behind, vec4f(3.0, 4.0, -0.76, 0.82), tolerance, 0.0)
+        & approx_eq_each_vec4f(unchanged, vec4f(3.0, 4.0, 4.0, -3.0), tolerance, 0.0);
+}
+
+// Reflect across the plane with unit normal (0, 0.6, 0.8).
+// The point behind it becomes (1, 3, 4); the point in front stays at
+// (2, 3, 4). The x coordinate is unaffected.
+@expects(vec3<bool>(true))
+fn test_sdf_mirror_vec3f() -> vec3<bool> {
+    let normal = vec3f(0.0, 0.6, 0.8);
+    let behind = sdf_mirror_vec3f(vec3f(1.0, -3.0, -4.0), normal, 0.0);
+    let in_front = sdf_mirror_vec3f(vec3f(2.0, 3.0, 4.0), normal, 0.0);
+    return approx_eq_each_vec3f(behind, vec3f(1.0, 3.0, 4.0), tolerance, 0.0)
+        & approx_eq_each_vec3f(in_front, vec3f(2.0, 3.0, 4.0), tolerance, 0.0);
+}
+
+// Mirroring a unit circle centred at (2, 0) across x = 0 places a copy
+// at (-2, 0). Its centre has distance -1, and (-0.5, 0) has distance 0.5.
+// Check the same distances for a unit sphere centred at (0, 0, 2),
+// mirrored across z = 0.
+@expects(vec4<bool>(true))
+fn test_sdf_mirror_shapes() -> vec4<bool> {
+    let line_normal = vec2f(1.0, 0.0);
+    let plane_normal = vec3f(0.0, 0.0, 1.0);
+    let circle_centre = vec2f(2.0, 0.0);
+    let sphere_centre = vec3f(0.0, 0.0, 2.0);
+    let result = vec4f(
+        sdf_circle_vec2f(sdf_mirror_vec2f(vec2f(-2.0, 0.0), line_normal, 0.0) - circle_centre, 1.0),
+        sdf_circle_vec2f(sdf_mirror_vec2f(vec2f(-0.5, 0.0), line_normal, 0.0) - circle_centre, 1.0),
+        sdf_sphere_vec3f(sdf_mirror_vec3f(vec3f(0.0, 0.0, -2.0), plane_normal, 0.0) - sphere_centre, 1.0),
+        sdf_sphere_vec3f(sdf_mirror_vec3f(vec3f(0.0, 0.0, -0.5), plane_normal, 0.0) - sphere_centre, 1.0),
+    );
+    return approx_eq_each_vec4f(result, vec4f(-1.0, 0.5, -1.0, 0.5), tolerance, 0.0);
+}
+
+// Check that offset uses the convention dot(normal, point) + offset = 0.
+// With normal (1, 0), offset -2 places the mirror line at x = 2:
+// (0, 1) reflects to (4, 1), while (3, 5) stays unchanged.
+// With normal (0, 0.6, 0.8), offset 5 places the plane at 0.6y + 0.8z = -5.
+// The point on the plane and the point on the normal's side stay unchanged;
+// (0, -6, -8) reflects to the origin.
+@expects(vec4<bool>(true))
+fn test_sdf_mirror_offset() -> vec4<bool> {
+    let line = vec4f(
+        sdf_mirror_vec2f(vec2f(0.0, 1.0), vec2f(1.0, 0.0), -2.0),
+        sdf_mirror_vec2f(vec2f(3.0, 5.0), vec2f(1.0, 0.0), -2.0),
+    );
+    let normal = vec3f(0.0, 0.6, 0.8);
+    let on_plane = sdf_mirror_vec3f(vec3f(1.0, -3.0, -4.0), normal, 5.0);
+    let in_front = sdf_mirror_vec3f(vec3f(2.0, 0.0, 0.0), normal, 5.0);
+    let behind = sdf_mirror_vec3f(vec3f(0.0, -6.0, -8.0), normal, 5.0);
+    return vec4(
+        all(approx_eq_each_vec4f(line, vec4f(4.0, 1.0, 3.0, 5.0), tolerance, 0.0)),
+        all(approx_eq_each_vec3f(on_plane, vec3f(1.0, -3.0, -4.0), tolerance, 0.0)),
+        all(approx_eq_each_vec3f(in_front, vec3f(2.0, 0.0, 0.0), tolerance, 0.0)),
+        all(approx_eq_each_vec3f(behind, vec3f(0.0), tolerance, 0.0)),
+    );
+}
+
+// Touching copies: outside distances remain exact, but the distance is
+// zero where copies meet, even if that point is inside the joined shape.
+
+// Mirroring a box spanning x = 0 to 2 and y = -1 to 1 across x = 0
+// creates a joined box spanning x = -2 to 2. At the origin, the copies
+// meet: the result is 0 even though the nearest outer edge is 1 away.
+// At (-0.5, 3), the result is the exact outside distance of 2.
+@expects(vec2<bool>(true))
+fn test_sdf_mirror_vec2f_touching() -> vec2<bool> {
+    let normal = vec2f(1.0, 0.0);
+    let centre = vec2f(1.0, 0.0);
+    let half_extents = vec2f(1.0, 1.0);
+    let result = vec2f(
+        sdf_box_vec2f(sdf_mirror_vec2f(vec2f(0.0, 0.0), normal, 0.0) - centre, half_extents),
+        sdf_box_vec2f(sdf_mirror_vec2f(vec2f(-0.5, 3.0), normal, 0.0) - centre, half_extents),
+    );
+    return approx_eq_each_vec2f(result, vec2f(0.0, 2.0), tolerance, 0.0);
+}
+
+// Repeating boxes 2 wide and 1 tall in cells 2 by 2 joins each row into
+// a horizontal stripe. The stripe through the origin spans y = -0.5 to 0.5.
+// At (1, 0), where boxes meet, the result is 0; nearby at (0.9, 0), it is
+// -0.1. Both points are actually 0.5 inside the stripe. At (0.9, 0.8),
+// the result is the exact outside distance of 0.3.
+@expects(vec3<bool>(true))
+fn test_sdf_repeat_vec2f_touching() -> vec3<bool> {
+    let cell = vec2f(2.0);
+    let half_extents = vec2f(1.0, 0.5);
+    let result = vec3f(
+        sdf_box_vec2f(sdf_repeat_vec2f(vec2f(1.0, 0.0), cell).local, half_extents),
+        sdf_box_vec2f(sdf_repeat_vec2f(vec2f(0.9, 0.0), cell).local, half_extents),
+        sdf_box_vec2f(sdf_repeat_vec2f(vec2f(0.9, 0.8), cell).local, half_extents),
+    );
+    return approx_eq_each_vec3f(result, vec3f(0.0, -0.1, 0.3), tolerance, 0.0);
+}
+
+// Check precision near the origin and cell selection beyond the grid at
+// the largest supported even and odd counts, with cells 1 unit wide.
+// Along x, 2^24 cells have centres halfway between whole numbers, ending
+// at ±8388607.5. Along y, 2^24 - 1 cells have whole-number centres, ending
+// at ±8388607. Points near zero retain their small offsets from a centre;
+// points beyond either end use the nearest end cell.
+@expects(vec4<bool>(true))
+fn test_sdf_repeat_limited_vec2f_largest_counts() -> vec4<bool> {
+    let cell = vec2f(1.0);
+    let count = vec2u(16777216u, 16777215u);
+    let near_a = sdf_repeat_limited_vec2f(vec2f(-0.125, 0.3), cell, count).local;
+    let near_b = sdf_repeat_limited_vec2f(vec2f(0.3, -0.125), cell, count).local;
+    let beyond_a = sdf_repeat_limited_vec2f(vec2f(9000000.0, -9000000.0), cell, count).local;
+    let beyond_b = sdf_repeat_limited_vec2f(vec2f(-9000000.0, 9000000.0), cell, count).local;
+    return vec4(
+        all(approx_eq_each_vec2f(near_a, vec2f(0.375, 0.3), tolerance, 0.0)),
+        all(approx_eq_each_vec2f(near_b, vec2f(-0.2, -0.125), tolerance, 0.0)),
+        all(approx_eq_each_vec2f(beyond_a, vec2f(611392.5, -611393.0), tolerance, 0.0)),
+        all(approx_eq_each_vec2f(beyond_b, vec2f(-611392.5, 611393.0), tolerance, 0.0)),
+    );
+}
+
+// Check small coordinates in 3D with the largest even and odd counts
+// along x and y, and two cells along z. With cells 1 unit wide, the point
+// (-0.125, 0.3, 0.3) uses centre (-0.5, 0, 0.5), giving local coordinates
+// (0.375, 0.3, -0.2).
+@expects(vec3<bool>(true))
+fn test_sdf_repeat_limited_vec3f_largest_counts() -> vec3<bool> {
+    let count = vec3u(16777216u, 16777215u, 2u);
+    let result = sdf_repeat_limited_vec3f(vec3f(-0.125, 0.3, 0.3), vec3f(1.0), count).local;
+    return approx_eq_each_vec3f(result, vec3f(0.375, 0.3, -0.2), tolerance, 0.0);
+}
+
+// Checks that `local` is the offset from the centre of cell `index`,
+// allowing `tolerance` for rounding. For this axis of the finite grid,
+// `cell` is the spacing and `middle` is (count - 1) / 2. Subtracting
+// `local` from `point` should recover the centre computed from the index.
+fn offset_from_cell(point: f32, local: f32, index: i32, middle: f32, cell: f32, tolerance: f32) -> bool {
+    let centre = (f32(index) - middle) * cell;
+    return abs(point - local - centre) <= tolerance;
+}
+
+// Check that `local` and `index` describe the same cell at large coordinates.
+// Here, one ULP (the step between neighbouring floating-point values) is
+// 2, so cells 3 units wide are only 1.5 ULP wide. Every point is therefore
+// within a few ULP of a cell boundary, where either neighbouring cell is
+// allowed. The coordinate should be the offset from the selected centre,
+// with a rounding error of about one ULP at the size of the point component.
+// The test allows two ULP (4), because computing the centre in the test
+// rounds once more.
+// - Even count 2^24: 16777224 is exactly on the boundary between cells
+//   13981015 and 13981016, whose centres are 16777222.5 and 16777225.5.
+//   With spacing -3, the same boundary separates cells 2796200 and
+//   2796199: negative spacing numbers cells from the positive end.
+// - Odd count 2^24 - 1: 16777222 is in cell 13981014, centred at
+//   16777221. It is 0.5 from the boundary with cell 13981015 and also
+//   within a few ULP of the boundary with cell 13981013.
+@expects(vec4<bool>(true))
+fn test_sdf_repeat_limited_large_coordinates() -> vec4<bool> {
+    let ulp2 = 4.0;
+    let even = vec2u(16777216u, 1u);
+    let odd = vec2u(16777215u, 1u);
+    let even_middle = 8388607.5;
+    let odd_middle = 8388607.0;
+    let point = vec2f(16777224.0, 0.0);
+    let point_odd = vec2f(16777222.0, 0.0);
+    let cell = vec2f(3.0, 1.0);
+    let flipped = vec2f(-3.0, 1.0);
+    let point3 = vec3f(16777224.0, 0.0, 0.0);
+    let cell3 = vec3f(3.0, 1.0, 1.0);
+    let count3 = vec3u(16777216u, 1u, 1u);
+
+    let even_cell = sdf_repeat_limited_vec2f(point, cell, even);
+    let flipped_cell = sdf_repeat_limited_vec2f(point, flipped, even);
+    let odd_cell = sdf_repeat_limited_vec2f(point_odd, cell, odd);
+    let cell3_result = sdf_repeat_limited_vec3f(point3, cell3, count3);
+    let even_index = even_cell.index.x;
+    let even_local = even_cell.local.x;
+    let flipped_index = flipped_cell.index.x;
+    let flipped_local = flipped_cell.local.x;
+    let odd_index = odd_cell.index.x;
+    let odd_local = odd_cell.local.x;
+    let index3 = cell3_result.index.x;
+    let local3 = cell3_result.local.x;
+
+    return vec4(
+        (even_index == 13981015 || even_index == 13981016)
+            && offset_from_cell(point.x, even_local, even_index, even_middle, 3.0, ulp2),
+        (flipped_index == 2796199 || flipped_index == 2796200)
+            && offset_from_cell(point.x, flipped_local, flipped_index, even_middle, -3.0, ulp2),
+        abs(odd_index - 13981014) <= 1
+            && offset_from_cell(point_odd.x, odd_local, odd_index, odd_middle, 3.0, ulp2),
+        (index3 == 13981015 || index3 == 13981016)
+            && offset_from_cell(point3.x, local3, index3, even_middle, 3.0, ulp2),
+    );
+}
+
+// Check cell numbering with signed spacing and beyond finite grids.
+
+// Check the returned 2D cell indices on both sides of the origin and in
+// the origin cell.
+// Spacing (2, 3) puts cell (3, -1) at centre (6, -3). Negative x spacing
+// gives the same centre index (-3, -1).
+@expects(vec4<bool>(true))
+fn test_sdf_repeat_index_vec2f() -> vec4<bool> {
+    let cell = vec2f(2.0, 3.0);
+    return vec4(
+        all(sdf_repeat_vec2f(vec2f(5.2, -4.0), cell).index == vec2i(3, -1)),
+        all(sdf_repeat_vec2f(vec2f(5.2, -4.0), vec2f(-2.0, 3.0)).index == vec2i(-3, -1)),
+        all(sdf_repeat_vec2f(vec2f(0.4, 1.0), cell).index == vec2i(0, 0)),
+        all(sdf_repeat_vec2f(vec2f(-7.6, 7.9), cell).index == vec2i(-4, 3)),
+    );
+}
+
+// Check the returned 3D cell indices with different spacing on each axis.
+// Centres (0, 4, -8) and (-8, 0, 12) have indices (0, 2, -2) and
+// (-8, 0, 3). Changing y spacing to -2 gives centre (0, 4, -8) the
+// index (0, -2, -2).
+@expects(vec3<bool>(true))
+fn test_sdf_repeat_index_vec3f() -> vec3<bool> {
+    let cell = vec3f(1.0, 2.0, 4.0);
+    return vec3(
+        all(sdf_repeat_vec3f(vec3f(0.3, 3.5, -9.0), cell).index == vec3i(0, 2, -2)),
+        all(sdf_repeat_vec3f(vec3f(-7.6, 0.2, 13.0), cell).index == vec3i(-8, 0, 3)),
+        all(sdf_repeat_vec3f(vec3f(0.3, 3.5, -9.0), vec3f(1.0, -2.0, 4.0)).index == vec3i(0, -2, -2)),
+    );
+}
+
+// Check edge-cell indices in a 2 by 3 grid with spacing 2. Along x,
+// centres -1 and 1 have indices 0 and 1. Along y, centres -2, 0 and 2
+// have indices 0, 1 and 2. Points beyond the grid select the nearest edge
+// cell. Negative x spacing reverses numbering, placing index 0 at x = 1.
+@expects(vec4<bool>(true))
+fn test_sdf_repeat_limited_index_vec2f() -> vec4<bool> {
+    let cell = vec2f(2.0);
+    let count = vec2u(2u, 3u);
+    return vec4(
+        all(sdf_repeat_limited_vec2f(vec2f(10.2, 0.4), cell, count).index == vec2i(1, 1)),
+        all(sdf_repeat_limited_vec2f(vec2f(-0.6, -5.2), cell, count).index == vec2i(0, 0)),
+        all(sdf_repeat_limited_vec2f(vec2f(-3.1, 4.1), cell, count).index == vec2i(0, 2)),
+        all(sdf_repeat_limited_vec2f(vec2f(10.2, 0.4), vec2f(-2.0, 2.0), count).index == vec2i(0, 1)),
+    );
+}
+
+// Check cell indices inside and beyond a 3 by 1 by 4 grid. The single
+// y cell always has index 0. With z spacing -2, numbering starts at the
+// positive end: point (4.1, 5, 5.1) selects z cell 0 instead of cell 3.
+// Check the largest supported even and odd counts too, using points near
+// the grid midpoint and beyond its ends.
+@expects(vec4<bool>(true))
+fn test_sdf_repeat_limited_index_vec3f() -> vec4<bool> {
+    let cell = vec3f(2.0);
+    let count = vec3u(3u, 1u, 4u);
+    let largest = vec3u(16777216u, 16777215u, 2u);
+    return vec4(
+        all(sdf_repeat_limited_vec3f(vec3f(4.1, 5.0, 5.1), cell, count).index == vec3i(2, 0, 3))
+            && all(sdf_repeat_limited_vec3f(vec3f(4.1, 5.0, 5.1), vec3f(2.0, 2.0, -2.0), count).index == vec3i(2, 0, 0)),
+        all(sdf_repeat_limited_vec3f(vec3f(-2.0, -0.3, -1.0), cell, count).index == vec3i(0, 0, 1)),
+        all(sdf_repeat_limited_vec3f(vec3f(-0.125, 0.3, 0.3), vec3f(1.0), largest).index == vec3i(8388607, 8388607, 1)),
+        all(sdf_repeat_limited_vec3f(vec3f(9000000.0, -9000000.0, -5.0), vec3f(1.0), largest).index == vec3i(16777215, 0, 0)),
+    );
+}
+
+// Material weights for smooth joins and cuts. The blend width is 2 unless stated.
+
+// Equal distances give equal material weights (0.5). With width 2,
+// distances one unit apart give weights 0.25 and 0.75 for `b`. Increasing
+// the width to 4 brings the weight closer to 0.5: (-1, -2) gives 0.625.
+@expects(vec4<bool>(true))
+fn test_sdf_smooth_union_blend_f32() -> vec4<bool> {
+    let result = vec4f(
+        sdf_smooth_union_blend_f32(1.0, 1.0, 2.0),
+        sdf_smooth_union_blend_f32(0.0, 1.0, 2.0),
+        sdf_smooth_union_blend_f32(1.0, 0.0, 2.0),
+        sdf_smooth_union_blend_f32(-1.0, -2.0, 4.0),
+    );
+    return approx_eq_each_vec4f(result, vec4f(0.5, 0.25, 0.75, 0.625), tolerance, 0.0);
+}
+
+// When the distance gap reaches or exceeds the blend width, select only
+// the material of the smaller distance: 0 for `a`, 1 for `b`.
+@expects(vec4<bool>(true))
+fn test_sdf_smooth_union_blend_f32_outside_blend() -> vec4<bool> {
+    return vec4(
+        sdf_smooth_union_blend_f32(0.0, 2.0, 2.0) == 0.0,
+        sdf_smooth_union_blend_f32(0.0, 3.0, 2.0) == 0.0,
+        sdf_smooth_union_blend_f32(2.0, 0.0, 2.0) == 1.0,
+        sdf_smooth_union_blend_f32(7.0, -1.0, 0.5) == 1.0,
+    );
+}
+
+// Check the material weight against the change in blended distance when
+// only `b` changes. Sampling on both sides with a step of 1/64 gives
+// slopes 0.25 and 0.625 for the union, and 0.75 for the intersection.
+// These samples stay within the quadratic blend; allow 0.0001 for rounding.
+@expects(vec3<bool>(true))
+fn test_sdf_smooth_blend_f32_slope() -> vec3<bool> {
+    let step = 0.015625;
+    let union_slope = (sdf_smooth_union_f32(0.0, 1.0 + step, 2.0) - sdf_smooth_union_f32(0.0, 1.0 - step, 2.0)) / (2.0 * step);
+    let wide_slope = (sdf_smooth_union_f32(-1.0, -2.0 + step, 4.0) - sdf_smooth_union_f32(-1.0, -2.0 - step, 4.0)) / (2.0 * step);
+    let intersection_slope = (sdf_smooth_intersection_f32(0.0, 1.0 + step, 2.0) - sdf_smooth_intersection_f32(0.0, 1.0 - step, 2.0)) / (2.0 * step);
+    let result = vec3f(
+        sdf_smooth_union_blend_f32(0.0, 1.0, 2.0) - union_slope,
+        sdf_smooth_union_blend_f32(-1.0, -2.0, 4.0) - wide_slope,
+        sdf_smooth_intersection_blend_f32(0.0, 1.0, 2.0) - intersection_slope,
+    );
+    return abs(result) <= vec3f(0.0001);
+}
+
+// The larger distance receives more material weight: equal distances
+// give 0.5, while a one-unit gap gives 0.75 or 0.25 for `b`. Beyond
+// the blend width, select only `a` (0) or only `b` (1).
+@expects(vec4<bool>(true))
+fn test_sdf_smooth_intersection_blend_f32() -> vec4<bool> {
+    let blended = vec3f(
+        sdf_smooth_intersection_blend_f32(1.0, 1.0, 2.0),
+        sdf_smooth_intersection_blend_f32(0.0, 1.0, 2.0),
+        sdf_smooth_intersection_blend_f32(1.0, 0.0, 2.0),
+    );
+    return vec4(
+        all(approx_eq_each_vec3f(blended, vec3f(0.5, 0.75, 0.25), tolerance, 0.0)),
+        sdf_smooth_intersection_blend_f32(0.0, 3.0, 2.0) == 1.0,
+        sdf_smooth_intersection_blend_f32(3.0, 0.0, 2.0) == 0.0,
+        sdf_smooth_intersection_blend_f32(-4.0, 1.0, 2.0) == 1.0,
+    );
+}
+
+// Check the transition from the original surface material (0) to the
+// cut material (1). Equal `a` and `-b` give 0.5. With width 2,
+// `a = -2` and `b = 1` give 0.75; `a = -5` and `b = 3` reach 1.
+@expects(vec4<bool>(true))
+fn test_sdf_smooth_subtraction_blend_f32() -> vec4<bool> {
+    let result = vec4f(
+        sdf_smooth_subtraction_blend_f32(-3.0, 5.0, 2.0),
+        sdf_smooth_subtraction_blend_f32(1.0, -1.0, 2.0),
+        sdf_smooth_subtraction_blend_f32(-2.0, 1.0, 2.0),
+        sdf_smooth_subtraction_blend_f32(-5.0, 3.0, 2.0),
+    );
+    return approx_eq_each_vec4f(result, vec4f(0.0, 0.5, 0.75, 1.0), tolerance, 0.0);
+}
