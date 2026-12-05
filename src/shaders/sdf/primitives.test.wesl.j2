@@ -1,0 +1,321 @@
+// Check distances against hand-calculated values, using right triangles with
+// simple side lengths where needed. The absolute tolerance of 1e-5 allows
+// for floating-point rounding at the coordinate sizes used here.
+import nibe_gpu::math::float::comparison::approx_eq_each_vec4f;
+import nibe_gpu::sdf::primitives::{
+    sdf_box_vec2f,
+    sdf_box_vec3f,
+    sdf_capped_cylinder_vec3f,
+    sdf_capsule_vec2f,
+    sdf_capsule_vec3f,
+    sdf_circle_vec2f,
+    sdf_line_vec2f,
+    sdf_plane_vec3f,
+    sdf_rounded_box_vec2f,
+    sdf_rounded_box_vec3f,
+    sdf_sphere_vec3f,
+    sdf_torus_vec3f,
+};
+
+const tolerance = 0.00001;
+
+// Circle and sphere distances, including negative-radius behaviour.
+
+// Check a circle from outside, at its centre, and on its boundary, then
+// check the positive result for a negative radius.
+@expects(vec4<bool>(true))
+fn test_sdf_circle_vec2f() -> vec4<bool> {
+    let result = vec4f(
+        sdf_circle_vec2f(vec2f(3.0, 4.0), 2.0),
+        sdf_circle_vec2f(vec2f(0.0, 0.0), 2.0),
+        sdf_circle_vec2f(vec2f(0.0, -2.0), 2.0),
+        sdf_circle_vec2f(vec2f(3.0, 4.0), -1.0),
+    );
+    return approx_eq_each_vec4f(result, vec4f(3.0, -2.0, 0.0, 6.0), tolerance, 0.0);
+}
+
+// Check a sphere from outside, inside, and on its surface, then check the
+// positive result for a negative radius.
+@expects(vec4<bool>(true))
+fn test_sdf_sphere_vec3f() -> vec4<bool> {
+    let result = vec4f(
+        sdf_sphere_vec3f(vec3f(2.0, 3.0, 6.0), 1.0),
+        sdf_sphere_vec3f(vec3f(0.0, 0.0, 0.5), 1.0),
+        sdf_sphere_vec3f(vec3f(0.0, 1.0, 0.0), 1.0),
+        sdf_sphere_vec3f(vec3f(2.0, 3.0, 6.0), -2.0),
+    );
+    return approx_eq_each_vec4f(result, vec4f(6.0, -0.5, 0.0, 9.0), tolerance, 0.0);
+}
+
+// Axis-aligned boxes, including a flat box.
+
+// For a box of full size (4, 2), check distances beyond a face and a corner,
+// inside near a y face, and exactly on a face. The corner uses negative coordinates.
+@expects(vec4<bool>(true))
+fn test_sdf_box_vec2f() -> vec4<bool> {
+    let half_extents = vec2f(2.0, 1.0);
+    let result = vec4f(
+        sdf_box_vec2f(vec2f(5.0, 0.5), half_extents),
+        sdf_box_vec2f(vec2f(-5.0, -5.0), half_extents),
+        sdf_box_vec2f(vec2f(0.5, 0.25), half_extents),
+        sdf_box_vec2f(vec2f(2.0, 0.3), half_extents),
+    );
+    return approx_eq_each_vec4f(result, vec4f(3.0, 5.0, -0.75, 0.0), tolerance, 0.0);
+}
+
+// For a box of full size (2, 4, 6), check distances beyond a face, an edge,
+// and a corner, then inside near an x face.
+@expects(vec4<bool>(true))
+fn test_sdf_box_vec3f() -> vec4<bool> {
+    let half_extents = vec3f(1.0, 2.0, 3.0);
+    let result = vec4f(
+        sdf_box_vec3f(vec3f(0.0, 0.0, -7.0), half_extents),
+        sdf_box_vec3f(vec3f(4.0, 6.0, 0.0), half_extents),
+        sdf_box_vec3f(vec3f(-3.0, 5.0, -9.0), half_extents),
+        sdf_box_vec3f(vec3f(0.5, -1.0, 1.0), half_extents),
+    );
+    return approx_eq_each_vec4f(result, vec4f(4.0, 5.0, 7.0, -0.5), tolerance, 0.0);
+}
+
+// A box with zero z extent is a flat square: check zero distance on the
+// square and positive distance below it.
+@expects(vec2<bool>(true))
+fn test_sdf_box_vec3f_flat() -> vec2<bool> {
+    let half_extents = vec3f(1.0, 1.0, 0.0);
+    return vec2(
+        sdf_box_vec3f(vec3f(0.0, 0.0, 0.0), half_extents) == 0.0,
+        abs(sdf_box_vec3f(vec3f(0.5, 0.0, -2.0), half_extents) - 2.0) <= tolerance,
+    );
+}
+
+// Rounded boxes retain their outer dimensions while their corners change shape.
+// The first lane of each test would be 1 less if the rounding grew the box,
+// and the second lane differs from the plain box's distance.
+
+// For a rounded box of full size (6, 4) and radius 1, check a face, an
+// outside corner, the centre, and a point on the rounded boundary.
+@expects(vec4<bool>(true))
+fn test_sdf_rounded_box_vec2f() -> vec4<bool> {
+    let half_extents = vec2f(3.0, 2.0);
+    let result = vec4f(
+        sdf_rounded_box_vec2f(vec2f(5.0, 0.0), half_extents, 1.0),
+        sdf_rounded_box_vec2f(vec2f(5.0, 5.0), half_extents, 1.0),
+        sdf_rounded_box_vec2f(vec2f(0.0, 0.0), half_extents, 1.0),
+        sdf_rounded_box_vec2f(vec2f(2.6, 1.8), half_extents, 1.0),
+    );
+    return approx_eq_each_vec4f(result, vec4f(2.0, 4.0, -2.0, 0.0), tolerance, 0.0);
+}
+
+// For a rounded box of full size (6, 4, 8) and radius 1, check beyond a
+// face and a corner, on a rounded edge, and inside near a y face.
+@expects(vec4<bool>(true))
+fn test_sdf_rounded_box_vec3f() -> vec4<bool> {
+    let half_extents = vec3f(3.0, 2.0, 4.0);
+    let result = vec4f(
+        sdf_rounded_box_vec3f(vec3f(0.0, 0.0, 6.0), half_extents, 1.0),
+        sdf_rounded_box_vec3f(vec3f(3.0, 3.0, 5.0), half_extents, 1.0),
+        sdf_rounded_box_vec3f(vec3f(2.6, 1.8, 0.0), half_extents, 1.0),
+        sdf_rounded_box_vec3f(vec3f(0.5, 0.0, 0.0), half_extents, 1.0),
+    );
+    return approx_eq_each_vec4f(result, vec4f(2.0, 2.0, 0.0, -2.0), tolerance, 0.0);
+}
+
+// With zero rounding radius, the distance beyond a corner is that of a plain box.
+@expects(true)
+fn test_sdf_rounded_box_vec2f_zero_radius() -> bool {
+    return abs(sdf_rounded_box_vec2f(vec2f(5.0, 5.0), vec2f(2.0, 1.0), 0.0) - 5.0) <= tolerance;
+}
+
+// Lines and planes: check which side is positive and how the offset places them.
+
+// Check the positive and negative sides of a line with offset -2, then a
+// line with offset 1, and finally a point on the first line.
+// Results in order: 3, -2, -4, 0.
+@expects(vec4<bool>(true))
+fn test_sdf_line_vec2f() -> vec4<bool> {
+    let normal = vec2f(0.6, 0.8);
+    let result = vec4f(
+        sdf_line_vec2f(vec2f(3.0, 4.0), normal, -2.0),
+        sdf_line_vec2f(vec2f(0.0, 0.0), normal, -2.0),
+        sdf_line_vec2f(vec2f(-3.0, -4.0), normal, 1.0),
+        sdf_line_vec2f(vec2f(1.2, 1.6), normal, -2.0),
+    );
+    return approx_eq_each_vec4f(result, vec4f(3.0, -2.0, -4.0, 0.0), tolerance, 0.0);
+}
+
+// Check the positive and negative sides of a plane with offset -1, then the
+// origin with offset 2, and finally a point on the plane x = 3.
+// Results in order: 4, -1.8, 2, 0.
+@expects(vec4<bool>(true))
+fn test_sdf_plane_vec3f() -> vec4<bool> {
+    let normal = vec3f(0.0, 0.6, 0.8);
+    let result = vec4f(
+        sdf_plane_vec3f(vec3f(5.0, 3.0, 4.0), normal, -1.0),
+        sdf_plane_vec3f(vec3f(0.0, 0.0, -1.0), normal, -1.0),
+        sdf_plane_vec3f(vec3f(0.0, 0.0, 0.0), normal, 2.0),
+        sdf_plane_vec3f(vec3f(3.0, 7.0, 9.0), vec3f(1.0, 0.0, 0.0), -3.0),
+    );
+    return approx_eq_each_vec4f(result, vec4f(4.0, -1.8, 2.0, 0.0), tolerance, 0.0);
+}
+
+// Capsules: distances beside the segment and around its rounded ends.
+// Subtracting the radius twice would make the first two lanes of each test
+// 2 less.
+
+// For the segment (0, 0) to (4, 0) with radius 2, check beside its middle,
+// beyond its end, and on the segment. Coincident endpoints at (1, 1) with
+// radius 1 should give a circle.
+@expects(vec4<bool>(true))
+fn test_sdf_capsule_vec2f() -> vec4<bool> {
+    let a = vec2f(0.0, 0.0);
+    let b = vec2f(4.0, 0.0);
+    let result = vec4f(
+        sdf_capsule_vec2f(vec2f(2.0, 5.0), a, b, 2.0),
+        sdf_capsule_vec2f(vec2f(7.0, 4.0), a, b, 2.0),
+        sdf_capsule_vec2f(vec2f(1.0, 0.0), a, b, 2.0),
+        sdf_capsule_vec2f(vec2f(4.0, 5.0), vec2f(1.0, 1.0), vec2f(1.0, 1.0), 1.0),
+    );
+    return approx_eq_each_vec4f(result, vec4f(3.0, 3.0, -2.0, 4.0), tolerance, 0.0);
+}
+
+// For the segment (0, 0, -2) to (0, 0, 2) with radius 2, check beside its
+// middle, beyond its upper end, inside, and on the lower rounded surface.
+@expects(vec4<bool>(true))
+fn test_sdf_capsule_vec3f() -> vec4<bool> {
+    let a = vec3f(0.0, 0.0, -2.0);
+    let b = vec3f(0.0, 0.0, 2.0);
+    let result = vec4f(
+        sdf_capsule_vec3f(vec3f(3.0, 4.0, 0.0), a, b, 2.0),
+        sdf_capsule_vec3f(vec3f(2.0, 3.0, 8.0), a, b, 2.0),
+        sdf_capsule_vec3f(vec3f(0.0, 0.5, 1.0), a, b, 2.0),
+        sdf_capsule_vec3f(vec3f(0.0, 0.0, -4.0), a, b, 2.0),
+    );
+    return approx_eq_each_vec4f(result, vec4f(3.0, 5.0, -1.5, 0.0), tolerance, 0.0);
+}
+
+// Torus and capped cylinder distances use y as the symmetry axis. The first
+// lane of each test changes if the axis is x or z instead.
+
+// With major radius 3 and tube radius 1, check outside above the ring,
+// in the central hole, at the tube centre, and on the y axis above the ring.
+@expects(vec4<bool>(true))
+fn test_sdf_torus_vec3f() -> vec4<bool> {
+    let result = vec4f(
+        sdf_torus_vec3f(vec3f(-8.0, 12.0, 0.0), 3.0, 1.0),
+        sdf_torus_vec3f(vec3f(0.0, 0.0, 0.0), 3.0, 1.0),
+        sdf_torus_vec3f(vec3f(0.0, 0.0, 3.0), 3.0, 1.0),
+        sdf_torus_vec3f(vec3f(0.0, 4.0, 0.0), 3.0, 1.0),
+    );
+    return approx_eq_each_vec4f(result, vec4f(12.0, 2.0, -1.0, 4.0), tolerance, 0.0);
+}
+
+// For a cylinder of radius 2 and full height 6, check beyond the curved
+// side, above a flat end, beyond the lower rim, and inside near the side.
+@expects(vec4<bool>(true))
+fn test_sdf_capped_cylinder_vec3f() -> vec4<bool> {
+    let result = vec4f(
+        sdf_capped_cylinder_vec3f(vec3f(3.0, 0.0, 4.0), 2.0, 3.0),
+        sdf_capped_cylinder_vec3f(vec3f(0.6, 5.0, 0.8), 2.0, 3.0),
+        sdf_capped_cylinder_vec3f(vec3f(0.0, -7.0, -5.0), 2.0, 3.0),
+        sdf_capped_cylinder_vec3f(vec3f(1.0, 0.0, 0.0), 2.0, 3.0),
+    );
+    return approx_eq_each_vec4f(result, vec4f(3.0, 2.0, 5.0, -1.0), tolerance, 0.0);
+}
+
+// At the centre of a cylinder of radius 2 and full height 6, the nearest
+// surface is the curved side, 2 away.
+@expects(true)
+fn test_sdf_capped_cylinder_vec3f_centre() -> bool {
+    return abs(sdf_capped_cylinder_vec3f(vec3f(0.0), 2.0, 3.0) + 2.0) <= tolerance;
+}
+
+// Documented boundaries.
+
+// With radius zero, a circle and sphere shrink to the origin, giving
+// distances 5 and 7. A capsule shrinks to its line segment: the 2D point
+// is 3 away, and the 3D point lies on the segment, giving 0.
+@expects(vec4<bool>(true))
+fn test_sdf_zero_radius() -> vec4<bool> {
+    let result = vec4f(
+        sdf_circle_vec2f(vec2f(3.0, 4.0), 0.0),
+        sdf_sphere_vec3f(vec3f(2.0, 3.0, 6.0), 0.0),
+        sdf_capsule_vec2f(vec2f(2.0, -3.0), vec2f(0.0, 0.0), vec2f(4.0, 0.0), 0.0),
+        sdf_capsule_vec3f(vec3f(0.0, 0.0, 1.0), vec3f(0.0, 0.0, -2.0), vec3f(0.0, 0.0, 2.0), 0.0),
+    );
+    return approx_eq_each_vec4f(result, vec4f(5.0, 7.0, 3.0, 0.0), tolerance, 0.0);
+}
+
+// A capsule whose ends meet becomes a sphere of radius 1. Check a point
+// outside (6), the centre (-1), the surface (0), and another point outside (4).
+@expects(vec4<bool>(true))
+fn test_sdf_capsule_vec3f_coincident_ends() -> vec4<bool> {
+    let a = vec3f(1.0, 2.0, 3.0);
+    let result = vec4f(
+        sdf_capsule_vec3f(vec3f(3.0, 5.0, 9.0), a, a, 1.0),
+        sdf_capsule_vec3f(a, a, a, 1.0),
+        sdf_capsule_vec3f(vec3f(1.0, 2.0, 4.0), a, a, 1.0),
+        sdf_capsule_vec3f(vec3f(1.0, -1.0, -1.0), a, a, 1.0),
+    );
+    return approx_eq_each_vec4f(result, vec4f(6.0, -1.0, 0.0, 4.0), tolerance, 0.0);
+}
+
+// A cylinder with radius zero becomes a line segment: check a point beside
+// it (5) and beyond its end (2). With height zero it becomes a flat disc:
+// check its centre (0) and a point above and beyond its rim (5).
+@expects(vec4<bool>(true))
+fn test_sdf_capped_cylinder_vec3f_zero_dimensions() -> vec4<bool> {
+    let result = vec4f(
+        sdf_capped_cylinder_vec3f(vec3f(3.0, 0.0, 4.0), 0.0, 3.0),
+        sdf_capped_cylinder_vec3f(vec3f(0.0, 5.0, 0.0), 0.0, 3.0),
+        sdf_capped_cylinder_vec3f(vec3f(0.0, 0.0, 0.0), 2.0, 0.0),
+        sdf_capped_cylinder_vec3f(vec3f(0.0, 4.0, 5.0), 2.0, 0.0),
+    );
+    return approx_eq_each_vec4f(result, vec4f(5.0, 2.0, 0.0, 5.0), tolerance, 0.0);
+}
+
+// At the largest allowed corner radius, a square becomes a circle: check
+// its centre (-2) and a point outside (3). A wider rectangle becomes a
+// capsule, a line segment with rounded ends: check its centre (-2) and
+// a point outside a rounded end (3).
+@expects(vec4<bool>(true))
+fn test_sdf_rounded_box_vec2f_max_radius() -> vec4<bool> {
+    let result = vec4f(
+        sdf_rounded_box_vec2f(vec2f(0.0, 0.0), vec2f(2.0, 2.0), 2.0),
+        sdf_rounded_box_vec2f(vec2f(3.0, 4.0), vec2f(2.0, 2.0), 2.0),
+        sdf_rounded_box_vec2f(vec2f(0.0, 0.0), vec2f(3.0, 2.0), 2.0),
+        sdf_rounded_box_vec2f(vec2f(4.0, 4.0), vec2f(3.0, 2.0), 2.0),
+    );
+    return approx_eq_each_vec4f(result, vec4f(-2.0, 3.0, -2.0, 3.0), tolerance, 0.0);
+}
+
+// At the largest allowed corner radius, a cube becomes a sphere: check
+// its centre (-2) and a point outside (3). For a box with unequal side
+// lengths, check its centre (-2) and a point outside a rounded corner (3).
+@expects(vec4<bool>(true))
+fn test_sdf_rounded_box_vec3f_max_radius() -> vec4<bool> {
+    let result = vec4f(
+        sdf_rounded_box_vec3f(vec3f(0.0, 0.0, 0.0), vec3f(2.0), 2.0),
+        sdf_rounded_box_vec3f(vec3f(0.0, 3.0, 4.0), vec3f(2.0), 2.0),
+        sdf_rounded_box_vec3f(vec3f(0.0, 0.0, 0.0), vec3f(3.0, 2.0, 4.0), 2.0),
+        sdf_rounded_box_vec3f(vec3f(4.0, 4.0, 2.0), vec3f(3.0, 2.0, 4.0), 2.0),
+    );
+    return approx_eq_each_vec4f(result, vec4f(-2.0, 3.0, -2.0, 3.0), tolerance, 0.0);
+}
+
+// This torus has a tube radius of 5 around a circle of radius 3, so the
+// tube is thick enough to fill the central hole. Check these points in order:
+// - Outside the torus: exact distance 5.
+// - On the surface at y = 4 on the y axis: 0.
+// - At the origin: a bound of -2, although the true depth is 4. The result
+//   correctly places the point inside, but underestimates its depth.
+// - On the circle through the tube's centre: exact distance -5.
+@expects(vec4<bool>(true))
+fn test_sdf_torus_vec3f_thick() -> vec4<bool> {
+    let result = vec4f(
+        sdf_torus_vec3f(vec3f(0.0, 6.0, 11.0), 3.0, 5.0),
+        sdf_torus_vec3f(vec3f(0.0, 4.0, 0.0), 3.0, 5.0),
+        sdf_torus_vec3f(vec3f(0.0, 0.0, 0.0), 3.0, 5.0),
+        sdf_torus_vec3f(vec3f(3.0, 0.0, 0.0), 3.0, 5.0),
+    );
+    return approx_eq_each_vec4f(result, vec4f(5.0, 0.0, -2.0, -5.0), tolerance, 0.0);
+}
