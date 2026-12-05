@@ -149,8 +149,10 @@ SendMessage. It makes the changes, reruns its checks, amends its commit, and
 reports the new hash. Review the new commit the same way (`git diff <old>
 <new>` shows what changed).
 
-After two rounds without approval, stop. Leave the worktree as it is and
-record the module as not landed, with the outstanding findings.
+Aim to approve within two rounds. A further round is fine when it is
+warranted, such as a narrow fix that is clearly converging. If the work is not
+converging, tell the user what is stuck and the outstanding findings, and ask
+how to proceed.
 
 ## 4. Merge
 
